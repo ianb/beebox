@@ -6,6 +6,7 @@
 // time, so importing this module is SSR-safe.
 import type { CanvasSize, ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { ParamOverrides } from "../../browser/runtime/engine.js";
+import { fillWidth } from "../../browser/density.js";
 
 /** The value record a host reads/writes: one entry per non-trigger param. */
 export type ParamRecord = ParamOverrides;
@@ -34,8 +35,14 @@ export function recorderJson(show: boolean, source: { eventsJSON: () => string }
   return source.eventsJSON();
 }
 
-/** The display (CSS-pixel) size of the canvas given the scale/height props. */
-export function displaySize(deps: { canvas: CanvasSize; scale: number | undefined; height: number | undefined }): { width: number; height: number } {
-  const factor = deps.scale ?? (deps.height !== undefined ? deps.height / deps.canvas.height : 1);
-  return { width: deps.canvas.width * factor, height: deps.canvas.height * factor };
+/**
+ * The canvas's CSS size given the scale/height props: either fixes it; with
+ * neither, the canvas fills its host's width (no taller than 90% of the
+ * viewport), keeping its shape.
+ */
+export function displaySize(deps: { canvas: CanvasSize; scale: number | undefined; height: number | undefined }): { width: number | string; height: number | "auto"; aspectRatio: string } {
+  const aspectRatio = `${deps.canvas.width} / ${deps.canvas.height}`;
+  if (deps.scale === undefined && deps.height === undefined) return { width: fillWidth(deps.canvas), height: "auto", aspectRatio };
+  const factor = deps.scale ?? (deps.height ?? deps.canvas.height) / deps.canvas.height;
+  return { width: deps.canvas.width * factor, height: deps.canvas.height * factor, aspectRatio };
 }

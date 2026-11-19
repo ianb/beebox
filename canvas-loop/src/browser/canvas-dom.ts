@@ -1,6 +1,9 @@
 // The figure canvas in the DOM: its device-pixel sizing, and pointer and key
 // input wired into a runtime. Shared by `attachSketch` and the playground.
 import type { Runtime } from "./runtime/engine.js";
+import { logicalSizeOf, setDensity } from "./density.js";
+
+export { fillWidth, fitRatio, logicalSizeOf, pixelRatioOf, setDensity } from "./density.js";
 
 /**
  * Wire pointer/key listeners on the canvas straight into the runtime's input
@@ -84,30 +87,11 @@ export function sizeCanvas(canvas: HTMLCanvasElement, size: { width: number; hei
   canvas.style.width = `${size.width}px`;
 }
 
-/** Give a canvas a backing store of `size × devicePixelRatio` device pixels (its display size is left alone). */
-export function setDensity(canvas: HTMLCanvasElement, size: { width: number; height: number }): void {
-  // No devicePixelRatio (a non-browser host) means 1; very dense screens are capped at 3.
-  const dpr = Number(globalThis.devicePixelRatio);
-  // Capped at 2: on a 3× phone screen 3× is barely sharper and costs 2.25× the pixels.
-  const ratio = Number.isFinite(dpr) && dpr > 0 ? Math.min(2, Math.max(1, dpr)) : 1;
-  canvas.width = Math.round(size.width * ratio);
-  canvas.height = Math.round(size.height * ratio);
-  RATIOS.set(canvas, ratio);
-}
-
-// The pixel ratio each canvas was sized with (kept off the DOM).
-const RATIOS = new WeakMap<HTMLCanvasElement, number>();
-
-/** The pixel ratio `sizeCanvas` gave a canvas (1 for a canvas it did not size). */
-export function pixelRatioOf(canvas: HTMLCanvasElement): number {
-  return RATIOS.get(canvas) ?? 1;
-}
-
 function coords(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
-  // In logical (sketch) pixels: the backing store is pixelRatio times larger.
-  const ratio = pixelRatioOf(canvas);
-  const sx = rect.width === 0 ? 1 : canvas.width / ratio / rect.width;
-  const sy = rect.height === 0 ? 1 : canvas.height / ratio / rect.height;
+  // In logical (sketch) pixels, from the declared size: the backing store's is rounded.
+  const size = logicalSizeOf(canvas);
+  const sx = rect.width === 0 ? 1 : size.width / rect.width;
+  const sy = rect.height === 0 ? 1 : size.height / rect.height;
   return { x: Math.round((e.clientX - rect.left) * sx), y: Math.round((e.clientY - rect.top) * sy) };
 }

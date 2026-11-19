@@ -129,3 +129,59 @@ test("a surface torn down while a frame draws does not unconfigure a newer surfa
   await next.destroy();
   assert.equal(counts.unconfigured, 1);
 });
+
+test("a resize waits for the frame drawing, then draws the kept frame again at the new ratio; asleep, waking applies it", async () => {
+  const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
+  const canvas = { getContext: () => ctx, style: {}, width: 40, height: 30 };
+  const ratios: number[] = [];
+  let finish: () => void = () => {};
+  const held = (): SurfaceRenderer => ({
+    ...renderer(),
+    present: (_scene, a) => {
+      ratios.push(a.ratio);
+      // The canvas's size when the frame was handed over.
+      ratios.push(canvas.width);
+      return new Promise((r) => (finish = () => r(undefined)));
+    },
+  });
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu"), style and the backing size
+  const s = new SceneSurface({ canvas: canvas as unknown as HTMLCanvasElement, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, makeRenderer: held });
+  s.draw({}, {});
+  await new Promise((r) => setImmediate(r));
+  const resizing = s.resize(2);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(canvas.width, 40, "the frame in flight keeps its canvas size");
+  finish();
+  await new Promise((r) => setImmediate(r));
+  finish();
+  await resizing;
+  assert.deepEqual(ratios, [1, 40, 2, 80]);
+  assert.deepEqual([canvas.width, canvas.height, s.ratio], [80, 60, 2]);
+  await s.sleep();
+  await s.resize(0.5);
+  assert.deepEqual([canvas.width, ratios.length], [80, 4], "asleep: nothing changes (a new size would clear the canvas), nothing is drawn");
+  const waking = s.wake();
+  await new Promise((r) => setImmediate(r));
+  finish();
+  await waking;
+  assert.deepEqual(ratios.slice(4), [0.5, 20]);
+  await s.destroy();
+});
+
+test("of resizes queued behind a frame, the last wins, even when it returns to the size drawn now", async () => {
+  const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
+  const canvas = { getContext: () => ctx, style: {}, width: 40, height: 30 };
+  let finish: () => void = () => {};
+  const held = (): SurfaceRenderer => ({ ...renderer(), present: () => new Promise((r) => (finish = () => r(undefined))) });
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu"), style and the backing size
+  const s = new SceneSurface({ canvas: canvas as unknown as HTMLCanvasElement, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, makeRenderer: held });
+  s.draw({}, {});
+  await new Promise((r) => setImmediate(r));
+  const toTwo = s.resize(2);
+  const back = s.resize(1);
+  assert.equal(s.ratio, 1, "the figure reports the size it was last asked for");
+  finish();
+  await Promise.all([toTwo, back]);
+  assert.equal(canvas.width, 40, "never resized to 2, nor cleared");
+  await s.destroy();
+});
