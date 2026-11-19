@@ -196,6 +196,20 @@ Cross-model review (codex gpt-6.2-sol), adjudicated:
   not fire the content-box observer; the figure keeps its old ratio until its
   size next changes.
 
+Round 2 (codex gpt-6.2-sol, on the diff), adjudicated:
+
+- Adopted: a canvas whose CSS width came from its width attribute grew with
+  each resize; `attachSketch` now pins the width it measured when the new
+  backing store changed it. A hidden canvas's zero width no longer queues a
+  size for waking. React's explicit `scale`/`height` keeps the shape in a
+  narrower host (the height follows the width). A screen below 1 device px
+  per CSS px draws at its own density. The backing store is at least 1 px a
+  side.
+- Not changed: frame 0 is measured before the device lease resolves; a
+  layout change during startup is corrected by the observer's first report,
+  which applies at once. The 6 MP cap is checked before rounding (overshoot
+  of a few thousand pixels).
+
 ## Open design questions
 
 none

@@ -9,11 +9,11 @@ export interface Backed {
   height: number;
 }
 
-/** The screen's device pixels per CSS pixel, 1 to 2: on a 3× phone screen 3× is barely sharper and costs 2.25× the pixels. */
+/** The screen's device pixels per CSS pixel, at most 2: on a 3× phone screen 3× is barely sharper and costs 2.25× the pixels. */
 function screenDensity(): number {
   // No devicePixelRatio (a non-browser host) means 1.
   const dpr = Number(globalThis.devicePixelRatio);
-  return Number.isFinite(dpr) && dpr > 0 ? Math.min(2, Math.max(1, dpr)) : 1;
+  return Number.isFinite(dpr) && dpr > 0 ? Math.min(2, dpr) : 1;
 }
 
 /** The most device pixels a figure's backing store holds, and the longest side. */
@@ -50,8 +50,8 @@ export function fillWidth(size: { width: number; height: number }): string {
 /** Give a canvas a backing store of `size × ratio` device pixels (`ratio` default: the screen density); its display size is left alone. */
 export function setDensity(canvas: Backed, size: { width: number; height: number; ratio?: number }): void {
   const ratio = size.ratio ?? screenDensity();
-  canvas.width = Math.round(size.width * ratio);
-  canvas.height = Math.round(size.height * ratio);
+  canvas.width = Math.max(1, Math.round(size.width * ratio));
+  canvas.height = Math.max(1, Math.round(size.height * ratio));
   SIZED.set(canvas, { ratio, width: size.width, height: size.height });
 }
 

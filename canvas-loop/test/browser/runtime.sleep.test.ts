@@ -95,3 +95,10 @@ test("density is capped at 2× on a 3× screen", () => {
   setDensity(asHTMLCanvas(canvas), { width: 100, height: 50 });
   assert.deepEqual([canvas.width, canvas.height], [200, 100]);
 });
+
+test("a screen of less than one device pixel per CSS pixel draws at its own density", () => {
+  Object.assign(globalThis, { devicePixelRatio: 0.75 });
+  const canvas = new FakeElement("canvas");
+  setDensity(asHTMLCanvas(canvas), { width: 100, height: 50 });
+  assert.deepEqual([canvas.width, canvas.height], [75, 38]);
+});
