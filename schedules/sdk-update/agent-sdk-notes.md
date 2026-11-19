@@ -33,16 +33,20 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.326`, Codex `0.164.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.327`, Codex `0.169.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.327` (SDK), `2.1.327` (Claude Code), `0.170.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.329` (SDK), `2.1.329` (Claude Code), `0.170.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
-- **Current recommendation:** Agent SDK moved to `0.3.326` on 2026-11-18;
-  next `0.3.327` (settles 2026-11-19T20:35Z; check its breaking option and hook
-  changes). Before that, it moved to `0.3.325` on 2026-11-14 on
+- **Current recommendation:** Agent SDK moved to `0.3.327` on 2026-11-19;
+  next `0.3.328` (settles 2026-11-20T23:13Z), `0.3.329` (2026-11-21T18:42Z,
+  **changelog unpublished at review**, re-read owed). **Codex hold ended:** the
+  boxholder moved Codex to `0.169.0` on 2026-11-19 (`8c83495c6`, for gpt-6.2)
+  with no memory key, so box Codex chats now run with memory v2 on; the decision
+  issue now asks whether to turn it off. Codex returns to the settled path:
+  next `0.170.0` (settles 2026-11-20T03:40Z). Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
   issue in zstd response decoding, which every beebox Claude session uses.
   The 0.3.323 GLM hold is lifted: 2.1.325 also fixes third-party gateway
@@ -76,7 +80,23 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### Codex 0.169.1 / 0.170.0 — HELD with 0.165.0–0.169.0 (published 2026-11-17T22:21Z and 2026-11-18T03:40Z)
+### 0.3.328 / 0.3.329 / Claude Code 2.1.328 / 2.1.329 — pending (published 2026-11-18T23:13Z and 2026-11-19T18:42Z); 0.3.329 changelog UNPUBLISHED
+
+0.3.329 / 2.1.329 had no changelog section at review; re-read owed.
+- **SDK 0.3.328:** inline `agents` definitions win over same-named file agents;
+  `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` stops resume from running a
+  hook-deferred tool call; `mcp_tool` hooks gain `onFailure`; the model no
+  longer says background agents still run after an SDK interrupt stopped them.
+- **RUNTIME (2.1.328):** automatic compaction now rebuilds the system prompt as
+  `/compact` does (it reused the old one); token counts no longer double a
+  retried reply; `CLAUDE_STREAM_IDLE_TIMEOUT_MS` now lengthens the 5-minute
+  limit on gateways (GLM); third-party providers no longer drop MCP tools whose
+  schema starts with `anyOf`. HARNESS: zsh Bash commands with a word starting
+  `=` no longer fail; a scheduled-tasks file typo no longer deletes the task.
+- **Action:** Settled path; takeable 2026-11-20T23:13Z (0.3.328) and
+  2026-11-21T18:42Z (0.3.329, after the re-read).
+
+### Codex 0.169.1 / 0.170.0 — pending; 0.165.0–0.169.0 APPLIED 2026-11-19 by the boxholder (published 2026-11-17T22:21Z and 2026-11-18T03:40Z)
 
 0.169.1 has no release notes. 0.170.0: oversized WebSocket requests fall back to
 HTTP without needless retries; MCP OAuth credential races fixed; permission
@@ -85,7 +105,7 @@ header refresh, same-named MCP servers across environments. No memory change.
 Held behind `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`.
 - **Sources:** [rust-v0.170.0](https://github.com/openai/codex/releases/tag/rust-v0.170.0)
 
-### 0.3.327 / Claude Code 2.1.327 — pending (published 2026-11-17T20:35Z); check before applying
+### 0.3.327 / Claude Code 2.1.327 — APPLIED 2026-11-19 (published 2026-11-17T20:35Z); breaking-change check passed
 
 - **Breaking, RUNTIME:** `query()`, `startup()` and `prewarm()` refuse options
   that can't be sent to Claude Code (circular or BigInt fields); hook options
@@ -103,7 +123,7 @@ Held behind `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.m
 - **HARNESS:** `claude mcp add-json <name> -` reads JSON from stdin;
   `/status` lists broken agent, skill and hook files; `claude mcp add/remove`
   no longer deletes other keys from `.mcp.json`.
-- **Action:** Settled path; takeable 2026-11-19T20:35Z.
+- **Action:** Applied 2026-11-19. The breaking option and hook-array checks held: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.327, `pnpm -C beebox test` (15,866 pass, 5 skip). The Codex deploy gate also passed on the boxholder's `codex-cli 0.169.0`.
 - **Sources:** [SDK 0.3.327](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03327), [Claude Code 2.1.327](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21327)
 
 ### 0.3.326 / Claude Code 2.1.326 — APPLIED 2026-11-18 (published 2026-11-16T18:44Z); re-read 2026-11-17
