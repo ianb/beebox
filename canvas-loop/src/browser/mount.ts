@@ -120,7 +120,10 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     if (state.torn) return;
     const size = opts.module.canvas ?? DEFAULT_CANVAS;
     // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
-    setDensity(canvas, { ...size, ratio: fitRatio({ size, shown: canvas.clientWidth }) });
+    const shown = canvas.clientWidth;
+    setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
+    // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
+    if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
     const started = await startFigure(canvas, {
       opts: { ...opts, size, ratio: pixelRatioOf(canvas) },
       report,

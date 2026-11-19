@@ -44,5 +44,6 @@ export function displaySize(deps: { canvas: CanvasSize; scale: number | undefine
   const aspectRatio = `${deps.canvas.width} / ${deps.canvas.height}`;
   if (deps.scale === undefined && deps.height === undefined) return { width: fillWidth(deps.canvas), height: "auto", aspectRatio };
   const factor = deps.scale ?? (deps.height ?? deps.canvas.height) / deps.canvas.height;
-  return { width: deps.canvas.width * factor, height: deps.canvas.height * factor, aspectRatio };
+  // The height follows the width, so a host narrower than the figure shrinks it whole.
+  return { width: deps.canvas.width * factor, height: "auto", aspectRatio };
 }

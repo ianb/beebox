@@ -3,9 +3,11 @@
 // settles rather than on every step of a window drag.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fitRatio } from "@ianbicking/canvas-loop/browser";
+import { attachSketch, fitRatio } from "@ianbicking/canvas-loop/browser";
+import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
+import { displaySize } from "../../../src/react/SketchFigure/figure-internals.js";
 import { watchVisibility, RESIZE_SETTLE_MS } from "../../../src/browser/scene/figure/visibility.js";
-import { FakeElement, asHTMLCanvas } from "../../fake-dom.js";
+import { FakeElement, asHTMLCanvas, fakeGpu } from "../../fake-dom.js";
 
 const jungle = { width: 960, height: 540 };
 
@@ -61,4 +63,22 @@ test("the first size passes on at once; later ones once the size has held, the l
   stop();
   await new Promise((r) => setTimeout(r, RESIZE_SETTLE_MS + 30));
   assert.deepEqual(shown, [300, 600], "a pending resize is dropped at teardown");
+});
+
+test("a canvas sized by its width attribute keeps the width it was shown at, so it does not grow with each resize", async () => {
+  Object.assign(globalThis, { devicePixelRatio: 2 });
+  const canvas = new FakeElement("canvas");
+  // Without a CSS width, a canvas is shown as wide as its backing store.
+  Object.defineProperty(canvas, "clientWidth", { get: () => (canvas.style.width === undefined ? canvas.width : Number.parseFloat(canvas.style.width)) });
+  canvas.width = 800;
+  canvas.height = 600;
+  const module = asPlaygroundModule({ canvas: { width: 400, height: 300 }, init: () => ({}), update: (m: object) => m, draw: () => null });
+  const attached = attachSketch(asHTMLCanvas(canvas), { module, seed: 1, paused: true, onFrame: () => {}, gpu: fakeGpu() });
+  await attached.ready;
+  assert.deepEqual([canvas.style.width, canvas.clientWidth, canvas.width], ["800px", 800, 1600]);
+  attached.teardown();
+});
+
+test("a figure with an explicit size keeps its shape in a narrower host: the height follows the width", () => {
+  assert.deepEqual(displaySize({ canvas: jungle, scale: undefined, height: 540 }), { width: 960, height: "auto", aspectRatio: "960 / 540" });
 });

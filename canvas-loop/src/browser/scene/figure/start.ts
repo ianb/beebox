@@ -185,6 +185,8 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       fontsLoaded: () => rt.fontsLoaded(),
       // Drawn again at the new size only when the ratio moved more than 2%, so a sub-pixel layout change does not re-render every picture.
       resized: (shown) => {
+        // A hidden canvas measures 0: keep the size it was last shown at.
+        if (shown <= 0) return;
         const ratio = fitRatio({ size: opts.size, shown });
         if (Math.abs(ratio / surface.ratio - 1) > 0.02) void surface.resize(ratio);
       },
