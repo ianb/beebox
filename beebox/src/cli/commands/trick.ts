@@ -19,9 +19,9 @@ import { requireBoxRoot } from "../../lib/paths/core.js";
 import { stageAndCommitPaths } from "../../lib/git/core/operations.js";
 import { changedDirtyPaths, snapshotDirtyPaths, type DirtySnapshot } from "../../lib/git/dirty-snapshot.js";
 import { buildScriptEnv } from "../../core/script-env/core.js";
-import { errnoCode } from "../../shared/error-guards.js";
 import { boxCodePaths, boxCodePathsRelativeToBoxRoot, getBoxShape } from "../../lib/box-shape.js";
 import { readTrickSecrets, resolveTrickSecret } from "../lib/trick-secrets.js";
+import { discoverTricks, formatTrickHelp, readTrickInfo } from "../lib/trick-info.js";
 import { BOX_PACKAGE_DOCS } from "../../core/docs-gen/shared.js";
 
 const require = createRequire(import.meta.url);
@@ -49,67 +49,6 @@ async function commitTrickChanges(
     trailers: { "Run-By": `trick/${trickName}` },
   });
   if (committed !== null) console.log(`Committed ${String(paths.length)} path(s) changed by trick "${trickName}".`);
-}
-
-interface TrickInfo {
-  name: string;
-  description: string;
-  entryPoint: string;
-}
-
-/**
- * Extract description from a trick's source without executing it.
- * Looks for: export const description = "...";
- */
-async function readDescription(entryPoint: string): Promise<string> {
-  try {
-    const content = await fs.readFile(entryPoint, "utf-8");
-    const match = content.match(
-      /export\s+const\s+description\s*=\s*["'`]([^"'`]*)["'`]/
-    );
-    return match?.[1] ?? "";
-  } catch (e) {
-    if (errnoCode(e) !== "ENOENT") {
-      console.warn(`Could not read trick description, continuing without one: ${entryPoint}:`, e);
-    }
-    return "";
-  }
-}
-
-/**
- * Discover all tricks by scanning `<tricksDir>/scripts/` for directories
- * with index.ts.
- */
-async function discoverTricks(tricksDir: string): Promise<TrickInfo[]> {
-  const scriptsDir = path.join(tricksDir, "scripts");
-
-  let entries: string[];
-  try {
-    entries = await fs.readdir(scriptsDir);
-  } catch (e) {
-    if (errnoCode(e) !== "ENOENT") {
-      console.warn(`Could not read tricks directory, treating as no tricks: ${scriptsDir}:`, e);
-    }
-    return [];
-  }
-
-  const tricks: TrickInfo[] = [];
-
-  for (const entry of entries) {
-    const entryPoint = path.join(scriptsDir, entry, "index.ts");
-    try {
-      await fs.access(entryPoint);
-    } catch (_e) {
-      // No index.ts in this directory — not a trick, skip it. fs.access
-      // throwing here just means the file is absent, which is expected.
-      continue;
-    }
-
-    const description = await readDescription(entryPoint);
-    tricks.push({ name: entry, description, entryPoint });
-  }
-
-  return tricks.toSorted((a, b) => a.name.localeCompare(b.name));
 }
 
 interface RunTrickOptions {
@@ -162,9 +101,20 @@ export const trickCommand = new Command("trick")
   .argument("[name]", "Trick to run")
   .option("--check-secrets", "Validate all trick secret declarations without running a trick")
   .option("--no-commit", "Leave the trick's changes uncommitted")
+  // Help is answered here, from the trick's source, and never reaches the
+  // script: a trick that ignores `--help` would otherwise run for real.
+  .helpOption(false)
+  .option("-h, --help", "With a trick name, print that trick's help text without running it")
   .allowUnknownOption(true)
   .allowExcessArguments(true)
   .action(async function (this: Command, name: string | undefined) {
+    const options = this.opts<{ checkSecrets?: boolean; commit: boolean; help?: boolean }>();
+    // `bbx trick <name> -- --help` leaves the flag in the passthrough args.
+    const wantsHelp = options.help === true || this.args.slice(1).some((arg) => arg === "--help" || arg === "-h");
+    if (wantsHelp && !name) {
+      this.outputHelp();
+      return;
+    }
     const boxRoot = await requireBoxRoot();
     const shape = await getBoxShape(boxRoot);
     const tricksDir = boxCodePaths(shape).tricksDir;
@@ -173,7 +123,6 @@ export const trickCommand = new Command("trick")
     // agent's actual cwd (boxRoot).
     const relScriptsDir = `${boxCodePathsRelativeToBoxRoot(shape).tricksDir}/scripts`;
 
-    const options = this.opts<{ checkSecrets?: boolean; commit: boolean }>();
     if (options.checkSecrets) {
       try {
         const tricks = await discoverTricks(tricksDir);
@@ -199,10 +148,7 @@ export const trickCommand = new Command("trick")
 
       console.log("Available tricks:");
       console.log("");
-      for (const trick of tricks) {
-        const desc = trick.description ? ` — ${trick.description}` : "";
-        console.log(`  ${trick.name}${desc}`);
-      }
+      console.log(tricks.map((trick) => formatTrickHelp(trick).split("\n").map((line) => `  ${line}`.trimEnd()).join("\n")).join("\n\n"));
       return;
     }
 
@@ -219,6 +165,11 @@ export const trickCommand = new Command("trick")
       return;
     }
 
+    if (wantsHelp) {
+      console.log(formatTrickHelp(await readTrickInfo(name, entryPoint)));
+      return;
+    }
+
     // Collect remaining args after the trick name
     const trickArgs = this.args.slice(1);
 
@@ -231,10 +182,13 @@ export const trickCommand = new Command("trick")
       exitCode = await runTrick({ boxRoot, tricksDir, name, entryPoint, args: trickArgs });
     } catch (error) {
       console.error(error instanceof Error ? error.message : "Could not prepare trick secrets");
+      console.error(`\nTrick "${name}" did not start. Its help:\n\n${formatTrickHelp(await readTrickInfo(name, entryPoint))}`);
       process.exitCode = 1;
       return;
     }
     if (exitCode !== 0) {
+      // A failed run is often a wrong invocation; say how to call it.
+      console.error(`\nTrick "${name}" exited with status ${String(exitCode)}. Its help:\n\n${formatTrickHelp(await readTrickInfo(name, entryPoint))}`);
       process.exitCode = exitCode;
       return;
     }
