@@ -21,6 +21,7 @@ import type { GpuHandle } from "../../device/open.js";
 import type { GpuLease, LeaseGpu } from "./shared-gpu.js";
 import { leaseGpu } from "./shared-gpu.js";
 import { PictureCosts } from "../../scene/picture-costs.js";
+import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
 
 /** Everything one `draw` produced (draft section 8). */
@@ -28,7 +29,7 @@ type FrameRecord = ReturnType<SceneRecorder["record"]>;
 
 /** One frame on screen: why it was drawn, when its work was submitted, and how long that took. */
 export interface Presented {
-  readonly why: "frame" | "wake";
+  readonly why: "frame" | "wake" | "resize";
   readonly at: number;
   readonly ms: number;
 }
@@ -36,6 +37,7 @@ export interface Presented {
 export interface SceneSurfaceDeps {
   readonly canvas: HTMLCanvasElement;
   readonly size: { width: number; height: number };
+  /** Device pixels per logical pixel at the start; `resize` changes it. */
   readonly ratio: number;
   readonly seed: number;
   readonly decl: ParamsDecl;
@@ -72,6 +74,9 @@ export class SceneSurface implements DrawSurface {
   readonly #context: GPUCanvasContext;
   readonly textMeasure: TextMeasure;
   #lease: GpuLease;
+  /** Device pixels per logical pixel: the canvas's now, and the one the last `resize` asked for. */
+  #ratio: number;
+  #wanted: number;
   #renderer: SurfaceRenderer | undefined;
   #state: State = "awake";
   #params: ParamValues<ParamsDecl> = {};
@@ -98,6 +103,8 @@ export class SceneSurface implements DrawSurface {
   constructor(d: SceneSurfaceDeps) {
     this.#d = d;
     this.#lease = d.lease;
+    this.#ratio = d.ratio;
+    this.#wanted = d.ratio;
     const ctx = d.canvas.getContext("webgpu");
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
@@ -213,7 +220,7 @@ export class SceneSurface implements DrawSurface {
     if (renderer === undefined) return;
     const t0 = performance.now();
     try {
-      const px = await renderer.present(scene, { ratio: this.#d.ratio, target: this.#context.getCurrentTexture(), read: this.capture });
+      const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
@@ -247,8 +254,38 @@ export class SceneSurface implements DrawSurface {
       // Torn down or failed while the new device was opening.
       if (this.#ended()) return;
       this.#state = "awake";
+      this.#applySize();
       if (this.#kept !== undefined) await this.#present(this.#kept.scene, "wake");
     });
+  }
+
+  /**
+   * Shown at a new size: draw at `ratio` device pixels per logical pixel from
+   * now on. The kept record is drawn again at it (no `draw` call), on the GPU
+   * queue, so a frame already drawing finishes at the old size first. Setting
+   * a canvas's size clears it, so the size changes only when a frame can be
+   * drawn at once: asleep or lost, waking applies it. Of several resizes
+   * queued, the last wins.
+   */
+  resize(ratio: number): Promise<void> {
+    this.#wanted = ratio;
+    return this.#enqueue(async () => {
+      if (this.#state !== "awake" || !this.#applySize()) return;
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, "resize");
+    });
+  }
+
+  /** Give the canvas the wanted backing store; true when it changed (the caller then draws). */
+  #applySize(): boolean {
+    if (this.#wanted === this.#ratio) return false;
+    setDensity(this.#d.canvas, { ...this.#d.size, ratio: this.#wanted });
+    this.#ratio = this.#wanted;
+    return true;
+  }
+
+  /** Device pixels per logical pixel the figure is drawn at, once any resize waiting has applied. */
+  get ratio(): number {
+    return this.#wanted;
   }
 
   #ended(): boolean {

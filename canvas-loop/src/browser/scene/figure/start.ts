@@ -14,6 +14,7 @@ import type { ColorParser } from "../../../scene/colors.js";
 import { sanitizeInitialParams } from "../../param-validate.js";
 import { Runtime } from "../../runtime/engine.js";
 import { watchVisibility } from "./visibility.js";
+import { fitRatio } from "../../density.js";
 import type { EmittedEvent, ParamOverrides, RuntimeLog } from "../../runtime/engine.js";
 import type { PlaygroundModule } from "../../sketch-types.js";
 import { leaseGpu } from "../shared-gpu.js";
@@ -182,6 +183,13 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       resume: () => void sleep.setOnScreen(true),
       invalidate: () => rt.invalidate(),
       fontsLoaded: () => rt.fontsLoaded(),
+      // Drawn again at the new size only when the ratio moved more than 2%, so a sub-pixel layout change does not re-render every picture.
+      resized: (shown) => {
+        // A hidden canvas measures 0: keep the size it was last shown at.
+        if (shown <= 0) return;
+        const ratio = fitRatio({ size: opts.size, shown });
+        if (Math.abs(ratio / surface.ratio - 1) > 0.02) void surface.resize(ratio);
+      },
     });
     undo.add(detachWatch);
     // A teardown while frame 0 is still drawing stops everything at once.

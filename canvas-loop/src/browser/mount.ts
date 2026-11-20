@@ -24,9 +24,9 @@ import { buildControls, ControlOverlay } from "./controls.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
-import { pixelRatioOf, sizeCanvas, wireInput } from "./canvas-dom.js";
+import { fillWidth, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 
-export { pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
+export { fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
 // Re-exported so `./browser` consumers can type an `onEvent` handler that reads
 // the engagement verdict fields.
@@ -92,8 +92,9 @@ export interface AttachedSketch {
 /**
  * Start a figure on an existing canvas element: open the GPU device, then
  * build the runtime and the scene surface and wire pointer/key input into it.
- * The caller owns the element — its width/height attributes should be the
- * module's declared `canvas` size times the pixel ratio (`sizeCanvas`).
+ * The caller owns the element and its CSS size; the figure sets its
+ * width/height attributes (the backing store) from the width it is shown at,
+ * and again whenever that changes.
  */
 export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOptions): AttachedSketch {
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; stopBuilding: (() => void) | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, stopBuilding: undefined };
@@ -118,6 +119,11 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     const { startFigure } = await import("./scene/figure/start.js");
     if (state.torn) return;
     const size = opts.module.canvas ?? DEFAULT_CANVAS;
+    // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
+    const shown = canvas.clientWidth;
+    setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
+    // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
+    if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
     const started = await startFigure(canvas, {
       opts: { ...opts, size, ratio: pixelRatioOf(canvas) },
       report,
@@ -211,13 +217,17 @@ interface Shell {
 function buildShell(size: { width: number; height: number }): Shell {
   const container = document.createElement("div");
   container.className = "cl-figure";
-  // The stage hugs the canvas so over-canvas inputs (`v.control`) position against it.
+  // The stage is exactly as wide as the canvas, so over-canvas inputs (`v.control`) position against it.
+  // It fills the host's width, but no wider than keeps the canvas within 90% of the viewport's height.
   const stage = document.createElement("div");
   stage.className = "cl-stage";
   stage.style.position = "relative";
+  stage.style.width = fillWidth(size);
   const canvas = document.createElement("canvas");
   canvas.className = "cl-canvas";
-  sizeCanvas(canvas, size);
+  // The layout keeps the declared shape whatever the backing store's rounding.
+  canvas.style.aspectRatio = `${size.width} / ${size.height}`;
+  setDensity(canvas, size);
   canvas.tabIndex = 0;
   stage.append(canvas);
   container.append(stage);

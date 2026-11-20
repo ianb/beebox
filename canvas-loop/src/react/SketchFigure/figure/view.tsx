@@ -29,7 +29,6 @@ import type { TeaScriptEvent } from "../../../headless/tea-events.js";
 import type { PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
 import { DEFAULT_CANVAS, attachSketch } from "../../../browser/mount.js";
-import { setDensity } from "../../../browser/canvas-dom.js";
 import type { FigureGpu } from "../../../browser/scene/figure/start.js";
 import { ParamControls } from "./ParamControls.js";
 import { RecorderPanel } from "./RecorderPanel.js";
@@ -58,7 +57,7 @@ export interface SketchFigureProps {
   showControls?: boolean;
   /** Show the live recorded-events viewer. Default false. */
   showRecorder?: boolean;
-  /** Display height in CSS px; the canvas scales to fit (aspect preserved). */
+  /** Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. */
   height?: number;
   /** Display scale multiplier over the intrinsic canvas size (wins over `height`). */
   scale?: number;
@@ -202,8 +201,6 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
     const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, canvas: { width: canvasWidth, height: canvasHeight } });
-    // Sharp on high-density screens: a device-pixel backing store; React keeps the display size.
-    setDensity(el, { width: canvasWidth, height: canvasHeight });
     const attached = attachSketch(el, {
       module,
       seed,
@@ -305,7 +302,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   if (!isClient) {
     return (
       <div className="cl-figure">
-        <div className="cl-placeholder" style={{ width: display.width, height: display.height }} aria-busy="true" />
+        <div className="cl-placeholder" style={display} aria-busy="true" />
       </div>
     );
   }
@@ -320,7 +317,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
         height={canvas.height}
         className="cl-canvas"
         tabIndex={0}
-        style={{ width: display.width, height: display.height }}
+        style={display}
       />
       {error !== null ? (
         <div className="cl-error" role="alert">
