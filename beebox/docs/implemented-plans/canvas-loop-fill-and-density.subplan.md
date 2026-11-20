@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop figures fill their space and render at the size shown"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

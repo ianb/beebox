@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-17T19:53:22Z
-Total documents: 709
+Generated: 2026-11-20T01:29:20Z
+Total documents: 714
 
 ## Issues
 
@@ -19,6 +19,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/box-growth-health-checks.md** — "Box-growth health checks" (679 lines) · shipped history · implemented
 - **docs/implemented-plans/box-schema-reload.md** — "Box-local schema reload — design & implementation plan" (360 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: colour variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-text-and-radii.subplan.md** — "canvas-loop: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-sound-library.subplan.md** — "canvas-loop: instruments, a sample library, and sound guidance" (289 lines) · shipped history · implemented
@@ -89,6 +90,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/sticky-hq-transcription-preference.md** — "Sticky HQ transcription preference" (108 lines) · shipped history · implemented
 - **docs/implemented-plans/theme-authoring-studio.md** — "Theme authoring studio" (171 lines) · shipped history · implemented
 - **docs/implemented-plans/theme-studio-shared-coverage.md** — "Restore shared theme rule coverage" (157 lines) · shipped history · implemented
+- **docs/implemented-plans/transcription-length-limits.md** — "Per-service length limits for the HQ transcription job" (427 lines) · shipped history · implemented
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
@@ -209,6 +211,7 @@ Referenced by:
 - docs/implemented-plans/chat-stream-finalize-unify.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/clerk-quick-send.md:136 (mention) — - Lint: no rule changes (root `AGENTS.md`).
 - docs/implemented-plans/clerk-webpage-capture.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- docs/implemented-plans/code-file-card.md:34 (mention) — - Root AGENTS.md dependency rule: edit `package.json`, `pnpm install --lockfile-only`, check the lockfile diff, `pnpm in
 - docs/implemented-plans/codex-box-engine.md:12 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/codex-sdk-backend.md:134 (mention) — generated `AGENTS.md` and installed plugin. If the public SDK cannot preserve this role,
 - docs/implemented-plans/codex-worktree-sessions.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -361,7 +364,7 @@ Referenced by:
 - ../.claude/memory/feedback_files_over_external_trackers.md:24 (mention) — - Specific applicable cases: TODO/work-queue → `TODOS.md` or similar; design notes → `docs/`; architectural decisions →
 - ../.claude/skills/bbx-context/SKILL.md:3 (mention) — description: Design or troubleshoot durable guidance loaded by box agents, including box AGENTS.md files, path rules, sc
 - ../.claude/skills/bbx-issue-actions/SKILL.md:106 (mention) — `AGENTS.md`), so query that first; the `-S` guess is the fallback for
-- ../.claude/skills/bbx-plan/TEMPLATE.md:35 (mention) — - beebox/AGENTS.md — conventions, validation contract, "no features
+- ../.claude/skills/bbx-plan/TEMPLATE.md:36 (mention) — - beebox/AGENTS.md — conventions, validation contract, "no features
 - ../.claude/skills/browse/references/authentication.md:54 (mention) — live sessions (`beebox/AGENTS.md`). If you cannot get one, say which findings
 - ../.claude/skills/knowledge-audit/SKILL.md:3 (mention) — description: Test what a real agent learned from its guidance. Box audits cover box-loaded guidance (box AGENTS.md, gene
 - ../.claude/skills/launch-worktree-session/SKILL.md:66 (mention) — `/finish` or `$finish` in prose. Both agents read `AGENTS.md`. Pass handoff
@@ -697,7 +700,7 @@ Referenced by:
 - docs/unimplemented-plans/query-cards.md:40 (mention) — - `beebox/code-style.md` — strict types, no `any`, custom errors,
 - docs/unimplemented-plans/temporal-everywhere.md:121 (mention) — - **`beebox/code-style.md:80`:** *"Line-level only — a single
 - frontend.md:3 (mention) — UI palette, primitives, data wiring, addressable ids, and the `className` rule. Backend code never needs to load this; c
-- ../.claude/skills/bbx-plan/TEMPLATE.md:37 (mention) — - beebox/code-style.md — the mechanical rules
+- ../.claude/skills/bbx-plan/TEMPLATE.md:38 (mention) — - beebox/code-style.md — the mechanical rules
 - ../dev/devprocess-talk/inventory.md:217 (mention) — - **Where:** `beebox/AGENTS.md` (71 lines; named CLAUDE.md until 2026-10-09) plus an `@`-import of `beebox/code-style.md
 - ../dev/devprocess-talk/reports/sweep-instructions.md:18 (mention) — - It still `@`-imports `code-style.md` (118 lines), so the loaded total is ~189 lines (`wc -l beebox/code-style.md`).
 - ../dev/devprocess-talk/reports/sweep-instructions.md:63 (at-include) — - **One line:** `beebox/CLAUDE.md` ends with `@code-style.md`, so the coding contract loads with the package file but is
@@ -952,7 +955,7 @@ Referenced by:
 - docs/server.md:7 (link) — in `beebox/deploy/` ([map](../deploy/README.md)); nothing there runs until a
 - docs/user-stories/catalog/2026-08-21.md:4618 (mention) — **Code check** — NotificationsSection.tsx (rendered from src/frontend/src/pages/AdminPage.tsx line 44) runs detectSuppor
 - ../AGENTS.md:72 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
-- ../bin/AGENTS.md:210 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
+- ../bin/AGENTS.md:211 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
 - ../issues/bugs/2026-08-17-add-box-script-targets-a-service-that-no-longer-exists.md:40 (mention) — the box. `deploy/README.md:119-126` documents this as a known gap and says to
 - ../issues/closed/bugs/2026-07-18-canvas-loop-figure-post-merge-followup.md:90 (mention) — succeeded via `deploy/README.md`'s health runbook).
 - ../issues/closed/bugs/2026-08-21-trpc-errors-return-a-server-stack-trace.md:43 (mention) — (`beebox/deploy/README.md:91-101`, `:243-248`). The hub copies
@@ -1557,6 +1560,7 @@ Referenced by:
 - docs/implemented-plans/todo-annotation.md:54 (mention) — - `beebox/docs/engineering-principles.md` — especially
 - docs/implemented-plans/top-nav-ia.md:117 (mention) — - `beebox/docs/engineering-principles.md` — reuse-over-rebuild,
 - docs/implemented-plans/transcript-confidence.md:68 (mention) — - `docs/engineering-principles.md` — #1 (types are structure: confidence rides
+- docs/implemented-plans/transcription-length-limits.md:66 (mention) — - `docs/engineering-principles.md` #2 (exhaustiveness): each service is
 - docs/implemented-plans/tts-streamed-playback.md:73 (mention) — (`docs/engineering-principles.md:49`). Streaming moves the moment of failure
 - docs/implemented-plans/typescript-7.md:63 (mention) — - `beebox/docs/engineering-principles.md` §8 "One way to do each thing": every
 - docs/implemented-plans/ui-primitives-dedup.md:130 (mention) — - **`beebox/docs/engineering-principles.md` §8, "One way to do each thing":**
@@ -1614,7 +1618,7 @@ Referenced by:
 - docs/unimplemented-plans/publish-pages-superseded.md:22 (mention) — - `beebox/docs/engineering-principles.md` — the principles this plan leans on:
 - docs/unimplemented-plans/temporal-everywhere.md:110 (mention) — (`beebox/docs/engineering-principles.md:95`): one clock helper per clock,
 - ../.claude/memory/feedback_files_over_external_trackers.md:24 (mention) — - Specific applicable cases: TODO/work-queue → `TODOS.md` or similar; design notes → `docs/`; architectural decisions →
-- ../.claude/skills/bbx-plan/TEMPLATE.md:34 (mention) — - beebox/docs/engineering-principles.md — the principles, by number
+- ../.claude/skills/bbx-plan/TEMPLATE.md:35 (mention) — - beebox/docs/engineering-principles.md — the principles, by number
 - ../dev/devprocess-talk/chapters.md:164 (mention) — file: beebox/docs/engineering-principles.md
 - ../issues/bugs/2026-08-20-ios-record-button-silently-waits-for-speech.md:112 (mention) — - **Written up as a principle.** `beebox/docs/engineering-principles.md`
 - ../issues/closed/bugs/2026-08-08-worktree-remove-now-silent-mv-failure.md:36 (mention) — removal. Violates `docs/engineering-principles.md` §4 (resilient AND never
@@ -2594,7 +2598,7 @@ Referenced by:
 - docs/plans/tts-backend-selection.md:562 (mention) — Tests named while designing, per `docs/testing.md`:
 - docs/plans/workspace-pane-controls.md:478 (mention) — `docs/testing.md:710` assigns component-state checks to a “Dev harness route”;
 - docs/unimplemented-plans/publish-pages-superseded.md:277 (mention) — - **Test posture (tests as the design tool, per `docs/testing.md`):**
-- ../.claude/skills/bbx-plan/TEMPLATE.md:179 (mention) — <!-- Tests first, as a design tool (docs/testing.md): name the test for each
+- ../.claude/skills/bbx-plan/TEMPLATE.md:181 (mention) — <!-- Tests first, as a design tool (docs/testing.md): name the test for each
 - ../.claude/skills/cross-model/SKILL.md:31 (mention) — branches, parsing, money, or security gets none (`docs/testing.md`). A new
 - ../.claude/skills/field-probe/SKILL.md:3 (mention) — description: Diagnose bugs confined to an inaccessible environment, such as a phone, production, or real-device gestures
 - ../.claude/skills/field-probe/SKILL.md:13 (link) — end. It is the field arm of [reproducing a bug](../../../beebox/docs/testing.md#reproducing-a-bug):
@@ -2866,9 +2870,9 @@ Referenced by:
 - docs/plans/canvas-loop-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 
 References:
+- → docs/box/markdown.md (mention)
 - → docs/box/triggers.md (mention)
 - → docs/box/conversation-strip.md (mention)
-- → docs/box/markdown.md (mention)
 - → docs/box/phone-photos.md (mention)
 - → docs/box/todos.md (mention)
 - → docs/box/schemas.md (mention)
@@ -2891,7 +2895,7 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:18 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
+- docs/box/agent-changes.md:19 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
 #### docs/box/history.md
@@ -2930,7 +2934,7 @@ Referenced by:
 Title: "Markdown in card bodies" | 142 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:22 (mention) — - 2026-11-10 (b6a56d34b): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, and `\ce{}` chemis
+- docs/box/agent-changes.md:14 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
@@ -3089,7 +3093,7 @@ Referenced by:
 Title: "Activity triggers" | 167 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:15 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/agent-changes.md:16 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
 
@@ -3121,12 +3125,13 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 23 lines | current reference
+Title: "What's new in Bee Box" | 30 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
 - docs/unimplemented-plans/bbxdocs.md:211 (mention) — `docs/box/whats-new.md`. Not `agent-changes.md`, whose bar is agent habits.
 - ../.claude/skills/finish/SKILL.md:18 (mention) — Top of `beebox/docs/box/whats-new.md`, committed with the work:
+- ../issues/code-quality/2026-11-19-whats-new-md-conflicts-on-every-concurrent-landing.md:12 (mention) — `context-history.yaml` and `migrations.ts`). `beebox/docs/box/whats-new.md`
 
 ### docs/cards/
 
@@ -4561,6 +4566,13 @@ References:
 - → docs/server/operations.md (mention)
 - → docs/unimplemented-plans/box-user-account-spec.md (mention)
 
+#### docs/implemented-plans/browser-live-text-option.md
+
+Title: "On-device live text as a Voice settings choice" | 202 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-09-18-chrome-web-speech-stt-no-key.md:135 (link) — ([plan](../../beebox/docs/implemented-plans/browser-live-text-option.md)). The silent-failure
+
 #### docs/implemented-plans/browser-task-card.md
 
 Title: "browser-task card: a prompt card that is its own inbox" | 739 lines | shipped history | implemented
@@ -4673,6 +4685,12 @@ References:
 - → docs/engineering-principles.md (mention)
 - → code-style.md (mention)
 - → docs/implemented-plans/figure-card-type.md (mention)
+
+#### docs/implemented-plans/canvas-loop-fill-and-density.subplan.md **[ORPHAN]**
+
+Title: "canvas-loop figures fill their space and render at the size shown" | 240 lines | shipped history | implemented
+
+No references in or out.
 
 #### docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md
 
@@ -4935,6 +4953,13 @@ References:
 - → ../issues/closed/bugs/2026-09-16-bbx-mv-directory-leaves-self-refs-stale.md (frontmatter)
 - → ../issues/closed/bugs/2026-09-16-reactor-lock-guard-dir-blocks-every-commit.md (frontmatter)
 - → docs/cards/migrations.md (mention)
+
+#### docs/implemented-plans/card-source-chips.md
+
+Title: "Sources line at the top of a card's front" | 282 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/bugs/2026-11-18-recipe-source-line-shows-box-refs-as-plain-text.md:8 (frontmatter) — design: ../../../beebox/docs/implemented-plans/card-source-chips.md
 
 #### docs/implemented-plans/card-symbol.md
 
@@ -5318,6 +5343,16 @@ References:
 - → AGENTS.md (mention)
 - → code-style.md (mention)
 - → docs/landmarks.md (mention)
+
+#### docs/implemented-plans/code-file-card.md
+
+Title: "Text and code files on the card surface, with syntax highlighting" | 154 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-11-19-highlight-markdown-fences-and-card-json.md:5 (frontmatter) — design: ../../beebox/docs/implemented-plans/code-file-card.md
+
+References:
+- → AGENTS.md (mention)
 
 #### docs/implemented-plans/codex-box-engine.md
 
@@ -7647,7 +7682,7 @@ References:
 Title: "Private issues: a shadow repo mounted at `<checkout>/private-issues/`" | 447 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/AGENTS.md:193 (mention) — `beebox/docs/implemented-plans/private-issues-shadow-repo.md`.
+- ../bin/AGENTS.md:194 (mention) — `beebox/docs/implemented-plans/private-issues-shadow-repo.md`.
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:239 (mention) — - **Lives in:** `bin/private-issues`, `bin/CLAUDE.md` "Private-issues shadow repo", `issues/CLAUDE.md`, `beebox/docs/imp
 
 References:
@@ -8112,6 +8147,7 @@ Title: "Resilient voice recording and HQ transcription" | 1200 lines | shipped h
 
 Referenced by:
 - docs/implemented-plans/native-hq-fallback-resilience.md:31 (mention) — - The shipped resilience precedent deliberately says “Track 6 (iOS) is reverted. The native app keeps its one-shot path”
+- docs/implemented-plans/transcription-length-limits.md:146 (mention) — (`docs/implemented-plans/resilient-voice-recording.md`, incident section):
 - ../issues/bugs/2026-09-10-live-transcription-failure-loses-the-hq-pass.md:4 (frontmatter) — design: ../../beebox/docs/implemented-plans/resilient-voice-recording.md
 - ../issues/closed/bugs/2026-09-11-codex-landed-probe-scans-oldest-page.md:39 (mention) — `docs/plans/resilient-voice-recording.md`). It was found while designing that
 
@@ -9029,6 +9065,14 @@ References:
 - → ../issues/features/2026-08-12-show-retranscription-in-chat.md (frontmatter)
 - → AGENTS.md (mention)
 - → docs/engineering-principles.md (mention)
+
+#### docs/implemented-plans/transcription-length-limits.md **[ORPHAN]**
+
+Title: "Per-service length limits for the HQ transcription job" | 427 lines | shipped history | implemented
+
+References:
+- → docs/engineering-principles.md (mention)
+- → docs/implemented-plans/resilient-voice-recording.md (mention)
 
 #### docs/implemented-plans/triage-compiled-instructions.md
 
@@ -10248,7 +10292,7 @@ Title: "Document comments: a communication medium in the workstreams app" | 947 
 Referenced by:
 - docs/implemented-plans/exhibit-comments.md:55 (mention) — about (the plan's job to be done in `document-comments.md`), and it can be
 - docs/plans/general-browser.md:19 (mention) — This plan is a dependency of `document-comments.md`. Comments attach to whatever
-- ../bin/AGENTS.md:111 (link) — Background: [document comments design](../beebox/docs/plans/document-comments.md).
+- ../bin/AGENTS.md:112 (link) — Background: [document comments design](../beebox/docs/plans/document-comments.md).
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:94 (mention) — - **Lives in:** cited in plans, e.g. `beebox/docs/plans/document-comments.md:636`, `implemented-plans/doc-structure.md:7
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:179 (mention) — - **Lives in:** `bin/comments`, `bin/comments.ts`, `workstreams-app/src/server/comments-service.ts`, `workstreams-app/sr
 - ../issues/closed/code-quality/2026-08-22-memo-source-vs-emission-origin-vocabulary.md:42 (link) — [document-comments](../../../beebox/docs/plans/document-comments.md) plan
@@ -12413,7 +12457,7 @@ Referenced by:
 - docs/plans/public-site.md:97 (mention) — `docs/tours.md:39-50`) — the future automated-screenshot pipeline if
 - docs/testing.md:53 (link) — | [Tours](testing/tours.md) | Does each page render and pass axe at both viewports? | no; walked weekly | tens of second
 - frontend.md:178 (link) — Every static interactive control carries a stable `id="bbx-<area>-<control>"`: kebab-case and unique app-wide (axe `dupl
-- ../.claude/skills/bbx-plan/TEMPLATE.md:169 (mention) — (docs/testing/tours.md), not a regression anchor for behaviour — put behaviour
+- ../.claude/skills/bbx-plan/TEMPLATE.md:167 (mention) — (docs/testing/tours.md), not a regression anchor for behaviour — put behaviour
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:231 (mention) — - **Lives in:** `beebox/docs/testing/tours.md`, `beebox/docs/testing/smoke.md`, `schedules/smoke-review/`, `schedules/to
 - ../dev/devprocess-talk/reports/sweep-quality.md:107 (mention) — - **Lives in:** `beebox/test/tours/` (10 `.tour.` files: `git ls-files beebox | grep -c '\.tour\.'`), `beebox/docs/testi
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:219 (mention) — - **Lives in:** `schedules/tour-check/`, `beebox/docs/testing/tours.md`.

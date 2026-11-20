@@ -13,12 +13,14 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { shapeOpenRouterResult, audioFormatToken } from "../../../../src/core/transcription/dispatch/openrouter.js";
+import { shapeOpenRouterResult, audioFormatToken, parseOpenRouterErrorResponse } from "../../../../src/core/transcription/dispatch/openrouter.js";
 import {
   HQ_TRANSCRIPTION_SERVICES,
+  extractHqErrorInput,
   hqRoutesThroughOpenRouter,
   isMaiHqService,
 } from "../../../../src/core/transcription/dispatch/core.js";
+import { classifyHqError } from "../../../../src/core/voice-recording/classify.js";
 
 // ## Which HQ services route here at all
 //
@@ -126,6 +128,18 @@ Speaker 1: Hello.
 Speaker 0: Bye.`);
 });
 
+// One labeled speaker is not worth labeling: "Speaker 1A:" on every line says
+// nothing a reader needs. The text comes back plain and `diarized` is false, as
+// for a recording with no labels.
+void test("One labeled speaker comes back as plain text, not speaker lines", async (t) => {
+  const solo = shapeOpenRouterResult({
+    text: "Hi.Bye.",
+    duration: 2,
+    segments: [{ text: "Hi.", start: 0, end: 1, speaker: 0 }, { text: "Bye.", start: 1, end: 2, speaker: 0 }],
+  }, { diarization: true, wordTimestamps: false });
+  t.check(solo, { text: "Hi. Bye.", duration: 2, language: "", diarized: false });
+});
+
 // Diarization requested but no speaker on any segment is the mono-speaker case, or
 // a provider that ignored the option. Either way the text is rebuilt from the
 // segments and `diarized` says plainly that it is not speaker-labeled — which is
@@ -191,4 +205,17 @@ void test("The verbosejson variants usually return segments, but the LLM audio m
 void test("A body missing its own required field is a contract change, not a bad day — r...", async (t) => {
   const textless = { usage: { seconds: 3 } };
   await t.checkThrows(async () => (shapeOpenRouterResult(textless, { diarization: false, wordTimestamps: false })), "OpenRouterTranscriptionShapeError: OpenRouter transcription response is unusable: expected text");
+});
+
+// ## MAI's too-long-to-diarize code survives truncation
+//
+// The job classifies on the first 500 characters of the error body. MAI's
+// `diarization_unavailable` 503 must still read as `piece-too-long` when the
+// provider pretty-prints a long message before the code, so the body is
+// stored as compact JSON (plan:transcription-length-limits).
+void test("MAI's too-long-to-diarize code survives truncation", async (t) => {
+  const body = JSON.stringify({ error: { message: "m".repeat(440), code: "diarization_unavailable" } }, null, 4);
+  const response = new Response(body, { status: 503, statusText: "Service Unavailable" });
+  const error = await parseOpenRouterErrorResponse({ response });
+  t.check(classifyHqError(extractHqErrorInput(error)), "piece-too-long");
 });
