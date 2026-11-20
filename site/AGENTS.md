@@ -34,11 +34,14 @@ remote assets — the page is CSP-clean and viewable offline). The output in
 
 ## Authorship is explicit
 
-Never present agent-written prose as the boxholder's voice. Every published
-page card carries a person-centered `authorship` account and explicit AI
-contribution categories. Agent-drafted informational prose may publish when
-that contribution is described there; prose intended to become Ian's own words
-stays a visible bracketed placeholder until he replaces it.
+The front page and the questions page are Ian's own words. AI-drafted prose
+goes in the agent-facing corpus (`llms.txt` and `docs/`), never on those pages;
+only agent prompts, link labels, and navigation there may be agent-drafted.
+Elsewhere, agent-drafted informational prose may publish when the card's
+`authorship` describes that contribution. Never present agent-written prose as
+Ian's voice: prose meant to become his words stays a visible bracketed
+placeholder until he replaces it. Every published page card carries a
+person-centered `authorship` account and explicit AI contribution categories.
 
 ## Deployment
 
@@ -67,6 +70,15 @@ current sources — content-hash based, so it's never-stale and deletion-correct
 a failure surfaces as a 500 with the build's error text. The Pages workflow
 still builds explicitly (with `--base /beebox/`). Run `pnpm --dir site
 build` yourself when you want to see build errors directly.
+
+`bin/browse` cannot open that URL: the router classifies `/<worktree>/site/`
+as a box route for a box named `site`, which the browse key does not
+authenticate, so it lands on the sign-in page. To screenshot a site page, run
+`pnpm --dir site build --base /` and serve `site/dist/` from any static file
+server, then run `pnpm --dir site build` again. The input manifest does not
+record the base, so until that rebuild the router serves the `--base /` build. The reading
+pane scrolls internally, so a full-page capture needs a style that lets the
+pane grow to its content.
 
 The build fails closed: malformed frontmatter (named file:line), a broken
 internal link, or a missing source stops it. On success it prints one line and
@@ -99,11 +111,13 @@ writes the input manifest last (so a partial build never masks staleness).
   or an aside body that refs another aside fails the build. Referenced and
   inline asides render through the one shared `asideTag` helper in `fisheye.ts`,
   so the two forms cannot drift into different markup.
+- `room.ts`, `room-bundle.ts` — lazy file-room page background: loader script/CSS inlined in navigation.js, and the `assets/file-room.js` bundle (canvas-loop).
 - `links.ts` — base-path handling and internal-link resolution.
 - `evaluation-tags.ts` — markup for model-comparison pages: `{% model name vendor %}` pills,
   `{% verdict is="correct|okay|failed" %}` badges, `{% sample title %}` boxes, and
   `{% audio src="/assets/…" ref="…" /%}` players (`ref`, optional, labels the take and is the player's id); the `.md` twin keeps the first three and drops players.
   An audio `src` joins the link check: it must be a file under `site/assets/`.
+- `question-tags.ts` — `{% questions %}` wrapping `{% question state="answered|open" %}` cards; see card-authoring.md.
 - `sources.ts` — the single definition of the input source set + content-hash
   manifest, shared by `build.ts` (writes `dist/.inputs.json`) and
   `workstreams-app/src/router/server/site.ts` (compares it to decide whether to auto-rebuild). One

@@ -33,14 +33,20 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.325`, Codex `0.164.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.327`, Codex `0.169.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.326` (SDK), `2.1.326` (Claude Code), `0.169.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.329` (SDK), `2.1.329` (Claude Code), `0.170.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
-- **Current recommendation:** Agent SDK moved to `0.3.325` on 2026-11-14 on
+- **Current recommendation:** Agent SDK moved to `0.3.327` on 2026-11-19;
+  next `0.3.328` (settles 2026-11-20T23:13Z), `0.3.329` (2026-11-21T18:42Z,
+  **changelog unpublished at review**, re-read owed). **Codex hold ended:** the
+  boxholder moved Codex to `0.169.0` on 2026-11-19 (`8c83495c6`, for gpt-6.2)
+  with no memory key, so box Codex chats now run with memory v2 on; the decision
+  issue now asks whether to turn it off. Codex returns to the settled path:
+  next `0.170.0` (settles 2026-11-20T03:40Z). Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
   issue in zstd response decoding, which every beebox Claude session uses.
   The 0.3.323 GLM hold is lifted: 2.1.325 also fixes third-party gateway
@@ -74,23 +80,79 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### 0.3.326 / Claude Code 2.1.326 — pending; changelog UNPUBLISHED at this turn (re-read next turn)
+### 0.3.328 / 0.3.329 / Claude Code 2.1.328 / 2.1.329 — pending (published 2026-11-18T23:13Z and 2026-11-19T18:42Z); 0.3.329 changelog UNPUBLISHED
 
-Published 2026-11-16T18:44Z, minutes before this turn; neither changelog had a
-section. Bound from the `sdk.d.ts` diff against 0.3.325 (bundled CLI 2.1.326):
-- **New `mcpServersDelivery` option** (`'argv'` default, or `'initialize'`):
-  stdio/SSE/HTTP MCP servers can reach Claude Code over stdin instead of the
-  command line, where their `env` and `headers` are readable by other users.
-  Passing them on the command line is deprecated; an app that sets
-  `pathToClaudeCodeExecutable` and leaves the option unset gets a
-  `DeprecationWarning` (`CLAUDE_SDK_MCP_SERVERS_ARGV_DEPRECATED`) once per
-  process. beebox sets `pathToClaudeCodeExecutable`
-  (`resolveClaudeCodeBinary()`) and passes no MCP servers. **Check when
-  taken** whether the warning appears with no MCP servers; if so, set
-  `'initialize'` in the query options.
-- `BUILTIN_TOOL_NAMES` changed; per-tool MCP permission policy wording.
-- **Action:** Settled path; takeable 2026-11-18T18:44Z, after the changelog
-  re-read.
+0.3.329 / 2.1.329 had no changelog section at review; re-read owed.
+- **SDK 0.3.328:** inline `agents` definitions win over same-named file agents;
+  `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` stops resume from running a
+  hook-deferred tool call; `mcp_tool` hooks gain `onFailure`; the model no
+  longer says background agents still run after an SDK interrupt stopped them.
+- **RUNTIME (2.1.328):** automatic compaction now rebuilds the system prompt as
+  `/compact` does (it reused the old one); token counts no longer double a
+  retried reply; `CLAUDE_STREAM_IDLE_TIMEOUT_MS` now lengthens the 5-minute
+  limit on gateways (GLM); third-party providers no longer drop MCP tools whose
+  schema starts with `anyOf`. HARNESS: zsh Bash commands with a word starting
+  `=` no longer fail; a scheduled-tasks file typo no longer deletes the task.
+- **Action:** Settled path; takeable 2026-11-20T23:13Z (0.3.328) and
+  2026-11-21T18:42Z (0.3.329, after the re-read).
+
+### Codex 0.169.1 / 0.170.0 — pending; 0.165.0–0.169.0 APPLIED 2026-11-19 by the boxholder (published 2026-11-17T22:21Z and 2026-11-18T03:40Z)
+
+0.169.1 has no release notes. 0.170.0: oversized WebSocket requests fall back to
+HTTP without needless retries; MCP OAuth credential races fixed; permission
+updates and child threads keep their sandbox restrictions; WebRTC voice, OTel
+header refresh, same-named MCP servers across environments. No memory change.
+Held behind `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`.
+- **Sources:** [rust-v0.170.0](https://github.com/openai/codex/releases/tag/rust-v0.170.0)
+
+### 0.3.327 / Claude Code 2.1.327 — APPLIED 2026-11-19 (published 2026-11-17T20:35Z); breaking-change check passed
+
+- **Breaking, RUNTIME:** `query()`, `startup()` and `prewarm()` refuse options
+  that can't be sent to Claude Code (circular or BigInt fields); hook options
+  must be real arrays (an event's value and a matcher's `hooks`). beebox's
+  hooks (`core/sdk-hooks.ts`) return `hooks: [...]` arrays; the suite and probe
+  will show any refused option when taken.
+- **SDK:** `createSdkMcpServer()` servers in an agent's `mcpServers` are
+  deprecated (beebox uses none); 0.3.326's SDK MCP reconnect fix and its string
+  ids are reverted; remote MCP servers are retried for about a day after a drop.
+- **RUNTIME fixes:** resumed sessions no longer lose answers after an empty
+  reply or killed command, or stored messages after a resend with the same
+  UUID; a compaction right after an output-limit cut keeps that reply's tool
+  call; `claude -p` no longer hangs when a model-settings fetch stalls; Grep
+  paging with `head_limit`/`offset` no longer repeats or skips results.
+- **HARNESS:** `claude mcp add-json <name> -` reads JSON from stdin;
+  `/status` lists broken agent, skill and hook files; `claude mcp add/remove`
+  no longer deletes other keys from `.mcp.json`.
+- **Action:** Applied 2026-11-19. The breaking option and hook-array checks held: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.327, `pnpm -C beebox test` (15,866 pass, 5 skip). The Codex deploy gate also passed on the boxholder's `codex-cli 0.169.0`.
+- **Sources:** [SDK 0.3.327](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03327), [Claude Code 2.1.327](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21327)
+
+### 0.3.326 / Claude Code 2.1.326 — APPLIED 2026-11-18 (published 2026-11-16T18:44Z); re-read 2026-11-17
+
+- **SDK:** `mcpServersDelivery: 'initialize'` sends `mcpServers` over stdin
+  instead of the command line; the command-line default is deprecated, and an
+  app that sets `pathToClaudeCodeExecutable` without choosing gets a
+  `DeprecationWarning` once per process. beebox sets that path
+  (`resolveClaudeCodeBinary()`) and passes no MCP servers. **Check when taken**
+  whether the warning appears; if so, set `'initialize'`. Also: a hook request
+  that arrives during start-up is answered instead of refused; secrets are
+  masked in the `description` passed to `canUseTool`; SDK MCP request ids are
+  now strings.
+- **RUNTIME fixes:** resumed sessions no longer lose recent turns after a crash
+  when the previous turn ended with an empty reply, or earlier history when
+  memory ran low; a `max_tokens` over the model's limit is retried at the
+  API's maximum; parallel MCP calls no longer read each other's saved results;
+  a PreToolUse hook's `updatedInput` survives when several hooks answer.
+- **HARNESS:** startup warning for incomplete `--allowedTools` entries; rules
+  added in `/permissions` now warn when the settings file can't be written;
+  `grep` in the Bash tool no longer skips some text files; background service
+  no longer ends other users' processes on a reused PID.
+- **Check result (2026-11-18):** a `query()` with `pathToClaudeCodeExecutable`
+  set and no MCP servers raised no process warning, so beebox leaves
+  `mcpServersDelivery` unset.
+- **Action:** Applied 2026-11-18. Verified: typecheck (beebox and
+  workstreams-app), steering probe (4/4) on bundled CLI 2.1.326,
+  `pnpm -C beebox test` (15,820 pass, 5 skip).
+- **Sources:** [SDK 0.3.326](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03326), [Claude Code 2.1.326](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21326)
 
 ### 0.3.324 / 0.3.325 / Claude Code 2.1.324 / 2.1.325 — APPLIED 2026-11-14, act-now (published 2026-11-13T18:47Z and 20:05Z)
 
