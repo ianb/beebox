@@ -29,6 +29,10 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 export const description = "Short description shown in bbx trick list";
+export const usage = `bbx trick my-trick [--dry-run] <folder>
+  <folder>   place to scan, relative to the box root
+  --dry-run  print what would change and write nothing
+Writes: one summary card in <folder>.`;
 
 const boxRoot = process.env.BBX_BOX_ROOT!;
 const trickName = process.env.BBX_TRICK_NAME!;
@@ -38,8 +42,13 @@ const inboxDir = path.join(boxRoot, "_content/inbox");
 console.log("Done!");
 ```
 
-`bbx trick` reads the `export const description` line without executing the
-file, so keep it a plain string literal.
+`bbx trick` reads `description` and `usage` from the source without executing
+the file, so keep each a plain string literal with no `${...}`.
+
+Every trick declares `usage`: how to call it, what each argument means, and
+what it writes. A commit that adds or changes a trick without it is rejected.
+`bbx` answers a help request itself, so the trick never receives `--help` or
+`-h` and does not need to handle them.
 
 Use `node:fs/promises` and `node:path` for files. For card operations, run
 `bbx` commands through `child_process`; a trick does not import engine
@@ -48,7 +57,9 @@ relative imports of `lib/` work without configuration. There is no build step.
 
 ## Running
 
-- `bbx trick`: list every trick with its description.
+- `bbx trick`: list every trick with its description and usage.
+- `bbx trick <name> --help`: print one trick's description and usage. The
+  trick does not run. `-h` and `-- --help` do the same.
 - `bbx trick <name>`: run one.
 - `bbx trick <name> arg1 arg2`: pass arguments.
 - `bbx trick <name> --no-commit`: run one and leave its changes uncommitted.
