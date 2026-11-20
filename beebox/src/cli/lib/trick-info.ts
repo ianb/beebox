@@ -29,12 +29,14 @@ export function isTrickEntryPoint(relPath: string, tricksRelDir: string): boolea
   return rest.length === 2 && rest[1] === "index.ts";
 }
 
-// A top-level `export const <name> = <string literal>` that ends its statement:
-// anchored to the line start so a commented-out export does not count, and
-// required to stop at `;` or the line end so a concatenation does not either.
+// A top-level `export const <name> = <string literal>` that ends its statement.
+// Anchored to the line start, so a `//` comment does not count. An optional
+// `: string` annotation and a trailing `//` comment are allowed. The literal
+// must end the statement: a `+` or `.` continuing it, on the same line or the
+// next, makes the value computed.
 const EXPORT_PATTERNS = {
-  description: /^export\s+const\s+description\s*=\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1[\t ]*(?:;|$)/ms,
-  usage: /^export\s+const\s+usage\s*=\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1[\t ]*(?:;|$)/ms,
+  description: /^export\s+const\s+description\s*(?::\s*string\s*)?=\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1[\t ]*;?[\t ]*(?:\/\/[^\n]*)?$(?!\s*[+.])/ms,
+  usage: /^export\s+const\s+usage\s*(?::\s*string\s*)?=\s*(["'`])((?:\\.|(?!\1)[^\\])*)\1[\t ]*;?[\t ]*(?:\/\/[^\n]*)?$(?!\s*[+.])/ms,
 } as const;
 
 /**
@@ -119,4 +121,9 @@ export function formatTrickHelp(trick: TrickInfo): string {
   const head = trick.description === "" ? trick.name : `${trick.name} — ${trick.description}`;
   const body = trick.usage === "" ? NO_USAGE_NOTE : trick.usage;
   return `${head}\n\n${body.split("\n").map((line) => `  ${line}`.trimEnd()).join("\n")}`;
+}
+
+/** Whether `arg` asks for help. `-h` counts only as a whole argument. */
+export function isHelpArg(arg: string): boolean {
+  return arg === "--help" || arg === "-h";
 }

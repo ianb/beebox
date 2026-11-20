@@ -21,7 +21,7 @@ import { changedDirtyPaths, snapshotDirtyPaths, type DirtySnapshot } from "../..
 import { buildScriptEnv } from "../../core/script-env/core.js";
 import { boxCodePaths, boxCodePathsRelativeToBoxRoot, getBoxShape } from "../../lib/box-shape.js";
 import { readTrickSecrets, resolveTrickSecret } from "../lib/trick-secrets.js";
-import { discoverTricks, formatTrickHelp, readTrickInfo } from "../lib/trick-info.js";
+import { discoverTricks, formatTrickHelp, isHelpArg, readTrickInfo } from "../lib/trick-info.js";
 import { BOX_PACKAGE_DOCS } from "../../core/docs-gen/shared.js";
 
 const require = createRequire(import.meta.url);
@@ -104,13 +104,17 @@ export const trickCommand = new Command("trick")
   // Help is answered here, from the trick's source, and never reaches the
   // script: a trick that ignores `--help` would otherwise run for real.
   .helpOption(false)
-  .option("-h, --help", "With a trick name, print that trick's help text without running it")
+  // `-h` is matched below as a whole argument. Declared here it would also
+  // swallow the front of a script argument such as `-host`.
+  .option("--help", "With a trick name, print that trick's help text without running it (also -h)")
   .allowUnknownOption(true)
   .allowExcessArguments(true)
-  .action(async function (this: Command, name: string | undefined) {
+  .action(async function (this: Command, firstArg: string | undefined) {
     const options = this.opts<{ checkSecrets?: boolean; commit: boolean; help?: boolean }>();
-    // `bbx trick <name> -- --help` leaves the flag in the passthrough args.
-    const wantsHelp = options.help === true || this.args.slice(1).some((arg) => arg === "--help" || arg === "-h");
+    // `-h`, and `--help` after `--`, arrive in the passthrough args. A leading
+    // `-h` takes the name's position.
+    const wantsHelp = options.help === true || this.args.some(isHelpArg);
+    const name = firstArg !== undefined && isHelpArg(firstArg) ? this.args.find((arg) => !isHelpArg(arg)) : firstArg;
     if (wantsHelp && !name) {
       this.outputHelp();
       return;
@@ -165,8 +169,10 @@ export const trickCommand = new Command("trick")
       return;
     }
 
+    // Read before the run: a trick that fails may have rewritten its own source.
+    const help = formatTrickHelp(await readTrickInfo(name, entryPoint));
     if (wantsHelp) {
-      console.log(formatTrickHelp(await readTrickInfo(name, entryPoint)));
+      console.log(help);
       return;
     }
 
@@ -182,13 +188,13 @@ export const trickCommand = new Command("trick")
       exitCode = await runTrick({ boxRoot, tricksDir, name, entryPoint, args: trickArgs });
     } catch (error) {
       console.error(error instanceof Error ? error.message : "Could not prepare trick secrets");
-      console.error(`\nTrick "${name}" did not start. Its help:\n\n${formatTrickHelp(await readTrickInfo(name, entryPoint))}`);
+      console.error(`\nTrick "${name}" did not start. Its help:\n\n${help}`);
       process.exitCode = 1;
       return;
     }
     if (exitCode !== 0) {
       // A failed run is often a wrong invocation; say how to call it.
-      console.error(`\nTrick "${name}" exited with status ${String(exitCode)}. Its help:\n\n${formatTrickHelp(await readTrickInfo(name, entryPoint))}`);
+      console.error(`\nTrick "${name}" exited with status ${String(exitCode)}. Its help:\n\n${help}`);
       process.exitCode = exitCode;
       return;
     }

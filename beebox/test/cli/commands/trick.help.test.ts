@@ -67,7 +67,7 @@ void test("A help request prints the usage and does not run the trick", async (t
   });
   const box = await boxWithTrick(DOCUMENTED);
   const outputs: string[] = [];
-  for (const args of [["tagger", "--help"], ["tagger", "-h"], ["tagger", "--", "--help"], ["--help", "tagger"]]) {
+  for (const args of [["tagger", "--help"], ["tagger", "-h"], ["tagger", "--", "--help"], ["-h", "tagger"]]) {
     const result = await runTrickCli(box.root, args);
     outputs.push(`${String(result.code)}|${result.stdout}`);
   }
@@ -95,6 +95,26 @@ void test("`bbx trick --help` with no trick named works outside a box", async (t
     code: 0,
     firstLine: "Usage: bbx trick [options] [name]",
     stderr: "",
+  });
+});
+
+// ## A script argument that starts with `-h` is not a help request
+//
+// `-host` reaches the trick, which runs. Only a whole `-h` asks for help.
+void test("A script argument that starts with `-h` is not a help request", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await boxWithTrick(DOCUMENTED);
+  const run = await runTrickCli(box.root, ["tagger", "--no-commit", "-host", "localhost"]);
+  t.check({ code: run.code, stdout: run.stdout, ran: existsSync(box.path("ran.marker")) }, {
+    code: 0,
+    stdout: "",
+    ran: true,
   });
 });
 
@@ -254,6 +274,8 @@ void test("Usage is read as a plain literal in any quote style", (t) => {
     readTrickExport('export const usage = "first part " + rest;', "usage"),
     readTrickExport("export const usage = `bbx trick a ${flags}`;", "usage"),
     readTrickExport('export const usage = "no semicolon"\nconsole.log(1);', "usage"),
+    readTrickExport('export const usage: string = "annotated"; // how to call it', "usage"),
+    readTrickExport('export const usage = "first line\\n"\n  + rest;', "usage"),
   ], [
     "bbx trick a <x>",
     "it's <x>",
@@ -265,6 +287,8 @@ void test("Usage is read as a plain literal in any quote style", (t) => {
     "",
     "",
     "no semicolon",
+    "annotated",
+    "",
   ]);
   t.end();
 });
