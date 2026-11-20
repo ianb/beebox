@@ -237,12 +237,19 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | `autoplay` | `boolean` | `true` | `false` renders a paused frame 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-events (`{frame, type, …}`) viewer. |
-| `height` | `number` | — | Display height in CSS px; the canvas scales to fit (aspect preserved). |
+| `height` | `number` | — | Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. |
 | `scale` | `number` | — | Display-scale multiplier over the intrinsic size (wins over `height`). |
 | `initialParams` | partial record | — | **Uncontrolled**: overrides declaration defaults for the initial run. |
 | `params` | record | — | **Controlled**: the host owns the values (see below). |
 | `onParamsChange` | `(values) => void` | — | Reports the applied param values after a change. |
 | `onEvent` | `(entry) => void` | — | Streams each recorded input entry as it dispatches. |
+
+**Size.** A figure (here or from `mountSketch`) fills its host's width, keeping
+the sketch's `canvas` shape, and no taller than 90% of the viewport; a host
+that wants it smaller narrows its container. It draws at the device pixels it
+is shown at (at most 2 per CSS pixel, 6 megapixels in all), and draws again at
+the new size once a resize has held for 150 ms. The sketch's coordinates do
+not change.
 
 Controls are plain HTML inputs generated from the sketch's `params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
