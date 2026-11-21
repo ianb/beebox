@@ -3,7 +3,7 @@
 // periods; give each item its own phase so a crowd doesn't move in step.
 import { SketchUsageError } from "../errors.js";
 import { mod } from "./math.js";
-import { EPS } from "./span.js";
+import { EPS, before } from "./span.js";
 
 /** Where `t` falls in a repeating loop: the pass `i` (from 0), seconds `t` into it, and the phase `u` in 0..1. */
 export interface Cycle {
@@ -21,10 +21,15 @@ function checkPeriod(period: number, what: string): void {
 export function cycle(...args: [t: number, period: number, offset?: number]): Cycle {
   const [t, period, offset] = args;
   checkPeriod(period, "cycle");
-  const x = t / period + (offset ?? 0);
-  // The same tolerance as span boundaries, in seconds: `t` within EPS s below a pass's start is in that pass.
-  const i = Math.floor(x + EPS / period);
-  const u = Math.max(0, x - i);
+  const off = offset ?? 0;
+  // Find the pass, then settle its edges in seconds with the same test spans use,
+  // so `cycle` and `within` agree on which side of a boundary a moment falls.
+  // A period shorter than the tolerance would snap every moment forward: compare exactly then.
+  const ahead = (x: number, edge: number): boolean => (period > 4 * EPS ? before(x, edge) : x < edge);
+  let i = Math.floor(t / period + off);
+  if (ahead(t, (i - off) * period)) i -= 1;
+  else if (!ahead(t, (i + 1 - off) * period)) i += 1;
+  const u = Math.min(1, Math.max(0, (t - (i - off) * period) / period));
   return { i, t: u * period, u };
 }
 

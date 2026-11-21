@@ -614,9 +614,9 @@ import { series, progress, walk, walkAt, wave, spring } from "@ianbicking/canvas
   last `out`: a bubble or a banner).
 - **Loops and waves.** `cycle(t, period, offset?)` gives the pass `i`, seconds
   `t` into it and the phase `u`; `offset` (in periods) staggers items. `wave`
-  (sine, -1..1 by default), `zigzag` (triangle) and `hop` (|sin|, 0..1) take
-  `{ lo, hi, phase }`: give each item its own `phase` so a crowd doesn't move
-  in step. `jiggle(t, period, halfLife)` is a swing from rest that halves every
+  (sine, -1..1 by default) and `zigzag` (triangle) take `{ lo, hi, phase }`;
+  `hop` (|sin|, 0..1) takes `{ phase }`. Give each item its own `phase` so a
+  crowd doesn't move in step. `jiggle(t, period, halfLife)` is a swing from rest that halves every
   half-life: a struck bell, a shake, a landing wobble.
 - **Walks.** `walk(stops, { start, speed })` times a walk through
   `{ at, wait?, speed? }` stops (a stop's `speed` is the leg into it, for

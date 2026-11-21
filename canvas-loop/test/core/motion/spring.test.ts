@@ -27,6 +27,7 @@ test("a spring that cannot settle, or has no duration, is an error", () => {
   assert.throws(() => spring(1, { bounce: 1 }), /bounce/);
   assert.throws(() => spring(1, { bounce: -1 }), /bounce/);
   assert.throws(() => spring(1, { visualDuration: 0 }), /visualDuration/);
+  assert.throws(() => springSettle({ velocity: Number.NaN }), /velocity/);
 });
 
 test("springs near the ends of the bounce range still report a true settle time", () => {
