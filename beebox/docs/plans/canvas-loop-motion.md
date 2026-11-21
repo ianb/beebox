@@ -100,6 +100,7 @@ From `research/canvas-loop-animation/`, dated 2026-11-21.
   export function wave(t: number, period: number, a?: { readonly lo?: number; readonly hi?: number; readonly phase?: number }): number; // sine, -1..1 by default, phase in periods
   export function zigzag(t: number, period: number, a?: { readonly lo?: number; readonly hi?: number; readonly phase?: number }): number;
   export function hop(t: number, period: number, a?: { readonly phase?: number }): number;    // |sin|, 0..1: hops and bobs
+  export function jiggle(t: number, period: number, halfLife: number): number;              // from rest, swings, halves each half-life (added in implementation: survey rank 16, 27 decaying-shake sites; a spring cannot start a swing from rest)
   // walks
   export interface Stop { readonly at: Vec2; readonly wait?: number; readonly speed?: number } // speed (px/s) of the leg into this stop
   export function walk(stops: readonly Stop[], a: { readonly start: number; readonly speed: number }): Walk;

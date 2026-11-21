@@ -62,3 +62,17 @@ export function hop(...args: [t: number, period: number, shape?: { readonly phas
   checkPeriod(period, "hop");
   return Math.abs(Math.sin(Math.PI * (t / period + (shape?.phase ?? 0))));
 }
+
+/**
+ * A struck, shaken or plucked thing settling: a sine of `period` seconds
+ * that starts at 0, swings to about ±1 and halves every `halfLife` seconds.
+ * 0 before `t` = 0. For a bell, a shake, a wobble on landing:
+ * `angle = 0.4 * jiggle(t - struckAt, 0.8, 0.5)`.
+ */
+export function jiggle(...args: [t: number, period: number, halfLife: number]): number {
+  const [t, period, halfLife] = args;
+  checkPeriod(period, "jiggle");
+  if (!(halfLife > 0)) throw new SketchUsageError({ detail: `jiggle: halfLife must be a positive number of seconds (got ${halfLife})` });
+  if (t <= 0) return 0;
+  return Math.exp((-Math.LN2 * t) / halfLife) * Math.sin((2 * Math.PI * t) / period);
+}

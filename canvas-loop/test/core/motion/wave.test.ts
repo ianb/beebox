@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cycle, hop, wave, zigzag } from "../../../src/core/motion/wave.js";
+import { cycle, hop, jiggle, wave, zigzag } from "../../../src/core/motion/wave.js";
 import { clamp, hump, lerp, mod, remap, smoothstep } from "../../../src/core/motion/math.js";
 
 const near = (...args: [a: number, b: number, what: string]): void => {
@@ -42,4 +42,12 @@ test("the numeric helpers", () => {
   assert.equal(mod(-1, 5), 4);
   near(hump(0.5), 1, "a hump peaks halfway");
   near(hump(1), 0, "and comes down");
+});
+
+test("a jiggle starts at rest, swings, and halves every half-life", () => {
+  assert.equal(jiggle(-1, 1, 0.5), 0);
+  assert.equal(jiggle(0, 1, 0.5), 0);
+  near(jiggle(0.25, 1, 0.25), 0.5, "a quarter period in, one half-life down");
+  near(jiggle(1.25, 1, 0.25), 0.5 ** 5, "five half-lives later, the same point of the swing");
+  assert.throws(() => jiggle(1, 1, 0), /halfLife/);
 });

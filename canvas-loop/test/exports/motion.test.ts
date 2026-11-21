@@ -8,7 +8,7 @@ import * as motion from "@ianbicking/canvas-loop/motion";
 // a new export must be added here deliberately, after checking it keeps no
 // state and needs no capability (TEA.md, "Motion helpers").
 const REVIEWED = [
-  "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "envelope", "fade", "hop", "hump", "lerp", "local", "mod",
+  "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "envelope", "fade", "hop", "hump", "jiggle", "lerp", "local", "mod",
   "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
 ];
 
