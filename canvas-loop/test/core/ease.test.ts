@@ -21,6 +21,9 @@ test("curves match their reference formulas inside the span", () => {
   assert.equal(ease("in", 0.5), ease("in-cubic", 0.5), "the short names are the cubic curves");
   assert.ok(ease("out-back", 0.7) > 1, "out-back overshoots");
   assert.ok(Math.abs(ease("out-bounce", 1 / 2.75) - 1) < 1e-12, "out-bounce lands at its first bounce");
+  // Reference values from easings.net's formulas.
+  assert.ok(Math.abs(ease("in-out-back", 0.25) - -0.0996818) < 1e-6, "in-out-back's larger overshoot");
+  assert.ok(Math.abs(ease("in-out-elastic", 0.25) - 0.0119694) < 1e-6, "in-out-elastic's longer period");
 });
 
 test("an unknown name is a usage error that lists the names", () => {

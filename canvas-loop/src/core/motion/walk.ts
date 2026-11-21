@@ -3,7 +3,7 @@
 // off them (`arrival(w, 3).start`). Plain data: a walk can live in a Model.
 import type { Vec2 } from "../paint.js";
 import { SketchUsageError } from "../errors.js";
-import { type Span, span } from "./span.js";
+import { type Span, before, span } from "./span.js";
 
 /** A stop on a walk: where, how long to wait there (seconds), and the speed (px/s) of the leg that arrives at it. */
 export interface Stop {
@@ -85,12 +85,13 @@ export function walkAt(w: Walk, t: number): WalkPose {
   for (let i = 0; i < n; i++) {
     const p = w.points[i] ?? [0, 0];
     const stand = (): WalkPose => ({ p, heading: w.heading[i] ?? 0, speed: 0, moving: false, distance: w.distance[i] ?? 0, stop: i });
-    if (t < (w.leave[i] ?? 0) || i === n - 1) return stand();
+    if (before(t, w.leave[i] ?? 0) || i === n - 1) return stand();
     const t0 = w.leave[i] ?? 0;
     const t1 = w.arrive[i + 1] ?? t0;
-    if (t < t1) {
+    // The same boundary as `arrival` and `within`: from the arrival instant on, the walker is at the next stop.
+    if (before(t, t1)) {
       const q = w.points[i + 1] ?? p;
-      const u = (t - t0) / (t1 - t0);
+      const u = Math.min(1, Math.max(0, (t - t0) / (t1 - t0)));
       const len = (w.distance[i + 1] ?? 0) - (w.distance[i] ?? 0);
       return {
         p: [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u],

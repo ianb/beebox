@@ -66,8 +66,12 @@ export type FigureSketchCheck =
   };
 
 /** The settings a box figure is checked with: DOM types, and `@/…` from the box root. */
-function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]> } {
-  return { packageRoot: canvasLoopRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] } };
+function boxOptions(boxRoot: string): { packageRoot: string; dom: true; motion: false; paths: Record<string, string[]> } {
+  // A box figure may not import canvas-loop's `/motion` helpers yet: the figure
+  // bundler (webapp/views/compiler/compile.ts) has no mapping for them, and a
+  // packed install ships no canvas-loop source. Refusing the import here keeps
+  // the check from passing a figure that then fails to build.
+  return { packageRoot: canvasLoopRoot(), dom: true, motion: false, paths: { "@/*": [path.join(boxRoot, "*")] } };
 }
 
 /** Type-check a canvas-loop figure's entry (absolute path) against the sketch contract. */

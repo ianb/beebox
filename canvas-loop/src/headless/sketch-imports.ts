@@ -7,14 +7,24 @@
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-/** Each importable name and the source file it means. */
-export const SKETCH_IMPORTS: Readonly<Record<string, string>> = {
-  "@ianbicking/canvas-loop": fileURLToPath(new URL("../exports/core.ts", import.meta.url)),
-  "@ianbicking/canvas-loop/motion": fileURLToPath(new URL("../exports/motion.ts", import.meta.url)),
+/** Each importable name and its source file, relative to the package root (without `.ts`, as a `paths` entry names it). */
+export const SKETCH_IMPORT_PATHS: Readonly<Record<string, string>> = {
+  "@ianbicking/canvas-loop": "src/exports/core",
+  "@ianbicking/canvas-loop/motion": "src/exports/motion",
 };
 
-/** Make Node resolve the sketch-facing names wherever the sketch file lives. Call before importing a sketch. */
+/** Each importable name and the source file it means in this checkout. */
+export const SKETCH_IMPORTS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(SKETCH_IMPORT_PATHS).map(([name, rel]) => [name, fileURLToPath(new URL(`../../${rel}.ts`, import.meta.url))]),
+);
+
+/** Whether this process has the hook: registering twice would stack two. */
+let registered = false;
+
+/** Make Node resolve the sketch-facing names wherever the sketch file lives. Call before importing a sketch; later calls do nothing. */
 export function registerSketchImports(): void {
+  if (registered) return;
+  registered = true;
   registerHooks({
     // eslint-disable-next-line max-params -- Node's resolve hook signature
     resolve: (specifier, context, next) => {

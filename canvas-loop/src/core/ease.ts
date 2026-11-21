@@ -43,6 +43,19 @@ function bounceOut(u: number): number {
   return n * (u - 2.625 / d) ** 2 + 0.984375;
 }
 
+/** The in-out forms whose reference is not the in curve mirrored: a larger overshoot for back, a longer period for elastic. */
+const IN_OUT: Partial<Record<Family, Curve>> = {
+  back: (u) => {
+    const c = 1.70158 * 1.525;
+    return u < 0.5 ? ((2 * u) ** 2 * ((c + 1) * 2 * u - c)) / 2 : ((2 * u - 2) ** 2 * ((c + 1) * (u * 2 - 2) + c) + 2) / 2;
+  },
+  elastic: (u) => {
+    const c = (2 * Math.PI) / 4.5;
+    if (u === 0 || u === 1) return u;
+    return u < 0.5 ? -(2 ** (20 * u - 10) * Math.sin((20 * u - 11.125) * c)) / 2 : (2 ** (-20 * u + 10) * Math.sin((20 * u - 11.125) * c)) / 2 + 1;
+  },
+};
+
 const outOf = (f: Curve): Curve => (u) => 1 - f(1 - u);
 const inOutOf = (f: Curve): Curve => (u) => (u < 0.5 ? f(2 * u) / 2 : 1 - f(2 - 2 * u) / 2);
 
@@ -56,7 +69,7 @@ const EASES: Record<string, Curve> = {
   ...Object.fromEntries(FAMILIES.flatMap((f) => [
     [`in-${f}`, IN[f]],
     [`out-${f}`, f === "bounce" ? bounceOut : outOf(IN[f])],
-    [`in-out-${f}`, inOutOf(IN[f])],
+    [`in-out-${f}`, IN_OUT[f] ?? inOutOf(IN[f])],
   ])),
 };
 
