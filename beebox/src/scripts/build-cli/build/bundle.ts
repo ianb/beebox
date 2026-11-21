@@ -103,6 +103,21 @@ await build({
   logLevel: "warning",
 });
 
+// The `beebox/triggers` export is types only (src/exports/triggers.ts), but
+// the export map names dist/exports/triggers.js, so a runtime import of it
+// (the release smoke test imports every public export) needs the empty
+// module that the types compile to.
+await build({
+  entryPoints: [join(root, "src/exports/triggers.ts")],
+  outfile: join(tmpDir, "exports", "triggers.js"),
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  packages: "external",
+  logLevel: "warning",
+});
+
 // Also build the public server layer (the `beebox/server` export): the
 // programmatic createServer/startServer entry for the hub and embedders. The
 // graph is large (whole webapp) but it's the same graph already inside
