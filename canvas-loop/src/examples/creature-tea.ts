@@ -79,16 +79,19 @@ function smith(v: View, t: number): Drawing {
   const blow = strike(cycle(t, 1.1).u);
   const [x, y] = SMITH;
   const shoulder: Vec2 = [x + 6, y - 50];
-  const a = -0.3 - blow.lift * 1.6;
+  // The arm points down at the anvil at rest and contact (lift 0), up overhead at the top of the wind-up.
+  const a = 0.95 - blow.lift * 2.3;
   const hand: Vec2 = [shoulder[0] + Math.cos(a) * 22, shoulder[1] + Math.sin(a) * 22];
+  const head: Vec2 = [hand[0] + Math.cos(a) * 15, hand[1] + Math.sin(a) * 15];
   const squash = 1 - blow.impact * 0.08;
   return [
-    v.rect(x + 18, y - 22, 34, 22, { fill: "#2a2b40" }),
+    v.rect(x + 16, y - 25, 34, 25, { fill: "#2a2b40" }),
     v.at({ translate: [x, y], scale: [1 / squash, squash] }, [v.rect(-8, -56, 16, 56, { fill: "#6b4a3a" })]),
     v.line(shoulder[0], shoulder[1], hand[0], hand[1], { stroke: "#6b4a3a", weight: 4, cap: "round" }),
-    v.at({ translate: hand, rotate: a + Math.PI / 2 }, [v.line(0, 0, 0, -14, { stroke: "#7a5a2a", weight: 2.5 }), v.rect(-6, -18, 12, 6, { fill: "#4a4a52" })]),
+    v.line(hand[0], hand[1], head[0], head[1], { stroke: "#7a5a2a", weight: 2.5 }),
+    v.at({ translate: head, rotate: a }, v.rect(-3, -6, 6, 12, { fill: "#4a4a52" })),
     face(v, { x, y: y - 66, t, seed: 3, dir: 1 }),
-    blow.impact > 0.5 && v.text("clang", { x: x + 44, y: y - 44 }, { size: 12, fill: "#c25a2a", style: "italic" }),
+    blow.impact > 0.5 && v.text("clang", { x: x + 44, y: y - 36 }, { size: 12, fill: "#c25a2a", style: "italic" }),
   ];
 }
 

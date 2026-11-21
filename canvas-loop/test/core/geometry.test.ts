@@ -27,3 +27,8 @@ test("wobble resamples every step and stays within amp of the outline", () => {
   assert.deepEqual(wobble(square, { seed: 5 }), wobble(square, { seed: 5 }), "the same seed, the same waver");
   assert.throws(() => wobble(square, { seed: 1, step: 0 }), /step/);
 });
+
+test("wobble returns nothing for no points and refuses a step too small to sample", () => {
+  assert.deepEqual(wobble([], { seed: 1, closed: false }), []);
+  assert.throws(() => wobble(box(0, 0, 100, 100), { seed: 1, step: Number.MIN_VALUE }), /larger step/);
+});

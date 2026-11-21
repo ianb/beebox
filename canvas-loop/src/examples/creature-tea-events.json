@@ -2,6 +2,6 @@
   { "frame": 40, "type": "snapshot", "label": "setting off" },
   { "frame": 150, "type": "snapshot", "label": "both walking" },
   { "frame": 300, "type": "snapshot", "label": "one stopped, looking about" },
-  { "frame": 363, "type": "snapshot", "label": "the hammer at contact" },
+  { "frame": 374, "type": "snapshot", "label": "the hammer at contact" },
   { "frame": 480, "type": "snapshot", "label": "walking on" }
 ]

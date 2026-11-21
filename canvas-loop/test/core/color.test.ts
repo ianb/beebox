@@ -19,4 +19,5 @@ test("mix runs straight through OKLab: ends are exact, and a mix of complements 
 
 test("shift clamps lightness, floors chroma and wraps hue", () => {
   assert.deepEqual(shift([0.9, 0.05, 350], { l: 0.3, c: -0.1, h: 20 }), [1, 0, 10]);
+  assert.deepEqual(shift([0.5, 0.15, 10], { h: -400 }), [0.5, 0.15, 330], "a big turn backwards still wraps");
 });
