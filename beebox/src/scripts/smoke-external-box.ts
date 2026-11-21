@@ -287,11 +287,7 @@ async function validate(boxDir: string): Promise<void> {
   // bbx binary is a direct child of the cwd we run these in — no nested
   // `content/` root to climb out of.
   // The engine's own view/ViewProps boundary check.
-  await step("bbx view typecheck", {
-    file: "node_modules/.bin/bbx",
-    args: ["view", "typecheck"],
-    cwd: boxDir,
-  });
+  await step("bbx view typecheck", { file: "node_modules/.bin/bbx", args: ["view", "typecheck"], cwd: boxDir });
   await step("bbx validate --all", { file: "node_modules/.bin/bbx", args: ["validate", "--all"], cwd: boxDir });
   // Real node-target render: proves react/jsx-runtime AND the view-widgets
   // bundle resolve at runtime in an installed (non-symlinked) box.
@@ -308,6 +304,7 @@ async function validate(boxDir: string): Promise<void> {
 async function figureUsesHelpers(boxDir: string): Promise<void> {
   await cp(path.join(PACKAGE_ROOT, "test", "fixtures", "smoke-figure-helpers"), boxDir, { recursive: true, filter: (f) => !f.endsWith("README.md") });
   await step("bbx figure run (canvas-loop helper subpaths)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--frames", "10"], cwd: boxDir });
+  await step("pnpm exec tsc (shared box code that imports canvas-loop helpers)", { file: "pnpm", args: ["exec", "tsc", "-p", "."], cwd: boxDir });
 }
 
 /** Boot `bbx engine serve`, hit `/healthz` and the box's own health check, then
