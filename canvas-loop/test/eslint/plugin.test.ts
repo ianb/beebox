@@ -1,6 +1,7 @@
 import { RuleTester } from "eslint";
 import { describe, it } from "node:test";
-import plugin from "../../src/eslint/plugin.js";
+import assert from "node:assert/strict";
+import plugin, { teaImportRestriction } from "../../src/eslint/plugin.js";
 
 const tester = new RuleTester({
   languageOptions: { ecmaVersion: "latest", sourceType: "module" },
@@ -74,5 +75,14 @@ describe("tea/no-classes", () => {
         { code: "const C = class {};", errors: [{ messageId: "noClass" }] },
       ],
     });
+  });
+});
+
+describe("teaImportRestriction", () => {
+  it("allows the framework, its pure motion helpers and sibling tea helpers, and nothing else", () => {
+    // eslint-disable-next-line security/detect-non-literal-regexp -- the pattern is the plugin's own constant, the thing under test
+    const banned = (spec: string): boolean => teaImportRestriction.patterns.some((p) => new RegExp(p.regex).test(spec));
+    for (const ok of ["@ianbicking/canvas-loop", "@ianbicking/canvas-loop/motion", "./folk-tea.js"]) assert.equal(banned(ok), false, ok);
+    for (const no of ["@ianbicking/canvas-loop/headless", "@ianbicking/canvas-loop/motion/x", "lodash", "node:fs", "../src/core/ease.js"]) assert.equal(banned(no), true, no);
   });
 });

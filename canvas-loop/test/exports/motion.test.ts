@@ -1,0 +1,29 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+// Self-reference by the published subpath, as a sketch imports it: that this
+// file typechecks and runs proves the "./motion" export resolves.
+import * as motion from "@ianbicking/canvas-loop/motion";
+
+// The reviewed export list. Everything here is a pure function or a constant;
+// a new export must be added here deliberately, after checking it keeps no
+// state and needs no capability (TEA.md, "Motion helpers").
+const REVIEWED = [
+  "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "envelope", "fade", "hop", "hump", "lerp", "local", "mod",
+  "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
+];
+
+test("the motion subpath exports exactly the reviewed pure helpers", () => {
+  assert.deepEqual(Object.keys(motion).toSorted(), REVIEWED.toSorted());
+  assert.equal(motion.TICKS_PER_SECOND, 60);
+});
+
+test("helpers leave frozen inputs alone and give the same answer every time", () => {
+  const stops = Object.freeze([Object.freeze({ at: Object.freeze([0, 0] as const) }), Object.freeze({ at: Object.freeze([30, 40] as const), wait: 1 })]);
+  const w = motion.walk(stops, Object.freeze({ start: 0, speed: 10 }));
+  const day = motion.series(0, Object.freeze([Object.freeze(["a", 1] as const), Object.freeze(["b", 2] as const)]));
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(motion.walkAt(w, 2.5).p, [15, 20]);
+    assert.equal(motion.progress(2, day.b), 0.5);
+    assert.equal(motion.spring(0.3), motion.spring(0.3));
+  }
+});

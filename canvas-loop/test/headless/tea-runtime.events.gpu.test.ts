@@ -65,3 +65,21 @@ test("events within one frame are logged in file order", async () => {
   const move3 = transcript.indexOf("log: move 3");
   assert.ok(down !== -1 && move2 > down && move3 > move2, "msgs logged in dispatch order");
 });
+
+test("each tick carries its time in seconds: frame over the run's frame rate", async () => {
+  const times: [number, number][] = [];
+  const module = toTeaModule({
+    canvas: { width: 20, height: 20 },
+    init: () => ({}),
+    update: (model: object, msg: Msg): object => {
+      if (msg.type === "tick") times.push([msg.frame, msg.t]);
+      return model;
+    },
+    draw: () => null,
+  });
+  await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 4 }));
+  assert.deepEqual(times, [[0, 0], [1, 1 / 60], [2, 2 / 60], [3, 3 / 60]]);
+  times.length = 0;
+  await teaRun(teaRunOptions(module, { outDir: tmpDir(), frames: 3, fps: 30 }));
+  assert.deepEqual(times, [[0, 0], [1, 1 / 30], [2, 2 / 30]], "a 30 fps run advances twice as far per frame");
+});

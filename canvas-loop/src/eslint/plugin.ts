@@ -172,10 +172,10 @@ const noClasses: Rule.RuleModule = {
 export { noModuleState, noModelMutation, noAsyncSketch, noClasses };
 
 /**
- * Sketches may import ONLY the canvas-loop framework — the bare package name.
- * Bans npm packages, node builtins, relative reaches into framework internals,
- * and subpath imports: the sketch's whole world arrives through Msg/Util/View,
- * type-only. Shared here so `configs.recommended` and any hand-rolled block use
+ * Sketches may import ONLY the canvas-loop framework — the bare package name —
+ * and its pure `/motion` helpers. Bans npm packages, node builtins, relative
+ * reaches into framework internals, and other subpaths: the sketch's
+ * capabilities arrive through Msg/Util/View. Shared here so `configs.recommended` and any hand-rolled block use
  * the identical pattern.
  */
 export const teaImportRestriction: { patterns: Array<{ regex: string; message: string }> } = {
@@ -184,8 +184,11 @@ export const teaImportRestriction: { patterns: Array<{ regex: string; message: s
       // Sibling `*-tea.ts` helpers are allowed (boxholder-approved 2026-11-11: animated
       // sketches were forced into single 1,500-line files); the helpers carry the same
       // TEA discipline because the lint applies to them by name.
-      regex: "^(?!@ianbicking/canvas-loop$|\\./[\\w.-]+-tea\\.js$).+",
-      message: "Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop) and sibling ./<name>-tea.js helpers.",
+      // The pure `/motion` helpers are allowed too (boxholder-approved 2026-11-21): they are
+      // functions of time with no capability, and sketches need them at module level and in
+      // helper code that gets no View or Util.
+      regex: "^(?!@ianbicking/canvas-loop$|@ianbicking/canvas-loop/motion$|\\./[\\w.-]+-tea\\.js$).+",
+      message: "Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/motion) and sibling ./<name>-tea.js helpers.",
     },
   ],
 };
