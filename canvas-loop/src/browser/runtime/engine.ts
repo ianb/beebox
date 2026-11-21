@@ -21,6 +21,7 @@ import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js
 import type { EmittedEvent, RuntimeLog } from "./engine-types.js";
 import { HitScenes } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
+import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, ParamOverrides, RuntimeDeps, RuntimeLog } from "./engine-types.js";
 
@@ -284,7 +285,7 @@ export class Runtime {
 
   #doFrame(): void {
     this.#flushPending();
-    this.#fold({ type: "tick", frame: this.#frame });
+    this.#fold({ type: "tick", frame: this.#frame, t: this.#frame / TICKS_PER_SECOND });
     this.#collectSound();
     this.#frame += 1;
     this.#hits.frameEnded({ model: this.#model, params: this.#params });

@@ -175,7 +175,7 @@ class TeaRunner {
     // A quiet move (inside a mousepath) does not make the frame a captured one.
     this.#recorder.markEvents(events.some((e) => !(e.type === "mousemove" && e.quiet === true)));
     for (const event of events) this.#dispatchEvent(event);
-    const tick = (): void => void this.#fold({ type: "tick", frame });
+    const tick = (): void => void this.#fold({ type: "tick", frame, t: frame / this.#options.fps });
     if (this.#timer === undefined) tick();
     else this.#timer.update(frame, tick);
     this.#step = { frame, name: "sound" };

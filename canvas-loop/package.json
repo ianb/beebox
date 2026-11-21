@@ -9,6 +9,10 @@
       "types": "./src/exports/core.ts",
       "default": "./src/exports/core.ts"
     },
+    "./motion": {
+      "types": "./src/exports/motion.ts",
+      "default": "./src/exports/motion.ts"
+    },
     "./headless": {
       "types": "./src/exports/headless.ts",
       "default": "./src/exports/headless.ts"

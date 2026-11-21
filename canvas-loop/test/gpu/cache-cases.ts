@@ -122,7 +122,7 @@ export function portFrames(mod: PortModule, a: { at: readonly number[]; text: Te
   const out: Scene[] = [];
   const last = Math.max(...a.at);
   for (let f = 0; f <= last; f++) {
-    model = call("update", [model, { type: "tick", frame: f }, util]);
+    model = call("update", [model, { type: "tick", frame: f, t: f / 60 }, util]);
     const m = model;
     if (a.at.includes(f)) out.push(rec.record((v) => call("draw", [v, m, params])).scene);
   }

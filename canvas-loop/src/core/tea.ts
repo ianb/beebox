@@ -150,7 +150,8 @@ export interface Pointer {
  * Switch exhaustively on `msg.type`.
  */
 export type Msg =
-  | { type: "tick"; frame: number }
+  /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
+  | { type: "tick"; frame: number; t: number }
   | ({ type: "mousedown" } & Pointer)
   | ({ type: "mouseup" } & Pointer)
   | ({ type: "mousemove" } & Pointer)
