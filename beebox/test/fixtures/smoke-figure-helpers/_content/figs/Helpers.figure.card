@@ -1,0 +1,7 @@
+---
+type: figure
+title: Helpers
+runtime: canvas-loop
+entry: attach/helpers-tea.ts
+---
+A figure that uses canvas-loop's helper modules.

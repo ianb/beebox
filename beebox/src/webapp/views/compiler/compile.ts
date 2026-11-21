@@ -18,6 +18,7 @@ import type { ViewMeta } from "../../../core/views/types.js";
 import { getBoxShape, boxCodePaths, type BoxShape } from "../../../lib/box-shape.js";
 import { importViewMetadata } from "./meta-import.js";
 import { boxRootImportsPlugin, bundleInputs, inputsUnchanged, type BundleInput } from "./box-imports.js";
+import { canvasLoopHelpersPlugin } from "./canvas-loop-helpers.js";
 import { findBoxRoot } from "../../../lib/paths/core.js";
 import { boxPackageHost, type ViewHostContext } from "../node-view-runtime.js";
 
@@ -272,6 +273,8 @@ export async function bundleView(
   const sourcefile = target === "node" && opts?.outfile === undefined ? path.join("views", path.basename(viewPath)) : path.basename(viewPath);
 
   const boxRootPlugin = boxRootImportsPlugin(await findBoxRoot(path.dirname(viewPath)));
+  const { HELPERS } = await import("@ianbicking/canvas-loop/sketch-check");
+  const helpersPlugin = canvasLoopHelpersPlugin(HELPERS);
   const { build } = await import("esbuild");
   const workingDir = process.cwd();
   const result = await build({
@@ -288,7 +291,7 @@ export async function bundleView(
     write: false,
     ...(opts?.outfile === undefined ? {} : { outfile: opts.outfile }),
     ...reactConfig,
-    plugins: [boxRootPlugin, ...(reactConfig.plugins ?? [])],
+    plugins: [boxRootPlugin, helpersPlugin, ...(reactConfig.plugins ?? [])],
     metafile: true,
     absWorkingDir: workingDir,
     // Surfacing compile errors is the caller's job (the route returns an

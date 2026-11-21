@@ -10,6 +10,7 @@ import * as scale from "../../examples/scale-tea.js";
 import * as answerBox from "../../examples/answer-box-tea.js";
 import * as sound from "../../examples/sound-tea.js";
 import * as lamps from "../../examples/lamps-tea.js";
+import * as creature from "../../examples/creature-tea.js";
 import * as motion from "../../examples/motion-tea.js";
 import * as pendulum from "../../examples/pendulum-tea.js";
 import * as paint from "../../examples/paint-tea.js";
@@ -29,6 +30,7 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "sound", label: "Sound", module: asPlaygroundModule(sound) },
   { id: "lamps", label: "Lamps", module: asPlaygroundModule(lamps) },
   { id: "motion", label: "Motion", module: asPlaygroundModule(motion) },
+  { id: "creature", label: "Creatures", module: asPlaygroundModule(creature) },
   { id: "pendulum", label: "Pendulum", module: asPlaygroundModule(pendulum) },
   { id: "paint", label: "Paint", module: asPlaygroundModule(paint) },
   { id: "brushes", label: "Brushes", module: asPlaygroundModule(brushes) },

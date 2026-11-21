@@ -44,9 +44,6 @@ function canvasLoopRoot(): string {
   }
 }
 
-/** canvas-loop's pure helpers, which box figures cannot import yet (`boxOptions`). */
-const MOTION = "@ianbicking/canvas-loop/motion";
-
 /** TS7006 and TS7031: a parameter, or a destructured one, with an implicit `any` type. */
 const IMPLICIT_ANY_PARAM = new Set([7006, 7031]);
 
@@ -69,12 +66,11 @@ export type FigureSketchCheck =
   };
 
 /** The settings a box figure is checked with: DOM types, and `@/…` from the box root. */
-function boxOptions(boxRoot: string): { packageRoot: string; dom: true; motion: false; paths: Record<string, string[]> } {
-  // A box figure may not import canvas-loop's `/motion` helpers yet: the figure
-  // bundler (webapp/views/compiler/compile.ts) has no mapping for them, and a
-  // packed install ships no canvas-loop source. Refusing the import here keeps
-  // the check from passing a figure that then fails to build.
-  return { packageRoot: canvasLoopRoot(), dom: true, motion: false, paths: { "@/*": [path.join(boxRoot, "*")] } };
+function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]> } {
+  // canvas-loop's helper subpaths resolve here as the figure bundler resolves
+  // them (webapp/views/compiler/canvas-loop-helpers.ts): from the workspace
+  // source, or a packed install's shipped declarations.
+  return { packageRoot: canvasLoopRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] } };
 }
 
 /** Type-check a canvas-loop figure's entry (absolute path) against the sketch contract. */
@@ -96,9 +92,7 @@ export async function checkFigureSketch(boxRoot: string, entry: string): Promise
       shared.set(file, [...(shared.get(file) ?? []), line]);
     }
   }
-  // The compiler's words for a refused `/motion` import ("has no exported member") don't say why.
-  const motion = errors.some((e) => e.message.includes(MOTION)) ? [`${MOTION} is not available to box figures: write the timing by hand from msg.t (seconds).`] : [];
-  return { ok: false, lines: [...errors.map((e) => formatSketchTypeError(e, boxRoot)), ...motion], own: [...own, ...motion], shared: [...shared].map(([file, lines]) => ({ file, lines })), removed };
+  return { ok: false, lines: errors.map((e) => formatSketchTypeError(e, boxRoot)), own, shared: [...shared].map(([file, lines]) => ({ file, lines })), removed };
 }
 
 /**

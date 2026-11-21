@@ -24,7 +24,7 @@
  */
 
 import { execa } from "execa";
-import { mkdtemp, mkdir, writeFile, rm, readdir, stat } from "node:fs/promises";
+import { cp, mkdtemp, mkdir, writeFile, rm, readdir, stat } from "node:fs/promises";
 import { removeTempCwdTranscripts } from "../core/chat/session/transcript-paths.js";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -292,11 +292,7 @@ async function validate(boxDir: string): Promise<void> {
     args: ["view", "typecheck"],
     cwd: boxDir,
   });
-  await step("bbx validate --all", {
-    file: "node_modules/.bin/bbx",
-    args: ["validate", "--all"],
-    cwd: boxDir,
-  });
+  await step("bbx validate --all", { file: "node_modules/.bin/bbx", args: ["validate", "--all"], cwd: boxDir });
   // Real node-target render: proves react/jsx-runtime AND the view-widgets
   // bundle resolve at runtime in an installed (non-symlinked) box.
   await step("bbx view check (node-target render)", {
@@ -304,6 +300,14 @@ async function validate(boxDir: string): Promise<void> {
     args: ["view", "check"],
     cwd: boxDir,
   });
+}
+
+/** A figure that imports a value from every canvas-loop helper subpath, directly and through shared box code
+ *  (test/fixtures/smoke-figure-helpers/), run with the installed `bbx figure run`: proves the tarball ships the
+ *  bundled helpers and their declarations, and the figure check and bundler resolve them outside the workspace. */
+async function figureUsesHelpers(boxDir: string): Promise<void> {
+  await cp(path.join(PACKAGE_ROOT, "test", "fixtures", "smoke-figure-helpers"), boxDir, { recursive: true, filter: (f) => !f.endsWith("README.md") });
+  await step("bbx figure run (canvas-loop helper subpaths)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--frames", "10"], cwd: boxDir });
 }
 
 /** Boot `bbx engine serve`, hit `/healthz` and the box's own health check, then
@@ -390,6 +394,7 @@ async function main(): Promise<void> {
     await importEveryPublicExport(boxDir);
     await typecheck(boxDir);
     await validate(boxDir);
+    await figureUsesHelpers(boxDir);
     await serveAndProbe({ boxDir, port });
 
     process.stderr.write(

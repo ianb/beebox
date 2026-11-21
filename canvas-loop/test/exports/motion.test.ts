@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 // Self-reference by the published subpath, as a sketch imports it: that this
 // file typechecks and runs proves the "./motion" export resolves.
+import * as color from "@ianbicking/canvas-loop/color";
+import * as creature from "@ianbicking/canvas-loop/creature";
+import * as geometry from "@ianbicking/canvas-loop/geometry";
 import * as motion from "@ianbicking/canvas-loop/motion";
+import * as random from "@ianbicking/canvas-loop/random";
 
 // The reviewed export list. Everything here is a pure function or a constant;
 // a new export must be added here deliberately, after checking it keeps no
@@ -12,8 +16,12 @@ const REVIEWED = [
   "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
 ];
 
-test("the motion subpath exports exactly the reviewed pure helpers", () => {
+test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(motion).toSorted(), REVIEWED.toSorted());
+  assert.deepEqual(Object.keys(random).toSorted(), ["hash", "noise1", "rng"]);
+  assert.deepEqual(Object.keys(geometry).toSorted(), ["angle", "box", "dist", "lerpPoint", "polar", "ring", "wobble"]);
+  assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift"]);
+  assert.deepEqual(Object.keys(creature).toSorted(), ["blink", "breath", "gait", "strike", "sway", "trail", "walkGait"]);
   assert.equal(motion.TICKS_PER_SECOND, 60);
 });
 

@@ -134,9 +134,18 @@ export default (cl, { mount, figure }) =>
   \`canvas\` are both optional (defaults: no controls, 400×300), and
   \`initialParams\` only applies to params the module declares.
 
-- **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` — the package is not
-  resolvable inside a box, so a value import fails the compile (type-only
-  imports are erased). The runtime API arrives as the factory's \`cl\` argument.
+- **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` itself — the package
+  is not resolvable inside a box, so a value import from it fails the compile
+  (type-only imports are erased). The runtime API arrives as the factory's
+  \`cl\` argument.
+- **The pure helper modules are the exception**: import their values from
+  \`@ianbicking/canvas-loop/motion\` (time in seconds from \`msg.t\`: spans,
+  waves, walks, springs, easing), \`/random\` (\`hash\`, \`rng\`, \`noise1\`),
+  \`/geometry\` (\`wobble\`, \`ring\`, \`polar\`, \`dist\`), \`/color\` (\`oklch\`,
+  \`mix\`, \`shift\`) and \`/creature\` (\`walkGait\`, \`blink\`, \`breath\`,
+  \`sway\`, \`strike\`, \`trail\`), in the entry or in shared box code it
+  imports. The canvas-loop docs' "Motion helpers" and "Helpers" sections
+  describe each.
 - **Interactive controls come from the module's \`export const params\`**
   (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
   checkboxes, selects, and trigger buttons render automatically.

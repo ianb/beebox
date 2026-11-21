@@ -250,6 +250,18 @@ Field conventions and published methods, not one project's idea. One line each, 
 - **What we took:** spans of time that start where the one before ended, with local time inside each; as typed values instead of components.
 - **Where it landed:** `canvas-loop/src/core/motion/span.ts` (`span`, `after`, `series`, `local`)
 
+### OKLab, by Björn Ottosson
+
+- **Source:** "A perceptual color space for image processing", 2020, [bottosson.github.io/posts/oklab](https://bottosson.github.io/posts/oklab/) (published colour space).
+- **What we took:** colours as OKLCH triples, mixed along straight lines in OKLab so hues don't swing through grey.
+- **Where it landed:** `canvas-loop/src/core/color.ts`
+
+### Animation principles, by Frank Thomas and Ollie Johnston, and Richard Williams
+
+- **Source:** *The Illusion of Life: Disney Animation* (1981); Richard Williams, *The Animator's Survival Kit* (2001), via secondary sources on the walk's contact, down, passing and up poses (books; ideas only).
+- **What we took:** anticipation and follow-through in a hammer blow (wind-up, a hang at the top, recoil); a walk whose legs are widest at contact and whose body is lowest just after it.
+- **Where it landed:** `canvas-loop/src/core/creature.ts` (`strike`, `gait`)
+
 ### Periodic helpers, from Elm Playground
 
 - **Source:** [evancz/elm-playground](https://github.com/evancz/elm-playground) (BSD-3-Clause), `wave` and `zigzag`.
