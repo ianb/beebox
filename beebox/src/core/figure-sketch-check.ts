@@ -44,6 +44,9 @@ function canvasLoopRoot(): string {
   }
 }
 
+/** canvas-loop's pure helpers, which box figures cannot import yet (`boxOptions`). */
+const MOTION = "@ianbicking/canvas-loop/motion";
+
 /** TS7006 and TS7031: a parameter, or a destructured one, with an implicit `any` type. */
 const IMPLICIT_ANY_PARAM = new Set([7006, 7031]);
 
@@ -93,7 +96,9 @@ export async function checkFigureSketch(boxRoot: string, entry: string): Promise
       shared.set(file, [...(shared.get(file) ?? []), line]);
     }
   }
-  return { ok: false, lines: errors.map((e) => formatSketchTypeError(e, boxRoot)), own, shared: [...shared].map(([file, lines]) => ({ file, lines })), removed };
+  // The compiler's words for a refused `/motion` import ("has no exported member") don't say why.
+  const motion = errors.some((e) => e.message.includes(MOTION)) ? [`${MOTION} is not available to box figures: write the timing by hand from msg.t (seconds).`] : [];
+  return { ok: false, lines: [...errors.map((e) => formatSketchTypeError(e, boxRoot)), ...motion], own: [...own, ...motion], shared: [...shared].map(([file, lines]) => ({ file, lines })), removed };
 }
 
 /**

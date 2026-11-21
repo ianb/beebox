@@ -24,5 +24,8 @@ void test("A figure that imports the motion helpers is refused by the check, nam
   const entry = join(box, "sketch.ts");
   await writeFile(entry, MOTION_SKETCH);
   const result = await checkFigureSketch(box, entry);
-  t.check(result.ok ? [] : result.lines.map((l) => l.replace(/^.*?error /u, "error ")), ["error TS2307: Cannot find module '@ianbicking/canvas-loop/motion' or its corresponding type declarations."]);
+  t.check(result.ok ? [] : result.lines.map((l) => l.replace(/^.*?error /u, "error ")), [
+    "error TS2305: Module '\"@ianbicking/canvas-loop/motion\"' has no exported member 'wave'.",
+    "@ianbicking/canvas-loop/motion is not available to box figures: write the timing by hand from msg.t (seconds).",
+  ]);
 });

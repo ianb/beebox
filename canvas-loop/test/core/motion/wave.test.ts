@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cycle, hop, jiggle, wave, zigzag } from "../../../src/core/motion/wave.js";
 import { clamp, hump, lerp, mod, remap, smoothstep } from "../../../src/core/motion/math.js";
+import { span, within } from "../../../src/core/motion/span.js";
 
 const near = (...args: [a: number, b: number, what: string]): void => {
   const [a, b, what] = args;
@@ -52,8 +53,10 @@ test("a jiggle starts at rest, swings, and halves every half-life", () => {
   assert.throws(() => jiggle(1, 1, 0), /halfLife/);
 });
 
-test("a moment a hair before a boundary is on the same side everywhere", () => {
-  const t = 60 - 1e-10;
-  assert.equal(cycle(t, 60).i, 1, "within tolerance of the next pass, it is in it");
-  assert.equal(cycle(60 - 1e-8, 60).i, 0, "outside tolerance, it is not");
+test("a cycle and a span agree on which side of a boundary a moment falls", () => {
+  for (const [t, period] of [[60 - 1e-10, 60], [60 - 1e-8, 60], [2 - 0.5e-9, 2], [0.4 - 1e-9, 0.4], [0.3, 0.1]] as const) {
+    const c = cycle(t, period);
+    assert.equal(within(t, span(c.i * period, period)), true, `${t} in pass ${c.i} of ${period}`);
+  }
+  assert.equal(cycle(0, 5e-10).i, 0, "a tiny period starts at pass 0");
 });

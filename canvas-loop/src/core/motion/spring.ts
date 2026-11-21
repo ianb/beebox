@@ -42,6 +42,7 @@ function solve(cfg: SpringConfig): Solved {
   const zeta = bounce >= 0 ? 1 - bounce : 1 / (1 + bounce);
   const y0 = -1;
   const v0 = cfg.velocity ?? 0;
+  if (!Number.isFinite(v0)) throw new SketchUsageError({ detail: `spring: velocity must be a finite number (got ${v0})` });
   if (Math.abs(zeta - 1) < 1e-9) {
     // Critically damped: y = (y0 + k t) e^(-w0 t).
     const k = v0 + w0 * y0;

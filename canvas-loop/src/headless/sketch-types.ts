@@ -100,6 +100,9 @@ function importPathFor(sketch: string, virtualDir: string): string {
   return rel.startsWith(".") ? rel : `./${rel}`;
 }
 
+/** The empty module `/motion` maps to for a host without the helpers (see `SketchTypeOptions.motion`). */
+const NO_MOTION = "motion-helpers-are-not-available-to-this-host";
+
 /** The config: canvas-loop's own compiler options, the bundler resolution that `tsx` and esbuild use, no ambient types. */
 function configSource(files: readonly string[], options: { root: string; dom: boolean; motion: boolean; paths: Readonly<Record<string, readonly string[]>> }): string {
   const { root, dom, motion, paths } = options;
@@ -114,7 +117,10 @@ function configSource(files: readonly string[], options: { root: string; dom: bo
       // A sketch may import a helper by its `.ts` name, as the bundler allows.
       allowImportingTsExtensions: true,
       ...(dom ? { lib: ["ES2023", "DOM"] } : {}),
-      paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORT_PATHS).filter(([name]) => motion || !name.endsWith("/motion")).map(([name, rel]) => [name, [join(root, rel)]])) },
+      // Without `motion`, the name maps to an empty module named for the problem, so any helper
+      // imported from it is an error that says so (a missing mapping would fall back to the
+      // package's own `./motion` export wherever that resolves).
+      paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORT_PATHS).map(([name, rel]) => [name, [motion || !name.endsWith("/motion") ? join(root, rel) : join(root, ".sketch-check", NO_MOTION)]])) },
     },
     include: [],
     files,
@@ -177,6 +183,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
     boundaryOf.set(path, sketch);
   }
   const helpers = (options?.helpers ?? []).map((f) => resolve(f));
+  if (options?.motion === false) virtual.set(join(virtualDir, `${NO_MOTION}.ts`), "export {};\n");
   virtual.set(configPath, configSource([...sketches, ...helpers, ...boundaryOf.keys()], { root, dom: options?.dom === true, motion: options?.motion !== false, paths: options?.paths ?? {} }));
 
   const { API, DiagnosticCategory } = await import("@typescript/native/unstable/sync");
