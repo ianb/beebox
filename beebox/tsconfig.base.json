@@ -29,6 +29,19 @@
     // `@/…` is the box root in views and figures (the engine's esbuild plugin,
     // src/webapp/views/compiler/box-imports.ts). `${configDir}` is the box's
     // own tsconfig directory, so this resolves there, not in node_modules.
-    "paths": { "@/*": ["${configDir}/*"] }
+    // canvas-loop's types and its pure helper modules resolve to the
+    // declarations the engine ships (tsconfig.declarations.canvas-loop.json),
+    // as the figure check resolves them, so shared box code (`src/lib/…`) that
+    // a figure imports type-checks here too. Paths without `${configDir}`
+    // are relative to this file, inside the installed engine.
+    "paths": {
+      "@/*": ["${configDir}/*"],
+      "@ianbicking/canvas-loop": ["./dist/canvas-loop/src/exports/core"],
+      "@ianbicking/canvas-loop/motion": ["./dist/canvas-loop/src/exports/motion"],
+      "@ianbicking/canvas-loop/random": ["./dist/canvas-loop/src/exports/random"],
+      "@ianbicking/canvas-loop/geometry": ["./dist/canvas-loop/src/exports/geometry"],
+      "@ianbicking/canvas-loop/color": ["./dist/canvas-loop/src/exports/color"],
+      "@ianbicking/canvas-loop/creature": ["./dist/canvas-loop/src/exports/creature"]
+    }
   }
 }

@@ -4,6 +4,7 @@ status: draft
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-21-motion-helpers-in-box-figures.md
+  - ../../../issues/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md
 ---
 # canvas-loop sketch helpers: random, geometry, color, creature
 
@@ -66,7 +67,7 @@ The proofs are outside the repo (`~/src/workstream-exhibits/canvas-brushes/canva
   - The figure bundler (`bundleView` in `beebox/src/webapp/views/compiler/compile.ts`, both targets) gets a plugin mapping `@ianbicking/canvas-loop/<name>` to the workspace source when the workspace package resolves, else to `dist/canvas-loop/helpers/<name>.js`.
   - The figure check stops refusing helpers; the `motion` option, the empty `NO_MOTION` module and Bee Box's explanatory line are removed (no host needs a refusal now).
   - The figure schema's instructions (`beebox/src/schemas/figure.ts`), the source of the generated `box-docs/card-figure.md`, say which subpaths a figure may import as values; the box docs are regenerated. `TEA.md`'s two import-contract passages list the subpaths.
-  - Boundary: a figure entry and the box files it imports are checked with the helper mappings (the figure check) and bundled with them. A box's ordinary `tsc` over `src/` does not map them yet (`beebox/tsconfig.base.json` maps only `@/*`); filed as an issue.
+  - A box's own `tsc` over `src/` resolves them too (boxholder, 2026-11-21: "feels like if there's a hole in what @/ importing can do, then that's something to fix"): `beebox/tsconfig.base.json` maps `@ianbicking/canvas-loop` and each helper subpath to the engine's shipped declarations, beside `@/*`. The release smoke test runs the box `tsc` after adding shared code that imports the helpers.
 - **Depends on:** `inlineCanvasLoop` in `bundle.ts` resolving canvas-loop names with `requireFromRoot` (read); `canvasLoopRoot()` in `figure-sketch-check.ts` choosing workspace source or `dist/canvas-loop` (read); `package.json` `files` includes `dist` (read); `box-docs/card-figure.md:99` "**`import type` ONLY** from `@ianbicking/canvas-loop`" (read).
 - **First chunk:** the bundler plugin and check change for `/motion` in a dev checkout, with the figure route test compiling a figure that imports `/motion`.
 
@@ -156,6 +157,5 @@ None.
 - Changing `View.noise` or `SeededRandom` to share `/random`'s hash (would change existing pixels).
 - Stateful creature helpers (`stepFeet`, verlet `stepChain`), pose layering (`addPose`, `lerpPose`, `react`), look-at chains, planted feet, and `follow` (smoothing an arbitrary function of time).
 - `pick`, hit tests (`inRect`, `inCircle`, `inEllipse`) and `twoBone`: no first consumer in the proofs.
-- A box's ordinary `tsc` resolving the helper subpaths in shared `src/` code (issue).
 - Gradient noise (Perlin/simplex).
 - Moving the remaining pieces (mochi, thimble, lsystem, pointer-forest) onto the modules; busy-square is the proof.
