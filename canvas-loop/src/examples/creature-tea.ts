@@ -1,11 +1,13 @@
 // Creatures that move like living things with the `/creature` helpers: two
-// walkers whose legs swing by distance walked (`walkGait`), so their feet keep
-// pace and they settle when they stop; faces that `blink` and `breath`e on
+// walkers on a `walkGait`, each foot planted while the body passes over it,
+// then lifted and swung to its next spot, knees bent with `twoBone`, settling
+// when they stop; faces that `blink` and `breath`e on
 // their own seeds; a smith whose hammer `strike`s with wind-up and recoil;
 // and a kite whose tail `trail`s its path. Linked from TEA.md "Helpers".
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Vec2, View } from "@ianbicking/canvas-loop";
 import { blink, breath, strike, sway, trail, walkGait } from "@ianbicking/canvas-loop/creature";
 import { oklch } from "@ianbicking/canvas-loop/color";
+import { twoBone } from "@ianbicking/canvas-loop/geometry";
 import { cycle, walk } from "@ianbicking/canvas-loop/motion";
 import type { Walk } from "@ianbicking/canvas-loop/motion";
 
@@ -55,23 +57,39 @@ function face(v: View, at: { x: number; y: number; t: number; seed: number; dir:
 }
 
 function walker(v: View, w: Walk, i: number, t: number): Drawing {
-  const g = walkGait(w, t, { stepLength: 22 });
+  const g = walkGait(w, t, { stepLength: 18 });
   const { p, heading } = g.pose;
   const dir = Math.cos(heading) >= 0 ? 1 : -1;
-  // Standing, they breathe and shift their weight; walking, they bob and lean.
+  // Standing, they breathe and shift their weight; walking, they dip after each footfall and lean in.
   const idle = g.amp < 0.05 ? { rise: breath(t, { seed: i }) * 1.5, shift: sway(t, { seed: i }) * 2 } : { rise: 0, shift: 0 };
-  const hip: Vec2 = [p[0] + idle.shift, p[1] - 30 - g.bob * 3 - idle.rise];
-  const lean = g.lean * 0.12 * dir;
-  const leg = (s: number): Drawing => v.line(hip[0], hip[1], hip[0] + s * 13 * dir, p[1], { stroke: "#3a3542", weight: 4, cap: "round" });
-  const arm = (s: number): Drawing => v.line(hip[0] + lean * 20, hip[1] - 22, hip[0] + lean * 20 + s * 11 * dir, hip[1] - 5, { stroke: "#f2d3b0", weight: 3, cap: "round" });
+  const hip: Vec2 = [p[0] + idle.shift, p[1] - 29.5 + g.bob * 2 - idle.rise];
+  const lean = g.lean * 0.1 * dir;
+  const shoulder: Vec2 = [hip[0] + lean * 26, hip[1] - 22];
+  // Each leg: from the hip to its foot, the knee bent forward; a planted foot holds still on the ground.
+  const leg = (k: 0 | 1, shade: string): Drawing => {
+    const f = g.feet[k];
+    const target: Vec2 = [hip[0] + f.x * dir, p[1] - 3 - f.lift * 6];
+    const { joint, end } = twoBone(hip, target, { upper: 14, lower: 14, bend: dir > 0 ? -1 : 1 });
+    return [
+      v.path([["move", hip[0], hip[1]], ["line", joint[0], joint[1]], ["line", end[0], end[1]]], { stroke: shade, weight: 4.5, cap: "round", join: "round" }),
+      v.ellipse(end[0] + 3 * dir, end[1] + 1.5, 5, 2.4, { fill: "#2a2b40" }),
+    ];
+  };
+  const arm = (s: number, shade: string): Drawing => {
+    const a = Math.PI / 2 - s * 0.6 * dir;
+    const elbow: Vec2 = [shoulder[0] + Math.cos(a) * 10, shoulder[1] + Math.sin(a) * 10];
+    const hand: Vec2 = [elbow[0] + Math.cos(a - 0.4 * dir) * 9, elbow[1] + Math.sin(a - 0.4 * dir) * 9];
+    return [v.path([["move", shoulder[0], shoulder[1]], ["line", elbow[0], elbow[1]], ["line", hand[0], hand[1]]], { stroke: shade, weight: 3.5, cap: "round", join: "round" }), v.circle(hand[0], hand[1], 2.2, { fill: "#f2d3b0" })];
+  };
+  const coat = COATS[i] ?? "#888";
   return [
-    v.ellipse(p[0], p[1] + 1, 12, 3, { fill: "rgba(0,0,0,0.15)" }),
-    leg(g.legs[1]),
-    arm(g.arms[1]),
-    v.at({ translate: hip, rotate: lean }, v.rect(-7, -26, 14, 28, { fill: COATS[i] ?? "#888" })),
-    leg(g.legs[0]),
-    arm(g.arms[0]),
-    face(v, { x: hip[0] + lean * 34, y: hip[1] - 34, t, seed: 10 + i, dir }),
+    v.ellipse(p[0], p[1] + 1, 13, 3, { fill: "rgba(0,0,0,0.15)" }),
+    leg(1, "#4a4552"),
+    arm(g.arms[1], "#8a5a4a"),
+    v.path([["move", hip[0] - 7, hip[1] + 2], ["line", shoulder[0] - 7, shoulder[1]], ["line", shoulder[0] + 7, shoulder[1]], ["line", hip[0] + 7, hip[1] + 2], ["close"]], { fill: coat }),
+    leg(0, "#3a3542"),
+    arm(g.arms[0], "#a86a5a"),
+    face(v, { x: shoulder[0] + dir, y: shoulder[1] - 11, t, seed: 10 + i, dir }),
   ];
 }
 

@@ -66,3 +66,18 @@ test("a trail's links are where the head was, a lag apart", () => {
   const head = (t: number): [number, number] => [t * 10, 0];
   assert.deepEqual(trail(5, { head, links: 3, lag: 0.5 }), [[50, 0], [45, 0], [40, 0], [35, 0]]);
 });
+
+test("a planted foot holds still in the world while the body walks over it, then swings forward lifted", () => {
+  const L = 20;
+  const worldX = (d: number) => d + gait({ distance: d, stepLength: L, amp: 1 }).feet[0].x;
+  // Foot 0 is planted for the first half of each two-step stride.
+  for (let d = 0; d < 2 * L * 0.5; d += 1) {
+    assert.equal(gait({ distance: d, stepLength: L, amp: 1 }).feet[0].planted, true);
+    near(worldX(d), worldX(0), `planted at ${d}`);
+  }
+  const swing = gait({ distance: 1.5 * L, stepLength: L, amp: 1 }).feet[0];
+  assert.equal(swing.planted, false);
+  near(swing.lift, 1, "highest mid-swing");
+  near(worldX(2 * L), worldX(0) + 2 * L, "it lands a stride further on");
+  assert.ok(gait({ distance: 7, stepLength: L, amp: 1 }).feet.some((f) => f.planted), "one foot is always down");
+});

@@ -1,6 +1,6 @@
 // Helpers that make people and creatures move like living things rather than
-// sine waves: a walk cycle driven by distance walked (legs in step with the
-// ground covered), irregular blinks, breathing that draws in faster than it lets out,
+// sine waves: a walk cycle driven by distance walked (feet planted while the
+// body passes over them), irregular blinks, breathing that draws in faster than it lets out,
 // an idle sway that never repeats, and a hammer blow with wind-up and recoil.
 // All are pure functions of their arguments; time is in seconds.
 import { type EaseName, ease } from "./ease.js";
@@ -23,29 +23,61 @@ export interface Gait {
   readonly bob: number;
   /** Forward lean 0..1, with `amp`. */
   readonly lean: number;
+  /**
+   * Each foot, relative to the hip along the direction of travel: `x` in px
+   * (forward positive) and `lift` 0..1. A foot on the ground (`planted`) stays
+   * put in the world while the body passes over it, so it never slides; a
+   * swinging foot lifts in an arc to its next spot. Scaled by `amp`.
+   */
+  readonly feet: readonly [Foot, Foot];
+}
+
+/** One foot of a `Gait`. */
+export interface Foot {
+  readonly x: number;
+  readonly lift: number;
+  readonly planted: boolean;
 }
 
 /**
- * A walk cycle from the distance walked. The legs swing only as the body
- * moves, in step with the ground covered, so a walker that slows down slows
- * its legs and one that stops stops them. It does not pin a foot to the
- * ground: draw the feet from the swing, and they track the body. `amp`
+ * Where one foot is: each stride (two steps) it spends half planted, from
+ * half a step ahead of the hip to half a step behind, then swings forward in
+ * an arc. `u` is how far through the stride this foot is, 0..1.
+ */
+function foot(...args: [u: number, stepLength: number, amp: number]): Foot {
+  const [u, L, amp] = args;
+  if (u < 0.5) return { x: amp * L * (0.5 - 2 * u), lift: 0, planted: true };
+  const v = (u - 0.5) / 0.5;
+  return { x: amp * L * (-0.5 + ease("in-out-sine", v)), lift: amp * Math.sin(Math.PI * v), planted: false };
+}
+
+/**
+ * A walk cycle from the distance walked. Each foot is planted for half its
+ * stride, holding still on the ground while the body passes over it, then
+ * swings forward in an arc to its next spot; the body dips just after each
+ * foot lands and rises as the legs pass. Because it runs on distance, a
+ * walker that slows down slows its legs and one that stops stops them. `amp`
  * (0..1) sets the stride's size: ramp it up when setting off and down when
- * stopping (`walkGait` does this for a `Walk`).
+ * stopping (`walkGait` does this for a `Walk`). Draw the legs from the hip to
+ * `feet`, bending the knee with `twoBone` from `/geometry`.
  */
 export function gait(a: { readonly distance: number; readonly stepLength: number; readonly amp: number }): Gait {
   if (!(a.stepLength > 0)) throw new SketchUsageError({ detail: `gait: stepLength must be a positive number of pixels (got ${a.stepLength})` });
   const amp = clamp(a.amp);
   const phase = a.distance / a.stepLength;
-  const leg = Math.cos(Math.PI * phase);
+  const stride = mod(phase / 2, 1);
+  const feet: [Foot, Foot] = [foot(stride, a.stepLength, amp), foot(mod(stride + 0.5, 1), a.stepLength, amp)];
+  const swing = (f: Foot): number => (amp > 0 ? f.x / (0.5 * a.stepLength * amp) : 0);
+  const legs: [number, number] = [amp * swing(feet[0]), amp * swing(feet[1])];
   const arm = -0.65 * Math.cos(Math.PI * (phase - 0.25));
   return {
     phase,
     amp,
-    legs: [amp * leg, -amp * leg],
+    legs,
     arms: [amp * arm, -amp * arm],
     bob: (amp * (1 - Math.cos(2 * Math.PI * (phase - 0.1)))) / 2,
     lean: amp,
+    feet,
   };
 }
 

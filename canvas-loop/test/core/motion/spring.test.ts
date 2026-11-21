@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { spring, springSettle } from "../../../src/core/motion/spring.js";
+import { spring, springSettle, springStep } from "../../../src/core/motion/spring.js";
 
 const CONFIGS = [{}, { bounce: 0 }, { bounce: 0.6 }, { bounce: -0.5 }, { bounce: 0.3, visualDuration: 1 }, { bounce: 0.2, velocity: 4 }, { bounce: 0, velocity: -3 }, { bounce: -0.5, velocity: 8 }];
 
@@ -36,4 +36,18 @@ test("springs near the ends of the bounce range still report a true settle time"
     assert.ok(Number.isFinite(s) && s > 0, `${JSON.stringify(cfg)}: ${s}`);
     for (const k of [1, 1.5, 3]) assert.ok(Math.abs(spring(s * k, cfg) - 1) <= 0.001 + 1e-9, `${JSON.stringify(cfg)} settled at ${s * k}`);
   }
+});
+
+test("springStep follows the closed form step by step, keeps its velocity when re-aimed, and settles", () => {
+  const cfg = { bounce: 0.3, visualDuration: 0.4 };
+  let s = { x: 0, v: 0 };
+  for (let i = 1; i <= 30; i++) {
+    s = springStep(s, { ...cfg, target: 1 }, 1 / 60);
+    assert.ok(Math.abs(s.x - spring(i / 60, cfg)) < 1e-9, `step ${i} matches spring()`);
+  }
+  const before = s.v;
+  const reaimed = springStep(s, { ...cfg, target: -5 }, 1e-9);
+  assert.ok(Math.abs(reaimed.v - before) < 1e-3, "a new target does not jolt the velocity");
+  for (let i = 0; i < 600; i++) s = springStep(s, { ...cfg, target: -5 }, 1 / 60);
+  assert.ok(Math.abs(s.x + 5) < 1e-6 && Math.abs(s.v) < 1e-6, "settles on the new target");
 });

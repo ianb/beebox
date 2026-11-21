@@ -77,3 +77,31 @@ export function wobble(pts: readonly Vec2[], a: { readonly seed: number; readonl
   if (!closed) out.push(pts[n - 1] ?? [0, 0]);
   return out;
 }
+
+/**
+ * A two-bone limb (thigh and shin, upper arm and forearm) from `root`
+ * reaching for `target`: where the middle joint goes and where the end lands.
+ * `bend` picks which way the joint bends: 1 turns it clockwise on screen
+ * (y points down) from the line root to target, -1 anticlockwise. For a leg
+ * of a walker facing right, the knee points forward with `bend: -1`. A target
+ * out of reach is reached as far as the limb goes (`reached: false`); a
+ * target on top of the root is taken as straight down.
+ */
+export function twoBone(...args: [root: Vec2, target: Vec2, a: { readonly upper: number; readonly lower: number; readonly bend: 1 | -1 }]): { joint: Vec2; end: Vec2; reached: boolean } {
+  const [root, target, a] = args;
+  const dx = target[0] - root[0];
+  const dy = target[1] - root[1];
+  const d = Math.hypot(dx, dy);
+  const base = d > 0 ? Math.atan2(dy, dx) : Math.PI / 2;
+  const longest = a.upper + a.lower;
+  const shortest = Math.abs(a.upper - a.lower);
+  const reach = Math.min(longest, Math.max(shortest, d));
+  const cos = reach > 0 ? (a.upper * a.upper + reach * reach - a.lower * a.lower) / (2 * a.upper * reach) : 1;
+  const bendAngle = Math.acos(Math.min(1, Math.max(-1, cos)));
+  const at = base + a.bend * bendAngle;
+  return {
+    joint: [root[0] + Math.cos(at) * a.upper, root[1] + Math.sin(at) * a.upper],
+    end: [root[0] + Math.cos(base) * reach, root[1] + Math.sin(base) * reach],
+    reached: Math.abs(reach - d) < 1e-9,
+  };
+}

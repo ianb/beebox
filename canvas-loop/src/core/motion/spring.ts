@@ -34,15 +34,19 @@ interface Solved {
 }
 
 function solve(cfg: SpringConfig): Solved {
+  return solveFrom(cfg, { y0: -1, v0: cfg.velocity ?? 0 });
+}
+
+/** The spring's motion from displacement `y0` (position minus target) and velocity `v0`. */
+function solveFrom(cfg: SpringConfig, start: { readonly y0: number; readonly v0: number }): Solved {
   const bounce = cfg.bounce ?? DEFAULT_BOUNCE;
   const visual = cfg.visualDuration ?? DEFAULT_VISUAL;
   if (!(bounce > -1 && bounce < 1)) throw new SketchUsageError({ detail: `spring: bounce must be between -1 and 1, not including them (got ${bounce})` });
   if (!(visual > 0) || !Number.isFinite(visual)) throw new SketchUsageError({ detail: `spring: visualDuration must be a positive number of seconds (got ${visual})` });
   const w0 = (2 * Math.PI) / (1.2 * visual);
   const zeta = bounce >= 0 ? 1 - bounce : 1 / (1 + bounce);
-  const y0 = -1;
-  const v0 = cfg.velocity ?? 0;
-  if (!Number.isFinite(v0)) throw new SketchUsageError({ detail: `spring: velocity must be a finite number (got ${v0})` });
+  const { y0, v0 } = start;
+  if (!Number.isFinite(v0) || !Number.isFinite(y0)) throw new SketchUsageError({ detail: `spring: velocity and position must be finite numbers (got ${v0}, ${y0})` });
   if (Math.abs(zeta - 1) < 1e-9) {
     // Critically damped: y = (y0 + k t) e^(-w0 t).
     const k = v0 + w0 * y0;
@@ -135,4 +139,25 @@ export function springSettle(cfg?: SpringConfig): number {
     else lo = mid;
   }
   return hi;
+}
+
+/** A spring's state in a `Model`: where it is and how fast it is moving (units per second). */
+export interface SpringState {
+  readonly x: number;
+  readonly v: number;
+}
+
+/**
+ * One step of a spring that keeps its state in the model, for targets that
+ * move: something following the pointer, a card let go mid-fling, a value
+ * re-aimed before it settles. Call it on each tick with the step's length in
+ * seconds (`1 / TICKS_PER_SECOND`); it keeps the velocity it has, so a
+ * change of target never jolts. Each step is the spring's exact motion over
+ * `dt`, so the result does not drift with the step size.
+ */
+export function springStep(...args: [s: SpringState, a: SpringConfig & { readonly target: number }, dt: number]): SpringState {
+  const [s, a, dt] = args;
+  const motion = solveFrom(a, { y0: s.x - a.target, v0: s.v });
+  const { y, v } = motion.at(dt);
+  return { x: a.target + y, v };
 }
