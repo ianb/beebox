@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { SKETCH_IMPORTS } from "../headless/sketch-imports.js";
 
 // The repo writes NodeNext `.js` import specifiers that point at `.ts` sources;
 // esbuild resolves real files, so remap each relative `.js` to its `.ts`.
@@ -20,6 +21,18 @@ const tsResolve: Plugin = {
   },
 };
 
+// A sketch outside this package names `@ianbicking/canvas-loop` and its
+// `/motion` helpers without a node_modules to find them in.
+const sketchImports: Plugin = {
+  name: "sketch-imports",
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /^@ianbicking\/canvas-loop(\/motion)?$/ }, (args: OnResolveArgs) => {
+      const path = Object.hasOwn(SKETCH_IMPORTS, args.path) ? SKETCH_IMPORTS[args.path] : undefined;
+      return path === undefined ? null : { path };
+    });
+  },
+};
+
 /** The entry and everything it imports, as one minified ES module. */
 export async function bundleEntry(entry: string): Promise<string> {
   const result = await build({
@@ -30,7 +43,7 @@ export async function bundleEntry(entry: string): Promise<string> {
     target: ["es2022"],
     minify: true,
     write: false,
-    plugins: [tsResolve],
+    plugins: [sketchImports, tsResolve],
     logLevel: "warning",
   });
   const output = result.outputFiles[0];

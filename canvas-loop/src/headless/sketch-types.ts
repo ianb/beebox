@@ -9,6 +9,7 @@
 // the API's file system callbacks serve them, and every other read falls back
 // to the disk. The program holds only the sketches, their imports, canvas-loop's
 // root export and the ES2023 library files.
+import { SKETCH_IMPORTS } from "./sketch-imports.js";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,7 +107,7 @@ function configSource(files: readonly string[], options: { root: string; dom: bo
       // A sketch may import a helper by its `.ts` name, as the bundler allows.
       allowImportingTsExtensions: true,
       ...(dom ? { lib: ["ES2023", "DOM"] } : {}),
-      paths: { ...paths, "@ianbicking/canvas-loop": [join(root, "src/exports/core")] },
+      paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORTS).map(([name, file]) => [name, [file]])) },
     },
     include: [],
     files,
