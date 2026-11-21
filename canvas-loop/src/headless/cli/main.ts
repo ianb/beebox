@@ -16,6 +16,7 @@ import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";
 import { checkpointPage } from "../checkpoint/page.js";
 import { checkSketchTypes, formatSketchTypeError } from "../sketch-types.js";
+import { registerSketchImports } from "../sketch-imports.js";
 import type { SketchTypeError } from "../sketch-types.js";
 
 function intOption(params: { value: string | undefined; fallback: number; name: string }): number {
@@ -201,6 +202,7 @@ async function main(): Promise<void> {
       return;
     }
   }
+  registerSketchImports();
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);
