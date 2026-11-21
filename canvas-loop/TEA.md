@@ -15,9 +15,11 @@ Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
 
 ## Contract
 
-A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only) and,
-for a large sketch, sibling helper files named `<name>-tea.ts` (imported as
-`./<name>-tea.js`; the TEA lint applies to them too). It exports:
+A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
+pure helpers in `@ianbicking/canvas-loop/motion` (values; see
+[Motion helpers](#motion-helpers)) and, for a large sketch, sibling helper
+files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
+applies to them too). It exports:
 
 ```ts
 import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
@@ -68,7 +70,7 @@ exhaustively on `msg.type` (the type-aware lint enforces it):
 
 ```ts
 type Msg =
-  | { type: "tick"; frame: number }
+  | { type: "tick"; frame: number; t: number }
   | { type: "mousedown"; x: number; y: number; target: string | undefined; targets: readonly string[] }
   | { type: "mouseup"; x: number; y: number; target: string | undefined; targets: readonly string[] }
   | { type: "mousemove"; x: number; y: number; target: string | undefined; targets: readonly string[] }
@@ -586,6 +588,66 @@ call throws `RemovedCallError` naming what replaces it. Use pictures for
 
 Example: [`lamps`](./src/examples/lamps-tea.ts) — animation as tweens of the frames since a recorded click.
 
+## Motion helpers
+
+Time comes on every `tick` twice: `frame` counts steps, and `t` is seconds
+since the run began (`frame / 60` in a browser; `frame / fps` headless, so a
+`--fps 30` run plays motion at real speed). Write durations, periods and
+speeds in seconds and px per second, and store `t` in the model on each tick.
+Per-step simulation (`vy += GRAVITY` each tick) stays per step;
+`TICKS_PER_SECOND` converts.
+
+`@ianbicking/canvas-loop/motion` holds pure functions of time, importable as
+values anywhere: module constants, sibling helpers, `update` and `draw`.
+
+```ts
+import { series, progress, walk, walkAt, wave, spring } from "@ianbicking/canvas-loop/motion";
+```
+
+- **Spans.** `span(start, dur)`, `after(prev, dur, gap?)` and
+  `series(start, [["wake", 2], ["breakfast", { dur: 5, gap: 0.5 }]])` make
+  typed stretches of time: `day.breakfast.start`, `.dur`, `.end`. A span holds
+  `t` from its start up to, not including, its end, so where two meet the later
+  one owns the instant. `within(t, s)`, `local(t, s)` (seconds since it
+  started), `progress(t, s, ease?)` (0..1, clamped), `fade(t, s, ease?)`, and
+  `envelope(t, s, { in, out })` (up over the first `in` seconds, down over the
+  last `out`: a bubble or a banner).
+- **Loops and waves.** `cycle(t, period, offset?)` gives the pass `i`, seconds
+  `t` into it and the phase `u`; `offset` (in periods) staggers items. `wave`
+  (sine, -1..1 by default), `zigzag` (triangle) and `hop` (|sin|, 0..1) take
+  `{ lo, hi, phase }`: give each item its own `phase` so a crowd doesn't move
+  in step. `jiggle(t, period, halfLife)` is a swing from rest that halves every
+  half-life: a struck bell, a shake, a landing wobble.
+- **Walks.** `walk(stops, { start, speed })` times a walk through
+  `{ at, wait?, speed? }` stops (a stop's `speed` is the leg into it, for
+  stairs). `walkAt(w, t)` gives `p`, `heading` (radians), `speed`, `moving`,
+  `distance` and `stop`; `arrival(w, i)` is the span spent at stop `i`, so a
+  story can start when someone arrives. Drive a gait from `distance`, not
+  time, and feet keep pace: `hop(at.distance / stride, 1)`.
+- **Springs.** `spring(t, { bounce, visualDuration, velocity })` goes from 0
+  toward 1 `t` seconds after it started, overshooting when `bounce` > 0; it is
+  closed form, so any `t` is exact. `springSettle(cfg)` is when it has settled,
+  for starting what comes next. Defaults: `bounce` 0.25, `visualDuration` 0.4 s.
+- **Numbers.** `clamp`, `lerp`, `remap(x, from, to, ease?)`, `smoothstep`,
+  `mod` (never negative) and `hump(u)` (0 → 1 → 0: the lift of a throw).
+- **Easing.** `ease`, `tween` and `tweenPoint` are here too, so helper files
+  without a `View` can use them. Ease names: `linear`, `in`/`out`/`in-out`
+  (cubic), `step`, `smooth` (smoothstep), and `in-`, `out-` and `in-out-` of
+  `sine`, `quad`, `cubic`, `quart`, `quint`, `expo`, `circ`, `back`,
+  `elastic` and `bounce`.
+
+To start an animation at a click, note the click and stamp it on the tick:
+input for frame N folds before frame N's tick, so the model still holds the
+previous `t`.
+
+```ts
+case "mousedown": return { ...model, struck: true };
+case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt, struck: false };
+// in draw: angle = 0.5 * jiggle(model.t - struckAt, 0.9, 0.6)
+```
+
+Example: [`motion`](./src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
+
 ## Sound
 
 An optional `sound(model, p)` export returns the sounds the model holds, as
@@ -869,8 +931,9 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   switch — a statechart's modal part, zero machinery.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
 - **Exhaustive switch on `msg.type`.** List every case; no `default`.
-- **Import only `@ianbicking/canvas-loop`** (types only) and sibling
-  `./<name>-tea.js` helpers.
+- **Import only `@ianbicking/canvas-loop`** (types only), the pure
+  `@ianbicking/canvas-loop/motion` helpers, and sibling `./<name>-tea.js`
+  helpers.
 
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
