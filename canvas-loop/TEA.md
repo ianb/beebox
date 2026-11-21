@@ -630,6 +630,10 @@ import { series, progress, walk, walkAt, wave, spring } from "@ianbicking/canvas
   toward 1 `t` seconds after it started, overshooting when `bounce` > 0; it is
   closed form, so any `t` is exact. `springSettle(cfg)` is when it has settled,
   for starting what comes next. Defaults: `bounce` 0.25, `visualDuration` 0.4 s.
+  For a target that moves (following the pointer, a card let go mid-fling),
+  keep `{ x, v }` in the model and step it each tick:
+  `springStep(s, { target, bounce, visualDuration }, 1 / TICKS_PER_SECOND)`.
+  It keeps its velocity when the target changes, so nothing jolts.
 - **Numbers.** `clamp`, `lerp`, `remap(x, from, to, ease?)`, `smoothstep`,
   `mod` (never negative) and `hump(u)` (0 → 1 → 0: the lift of a throw).
 - **Easing.** `ease`, `tween` and `tweenPoint` are here too, so helper files
@@ -666,15 +670,20 @@ use them too.
   circle or ellipse), `box(x, y, w, h)` (corners), and
   `wobble(points, { seed, amp?, step?, closed? })`: an outline resampled and
   nudged by smooth noise, so edges waver like a hand's.
+  `twoBone(root, target, { upper, lower, bend })`: where a knee or elbow goes
+  for a limb reaching from `root` to `target` (`bend: -1` points the knee
+  forward for a walker facing right).
 - **`/color`.** Colours as OKLCH triples, `[lightness 0..1, chroma, hue°]`:
   `oklch(c, alpha?)` writes the CSS, `mix(a, b, u)` mixes in OKLab (no grey
   hue sweep between neighbours, a clean grey between opposites), and
   `shift(c, { l?, c?, h? })` adjusts.
 - **`/creature`.** Motion that reads as alive rather than as sine waves:
-  - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked,
-    so legs swing in step with the ground covered and stop when the walker
-    does (feet are not pinned in place): `legs`, `arms` (opposite, a quarter
-    step behind), `bob` (lowest just after each contact) and `lean`.
+  - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked.
+    `feet` gives each foot's place relative to the hip and its lift: a
+    planted foot holds still in the world while the body passes over it,
+    then swings forward in an arc. Draw each leg from the hip to its foot
+    with `twoBone`. Also `legs`, `arms` (opposite, a quarter step behind),
+    `bob` (lowest just after each contact) and `lean`.
     `walkGait(walk, t, { stepLength })` does it for a `/motion` walk, growing
     the stride after each departure and shrinking it before each arrival.
   - `blink(t, { seed })`: 0 open .. 1 shut, irregular, now and then double.

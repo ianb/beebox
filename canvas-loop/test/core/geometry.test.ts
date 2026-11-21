@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { angle, box, dist, lerpPoint, polar, ring, wobble } from "../../src/core/geometry.js";
+import { angle, box, dist, lerpPoint, polar, ring, twoBone, wobble } from "../../src/core/geometry.js";
 
 const near = (...args: [a: readonly number[], b: readonly number[], what: string]): void => {
   const [a, b, what] = args;
@@ -31,4 +31,13 @@ test("wobble resamples every step and stays within amp of the outline", () => {
 test("wobble returns nothing for no points and refuses a step too small to sample", () => {
   assert.deepEqual(wobble([], { seed: 1, closed: false }), []);
   assert.throws(() => wobble(box(0, 0, 100, 100), { seed: 1, step: Number.MIN_VALUE }), /larger step/);
+});
+
+test("twoBone bends the middle joint the way asked and clamps to its reach", () => {
+  const leg = twoBone([0, 0], [0, 20], { upper: 14, lower: 14, bend: -1 });
+  assert.ok(leg.joint[0] > 0, "bend -1 turns the knee anticlockwise from straight down: toward +x");
+  assert.ok(Math.abs(dist(leg.joint, [0, 0]) - 14) < 1e-9 && Math.abs(dist(leg.joint, leg.end) - 14) < 1e-9);
+  assert.equal(leg.reached, true);
+  const far = twoBone([0, 0], [0, 100], { upper: 14, lower: 14, bend: 1 });
+  assert.deepEqual([far.reached, Math.round(far.end[1])], [false, 28]);
 });

@@ -13,13 +13,13 @@ import * as random from "@ianbicking/canvas-loop/random";
 // state and needs no capability (TEA.md, "Motion helpers").
 const REVIEWED = [
   "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "envelope", "fade", "hop", "hump", "jiggle", "lerp", "local", "mod",
-  "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
+  "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "springStep", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
 ];
 
 test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(motion).toSorted(), REVIEWED.toSorted());
   assert.deepEqual(Object.keys(random).toSorted(), ["hash", "noise1", "rng"]);
-  assert.deepEqual(Object.keys(geometry).toSorted(), ["angle", "box", "dist", "lerpPoint", "polar", "ring", "wobble"]);
+  assert.deepEqual(Object.keys(geometry).toSorted(), ["angle", "box", "dist", "lerpPoint", "polar", "ring", "twoBone", "wobble"]);
   assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift"]);
   assert.deepEqual(Object.keys(creature).toSorted(), ["blink", "breath", "gait", "strike", "sway", "trail", "walkGait"]);
   assert.equal(motion.TICKS_PER_SECOND, 60);
