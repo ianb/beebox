@@ -6,6 +6,7 @@ import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { SKETCH_IMPORT_PATTERN } from "../core/helper-modules.js";
 import { SKETCH_IMPORTS } from "../headless/sketch-imports.js";
 
 // The repo writes NodeNext `.js` import specifiers that point at `.ts` sources;
@@ -22,11 +23,12 @@ const tsResolve: Plugin = {
 };
 
 // A sketch outside this package names `@ianbicking/canvas-loop` and its
-// `/motion` helpers without a node_modules to find them in.
+// helper subpaths without a node_modules to find them in.
 const sketchImports: Plugin = {
   name: "sketch-imports",
   setup(pluginBuild) {
-    pluginBuild.onResolve({ filter: /^@ianbicking\/canvas-loop(\/motion)?$/ }, (args: OnResolveArgs) => {
+    // eslint-disable-next-line security/detect-non-literal-regexp -- built from helper-modules.ts's fixed list, not from input
+    pluginBuild.onResolve({ filter: new RegExp(SKETCH_IMPORT_PATTERN) }, (args: OnResolveArgs) => {
       const path = Object.hasOwn(SKETCH_IMPORTS, args.path) ? SKETCH_IMPORTS[args.path] : undefined;
       return path === undefined ? null : { path };
     });

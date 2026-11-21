@@ -1,0 +1,10 @@
+# Smoke fixture: a figure using canvas-loop's helper modules
+
+Copied into the box the release smoke test installs from the tarball
+(`beebox/src/scripts/smoke-external-box.ts`, `figureUsesHelpers`). The figure
+imports a value from every helper subpath (`@ianbicking/canvas-loop/motion`,
+`/random`, `/geometry`, `/color`, `/creature`), directly and through shared box
+code it imports as `@/src/lib/helper-shapes.js`, and runs with the installed `bbx figure run`.
+
+It is a box, not Bee Box test code: `beebox/tsconfig.typecheck.json` leaves it
+out of the backend type check, which has no box `@/` alias.

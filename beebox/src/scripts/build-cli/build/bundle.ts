@@ -26,6 +26,7 @@ import { buildPluginBundles } from "./plugins.ts";
 import { CLI_CHUNK_PATTERN, prunableChunks, recordBuild, stagingOrder } from "./cli-chunks.ts";
 import { copyFile, mkdir, readdir, rename, rm, stat, unlink } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..", "..", "..", "..");
 const distDir = join(root, "dist");
@@ -183,6 +184,25 @@ await buildPluginBundles({ root, outDir: tmpDir });
 
 // Package the exact module Worker uploaded by server-managed publications.
 await buildPublicationWorker(join(tmpDir, "pub-worker.js"));
+
+// canvas-loop's pure helper subpaths, one self-contained ES module each, for
+// box figures in a packed install, where no canvas-loop source ships
+// (webapp/views/compiler/canvas-loop-helpers.ts maps the names to these).
+// helper-modules.ts imports nothing, so plain Node (no tsx) can load it by path.
+const helperModules = join(dirname(requireFromRoot.resolve("@ianbicking/canvas-loop")), "..", "core", "helper-modules.ts");
+const { HELPERS }: { HELPERS: readonly string[] } = await import(pathToFileURL(helperModules).href);
+for (const name of HELPERS) {
+  await build({
+    entryPoints: [requireFromRoot.resolve(`@ianbicking/canvas-loop/${name}`)],
+    outfile: join(tmpDir, "canvas-loop", "helpers", `${name}.js`),
+    bundle: true,
+    platform: "neutral",
+    format: "esm",
+    target: "es2022",
+    plugins: [inlineCanvasLoop],
+    logLevel: "warning",
+  });
+}
 
 // Move every staged file into dist/, maps first, so a file never references a
 // not-yet-present map. rename() is atomic within the same filesystem.

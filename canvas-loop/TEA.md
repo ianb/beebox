@@ -16,8 +16,10 @@ Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
 ## Contract
 
 A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
-pure helpers in `@ianbicking/canvas-loop/motion` (values; see
-[Motion helpers](#motion-helpers)) and, for a large sketch, sibling helper
+pure helper modules `@ianbicking/canvas-loop/motion`, `/random`,
+`/geometry`, `/color` and `/creature` (values; see
+[Motion helpers](#motion-helpers) and [Helpers](#helpers)) and, for a large
+sketch, sibling helper
 files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
 applies to them too). It exports:
 
@@ -648,6 +650,45 @@ case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt,
 
 Example: [`motion`](./src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
 
+## Helpers
+
+Four more pure modules, importable as values like `/motion`. Box figures may
+use them too.
+
+- **`/random`.** `hash(x, y?, salt?)` is a repeatable 0..1 for a point: use it
+  for random-access choices (this tree's height). `rng(seed)` is a seeded
+  stream; it keeps state between calls, so make one where you use it and use
+  it up there (`const r = rng(12); const stars = Array.from({ length: 40 }, () => [r() * W, r() * H])`),
+  never from `draw` across frames. `noise1(x, salt)` is smooth noise, -1..1,
+  one bump per unit.
+- **`/geometry`.** `dist`, `angle` (radians; y points down), `lerpPoint`,
+  `polar(center, r, a)`, `ring(center, { r, n, start?, ry? })` (points round a
+  circle or ellipse), `box(x, y, w, h)` (corners), and
+  `wobble(points, { seed, amp?, step?, closed? })`: an outline resampled and
+  nudged by smooth noise, so edges waver like a hand's.
+- **`/color`.** Colours as OKLCH triples, `[lightness 0..1, chroma, hue°]`:
+  `oklch(c, alpha?)` writes the CSS, `mix(a, b, u)` mixes in OKLab (no grey
+  hue sweep between neighbours, a clean grey between opposites), and
+  `shift(c, { l?, c?, h? })` adjusts.
+- **`/creature`.** Motion that reads as alive rather than as sine waves:
+  - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked,
+    so feet keep pace with the ground: `legs`, `arms` (opposite, a quarter
+    step behind), `bob` (lowest just after each contact) and `lean`.
+    `walkGait(walk, t, { stepLength })` does it for a `/motion` walk, growing
+    the stride after each departure and shrinking it before each arrival.
+  - `blink(t, { seed })`: 0 open .. 1 shut, irregular, now and then double.
+  - `breath(t, { seed })`: in faster than out. `sway(t, { seed })`: an idle
+    wander, -1..1, that never repeats.
+  - `strike(u)`: one blow over `u` 0..1, with wind-up, a hang at the top, a
+    fast fall past contact and a recoil; `impact` peaks at contact.
+  - `trail(t, { head, links, lag })`: a chain whose links are where the head
+    was a little earlier: tails, scarves, ducklings.
+  Give each creature its own `seed`. For a pose that changes at a known moment
+  (an arm raised when an errand starts), ease into it with
+  `spring(t - changedAt)` from `/motion`.
+
+Example: [`creature`](./src/examples/creature-tea.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
+
 ## Sound
 
 An optional `sound(model, p)` export returns the sounds the model holds, as
@@ -931,9 +972,9 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   switch — a statechart's modal part, zero machinery.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
 - **Exhaustive switch on `msg.type`.** List every case; no `default`.
-- **Import only `@ianbicking/canvas-loop`** (types only), the pure
-  `@ianbicking/canvas-loop/motion` helpers, and sibling `./<name>-tea.js`
-  helpers.
+- **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
+  modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`), and
+  sibling `./<name>-tea.js` helpers.
 
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,

@@ -18,6 +18,11 @@ function outsideSketch(): string {
     [
       'import type { DeepReadonly, Msg, RootDrawing, Vec2, View } from "@ianbicking/canvas-loop";',
       'import { lerp, series } from "@ianbicking/canvas-loop/motion";',
+      'import { hash } from "@ianbicking/canvas-loop/random";',
+      'import { dist } from "@ianbicking/canvas-loop/geometry";',
+      'import { oklch } from "@ianbicking/canvas-loop/color";',
+      'import { blink } from "@ianbicking/canvas-loop/creature";',
+      "export const USED = [hash(1), dist([0, 0], [3, 4]), oklch([0.5, 0.1, 30]), blink(0, { seed: 1 })];",
       'export const DAY = series(0, [["a", 2], ["b", 3]]);',
       "export const MID: Vec2 = [lerp(0, 10, 0.5), DAY.b.end];",
       "export function init(): { t: number } { return { t: 0 }; }",
@@ -34,6 +39,9 @@ test("a sketch outside the package type-checks, loads, and bundles with value im
   registerSketchImports();
   const loaded: Record<string, unknown> = await import(pathToFileURL(file).href);
   assert.deepEqual(loaded.MID, [5, 5], "the CLI's loader resolves the value import");
+  const used = loaded.USED;
+  assert.ok(Array.isArray(used));
+  assert.deepEqual(used.slice(1, 3), [5, "oklch(0.500 0.100 30.0)"], "and every helper subpath");
   const js = await bundleEntry(file);
   assert.ok(js.length > 0, "the page bundler resolves it too");
 });

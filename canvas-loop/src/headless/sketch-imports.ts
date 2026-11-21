@@ -6,12 +6,7 @@
 // and the page bundler (browser/bundle.ts) all map the names here.
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
-
-/** Each importable name and its source file, relative to the package root (without `.ts`, as a `paths` entry names it). */
-export const SKETCH_IMPORT_PATHS: Readonly<Record<string, string>> = {
-  "@ianbicking/canvas-loop": "src/exports/core",
-  "@ianbicking/canvas-loop/motion": "src/exports/motion",
-};
+import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
 
 /** Each importable name and the source file it means in this checkout. */
 export const SKETCH_IMPORTS: Readonly<Record<string, string>> = Object.fromEntries(
