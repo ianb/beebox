@@ -1,6 +1,6 @@
 // Helpers that make people and creatures move like living things rather than
-// sine waves: a walk cycle driven by distance walked (feet keep pace with the
-// ground), irregular blinks, breathing that draws in faster than it lets out,
+// sine waves: a walk cycle driven by distance walked (legs in step with the
+// ground covered), irregular blinks, breathing that draws in faster than it lets out,
 // an idle sway that never repeats, and a hammer blow with wind-up and recoil.
 // All are pure functions of their arguments; time is in seconds.
 import { type EaseName, ease } from "./ease.js";
@@ -26,8 +26,10 @@ export interface Gait {
 }
 
 /**
- * A walk cycle from the distance walked. The legs move only as the body moves,
- * so feet never skate, and a walker that slows down slows its legs. `amp`
+ * A walk cycle from the distance walked. The legs swing only as the body
+ * moves, in step with the ground covered, so a walker that slows down slows
+ * its legs and one that stops stops them. It does not pin a foot to the
+ * ground: draw the feet from the swing, and they track the body. `amp`
  * (0..1) sets the stride's size: ramp it up when setting off and down when
  * stopping (`walkGait` does this for a `Walk`).
  */

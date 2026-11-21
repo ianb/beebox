@@ -29,5 +29,6 @@ export function mix(...args: [a: Oklch, b: Oklch, u: number]): Oklch {
 
 /** `c` lighter or darker (`l`), more or less vivid (`c`), and turned round the hue wheel (`h`, degrees). */
 export function shift(c: Oklch, d: { readonly l?: number; readonly c?: number; readonly h?: number }): Oklch {
-  return [clamp(c[0] + (d.l ?? 0)), Math.max(0, c[1] + (d.c ?? 0)), (c[2] + (d.h ?? 0) + 360) % 360];
+  const h = (c[2] + (d.h ?? 0) + 360) % 360;
+  return [clamp(c[0] + (d.l ?? 0)), Math.max(0, c[1] + (d.c ?? 0)), h < 0 ? h + 360 : h];
 }

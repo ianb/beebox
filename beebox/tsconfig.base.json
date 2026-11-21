@@ -29,19 +29,20 @@
     // `@/…` is the box root in views and figures (the engine's esbuild plugin,
     // src/webapp/views/compiler/box-imports.ts). `${configDir}` is the box's
     // own tsconfig directory, so this resolves there, not in node_modules.
-    // canvas-loop's types and its pure helper modules resolve to the
-    // declarations the engine ships (tsconfig.declarations.canvas-loop.json),
-    // as the figure check resolves them, so shared box code (`src/lib/…`) that
-    // a figure imports type-checks here too. Paths without `${configDir}`
-    // are relative to this file, inside the installed engine.
+    // canvas-loop's types and its pure helper modules resolve as the figure
+    // check resolves them, so shared box code (`src/lib/…`) that a figure
+    // imports type-checks here too: the workspace source when the engine is a
+    // linked checkout, else the declarations a packed install ships
+    // (tsconfig.declarations.canvas-loop.json). Paths without `${configDir}`
+    // are relative to this file, inside the engine.
     "paths": {
       "@/*": ["${configDir}/*"],
-      "@ianbicking/canvas-loop": ["./dist/canvas-loop/src/exports/core"],
-      "@ianbicking/canvas-loop/motion": ["./dist/canvas-loop/src/exports/motion"],
-      "@ianbicking/canvas-loop/random": ["./dist/canvas-loop/src/exports/random"],
-      "@ianbicking/canvas-loop/geometry": ["./dist/canvas-loop/src/exports/geometry"],
-      "@ianbicking/canvas-loop/color": ["./dist/canvas-loop/src/exports/color"],
-      "@ianbicking/canvas-loop/creature": ["./dist/canvas-loop/src/exports/creature"]
+      "@ianbicking/canvas-loop": ["../canvas-loop/src/exports/core", "./dist/canvas-loop/src/exports/core"],
+      "@ianbicking/canvas-loop/motion": ["../canvas-loop/src/exports/motion", "./dist/canvas-loop/src/exports/motion"],
+      "@ianbicking/canvas-loop/random": ["../canvas-loop/src/exports/random", "./dist/canvas-loop/src/exports/random"],
+      "@ianbicking/canvas-loop/geometry": ["../canvas-loop/src/exports/geometry", "./dist/canvas-loop/src/exports/geometry"],
+      "@ianbicking/canvas-loop/color": ["../canvas-loop/src/exports/color", "./dist/canvas-loop/src/exports/color"],
+      "@ianbicking/canvas-loop/creature": ["../canvas-loop/src/exports/creature", "./dist/canvas-loop/src/exports/creature"]
     }
   }
 }

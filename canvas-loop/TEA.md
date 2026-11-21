@@ -672,7 +672,8 @@ use them too.
   `shift(c, { l?, c?, h? })` adjusts.
 - **`/creature`.** Motion that reads as alive rather than as sine waves:
   - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked,
-    so feet keep pace with the ground: `legs`, `arms` (opposite, a quarter
+    so legs swing in step with the ground covered and stop when the walker
+    does (feet are not pinned in place): `legs`, `arms` (opposite, a quarter
     step behind), `bob` (lowest just after each contact) and `lean`.
     `walkGait(walk, t, { stepLength })` does it for a `/motion` walk, growing
     the stride after each departure and shrinking it before each arrival.

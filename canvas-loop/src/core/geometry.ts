@@ -41,6 +41,9 @@ export function box(...args: [x: number, y: number, w: number, h: number]): Vec2
   return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 }
 
+/** More points than this along one edge is a mistake, not an outline. */
+const MAX_SAMPLES = 100_000;
+
 /**
  * An outline resampled every `step` px (default 10) with each point pushed in
  * or out along the edge's normal by smooth noise, up to `amp` px (default
@@ -54,6 +57,7 @@ export function wobble(pts: readonly Vec2[], a: { readonly seed: number; readonl
   const closed = a.closed ?? true;
   const out: Vec2[] = [];
   const n = pts.length;
+  if (n === 0) return out;
   let along = 0;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const p = pts[i] ?? [0, 0];
@@ -62,6 +66,7 @@ export function wobble(pts: readonly Vec2[], a: { readonly seed: number; readonl
     const nx = -(q[1] - p[1]) / (len || 1);
     const ny = (q[0] - p[0]) / (len || 1);
     const steps = Math.max(1, Math.round(len / step));
+    if (steps > MAX_SAMPLES) throw new SketchUsageError({ detail: `wobble: a ${len.toFixed(1)} px edge at step ${step} would need ${steps} points; use a larger step` });
     for (let s = 0; s < steps; s++) {
       const t = s / steps;
       const off = noise1((along + t * len) / 30, a.seed) * amp;
