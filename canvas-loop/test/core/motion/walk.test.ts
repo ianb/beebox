@@ -42,3 +42,14 @@ test("repeated stops take no time and keep the heading; an empty walk is an erro
   assert.throws(() => walk([], { start: 0, speed: 1 }), /at least one stop/);
   assert.throws(() => walk([{ at: [0, 0] }, { at: [1, 0] }], { start: 0, speed: 0 }), /positive speed/);
 });
+
+test("the walker is at a stop from the instant arrival says it arrived", () => {
+  const w = walk([{ at: [0, 0], wait: 0.1 }, { at: [20, 0], wait: 1 }], { start: 0, speed: 100 });
+  const t = 0.1 + 0.2; // 0.30000000000000004, while arrive is 0.30000000000000004 or 0.3 depending on the sum
+  const stay = arrival(w, 1);
+  for (const at of [t, 0.3, stay.start]) {
+    const pose = walkAt(w, at);
+    assert.equal(pose.stop, 1, `${at}`);
+    assert.equal(pose.moving, false, `${at}`);
+  }
+});

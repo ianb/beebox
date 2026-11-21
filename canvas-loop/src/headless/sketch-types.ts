@@ -9,7 +9,7 @@
 // the API's file system callbacks serve them, and every other read falls back
 // to the disk. The program holds only the sketches, their imports, canvas-loop's
 // root export and the ES2023 library files.
-import { SKETCH_IMPORTS } from "./sketch-imports.js";
+import { SKETCH_IMPORT_PATHS } from "./sketch-imports.js";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +32,13 @@ export interface SketchTypeOptions {
    * a box figure's default export calls `matchMedia`. Default: no DOM types.
    */
   dom?: boolean;
+  /**
+   * Whether the sketch may import the `/motion` helpers. A host whose bundler
+   * does not provide them (a Bee Box figure) says false, so the check refuses
+   * the import instead of passing a sketch that then fails to build.
+   * Default: true.
+   */
+  motion?: boolean;
   /**
    * More module path mappings, beside `@ianbicking/canvas-loop`'s: a box maps
    * `@/*` to its root, as its bundler resolves it. Default: none.
@@ -94,8 +101,8 @@ function importPathFor(sketch: string, virtualDir: string): string {
 }
 
 /** The config: canvas-loop's own compiler options, the bundler resolution that `tsx` and esbuild use, no ambient types. */
-function configSource(files: readonly string[], options: { root: string; dom: boolean; paths: Readonly<Record<string, readonly string[]>> }): string {
-  const { root, dom, paths } = options;
+function configSource(files: readonly string[], options: { root: string; dom: boolean; motion: boolean; paths: Readonly<Record<string, readonly string[]>> }): string {
+  const { root, dom, motion, paths } = options;
   return JSON.stringify({
     extends: join(root, "tsconfig.json"),
     compilerOptions: {
@@ -107,7 +114,7 @@ function configSource(files: readonly string[], options: { root: string; dom: bo
       // A sketch may import a helper by its `.ts` name, as the bundler allows.
       allowImportingTsExtensions: true,
       ...(dom ? { lib: ["ES2023", "DOM"] } : {}),
-      paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORTS).map(([name, file]) => [name, [file]])) },
+      paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORT_PATHS).filter(([name]) => motion || !name.endsWith("/motion")).map(([name, rel]) => [name, [join(root, rel)]])) },
     },
     include: [],
     files,
@@ -170,7 +177,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
     boundaryOf.set(path, sketch);
   }
   const helpers = (options?.helpers ?? []).map((f) => resolve(f));
-  virtual.set(configPath, configSource([...sketches, ...helpers, ...boundaryOf.keys()], { root, dom: options?.dom === true, paths: options?.paths ?? {} }));
+  virtual.set(configPath, configSource([...sketches, ...helpers, ...boundaryOf.keys()], { root, dom: options?.dom === true, motion: options?.motion !== false, paths: options?.paths ?? {} }));
 
   const { API, DiagnosticCategory } = await import("@typescript/native/unstable/sync");
   const api = new API({

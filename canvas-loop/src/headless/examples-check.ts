@@ -4,6 +4,7 @@
 // scripted input engages, and the two runs write identical bytes. The events
 // file sets the run length: its last frame holds a snapshot. Read-only; runs
 // land in a temp directory.
+import { registerSketchImports } from "./sketch-imports.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -74,6 +75,7 @@ interface Prepared {
 async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
   const eventsUrl = new URL(`${name}${EVENTS_SUFFIX}`, examplesDir);
   if (!existsSync(eventsUrl)) throw new CliError({ detail: `no events file: add ${name}${EVENTS_SUFFIX} beside the sketch` });
+  registerSketchImports();
   const imported: Record<string, unknown> = await import(sketchUrl(examplesDir, name).href);
   const module = toTeaModule(imported);
   const raw: unknown = JSON.parse(readFileSync(eventsUrl, "utf8"));

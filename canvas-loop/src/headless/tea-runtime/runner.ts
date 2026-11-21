@@ -353,6 +353,7 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
   running = true;
   try {
     const { module } = options;
+    if (!(Number.isFinite(options.fps) && options.fps > 0)) throw new CliError({ detail: `fps must be a positive number (got ${options.fps}): each tick's time is its frame over it` });
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
     const recorder = new FrameRecorder({ frames: options.frames, every: options.every, ratio, ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });

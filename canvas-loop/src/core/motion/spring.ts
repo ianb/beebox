@@ -25,8 +25,12 @@ const SETTLE_VEL = 0.01;
 interface Solved {
   /** Displacement from rest (x - 1) and its rate, at `t`. */
   readonly at: (t: number) => { y: number; v: number };
-  /** An upper bound on |y| and on |v| at `t`, nonincreasing once past its peak. */
+  /** An upper bound on |y| and on |v| at `t`, nonincreasing from `peak` on. */
   readonly bound: (t: number) => { y: number; v: number };
+  /** When the bound starts falling for good. */
+  readonly peak: number;
+  /** For an underdamped spring the bound is one exponential: its decay rate and the two amplitudes, for an exact answer. */
+  readonly envelope?: { readonly rate: number; readonly y: number; readonly v: number };
 }
 
 function solve(cfg: SpringConfig): Solved {
@@ -50,6 +54,8 @@ function solve(cfg: SpringConfig): Solved {
         const e = Math.exp(-w0 * t);
         return { y: (Math.abs(y0) + Math.abs(k) * t) * e, v: (Math.abs(k) + w0 * Math.abs(y0) + w0 * Math.abs(k) * t) * e };
       },
+      // (a + b t) e^(-w0 t) peaks at t = 1/w0 - a/b; both bounds have that form.
+      peak: Math.max(0, k === 0 ? 0 : 1 / w0 - Math.abs(y0) / Math.abs(k), k === 0 ? 0 : 1 / w0 - (Math.abs(k) + w0 * Math.abs(y0)) / (w0 * Math.abs(k))),
     };
   }
   if (zeta < 1) {
@@ -69,17 +75,22 @@ function solve(cfg: SpringConfig): Solved {
         const e = Math.exp(-decay * t);
         return { y: amp * e, v: amp * (decay + wd) * e };
       },
+      peak: 0,
+      envelope: { rate: decay, y: amp, v: amp * (decay + wd) },
     };
   }
   // Overdamped: y = c1 e^(r1 t) + c2 e^(r2 t).
   const root = Math.sqrt(zeta * zeta - 1);
-  const r1 = -w0 * (zeta - root);
+  // The slow root as -w0 / (zeta + root): the same value as -w0 (zeta - root) without cancelling to 0 when zeta is large.
+  const r1 = -w0 / (zeta + root);
   const r2 = -w0 * (zeta + root);
   const c2 = (v0 - r1 * y0) / (r2 - r1);
   const c1 = y0 - c2;
   return {
     at: (t) => ({ y: c1 * Math.exp(r1 * t) + c2 * Math.exp(r2 * t), v: c1 * r1 * Math.exp(r1 * t) + c2 * r2 * Math.exp(r2 * t) }),
     bound: (t) => ({ y: Math.abs(c1) * Math.exp(r1 * t) + Math.abs(c2) * Math.exp(r2 * t), v: Math.abs(c1 * r1) * Math.exp(r1 * t) + Math.abs(c2 * r2) * Math.exp(r2 * t) }),
+    // Sums of falling exponentials: falling from the start.
+    peak: 0,
   };
 }
 
@@ -98,19 +109,29 @@ export function spring(...args: [t: number, cfg?: SpringConfig]): number {
  */
 export function springSettle(cfg?: SpringConfig): number {
   const s = solve(cfg ?? {});
+  if (s.envelope !== undefined) {
+    // One exponential: solve for when it drops under each threshold.
+    const { rate, y, v } = s.envelope;
+    return Math.max(0, Math.log(y / SETTLE_POS) / rate, Math.log(v / SETTLE_VEL) / rate);
+  }
   const ok = (t: number): boolean => {
     const b = s.bound(t);
     return b.y < SETTLE_POS && b.v < SETTLE_VEL;
   };
-  // The bounds rise to at most one peak and then fall, so the first time past
-  // the peak where both hold is when they hold for good.
-  const step = 1 / 240;
-  let prev = Number.POSITIVE_INFINITY;
-  for (let t = 0; t < 120; t += step) {
-    const b = s.bound(t);
-    const total = b.y + b.v;
-    if (total <= prev && ok(t)) return t;
-    prev = total;
+  // Past its peak the bound only falls, so `ok` turns true once and stays true:
+  // double until it holds, then bisect to the first moment it does.
+  let lo = s.peak;
+  if (ok(lo)) return lo;
+  let hi = Math.max(lo * 2, 1);
+  while (!ok(hi)) {
+    lo = hi;
+    hi *= 2;
+    if (!Number.isFinite(hi)) throw new SketchUsageError({ detail: "springSettle: this spring never settles" });
   }
-  return 120;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) hi = mid;
+    else lo = mid;
+  }
+  return hi;
 }

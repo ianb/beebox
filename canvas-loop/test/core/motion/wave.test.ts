@@ -51,3 +51,9 @@ test("a jiggle starts at rest, swings, and halves every half-life", () => {
   near(jiggle(1.25, 1, 0.25), 0.5 ** 5, "five half-lives later, the same point of the swing");
   assert.throws(() => jiggle(1, 1, 0), /halfLife/);
 });
+
+test("a moment a hair before a boundary is on the same side everywhere", () => {
+  const t = 60 - 1e-10;
+  assert.equal(cycle(t, 60).i, 1, "within tolerance of the next pass, it is in it");
+  assert.equal(cycle(60 - 1e-8, 60).i, 0, "outside tolerance, it is not");
+});

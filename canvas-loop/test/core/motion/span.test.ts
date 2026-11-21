@@ -8,6 +8,9 @@ test("a series lays spans end to end in the order written, with gaps and overlap
   assert.deepEqual([day.breakfast.start, day.breakfast.end], [3.5, 6.5]);
   assert.deepEqual([day.post.start, day.post.end], [5.5, 6.5], "a negative gap overlaps the span before");
   assert.throws(() => series(0, [["a", 1], ["a", 2]]), /used twice/);
+  assert.throws(() => series(0, [["__proto__", 1], ["__proto__", 2]]), /used twice/);
+  const odd = series(0, [["__proto__", 1], ["b", 1]]);
+  assert.deepEqual(Object.keys(odd), ["__proto__", "b"], "every name is an own key");
 });
 
 test("where two spans meet, the later one owns the instant, even when the sums miss in the last bit", () => {

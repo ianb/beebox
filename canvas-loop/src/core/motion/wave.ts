@@ -3,6 +3,7 @@
 // periods; give each item its own phase so a crowd doesn't move in step.
 import { SketchUsageError } from "../errors.js";
 import { mod } from "./math.js";
+import { EPS } from "./span.js";
 
 /** Where `t` falls in a repeating loop: the pass `i` (from 0), seconds `t` into it, and the phase `u` in 0..1. */
 export interface Cycle {
@@ -11,8 +12,6 @@ export interface Cycle {
   readonly u: number;
 }
 
-/** A phase this close below a whole pass counts as the next pass: `frame / 60` and decimal periods miss by a bit. */
-const EPS = 1e-9;
 
 function checkPeriod(period: number, what: string): void {
   if (!(period > 0) || !Number.isFinite(period)) throw new SketchUsageError({ detail: `${what}: period must be a positive number of seconds (got ${period})` });
@@ -23,7 +22,8 @@ export function cycle(...args: [t: number, period: number, offset?: number]): Cy
   const [t, period, offset] = args;
   checkPeriod(period, "cycle");
   const x = t / period + (offset ?? 0);
-  const i = Math.floor(x + EPS);
+  // The same tolerance as span boundaries, in seconds: `t` within EPS s below a pass's start is in that pass.
+  const i = Math.floor(x + EPS / period);
   const u = Math.max(0, x - i);
   return { i, t: u * period, u };
 }

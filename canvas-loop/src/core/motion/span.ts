@@ -18,10 +18,10 @@ export type Span = { readonly start: number; readonly dur: number; readonly end:
  * in the last bit; every boundary test uses this one tolerance, so a sample
  * is never inside a span by `within` and outside it by `progress`.
  */
-const EPS = 1e-9;
+export const EPS = 1e-9;
 
-/** Is `t` before the boundary `x`? */
-const before = (t: number, x: number): boolean => t < x - EPS;
+/** Is `t` (seconds) before the boundary `x`? Every boundary test in the motion helpers uses this. */
+export const before = (t: number, x: number): boolean => t < x - EPS;
 
 function check(start: number, dur: number): void {
   if (!Number.isFinite(start) || !Number.isFinite(dur)) throw new SketchUsageError({ detail: `span: start and dur must be finite (got ${start}, ${dur})` });
@@ -55,18 +55,21 @@ export type SeriesPart = number | { readonly dur: number; readonly gap?: number 
  * then `day.breakfast.end`. A negative gap overlaps the span before.
  */
 export function series<const E extends readonly (readonly [string, SeriesPart])[]>(start: number, entries: E): { readonly [P in E[number] as P[0]]: Span } {
-  const out: Record<string, Span> = {};
+  const out: [string, Span][] = [];
+  const seen = new Set<string>();
   let at = start;
   for (const [name, part] of entries) {
-    if (Object.hasOwn(out, name)) throw new SketchUsageError({ detail: `series: the name "${name}" is used twice` });
+    if (seen.has(name)) throw new SketchUsageError({ detail: `series: the name "${name}" is used twice` });
+    seen.add(name);
     const dur = typeof part === "number" ? part : part.dur;
     const gap = typeof part === "number" ? 0 : (part.gap ?? 0);
     const s = span(at + gap, dur);
-    out[name] = s;
+    out.push([name, s]);
     at = s.end;
   }
+  // `fromEntries` makes each name an own data property, `__proto__` included.
   // eslint-disable-next-line no-restricted-syntax -- the loop above fills exactly the entries' names; TypeScript cannot follow a key-remapped type through a loop
-  return out as { readonly [P in E[number] as P[0]]: Span };
+  return Object.fromEntries(out) as { readonly [P in E[number] as P[0]]: Span };
 }
 
 /** Is `t` inside `s` (from its start, up to but not including its end)? */
