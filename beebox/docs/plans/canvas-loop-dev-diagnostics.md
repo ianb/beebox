@@ -10,8 +10,9 @@ issues:
 Agents write canvas-loop sketches and make the same mistakes again and again.
 This plan moves teaching out of `canvas-loop/TEA.md` and into diagnostics that
 fire at the mistake and name the fix. It makes headless runs stricter than the
-browser and makes `cli run` exit nonzero on a warning. It adds an end-of-run
-idle summary that names the model fields that keep changing, and a warning when
+browser. Warnings are advisory: `cli run` prints them in a closing summary and
+exits 0, and exits 1 only on an error line or a failed run. It adds an
+end-of-run idle summary that names the model fields that keep changing, and a warning when
 the sound budget drops a voice. It documents that a held key sends one
 `keydown`, moves the `Msg` exhaustiveness lint into the plugin's recommended
 config, and fixes the gallery examples that stricter runs would fail.
@@ -42,10 +43,13 @@ sessions that the boxholder did not ask to make stricter ("We can be more
 strict on runtime warnings when doing dev runs"). And a warning that only
 reaches the transcript still lets an agent skip it: the head-to-head build logs
 hold one warning, which no agent acted on
-(`research/agent-doc-compression/diagnostics-inventory.md:7`).
+(`research/agent-doc-compression/diagnostics-inventory.md:7`). The boxholder
+chose advisory warnings over a failing exit code, so the plan puts them where
+the agent reads next: a closing summary on stderr after the transcript path,
+and the field names in the warning text.
 
 **Chosen design: six tracks.**
-1. Strict limits for headless runs; `cli run` exits 1 on any warning.
+1. Strict limits for headless runs; `cli run` lists every warning in a closing summary and exits 1 only on an error line.
 2. End-of-run summary, and the model fields that changed on idle redraws.
 3. `keydown`: document the existing one-per-press rule; no new field.
 4. Voice-budget drop warning, headless and browser development.
@@ -56,13 +60,13 @@ hold one warning, which no agent acted on
 
 | Track | Source and tests | Authored docs | Generated |
 |---|---|---|---|
-| 1 Strict limits, exit code | 200 | 20 | 0 |
+| 1 Strict limits, closing summary, exit code | 170 | 14 | 0 |
 | 2 Summary and fields | 260 | 10 | 0 |
 | 3 `keydown` one per press | 50 | 6 | 0 |
 | 4 Voice drop warning | 110 | 4 | 0 |
 | 5 Lint in recommended | 80 | 10 | 0 |
 | 6 Examples and tail check | 220 | 8 | 0 |
-| **Total** | **about 920** | **about 60** | **0** |
+| **Total** | **about 890** | **about 54** | **0** |
 
 Not a BIG CHANGE.
 
@@ -84,8 +88,10 @@ Not a BIG CHANGE.
 
 - Boxholder: "diagnostics all sound good" (the inventory's top candidates).
 - Boxholder: "We can be more strict on runtime warnings when doing dev runs."
-- Memory "bias toward strict": strict by default, fail closed. This sets
-  `cli run` to exit 1 on a warning, with a flag to opt out.
+- Memory "bias toward strict": strict by default, fail closed. The strict part
+  here is the limits (headless runs warn sooner) and the exit 1 on error-level
+  lines. The boxholder decided warnings are advisory ("advisory warnings are
+  fine"), so no warning fails `cli run`.
 - Memory "minimize invented concepts": two threshold sets (browser development,
   headless) is a second tier. The boxholder asked for it, and run length is the
   reason (Track 1). No per-sketch suppression: that would be a third tier and
@@ -216,36 +222,41 @@ registered `@typescript-eslint` plugin). No search was needed.
 - **Idle summary** (new): one `log` line at the end of a headless run with the
   idle redraw count, the longest run, and the changing fields. Not a warning.
 - **Warn line** (existing transcript entry, `level: "warn"`); `RunResult.warnLines`
-  (new) lists all of them. `RunResult.warnings` keeps its meaning: cost
-  warnings only.
+  (new) lists all of them. Advisory: printed, summarized, exit 0.
+  `RunResult.warnings` keeps its meaning: cost warnings only.
+- **Error line** (existing transcript entry, `level: "error"`, from the
+  sketch's `console.error`); `RunResult.errorLines` (new). `cli run` exits 1
+  when there is one.
 - **Voice drop** (existing: `dropped` from `Score.add`).
 - No new message type and no `repeat` field.
 
 ## Tracks / scope
 
-### Track 1: strict limits for headless runs; `cli run` fails on warnings
+### Track 1: strict limits for headless runs; warnings are advisory
 
 **What.** The same-drawing watch takes its limits from its creator. Headless
-runs use `RUN_LIMITS`; development pages use `PAGE_LIMITS`. `cli run` exits 1
-when the transcript has any `warn` or `error` log line, after it writes all
-frames and the transcript. A new flag `--allow-warnings` makes it exit 0 when
-the run itself did not fail; a step that throws still exits 1.
+runs use `RUN_LIMITS`; development pages use `PAGE_LIMITS`. `cli run` prints
+every `warn` line, then a closing summary line, and exits 0. It exits 1 when
+the run threw or the sketch logged a `console.error` (an `error` line), after
+it writes all frames and the transcript. There is no flag: a warning never
+changes the exit code.
 
 **Why.** At 60 redraws, a default `cli run` (120 frames,
 `main.ts:189` `fallback: 120`) needs half its length idle before the warning
 fires, and an events file of under 60 frames never sees it. Measured at each
 example's scripted length (`scratch/dev-diagnostics/calibrate.out`): images had
 32 idle redraws (longest run 19), sound 64 (longest 34), lamps 21; none warned.
-A warning that does not change the exit code is easy to miss: the CLI prints
-the transcript path and exits 0 (`main.ts:65-66`).
+A warning that comes before the transcript path is easy to miss: the CLI
+prints the transcript path last (`main.ts:65-66`).
 
-**Why fail by default.** Agents read the exit code as the result of a step. A
-nonzero exit makes the agent read the warning before it moves on.
-`examples:check` already fails on any warning, so the gallery gate and the
-author's loop then agree. The run still writes every frame and the transcript,
-so a run with warnings is still useful for looking. An agent that knowingly
-accepts a warning (for example, while it measures cost with `--timing`) passes
-`--allow-warnings`.
+**Why advisory.** The boxholder decided that warnings are fine to leave
+advisory ("advisory warnings are fine"). A warning can name a real choice
+(fixed art beside motion, a model that must change each tick), and a nonzero
+exit would make agents treat the run as failed and skip looking at the
+frames. So the CLI ends with a closing line that counts the warnings, after the
+transcript path, and the idle warning names the fields. `examples:check` still fails on any warning, so the
+gallery stays clean. An `error` line (a sketch's `console.error`) is a bug the
+author logged on purpose, so it fails the run, as a thrown step does.
 
 **Why the page limits stay as they are.** A development page runs without
 end; a headless run is short and scripted. Limits sized for 120 frames would,
@@ -264,25 +275,24 @@ nodes. The browser also logs to the console, where no exit code exists.
   `:241`, `:246`. The constructor argument is required, so each caller chooses.
 - `headless/scene/surface.ts:112`: `new SameDrawingWatch(RUN_LIMITS)`.
   `browser/scene/surface.ts:127`: `new SameDrawingWatch(PAGE_LIMITS)`.
-- `frame-recorder.ts`: `RunResult.warnLines: string[]`, every `log` entry with
-  `level === "warn"` or `level === "error"` (the sketch's `console.error`,
-  `frame-recorder.ts:221`), in transcript order, built in `writeOutput`
-  (`:191-210`). This matches what `examples:check` fails on
-  (`examples-check.ts:41` matches `warn|error`), so the author's loop and the
-  gallery gate fail on the same lines. The gallery keeps its separate
-  `(unhandled)` input check (`:42`).
+- `frame-recorder.ts`: `RunResult.warnLines: string[]` (every `log` entry with
+  `level === "warn"`) and `RunResult.errorLines: string[]` (every `level ===
+  "error"`, the sketch's `console.error`, `frame-recorder.ts:221`), in
+  transcript order, built in `writeOutput` (`:191-210`). Together they match
+  what `examples:check` fails on (`examples-check.ts:41` matches `warn|error`).
+  The gallery keeps its separate `(unhandled)` input check (`:42`).
 - Idle redraws that sounded do not count. A redraw whose fold added a voice
   (`Score.add(...).added` non-empty, `runner.ts:217`) is not an idle redraw:
   the model change had an effect a person hears. `drew` gains
   `sounded: boolean`; the headless runner passes it from `#collectSound`, and
   the browser engine from its own `#collectSound` (`engine.ts:299`). This keeps
   a step sequencer with a still drawing quiet when each step plays a note.
-- `cli/main.ts`: add `"allow-warnings": { type: "boolean" }` to `parseArgs`
-  (`:124-140`) and to the usage text (`:182`). `reportResult` prints
-  `warnLines` (not `warnings`) as `warning: ...`, then, when there are any and
-  the flag is off, prints
-  `N warnings: the frames and transcript are written; fix them, or pass --allow-warnings to exit 0`
-  and sets `process.exitCode = 1`.
+- `cli/main.ts`: `reportResult` prints `warnLines` (not `warnings`) as
+  `warning: ...`, and each `errorLines` entry as `error: ...`. When there are
+  any warnings it ends with
+  `N warnings (advisory; frames and transcript are written)`. It sets
+  `process.exitCode = 1` when `errors` or `errorLines` is not empty, as
+  `errors` does today (`:62-67`). No new flag.
 - Why 10, 30 and 100. The figures below come from
   `scratch/dev-diagnostics/calibrate.out`, a probe that wraps
   `SameDrawingWatch.drew` and runs each example at its scripted length. They
@@ -304,8 +314,9 @@ nodes. The browser also logs to the console, where no exit code exists.
     differ either way (UNVERIFIED until the first chunk runs).
     100 is about a dial of 60 ticks and 12 numerals: art worth a picture.
     30 redraws (half a second) ignores a short flash after a click.
-- Docs: `canvas-loop/README.md:40-52` and `:86-90` (flag, exit 1 on a
-  warning); `canvas-loop/AGENTS.md` loop step 2 (a run with warnings exits 1);
+- Docs: `canvas-loop/README.md:40-52` and `:86-90` (warnings print in a
+  closing summary and exit 0; an error line exits 1); `canvas-loop/AGENTS.md`
+  loop step 2 (a run with warnings exits 0 and lists them; read them);
   TEA.md Performance (`TEA.md:1074` "A run warns after 60 redraws" becomes
   "`cli run` warns after 10 such redraws; a development page after 60", and the
   same for static parts).
@@ -320,11 +331,10 @@ returns the same model between steps. A model that changes only to play
 sound (a sequencer) sounds on those redraws, so they do not count. Fixed art
 of 100 or more nodes beside one moving dot does warn: that is the case the
 static warning exists for, and a picture is the fix (TEA.md:1076-1080). There
-is no per-sketch switch to silence the watch; `--allow-warnings` changes only
-the exit code.
+is no per-sketch switch to silence the watch.
 
 **Vocabulary lock-ins.** `SameDrawingLimits`, `PAGE_LIMITS`, `RUN_LIMITS`,
-`RunResult.warnLines`, `--allow-warnings`, `drew({ ..., sounded })`.
+`RunResult.warnLines`, `RunResult.errorLines`, `drew({ ..., sounded })`.
 
 **Depends on.**
 - Only cost warnings reach `RunResult.warnings`: `recordCostWarnings`
@@ -338,6 +348,7 @@ the exit code.
   `console.warn` to it (`frame-recorder.ts:220`). So `warnLines` built from entries sees them all.
 - Warnings do not set the exit code today: `main.ts:66`, and the run of the six
   examples exited 0 with a warning (`scratch/dev-diagnostics/run-six.out`).
+  This plan keeps that for warnings.
 - Both `SameDrawingWatch` constructions: searched `src/` and `test/` for
   `SameDrawingWatch(`: `browser/scene/surface.ts:127`,
   `headless/scene/surface.ts:112`, `test/scene/same-drawing.test.ts:12,116,126`.
@@ -461,8 +472,8 @@ rate) and would make a recorded session depend on the machine's repeat rate.
 
 **First implementation chunk.** The doc comment, the TEA.md sentence, the
 parser check, and the two tests. This departs from the brief's wording (no
-`repeat` field); see Open design questions. The chunk is the same whichever
-way that question goes, except the field itself.
+`repeat` field); the boxholder confirmed that choice ("let's not get fancy
+with key repeats").
 
 ### Track 4: warn when the voice budget drops a voice
 
@@ -648,7 +659,8 @@ snapshot before and after.
   examples. It fails on development pages, which run without end and would
   warn in ordinary long sessions, against the boxholder's scope ("when doing
   dev runs", which this plan reads as stricter in the short scripted runs).
-  And it leaves the exit code at 0, which the build logs show agents ignore.
+  And it leaves the warning where the build logs show agents skip it: in the
+  transcript only. This plan adds the closing summary and the field names.
 - **No summary, only lower limits.** The summary costs about 60 lines. It is
   what reaches a run shorter than 10 idle redraws, and it is where the field
   names appear for every run. The brief asks for it at any run length. Kept.
@@ -671,8 +683,7 @@ None. No sub-question needs its own design step.
 |---|---|---|---|
 | A GPU run test's sketch now has 10+ idle redraws, so a test that asserts an exact warning list (`tea-runtime.cost-warning.gpu.test.ts:33`, `:44`) fails | the suite itself | fix the test sketch to return `model`, or filter by message | clear (test fails) |
 | A Bee Box figure that ticks idle now shows a warning in its `bbx figure run` transcript | — | intended; exit code of `bbx figure run` unchanged | clear in transcript |
-| An agent reads exit 1 as "the run failed" and does not open the transcript | — | the last stderr line says the frames and transcript were written | clear |
-| `--timing` cost measurement exits 1 on cost warnings | — | `--allow-warnings` | clear |
+| An agent skips an advisory warning because the exit code is 0 | Track 1 test (closing summary printed) | the closing line repeats the count after the transcript path; the next run warns again; `examples:check` fails the gallery | clear in output |
 | A large model (thousands of particles) makes the diff slow on every idle redraw | Track 2 unit test (visit cap) | 10,000-value cap; diff only on idle redraws | — |
 | A model holding a `Map` or typed array | Track 2 unit test | non-plain values are leaves compared with `sameData` | — |
 | The diff names a field that changes and is used by `draw` below `STILL_EPSILON` | — | accepted: the field does change, and snapping it is the fix | clear |
@@ -686,7 +697,7 @@ None. No sub-question needs its own design step.
 | A fix leaves an idle tail after the last snapshot | tail frames in `examples:check` | Track 6 | clear (check fails) |
 | The sound fix stops ticking while a bar still rings | Track 6 run test | `tick` keeps the frame while a bar rings | clear (test fails) |
 | A voice declared ahead is dropped with spaced neighbours, and the message gives wrong advice | `voice.test.ts` future-start case | message names the cap and the start frame | clear |
-| A sketch's `console.error` passes `cli run` but fails the gallery | Track 1 test | `warnLines` takes `warn` and `error` | clear |
+| A sketch's `console.error` would pass `cli run` but fail the gallery | Track 1 test | `errorLines` makes `cli run` exit 1 | clear |
 | A consumer of `recommended` without type-aware setup | — | documented contract; one consumer today | clear (config error) |
 
 ## Agent-flow / user-flow edge cases
@@ -702,12 +713,13 @@ None. No sub-question needs its own design step.
 5. After the last frame, `finish()` (`runner.ts:157`) writes the summary `log`
    line.
 6. `writeOutput` returns `warnLines`; `reportResult` prints them and the
-   closing line, and sets exit 1.
+   closing line, and leaves the exit code at 0.
 7. The agent opens `out/transcript.md` and sees the warning at its frame and
    the summary at the end.
 
 **Way out.** The agent makes `tick` return `model` when `t` is not needed.
-The next run has no idle redraws, no summary line, no `warn` line, and exits 0.
+The next run has no idle redraws, no summary line, no `warn` line and no
+closing warning count.
 Nothing is stored between runs: the watch lives in one surface for one run
 (`headless/scene/surface.ts:112`).
 
@@ -764,23 +776,6 @@ attach builds a new surface and watch. After Track 6 no gallery example warns.
   box figures in use.
 - Should page limits move toward run limits later? Lean no until development
   pages show the same mistakes slipping through.
-- **`keydown.repeat` (needs the boxholder).** The brief asked for a `repeat`
-  field. The plan adds none, because the browser already drops repeats
-  (`canvas-dom.ts:57`), so the field would always be `false` in a browser.
-  The reviewer's alternative: carry `repeat` through `Msg`, input, recorded
-  events and replay, defaulting to `false`, and decide separately whether the
-  browser forwards OS repeats. Forwarding them would change every sketch that
-  toggles on a key, and recorded sessions would depend on the machine's repeat
-  rate. Lean: no field; document one keydown per press, and make headless
-  events agree (Track 3). If the boxholder wants held-key repeat in sketches,
-  the field and forwarding come together, as one change.
-- **Do idle and static warnings fail `cli run`?** The reviewer proposed making
-  them advisory (a summary, exit 0) and failing only on other warnings. The
-  plan keeps them failing: the boxholder asked for stricter dev runs, and
-  these are the mistakes the head-to-head judges scored down. The sequencer
-  case is handled by `sounded`; fixed art beside motion is the intended
-  catch. `--allow-warnings` is the escape. The boxholder may overrule.
-
 Neither is inside a first chunk.
 
 ## Knowledge audits
@@ -800,10 +795,11 @@ head-to-head measures. No `knowledge-audits.yaml` entry.
   does with `runtime.key`).
 - `test/eslint/plugin.test.ts` for the recommended rule.
 - `examples:check` holds every example clean under `RUN_LIMITS`.
-- A test for `cli run`'s exit code: `reportResult` is in `main.ts`, which runs
-  `main()` at import (`:226-231`). Move `reportResult` into a small exported
-  function the test can call with a `RunResult`; no process spawn. No new test
-  tier.
+- A test for `cli run`'s output and exit code: `reportResult` is in `main.ts`,
+  which runs `main()` at import (`:226-231`). Move `reportResult` into a small
+  exported function the test can call with a `RunResult`; no process spawn. It
+  checks that warn lines alone print a closing count and leave the exit code
+  at 0, and that an error line sets exit 1. No new test tier.
 
 ## Implementation order
 
@@ -813,8 +809,7 @@ head-to-head measures. No `knowledge-audits.yaml` entry.
    that now warn.
 4. Track 2: field diff and summary.
 5. Track 6: the examples, until `examples:check` passes under `RUN_LIMITS`.
-6. Track 1 rest: `warnLines`, `--allow-warnings`, exit code, docs. Lands after
-   Track 6 so the gallery is clean when `cli run` starts failing.
+6. Track 1 rest: `warnLines`, `errorLines`, closing summary, exit code, docs.
 7. Track 4: voice drop warning, headless then browser.
 
 No new module: every change is in an existing file, so `pnpm layout-check`
@@ -831,12 +826,13 @@ leads only; one drop warning per run naming the cap and start frame;
 `console.error` counted with warnings; the sound example's ringing bars; the
 bounce rest test; the scale snap checked by pixels; an idle tail in
 `examples:check`; a lint fixture test and the public config note; headless
-events rejecting a held-key repeat. Partly accepted: the sequencer case
-(handled with `sounded`, not by making idle advisory). Left to the
-boxholder: `keydown.repeat`, and whether idle and static warnings fail runs
-(Open design questions).
+events rejecting a held-key repeat. The reviewer proposed advisory idle and
+static warnings; the boxholder agreed. The sequencer case is also handled with
+`sounded`, so a sketch that sounds on each step does not warn at all.
+Boxholder decisions, 2026-11-22: warnings are advisory (exit 0, closing
+summary); no `keydown.repeat` field.
 
 Tests first, per track, as named above; done when they pass, the canvas-loop
 suite passes, `pnpm --dir canvas-loop run examples:check` passes, and
 `pnpm --dir canvas-loop lint` passes. No data changes shape. No migration.
-The change lands as one branch; the exit-code change reaches agents on merge.
+The change lands as one branch; the stricter limits reach agents on merge.
