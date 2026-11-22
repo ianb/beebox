@@ -62,3 +62,22 @@ for the process chain that sends each call.
 
 Related: `issues/code-quality/2026-08-09-test-suite-per-file-cost-floor.md`
 (the same Node + tsx start-up cost, paid per test file).
+
+## Measured 2026-11-22: the cost is the wrapper, not the daemon
+
+From [research/opencode-browse-review.md](../../research/opencode-browse-review.md),
+worktree-opencode-browse-research. 20 sequential commands (10 `snapshot -i`, 10
+`eval document.title`) on one `test1` page, three runs:
+
+| Mode | Wall (s) | Client CPU (s) |
+|---|---|---|
+| `bin/browse` | 10.6–11.0 | 11.2–11.3 |
+| agent-browser native client, own session | 0.17–0.20 | 0.08–0.13 |
+
+Daemon and Chrome CPU stayed under 0.4 s in both. One `bin/browse snapshot -i` spawns the
+agent-browser client 10 times (`get url` ×4, `cookies set`, `wait`, `snapshot`, a ui-scan
+`eval`, `get attr`, the runtime-lint drain `eval`); `bin/browse eval` spawns it 5 times.
+Each spawn goes through `node agent-browser.js` before the native binary
+(`browse/packages/agent-browser-typed/src/runner.ts`). Candidate cuts, cheapest first:
+spawn the native binary directly; seed the cookie only on `open` or when it is near
+expiry; fold the `get url` calls into one; send a step's commands as one `batch`.
