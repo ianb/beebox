@@ -1,12 +1,15 @@
 ---
 title: "bin/theme-check fails at once in a worktree with a long name: the session socket path exceeds 103 bytes"
-workstream: unattached
+workstream: opencode-browse-research
 area: browse
 labels: [theme-check, tours]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-opencode-browse-research — measuring theme-check before and after the plan:browse-per-command-cost change
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-22):** Fixed in 978cb9b90: fitSessionName shortens the session name hoisted into AGENT_BROWSER_SESSION. End-to-end theme-check pass not demonstrated (reloads/load).
 
 `bin/theme-check` exits 2 on its first browser command in the
 `opencode-browse-research` worktree:
