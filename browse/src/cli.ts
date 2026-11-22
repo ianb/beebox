@@ -9,8 +9,9 @@ import { CaptureNoAnswerError, runEnhancedScreenshot } from "./screenshot.ts";
 import { drainPlan, drainRuntimeLint, noteWedged } from "./runtime-lint-drain.ts";
 import { openClerkPopup } from "./clerk-popup.ts";
 import { daemonPid, reapIfNewDaemon } from "./reap.ts";
+import { hoistBrowserOf, joinSharedBrowser, lostBrowserMessage } from "./shared-browser.ts";
 import type { ScreenshotInvocation } from "./screenshot.ts";
-import { daemonRunning, fitSessionName, hoistLaunchOptions, knownSessions, waitForDaemonExit, withMutedAudio } from "./launch-options.ts";
+import { daemonRunning, fitSessionName, hoistLaunchOptions, knownSessions, stopDaemons, waitForDaemonExit, withMutedAudio } from "./launch-options.ts";
 import { isStuck, PROBE_TIMEOUT_MS, stuckCaptureMessage, wedgedMessage } from "./stuck.ts";
 import { authCookieArgs, BrowseConfigError, detectWorktreeContext, isOwnOrigin, rewriteOpenUrl, seedsBrowseKey, sessionProfileDir } from "./worktree.ts";
 import type { WorktreeContext } from "./worktree.ts";
@@ -166,6 +167,11 @@ async function main(): Promise<number> {
   // env vars, so the cookie step that starts the browser has them too.
   const launch = hoistLaunchOptions(args, process.env);
   args = launch.args;
+  const browserOf = hoistBrowserOf(args);
+  args = browserOf.args;
+  if (browserOf.host !== null && sessionIndex === undefined) {
+    throw new BrowseConfigError("--browser-of needs --session: the worker is a session of its own");
+  }
   Object.assign(process.env, launch.env);
   // The agent's browser is silent: a page under test (a sketch's click
   // sounds, a video) must not play through the developer's speakers.
@@ -196,11 +202,25 @@ async function main(): Promise<number> {
   // Read before the first upstream call: the health probe below can itself
   // replace an idle daemon. Compared after everything, on every return path.
   const before = daemonPid(socketDir, session);
+  // A worker joins its host's browser before its first upstream call; `close`
+  // only disconnects, so it needs no host (plan:theme-check-shared-browser-and-batch).
+  const sharedHost = browserOf.host === null || sub === "close" ? null : fitSessionName(browserOf.host, socketDir);
+  if (sharedHost !== null && browserOf.host !== null) {
+    await joinSharedBrowser({ socketDir, worker: session, host: sharedHost, hostName: browserOf.host });
+  }
+  let code: number;
   try {
-    return await runInSession({ args, sub, ctx, skipWait, socketDir, session });
+    code = await runInSession({ args, sub, ctx, skipWait, socketDir, session });
   } finally {
     await reapIfNewDaemon({ socketDir, session, before, closed: sub === "close" });
   }
+  // A worker whose daemon was replaced during this command now has a Chrome of
+  // its own, not the host's, with none of the caller's setup.
+  if (sharedHost !== null && before !== null && daemonPid(socketDir, session) !== before) {
+    process.stderr.write(`browse: ${lostBrowserMessage(session, "restarted")}\n`);
+    return 1;
+  }
+  return code;
 }
 
 interface SessionInput {
@@ -318,10 +338,17 @@ async function dispatch(input: DispatchInput): Promise<number> {
     return getWithTarget(args.slice(1));
   }
 
+  // Before `close`: it removes the pid files `--all` is read from.
+  const closing = sub !== "close" ? [] : args.includes("--all") ? knownSessions(socketDir) : [session];
   const code = await runPassthrough(args);
   if (code === 0 && PAGE_CHANGING.has(sub)) await noteAction(sub);
-  if (code === 0 && sub === "close") {
-    await waitForDaemonExit(socketDir, args.includes("--all") ? knownSessions(socketDir) : [session]);
+  if (code === 0 && sub === "close") await waitForDaemonExit(socketDir, closing);
+  if (code !== 0 && sub === "close") {
+    const stopped = await stopDaemons(socketDir, closing);
+    if (stopped.length > 0 && !closing.some((s) => daemonRunning(socketDir, s))) {
+      process.stderr.write(`browse: the browser did not answer close; stopped the daemon of ${stopped.join(", ")}\n`);
+      return 0;
+    }
   }
   return code;
 }

@@ -148,6 +148,12 @@ theme-check passes it).
      until the host closes; theme-check closes the host at the end of the run.
   The host's profile carries the browse-key cookie; the cookie step runs as for
   any session.
+  Found in implementation (2026-11-22): the host query must carry the host's own
+  `AGENT_BROWSER_PROFILE`. With the worker's profile, agent-browser 0.41 relaunched
+  the host's Chrome on each attach and cut off the workers attached before it
+  ("CDP WebSocket connect failed"). And a worker's `close` fails once the host's
+  browser is gone, leaving its daemon alive behind its pid file; `close` now ends
+  the session's own daemon (SIGTERM) when upstream's `close` fails.
 - **Vocabulary lock-ins:** `--browser-of`.
 - **Depends on:** verified facts in *What already exists*; `run` accepts `env`
   (`runner.ts` `RunOptions.env`). `tab close` + `close` on a pinned worker, run

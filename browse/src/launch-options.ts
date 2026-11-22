@@ -180,3 +180,27 @@ export function fitSessionName(name: string, socketDir: string): string {
   }
   return `${prefix}-${hash}`;
 }
+
+/**
+ * End the daemons of `sessions` that are still running after a failed
+ * `close`. A worker attached to another session's browser (`--browser-of`)
+ * cannot close once that browser is gone: upstream's `close` fails to connect
+ * and the daemon stays alive, its pid file vouching for it to the reaper
+ * forever. `close` is the recovery command, so it ends the session's own
+ * daemon instead. Returns the sessions it stopped.
+ */
+export async function stopDaemons(socketDir: string, sessions: readonly string[]): Promise<string[]> {
+  const stopped: string[] = [];
+  for (const session of sessions) {
+    if (!daemonRunning(socketDir, session)) continue;
+    const pid = Number.parseInt(readFileSync(join(socketDir, `${session}.pid`), "utf8").trim(), 10);
+    try {
+      process.kill(pid, "SIGTERM");
+      stopped.push(session);
+    } catch (_e) {
+      // Exited between the check and the signal: nothing to stop.
+    }
+  }
+  await waitForDaemonExit(socketDir, stopped);
+  return stopped;
+}
