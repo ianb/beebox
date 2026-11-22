@@ -8,7 +8,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { AgentBrowserError, chooseLaunch, run, traceLabel } from "../src/runner.ts";
+import { AgentBrowserError, chooseLaunch, killsChildren, run, traceLabel } from "../src/runner.ts";
 
 async function refused(fn: () => Promise<unknown>): Promise<string> {
   try {
@@ -91,4 +91,19 @@ void test("The trace names the subcommand, never a value", async (t) => {
   t.check(traceLabel(["get", "url"]), "get url");
   t.check(traceLabel(["eval", "document.title"]), "eval");
   t.check(traceLabel([]), "(none)");
+});
+
+// ## A timeout kills the shim's client, but never the daemon the native client launched
+//
+// The native client's child is the browser daemon it just started (still its
+// child until the client exits); killing it would close the browser because a
+// health probe timed out. The shim's child is the client, which holds our pipes.
+void test("A timeout kills the shim's client, but never the daemon the native client launched", async (t) => {
+  t.check(
+    {
+      native: killsChildren({ command: `${BIN}/agent-browser-darwin-arm64`, prefix: [] }),
+      shim: killsChildren({ command: "node", prefix: [`${BIN}/agent-browser.js`] }),
+    },
+    { native: false, shim: true },
+  );
 });
