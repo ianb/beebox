@@ -1043,6 +1043,20 @@ without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
 `@ianbicking/canvas-loop/browser/figure.css` (CSP-clean by construction).
 
+It returns the figure's teardown, which also carries the host's controls:
+`setParam(name, value)`, `trigger(name)` and `dispose()`. Each call counts as
+a user gesture (it unlocks sound) and is checked like a panel edit: an
+unknown name or a mismatched value warns and is ignored, an out-of-range
+number is clamped. A call before the figure runs applies when it starts.
+`onParamsChange` reports every applied change, the host's included, so a
+page can push values in and hear them out:
+
+```ts
+const figure = mountSketch(el, { module: sketch, panel: false, onParamsChange: (v) => (slider.value = String(v.size)) });
+slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNumber));
+chime.addEventListener("click", () => figure.trigger("ring")); // a button outside the figure plays the sketch's sound
+```
+
 A figure's log (`v.log` and warnings) goes to the browser
 console as `[canvas-loop] frame N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.

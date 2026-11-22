@@ -1,7 +1,8 @@
 // The imperative browser figure API — the `@ianbicking/canvas-loop/browser`
 // subpath. `mountSketch(mount, opts)` builds a complete figure (canvas +
 // optional transport toolbar + optional declaration-generated param panel)
-// inside a host element and returns a teardown; `attachSketch(canvas, opts)`
+// inside a host element and returns its teardown, which also carries the
+// host's `setParam`/`trigger` (`MountedSketch`); `attachSketch(canvas, opts)`
 // is the shared lower layer (runtime, scene surface, input wiring, sleep and
 // teardown on a given canvas) that both `mountSketch` and the React
 // `<SketchFigure>` delegate to — one implementation of the lifecycle.
@@ -24,11 +25,11 @@ import { buildControls, ControlOverlay } from "./controls.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
-import { fillWidth, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 
-export { fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
+export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
 // Re-exported so `./browser` consumers can type an `onEvent` handler that reads
 // the engagement verdict fields.
@@ -221,62 +222,35 @@ export interface MountSketchOptions {
   gpu?: FigureGpu;
 }
 
-/** The DOM a figure is built in; made at once, so the figure takes its space while the device opens. */
-interface Shell {
-  readonly container: HTMLElement;
-  readonly stage: HTMLElement;
-  readonly canvas: HTMLCanvasElement;
-  readonly frameLabel: HTMLElement;
-}
-
-function buildShell(size: { width: number; height: number }): Shell {
-  const container = document.createElement("div");
-  container.className = "cl-figure";
-  // The stage is exactly as wide as the canvas, so over-canvas inputs (`v.control`) position against it.
-  // It fills the host's width, but no wider than keeps the canvas within 90% of the viewport's height.
-  const stage = document.createElement("div");
-  stage.className = "cl-stage";
-  stage.style.position = "relative";
-  stage.style.width = fillWidth(size);
-  const canvas = document.createElement("canvas");
-  canvas.className = "cl-canvas";
-  // The layout keeps the declared shape whatever the backing store's rounding.
-  canvas.style.aspectRatio = `${size.width} / ${size.height}`;
-  setDensity(canvas, size);
-  canvas.tabIndex = 0;
-  stage.append(canvas);
-  container.append(stage);
-  const frameLabel = document.createElement("span");
-  frameLabel.className = "cl-frame";
-  frameLabel.textContent = "frame 0";
-  return { container, stage, canvas, frameLabel };
-}
-
-/** A notice over the canvas (a lost device); clicking it tries to draw again. */
-function buildNotice(stage: HTMLElement, onRetry: () => void): (message: string | undefined) => void {
-  const notice = document.createElement("button");
-  notice.type = "button";
-  notice.className = "cl-error";
-  Object.assign(notice.style, { position: "absolute", left: "8px", right: "8px", top: "8px", display: "none", cursor: "pointer", textAlign: "left", font: "inherit" });
-  notice.addEventListener("click", onRetry);
-  stage.append(notice);
-  return (message) => {
-    if (message === undefined) {
-      notice.style.display = "none";
-      return;
-    }
-    notice.textContent = `${message} Click to try again.`;
-    notice.style.display = "";
-  };
+/**
+ * What {@link mountSketch} returns: the teardown, callable as before, with the
+ * host's controls on it. The page pushes values in with `setParam`/`trigger`
+ * and hears them out through `onParamsChange`.
+ */
+export interface MountedSketch {
+  /** Same as `dispose()`. */
+  (): void;
+  /**
+   * Set a param from the host page, as a panel edit does: it counts as a user
+   * gesture (unlocks sound), and an unknown name or a mismatched value warns
+   * and is ignored; an out-of-range number is clamped. Applies on the next
+   * frame, then `onParamsChange` reports it and the panel shows it. A call
+   * before the figure runs waits and applies when it starts.
+   */
+  setParam: (name: string, value: number | boolean | string) => void;
+  /** Fire a declared trigger param from the host page (a user gesture, like the panel's button). An undeclared name warns and is ignored. */
+  trigger: (name: string) => void;
+  /** Stop the loop, free the GPU resources, detach listeners and remove everything the figure added. Idempotent; later calls do nothing. */
+  dispose: () => void;
 }
 
 /**
- * Mount a complete figure into a host element; returns a teardown (idempotent)
- * that stops the loop, frees the GPU resources, detaches listeners and removes
- * everything it added. A bad module throws; failures after that go to
- * `onError` once. The panel and transport appear once the figure runs.
+ * Mount a complete figure into a host element; returns a {@link MountedSketch}:
+ * a teardown function that also carries `setParam`, `trigger` and `dispose`.
+ * A bad module throws; failures after that go to `onError` once. The panel and
+ * transport appear once the figure runs.
  */
-export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () => void {
+export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): MountedSketch {
   const module = coerceModule(opts.module);
   const decl = module.params ?? {};
   const size = module.canvas ?? DEFAULT_CANVAS;
@@ -286,6 +260,10 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () =>
   let excluded: ReadonlySet<string> = new Set();
   let renderPanel = (): void => {};
   let figure: SceneFigure | undefined;
+  // Host calls made before the figure runs, applied once it does.
+  let waiting: (() => void)[] | undefined = [];
+  // A host `setParam` was queued: once it applies, the panel is rebuilt to show it.
+  let hostChanged = false;
   // A control's change is a user gesture: it may unlock sound (iOS needs one).
   const onParam = (name: string, value: number | boolean | string): void => {
     attached.runtime?.enableSound();
@@ -331,7 +309,12 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () =>
     onEvent: (entry) => {
       opts.onEvent?.(entry);
       const rt = attached.runtime;
-      if (entry.type === "param" && rt !== undefined) opts.onParamsChange?.(rt.paramValues());
+      if (entry.type !== "param" || rt === undefined) return;
+      opts.onParamsChange?.(rt.paramValues());
+      if (hostChanged) {
+        hostChanged = false;
+        renderPanel();
+      }
     },
   });
   const panelHost = document.createElement("div");
@@ -349,6 +332,9 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () =>
       }
       // After insertion, so the stage has its shown width for scaling input text.
       overlay.sync(placed, rt.paramValues());
+      const queued = waiting ?? [];
+      waiting = undefined;
+      for (const call of queued) call();
     })
     .catch((error: unknown) => {
       // Building the panel failed: the figure stops, and the host hears it once.
@@ -356,38 +342,34 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () =>
       if (opts.onError === undefined) console.error("canvas-loop: figure failed", error);
       else opts.onError(error);
     });
-  return () => {
+  const dispose = (): void => {
     if (torn) return;
     torn = true;
+    waiting = undefined;
     attached.teardown();
     overlay.remove();
     shell.container.remove();
   };
-}
-
-/** The transport toolbar: frame readout + play/pause + restart. */
-export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
-  const { runtime } = deps;
-  const toolbar = document.createElement("div");
-  toolbar.className = "cl-toolbar";
-  const playPause = document.createElement("button");
-  playPause.type = "button";
-  playPause.className = "cl-btn";
-  playPause.textContent = runtime.paused ? "Play" : "Pause";
-  playPause.addEventListener("click", () => {
-    runtime.setPaused(!runtime.paused);
-    playPause.textContent = runtime.paused ? "Play" : "Pause";
-  });
-  const restart = document.createElement("button");
-  restart.type = "button";
-  restart.className = "cl-btn";
-  restart.textContent = "Restart";
-  restart.addEventListener("click", () => {
-    runtime.restart(runtime.seed);
-    deps.renderPanel();
-  });
-  toolbar.append(deps.frameLabel, playPause, restart);
-  return toolbar;
+  // Host calls: once running, straight through the panel's own path; before that, queued.
+  const whenRunning = (call: () => void): void => {
+    if (torn) return;
+    if (waiting === undefined) call();
+    else waiting.push(call);
+  };
+  const setParam = (name: string, value: number | boolean | string): void => {
+    whenRunning(() => {
+      hostChanged = true;
+      onParam(name, value);
+    });
+  };
+  const trigger = (name: string): void => {
+    if (decl[name]?.type !== "trigger") {
+      console.warn(`canvas-loop: ignoring trigger "${name}" — the sketch declares no such trigger param`);
+      return;
+    }
+    whenRunning(() => onTrigger(name));
+  };
+  return Object.assign(() => dispose(), { setParam, trigger, dispose });
 }
 
 // Local, deliberately minimal record guard (the loader keeps its own private
