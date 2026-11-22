@@ -89,3 +89,19 @@ export function axisScales(m: Mat, where: string): { readonly x: number; readonl
   }
   throw new UnsupportedCallError({ call: `${where} effects under a rotated non-uniform scale or a skew`, detail: "effects follow axis-aligned scales and rotations with a uniform scale only" });
 }
+
+/** The two radii of `blur: [x, y]` are equal, so it is a round blur. */
+export const roundBlur = (blur: number | readonly [number, number]): number | undefined => (typeof blur === "number" ? blur : blur[0] === blur[1] ? blur[0] : undefined);
+
+/**
+ * Device pixels per unit along each device axis for a blur with two radii, and whether the effect's axes lie across
+ * the device's (a quarter turn). Only an axis-aligned transform or a quarter turn has one; the test is relative to
+ * the transform's own scale with no floor, so the recorder (canvas units) and lowering (device pixels) agree.
+ */
+export function axisMap(m: Mat, where: string): { readonly x: number; readonly y: number; readonly swapped: boolean } {
+  const [a, b, c, d] = m;
+  const eps = 1e-9 * Math.max(a * a + b * b, c * c + d * d);
+  if (b * b <= eps && c * c <= eps) return { x: Math.abs(a), y: Math.abs(d), swapped: false };
+  if (a * a <= eps && d * d <= eps) return { x: Math.abs(c), y: Math.abs(b), swapped: true };
+  throw new UnsupportedCallError({ call: `${where} blur: [x, y] with two radii under a turn or skew`, detail: "a blur with two radii follows axis-aligned transforms and quarter turns only" });
+}

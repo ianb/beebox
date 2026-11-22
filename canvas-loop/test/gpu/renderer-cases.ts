@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { PathCommand, Vec2 } from "../../src/core/paint.js";
-import type { Drawing, View } from "../../src/core/tea.js";
+import type { Drawing, Picture, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderError, UnsupportedCallError } from "../../src/scene/errors.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
@@ -87,6 +87,39 @@ export async function anisotropicEffects(handle: GpuHandle): Promise<void> {
   await render(handle, { size, draw: (v) => v.at({ rotate: 0.5, scale: 2 }, v.group({ effects: { blur: 2, shadow: { y: 3, blur: 2, color: "#000" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) });
   for (const at of [{ rotate: 0.5, scale: [2, 1] as const }, { skew: [0.3, 0] as const }]) {
     await assert.rejects(render(handle, { size, draw: (v) => v.at(at, v.group({ effects: { glow: { blur: 3, color: "#ff0" } } }, v.rect(0, 0, 10, 10, { fill: "#000" }))) }), (e: unknown) => e instanceof UnsupportedCallError && /effects under a rotated non-uniform scale or a skew/.test(e.message));
+  }
+}
+
+/** `blur: [x, y]` blurs along each axis of its scope by its own radius, under axis-aligned transforms and quarter turns. */
+export async function twoRadiiBlur(handle: GpuHandle): Promise<void> {
+  const size = { width: 80, height: 60 };
+  const dot = (v: View, blur: number | readonly [number, number]): Drawing => v.group({ effects: { blur } }, v.rect(38, 28, 4, 4, { fill: "#000" }));
+  const row = (px: Pixels, y: number): number => Array.from({ length: px.width }, (_, x) => alpha(px, [x, y])).reduce((a, b) => a + b, 0);
+  const col = (px: Pixels, x: number): number => Array.from({ length: px.height }, (_, y) => alpha(px, [x, y])).reduce((a, b) => a + b, 0);
+  const along = await render(handle, { size, draw: (v) => dot(v, [6, 0]) });
+  assert.ok(alpha(along, [50, 30]) > 0, "spreads along x");
+  assert.deepEqual([row(along, 24), row(along, 35)], [0, 0], "the rows 3 px above and below the dot stay empty");
+  const turned = await render(handle, { size, draw: (v) => v.at({ translate: [80, 0], rotate: Math.PI / 2 }, dot(v, [6, 0])) });
+  // The dot's x axis lies along the device's y: it is at device (48..52, 38..42) and spreads down the canvas.
+  assert.ok(alpha(turned, [50, 50]) > 0, "under a quarter turn the spread is along device y");
+  assert.deepEqual([col(turned, 44), col(turned, 55)], [0, 0], "and the columns beside it stay empty");
+  await assert.rejects(render(handle, { size, draw: (v) => v.at({ rotate: 0.3 }, dot(v, [6, 0])) }), (e: unknown) => e instanceof UnsupportedCallError && /blur: \[x, y] with two radii .*axis-aligned transforms and quarter turns only/.test(e.message));
+  assert.ok(alpha(await render(handle, { size, draw: (v) => v.at({ rotate: 0.3 }, dot(v, [6, 6])) }), [40, 30]) > 0, "two equal radii are a round blur under any turn");
+  const r = new GpuRenderer(handle);
+  try {
+    const rec = new SceneRecorder({ width: 200, height: 120 });
+    const inBody = (v: View, blur: readonly [number, number]): Picture => v.picture({ key: `streak-${blur.join("-")}`, width: 40, height: 20 }, () => dot(v, blur));
+    assert.throws(() => rec.record((v) => v.place(inBody(v, [6, 0]), 0, 0)), (e: unknown) => e instanceof SketchUsageError && /a blur with two radii cannot be inside a picture/.test(e.message));
+    // Canonical path: a small picture turned.
+    const canon = await r.render(rec.record((v) => v.at({ translate: [60, 60], rotate: 0.3 }, v.place(inBody(v, [6, 6]), -40, -30))).scene, 2);
+    assert.ok(r.stats.turns.drawn + r.stats.turns.reused >= 1 && alpha(canon, [120, 120]) > 0, "a round blur in a turned picture draws on the canonical path");
+    // Exact path: a picture whose turned layer is over the size limit is refused a canonical layer.
+    const wide = (v: View): Picture => v.picture({ key: "wide", width: 2400, height: 20 }, () => v.group({ effects: { blur: [6, 6] } }, v.rect(0, 5, 2400, 10, { fill: "#000" })));
+    const exact = await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.3 }, v.place(wide(v), -1200, -10))).scene, 2);
+    assert.equal(r.stats.turns.refused, 1, "the wide picture takes the exact path");
+    assert.ok(alpha(exact, [200, 120]) > 0, "and draws its blur there");
+  } finally {
+    r.destroy();
   }
 }
 
