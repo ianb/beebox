@@ -18,6 +18,7 @@ import { runAnnexConfig } from "../../../src/scripts/migrate/annex-config/run.js
 
 const NAME = "annex-config-2026-11";
 const ATTACHMENT = "inbox.attach/msg-1.attach/attachments/photo.bin";
+const SMALL = "inbox.attach/msg-1.attach/attachments/small.bin";
 
 function git(box: TmpBox, ...args: string[]): string {
   return execFileSync("git", args, { cwd: box.root, encoding: "utf8" }).trim();
@@ -59,6 +60,12 @@ void test("The migration unblocks a box with a raw .bin staged", async (t) => {
   t.teardown(() => box.cleanup());
   const rawOid = git(box, "rev-parse", `:0:${ATTACHMENT}`);
   t.check((await findStagedUnlistedBinaries(box.root)).map((f) => [f.relPath, f.allowlisted]), [[ATTACHMENT, true]]);
+  // A raw `.bin` under the guard's 1 MB limit is not refused, so it would
+  // commit as raw bytes; the migration restages it too:
+  const small = Buffer.alloc(200 * 1024, 3);
+  small[0] = 0;
+  await box.write(SMALL, small);
+  git(box, "add", "--", SMALL);
 
   let lines: string[] = [];
   const result = await sweepMigrations({
@@ -75,8 +82,10 @@ void test("The migration unblocks a box with a raw .bin staged", async (t) => {
     "annex-config: repaired largefiles: refreshed a stale annex.largefiles",
     "annex-config: repaired attributes: rescoped .git/info/attributes to the asset extensions",
     `annex-config: restaged ${ATTACHMENT} as an annex pointer`,
+    `annex-config: restaged ${SMALL} as an annex pointer`,
   ]);
-  t.check(git(box, "show", "--format=", "--name-only", "HEAD"), `${MANIFEST_PATH}\n${ATTACHMENT}`);
+  t.check(git(box, "show", "--format=", "--name-only", "HEAD"), `${MANIFEST_PATH}\n${ATTACHMENT}\n${SMALL}`);
+  t.check(git(box, "show", `HEAD:${SMALL}`).replace(/--[\da-f]{64}/, "--<sha256>"), "/annex/objects/SHA256E-s204800--<sha256>.bin");
   t.check(git(box, "diff", "--cached", "--name-only"), "notes.card");
   t.check(git(box, "show", ":0:notes.card"), "---\ntitle: Notes\n---\nsecond");
 

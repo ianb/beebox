@@ -9,7 +9,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { GMAIL_ALLOWED_EXTENSIONS, GMAIL_TEXT_EXTENSIONS, safeAttachmentFilename } from "../../../src/connectors/gmail/mime.js";
+import { GMAIL_ALLOWED_EXTENSIONS, GMAIL_TEXT_EXTENSIONS, extractAttachmentRefs, safeAttachmentFilename } from "../../../src/connectors/gmail/mime.js";
 import { ASSET_EXTENSIONS } from "../../../src/lib/asset-extensions.js";
 import { MIMETYPE_EXTENSIONS, mimetypeToExtension } from "../../../src/lib/mimetype.js";
 
@@ -58,4 +58,13 @@ void test("Only the last path segment of a sender's filename is kept", async (t)
   t.check(safeAttachmentFilename({ originalFilename: "../../../_config/report.pdf", contentType: "application/pdf", partId: "2" }), "report.pdf");
   t.check(safeAttachmentFilename({ originalFilename: "..\\..\\scan.png", contentType: "image/png", partId: "2" }), "scan.png");
   t.check(safeAttachmentFilename({ originalFilename: "..", contentType: "image/png", partId: "4" }), "attachment-4.png");
+});
+
+// Every attachment of a message is written into one directory, so two parts that
+// end up with the same name (here because a `.dat` sent as a PDF takes `.pdf`)
+// get distinct names instead of one overwriting the other:
+void test("Two parts with the same final name get distinct names", async (t) => {
+  const part = (partId: string, filename: string) => ({ partId, filename, mimeType: "application/pdf", body: { attachmentId: `att-${partId}`, size: 10 } });
+  const refs = extractAttachmentRefs({ partId: "", mimeType: "multipart/mixed", parts: [part("1", "report.pdf"), part("2", "report.dat"), part("3", "Report.PDF")] });
+  t.check(refs.map((r) => r.filename), ["report.pdf", "report-2.pdf", "Report-3.PDF"]);
 });

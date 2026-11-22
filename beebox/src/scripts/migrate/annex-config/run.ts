@@ -24,8 +24,7 @@
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
 import { runAnnexDoctor } from "../../../core/annex/doctor/core.js";
-import { restageRawAssets } from "../../../core/annex/restage-raw-assets.js";
-import { findStagedUnlistedBinaries } from "../../../core/annex/staged-unlisted.js";
+import { findStagedRawAssets, restageRawAssets } from "../../../core/annex/restage-raw-assets.js";
 import { getBoxShape } from "../../../lib/box-shape.js";
 import { createGitAnnexService } from "../../../services/git-annex.js";
 import { errorMessage } from "../../../shared/error-guards.js";
@@ -60,7 +59,7 @@ export async function runAnnexConfig({ boxRoot, mode }: { boxRoot: string; mode:
   // A dry run reports the doctor's findings as what --apply would repair.
   if (failed && mode === "apply") return { code: 1, lines };
 
-  const raw = (await findStagedUnlistedBinaries(boxRoot)).filter((f) => f.allowlisted);
+  const raw = await findStagedRawAssets(boxRoot);
   if (mode === "plan") {
     for (const f of raw) lines.push(`would restage ${f.relPath} as an annex pointer (dry run; pass --apply)`);
     if (raw.length === 0 && lines.length === 0) lines.push("annex-config: already current.");
@@ -83,7 +82,7 @@ export async function runAnnexConfig({ boxRoot, mode }: { boxRoot: string; mode:
         break;
     }
   }
-  const remaining = (await findStagedUnlistedBinaries(boxRoot)).filter((f) => f.allowlisted);
+  const remaining = await findStagedRawAssets(boxRoot);
   if (remaining.length > 0) {
     lines.push(`annex-config: verify failed: ${String(remaining.length)} staged asset file(s) still hold raw bytes.`);
     return { code: 1, lines };
