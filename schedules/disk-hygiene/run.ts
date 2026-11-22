@@ -12,6 +12,10 @@
  *   - `xcrun simctl --set testing delete all` removes parallel-test simulator
  *     clones that xcodebuild leaves behind.
  *
+ * Every day, whatever the prune gate says: entries of the dev temp root
+ * (`~/.cache/beebox/tmp`, every development process's TMPDIR) idle for a
+ * week are deleted (`bin/lib/dev-tmp.ts`, plan:dev-tmpdir).
+ *
  * Runs daily so the low-disk check is timely; prunes at most weekly (or at
  * once when space is low). Skips a prune while its tool is in use: a pnpm
  * install or an xcodebuild run would lose files from under it.
@@ -23,6 +27,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { execa } from "execa";
+import { sweepDevTempRoot } from "../../bin/lib/dev-tmp.js";
 
 const SCHEDULE_DIR = import.meta.dirname;
 const REPO_ROOT = path.resolve(SCHEDULE_DIR, "..", "..");
@@ -95,6 +100,9 @@ async function pruneAll(): Promise<string[]> {
   if (!dryRun && skipped.length === 0) fs.writeFileSync(lastPruneFile, `${new Date().toISOString()}\n`);
   return skipped;
 }
+
+const swept = sweepDevTempRoot({ now: Date.now(), dryRun });
+if (dryRun && swept.length > 0) console.log(`[disk-hygiene] would delete ${String(swept.length)} idle dev temp entries: ${swept.join(", ")}`);
 
 const before = freeGb();
 let skipped: string[] = [];

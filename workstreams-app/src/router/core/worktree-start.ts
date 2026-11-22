@@ -19,6 +19,7 @@ import {
   transitionLifecycle,
   retryDecision,
 } from "../lifecycle.js";
+import { devTempEnv, ensureDevTempRoot } from "../../../../bin/lib/dev-tmp.js";
 import type { PidExpectation } from "../pidfile.js";
 import {
   errMessage,
@@ -68,6 +69,11 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
   // --disable-warning=DEP0040 silences the punycode deprecation that
   // transitive deps (ajv@6, node-fetch 2) trigger on every node start.
   const nodeOptions = [process.env.NODE_OPTIONS, "--disable-warning=DEP0040"].filter(Boolean).join(" ");
+  // The router's TMPDIR is the OS default of whatever shell started it; the
+  // worktree's servers and every box they run write temp files to the swept dev
+  // temp root instead (plan:dev-tmpdir).
+  const devTemp = devTempEnv(process.env);
+  if (Object.keys(devTemp).length > 0) ensureDevTempRoot();
   const childEnv: NodeJS.ProcessEnv = {
     // This checkout's own `beebox/.env` is local dev config for the
     // processes we spawn (BBX_BROWSE_API_KEY, …), not just the `BOXES=` line
@@ -77,6 +83,7 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
     // nothing here reaches into another checkout.
     ...(await readEnvFile(path.join(wt.root, "beebox", ".env"), config.log)),
     ...process.env,
+    ...devTemp,
     FRONTEND_PORT: String(frontendPort),
     BACKEND_PORT: String(backendPort),
     VITE_BASE: baseUrl,

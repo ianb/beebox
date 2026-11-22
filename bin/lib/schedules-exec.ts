@@ -13,6 +13,7 @@
 import * as fsSync from "node:fs";
 import { spawn } from "node:child_process";
 import { killGroup } from "../../beebox/src/hub/child-process-utils.js";
+import { devTempEnv, ensureDevTempRoot } from "./dev-tmp.js";
 
 /** Grace between SIGTERM and SIGKILL for a child that overran its timeout. */
 const KILL_GRACE_MS = 5000;
@@ -42,7 +43,12 @@ export function scheduleEnv(input: { name: string; dir: string; runId: string; s
   };
   if (input.dryRun) env["SCHEDULE_DRY_RUN"] = "1";
   else delete env["SCHEDULE_DRY_RUN"];
-  return env;
+  // launchd starts the tick with only PATH, so TMPDIR is the OS default: move
+  // schedule scripts and scheduled agents alike to the swept dev temp root
+  // (plan:dev-tmpdir; full-suite's checkout is one such writer).
+  const temp = devTempEnv(env);
+  if (Object.keys(temp).length > 0) ensureDevTempRoot();
+  return { ...env, ...temp };
 }
 
 export interface ExecOutcome {

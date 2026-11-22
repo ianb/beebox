@@ -94,3 +94,25 @@ void test("Every getBoxShape call runs the migration check, so it sits on most r
   await releaseLock(migrationLockPath(migratedRoot));
   fs.rmSync(migratedRoot, { recursive: true, force: true });
 });
+
+// ## A process moved to the dev temp root takes the same lock as one that was not
+//
+// Development processes get TMPDIR = the dev temp root and BBX_OS_TMPDIR = the
+// OS default they replaced (plan:dev-tmpdir). An older checkout still on the OS
+// default must serialize against them on the same lock file.
+void test("A process moved to the dev temp root takes the same lock as one that was not", async (t) => {
+  const prior = { tmpdir: process.env.TMPDIR, os: process.env.BBX_OS_TMPDIR };
+  t.teardown(() => {
+    for (const [key, value] of [["TMPDIR", prior.tmpdir], ["BBX_OS_TMPDIR", prior.os]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.TMPDIR = "/var/folders/r2/abc/T/";
+  delete process.env.BBX_OS_TMPDIR;
+  const older = migrationLockPath("/state/beebox");
+  process.env.TMPDIR = "/srv/dev-root/.cache/beebox/tmp";
+  process.env.BBX_OS_TMPDIR = "/var/folders/r2/abc/T/";
+  const moved = migrationLockPath("/state/beebox");
+  t.check(moved, older);
+});
