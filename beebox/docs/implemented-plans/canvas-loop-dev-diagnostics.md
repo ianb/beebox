@@ -1,9 +1,9 @@
 ---
 title: "canvas-loop: strict development diagnostics"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md
+  - ../../../issues/closed/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md
 ---
 # canvas-loop: strict development diagnostics
 
