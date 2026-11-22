@@ -1,0 +1,32 @@
+- id: random-helpers
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: dusk wrote its own LCG (diagnostics-inventory.md:112)."
+  evidence: ["seen: h2h dusk, own rng", "seen: stage A music box run 1, own hash for the mote scatter", "not-seen: stage C music box 2 of 2 used rng from /random"]
+  source: TEA.md#helpers
+  text: |
+    `/random`: `rng(seed)`, `hash`, `noise1`
+
+- id: geometry-helpers
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: /geometry polar points, twoBone (diagnostics-inventory.md:114)."
+  source: TEA.md#helpers
+  text: |
+    `/geometry`: `polar`, `ring`, `wobble`, `twoBone`
+
+- id: color-helpers
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: /color mixing (diagnostics-inventory.md:114)."
+  source: TEA.md#helpers
+  text: |
+    `/color`: `oklch`, `mix`, `shift`
+
+- id: creature-helpers
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: /creature, used and credited in the character build (diagnostics-inventory.md:115)."
+  source: TEA.md#helpers
+  text: |
+    `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`

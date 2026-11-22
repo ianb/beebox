@@ -157,6 +157,7 @@ export type Msg =
   | ({ type: "mousemove" } & Pointer)
   /** The pointer left the canvas (a mouse moved off it, a finger lifted); a press that slides off keeps sending moves until `mouseup`, then this. */
   | { type: "mouseleave" }
+  /** One per press: a held key does not repeat. For a held action, keep the key down from keydown to keyup and act on tick. */
   | { type: "keydown"; key: string }
   | { type: "keyup"; key: string }
   | { type: "param"; name: string; value: number | boolean | string }

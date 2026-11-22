@@ -1,0 +1,7 @@
+- id: styles-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: CSS color-mix and oklch in strings (diagnostics-inventory.md:114)."
+  source: TEA.md#styles
+  text: |
+    `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()`

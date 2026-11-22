@@ -1,0 +1,148 @@
+- id: tea-pure-fold
+  kind: rule
+  tier: core
+  why: "inventory core: state lives only in the model and draw returns the drawing (diagnostics-inventory.md:90); a mutable class or module state is the model's default."
+  source: TEA.md#writing-a-sketch-tea
+  text: |
+    A canvas-loop sketch follows The Elm Architecture (TEA). It is a pure fold:
+    `model = msgs.reduce(update, init())`, then `draw` returns the drawing of the
+    model. State changes only when `update` returns a new `Model`. Types, a
+    runtime deep-freeze, a double-run byte-diff and lint enforce this.
+
+- id: sketch-file-name
+  kind: rule
+  tier: core
+  why: "the TEA lint and the examples key on the -tea.ts suffix; part of the loop (plan, track 2 first chunk)."
+  source: TEA.md#writing-a-sketch-tea
+  text: |
+    Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
+    [README](./README.md) covers running, the events file and the capture policy.
+
+- id: the-loop
+  kind: rule
+  tier: topic
+  why: "planned core; canvas-loop/AGENTS.md \"The loop\" states it and every agent reads it just before start.md, so start.md leaves it out to stay under 12,000 characters."
+  source: new
+  audience: ["author"]
+  text: |
+    1. Write the sketch.
+    2. Render it from the repo root: `pnpm --dir canvas-loop run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
+       `--dir` runs the command in `canvas-loop/`, so the paths are relative to it. Each run empties `--out` first.
+       `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
+    3. `Read out/transcript.md`; its inline frame images render in `Read`.
+    4. Fix and re-run. A re-run reproduces the exact pixels.
+
+- id: contract-exports
+  kind: api
+  tier: core
+  why: "inventory core: the exports and their signatures must be known before the first line (diagnostics-inventory.md:90)."
+  needs: ["tea-pure-fold"]
+  evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Contract section; stage A 3 of 4 read it"]
+  source: TEA.md#contract
+  text: |
+    A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
+    pure helper modules `@ianbicking/canvas-loop/motion`, `/random`,
+    `/geometry`, `/color` and `/creature` (values; see
+    [Motion helpers](#motion-helpers) and [Helpers](#helpers)) and, for a large
+    sketch, sibling helper
+    files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
+    applies to them too). It exports:
+
+    ```ts
+    import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+
+    export const params = { /* … */ } as const satisfies ParamsDecl;   // optional
+    export const canvas = { width: 500, height: 400 };                 // optional (default 400×300)
+
+    export type Model = { /* your state */ };                          // sketch-defined
+
+    export function init(u: Util<typeof params>): Model;
+    export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model;
+    export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
+    ```
+
+- id: capabilities-injected
+  kind: rule
+  tier: core
+  why: "inventory core: capabilities are injected (diagnostics-inventory.md:90); draw has no randomness."
+  needs: ["contract-exports"]
+  source: TEA.md#contract
+  text: |
+    Capabilities are injected, not ambient — `update` gets `Util` (randomness,
+    params, log, `handled`) and no drawing; `draw` gets `View` (drawing, log,
+    snapshot) and no randomness. That withholding *is* the enforcement.
+
+- id: draw-runs-on-change
+  kind: rule
+  tier: core
+  why: "inventory core: ticking a clock into the model forces a redraw; the top mistake in the h2h builds (diagnostics-inventory.md:91)."
+  needs: ["contract-exports"]
+  evidence: ["seen: h2h 7 canvas-loop builds stored time every frame"]
+  source: TEA.md#frame-n-guarantee
+  text: |
+    In a browser, `draw` runs only when the frame's model is a new object, a
+    param changed, or input arrived; otherwise the canvas keeps the last picture.
+    So `draw` must read only `model` and `p`: a value from anywhere else (a module
+    `let`, the clock) would go stale. To animate, change the model on `tick`. A
+    figure scrolled off screen sleeps: its frames stop until it is back, as when
+    paused, and a sound playing when it left is cut off.
+
+- id: contract-functions
+  kind: rule
+  tier: core
+  why: "inventory core: state lives only in the model, update returns a new model, draw is view-only (diagnostics-inventory.md:90, TEA.md:39-46)."
+  needs: ["contract-exports"]
+  source: TEA.md#contract
+  text: |
+    - **`init`** runs once, before frame 0, returning the initial `Model`.
+    - **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
+      output. Return a *new* value — never mutate `model` (it is deep-frozen; a
+      mutation throws).
+    - **`draw`** returns the drawing of the `Model`. View-only: no randomness, no
+      state store beyond the `p` argument. It cannot change the world.
+
+- id: discipline
+  kind: rule
+  tier: topic
+  needs: ["contract-exports"]
+  source: TEA.md#the-discipline-one-list
+  text: |
+    - **All state in `Model`.** No module-level `let`/`var`; `const` for fixed
+      data/functions only.
+    - **State changes only by `update` returning a new `Model`.** Never mutate
+      `model` (assignment, `delete`, `push`/`splice`/`sort`/…).
+    - **`draw` returns its drawing.** Every node it makes goes into the list it
+      returns.
+    - **Modes as a discriminated-union field** on the model
+      (`mode: { type: "idle" } | { type: "dragging"; index: number }`) + exhaustive
+      switch — a statechart's modal part, zero machinery.
+    - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
+    - **Exhaustive switch on `msg.type`.** List every case; no `default`.
+    - **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
+      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`), and
+      sibling `./<name>-tea.js` helpers.
+
+- id: stated-need
+  kind: rule
+  tier: core
+  why: "boxholder: force agents to say what they are looking for when opening a document (plan, stated preferences)."
+  evidence: ["seen: protocol misses in stage A music box run 1 (3, one batched heading search) and stage C worksheet runs 1 and 2 (1 heading search each)"]
+  source: new
+  text: |
+    Before each read or search of the canvas-loop docs, write a line `Looking for: <what you need>`.
+
+- id: util-record
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: u.record (diagnostics-inventory.md:115)."
+  source: TEA.md#contract
+  text: |
+    `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`
+
+- id: examples-index
+  kind: feature
+  tier: index
+  why: "inventory unknown unknowns: agents that start from the nearest example read less prose (diagnostics-inventory.md:123)."
+  source: new
+  text: |
+    one example per technique, `src/examples/<name>-tea.ts`

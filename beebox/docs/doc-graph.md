@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-22T18:32:23Z
-Total documents: 725
+Generated: 2026-11-22T18:46:37Z
+Total documents: 728
 
 ## Issues
 
@@ -98,6 +98,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
+- **docs/plans/canvas-loop-doc-staging.md** — "canvas-loop docs in stages: a facts base, a small core, then topic files" (541 lines) · proposal · draft
 - **docs/plans/canvas-loop-examples.review.md** — "Plan review — canvas-loop examples" (40 lines) · plan review
 - **docs/plans/canvas-loop-layout-text-hits.review.md** — "Cross-model review — canvas-loop layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/canvas-loop-scene/README.md** — "canvas-loop scene: Stage 0 notes" (79 lines) · proposal
@@ -128,6 +129,7 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
@@ -326,6 +328,7 @@ Referenced by:
 - docs/plans/asset-offbox-storage.md:365 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
 - docs/plans/box-commentary-surface.md:383 (mention) — (AGENTS.md exempts "per-box config, throwaway replies, and personal memory"),
 - docs/plans/canvas-loop-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
+- docs/plans/canvas-loop-doc-staging.md:33 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
 - docs/plans/canvas-loop-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/canvas-loop-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/change-based-test-selection.md:338 (mention) — per-worktree `AGENTS.md` mirrors regenerate from it.
@@ -495,6 +498,7 @@ Referenced by:
 - ../issues/features/2026-11-22-verify-a-diff-against-a-clean-tree.md:28 (mention) — Root `AGENTS.md` now tells agents to give concurrent implementers disjoint
 - ../issues/watch/2026-08-28-ws-upgrade-touches-worktree-activity.md:12 (mention) — upgrade. The router contract (root `AGENTS.md`, `bin/AGENTS.md`) says only HTTP
 - ../research/AGENTS.md:6 (mention) — ideas and validate or challenge our own bets. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this r
+- ../research/agent-doc-compression/README.md:27 (mention) — | [skill-compiler](https://cdn.jsdelivr.net/npm/skill-compiler@0.3.0/README.md) (opened) / Next.js `@next/codemod agents
 - ../research/agentic-workflows-survey.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/backend-alternatives/2026-07-18-alt-harnesses.md:32 (mention) — 1 ✅ (permission.json, external_directory) · 2 ✅ (AGENTS.md, globbed instructions,
 - ../research/backend-alternatives/2026-07-18-sdk-coupling-audit.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -4701,6 +4705,17 @@ References:
 - → docs/implemented-plans/canvas-brushes-effects.subplan.md (mention)
 - → docs/cards/format.md (mention)
 
+#### docs/implemented-plans/canvas-loop-dev-diagnostics.md
+
+Title: "canvas-loop: strict development diagnostics" | 875 lines | shipped history | implemented
+
+Referenced by:
+- docs/plans/canvas-loop-doc-staging.md:12 (mention) — **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-
+
+References:
+- → ../issues/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md (frontmatter)
+- → docs/implemented-plans/canvas-loop-idle-redraw-warning.md (mention)
+
 #### docs/implemented-plans/canvas-loop-figure.md
 
 Title: "canvas-loop figure runtime" | 300 lines | shipped history | implemented
@@ -4770,6 +4785,7 @@ References:
 Title: "canvas-loop: warn when draw rebuilds the same drawing" | 281 lines | shipped history | implemented
 
 Referenced by:
+- docs/implemented-plans/canvas-loop-dev-diagnostics.md:101 (mention) — - Precedent: `beebox/docs/implemented-plans/canvas-loop-idle-redraw-warning.md`
 - ../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md:14 (mention) — The first two proposals are done (plan `beebox/docs/implemented-plans/canvas-loop-idle-redraw-warning.md`): runs and dev
 
 References:
@@ -9681,6 +9697,7 @@ Title: "Agent documentation" | 586 lines | proposal | active
 Referenced by:
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:201 (mention) — - **Lives in:** `schedules/agent-docs-refresh/{schedule.yaml,prompt.md,run.ts}`; design `beebox/docs/plans/agent-docs.md
 - ../issues/features/2026-09-12-agent-documentation.md:30 (link) — [the plan](../../beebox/docs/plans/agent-docs.md). Shares `site/`'s build
+- ../research/agent-doc-compression/README.md:3 (link) — Snapshot of 2026-11-22. Written to decide how to shrink `canvas-loop/TEA.md` (62 KB, about 15k tokens) and `canvas-loop/
 
 References:
 - → ../issues/features/2026-09-12-agent-documentation.md (frontmatter)
@@ -9927,6 +9944,19 @@ References:
 - → docs/plans/canvas-loop-scene/stage5/figures-timing.md (mention)
 - → docs/mobile-contract.md (mention)
 - → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
+
+#### docs/plans/canvas-loop-doc-staging.md **[ORPHAN]**
+
+Title: "canvas-loop docs in stages: a facts base, a small core, then topic files" | 541 lines | proposal | draft
+
+References:
+- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (frontmatter)
+- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (link)
+- → ../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md (link)
+- → docs/implemented-plans/canvas-loop-dev-diagnostics.md (mention)
+- → AGENTS.md (mention)
+- → docs/plans/README.md (mention)
+- → ../research/agent-doc-compression/README.md (link)
 
 #### docs/plans/canvas-loop-examples.review.md **[ORPHAN]**
 
@@ -11164,6 +11194,7 @@ Referenced by:
 - docs/plans/agent-docs.md:52 (mention) — (55 types), the prose docs from `docs/box/`, and a `README.md` index whose
 - docs/plans/asset-annex.md:1082 (mention) — the server. See that directory's `README.md` for the restore
 - docs/plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
+- docs/plans/canvas-loop-doc-staging.md:35 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
 - docs/plans/canvas-loop-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
 - docs/plans/canvas-loop-examples.subplan.md:229 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/plans/container-first.md:324 (mention) — `tailscale.env.example`, `.gitignore`, `README.md`),
@@ -13118,6 +13149,14 @@ References:
 - → docs/content-security-policy.md (mention)
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
+
+### src/frontend/dist/earcons/
+
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/public/earcons/
 

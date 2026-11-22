@@ -1,0 +1,19 @@
+- id: text-box-left-edge
+  kind: rule
+  tier: core
+  why: "inventory core: text with w takes a left edge, not an anchor (diagnostics-inventory.md:94); a wrong value is valid, so nothing fires."
+  source: TEA.md#text
+  text: |
+    - One line with no `w` draws at (x, y): `align` places it about `x` and
+      `valign` about `y`. `"baseline"` puts the alphabetic baseline on `y`.
+    - With `w`, `x` is the box's left edge (not an anchor) and lines wrap at word
+      breaks to the box width; `align` places each line inside the box. With `h`,
+      `valign` places the lines inside the box.
+
+- id: text-index
+  kind: api
+  tier: index
+  why: "text measuring and runs are the calls agents rebuilt by hand (diagnostics-inventory.md:115)."
+  source: TEA.md#text
+  text: |
+    `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup`

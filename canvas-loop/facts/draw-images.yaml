@@ -1,0 +1,7 @@
+- id: images-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: v.image, images import (diagnostics-inventory.md:119)."
+  source: TEA.md#images
+  text: |
+    `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)`

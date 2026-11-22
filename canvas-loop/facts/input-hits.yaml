@@ -1,0 +1,36 @@
+- id: hits-need-names
+  kind: rule
+  tier: core
+  why: "inventory core: only named drawings take hits (diagnostics-inventory.md:96)."
+  needs: ["msg-union"]
+  source: TEA.md#names-and-hits
+  text: |
+    Give a drawing a `name`, and a mouse message says when the pointer is on it.
+    `update` reads the name instead of repeating `draw`'s position math. `name`
+    goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
+    `v.place`, `v.row` and `v.column`; it adds no layer.
+
+- id: hits-targets
+  kind: api
+  tier: core
+  why: "target versus targets decides whether a click on a named child reaches its parent."
+  needs: ["hits-need-names"]
+  source: TEA.md#names-and-hits
+  text: |
+    - `msg.target` is the innermost name under the pointer; `msg.targets` lists
+      every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
+      `targets.includes(…)` for a name that can hold named drawings.
+
+- id: hits-where-it-paints
+  kind: rule
+  tier: core
+  why: "inventory core: a ring needs fill transparent; unnamed drawings do not block (diagnostics-inventory.md:96)."
+  needs: ["hits-need-names"]
+  source: TEA.md#names-and-hits
+  text: |
+    - A shape hits where it paints: its fill, and the band its stroke draws. A
+      ring with only a stroke misses in its hole; add `fill: "transparent"` to
+      fill it. Text hits in its `textBounds` box.
+    - Only named drawings take a hit. An unnamed label drawn over a named pan
+      does not block it. To give a small control the 40-pixel area a fingertip
+      needs, draw a larger `fill: "transparent"` shape under the same name.

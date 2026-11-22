@@ -2,8 +2,9 @@
 // src/examples/<name>-tea.ts runs its <name>-tea-events.json twice. An example
 // passes when its sketch type-checks and lints, the run is warning-free, every
 // scripted input engages, and the two runs write identical bytes. The events
-// file sets the run length: its last frame holds a snapshot. Read-only; runs
-// land in a temp directory.
+// file sets the run length: its last frame holds a snapshot, and the run goes
+// on for `TAIL_FRAMES` after it, so a sketch that keeps ticking once its
+// script is done warns. Read-only; runs land in a temp directory.
 import { registerSketchImports } from "./sketch-imports.js";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
@@ -18,12 +19,15 @@ import { checkSketchTypes, formatSketchTypeError } from "./sketch-types.js";
 import type { SketchTypeError } from "./sketch-types.js";
 import { toTeaModule } from "./tea-load.js";
 import { teaRun } from "./tea-runtime/runner.js";
+import { RUN_LIMITS } from "../scene/same-drawing/watch.js";
 
 const PACKAGE_ROOT = new URL("../../", import.meta.url);
 const EXAMPLES_DIR = new URL("src/examples/", PACKAGE_ROOT);
 const SKETCH_SUFFIX = "-tea.ts";
 const EVENTS_SUFFIX = "-tea-events.json";
 const RUN = { seed: 42, fps: 60, every: 30 } as const;
+/** Frames run after the last snapshot: three times the idle redraws a run warns after. */
+const TAIL_FRAMES = 3 * RUN_LIMITS.idleRedraws;
 
 /** One example's check outcome. */
 export interface ExampleCheckEntry {
@@ -57,13 +61,13 @@ function sketchUrl(examplesDir: URL, name: string): URL {
   return new URL(`${name}${SKETCH_SUFFIX}`, examplesDir);
 }
 
-/** The run length the events file sets: frames 0 … its last frame, whose last entry must be a snapshot (inputs or params on that frame come before it). */
+/** The run length the events file sets: frames 0 … its last frame, whose last entry must be a snapshot (inputs or params on that frame come before it), then the tail. */
 function runFrames(events: readonly TeaScriptEvent[]): number {
   const last = Math.max(...events.map((event) => event.frame));
   if (events.findLast((event) => event.frame === last)?.type !== "snapshot") {
     throw new CliError({ detail: "end the events file with a snapshot at its last frame" });
   }
-  return last + 1;
+  return last + 1 + TAIL_FRAMES;
 }
 
 interface Prepared {

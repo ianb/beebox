@@ -1,0 +1,7 @@
+- id: light-index
+  kind: api
+  tier: index
+  why: "lit groups are a capability agents do not know to ask for (diagnostics-inventory.md:118)."
+  source: BRUSHES.md#lighting
+  text: |
+    `lighting` on a group, `v.light`, `material` (`bevel`, `shine`, `castsShadow`)

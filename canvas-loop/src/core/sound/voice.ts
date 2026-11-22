@@ -261,6 +261,21 @@ export function soundOf(voice: Voice): string {
   }
 }
 
+/** A voice the budget dropped, and which cap it met: `MAX_SAME_SOUND` of its sound, or `MAX_SOUNDING` in all. */
+export interface Dropped {
+  readonly voice: Voice;
+  readonly cap: "same" | "all";
+}
+
+/** The warning for a run's first dropped voice: its start frame (a voice declared ahead counts on both sides) and the cap. */
+export function dropWarning(drop: Dropped): string {
+  const { voice, cap } = drop;
+  const head = `sound "${voice.id}"${voiceDetail(voice)} (starts frame ${voice.at}) dropped: `;
+  return cap === "same"
+    ? `${head}${MAX_SAME_SOUND} voices of the same sound already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices of one sound close together (TEA.md, Sound).`
+    : `${head}${MAX_SOUNDING} voices already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices close together (TEA.md, Sound).`;
+}
+
 /**
  * The run's voices by id. A voice is one occurrence: re-declaring an id with
  * the same data is harmless, with different data is an error, and a new
@@ -277,9 +292,9 @@ export class Score {
   #sounding: { at: number; sound: string }[] = [];
 
   /** Add the voices `sound` returned after frame `frame`'s tick: the newly seen ones to play, and those the budget dropped. */
-  add(voices: readonly Voice[], frame: number): { added: Voice[]; dropped: Voice[] } {
+  add(voices: readonly Voice[], frame: number): { added: Voice[]; dropped: Dropped[] } {
     const added: Voice[] = [];
-    const dropped: Voice[] = [];
+    const dropped: Dropped[] = [];
     let fresh = 0;
     this.#sounding = this.#sounding.filter((s) => s.at > frame - SOUNDING_FRAMES);
     for (const voice of voices) {
@@ -303,13 +318,13 @@ export class Score {
       const sound = soundOf(voice);
       // Earlier and later starts both count: a voice declared ahead (a delay) reserves its quarter second.
       const now = this.#sounding.filter((s) => Math.abs(voice.at - s.at) < SOUNDING_FRAMES);
-      const kept = now.length < MAX_SOUNDING && now.filter((s) => s.sound === sound).length < MAX_SAME_SOUND;
-      this.#voices.set(voice.id, { voice: { ...voice }, key, kept });
-      if (kept) {
+      const cap = now.length >= MAX_SOUNDING ? "all" : now.filter((s) => s.sound === sound).length >= MAX_SAME_SOUND ? "same" : undefined;
+      this.#voices.set(voice.id, { voice: { ...voice }, key, kept: cap === undefined });
+      if (cap === undefined) {
         this.#sounding.push({ at: voice.at, sound });
         added.push(voice);
       } else {
-        dropped.push(voice);
+        dropped.push({ voice, cap });
       }
     }
     if (fresh > MAX_NEW_PER_FRAME) {

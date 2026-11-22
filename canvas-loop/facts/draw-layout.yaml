@@ -1,0 +1,8 @@
+- id: layout-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: v.bounds, v.row and v.column (diagnostics-inventory.md:116)."
+  evidence: ["seen: stage A music box run 2 and stage C music box 2 of 2 read Scopes, then searched src for ClipShape (the v.clip shape argument)"]
+  source: TEA.md#scopes
+  text: |
+    scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`

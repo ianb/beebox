@@ -2,8 +2,11 @@
 // marimba note from `u.scaleNote`, so any order is in tune; a ball dropped from
 // the sky lands with a `knock`, a different take each time; playing every bar
 // once earns a `chime`. Each sound gets a new id from a counter in the model.
-// It starts at `model.frame + 1`: the model holds the last tick's frame, so
-// that is the frame of the click or the landing. Linked from TEA.md "Sound".
+// A click asks for its sounds, and the next `tick` (on the click's frame)
+// stamps them with `msg.frame`, as a landing is. The model takes the frame
+// only when the drawing changes: while a ball falls, on a hit, and when a bar
+// stops ringing; otherwise `tick` returns it unchanged. Linked from TEA.md
+// "Sound".
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, View, Voice } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 400, height: 260 };
@@ -29,35 +32,47 @@ interface Ball {
   vy: number;
 }
 
+type Asked = Pick<Heard, "kind" | "bar" | "note">;
+
 export interface Model {
+  /** The frame now, kept while something falls and when a bar stops ringing. */
   frame: number;
   count: number;
   heard: readonly Heard[];
+  /** Sounds clicks asked for; the next `tick` starts them. */
+  asked: readonly Asked[];
   played: readonly number[];
   balls: readonly Ball[];
 }
 
+/** Frames a bar shows gold after it is hit. */
+const RING = 10;
+
 export function init(_u: Util): Model {
-  return { frame: 0, count: 0, heard: [], played: [], balls: [] };
+  return { frame: 0, count: 0, heard: [], asked: [], played: [], balls: [] };
 }
 
-/** The model with one more sound under a new id, starting this frame (the model holds the last tick's). */
-function hear(model: DeepReadonly<Model>, heardNow: Pick<Heard, "kind" | "bar" | "note">): Model {
-  const heard = [...model.heard.filter((h) => model.frame - h.at < KEEP), { ...heardNow, n: model.count, at: model.frame + 1 }];
+/** The model with one more sound under a new id, starting at frame `at`. */
+function hear(model: DeepReadonly<Model>, a: { asked: Asked; at: number }): Model {
+  const heard = [...model.heard.filter((h) => a.at - h.at < KEEP), { ...a.asked, n: model.count, at: a.at }];
   return { ...model, count: model.count + 1, heard };
 }
 
 function playBar(model: DeepReadonly<Model>, bar: number, u: Util): Model {
-  const next = { ...hear(model, { kind: "bar", bar, note: u.scaleNote(bar) }), played: model.played.includes(bar) ? model.played : [...model.played, bar] };
-  const finished = next.played.length === BARS.length && model.played.length < BARS.length;
-  return finished ? hear(next, { kind: "chime", bar: -1, note: "" }) : next;
+  const played = model.played.includes(bar) ? model.played : [...model.played, bar];
+  const asked: Asked[] = [...model.asked, { kind: "bar", bar, note: u.scaleNote(bar) }];
+  const finished = played.length === BARS.length && model.played.length < BARS.length;
+  return { ...model, played, asked: finished ? [...asked, { kind: "chime", bar: -1, note: "" }] : asked };
 }
 
 function tick(model: DeepReadonly<Model>, frame: number): Model {
+  const rang = model.heard.some((h) => h.kind === "bar" && frame - h.at === RING);
+  if (model.balls.length === 0 && model.asked.length === 0 && !rang) return model;
   const landed = model.balls.filter((b) => b.y + b.vy >= FLOOR - 6);
   const falling = model.balls.filter((b) => b.y + b.vy < FLOOR - 6).map((b) => ({ ...b, y: b.y + b.vy, vy: b.vy + GRAVITY }));
-  // Hear the landings before the model takes this tick's frame, so a knock starts on the frame the ball lands.
-  const heard = landed.reduce<Model>((m) => hear(m, { kind: "knock", bar: -1, note: "" }), { ...model, balls: falling });
+  // Clicks on this frame ran before this tick: their sounds, then the landings, start now.
+  const knocks = landed.map((): Asked => ({ kind: "knock", bar: -1, note: "" }));
+  const heard = [...model.asked, ...knocks].reduce<Model>((m, asked) => hear(m, { asked, at: frame }), { ...model, asked: [], balls: falling });
   return { ...heard, frame };
 }
 
@@ -102,19 +117,23 @@ export function sound(model: DeepReadonly<Model>): readonly Voice[] {
 
 /** One marimba bar, shorter to the right: gold while it rings, darker once played. */
 function drawBar(v: View, i: number, model: DeepReadonly<Model>): Drawing {
-  const ringing = model.heard.some((h) => h.kind === "bar" && h.bar === i && model.frame - h.at < 10);
+  const ringing = model.heard.some((h) => h.kind === "bar" && h.bar === i && model.frame - h.at < RING);
   const fill = ringing ? "#f2b84b" : model.played.includes(i) ? "#b5793a" : "#8a5a2b";
   const height = 80 - i * 6;
   return v.roundRect(30 + i * 43, FLOOR - height, 40, height, 4, { fill, name: `bar-${i}` });
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  // The words and the floor never change: a picture records them once.
+  const still = v.picture({ key: "still" }, () => [
+    v.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { size: 13, align: "center", valign: "middle", fill: "#5a5040" }),
+    v.rect(0, FLOOR, 400, 30, { fill: "#6b4a2b" }),
+  ]);
   return [
     v.background("#f4efe4"),
     v.rect(0, 0, 400, FLOOR, { fill: "transparent", name: "sky" }),
-    v.text("Tap a bar to play it. Tap the sky to drop a ball.", { x: 200, y: 24 }, { size: 13, align: "center", valign: "middle", fill: "#5a5040" }),
+    v.place(still, 0, 0),
     BARS.map((i) => drawBar(v, i, model)),
-    v.rect(0, FLOOR, 400, 30, { fill: "#6b4a2b" }),
     model.balls.map((ball) => v.circle(ball.x, ball.y, 5, { fill: "#3b6ea8" })),
   ];
 }
