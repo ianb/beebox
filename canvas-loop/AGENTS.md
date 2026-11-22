@@ -47,18 +47,20 @@ or transcripts.
 ## Before a commit that adds or moves a module
 
 The pre-commit layout check refuses a test or helper in the wrong directory,
-and a module imported from outside its directory becomes an entry. Check a
-destination first: `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>`.
+and a module imported from outside its directory becomes an entry. Inspect a
+destination's unit graph first: `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>`.
 
 ## Changing what a sketch exports or imports
 
-What a sketch may import is one list, `src/core/helper-modules.ts`; its header
-names every reader, Bee Box's figure check and figure bundler included. The
-module's fields are picked in `toTeaModule` (`src/headless/tea-load.ts`: CLI,
-`examples:check`, `bbx figure run`), `coerceModule` (`src/browser/mount.ts`)
-and `src/react/SketchFigure/figure/view.tsx`. Bee Box checks box figures
-against shipped declarations, so only a packed install proves that side:
-`pnpm --dir beebox release && pnpm --dir beebox smoke`.
+The canvas-loop package paths a sketch may import are one list,
+`src/core/helper-modules.ts`; its header names the main readers, Bee Box's
+figure check and bundlers included. At run time the module's fields are picked
+in `toTeaModule` (`src/headless/tea-load.ts`: CLI, `examples:check`,
+`bbx figure run`), `coerceModule` (`src/browser/mount.ts`),
+`src/react/SketchFigure/figure/view.tsx`, and a box figure's default-export
+factory (`beebox/src/schemas/figure.ts`); the static check is
+`src/headless/sketch-types.ts`. To exercise the shipped declarations and
+helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 
 ## GPU
 

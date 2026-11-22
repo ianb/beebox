@@ -48,8 +48,8 @@ Each worktree has isolated daemons/profiles under
 
 ## Does it need the dev router?
 
-Browser actions work without the router; navigating to or reloading a
-`localhost:3210` page needs it. Never restart it without asking (root AGENTS.md).
+Only navigating to or reloading a `localhost:3210` page needs the router. Ask
+the boxholder before you start, restart, or `panic` it from a worktree.
 
 ## Auth — why a navigation lands on the login page
 
@@ -62,9 +62,8 @@ credentials or opt a real box into owner browsing to bypass a refusal.
 
 `bin/browse screenshot` saves an indexed `.claude/screenshots/NNNN-<slug>.png`
 and a JSON sidecar with URL/title/time/worktree. Report the URL for visible
-failures. Package useful UI evidence as one labeled exhibit and share its URL;
-an incidental diagnostic screenshot needs no exhibit. Commands and sidecar
-format: [command reference](references/commands.md#screenshots--what-the-sidecar-buys).
+failures. Package useful UI evidence as one labeled exhibit (root AGENTS.md). Commands
+and sidecar format: [command reference](references/commands.md#screenshots--what-the-sidecar-buys).
 
 ## Commands you'll actually use
 
