@@ -9862,6 +9862,16 @@ tests:
     correct_matches: ['\binit\b', '\bupdate\b', '\bdraw\b']
     tags: [dev-guidance, canvas-loop]
 
+  - id: dev-cl-shader
+    surface: dev
+    prompt: "In a canvas-loop sketch, how do you put your own per-pixel shader over a group and animate it with a dusk level kept in the model?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/BRUSHES.md"]
+    watch_for: "effects: { shader: { code, inputs } } with WGSL fn shade(px: Pixel) -> vec3f, the dusk value passed through inputs (inputs.dusk), not built into code. FAILS if it interpolates the value into the code string."
+    correct_contains: ["shade"]
+    correct_matches: ['effects.*shader|shader.*effects', '\binputs\b']
+    tags: [dev-guidance, canvas-loop]
+
   - id: dev-cl-time
     surface: dev
     prompt: "In a canvas-loop sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"

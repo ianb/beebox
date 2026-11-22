@@ -5,6 +5,14 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **Your own shader.** `effects: { shader: { code, inputs } }` runs a WGSL
+  `fn shade(px: Pixel) -> vec3f` over each pixel a group drew, after the
+  painterly effects. Values come in through `inputs`; loops stop at 256
+  iterations per pixel; alpha is kept. A compile error stops a headless run
+  naming the group and line; a browser that cannot compile it draws the
+  group without it. After a lost device on which a shader ran, shaders stay
+  off on the page until reload. A figure whose device is lost during its
+  first frame now waits on the lost-device notice instead of failing.
 - **`./site-background` and `./bundle`.** `mountFileRoom()` puts the file-room
   sketch behind a page as a fixed canvas that follows the reading pane's
   scroll, and removes itself if it fails or draws under 20 fps. `bundleEntry`
