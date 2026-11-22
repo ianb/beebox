@@ -18,8 +18,12 @@ export interface RunResult {
   framesRun: number;
   imageCount: number;
   errors: string[];
-  /** Cost warnings (the renderer's work over budget), for the CLI to print; they are in the transcript too. */
+  /** Cost warnings (the renderer's work over budget); they are in the transcript and `warnLines` too. */
   warnings: string[];
+  /** Every `warn` line of the transcript, in order, as `frame N: message`: advisory. */
+  warnLines: string[];
+  /** Every `error` log line of the transcript (the sketch's `console.error`), in order, as `frame N: message`. */
+  errorLines: string[];
 }
 
 /** What the recorder needs from the runner driving it. */
@@ -200,12 +204,15 @@ export class FrameRecorder implements SketchHost {
     for (const [file, bytes] of this.#files) writeFileSync(join(outDir, file), bytes);
     const transcriptPath = join(outDir, "transcript.md");
     writeFileSync(transcriptPath, renderTranscript(meta, this.#entries));
+    const lines = (level: LogLevel): string[] => this.#entries.flatMap((e) => (e.kind === "log" && e.level === level ? [`frame ${e.frame}: ${e.message}`] : []));
     return {
       transcriptPath,
       framesRun: this.#framesAttempted,
       imageCount: this.#toEncode.size,
       errors: [...this.#errors],
       warnings: [...this.#costWarnings],
+      warnLines: lines("warn"),
+      errorLines: lines("error"),
     };
   }
 }

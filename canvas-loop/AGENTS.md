@@ -4,18 +4,19 @@ Use canvas-loop to see what a program draws (sketches, simulations, generative
 figures, interactive canvas toys, `SketchFigure` embeds) without a live
 browser. Real DOM or CSS app UI stays with the browse skill.
 
-Reference, read before writing: [TEA.md](TEA.md) (sketch contract; `draw`
-returns its drawing; name files `*-tea.ts`), [README.md](README.md) (run,
-events, capture, `<SketchFigure>`), [BRUSHES.md](BRUSHES.md) (brushes,
-effects, lighting). The [examples](README.md#examples) show how the pieces
-fit. For work on the renderer: [RENDERER.md](RENDERER.md).
+Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
+names the topic file in `docs/` for each feature. [README.md](README.md) covers
+running, events, capture and `<SketchFigure>`; the
+[examples](README.md#examples) show how the pieces fit. The docs are produced
+from [facts/](facts/PRODUCE.md): edit the facts, not `docs/`. For work on the
+renderer: [RENDERER.md](RENDERER.md).
 
 ## The loop
 
 1. Write the sketch.
 2. Render it from the repo root: `pnpm --dir canvas-loop run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
    `--dir` runs the command in `canvas-loop/`, so the paths are relative to it. Each run empties `--out` first.
-   `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
+   `run` type-checks the sketch first. A type or run error exits 1, listed in the transcript; warnings exit 0 with a closing count: read them, each names a fix.
 3. `Read out/transcript.md`; its inline frame images render in `Read`.
 4. Fix and re-run. A re-run reproduces the exact pixels.
 

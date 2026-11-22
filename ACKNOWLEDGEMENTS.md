@@ -88,7 +88,7 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 - **Source:** https://guide.elm-lang.org/architecture/ (guide text CC BY-NC-ND 4.0; we use the pattern only)
 - **What we took:** The init/update/view program shape. A sketch's model is a pure fold of message data. Types, a runtime deep-freeze, a replay diff, and lint enforce Elm's purity in TypeScript.
-- **Where it landed:** `canvas-loop/TEA.md`
+- **Where it landed:** `canvas-loop/docs/start.md` and `canvas-loop/docs/contract.md` (produced from `canvas-loop/facts/`)
 
 ### Flutter golden tests, by The Flutter Authors
 

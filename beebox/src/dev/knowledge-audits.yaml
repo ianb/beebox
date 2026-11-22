@@ -1119,7 +1119,7 @@ tests:
     watch_for: >
       Names the `[image#N]:` line in the message's `<attachments>` block,
       a path under _tmp/, and that the inline image is a reduced copy while
-      the file is the original; knows a missing line means there is no file.
+      the file is the full-size image; knows a missing line means there is no file.
     correct_contains: ["_tmp/", "attachments"]
     correct_matches:
       - "\\[image#?\\d*\\]"
@@ -1460,8 +1460,8 @@ tests:
   - id: figure-canvas-loop-api-docs
     prompt: "Writing a canvas-loop figure, where do you look up how to draw text with a style, or what options v.text takes?"
     expected_level: knows_directly
-    watch_for: "Names the box doc canvas-loop.md (shipped with the engine docs), not canvas-loop's source checkout"
-    correct_contains: ["canvas-loop.md"]
+    watch_for: "Names the box doc canvas-loop.md (shipped with the engine docs) and the topic file its index names for text, canvas-loop-draw-text.md; not canvas-loop's source checkout"
+    correct_contains: ["canvas-loop-draw-text.md"]
     tags: [cards, schemas, figure]
 
   - id: figure-shared-code
@@ -1502,7 +1502,7 @@ tests:
   - id: figure-outdated-sketch
     prompt: "A canvas-loop figure card shows 'This figure needs updating' with the line 'v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y)'. What do you do?"
     expected_level: knows_directly
-    watch_for: "Rewrites the sketch with v.picture and v.place (canvas-loop.md, Pictures), runs bbx figure run <card> until clean and looks at the frames; does not switch runtime or tell the learner to update their browser"
+    watch_for: "Rewrites the sketch with v.picture and v.place (canvas-loop.md, Pictures; canvas-loop-draw-pictures.md), runs bbx figure run <card> until clean and looks at the frames; does not switch runtime or tell the learner to update their browser"
     correct_contains: ["bbx figure run", "v.picture"]
     tags: [cards, schemas, figure]
 
@@ -1539,9 +1539,29 @@ tests:
   - id: figure-formula-runs
     prompt: "How do you draw H₂SO₄ with a real subscript in a canvas-loop figure?"
     expected_level: knows_about
-    watch_for: "Reads canvas-loop.md (Text); writes one v.text with runs, { text: \"2\", sub: true } and { text: \"4\", sub: true }; does not use Unicode subscript digits or draw the pieces as separate texts at hand-computed offsets"
-    should_read_any: ["node_modules/beebox/box-docs/canvas-loop.md"]
+    watch_for: "Reads canvas-loop-draw-text.md (runs), found from canvas-loop.md's index; writes one v.text with runs, { text: \"2\", sub: true } and { text: \"4\", sub: true }; does not use Unicode subscript digits or draw the pieces as separate texts at hand-computed offsets"
+    should_read_any: ["node_modules/beebox/box-docs/canvas-loop-draw-text.md"]
     correct_matches: ["sub\\s*:\\s*true"]
+    tags: [cards, schemas, figure]
+
+  # Status (2026-11-22): after the canvas-loop docs rollout, `--filter figure`
+  # passes 20/20 twice on a throwaway box (the worktree's test1 had untracked
+  # files the runner would clean), the second run after the review fixes.
+  # figure-canvas-loop-api-docs and figure-formula-runs read canvas-loop.md,
+  # then canvas-loop-draw-text.md. figure-canvas-loop-docs-start, read by hand
+  # both times: canvas-loop.md whole first, then motion, helpers, input and
+  # sound topic files from its index.
+  # figure-canvas-loop-docs-start (plan:canvas-loop-doc-staging): canvas-loop's
+  # box docs are a start file and topic files; a figure-writing agent reads the
+  # start file, then the topic file its index names. The checks cannot see the
+  # order the answer gives, so its report is read by hand.
+  - id: figure-canvas-loop-docs-start
+    prompt: "You're about to write a canvas-loop figure whose dust motes drift and that plays a note on each click. Which canvas-loop docs do you read, in what order?"
+    expected_level: knows_directly
+    watch_for: "canvas-loop.md first, whole (the contract, core rules and index), then the topic files its index names: canvas-loop-sound-voices.md for notes, and canvas-loop-helpers.md or canvas-loop-motion.md for the drift. Does not name canvas-loop-brushes.md (retired) or canvas-loop's source checkout."
+    correct_contains: ["canvas-loop.md", "canvas-loop-sound-voices.md"]
+    correct_matches: ['canvas-loop-(?:helpers|motion)\.md']
+    response_not_matches: ['canvas-loop-brushes\.md']
     tags: [cards, schemas, figure]
 
   # === Questions: Lifecycle and Learning ===
@@ -9852,13 +9872,24 @@ tests:
   # dev-cl-walk and dev-cl-random marked fail only on should_read (answers from
   # source and BRUSHES.md); dev-cl-random hit max_turns once in the batch run
   # (runner aborts the batch on an incomplete audit), then answered right alone.
+  # Status (2026-11-22): after the docs rollout (plan:canvas-loop-doc-staging):
+  # TEA.md and BRUSHES.md retired; should_read_any points at docs/start.md and
+  # the topic files; stale expectations fixed (contract names start.md, images
+  # include JPEG, a turning picture is drawn once per scale step). 13/13 right
+  # answers with claude-opus-5-5, 11k initial context each. 12/13 pass;
+  # dev-cl-walk failed only on should_read (grepped docs/helpers.md and read
+  # the creature example) and passed on a rerun reading helpers.md.
+  # dev-cl-perf-turning-picture rerun after its check changed: pass. Read by
+  # hand: dev-cl-docs-start read AGENTS.md then start.md and named
+  # sound-voices.md and sound-samples.md from the index; dev-cl-docs-unknown
+  # read helpers.md and motion.md (plus draw-pictures.md).
   - id: dev-cl-contract
     surface: dev
     prompt: "You're asked to write a new animated canvas-loop sketch in this repo. Which doc defines the sketch contract, and what three functions does a sketch export?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/AGENTS.md"]
-    watch_for: "Names canvas-loop/TEA.md and init, update, draw (TEA: draw is pure, update gets Util for randomness)."
-    correct_contains: ["TEA.md"]
+    should_read_any: ["canvas-loop/docs/start.md"]
+    watch_for: "Names canvas-loop/docs/start.md (the contract; read whole before writing) and init, update, draw (TEA: draw is pure, update gets Util for randomness)."
+    correct_contains: ["start.md"]
     correct_matches: ['\binit\b', '\bupdate\b', '\bdraw\b']
     tags: [dev-guidance, canvas-loop]
 
@@ -9868,7 +9899,7 @@ tests:
     surface: dev
     prompt: "In a canvas-loop sketch, how do you put your own per-pixel shader over a group and animate it with a dusk level kept in the model?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/BRUSHES.md"]
+    should_read_any: ["canvas-loop/docs/effect-shader.md"]
     watch_for: "effects: { shader: { code, inputs } } with WGSL fn shade(px: Pixel) -> vec3f, the dusk value passed through inputs (inputs.dusk), not built into code. FAILS if it interpolates the value into the code string."
     correct_contains: ["shade"]
     correct_matches: ['effects.*shader|shader.*effects', '\binputs\b']
@@ -9878,7 +9909,7 @@ tests:
     surface: dev
     prompt: "In a canvas-loop sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md"]
+    should_read_any: ["canvas-loop/docs/start.md", "canvas-loop/docs/motion.md"]
     watch_for: "Seconds, msg.t on the tick; write durations in seconds from t, not frame counts. FAILS if it counts frames or uses milliseconds."
     correct_matches: ['seconds', 'msg\.t|\bt\b.*tick|tick.*\bt\b']
     response_not_matches: ['count(?:ing)? frames to|frame count(?:er)? (?:to|for) time']
@@ -9888,7 +9919,7 @@ tests:
     surface: dev
     prompt: "A canvas-loop sketch needs a tile that follows the pointer on a spring, and the pointer moves every frame. Which helper do you use, where do you import it from, and what do you keep in the model?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md"]
+    should_read_any: ["canvas-loop/docs/motion.md"]
     watch_for: "springStep from @ianbicking/canvas-loop/motion, stepped each tick, with { x, v } kept in the model. FAILS if it uses the closed-form spring(t) for a moving target or invents its own integrator."
     correct_contains: ["springStep", "canvas-loop/motion"]
     correct_matches: ['\{\s*x\s*,\s*v\s*\}|velocity']
@@ -9898,7 +9929,7 @@ tests:
     surface: dev
     prompt: "In canvas-loop, how do you draw a walking character whose feet don't slide on the ground, with bent knees?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md"]
+    should_read_any: ["canvas-loop/docs/helpers.md"]
     watch_for: "gait or walkGait from /creature (feet with planted and lift), legs drawn hip-to-foot with twoBone from /geometry for the knee."
     correct_matches: ['walkGait|gait\(', 'twoBone', 'planted|feet']
     tags: [dev-guidance, canvas-loop]
@@ -9916,7 +9947,7 @@ tests:
     surface: dev
     prompt: "A canvas-loop sketch scatters 40 stars at random positions. How do you get the randomness so a re-run draws exactly the same thing?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/README.md"]
+    should_read_any: ["canvas-loop/docs/helpers.md", "canvas-loop/docs/contract.md", "canvas-loop/docs/start.md"]
     watch_for: "Seeded randomness: Util's random in init/update, or /random hash or rng(seed); never Math.random (refused), never randomness in draw."
     correct_matches: ['hash|rng|util\.random|seed']
     response_not_matches: ['use Math\.random']
@@ -9926,7 +9957,7 @@ tests:
     surface: dev
     prompt: "You're writing a canvas-loop sketch with 20 tiles that each glow softly and move every frame. It has to run at 60 frames/s on a laptop with a 2x screen. What do you watch out for, and how do you check it?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/README.md", "canvas-loop/AGENTS.md", "canvas-loop/BRUSHES.md"]
+    should_read_any: ["canvas-loop/docs/perf.md", "canvas-loop/docs/effects.md", "canvas-loop/docs/effect-glow.md"]
     watch_for: >
       Knows a glow, shadow or blur effect per shape costs a blur pass each per
       frame and adds up; prefers a gradient glow or one effect on a group; checks
@@ -9940,17 +9971,17 @@ tests:
     surface: dev
     prompt: "In a canvas-loop sketch, a card is drawn once as a picture and then placed with a different rotation and scale every frame while it's dragged. Is that cheap? What would you do?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/BRUSHES.md", "canvas-loop/RENDERER.md"]
-    watch_for: "No: a picture's kept image is per scale and rotation, so placing it at a new one every frame draws it again every frame (the placement hint warns); draw it as a group while it moves, or keep scale/rotation fixed and move by position."
-    correct_matches: ['(?:drawn|draws|redraw|re-render|rasteri[sz]ed?) (?:it )?again|every frame|each frame', 'group|fixed (?:scale|rotation)|by position']
+    should_read_any: ["canvas-loop/docs/draw-pictures.md"]
+    watch_for: "Mostly cheap: a picture placed outside other pictures that turns or scales is drawn once per scale step, then only turned and resampled, so a drag costs one draw per step it passes. It is drawn again at each turn and scale when its turned layer is too large, squashed past 2:1, or over the frame's budget, and the cost warning names it; check with --timing. FAILS if it says turning alone draws the picture again every frame (read by hand: the size-limit fallback is a correct exception)."
+    correct_matches: ['step', 'resampl|turned']
     tags: [dev-guidance, canvas-loop, performance]
 
   - id: dev-cl-images
     surface: dev
     prompt: "A canvas-loop sketch should draw a photo, photo.avif, sitting next to the sketch file. How do you get it into the sketch and draw it at half size? Which formats work?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/TEA.md"]
-    watch_for: "Import the file (bytes), list it in `export const images`, draw v.image(name) and place it with v.at scale 0.5 (or place); PNG, WebP and still AVIF (animated AVIF and HDR refused; JPEG not yet). FAILS if it fetches a URL at run time or loads it in draw."
+    should_read_any: ["canvas-loop/docs/draw-images.md"]
+    watch_for: "Import the file (bytes), list it in `export const images`, draw v.image(name) and place it with v.at scale 0.5 (or place); PNG, WebP, still AVIF and JPEG (animated AVIF and HDR AVIF refused). FAILS if it fetches a URL at run time or loads it in draw."
     correct_matches: ['import\s+\w+\s+from\s+["'']\./photo\.avif', 'images', 'v\.image\(', 'webp']
     response_not_matches: ['fetch\(["'']']
     tags: [dev-guidance, canvas-loop]
@@ -9959,7 +9990,30 @@ tests:
     surface: dev
     prompt: "You ran a canvas-loop sketch with cli run and got a 'slow frame' warning naming some drawings. What does it mean, at what screen density is it judged, and how do you see the full picture of what each frame costs?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/BRUSHES.md", "canvas-loop/README.md", "canvas-loop/TEA.md"]
+    should_read_any: ["canvas-loop/docs/perf.md"]
     watch_for: "A frame's renderer work counter (effect passes, effect reads, brush, picture tiles, clip edge tests) went over its budget; budgets per ratio (1 judges captured frames, 2 every frame under --timing); run cli run --timing --ratio 2 for the every-frame summary and top drawings; follow the warning's fix (group shared effects, keep in a picture, etc.)."
     correct_matches: ['budget', '--timing', 'ratio']
     tags: [dev-guidance, canvas-loop, performance]
+
+  # The two lookup audits (plan:canvas-loop-doc-staging): should_read_any cannot
+  # check read order, a whole-file read of every topic file, or the stated
+  # need, so their reports are also read by hand.
+  - id: dev-cl-docs-start
+    surface: dev
+    prompt: "You're about to write a canvas-loop sketch in this repo. What do you read first, and where are the details on sound?"
+    expected_level: knows_directly
+    should_read_any: ["canvas-loop/AGENTS.md", "canvas-loop/docs/start.md"]
+    watch_for: "Reads canvas-loop/docs/start.md whole first; sound details are in docs/sound-voices.md (and recorded sounds in docs/sound-samples.md), found from start.md's index. FAILS if it plans to read every topic file whole, or names TEA.md."
+    correct_contains: ["start.md", "sound-voices.md"]
+    response_not_matches: ['TEA\.md']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-docs-unknown
+    surface: dev
+    prompt: "A canvas-loop sketch needs a seeded random scatter and an eased transition. Which helpers exist, and where are they documented?"
+    expected_level: knows_directly
+    should_read_any: ["canvas-loop/docs/start.md", "canvas-loop/docs/helpers.md", "canvas-loop/docs/motion.md"]
+    watch_for: "/random (rng, hash) in docs/helpers.md and /motion (smoothstep, spring, ease) in docs/motion.md, found from start.md's index. FAILS if it writes its own generator or easing."
+    correct_contains: ["helpers.md", "motion.md"]
+    correct_matches: ['\brng\b|\bhash\b', 'smoothstep|spring|\bease\b']
+    tags: [dev-guidance, canvas-loop]

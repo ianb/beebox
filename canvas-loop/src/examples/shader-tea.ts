@@ -1,7 +1,7 @@
 // Your own shader: a paper-and-pigment pass written in WGSL over a washed dusk
 // scene. The dusk level comes from the model and the canvas size from the
 // sketch, both through `inputs`; the shader text never changes, so it compiles
-// once. Linked from BRUSHES.md "Your own shader".
+// once. Linked from docs/effect-shader.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 480, height: 320 };
@@ -15,8 +15,10 @@ export function init(_u: Util): Model {
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
-  // Day to dusk over 120 frames.
-  return msg.type === "tick" ? { dusk: 0.5 - 0.5 * Math.cos((Math.min(msg.frame, 120) / 120) * Math.PI) } : model;
+  if (msg.type !== "tick") return model;
+  // Day to dusk over 120 frames, then the same model: nothing redraws.
+  const dusk = 0.5 - 0.5 * Math.cos((Math.min(msg.frame, 120) / 120) * Math.PI);
+  return dusk === model.dusk ? model : { dusk };
 }
 
 const PIGMENT = /* wgsl */ `

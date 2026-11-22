@@ -10,7 +10,7 @@ import * as random from "@ianbicking/canvas-loop/random";
 
 // The reviewed export list. Everything here is a pure function or a constant;
 // a new export must be added here deliberately, after checking it keeps no
-// state and needs no capability (TEA.md, "Motion helpers").
+// state and needs no capability (docs/motion.md).
 const REVIEWED = [
   "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "envelope", "fade", "hop", "hump", "jiggle", "lerp", "local", "mod",
   "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "springStep", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",

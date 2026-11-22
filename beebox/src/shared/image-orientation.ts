@@ -94,7 +94,21 @@ function parseExifOrientation(bytes: Uint8Array, span: { start: number; length: 
   for (const [i, expected] of exifMagic.entries()) {
     if (byteAt(bytes, start + i) !== expected) return null;
   }
-  const tiff = start + 6;
+  const field = findOrientationField(bytes, { tiff: start + 6, end });
+  return field === null ? null : field.value;
+}
+
+/** Where a TIFF block's IFD0 Orientation value sits, and what it holds. */
+interface OrientationField {
+  /** Byte offset of the inline SHORT value. */
+  offset: number;
+  little: boolean;
+  /** 1–8, or null when the stored value is out of range. */
+  value: number | null;
+}
+
+/** Find the Orientation entry of the TIFF block at `tiff` (bounded by `end`). */
+function findOrientationField(bytes: Uint8Array, { tiff, end }: { tiff: number; end: number }): OrientationField | null {
   if (tiff + 8 > end) return null;
 
   const b0 = byteAt(bytes, tiff);
@@ -126,7 +140,30 @@ function parseExifOrientation(bytes: Uint8Array, span: { start: number; length: 
     // Orientation is a single SHORT stored inline in the value field.
     if (u16(entry + 2) !== TIFF_TYPE_SHORT) return null;
     const value = u16(entry + 8);
-    return value >= 1 && value <= 8 ? value : null;
+    return { offset: entry + 8, little, value: value >= 1 && value <= 8 ? value : null };
   }
   return null;
+}
+
+/**
+ * The Orientation (1–8) of a raw TIFF-header EXIF block (no `Exif\0\0`
+ * prefix), as a WebP `EXIF` chunk or a HEIF Exif item carries it.
+ * {@link ORIENTATION_NORMAL} when it has no valid Orientation entry.
+ */
+export function readTiffOrientation(tiff: Uint8Array): number {
+  return findOrientationField(tiff, { tiff: 0, end: tiff.length })?.value ?? ORIENTATION_NORMAL;
+}
+
+/**
+ * A copy of a raw TIFF-header EXIF block with its Orientation set to 1, for a
+ * transcoder that has already turned the pixels upright. Every other byte is
+ * unchanged. A block with no Orientation entry is returned as a copy.
+ */
+export function withUprightTiffOrientation(tiff: Uint8Array): Uint8Array {
+  const copy = new Uint8Array(tiff);
+  const field = findOrientationField(copy, { tiff: 0, end: copy.length });
+  if (field === null) return copy;
+  copy[field.offset] = field.little ? ORIENTATION_NORMAL : 0;
+  copy[field.offset + 1] = field.little ? 0 : ORIENTATION_NORMAL;
+  return copy;
 }

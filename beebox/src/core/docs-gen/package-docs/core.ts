@@ -40,7 +40,7 @@ import { generateBbxCommands } from "./bbx-commands.js";
 import { generateCardDoc, generateConnectorsDocs } from "../content.js";
 import { generateProcedureGuide } from "./procedure-guide.js";
 import { generateTriageGuide } from "./triage.js";
-import { generateCanvasLoopBrushesDoc, generateCanvasLoopDoc, generateCanvasLoopExamplesDoc } from "./canvas-loop-doc.js";
+import { generateCanvasLoopDoc, generateCanvasLoopExamplesDoc, generateCanvasLoopTopicDocs } from "./canvas-loop-doc.js";
 import { BOX_PACKAGE_DOCS, PACKAGE_DOCS_DIR_NAME, WHATS_NEW_FILE } from "../shared.js";
 
 export interface EngineDoc {
@@ -66,8 +66,7 @@ const STATIC_DOCS: readonly StaticDoc[] = [
   { filename: "narration-mode.md", readWhen: "The chat snapshot reports narration=\"on\" — the user is dictating, not chatting.", generate: generateNarrationModeDoc },
   { filename: "reducing-instruction-file.md", readWhen: "The box's AGENTS.md is flagged as too large.", generate: generateReducingInstructionFileDoc },
   { filename: "python-tools.md", readWhen: "Reaching for a box-specific Python CLI.", generate: generatePythonToolsDoc },
-  { filename: "canvas-loop.md", readWhen: "Writing a canvas-loop figure: the sketch contract, the drawing draw returns, styles, text, scopes, pictures, input, sound.", generate: generateCanvasLoopDoc },
-  { filename: "canvas-loop-brushes.md", readWhen: "Using canvas-loop brushes, paper, effects (wash, glow, hatching) and lighting in a figure.", generate: generateCanvasLoopBrushesDoc },
+  { filename: "canvas-loop.md", readWhen: "Writing a canvas-loop figure: the sketch contract, core rules (drawing, pictures, performance, hits), and an index of the topic files (`canvas-loop-<topic>.md`) for styles, text, layout, input, sound, motion, brushes, effects and lighting.", generate: generateCanvasLoopDoc },
   { filename: "canvas-loop-examples.md", readWhen: "Looking for a whole canvas-loop figure to start from: drag, typed answer, sound, event-time animation, physics, painting, brushes, effects, lighting.", generate: generateCanvasLoopExamplesDoc },
 ];
 
@@ -155,6 +154,8 @@ export interface EngineDocEntry {
   doc: EngineDoc;
   /** One line for an index: when an agent should open this doc. */
   readWhen: string;
+  /** Reached from another doc's index (canvas-loop's topic files, from `canvas-loop.md`), so `README.md` leaves it out. */
+  unlisted?: true;
 }
 
 /**
@@ -167,7 +168,8 @@ export function engineDocEntries(options?: { packageRoot?: string }): EngineDocE
   const statics = STATIC_DOCS.map((d) => ({ doc: { filename: d.filename, content: d.generate() }, readWhen: d.readWhen }));
   const prose = proseDocs(packageRoot);
   const cards = builtinCardDocs();
-  return [...statics, ...prose, ...cards];
+  const canvasLoopTopics = generateCanvasLoopTopicDocs().map(({ filename, readWhen, content }) => ({ doc: { filename, content }, readWhen, unlisted: true as const }));
+  return [...statics, ...canvasLoopTopics, ...prose, ...cards];
 }
 
 /** Every engine doc, computed from the running source (and `docs/box/`). */
@@ -175,7 +177,7 @@ export function engineDocs(options?: { packageRoot?: string }): EngineDoc[] {
   const all = engineDocEntries(options);
   const index: EngineDoc = {
     filename: INDEX_FILE,
-    content: indexDoc(all.map((e) => ({ filename: e.doc.filename, readWhen: e.readWhen }))),
+    content: indexDoc(all.filter((e) => e.unlisted !== true).map((e) => ({ filename: e.doc.filename, readWhen: e.readWhen }))),
   };
   return [index, ...all.map((e) => e.doc)];
 }

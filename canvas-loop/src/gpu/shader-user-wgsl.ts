@@ -1,4 +1,4 @@
-// The WGSL around an author's shader effect (BRUSHES.md "Your own shader"):
+// The WGSL around an author's shader effect (docs/effect-shader.md):
 // the prelude (the effect record, the layer, `Pixel`, the iteration counter),
 // then the inputs struct and the guarded code, then the entry point. The
 // entry point skips transparent pixels and keeps alpha, as fxMatrix does

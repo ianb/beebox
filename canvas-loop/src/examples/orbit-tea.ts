@@ -3,7 +3,7 @@
 // restores the model (the planets, the selection) and leaves the params as
 // they are: params are the runtime's store, the model is the sketch's. Click a
 // moving planet by its name to select it; ArrowUp and ArrowDown change its
-// speed. Linked from TEA.md "Worked example" and "Params reference".
+// speed. Linked from docs/contract.md and docs/input-params.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianbicking/canvas-loop";
 
 export const params = {
