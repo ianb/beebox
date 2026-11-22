@@ -6,27 +6,29 @@
 // on the seven demo sketches of 2026-11-21 (pinned copies, their events
 // files) and every example: ratio 1 with the CLI's sparse captures (every 30
 // frames and each event), ratio 2 with every frame (`--timing`). Largest
-// frame; for brush preparations and tile pixels, the largest after the first
-// frame. "warns" names the counters over budget.
+// frame; for brush preparations and tile pixels, the largest after the first.
 //
-// sketch                 r1 reads  r2 reads  passes  r2 brush  r2 tiles  r2 clip  warns
-// spring tiles (before)  12 M      69 M      80      0         0         0        passes
-// gallery detail         28 M      92 M      125     0         0         0        passes
-// card stack             52 M      213 M     75      0.9 M     2.4 M     0        reads, tiles
-// watercolour diorama    88 M      353 M     41      261 M     3.2 M     1,522 M  reads, brush, tiles, clip
-// depth gallery          5.1 M     28 M      73      0         0         0        —
-// stars celebration      10 M      35 M      24      0         0         0        —
-// easing, spring (fixed) 0         0         0       0         0         0        —
-// examples, largest      14 M      95 M      29      3.2 M     0.85 M    0        — (looks, effects, paint)
+// sketch                 r1 reads  r2 reads  passes  r2 brush  r2 tiles  r2 clip  r2 light  warns
+// gallery detail         27 M      87 M      125     0         0         0        0         passes
+// card stack             51 M      209 M     75      0.9 M     2.4 M     0        0         reads, tiles
+// watercolour diorama    88 M      353 M     41      261 M     3.2 M     1,522 M  0         reads, brush, tiles, clip
+// spring tiles (before)  12 M      65 M      80      0         0         0        0         —
+// depth gallery          5.1 M     28 M      73      0         0         0        0         —
+// stars celebration      10 M      34 M      24      0         0         0        0         —
+// examples, largest      14 M      95 M      29      3.2 M     0.85 M    0        78 M      —
 //
-// Clip edge tests at ratio 1: the diorama 381 M (its torn-paper clip), nothing else.
-//
-// Brush preparations afresh: the diorama 163–187 a frame, card stack 28, every
-// example 4 or fewer after its first frame. A lit group's passes (night-room:
-// 129) are not judged. Before moving a budget, re-measure: `run --timing
-// --ratio 2` ends with the most work in one frame; at ratio 1, the warnings.
+// Pixel reads decide; passes catch only extreme submission overhead: the pass
+// counts of healthy and slow sketches were too close (73 and 80) to separate,
+// and the spring tiles before their fix now draw in 5.6 ms (GPU, p50) at ratio
+// 2 on the reduced-resolution blurs. Brush preparations afresh: the diorama
+// 163-187 a frame, every example 4 or fewer after its first frame. Clip edge
+// tests at ratio 1: the diorama 381 M, nothing else. Lighting at ratio 1:
+// night-room 11 M; thirty large bevels under four lights 668 M at ratio 2.
+// Before moving a budget, re-measure: `run --timing --ratio 2` ends with the
+// most work in one frame; at ratio 1, the warnings.
 import type { Counter, Share, Work } from "./work.js";
 import { COUNTERS } from "./work.js";
+import { MAX_DEVICE_REACH, MAX_DEVICE_SIGMA } from "./effects.js";
 
 export type { Counter, Share, Source, Work } from "./work.js";
 export { COUNTERS, emptyWork } from "./work.js";
@@ -38,8 +40,8 @@ export interface Budget {
 }
 
 const BUDGETS: Readonly<Record<1 | 2, Budget>> = {
-  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 76, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightPasses: Infinity } },
-  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 76, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightPasses: Infinity } },
+  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 100, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightReads: 75e6 } },
+  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 100, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightReads: 300e6 } },
 };
 
 /** The budget a frame at `ratio` device pixels per logical pixel is judged against. */
@@ -67,7 +69,10 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
     amount: (n) => `${millions(n)} device pixels of brush dabs`,
     fix: "Brushed strokes are laid dab by dab every frame they are drawn. Keep finished strokes in a picture (drawn once, then reused) and draw only the strokes still changing",
   },
-  lightPasses: { amount: (n) => `${n} lighting passes`, fix: "" },
+  lightReads: {
+    amount: (n) => `${millions(n)} texel reads by lighting`,
+    fix: "A lit group shades every pixel of its layer once per light, and each bevelled shape blurs its own layer for the rim. Use fewer lights or smaller lit groups, bevel fewer shapes, or keep still lit parts in a picture placed outside the lit group",
+  },
   clipEdges: {
     amount: (n) => `${millions(n)} clip edge tests`,
     fix: "A clip that is not one simple shape (a wobbly or self-crossing outline, or several shapes) tests every edge of its outline at every pixel of its box, every frame. Clip to a rectangle or ellipse, use fewer points, or keep the outline in a picture and use it as a `mask`",
@@ -99,25 +104,45 @@ export class CostWatch {
   readonly #inspected: string;
   readonly #warned = new Set<string>();
   readonly #count = new Map<Counter, number>();
+  readonly #clamped = new Set<string>();
+  /** Pictures drawn in an earlier frame watched: a picture's first paint is a one-off, like the first frame. */
+  readonly #painted = new Set<string>();
   #first = true;
 
   constructor(inspected: string) {
     this.#inspected = inspected;
   }
 
-  /** Warnings for frame `frame`'s `work` at `ratio`; empty when within budget or already said. */
-  check(...[work, at]: [Work, { frame: number; ratio: number }]): string[] {
+  /**
+   * Warnings for frame `frame`'s `work` at `ratio`; empty when within budget or already said. `cold`: the host
+   * emptied the caches (a wake after sleep, a released renderer), so this frame refills them: its brush preparations
+   * and picture tiles are not judged, and use none of the counters' warnings.
+   */
+  check(...[work, at]: [Work, { frame: number; ratio: number; cold?: boolean }]): string[] {
     const budget = budgetFor(at.ratio);
     const out: string[] = [];
+    for (const s of work.clamped) {
+      if (this.#clamped.has(s.key)) continue;
+      this.#clamped.add(s.key);
+      out.push(`frame ${at.frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it.`);
+    }
     // The first frame prepares every stroke and draws every picture tile: those counters are judged from the next frame on.
-    const cold = this.#first;
+    const cold = this.#first || at.cold === true;
     this.#first = false;
+    // Work drawing a picture for the first time is not judged; a picture drawn again (a new version, a new turn or
+    // scale) is.
+    // A picture is painted once a frame draws one of its tiles; until then (its first paint included), its work is not judged.
+    const before = new Set(this.#painted);
+    for (const s of work.by.tileArea) if (s.source.picture !== undefined) this.#painted.add(s.source.picture);
+    const fresh = (s: Share): boolean => s.source.picture !== undefined && !before.has(s.source.picture);
+    const judged = (c: Counter): Share[] => work.by[c].filter((s) => !fresh(s));
     for (const counter of COUNTERS) {
       if (cold && (counter === "brushMisses" || counter === "tileArea")) continue;
-      const total = work.totals[counter];
+      const by = judged(counter);
+      const unjudged = work.by[counter].reduce((n, s) => n + (fresh(s) ? s.amount : 0), 0);
+      const total = work.totals[counter] - unjudged;
       const limit = budget.limits[counter];
       if (total <= limit) continue;
-      const by = work.by[counter];
       const key = `${counter}|${by[0]?.source.key ?? ""}`;
       const said = this.#count.get(counter) ?? 0;
       if (this.#warned.has(key) || said >= PER_COUNTER) continue;

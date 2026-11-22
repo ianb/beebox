@@ -29,7 +29,7 @@ test("24 shapes with large glows warn, naming them and the fix", async () => {
   const result = await teaRun(teaRunOptions(glowing, { outDir: dir, frames: 3, ratio: 2 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
   const w = result.warnings[0] ?? "";
-  assert.match(w, /^slow frame 0: 120 effect passes, over the budget of 76 effect passes for ratio 2\. Most from circle "spark-\d+"/u);
+  assert.match(w, /^slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2\. Most from circle "spark-\d+"/u);
   assert.match(w, /and 21 more\. Each shape or group with `effects` is a layer of its own/u);
   assert.match(w, /Inspected: captured frames only; run with --timing to inspect every frame\.$/u);
   assert.ok(readTranscript(dir).includes(`**[frame 0]** warn: ${w}`), "the warning is in the transcript");
@@ -82,6 +82,55 @@ test("a clip by a long self-crossing outline over the canvas warns by its edge t
   const result = await teaRun(teaRunOptions(wiped, { outDir: tmpDir(), frames: 2, ratio: 2 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
   assert.match(result.warnings[0] ?? "", /^slow frame 0: [\d,]+ M clip edge tests, over the budget of [\d,]+ M .* Most from unnamed clip at \(\d+, \d+\)/u);
+});
+
+test("a lit group of thirty large bevels under four lights warns by its lighting reads", async () => {
+  const bevels = toTeaModule({
+    canvas: { width: 900, height: 700 },
+    ...ticks,
+    draw: (v: View) => v.group({ lighting: { ambient: "#202020", shadows: "soft" } }, [
+      v.rect(0, 0, 900, 700, { fill: "#556" }),
+      Array.from({ length: 30 }, (_, i) => v.rect(20 + (i % 6) * 145, 20 + Math.floor(i / 6) * 135, 130, 120, { fill: "#a86", material: { bevel: 24 } })),
+      [0, 1, 2, 3].map((k) => v.light({ kind: "point", at: [150 + k * 200, 350], height: 120, color: "#fff", energy: 1, reach: 600 })),
+    ]),
+  });
+  const result = await teaRun(teaRunOptions(bevels, { outDir: tmpDir(), frames: 1, ratio: 2 }));
+  assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
+  assert.match(result.warnings[0] ?? "", /^slow frame 0: \d+ M texel reads by lighting, over the budget of 300 M/u);
+});
+
+test("a blur widened past the device-space ceiling by a scale-up is drawn cut to it, once", async () => {
+  const wide = toTeaModule({
+    canvas: { width: 300, height: 200 },
+    ...ticks,
+    draw: (v: View) => v.at({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(10, 10, 20, 20, { fill: "#888" }))),
+  });
+  const result = await teaRun(teaRunOptions(wide, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2 }));
+  assert.deepEqual(result.errors, []);
+  // Still a wide blur over the canvas: it also warns as the effect reads it costs.
+  const cut = result.warnings.filter((w) => w.includes("reach past what the renderer draws"));
+  assert.equal(cut.length, 1, result.warnings.join("\n"));
+  assert.match(cut[0] ?? "", /^frame 0: the effects of group "fog" reach past what the renderer draws \(a blur's σ up to 256 device pixels/u);
+});
+
+test("drawings named alike in different pictures stay apart in the warning", async () => {
+  const rims = toTeaModule({
+    canvas: { width: 600, height: 400 },
+    ...ticks,
+    // Pictures turned a little each frame are drawn again each frame, so their rims' effects are each frame's work.
+    draw: (v: View, model: Model) => {
+      const rim = (x: number, y: number): Drawing => v.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
+      const a = v.picture({ key: "A" }, () => rim(10, 10));
+      const b = v.picture({ key: "B" }, () => Array.from({ length: 20 }, (_, i) => rim(20 + (i % 5) * 60, 20 + Math.floor(i / 5) * 60)));
+      return [v.at({ rotate: model.frame * 0.01 }, v.place(a, 40, 40)), v.at({ rotate: model.frame * 0.01 }, v.place(b, 200, 60))];
+    },
+  });
+  const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
+  const passes = result.warnings.find((w) => w.includes("effect passes, over"));
+  assert.ok(passes !== undefined, result.warnings.join("\n"));
+  // Each rim is its own drawing (its picture and path), not one "rim" summing all 21 (each rim's layer here spans the
+  // four picture tiles round its picture's origin, so each is charged its four parts).
+  assert.match(passes, /Most from circle "rim" in picture "A" \(20 effect passes\), circle "rim" in picture "B" \(20 effect passes\), circle "rim" in picture "B" \(20 effect passes\) and 18 more\./u);
 });
 
 test("with --timing a warning between captures is written without capturing that frame", async () => {

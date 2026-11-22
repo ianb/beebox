@@ -31,9 +31,9 @@ import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigme
 import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
-import { cacheEquivalence, portFrames, sameWarmColdOff } from "./cache-cases.js";
+import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff } from "./cache-cases.js";
 import { everyPlacementSnaps, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingPicture } from "./raster-cases.js";
-import { keptPictureFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
+import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
 import { runCase } from "./dev-loop/run-case.js";
 import * as sceneSketchModule from "./scene-sketch.js";
@@ -258,6 +258,7 @@ onGpu("cached, uncached and cold renders give the same bytes: the walker sheet, 
     t.diagnostic(`${p.name}: warm renderer reused ${used.kept} geometry entries, ${used.tiles} picture tiles, ${used.strokes} brush expansions`);
   }
 });
+onGpu("a quarter-resolution halo in a kept picture moved by one device pixel: tile reused, warm, cold and uncached the same", haloMovedOnePixel);
 onGpu("kept rasters stay inside the budget: dropped versions' textures are destroyed", rasterMemory);
 onGpu("a walk cycle's poses are each drawn once and reused when they come back", poseCycleReuse);
 onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
@@ -269,6 +270,7 @@ onGpu("pixels images and pictures in a lit group snap to whole device pixels (dr
 onGpu("testing mode's faint-mark readback leaves the colour output byte-identical", peakVariantSameBytes);
 onGpu("a mark's measured peak is its resolved alpha, before its groups' opacities; erasing marks are not measured", peaksMeasured);
 onGpu("a picture tile reused from an earlier frame keeps its marks' peaks, whatever opacity it is placed at now", keptPictureFaint);
+onGpu("a tile drawn on a measured frame keeps its marks' peaks for the capture that reuses it", measuredTileFaint);
 
 // The dev-loop checklist (beebox/docs/plans/canvas-loop-scene/stage4/dev-loop.md): each deliberately bad
 // sketch runs through the headless runner, and its message must come out on the expected channel naming

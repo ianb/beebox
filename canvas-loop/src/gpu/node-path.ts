@@ -18,9 +18,10 @@ export function atPath(error: unknown, path: readonly string[]): GpuRenderError 
 
 /** The open nodes while lowering; their names are made only for an error. */
 export class NodePath {
-  readonly #open: { readonly n: SceneNode; readonly index: number }[] = [];
+  /** Open nodes, and markers (no node) for a part of one, such as a mask's artwork. */
+  readonly #open: { readonly n: SceneNode | undefined; readonly index: number | string }[] = [];
 
-  /** The open nodes' sibling indices, `1.4.2`: with a call or name, a drawing's key across frames. */
+  /** The open nodes' sibling indices and part markers, `1.4.mask.2`: with a call or name, a drawing's key across frames. */
   get indices(): string {
     return this.#open.map((o) => o.index).join(".");
   }
@@ -34,13 +35,23 @@ export class NodePath {
     return undefined;
   }
 
+  /** Lower `lower` as part `tag` of the open node (a mask's artwork beside its body), so its drawings' paths differ. */
+  part(tag: string, lower: () => void): void {
+    this.#open.push({ n: undefined, index: tag });
+    try {
+      lower();
+    } finally {
+      this.#open.pop();
+    }
+  }
+
   /** Lower node `n` (sibling `index`, 1-based) with `lower`; an error inside it names the path. */
   inside(n: SceneNode, a: { index: number; lower: () => void }): void {
     this.#open.push({ n, index: a.index });
     try {
       a.lower();
     } catch (error: unknown) {
-      const pathed = atPath(error, this.#open.map((o) => nodeName(o.n, o.index)));
+      const pathed = atPath(error, this.#open.flatMap((o) => (o.n === undefined || typeof o.index === "string" ? [] : [nodeName(o.n, o.index)])));
       if (pathed !== undefined) throw pathed;
       throw error;
     } finally {

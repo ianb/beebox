@@ -10,7 +10,7 @@ import type { TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import { SketchMountError } from "../../scene/errors.js";
 import type { TextMeasure } from "../../core/text/measure.js";
-import type { DrawSurface, Drawn } from "../runtime/engine.js";
+import type { DrawSurface, Drawn, SurfaceLog } from "../runtime/engine.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import type { ColorParser } from "../../scene/colors.js";
 import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
@@ -84,10 +84,15 @@ export class SceneSurface implements DrawSurface {
   #state: State = "awake";
   #params: ParamValues<ParamsDecl> = {};
   #kept: FrameRecord | undefined;
-  #want: Scene | undefined;
+  /** The simulation frame the kept record was drawn for. */
+  #keptFrame = 0;
+  #want: { readonly scene: Scene; readonly frame: number } | undefined;
+  /** The host emptied the renderer's caches (sleep, a released renderer, a new device): the next frame drawn refills them. */
+  #cold = false;
+  #frameNow: () => number = () => 0;
   #frameQueued = false;
   #tail: Promise<void> = Promise.resolve();
-  #log: (args: readonly unknown[]) => void = () => {};
+  #log: SurfaceLog = () => {};
   readonly #costs = new PictureCosts();
   /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
   readonly #watch = new CostWatch("every presented frame");
@@ -122,9 +127,10 @@ export class SceneSurface implements DrawSurface {
     this.#attach();
   }
 
-  /** The runtime's log sink; set once the runtime exists. */
-  bind(log: (args: readonly unknown[]) => void): this {
+  /** The runtime's log sink and its frame now; set once the runtime exists. */
+  bind(...[log, frame]: [SurfaceLog, (() => number)?]): this {
     this.#log = log;
+    if (frame !== undefined) this.#frameNow = frame;
     return this;
   }
 
@@ -149,7 +155,10 @@ export class SceneSurface implements DrawSurface {
   forgetTextWidths(): void {
     this.#d.text.clear();
     this.#recorder.forgetPictures();
-    void this.#enqueue(() => this.#renderer?.release());
+    void this.#enqueue(() => {
+      this.#renderer?.release();
+      this.#cold = true;
+    });
   }
 
   draw(model: unknown, params: ParamValues<ParamsDecl>): Drawn {
@@ -160,7 +169,8 @@ export class SceneSurface implements DrawSurface {
     for (const w of rec.warnings) this.#log([`warning: ${w}`]);
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    this.#show(rec.scene);
+    this.#keptFrame = this.#frameNow();
+    this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 
@@ -208,26 +218,30 @@ export class SceneSurface implements DrawSurface {
     return run;
   }
 
-  #show(scene: Scene): void {
-    this.#want = scene;
+  #show(want: { scene: Scene; frame: number }): void {
+    this.#want = want;
     if (this.#frameQueued) return;
     this.#frameQueued = true;
     void this.#enqueue(async () => {
       this.#frameQueued = false;
       const s = this.#want;
       this.#want = undefined;
-      if (s !== undefined && this.#state === "awake") await this.#present(s, "frame");
+      if (s !== undefined && this.#state === "awake") await this.#present(s.scene, { why: "frame", frame: s.frame });
     });
   }
 
-  async #present(scene: Scene, why: Presented["why"]): Promise<void> {
+  async #present(...[scene, at]: [Scene, { why: Presented["why"]; frame: number }]): Promise<void> {
+    const { why } = at;
     const renderer = this.#renderer;
     if (renderer === undefined) return;
     const t0 = performance.now();
     try {
       const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
-      for (const w of this.#watch.check(renderer.stats.work, { frame: this.presents, ratio: this.#ratio })) this.#log([`warning: ${w}`]);
+      // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
+      const cold = this.#cold || why !== "frame";
+      this.#cold = false;
+      for (const w of this.#watch.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold })) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
     } catch (error) {
@@ -249,6 +263,7 @@ export class SceneSurface implements DrawSurface {
     return this.#enqueue(() => {
       if (this.#state === "awake") this.#state = "asleep";
       this.#renderer?.release({ keepCpu: this.keepCpuOnSleep });
+      this.#cold = true;
     });
   }
 
@@ -261,7 +276,7 @@ export class SceneSurface implements DrawSurface {
       if (this.#ended()) return;
       this.#state = "awake";
       this.#applySize();
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, "wake");
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "wake", frame: this.#keptFrame });
     });
   }
 
@@ -277,7 +292,7 @@ export class SceneSurface implements DrawSurface {
     this.#wanted = ratio;
     return this.#enqueue(async () => {
       if (this.#state !== "awake" || !this.#applySize()) return;
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, "resize");
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "resize", frame: this.#keptFrame });
     });
   }
 

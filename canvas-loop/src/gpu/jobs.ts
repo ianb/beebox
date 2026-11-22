@@ -148,8 +148,8 @@ export type Item =
   /** A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. */
   | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly tint?: Rgba | undefined })
   /** A brushed mark; `node` (in colour, not material layers) is the stroke it draws, for testing mode's faint-mark check. */
-  | (Common & Mat4 & { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly node?: ShapeNode | undefined })
-  | (Common & { readonly k: "smear"; readonly smear: SmearRec })
+  | (Common & Mat4 & { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly node?: ShapeNode | undefined; readonly src?: Source | undefined })
+  | (Common & { readonly k: "smear"; readonly smear: SmearRec; readonly src?: Source | undefined })
   | (Common & Mat4 & { readonly k: "glyphs"; readonly quads: readonly GlyphQuad[]; readonly paint: PaintRec });
 
 /**
@@ -167,6 +167,8 @@ export interface ClipMask {
   readonly box: R;
   slot?: Slot;
   page?: GPUTexture | undefined;
+  /** A clip drawn from its rings: the drawing it is charged to (work.ts `clipEdges`). */
+  src?: Source | undefined;
 }
 
 /** A lit group's material layers (material.ts): normals and shine; emissive and casters; and, where needed, non-receiving. */

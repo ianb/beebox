@@ -7,6 +7,7 @@
 import { blur2, encodeFx } from "./fx.js";
 import type { Frame } from "./frame.js";
 import { beginPass, storage } from "./frame.js";
+import { GpuRenderError } from "../scene/errors.js";
 import type { Item, Job } from "./jobs.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
 import type { ItemPipe } from "./pipelines.js";
@@ -109,6 +110,8 @@ export function encodeJob(job: Job, f: Frame): void {
   f.stats.jobs++;
   const w = widthOf(job.rect);
   const h = heightOf(job.rect);
+  const most = f.device.limits.maxTextureDimension2D;
+  if (w > most || h > most) throw new GpuRenderError({ detail: `the layer for ${job.name} is ${w}×${h} device px, larger than this GPU's largest texture (${most} px a side)` });
   const tex = f.pool.acquire({ w, h, format: "rgba8unorm" });
   const peakOf = (it: Item): number | undefined => f.peaks?.slots.get(it);
   const items = job.items.map((it) => ({ it, recs: withPeak(itemRecs(it, job.rect), peakOf(it)), box: inter(it.box, job.rect) })).filter((x) => !isEmpty(x.box));

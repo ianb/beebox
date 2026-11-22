@@ -24,7 +24,7 @@ const NAMES: Readonly<Record<Counter, string>> = {
   brushArea: "brush dab pixels",
   tileArea: "picture tile pixels redrawn",
   clipEdges: "clip edge tests",
-  lightPasses: "lighting passes",
+  lightReads: "texel reads by lighting",
 };
 
 const ms = (n: number): string => n.toFixed(2);

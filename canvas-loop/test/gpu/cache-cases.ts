@@ -128,3 +128,17 @@ export function portFrames(mod: PortModule, a: { at: readonly number[]; text: Te
   }
   return out;
 }
+
+/**
+ * A visible σ 20 halo (a quarter-resolution blur, its grid anchored in the picture's raster) in a kept picture moved
+ * by one device pixel: the tile is reused, and warm, caches-off and cold renders agree byte for byte.
+ */
+export async function haloMovedOnePixel(handle: GpuHandle): Promise<void> {
+  const recorder = new SceneRecorder({ width: 160, height: 120 });
+  const at = (x: number): Scene => recorder.record((v) => {
+    const halo = v.picture({ key: "halo", width: 60, height: 60 }, () => v.circle(30, 30, 12, { fill: "#f4a261", effects: { glow: { blur: 20, color: "#e9c46a", strength: 3 } } }));
+    return [v.background("#203040"), v.place(halo, x, 30)];
+  }).scene;
+  const used = await sameWarmColdOff(handle, { scenes: [at(50), at(51), at(53)], ratio: 1, what: "a σ 20 halo moved by whole device pixels" });
+  assert.ok(used.tiles > 0, `the moved picture's tiles are reused (${used.tiles})`);
+}

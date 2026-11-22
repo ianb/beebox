@@ -119,14 +119,14 @@ export class Lowering {
 
   /** A layer job; `src` names the group or shape it draws, for the work counters. */
   #job(name: string, a: { effects: Effects | undefined; paper?: PaperSettings | undefined; here: Here; body: (inner: Here) => void; src?: { name: string | undefined; call: string } }): Job {
-    const { plan, reach } = fxPlanOf(a.effects, { matrix: a.here.matrix, colors: this.#colors, where: name, ratio: this.#brush.ratio, paper: a.paper });
+    const { plan, reach, clamped } = fxPlanOf(a.effects, { matrix: a.here.matrix, colors: this.#colors, where: name, ratio: this.#brush.ratio, paper: a.paper });
     const job: Job = { name, rect: EMPTY, items: [], clips: [], fx: a.here.mat === undefined ? plan : materialPlan(plan, a.here.mat.layer), seen: a.here.seen };
     const visible = pad(a.here.visible, reach);
     a.body({ ...a.here, job, clip: null, visible });
     let content = EMPTY;
     for (const it of job.items) if (!it.erase) content = union(content, it.box);
     job.rect = inter(pad(content, reach), visible);
-    if (a.src !== undefined) job.src = this.#sources.of({ ...a.src, box: job.rect });
+    if (a.src !== undefined) job.src = this.#sources.of({ ...a.src, box: job.rect, clamped });
     return job;
   }
 
@@ -158,7 +158,7 @@ export class Lowering {
       case "mask": {
         const body = this.#job("mask body", { effects: undefined, here, body: (inner) => this.#nodes(n.body, inner) });
         // Mask artwork contributes no material: its colour alpha cuts colour and material alike (R8).
-        const mask = this.#job("mask", { effects: undefined, here: { ...here, lights: undefined, mat: undefined }, body: (inner) => this.#nodes(n.mask, inner) });
+        const mask = this.#job("mask", { effects: undefined, here: { ...here, lights: undefined, mat: undefined }, body: (inner) => this.#path.part("mask", () => this.#nodes(n.mask, inner)) });
         this.#layer({ job: body, mask, opacity: 1, mode: 0, erase: false }, here);
         return;
       }

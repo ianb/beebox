@@ -18,12 +18,12 @@ import { ActivityReporter, streamWithActivity } from "../../core/activity.js";
 import { initialParams, sanitizeParamChange } from "../param-validate.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
-import type { EmittedEvent, RuntimeLog } from "./engine-types.js";
+import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
 import { HitScenes } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 
-export type { DrawSurface, Drawn, EmittedEvent, ParamOverrides, RuntimeDeps, RuntimeLog } from "./engine-types.js";
+export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
 const MAX_STEPS_PER_FRAME = 5;
 
@@ -106,8 +106,7 @@ export class Runtime {
     this.#onError = deps.onError;
     this.#onPlace = deps.onPlace;
     this.#util = this.#makeUtil();
-    const log = (args: readonly unknown[]): void => this.#recordLog(args);
-    this.#surface = deps.surface(log);
+    this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#frame);
     this.#model = frozen(this.#module.init(this.#util));
     this.#draw();
   }
@@ -386,7 +385,8 @@ export class Runtime {
     this.#onPlace?.(placements);
   }
 
-  #recordLog(args: readonly unknown[]): void {
-    this.#onLog({ frame: this.#frame, message: args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ") });
+  #recordLog(...[args, at]: [readonly unknown[], LogAt?]): void {
+    const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
+    this.#onLog({ frame: at?.frame ?? this.#frame, message, ...(at?.level === undefined ? {} : { level: at.level }) });
   }
 }

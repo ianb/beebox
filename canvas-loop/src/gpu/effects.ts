@@ -32,12 +32,43 @@ export interface FxPlan {
   readonly painterly: PainterlyPlan | undefined;
 }
 
+/**
+ * The widest blur, glow or shadow σ the renderer draws, in device pixels, and the farthest a shadow's offset and blur
+ * reach together. The recorder caps a blur at 100 in the call's coordinates; under a scale-up a device σ can still
+ * pass this (blur 100 under scale 4 at ratio 2 is 800), and a layer grown three σ each side would be several thousand
+ * pixels. Ratio 2 at scale 1 stays under it (200); the demos' widest is 92.
+ */
+export const MAX_DEVICE_SIGMA = 256;
+export const MAX_DEVICE_REACH = 1024;
+
 const times = (s: Sigma, k: number): Sigma => ({ x: s.x * k, y: s.y * k });
 const widest = (s: Sigma): number => Math.max(s.x, s.y);
+const capped = (s: Sigma): Sigma => ({ x: Math.min(s.x, MAX_DEVICE_SIGMA), y: Math.min(s.y, MAX_DEVICE_SIGMA) });
+const offsetCap = (d: number, room: number): number => Math.max(-room, Math.min(room, d));
 
-/** The plan for `effects` called under device transform `matrix` (by `where`), and how far it reaches past the layer's content (device px). `paper` is the scope's (R9), `ratio` the pixel ratio. */
-export function fxPlanOf(effects: Effects | undefined, a: { matrix: Mat; colors: ColorParser; where: string; ratio: number; paper: PaperSettings | undefined }): { plan: FxPlan | undefined; reach: number } {
-  if (effects === undefined) return { plan: undefined, reach: 0 };
+/**
+ * The plan for `effects` called under device transform `matrix` (by `where`), how far it reaches past the layer's
+ * content (device px), and whether a σ or a shadow's reach was cut to the device-space ceiling. `paper` is the
+ * scope's (R9), `ratio` the pixel ratio.
+ */
+export function fxPlanOf(effects: Effects | undefined, a: { matrix: Mat; colors: ColorParser; where: string; ratio: number; paper: PaperSettings | undefined }): { plan: FxPlan | undefined; reach: number; clamped: boolean } {
+  if (effects === undefined) return { plan: undefined, reach: 0, clamped: false };
+  const planned = uncappedPlan(effects, a);
+  const { plan } = planned;
+  if (plan === undefined) return { ...planned, clamped: false };
+  const blur = capped(plan.blur);
+  const glow = plan.glow === undefined ? undefined : { ...plan.glow, sigma: capped(plan.glow.sigma) };
+  const s = plan.shadow;
+  const sSigma = s === undefined ? undefined : capped(s.sigma);
+  const room = sSigma === undefined ? 0 : MAX_DEVICE_REACH - 3 * widest(sSigma);
+  const shadow = s === undefined || sSigma === undefined ? undefined : { ...s, sigma: sSigma, dx: offsetCap(s.dx, room), dy: offsetCap(s.dy, room) };
+  const clamped = widest(blur) < widest(plan.blur) || (glow !== undefined && widest(glow.sigma) < widest(plan.glow?.sigma ?? glow.sigma)) || (shadow !== undefined && s !== undefined && (widest(shadow.sigma) < widest(s.sigma) || shadow.dx !== s.dx || shadow.dy !== s.dy));
+  if (!clamped) return { ...planned, clamped };
+  const reach = Math.max(3 * widest(blur), glow === undefined ? 0 : 3 * widest(glow.sigma), shadow === undefined ? 0 : Math.max(Math.abs(shadow.dx), Math.abs(shadow.dy)) + 3 * widest(shadow.sigma), planned.bleed);
+  return { plan: { ...plan, blur, glow, shadow }, reach: Math.ceil(reach) + 1, clamped };
+}
+
+function uncappedPlan(effects: Effects, a: { matrix: Mat; colors: ColorParser; where: string; ratio: number; paper: PaperSettings | undefined }): { plan: FxPlan | undefined; reach: number; bleed: number } {
   const scale = axisScales(a.matrix, a.where);
   const toLocal = invert(a.matrix);
   const painterly = toLocal === undefined ? undefined : painterlyPlanOf(effects, { ...a, scale, toLocal });
@@ -63,9 +94,10 @@ export function fxPlanOf(effects: Effects | undefined, a: { matrix: Mat; colors:
     reach = Math.max(reach, Math.max(Math.abs(shadow.dx), Math.abs(shadow.dy)) + 3 * widest(shadow.sigma));
   }
   // A bleed displaces reads by up to `bleed` along each local axis.
-  reach = Math.max(reach, (effects.wash?.bleed ?? 0) * Math.SQRT2 * maxScale(a.matrix));
+  const bleed = (effects.wash?.bleed ?? 0) * Math.SQRT2 * maxScale(a.matrix);
+  reach = Math.max(reach, bleed);
   const empty = adjust.length === 0 && widest(blur) === 0 && glow === undefined && shadow === undefined && painterly === undefined;
-  return { plan: empty ? undefined : { adjust, blur, glow, shadow, painterly }, reach: Math.ceil(reach) + 1 };
+  return { plan: empty ? undefined : { adjust, blur, glow, shadow, painterly }, reach: Math.ceil(reach) + 1, bleed };
 }
 
 function boxOf(lo: number, hi: number): Map<number, number> {
@@ -89,11 +121,18 @@ export function gaussKernel(sigma: number): number[] {
   return w.map((x) => x / sum);
 }
 
-/** The variance (px²) of a kernel given from the centre outward. */
-export function kernelVariance(k: readonly number[]): number {
-  let v = 0;
-  for (const [i, w] of k.entries()) v += 2 * w * i * i;
-  return v;
+/** The variance (px²) of `blurKernel(sigma)`, in closed form: a box w texels wide adds (w² − 1)/12, whatever its offset. */
+export function blurVariance(sigma: number): number {
+  if (sigma <= 0) return 0;
+  if (sigma < 2) {
+    let v = 0;
+    for (const [i, w] of gaussKernel(sigma).entries()) v += 2 * w * i * i;
+    return v;
+  }
+  const d = Math.floor((sigma * (3 * Math.sqrt(2 * Math.PI))) / 4 + 0.5);
+  const box = (w: number): number => (w * w - 1) / 12;
+  // An odd width: three boxes d wide; even: two d wide (offset half a texel each way) and one d + 1 wide.
+  return d % 2 === 1 ? 3 * box(d) : 2 * box(d) + box(d + 1);
 }
 
 /**
