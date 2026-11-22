@@ -27,6 +27,16 @@ ignored by git.
   `issues/` tree or auto-memory (the memory system survives across
   sessions; scratch files don't carry forward).
 
+## Scratch versus temp
+
+Implicit temp files — anything written through `os.tmpdir()`, `mkdtemp`, or
+`mktemp` — go to the dev temp root, `~/.cache/beebox/tmp`, not here and not
+macOS's `/var/folders`. Session launchers, scheduled runs, the dev router, a
+SessionStart hook, and dev-mode `bbx` set `TMPDIR` to it, and a daily job
+deletes entries idle for a week (`bin/lib/dev-tmp.ts`). Use `scratch/` for
+output you mean to read or share; use the temp dir for anything a script can
+throw away.
+
 ## Lifecycle
 
 No cleanup policy inside a live checkout. When a worktree is removed, the

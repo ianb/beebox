@@ -8,7 +8,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { AgentBrowserError } from "agent-browser-typed";
-import { noAnswer } from "../src/stuck.ts";
+import { noAnswer, wedgedMessage } from "../src/stuck.ts";
 
 const failure = (stderr: string, timedOut: boolean) => new AgentBrowserError({ code: 1, stderr, stdout: "", args: ["screenshot"], timedOut });
 
@@ -19,4 +19,21 @@ void test("Upstream's read timeout and the wrapper's own ceiling count as no ans
     noAnswer(failure("✗ Element not found: #nope", false)),
     noAnswer(new Error("os error 35")),
   ], [true, true, false, false]);
+});
+
+// ## The recovery command names the session as the caller gave it
+//
+// A long `--session` name runs under a shortened one upstream, but the profile
+// is derived from the given name, so a copied command must use that.
+void test("The recovery command names the session as the caller gave it", async (t) => {
+  const prior = { given: process.env["BROWSE_SESSION_NAME"], fitted: process.env["AGENT_BROWSER_SESSION"] };
+  t.teardown(() => {
+    for (const [key, value] of [["BROWSE_SESSION_NAME", prior.given], ["AGENT_BROWSER_SESSION", prior.fitted]] as const) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env["BROWSE_SESSION_NAME"] = "theme-check-74505-01c171d5-1";
+  process.env["AGENT_BROWSER_SESSION"] = "theme-check-74505-21fef9bb";
+  t.check(wedgedMessage().includes("`bin/browse --session theme-check-74505-01c171d5-1 close`"), true);
 });

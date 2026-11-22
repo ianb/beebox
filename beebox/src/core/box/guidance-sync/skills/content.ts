@@ -202,7 +202,7 @@ description: Formalize a repeated operation as a reusable script you can rerun w
 
 A **trick** is a reusable script — you package a useful operation once and rerun it with \`bbx trick <name>\`, instead of redoing it by hand each time. The signal to make one is *repetition*: the second time you find yourself running the same multi-step task, that's when it's worth formalizing.
 
-Each trick lives in \`src/tricks/scripts/<name>/\` with an \`index.ts\`. \`bbx trick\` lists the box's tricks; \`bbx trick <name>\` runs one. Read \`${BOX_PACKAGE_DOCS}/tricks.md\` before writing one: it covers the script interface, how the engine runs and commits a trick, secrets, and dependencies.
+Each trick lives in \`src/tricks/scripts/<name>/\` with an \`index.ts\`. \`bbx trick\` lists the box's tricks with how to call each; \`bbx trick <name>\` runs one; \`bbx trick <name> --help\` prints its help without running it. Every trick declares that help as \`export const usage\`. Read \`${BOX_PACKAGE_DOCS}/tricks.md\` before writing one: it covers the script interface, how the engine runs and commits a trick, secrets, and dependencies.
 
 Tricks are box-local by default, but the operation itself needn't be box-specific — a general utility (an image generation, a format conversion) is a fine trick if it's something this box does repeatedly.
 `;
