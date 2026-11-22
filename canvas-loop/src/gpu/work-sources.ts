@@ -3,8 +3,8 @@
 // path in the scene; its label is its name, else its call and where it is.
 import type { BrushExpander, Prepared } from "../scene/brush/expand.js";
 import type { ShapeNode } from "../scene/nodes.js";
-import type { R } from "./jobs.js";
-import { isEmpty } from "./jobs.js";
+import type { ClipMask, R } from "./jobs.js";
+import { heightOf, isEmpty, widthOf } from "./jobs.js";
 import type { BrushDraw } from "./marks.js";
 import type { NodePath } from "./node-path.js";
 import type { Source, WorkTally } from "./work.js";
@@ -35,6 +35,13 @@ export class WorkSources {
     const r = this.#ratio;
     const at = isEmpty(a.box) ? "" : ` at (${Math.round((a.box.x0 + a.box.x1) / 2 / r)}, ${Math.round((a.box.y0 + a.box.y1) / 2 / r)})`;
     return { key: `${a.call}@${this.#path.indices}`, label: `unnamed ${a.call}${at}${inside}` };
+  }
+
+  /** A clip drawn from its outline's rings (not one simple shape's coverage): each pixel of its box tests every edge. */
+  clip(c: ClipMask): ClipMask {
+    const edges = c.rings.reduce((n, r) => n + r.length / 2, 0);
+    if (edges > 0 && !isEmpty(c.box)) this.#work.charge("clipEdges", widthOf(c.box) * heightOf(c.box) * edges, this.of({ name: undefined, call: "clip", box: c.box }));
+    return c;
   }
 
   /** Brushed stroke `n`, lowered by `lower`: the preparations it made afresh, and its dabs (each about the stroke's width across, in device px). */

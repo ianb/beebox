@@ -67,6 +67,23 @@ test("one large picture turned every frame warns by the tile pixels it redraws",
   assert.match(result.warnings[0] ?? "", /^slow frame 1: [\d.]+ M device pixels of picture tiles redrawn, over the budget of 1\.5 M .* Most from picture "big"/u);
 });
 
+test("a clip by a long self-crossing outline over the canvas warns by its edge tests", async () => {
+  // 1,200 points winding three times round: not one simple shape, so each pixel tests every edge.
+  const outline = Array.from({ length: 1200 }, (_, i): [number, number] => {
+    const a = (i / 1200) * Math.PI * 6;
+    const r = 300 + 40 * Math.sin(i * 0.7);
+    return [450 + r * Math.cos(a), 350 + r * 0.8 * Math.sin(a)];
+  });
+  const wiped = toTeaModule({
+    canvas: { width: 900, height: 700 },
+    ...ticks,
+    draw: (v: View, model: Model) => v.clip(outline, v.rect(0, 0, 900, 700, { fill: model.frame % 2 === 0 ? "#335" : "#353" })),
+  });
+  const result = await teaRun(teaRunOptions(wiped, { outDir: tmpDir(), frames: 2, ratio: 2 }));
+  assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
+  assert.match(result.warnings[0] ?? "", /^slow frame 0: [\d,]+ M clip edge tests, over the budget of [\d,]+ M .* Most from unnamed clip at \(\d+, \d+\)/u);
+});
+
 test("with --timing a warning between captures is written without capturing that frame", async () => {
   const dir = tmpDir();
   const late = sparks((v, at) => v.circle(at.x, at.y, 8, { fill: "#ffd84a", effects: { glow: { blur: 12, color: "#ff9a2e" } } }), 3);

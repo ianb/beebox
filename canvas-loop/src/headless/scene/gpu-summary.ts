@@ -23,6 +23,7 @@ const NAMES: Readonly<Record<Counter, string>> = {
   brushMisses: "brushed strokes prepared afresh",
   brushArea: "brush dab pixels",
   tileArea: "picture tile pixels redrawn",
+  clipEdges: "clip edge tests",
   lightPasses: "lighting passes",
 };
 

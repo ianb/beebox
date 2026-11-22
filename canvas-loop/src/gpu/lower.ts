@@ -373,7 +373,7 @@ export class Lowering {
     const c: ClipMask = "piece" in cov
       ? { rings: [], piece: cov.piece, parent, depth, box: cov.piece === undefined ? EMPTY : clipBox(parent, cov.piece.box) }
       : { rings: cov.rings, piece: undefined, parent, depth, box: clipBox(parent, boundsOf(cov.rings)) };
-    if (!isEmpty(c.box)) here.job.clips.push(c);
+    if (!isEmpty(c.box)) here.job.clips.push(this.#sources.clip(c));
     return c;
   }
 }

@@ -9,15 +9,17 @@
 // frame; for brush preparations and tile pixels, the largest after the first
 // frame. "warns" names the counters over budget.
 //
-// sketch                 r1 reads  r2 reads  passes  r2 brush  r2 tiles  warns
-// spring tiles (before)  12 M      66 M      80      0         0         passes
-// gallery detail         27 M      88 M      125     0         0         passes
-// card stack             49 M      211 M     75      0.9 M     2.4 M     reads, tiles
-// watercolour diorama    88 M      349 M     41      261 M     3.2 M     reads, brush, tiles
-// depth gallery          4.9 M     26 M      73      0         0         —
-// stars celebration      10 M      33 M      24      0         0         —
-// easing, spring (fixed) 0         0         0       0         0         —
-// examples, largest      14 M      94 M      29      3.2 M     0.85 M    — (looks, effects, paint)
+// sketch                 r1 reads  r2 reads  passes  r2 brush  r2 tiles  r2 clip  warns
+// spring tiles (before)  12 M      69 M      80      0         0         0        passes
+// gallery detail         28 M      92 M      125     0         0         0        passes
+// card stack             52 M      213 M     75      0.9 M     2.4 M     0        reads, tiles
+// watercolour diorama    88 M      353 M     41      261 M     3.2 M     1,522 M  reads, brush, tiles, clip
+// depth gallery          5.1 M     28 M      73      0         0         0        —
+// stars celebration      10 M      35 M      24      0         0         0        —
+// easing, spring (fixed) 0         0         0       0         0         0        —
+// examples, largest      14 M      95 M      29      3.2 M     0.85 M    0        — (looks, effects, paint)
+//
+// Clip edge tests at ratio 1: the diorama 381 M (its torn-paper clip), nothing else.
 //
 // Brush preparations afresh: the diorama 163–187 a frame, card stack 28, every
 // example 4 or fewer after its first frame. A lit group's passes (night-room:
@@ -36,8 +38,8 @@ export interface Budget {
 }
 
 const BUDGETS: Readonly<Record<1 | 2, Budget>> = {
-  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 76, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, lightPasses: Infinity } },
-  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 76, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, lightPasses: Infinity } },
+  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 76, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightPasses: Infinity } },
+  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 76, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightPasses: Infinity } },
 };
 
 /** The budget a frame at `ratio` device pixels per logical pixel is judged against. */
@@ -66,6 +68,10 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
     fix: "Brushed strokes are laid dab by dab every frame they are drawn. Keep finished strokes in a picture (drawn once, then reused) and draw only the strokes still changing",
   },
   lightPasses: { amount: (n) => `${n} lighting passes`, fix: "" },
+  clipEdges: {
+    amount: (n) => `${millions(n)} clip edge tests`,
+    fix: "A clip that is not one simple shape (a wobbly or self-crossing outline, or several shapes) tests every edge of its outline at every pixel of its box, every frame. Clip to a rectangle or ellipse, use fewer points, or keep the outline in a picture and use it as a `mask`",
+  },
   tileArea: {
     amount: (n) => `${millions(n)} device pixels of picture tiles redrawn`,
     fix: "A picture is drawn again for each new version and each new rotation or scale; only moving it keeps it. While it turns or scales, draw it as a group instead, or keep its rotation and scale steady",
@@ -73,6 +79,8 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
 };
 
 const TOP = 3;
+/** Warnings per counter in one watch: a scene whose top drawing keeps changing is reported twice, not every frame. */
+const PER_COUNTER = 2;
 
 function drawings(by: readonly Share[], counter: Counter): string {
   const named = by.slice(0, TOP).map((s) => `${s.source.label} (${WORDS[counter].amount(s.amount)})`);
@@ -84,12 +92,13 @@ function drawings(by: readonly Share[], counter: Counter): string {
  * Watches rendered frames for work over budget: the first frame over a
  * counter's budget warns (brush preparations and picture tiles from the
  * second frame watched on, since the first fills those caches), naming its top drawings; the same counter warns
- * again only when a different drawing tops it. `inspected` says which frames
+ * again only when a different drawing tops it, and at most twice. `inspected` says which frames
  * are watched, for the message.
  */
 export class CostWatch {
   readonly #inspected: string;
   readonly #warned = new Set<string>();
+  readonly #count = new Map<Counter, number>();
   #first = true;
 
   constructor(inspected: string) {
@@ -110,10 +119,13 @@ export class CostWatch {
       if (total <= limit) continue;
       const by = work.by[counter];
       const key = `${counter}|${by[0]?.source.key ?? ""}`;
-      if (this.#warned.has(key)) continue;
+      const said = this.#count.get(counter) ?? 0;
+      if (this.#warned.has(key) || said >= PER_COUNTER) continue;
       this.#warned.add(key);
+      this.#count.set(counter, said + 1);
       const words = WORDS[counter];
-      out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. Inspected: ${this.#inspected}.`);
+      const last = said + 1 === PER_COUNTER ? " Later frames over this budget are not reported." : "";
+      out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. Inspected: ${this.#inspected}.${last}`);
     }
     return out;
   }

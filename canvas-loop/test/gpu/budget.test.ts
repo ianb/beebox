@@ -29,8 +29,9 @@ test("a counter warns once per top drawing, naming the top three and how many mo
   assert.deepEqual(rest, []);
   assert.match(first ?? "", /^slow frame 4: 90 effect passes, over the budget of 76 effect passes for ratio 2 \(judging ratio 3\)\. Most from group "a" \(30 effect passes\), group "b" \(30 effect passes\), group "c" \(20 effect passes\) and 2 more\. .* Inspected: every frame\.$/u);
   assert.deepEqual(watch.check(over, { frame: 5, ratio: 3 }), [], "the same counter and top drawing say it once");
-  assert.equal(watch.check(work("effectPasses", [["z", 90]]), { frame: 6, ratio: 3 }).length, 1, "a new top drawing warns again");
-  assert.deepEqual(watch.check(work("effectPasses", [["y", 10]]), { frame: 7, ratio: 3 }), [], "within budget");
+  const [again] = watch.check(work("effectPasses", [["z", 90]]), { frame: 6, ratio: 3 });
+  assert.match(again ?? "", /^slow frame 6: .* Later frames over this budget are not reported\.$/u, "a new top drawing warns again, the last time");
+  assert.deepEqual(watch.check(work("effectPasses", [["y", 90]]), { frame: 7, ratio: 3 }), [], "a counter warns at most twice");
 });
 
 test("brush preparations and picture tiles are judged from the second frame watched", () => {

@@ -531,7 +531,8 @@ Examples: [`paint`](./src/examples/paint-tea.ts) — a chain of pictures, one st
 
 Every run judges each frame it renders by the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
-pixels, and picture tile pixels redrawn. A frame over budget writes a warning
+pixels, picture tile pixels redrawn, and clip edge tests (a clip that is not
+one simple shape tests every edge of its outline at every pixel of its box). A frame over budget writes a warning
 to the transcript and to the terminal, once per counter and top drawing:
 
 ```
