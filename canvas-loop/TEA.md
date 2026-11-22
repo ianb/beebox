@@ -83,6 +83,9 @@ type Msg =
   | { type: "trigger"; name: string };
 ```
 
+A `keydown` is one per press: a held key does not repeat. For a held action,
+keep the key down from keydown to keyup and act on tick.
+
 In a browser, mouse, touch and pen all arrive as the `mouse*` messages, so
 one sketch serves a phone too. A drag that starts on the canvas does not scroll
 the page, and a press always ends with `mouseup`, even when the finger leaves
