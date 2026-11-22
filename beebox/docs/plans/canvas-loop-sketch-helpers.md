@@ -3,8 +3,8 @@ title: "canvas-loop sketch helpers: random, geometry, color, creature"
 status: draft
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-11-21-motion-helpers-in-box-figures.md
-  - ../../../issues/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md
+  - ../../../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md
+  - ../../../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md
 ---
 # canvas-loop sketch helpers: random, geometry, color, creature
 
