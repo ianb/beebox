@@ -540,8 +540,11 @@ Examples: [`paint`](./src/examples/paint-tea.ts) — a chain of pictures, one st
 Every run judges each frame it renders by the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
 pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
-simple shape tests every edge of its outline at every pixel of its box), and
-texel reads by lighting. A frame over budget writes a warning
+simple shape tests every edge of its outline at every pixel of its box),
+texel reads by lighting, and pixels composited from layers (groups and
+picture placements laid over one another). A run that draws more than 400
+different picture keys warns once: a key made new each frame defeats the
+kept raster. A frame over budget writes a warning
 to the transcript and to the terminal, once per counter and top drawing:
 
 ```
@@ -555,8 +558,8 @@ have budgets of their own; other ratios use ratio 2's. A lit group is judged
 by its own counter (its layer's pixels times its lights, and its bevels'
 blurs). A frame that refills emptied caches (the first, or a figure waking)
 is not judged on brush preparations or picture tiles, and a picture's first
-paint is not judged at all; a picture drawn again (a new version, a new
-scale step) is. A turned picture refused its one layer (too large, or past
+paint is not judged on the frame it is first drawn; a picture drawn again (a
+new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
 the frame's 64 MB of turned layers) is named once, with its size. `examples:check` fails
 on these warnings like any other.
 
