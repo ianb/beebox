@@ -5,19 +5,21 @@
 // budgets the cost warning judges them against are in budget.ts.
 
 /**
- * A counter: texel reads by effect passes (output pixels × taps), effect passes, brushed strokes prepared afresh,
- * device pixels of brush dabs drawn, device pixels of picture tiles redrawn, edge tests by clips that are not one
- * simple shape (each pixel of the clip's box tests every edge of its outline), and a lit group's passes (its bevels
- * and shading, the price of lighting: counted, never over budget).
+ * A counter: texel reads by effect passes (output pixels × enabled inputs or kernel taps), effect passes (pass
+ * boundaries), brushed strokes prepared afresh, device pixels of brush dabs drawn, device pixels of picture tiles
+ * redrawn, edge tests by clips that are not one simple shape (each pixel of the clip's box tests every edge of its
+ * outline), and a lit group's reads (its bevels' blurs and rims, and its shading: layer pixels × lights).
  */
-export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "clipEdges" | "lightPasses";
+export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "clipEdges" | "lightReads";
 
-export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "brushMisses", "brushArea", "tileArea", "clipEdges", "lightPasses"];
+export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "brushMisses", "brushArea", "tileArea", "clipEdges", "lightReads"];
 
 /** The drawing work came from: a key stable across frames (its name, else its call and index path), and a label for messages. */
 export interface Source {
   readonly key: string;
   readonly label: string;
+  /** The picture whose tile the work draws, if any: a picture's first paint is judged apart (budget.ts). */
+  readonly picture?: string | undefined;
 }
 
 /** One drawing's share of a counter. */
@@ -26,17 +28,18 @@ export interface Share {
   readonly amount: number;
 }
 
-/** A frame's work: totals per counter, each counter's drawings largest first, and clip pages drawn. */
+/** A frame's work: totals per counter, each counter's drawings largest first, clip pages drawn, and the drawings whose effects were cut to the device-space ceiling (effects.ts). */
 export interface Work {
   readonly totals: Readonly<Record<Counter, number>>;
   readonly by: Readonly<Record<Counter, readonly Share[]>>;
   readonly clipPages: number;
+  readonly clamped: readonly Source[];
 }
 
-const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, clipEdges: 0, lightPasses: 0 });
+const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, clipEdges: 0, lightReads: 0 });
 
 export function emptyWork(): Work {
-  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightPasses: [] }, clipPages: 0 };
+  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightReads: [] }, clipPages: 0, clamped: [] };
 }
 
 const UNNAMED: Source = { key: "", label: "unattributed work" };
@@ -47,9 +50,10 @@ export class WorkTally {
   readonly #by = new Map<string, { source: Source; counts: Record<Counter, number> }>();
   /** The drawing whose layer is being encoded: effect passes are charged to it. */
   current: Source | undefined;
-  /** While a lit group's bevels and shading are encoded: their passes count as `lightPasses`. */
+  /** While a lit group's bevels and shading are encoded: their reads count as `lightReads`. */
   lighting = false;
   clipPages = 0;
+  readonly clamped: Source[] = [];
 
   charge(...[counter, amount, source]: [Counter, number, Source?]): void {
     if (amount <= 0) return;
@@ -65,7 +69,7 @@ export class WorkTally {
 
   /** An effect pass of `w`×`h` output pixels, each reading `taps` texels. */
   pass(a: { w: number; h: number; taps: number }): void {
-    if (this.lighting) return this.charge("lightPasses", 1);
+    if (this.lighting) return this.charge("lightReads", a.w * a.h * a.taps);
     this.charge("effectPasses", 1);
     this.charge("effectReads", a.w * a.h * a.taps);
   }
@@ -73,6 +77,6 @@ export class WorkTally {
   get work(): Work {
     const entries = [...this.#by.values()];
     const rank = (c: Counter): Share[] => entries.filter((e) => e.counts[c] > 0).map((e) => ({ source: e.source, amount: e.counts[c] })).toSorted((a, b) => b.amount - a.amount);
-    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightPasses: rank("lightPasses") }, clipPages: this.clipPages };
+    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightReads: rank("lightReads") }, clipPages: this.clipPages, clamped: [...this.clamped] };
   }
 }

@@ -3,7 +3,7 @@
 // both made from the layer as it was before the effects. One texture per pass; the compositing probe's shared pages are
 // not built yet. A large glow, shadow or blur is drawn on a coarser grid (`blurFx`); bevel, lighting, wash and
 // hatching blur at full resolution.
-import { blurKernel, gaussKernel, kernelVariance } from "./effects.js";
+import { blurKernel, blurVariance, gaussKernel } from "./effects.js";
 import type { FxPlan, Sigma } from "./effects.js";
 import type { Frame } from "./frame.js";
 import { beginPass, effectPass, storage } from "./frame.js";
@@ -71,7 +71,7 @@ const factorOf = (sigma: number): number => (sigma > QUARTER_ABOVE ? 4 : sigma >
  * average over phases, f²/4 in all. A Gaussian, not Skia's boxes: whole-texel box widths on the coarse grid would
  * miss the full kernel's spread by up to half a coarse texel.
  */
-const coarseSigma = (sigma: number, f: number): number => Math.sqrt(Math.max(kernelVariance(blurKernel(sigma)) - (f * f) / 4, 0)) / f;
+const coarseSigma = (sigma: number, f: number): number => Math.sqrt(Math.max(blurVariance(sigma) - (f * f) / 4, 0)) / f;
 
 /**
  * A glow's, shadow's or `blur`'s separable blur of layer `src` (device rectangle `rect`): at full resolution while σ
@@ -138,7 +138,7 @@ export function encodeFx(job: Job, a: { tex: GPUTexture; f: Frame }): GPUTexture
   if (glow !== undefined || shadow !== undefined) {
     const g = glow === undefined ? undefined : blurFx(tex, { f, rect: job.rect, sigma: glow.sigma });
     const s = shadow === undefined ? undefined : blurFx(tex, { f, rect: job.rect, sigma: shadow.sigma });
-    result = runStage({ pipe: "fxCombine", fields: combineFields(plan), inputs: [effected, s ?? f.pipes.dummy, g ?? f.pipes.dummy], taps: 3 }, size);
+    result = runStage({ pipe: "fxCombine", fields: combineFields(plan), inputs: [effected, s ?? f.pipes.dummy, g ?? f.pipes.dummy], taps: 1 + (s === undefined ? 0 : 1) + (g === undefined ? 0 : 1) }, size);
     for (const t of [g, s]) if (t !== undefined) f.pool.release(t);
   }
   for (const t of temps) if (t !== result) f.pool.release(t);

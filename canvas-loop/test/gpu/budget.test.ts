@@ -24,14 +24,14 @@ test("ratio 1 has its own budget; every other ratio is judged against ratio 2's"
 
 test("a counter warns once per top drawing, naming the top three and how many more", () => {
   const watch = new CostWatch("every frame");
-  const over = work("effectPasses", [["a", 30], ["b", 30], ["c", 20], ["d", 5], ["e", 5]]);
+  const over = work("effectPasses", [["a", 40], ["b", 40], ["c", 30], ["d", 5], ["e", 5]]);
   const [first, ...rest] = watch.check(over, { frame: 4, ratio: 3 });
   assert.deepEqual(rest, []);
-  assert.match(first ?? "", /^slow frame 4: 90 effect passes, over the budget of 76 effect passes for ratio 2 \(judging ratio 3\)\. Most from group "a" \(30 effect passes\), group "b" \(30 effect passes\), group "c" \(20 effect passes\) and 2 more\. .* Inspected: every frame\.$/u);
+  assert.match(first ?? "", /^slow frame 4: 120 effect passes, over the budget of 100 effect passes for ratio 2 \(judging ratio 3\)\. Most from group "a" \(40 effect passes\), group "b" \(40 effect passes\), group "c" \(30 effect passes\) and 2 more\. .* Inspected: every frame\.$/u);
   assert.deepEqual(watch.check(over, { frame: 5, ratio: 3 }), [], "the same counter and top drawing say it once");
-  const [again] = watch.check(work("effectPasses", [["z", 90]]), { frame: 6, ratio: 3 });
+  const [again] = watch.check(work("effectPasses", [["z", 120]]), { frame: 6, ratio: 3 });
   assert.match(again ?? "", /^slow frame 6: .* Later frames over this budget are not reported\.$/u, "a new top drawing warns again, the last time");
-  assert.deepEqual(watch.check(work("effectPasses", [["y", 90]]), { frame: 7, ratio: 3 }), [], "a counter warns at most twice");
+  assert.deepEqual(watch.check(work("effectPasses", [["y", 120]]), { frame: 7, ratio: 3 }), [], "a counter warns at most twice");
 });
 
 test("brush preparations and picture tiles are judged from the second frame watched", () => {
@@ -45,4 +45,16 @@ test("a blur, glow or shadow wider than 100 px is refused, naming a cheaper way"
   const rec = new SceneRecorder({ width: 100, height: 100 });
   assert.throws(() => rec.record((v) => v.group({ effects: { glow: { blur: 150, color: "#fff" } } }, v.circle(50, 50, 10, { fill: "#000" }))), (e: unknown) => e instanceof SketchUsageError && /glow\.blur must be a number in 0\.\.100, got 150; for a wide soft haze, fill a shape with a radial gradient/u.test(e.message));
   assert.doesNotThrow(() => rec.record((v) => v.group({ effects: { shadow: { blur: 100, color: "#000" } } }, v.circle(50, 50, 10, { fill: "#000" }))));
+});
+
+test("a picture's first paint is not judged; drawing it again is", () => {
+  const watch = new CostWatch("every frame");
+  const paint = (): Work => {
+    const w = emptyWork();
+    const share = { source: { key: 'picture "map"', label: 'picture "map"', picture: "map" }, amount: 5e6 };
+    return { ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } };
+  };
+  watch.check(emptyWork(), { frame: 0, ratio: 2 });
+  assert.deepEqual(watch.check(paint(), { frame: 1, ratio: 2 }), [], "first drawn on frame 1: a one-off");
+  assert.equal(watch.check(paint(), { frame: 2, ratio: 2 }).length, 1, "drawn again on frame 2: judged");
 });

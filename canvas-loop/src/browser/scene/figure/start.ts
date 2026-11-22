@@ -148,14 +148,14 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     const rt = new Runtime({
       module,
       seed: opts.seed,
-      surface: (log) => surface.bind(log),
+      surface: (log, frame) => surface.bind(log, frame),
       ...(initialParams === undefined ? {} : { initialParams }),
       onFrame: (frame) => {
         frameNow = frame;
         opts.onFrame(frame);
       },
       // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
-      onLog: opts.onLog ?? ((entry) => console.log(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
+      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
       onError: report,
       ...(opts.onPlace === undefined ? {} : { onPlace: opts.onPlace }),
       ...(opts.onEvent === undefined ? {} : { onEvent: opts.onEvent }),

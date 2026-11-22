@@ -16,6 +16,7 @@ import { GlyphCache, GlyphWatch } from "./glyphs.js";
 import { ImageCache } from "./images.js";
 import { buildClipPages } from "./clip-pages.js";
 import { heightOf, packablesOf, postOrder, widthOf } from "./jobs.js";
+import { chargeDrawn } from "./work-sources.js";
 import { Lowering } from "./lower.js";
 import { MarkAtlas } from "./mark-atlas.js";
 import type { Pipelines } from "./pipelines.js";
@@ -161,6 +162,7 @@ export class GpuRenderer {
     const lowering = new Lowering({ colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
+    chargeDrawn(jobs, work);
     const { pieces, marks, cells, clips } = packablesOf(jobs);
     const enc = device.createCommandEncoder();
     const stats = { ...emptyStats(), strokes: this.#expander.stats.strokes, expanded: this.#expander.stats.expanded, cacheHits: this.#expander.stats.hits, glyphs: cells.length };
@@ -173,7 +175,7 @@ export class GpuRenderer {
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
     stats.markPages = markPages.length;
-    const plan = this.#measurePeaks ? planPeaks(jobs) : undefined;
+    const plan = this.#measurePeaks ? planPeaks(jobs, { tilesOnly: a.read === false }) : undefined;
     const peaks = plan === undefined || plan.slots.size === 0 ? undefined : bindPeaks(plan, { device, pipes: this.#pipes.peak(), temp: a.temp });
     const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur };
     buildClipPages(clips, f);
@@ -189,7 +191,7 @@ export class GpuRenderer {
         j.tex = tex;
         a.tiles.push({ version: j.keep.version, key: j.keep.key, rect: j.rect, tex });
         const picture = `picture ${JSON.stringify(j.keep.version.key)}`;
-        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture });
+        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture, picture: j.keep.version.key });
       }
     }
     const t3 = performance.now();

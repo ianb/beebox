@@ -531,19 +531,34 @@ Examples: [`paint`](./src/examples/paint-tea.ts) — a chain of pictures, one st
 
 Every run judges each frame it renders by the renderer's work counters:
 texel reads and passes by effects, brushed strokes prepared afresh, brush dab
-pixels, picture tile pixels redrawn, and clip edge tests (a clip that is not
-one simple shape tests every edge of its outline at every pixel of its box). A frame over budget writes a warning
+pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
+simple shape tests every edge of its outline at every pixel of its box), and
+texel reads by lighting. A frame over budget writes a warning
 to the transcript and to the terminal, once per counter and top drawing:
 
 ```
-slow frame 0: 120 effect passes, over the budget of 76 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
+slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
 ```
 
 It names up to three drawings (by `name`, else by call and position) and the
-change that fixes them. Without `--timing` only captured frames are judged;
-with it, every frame. Ratio 1 and ratio 2 have budgets of their own; other
-ratios use ratio 2's. A lit group's bevels and shading are counted but not
-judged. `examples:check` fails on these warnings like any other.
+change that fixes them, at most twice per counter in a run. Without `--timing`
+only captured frames are judged; with it, every frame. Ratio 1 and ratio 2
+have budgets of their own; other ratios use ratio 2's. A lit group is judged
+by its own counter (its layer's pixels times its lights, and its bevels'
+blurs). A frame that refills emptied caches (the first, or a figure waking)
+is not judged on brush preparations or picture tiles, and a picture's first
+paint is not judged at all; a picture drawn again (a new version, a new turn
+or scale) is. `examples:check` fails
+on these warnings like any other.
+
+An effect whose blur passes 256 device pixels, or a shadow whose offset and
+blur together pass 1,024, is drawn cut to that and warns once (a scale-up can
+widen a legal blur that far).
+
+The counts are the same run to run only for the same lowered input: the same
+ratio, canvas, frame sequence and cache history, and the same fonts, since
+text drawn in a fallback font takes that font's widths. The budgets were set
+with the repository's pinned fonts.
 - `cli diff before.png after.png` shows what changed between two frames.
 
 ## Determinism

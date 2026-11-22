@@ -140,8 +140,8 @@ export class PainterlyPasses {
     pass.setBindGroup(0, group);
     pass.draw(6);
     pass.end();
-    // The wide blur reads about 2·⌈2.5·3⌉ + 1 texels along its axis; the others read their source and one more layer.
-    effectPass(f, { w: a.w, h: a.h, taps: pipe === "wideX" || pipe === "wideY" ? 17 : 2 });
+    // The wide blur reads about 2·⌈2.5·3⌉ + 1 texels along its axis; the others read each layer bound to them.
+    effectPass(f, { w: a.w, h: a.h, taps: pipe === "wideX" || pipe === "wideY" ? 17 : 1 + (a.aux === undefined ? 0 : 1) + (a.wide === undefined ? 0 : 1) });
     return out;
   }
 
@@ -158,8 +158,8 @@ export class PainterlyPasses {
     cp.setBindGroup(0, this.#device.createBindGroup({ layout: this.#range.getBindGroupLayout(0), entries: [{ binding: 2, resource: { buffer: hist } }] }));
     cp.dispatchWorkgroups(1);
     cp.end();
+    // One compute pass, two dispatches: the histogram reads the layer once; the range reads 33 bins.
     effectPass(f, { w: a.w, h: a.h, taps: 1 });
-    effectPass(f, { w: 1, h: 1, taps: 1 });
     return hist;
   }
 
