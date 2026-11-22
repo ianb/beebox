@@ -1,5 +1,5 @@
 ---
-title: "canvas-loop --timing does not show which drawing inside a frame or picture costs the time"
+title: "canvas-loop --timing does not break a picture's redraw cost down by what is inside it, or dump one frame's work"
 workstream: unattached
 area: canvas-loop
 labels: [canvas-loop, performance]
@@ -9,9 +9,9 @@ discovered-in: worktree-retrospective — retrospective 20261122-015955
 ---
 
 `cli run --timing` adds render counts, work counters, CPU and GPU times, and
-new picture versions with their cost (`canvas-loop/README.md`, run options).
-Performance work still needs to know which drawing inside a frame, or which
-effect inside a picture, makes a redraw expensive. Sessions get that by
+new picture versions with their cost, and names the drawings that did the
+most work (`canvas-loop/BRUSHES.md:530`). It does not say which effect inside
+a picture makes its redraw expensive, and it has no full per-frame work dump. Sessions get that by
 writing scratch scripts that patch renderer prototypes to dump per-frame
 work.
 
