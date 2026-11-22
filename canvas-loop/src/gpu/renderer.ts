@@ -41,8 +41,8 @@ import { bindPeaks, copyPeaks, peaksOf, planPeaks, readPeaks } from "./peaks.js"
 import { WorkTally } from "./work.js";
 import { ShaderPasses } from "./shader-user.js";
 import { sceneShaders } from "./shader-scan.js";
-import type { Encoded, Pixels } from "./readback.js";
-import { readPixels } from "./readback.js";
+import type { Encoded, Pixels, ShaderSite } from "./readback.js";
+import { limitsOf, readPixels } from "./readback.js";
 
 
 export type { MarkPeak } from "./peaks.js";
@@ -84,7 +84,7 @@ export class GpuRenderer {
   /** Testing mode (`peaks`): each brushed mark's strength in the last frame `render` drew. */
   peaks: readonly MarkPeak[] = [];
   /** Testing mode: the groups and shapes whose shader loops hit `ITERATION_LIMIT` in the last frame `render` drew. */
-  shaderLimits: readonly string[] = [];
+  shaderLimits: readonly ShaderSite[] = [];
   /** Counts from the last frame. */
   stats: FrameStats = emptyStats();
   /** GPU time per pass kind in the last frame, when timing. */
@@ -160,10 +160,8 @@ export class GpuRenderer {
     stats.markPages = markPages.length;
     const plan = this.#measurePeaks ? planPeaks(jobs, { tilesOnly: a.read === false }) : undefined;
     const peaks = plan === undefined || plan.slots.size === 0 ? undefined : bindPeaks(plan, { device, pipes: this.#pipes.peak(), temp: a.temp });
-    const shaded = jobs.filter((j) => j.fx?.shader !== undefined);
-    const flags = this.#shaders.bindFlags(shaded.length, { temp: a.temp });
-    const shaderFlags = flags === undefined ? undefined : { slots: new Map(shaded.map((j, i) => [j, i])), group: flags.group };
-    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur };
+    const flags = this.#shaders.flagsFor(jobs, { temp: a.temp });
+    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur };
     buildClipPages(clips, f);
     work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
@@ -190,7 +188,7 @@ export class GpuRenderer {
     stats.work = work.work;
     const times = timer?.resolve(enc, a.temp);
     const peakRead = plan === undefined ? undefined : { read: peaks === undefined ? undefined : copyPeaks(peaks.buffer, { enc, device, temp: a.temp }), plan };
-    const limits = flags === undefined ? undefined : { read: copyPeaks(flags.buffer, { enc, device, temp: a.temp }), where: shaded.map((j) => j.src?.label ?? j.name) };
+    const limits = flags === undefined ? undefined : { read: copyPeaks(flags.buffer, { enc, device, temp: a.temp }), where: flags.where };
     const submit = (): void => {
       device.queue.submit([enc.finish()]);
       stats.cpu.submit = performance.now() - t3;
@@ -222,11 +220,11 @@ export class GpuRenderer {
    * error), its error scopes are popped and its buffers and textures freed.
    */
   async render(scene: Scene, ratio: number): Promise<Pixels> {
-    await this.#shaders.prepare(sceneShaders(scene), { tick: false });
+    await this.#shaders.prepare(sceneShaders(scene), { by: "frame" });
     return this.#frame(scene, { ratio }, async (out) => {
       const pixels = await readPixels(out);
       if (out.peaks !== undefined) this.peaks = await this.#peaksOf(out.peaks);
-      this.shaderLimits = out.limits === undefined ? [] : (await readPeaks(out.limits.read)).flatMap((v, i) => (v > 0 ? [out.limits?.where[i] ?? ""] : []));
+      this.shaderLimits = await limitsOf(out);
       return pixels;
     });
   }
@@ -237,7 +235,7 @@ export class GpuRenderer {
    * that keeps changing). Throws `ShaderCompileError` unless the renderer drops failed shaders.
    */
   prepare(scene: Scene): Promise<string[]> {
-    return this.#shaders.prepare(sceneShaders(scene), { tick: true });
+    return this.#shaders.prepare(sceneShaders(scene), { by: "prepare" });
   }
 
   /**
@@ -247,8 +245,10 @@ export class GpuRenderer {
    * strengths, which a later capture that reuses the tile reads.
    */
   async measure(scene: Scene, ratio: number): Promise<void> {
-    await this.#shaders.prepare(sceneShaders(scene), { tick: false });
+    await this.#shaders.prepare(sceneShaders(scene), { by: "frame" });
     await this.#frame(scene, { ratio, read: false }, async (out) => {
+      // A picture tile first drawn here is reused later without running its shader again: report its flags now.
+      this.shaderLimits = await limitsOf(out);
       if (out.peaks !== undefined && out.peaks.plan.tiles.some((t) => t.job.keep !== undefined)) await this.#peaksOf(out.peaks);
     });
   }

@@ -20,6 +20,9 @@ interface Token {
 
 const DERIVATIVES = new Set(["dpdx", "dpdy", "fwidth"].flatMap((d) => [d, `${d}Coarse`, `${d}Fine`]));
 const DIRECTIVES = new Set(["enable", "requires", "diagnostic", "override"]);
+/** Built-in names the generated wrapper calls (shader-user-wgsl.ts): a declaration of one would change what the wrapper reads. */
+const WRAPPER_NAMES = new Set(["floor", "textureLoad", "clamp", "bitcast", "atomicOr", "array", "bool", "f32", "i32", "u32", "vec2f", "vec3f", "vec4f", "vec2i", "Pixel", "Inputs", "inputs"]);
+const DECLARES = new Set(["fn", "struct", "alias", "const", "var", "let"]);
 
 /** `code` with every comment (nested block comments too) replaced by spaces, line breaks kept, so offsets and lines stay. */
 function stripComments(code: string): string {
@@ -28,8 +31,9 @@ function stripComments(code: string): string {
   for (let i = 0; i < code.length; i++) {
     const two = code.slice(i, i + 2);
     if (depth === 0 && two === "//") {
-      const end = code.indexOf("\n", i);
-      const stop = end === -1 ? code.length : end;
+      // A line comment ends at any line break; only ASCII reaches here (`checkShaderCode`), so LF or CR.
+      const end = code.slice(i).search(/[\n\r]/);
+      const stop = end === -1 ? code.length : i + end;
       out += " ".repeat(stop - i);
       i = stop - 1;
     } else if (two === "/*") {
@@ -66,6 +70,13 @@ function refuse(line: number, detail: string): SketchUsageError {
   return new SketchUsageError({ detail: `effects.shader.code line ${line}: ${detail}` });
 }
 
+/** The keyword declaring `tokens[i]`, if it is a declared name (`var<private> x` included). */
+function declaredBy(tokens: readonly Token[], i: number): string {
+  const prev = tokens[i - 1]?.text ?? "";
+  if (prev !== ">") return prev;
+  return tokens[i - 4]?.text === "var" ? "var" : "";
+}
+
 /** Why `tokens[i]` is not allowed in a shader, or undefined. */
 function refusal(tokens: readonly Token[], i: number): string | undefined {
   const t = tokens[i]?.text ?? "";
@@ -79,12 +90,16 @@ function refusal(tokens: readonly Token[], i: number): string | undefined {
   if (DERIVATIVES.has(t)) return `\`${t}\` is not allowed: derivatives depend on where the layer starts, so a moving group would shimmer; compute from \`px.pos\` and \`px.size\``;
   if (t === "discard") return "`discard` is not allowed: the shader keeps each pixel's alpha";
   if (t.startsWith("cl_")) return `\`${t}\`: names starting with \`cl_\` are reserved`;
+  if (WRAPPER_NAMES.has(t) && DECLARES.has(declaredBy(tokens, i))) return `\`${t}\` cannot be declared: the code around \`shade\` uses that name`;
   return undefined;
 }
 
 /** Throw a `SketchUsageError` naming the line when `code` uses something a shader effect may not, or lacks `fn shade(`. */
 export function checkShaderCode(code: string): void {
   if (code.length > MAX_SHADER_CHARS) throw new SketchUsageError({ detail: `effects.shader.code is ${code.length} characters; the most is ${MAX_SHADER_CHARS}` });
+  // ASCII only, so the lexer's identifiers and line breaks are WGSL's.
+  const odd = /[^\t\n\r\u0020-\u007E]/.exec(code);
+  if (odd !== null) throw refuse(code.slice(0, odd.index).split("\n").length, `character U+${(odd[0].codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(4, "0")} is not allowed: write the shader in ASCII`);
   const tokens = tokenize(stripComments(code));
   for (const [i, t] of tokens.entries()) {
     const why = refusal(tokens, i);
@@ -180,8 +195,10 @@ function shaderError(detail: string): SketchUsageError {
 function checkInput(name: string, value: unknown): void {
   const where = `.inputs.${name}`;
   if (!/^[A-Z_a-z]\w*$/.test(name) || name === "_" || name.startsWith("__") || name.startsWith("cl_") || KEYWORDS.has(name)) throw shaderError(`.inputs: "${name}" is not a usable WGSL name (letters, digits and _, not a keyword, not starting with cl_ or __)`);
-  if (typeof value === "number" && Number.isFinite(value)) return;
-  const ok = Array.isArray(value) && value.length >= 2 && value.length <= 4 && value.every((n) => typeof n === "number" && Number.isFinite(n));
+  // Finite as an f32, too: 1e40 would reach the shader as infinity. Every index is read, so an array hole fails.
+  const fits = (n: unknown): boolean => typeof n === "number" && Number.isFinite(Math.fround(n));
+  if (fits(value)) return;
+  const ok = Array.isArray(value) && value.length >= 2 && value.length <= 4 && Array.from({ length: value.length }, (_, k): unknown => value[k]).every(fits);
   if (!ok) throw shaderError(`${where} must be a finite number or 2–4 of them (a colour as [r, g, b]), got ${JSON.stringify(value)}`);
 }
 

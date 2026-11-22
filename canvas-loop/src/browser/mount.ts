@@ -161,7 +161,9 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // The handle first: a device lost during frame 0 is retried through it (the notice's click).
     opts.inspect?.(started.figure);
     await started.figure.surface.drawn;
-    if (torn() || started.figure.surface.state !== "awake") return;
+    // `drawn` resolves on a frame on screen, or on failure or teardown.
+    const ended = started.figure.surface.state;
+    if (torn() || ended === "failed" || ended === "destroyed") return;
     state.runtime = runtime;
     resolveReady(runtime);
   };

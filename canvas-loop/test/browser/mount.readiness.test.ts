@@ -266,3 +266,24 @@ test("teardown while frame 0 is still drawing stops the loop at once", async () 
   assert.equal(lease.released, true);
   assert.deepEqual(errors, []);
 });
+
+test("a frame 0 that finishes after its device was lost does not count; the retry's frame resolves ready", async () => {
+  const leases: FakeLease[] = [];
+  let finish: () => void = () => {};
+  let presents = 0;
+  const present = (): Promise<void> => (presents++ === 0 ? new Promise((resolve) => (finish = resolve)) : Promise.resolve());
+  const gpu = fakeGpu(async () => {
+    const lease = fakeLease();
+    leases.push(lease);
+    return lease;
+  }, present);
+  let figure: SceneFigure | undefined;
+  const attached = attachSketch(asHTMLCanvas(new FakeElement("canvas")), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, inspect: (f) => (figure = f), gpu });
+  await settle();
+  leases[0]?.lose();
+  finish();
+  assert.equal(await resolvesSoon(attached.ready), false, "the lost device's frame is not on screen");
+  await figure?.setOnScreen(true);
+  assert.equal(await resolvesSoon(attached.ready), true);
+  attached.teardown();
+});

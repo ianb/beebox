@@ -14,7 +14,8 @@ import { GpuRenderError } from "../scene/errors.js";
 import { ErrorScopes } from "./error-scopes.js";
 import type { Frame } from "./frame.js";
 import { runStage } from "./fx.js";
-import type { R } from "./jobs.js";
+import type { Job, R } from "./jobs.js";
+import type { ShaderSite } from "./readback.js";
 import { heightOf, widthOf } from "./jobs.js";
 import { HEADER_LINES, moduleText } from "./shader-user-wgsl.js";
 
@@ -82,6 +83,8 @@ export class ShaderPasses {
   #frame = 0;
   #run = 0;
   #churned = false;
+  /** `prepare` ran for the frame about to be drawn. */
+  #prepared = false;
 
   /** `testing` compiles the flag-writing variant; `drop` (the browser) draws without a shader that fails to compile; `off` turns every shader off; `ran` hears each one drawn. */
   constructor(device: GPUDevice, o: { f0: GPUBindGroupLayout; f1: GPUBindGroupLayout; testing: boolean; drop: boolean; off?: () => boolean; ran?: () => void }) {
@@ -93,19 +96,25 @@ export class ShaderPasses {
 
   /** Whether lowering keeps a shader stage with `source`: compiled, and shaders not turned off. */
   usable(source: string): boolean {
+    if (this.#o.off()) return false;
     const hit = this.#cache.get(source);
-    return !this.#o.off() && hit !== undefined && "pipe" in hit.result;
+    // Only a recorded failure is dropped (the browser); a source never prepared is the caller's mistake.
+    if (hit === undefined) throw new GpuRenderError({ detail: "a shader effect reached drawing without being prepared (call `prepare` before `present`)" });
+    return "pipe" in hit.result;
   }
 
   /**
-   * Compile every source in `found` not compiled yet, before the frame draws. `tick` starts a new frame (the
-   * idle sources are trimmed, and new text is counted for the churn warning, returned once). Throws
-   * `ShaderCompileError` unless failures drop.
+   * Compile every source in `found` not compiled yet, before the frame draws. Each frame starts a new cache frame
+   * (idle sources are trimmed; new text counts toward the churn warning, returned once): `by: "prepare"` always,
+   * `by: "frame"` (a renderer's own frame) unless `prepare` just ran for it. Throws `ShaderCompileError` unless
+   * failures drop.
    */
-  async prepare(found: readonly FoundShader[], a: { tick: boolean }): Promise<string[]> {
+  async prepare(found: readonly FoundShader[], a: { by: "prepare" | "frame" }): Promise<string[]> {
+    const tick = a.by === "prepare" || !this.#prepared;
+    this.#prepared = a.by === "prepare";
     if (this.#o.off()) return [];
-    if (a.tick) this.#frame++;
-    const warnings = a.tick ? this.#churn(found) : [];
+    if (tick) this.#frame++;
+    const warnings = tick ? this.#churn(found) : [];
     const fresh = new Map<string, string>();
     for (const s of found) {
       const hit = this.#cache.get(s.source);
@@ -121,7 +130,7 @@ export class ShaderPasses {
     });
     const results = await Promise.all(made.map(async (m) => ({ ...m, result: await this.#compile(m) })));
     for (const r of results) this.#cache.set(r.source, { result: r.result, used: this.#frame });
-    if (a.tick) this.#trim();
+    if (tick) this.#trim();
     for (const r of results) if (this.#o.drop && "error" in r.result) console.warn(`canvas-loop: the shader in ${r.where} did not compile here, so it draws without it: ${r.result.error.join("; ")}`);
     if (this.#o.drop) return warnings;
     for (const s of found) {
@@ -167,18 +176,21 @@ export class ShaderPasses {
     return this.#cache.size;
   }
 
-  /** Testing mode: a zeroed flag buffer with `slots` slots for this frame (joining `temp`), and its bind group. */
-  bindFlags(slots: number, a: { temp: GPUBuffer[] }): { buffer: GPUBuffer; group: GPUBindGroup } | undefined {
-    if (this.#flags === undefined || slots === 0) return undefined;
-    const buffer = this.#device.createBuffer({ size: Math.max(16, 4 * slots), usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
+  /** Testing mode: a zeroed flag slot for each job with a shader this frame (the buffer joins `temp`), and each slot's site. */
+  flagsFor(jobs: readonly Job[], a: { temp: GPUBuffer[] }): { frame: Frame["shaderFlags"]; buffer: GPUBuffer; where: ShaderSite[] } | undefined {
+    const shaded = jobs.filter((j) => j.fx?.shader !== undefined);
+    if (this.#flags === undefined || shaded.length === 0) return undefined;
+    const buffer = this.#device.createBuffer({ size: Math.max(16, 4 * shaded.length), usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC });
     a.temp.push(buffer);
-    return { buffer, group: this.#device.createBindGroup({ layout: this.#flags, entries: [{ binding: 0, resource: { buffer } }] }) };
+    const group = this.#device.createBindGroup({ layout: this.#flags, entries: [{ binding: 0, resource: { buffer } }] });
+    const where = shaded.map((j) => ({ key: j.src?.key ?? j.name, label: j.src?.label ?? j.name }));
+    return { frame: { slots: new Map(shaded.map((j, i) => [j, i])), group }, buffer, where };
   }
 
   /** Draw `plan` over layer `src` (device rectangle `rect`); `slot` is its testing-mode flag. Returns the result; `src` stays the caller's. */
   encode(plan: ShaderPlan, a: { f: Frame; src: GPUTexture; rect: R; slot: number }): GPUTexture {
     const hit = this.#cache.get(plan.source);
-    if (hit === undefined || !("pipe" in hit.result)) throw new GpuRenderError({ detail: "a shader effect reached drawing without being prepared (call `prepare` before `present`)" });
+    if (hit === undefined || !("pipe" in hit.result)) throw new GpuRenderError({ detail: "a shader effect that did not compile reached drawing" });
     this.#o.ran();
     const t = plan.toLocal;
     const { x0, y0 } = a.rect;

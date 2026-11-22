@@ -1,5 +1,5 @@
-// A lost device turns shader effects off for the whole page only when a shader
-// ran on it (plan decision 3): every figure on that device says so in its
+// A lost device turns shader effects off for the whole page only after a shader
+// ran on the page (plan decision 3): every figure on that device says so in its
 // notice, and the flag stays for the page. Its own file: the flag is module
 // state that only a reload clears.
 import assert from "node:assert/strict";
@@ -19,7 +19,7 @@ async function figures(leases: readonly FakeLease[]): Promise<(string | undefine
   return notices;
 }
 
-test("a loss where no shader ran leaves shaders on; a loss where one ran turns them off for every figure on the page", async () => {
+test("a loss where no shader ran leaves shaders on; a loss after one ran on the page turns them off for every figure on the page", async () => {
   const plain = fakeLease();
   const [alone] = await figures([plain]);
   plain.lose();
@@ -29,7 +29,7 @@ test("a loss where no shader ran leaves shaders on; a loss where one ran turns t
   const first = fakeLease();
   const shared = [first, Object.assign(fakeLease(), { gpu: first.gpu }), Object.assign(fakeLease(), { gpu: first.gpu })];
   const notices = await figures(shared);
-  noteShaderRan(first.gpu.device);
+  noteShaderRan();
   for (const lease of shared) lease.lose();
   for (const n of notices) assert.match(n.at(-1) ?? "", /Shader effects are turned off on this page until it is reloaded\.$/);
   assert.equal(shadersOffOnPage(), true);
