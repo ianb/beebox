@@ -98,12 +98,14 @@ function planOf(c: Emitter, t: number): Plan {
   const rate = checkNumber("rate", c.rate, 0);
   if (rate === 0) throw fail("rate must be > 0");
   const most = Math.max(...life);
-  // The live count when the emitter runs full: refused at once, not only once that many are alive.
-  if (most * rate > MAX) throw fail(`rate ${rate} with life up to ${most} s keeps about ${Math.ceil(most * rate)} particles alive, over ${MAX}`);
   const stop = c.stop === undefined ? undefined : checkNumber("stop", c.stop, start);
+  // The live count when the emitter runs full (or all it ever births, with a stop): refused at once, not only once that many are alive.
+  const full = Math.min(most, stop === undefined ? Infinity : stop - start) * rate;
+  if (full > MAX) throw fail(`rate ${rate} with life up to ${most} s keeps about ${Math.ceil(full)} particles alive, over ${MAX}`);
   const lo = Math.max(0, Math.floor((t - most - start) * rate) - 1);
   let hi = Math.ceil((t - start) * rate) + 1;
-  if (stop !== undefined) hi = Math.min(hi, Math.ceil((stop - start) * rate) - 1);
+  // One index past the last birth before stop, for rounding: the filter's born < stop decides.
+  if (stop !== undefined) hi = Math.min(hi, Math.ceil((stop - start) * rate));
   if (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi)) throw fail(`t ${t} at rate ${rate} is past the birth indices a number holds exactly`);
   // The window is the live count plus a margin of a few indices at each end.
   if (hi - lo + 1 > MAX + 4) throw fail(`${hi - lo + 1} particles to look at, over ${MAX}`);
@@ -125,6 +127,7 @@ export function emit(config: Emitter, t: number): Particle[] {
   const [gx, gy] = checkPoint("gravity", config.gravity ?? [0, 0]);
   const radius = checkNumber("radius", config.radius ?? 0, 0);
   const stop = config.stop;
+  const fixed = typeof config.from === "function" ? undefined : checkPoint("from", config.from);
   const out: Particle[] = [];
   for (let i = p.lo; i <= p.hi; i++) {
     const born = p.bornAt(i);
@@ -136,7 +139,7 @@ export function emit(config: Emitter, t: number): Particle[] {
     const dir = angle + (hash(i, 3, seed) - 0.5) * spread;
     const d = radius * Math.sqrt(hash(i, 4, seed));
     const th = hash(i, 5, seed) * 2 * Math.PI;
-    const [ox, oy] = typeof config.from === "function" ? checkPoint("from(born)", config.from(born)) : checkPoint("from", config.from);
+    const [ox, oy] = typeof config.from === "function" ? checkPoint("from(born)", config.from(born)) : (fixed ?? [0, 0]);
     const [vx, vy] = [Math.cos(dir) * speed, Math.sin(dir) * speed];
     out.push({
       id: i,

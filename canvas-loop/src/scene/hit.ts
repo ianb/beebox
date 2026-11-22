@@ -117,9 +117,10 @@ function outlinePoints(g: Geom): readonly Vec2[] {
 }
 
 /** Whether the point is in the box around the outline, grown by the farthest a stroke reaches (a plain miter at its limit reaches `miterLimit / 2` weights, a brushed stroke up to 5) and by `pad`, in local units. */
-function nearOutline(n: ShapeNode, at: { p: Vec2; pad: number }): boolean {
+function nearOutline(n: ShapeNode, at: { p: Vec2; pad: number; band: number }): boolean {
   const s = n.style;
-  const reach = at.pad + (s.stroke === undefined ? 0 : (s.brush === undefined ? Math.max(1, s.miterLimit / 2) : 5) * s.weight);
+  const stroke = s.brush === undefined ? Math.max(1, s.miterLimit / 2) * s.weight : Math.max(5 * s.weight, at.band);
+  const reach = at.pad + (s.stroke === undefined ? 0 : stroke);
   const p = at.p;
   const pts = outlinePoints(n.geom);
   const [px, py] = p;
@@ -169,7 +170,10 @@ function shapeHit(n: ShapeNode, h: Here): boolean {
   if (s.erase) return false;
   const [ma, mb, mc, md] = h.matrix;
   const most = maxScale(h.matrix);
-  if (!nearOutline(n, { p: h.p, pad: h.pad === 0 ? 0 : (h.pad * most) / Math.abs(ma * md - mb * mc) })) return false;
+  // Canvas lengths to local ones along the transform's shortest axis: a brushed band is measured on the canvas.
+  const det = Math.abs(ma * md - mb * mc);
+  const toLocal = most / det;
+  if (!nearOutline(n, { p: h.p, pad: h.pad * toLocal, band: (s.weight / 2) * Math.sqrt(det) * toLocal })) return false;
   const polys = (): Poly[] => polylines(n.geom, most);
   if (s.fill !== undefined && (filled(n.geom, h) || (h.pad > 0 && polys().some((poly) => nearOnCanvas(poly.pts, h))))) return true;
   if (s.stroke === undefined || s.weight <= 0) return false;

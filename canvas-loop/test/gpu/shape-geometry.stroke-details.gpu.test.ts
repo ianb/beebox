@@ -30,8 +30,8 @@ type Pt = readonly [number, number];
 
 /** One cell: a stroked polyline (open or closed) or a filled rounded box, in the cell's own coordinates. */
 type Cell =
-  | { readonly name: string; readonly kind: "stroke"; readonly points: readonly Pt[]; readonly closed: boolean; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number }
-  | { readonly name: string; readonly kind: "round"; readonly radii: readonly number[] };
+  | { readonly name: string; readonly kind: "stroke"; readonly points: readonly Pt[]; readonly closed: boolean; readonly dash?: readonly number[]; readonly dashOffset?: number; readonly miterLimit?: number; readonly weight?: number }
+  | { readonly name: string; readonly kind: "round"; readonly radii: readonly number[]; readonly box?: readonly [number, number, number, number]; readonly dash?: readonly number[] };
 
 const open: readonly Pt[] = [[5, 40], [75, 40]];
 const square: readonly Pt[] = [[15, 15], [65, 15], [65, 65], [15, 65]];
@@ -46,25 +46,38 @@ const CELLS: readonly Cell[] = [
   { name: "closed-gap-start", kind: "stroke", points: square, closed: true, dash: [12, 8], dashOffset: 14 },
   ...[10, 2].map((miterLimit): Cell => ({ name: `spike-limit-${miterLimit}`, kind: "stroke", points: spike, closed: false, miterLimit })),
   ...[[0, 12, 0, 12], [8], [8, 2], [8, 2, 4]].map((radii): Cell => ({ name: `radii-${radii.join("-")}`, kind: "round", radii })),
+  // Perimeter 68, [12, 8] from 4 into a dash: the last dash ends exactly at the seam and joins the first.
+  { name: "closed-seam-exact", kind: "stroke", points: [[20, 20], [36, 20], [36, 38], [20, 38]], closed: true, dash: [12, 8], dashOffset: 4, weight: 8 },
+  // A negative width: the path starts at x = 70 and runs left, so the dashes start there.
+  { name: "radii-negative-w", kind: "round", radii: [0], box: [70, 15, -60, 50], dash: [7, 13] },
 ];
 
 const origin = (i: number): Pt => [(i % COLUMNS) * CELL, Math.floor(i / COLUMNS) * CELL];
 const size = { width: COLUMNS * CELL, height: Math.ceil(CELLS.length / COLUMNS) * CELL };
 
 function viewCell(v: View, c: Cell): Drawing {
-  if (c.kind === "round") return v.roundRect(10, 15, 60, 50, c.radii, { fill: "#000" });
-  const style: Style = { stroke: "#000", weight: 4, cap: "butt", join: "miter", ...(c.dash === undefined ? {} : { dash: c.dash, dashOffset: c.dashOffset ?? 0 }), ...(c.miterLimit === undefined ? {} : { miterLimit: c.miterLimit }) };
+  if (c.kind === "round") {
+    const [x, y, w, h] = c.box ?? [10, 15, 60, 50];
+    return v.roundRect(x, y, w, h, c.radii, c.dash === undefined ? { fill: "#000" } : { stroke: "#000", weight: 2, dash: c.dash });
+  }
+  const style: Style = { stroke: "#000", weight: c.weight ?? 4, cap: "butt", join: "miter", ...(c.dash === undefined ? {} : { dash: c.dash, dashOffset: c.dashOffset ?? 0 }), ...(c.miterLimit === undefined ? {} : { miterLimit: c.miterLimit }) };
   return c.closed ? v.polygon(c.points, style) : v.path(c.points.map(([x, y], i) => [i === 0 ? "move" : "line", x, y] as const), style);
 }
 
 function canvasCell(ctx: SKRSContext2D, c: Cell): void {
   ctx.beginPath();
   if (c.kind === "round") {
-    ctx.roundRect(10, 15, 60, 50, [...c.radii]);
-    ctx.fill();
+    const [x, y, w, h] = c.box ?? [10, 15, 60, 50];
+    ctx.roundRect(x, y, w, h, [...c.radii]);
+    if (c.dash === undefined) ctx.fill();
+    else {
+      ctx.lineWidth = 2;
+      ctx.setLineDash([...c.dash]);
+      ctx.stroke();
+    }
     return;
   }
-  ctx.lineWidth = 4;
+  ctx.lineWidth = c.weight ?? 4;
   ctx.lineCap = "butt";
   ctx.lineJoin = "miter";
   ctx.miterLimit = c.miterLimit ?? 10;

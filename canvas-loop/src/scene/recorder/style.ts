@@ -211,8 +211,8 @@ export function roundedRect(b: { x: number; y: number; w: number; h: number; r: 
 /**
  * `roundRect` with a radius per corner, by the Canvas2D rules: 1 to 4 entries (`[a]` all, `[a, b]` top-left and
  * bottom-right `a`, `[a, b, c]` top-right and bottom-left `b`, `[a, b, c, d]` clockwise from the top left); a negative
- * width swaps left and right, a negative height top and bottom, and the box is normalized; radii that overlap on a
- * side all scale down by the smallest such ratio.
+ * width mirrors left and right, a negative height top and bottom; radii that overlap on a side all scale down by the
+ * smallest such ratio.
  */
 export function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: readonly number[] }): PathCommand[] {
   const { radii } = b;
@@ -220,12 +220,27 @@ export function roundedCorners(b: { x: number; y: number; w: number; h: number; 
     throw new SketchUsageError({ detail: `roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order (got ${Array.isArray(radii) ? `[${radii.map(String).join(", ")}]` : String(radii)})` });
   }
   const [a = 0, c1 = a, c2 = a, c3 = c1] = radii;
-  let [tl, tr, br, bl] = radii.length === 3 ? [a, c1, c2, c1] : [a, c1, radii.length === 2 ? a : c2, c3];
-  if (b.w < 0) [tl, tr, br, bl] = [tr, tl, bl, br];
-  if (b.h < 0) [tl, tr, br, bl] = [bl, br, tr, tl];
+  const [tl, tr, br, bl] = radii.length === 3 ? [a, c1, c2, c1] : [a, c1, radii.length === 2 ? a : c2, c3];
   const w = Math.abs(b.w);
   const h = Math.abs(b.h);
   const ratio = (side: number, sum: number): number => (sum > side ? side / sum : 1);
   const k = Math.min(ratio(w, tl + tr), ratio(w, bl + br), ratio(h, tl + bl), ratio(h, tr + br));
-  return roundedRect({ x: Math.min(b.x, b.x + b.w), y: Math.min(b.y, b.y + b.h), w, h, r: [tl * k, tr * k, br * k, bl * k] });
+  // Drawn as if w and h were positive from (x, y), then mirrored across x (and y) for a negative size: the corners swap
+  // and the path starts at (x, y) and runs the other way round, as Canvas2D's does, so dashes start where it starts them.
+  const fx = b.w < 0 ? -1 : 1;
+  const fy = b.h < 0 ? -1 : 1;
+  const flip = (px: number, py: number): [number, number] => [b.x + (px - b.x) * fx, b.y + (py - b.y) * fy];
+  return roundedRect({ x: b.x, y: b.y, w, h, r: [tl * k, tr * k, br * k, bl * k] }).map((c): PathCommand => {
+    switch (c[0]) {
+      case "move":
+      case "line":
+        return [c[0], ...flip(c[1], c[2])];
+      case "quad":
+        return ["quad", ...flip(c[1], c[2]), ...flip(c[3], c[4])];
+      case "bezier":
+        return ["bezier", ...flip(c[1], c[2]), ...flip(c[3], c[4]), ...flip(c[5], c[6])];
+      case "close":
+        return c;
+    }
+  });
 }

@@ -102,3 +102,22 @@ test("stroke details are checked at the call", () => {
   ];
   for (const [draw, message] of cases) assert.throws(() => recorder().record(draw), usage(message));
 });
+
+test("a stroked circle in a sizeless picture keeps its size: only an ellipse sharper than a weight at its tips takes the miter reach", () => {
+  let widths: number[] = [];
+  recorder().record((v) => {
+    const ring = v.picture({ key: "ring" }, () => v.circle(0, 0, 10, { stroke: "#000", weight: 2 }));
+    widths = [ring.width];
+    return v.row({}, [v.place(ring, 0, 0), v.rect(0, 0, 5, 5, { fill: "#000" })]);
+  });
+  assert.deepEqual(widths, [24], "10 radius each side, and a weight");
+});
+
+test("a closed dash that ends exactly at the seam joins the first dash, as one that runs on does", () => {
+  // Perimeter 68, [12, 8] from 4 into its first dash: the last dash runs 56..68 and ends at the seam.
+  const rect: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38], closed: true };
+  const { pieces } = dashPolys(rect, { dash: [12, 8], offset: 4 });
+  assert.equal(pieces.length, 3);
+  assert.deepEqual(pieces[0]?.pts.slice(0, 2), [20, 32], "the joined dash starts 56 along, on the closing side");
+  assert.deepEqual(pieces[0]?.pts.slice(-2), [28, 20], "and ends 8 past the seam");
+});

@@ -81,3 +81,16 @@ test("hitPad is checked at the call; one with no name on, around or inside it wa
   assert.deepEqual(record((v) => v.at({ name: "knob" }, v.circle(100, 100, 6, { fill: "#000", hitPad: 14 }))).warnings, []);
   assert.deepEqual(record((v) => v.at({ hitPad: 14 }, v.circle(100, 100, 6, { fill: "#000", name: "knob" }))).warnings, []);
 });
+
+test("a stretched brushed stroke takes its whole padded band, measured on the canvas", () => {
+  const { scene } = record((v) => v.at({ scale: [400, 1] }, v.line(0, 40, 0.5, 40, { stroke: "#000", weight: 2, brush: "ink", name: "brush", hitPad: 3 })));
+  // The band is 1 × √400 = 20 canvas px either side, the pad 3 more.
+  assert.deepEqual([targetAt(scene, [100, 62]), targetAt(scene, [100, 63.5])], ["brush", undefined]);
+});
+
+test("toCanvas checks hitPad as v.at does", () => {
+  assert.throws(() => record((v) => {
+    v.toCanvas([1, 2], [{ hitPad: 65 }]);
+    return [];
+  }), (e: unknown) => e instanceof SketchUsageError && /at: hitPad must be/.test(e.message));
+});
