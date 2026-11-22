@@ -1,0 +1,21 @@
+- id: perf-idle-same-model
+  kind: rule
+  tier: core
+  why: "inventory core: draw runs only on change (diagnostics-inventory.md:91); an idle sketch that ticks redraws every frame."
+  needs: ["draw-runs-on-change"]
+  evidence: ["diagnostic: same-drawing/watch.ts:308"]
+  source: TEA.md#performance
+  text: |
+    - Return the same `model` from `tick` once nothing moves (snap an ease to its
+      target when it is close). Otherwise the browser draws the unchanged scene
+      every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
+      A run warns after 60 redraws for new models or params with the same
+      drawing.
+
+- id: perf-tools-index
+  kind: feature
+  tier: index
+  why: "inventory unknown unknowns: tools for finding cost and names (diagnostics-inventory.md:121)."
+  source: BRUSHES.md#seeing-what-you-made
+  text: |
+    `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`

@@ -21,7 +21,7 @@ import type { GpuHandle } from "../../device/open.js";
 import type { GpuLease, LeaseGpu } from "./shared-gpu.js";
 import { leaseGpu, noteShaderRan, shaderLoss, shadersOffOnPage } from "./shared-gpu.js";
 import { PictureCosts } from "../../scene/picture-costs.js";
-import { SameDrawingWatch } from "../../scene/same-drawing.js";
+import { PAGE_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js";
 import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
@@ -99,7 +99,7 @@ export class SceneSurface implements DrawSurface {
   readonly #costs = new PictureCosts();
   /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
   readonly #watch: CostWatch | undefined;
-  /** With cost warnings: drawings rebuilt unchanged (scene/same-drawing.ts). */
+  /** With cost warnings: drawings rebuilt unchanged (scene/same-drawing/watch.ts). */
   readonly #same: SameDrawingWatch | undefined;
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
@@ -124,7 +124,7 @@ export class SceneSurface implements DrawSurface {
     this.#d = d;
     this.#lease = d.lease;
     this.#watch = d.costWarnings === true ? new CostWatch("every presented frame") : undefined;
-    this.#same = d.costWarnings === true ? new SameDrawingWatch() : undefined;
+    this.#same = d.costWarnings === true ? new SameDrawingWatch(PAGE_LIMITS) : undefined;
     this.#ratio = d.ratio;
     this.#wanted = d.ratio;
     const ctx = d.canvas.getContext("webgpu");
@@ -175,7 +175,8 @@ export class SceneSurface implements DrawSurface {
     });
   }
 
-  draw(model: unknown, params: ParamValues<ParamsDecl>): Drawn {
+  /** Draw and show `model` with `params`; `sounded` when a fold since the last draw started a sound (such a redraw is not idle). */
+  draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
     const rec = this.#record(model, params);
     this.records++;
     this.#costs.recorded(rec.pictures);
@@ -185,7 +186,7 @@ export class SceneSurface implements DrawSurface {
     this.#kept = rec;
     this.#keptFrame = this.#frameNow();
     const frame = this.#keptFrame;
-    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: rec.controls, model, params }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
+    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: rec.controls, model, params, sounded: sounded === true }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
     this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }

@@ -15,9 +15,12 @@ export const canvas = { width: 360, height: 220 };
 export const images = { badge };
 
 export interface Model {
-  t: number;
-  /** When the last click started a spin, in seconds; undefined before any. */
+  /** A click on the badge asked for a spin; the next `tick` starts it at its `t`. */
+  pending: boolean;
+  /** When the last spin started, in seconds; undefined before any. */
   spunAt: number | undefined;
+  /** Seconds into the last spin, up to `SPIN`: once it gets there, `tick` returns the same model. */
+  spun: number;
 }
 
 const SPIN = 0.8;
@@ -25,17 +28,19 @@ const BIG = 2;
 const CENTRE = { x: 110, y: 110 } as const;
 
 export function init(): Model {
-  return { t: 0, spunAt: undefined };
+  return { pending: false, spunAt: undefined, spun: 0 };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
   switch (msg.type) {
     case "tick":
-      return { ...model, t: msg.t };
+      if (model.pending) return { pending: false, spunAt: msg.t, spun: 0 };
+      if (model.spunAt === undefined || model.spun >= SPIN) return model;
+      return { ...model, spun: Math.min(SPIN, msg.t - model.spunAt) };
     case "mousedown":
       if (!msg.targets.includes("badge")) return model;
       u.handled("spin");
-      return { ...model, spunAt: model.t };
+      return { ...model, pending: true };
     case "mouseup":
     case "mousemove":
     case "keydown":
@@ -50,7 +55,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 /** The big badge's turn: one full turn over `SPIN` seconds after a click, eased out. */
 function turn(v: View, model: DeepReadonly<Model>): number {
   if (model.spunAt === undefined) return 0;
-  return v.ease("out-cubic", Math.min(1, (model.t - model.spunAt) / SPIN)) * Math.PI * 2;
+  return v.ease("out-cubic", model.spun / SPIN) * Math.PI * 2;
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {

@@ -1,0 +1,42 @@
+- id: drawing-returns-nodes
+  kind: rule
+  tier: core
+  why: "inventory core: draw returns the drawing (diagnostics-inventory.md:90); canvas-style statements are the model's default."
+  needs: ["contract-exports"]
+  source: TEA.md#drawing
+  text: |
+    Each drawing call on `v` returns a node and draws nothing by itself. `draw`
+    returns the frame's drawing, and the renderer draws it on a clear canvas.
+    Later items draw over earlier ones. Nothing on `View` sets state that a later
+    call reads: each call says how it paints. The calls keep the Canvas2D and p5
+    names and argument order.
+
+- id: drawing-type
+  kind: api
+  tier: core
+  why: "how to write conditions and loops in a returned drawing; follows from drawing-returns-nodes."
+  needs: ["drawing-returns-nodes"]
+  source: TEA.md#drawing
+  text: |
+    - A **`Drawing`** is a node, a list of drawings (nested lists are flattened),
+      or `null`, `undefined` or `false` for nothing. A component is a function
+      that returns one. `draw` returns a **`RootDrawing`**: the same without
+      `undefined`. An empty frame returns `null` or `[]`.
+
+- id: node-per-frame
+  kind: rule
+  tier: topic
+  needs: ["drawing-returns-nodes"]
+  source: TEA.md#drawing
+  text: |
+    - A node belongs to the frame that made it. Make the drawing again in each
+      `draw`; to keep a drawing across frames, record it as a
+      [picture](#pictures).
+
+- id: view-other-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: v.tween, v.noise, v.toCanvas (diagnostics-inventory.md:116-117)."
+  source: TEA.md#other-view-members
+  text: |
+    `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log`

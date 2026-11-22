@@ -1,0 +1,7 @@
+- id: effects-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: wash, hatching, mask, groups with effects (diagnostics-inventory.md:118)."
+  source: BRUSHES.md#effects
+  text: |
+    `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase`

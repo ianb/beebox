@@ -1,0 +1,7 @@
+- id: brushes-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: brushes for painterly work (diagnostics-inventory.md:118)."
+  source: BRUSHES.md#brushes
+  text: |
+    `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `smudge`, `wet`

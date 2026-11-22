@@ -1,0 +1,41 @@
+- id: msg-union
+  kind: api
+  tier: core
+  why: "update switches on every Msg; the union is the input surface every sketch handles."
+  needs: ["contract-exports"]
+  evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Msg union section; stage A 3 of 4 read it"]
+  source: TEA.md#the-msg-union
+  text: |
+    Time is a message; input, param edits, and triggers are the rest. Switch
+    exhaustively on `msg.type` (the type-aware lint enforces it):
+
+    ```ts
+    type Msg =
+      | { type: "tick"; frame: number; t: number }
+      | { type: "mousedown"; x: number; y: number; target: string | undefined; targets: readonly string[] }
+      | { type: "mouseup"; x: number; y: number; target: string | undefined; targets: readonly string[] }
+      | { type: "mousemove"; x: number; y: number; target: string | undefined; targets: readonly string[] }
+      | { type: "mouseleave" }
+      | { type: "keydown"; key: string }
+      | { type: "keyup"; key: string }
+      | { type: "param"; name: string; value: number | boolean | string }
+      | { type: "trigger"; name: string };
+    ```
+
+- id: keydown-one-per-press
+  kind: rule
+  tier: core
+  why: "seen in the physics builds (hand-written repeat guards); TEA.md does not state it, so at index tier it would be stated nowhere in stage C. Boxholder: no repeat field."
+  needs: ["msg-union"]
+  evidence: ["seen: h2h physics, repeat guard written by hand", "not-seen: stage C music box run 2 relied on it (one note per held key)"]
+  source: new
+  text: |
+    In a browser, holding a key down sends one `keydown`: key repeats are dropped (`canvas-dom.ts`), so one press is one message. An events file sends exactly the `keydown` lines it lists.
+
+- id: activity-index
+  kind: feature
+  tier: index
+  why: "inventory unknown unknowns: activity and u.handled (diagnostics-inventory.md:122)."
+  source: TEA.md#activity
+  text: |
+    `u.handled(name)`, `activity(model)`

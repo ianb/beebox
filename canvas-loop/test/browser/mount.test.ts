@@ -289,6 +289,31 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   attached.teardown();
 });
 
+test("a held key sends one keydown: the browser's auto-repeats reach no update", async () => {
+  const seen: string[] = [];
+  const raw = {
+    params: {},
+    canvas: { width: 50, height: 50 },
+    init: (): null => null,
+    update: (model: null, msg: Msg): null => {
+      if (msg.type === "keydown" || msg.type === "keyup") seen.push(`${msg.type} ${msg.key}`);
+      return model;
+    },
+    draw: () => null,
+  };
+  const canvas = new FakeElement("canvas");
+  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  await attached.ready;
+  const key = (k: string, repeat: boolean): object => ({ key: k, repeat, preventDefault: () => {} });
+  canvas.fire("keydown", key(" ", false));
+  canvas.fire("keydown", key(" ", true));
+  canvas.fire("keydown", key(" ", true));
+  canvas.fire("keyup", key(" ", false));
+  runFrames(2);
+  assert.deepEqual(seen, ["keydown  ", "keyup  "]);
+  attached.teardown();
+});
+
 test("a figure written before mouseleave (no case for it, so update returns undefined) keeps its model and runs on", async () => {
   const errors: unknown[] = [];
   const raw = {

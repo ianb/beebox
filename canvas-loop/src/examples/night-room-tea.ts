@@ -3,6 +3,8 @@
 // sets how long its shadow falls; a film tone curve keeps the darks deep and
 // the lamp's highlights soft. The lamp flickers with `v.noise`. Params switch
 // the caster heights and the tone curve off, to compare, and move the lamp.
+// The room and its furniture do not flicker, so they are one picture placed
+// in the lit group: lit and shadowed each frame, recorded once.
 // Linked from BRUSHES.md "Lighting" and "Making something glow".
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
 
@@ -131,15 +133,11 @@ function shelf(v: View, cast: Caster): Drawing {
 export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
   const cast: Caster = p.heights === "varied" ? (h) => h : () => true;
   const flicker = 0.7 + 0.45 * v.noise(model.frame * 0.15, 4);
+  const furnished = v.picture({ key: "room", deps: [p.heights] }, () => [room(v), windowAndMoon(v), frame(v, cast), shelf(v, cast), plant(v, cast), chair(v, cast)]);
   return [
     v.background("#0b0b10"),
     v.group({ lighting: { ambient: "#151a28", shadows: "soft", exposure: 0.6, toneCurve: p.tone === "film" ? 0.9 : 0 } }, [
-      room(v),
-      windowAndMoon(v),
-      frame(v, cast),
-      shelf(v, cast),
-      plant(v, cast),
-      chair(v, cast),
+      v.place(furnished, 0, 0),
       lampTable(v, cast, { x: p.lampX, flicker }),
       // Moonlight through the window: low, cool, raking to the right.
       v.light({ kind: "spot", at: [92, 130], height: 40, direction: 0.35, cone: 0.55, color: "#8fa6d8", energy: 0.35, reach: 520 }),

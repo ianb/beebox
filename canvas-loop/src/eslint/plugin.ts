@@ -13,13 +13,12 @@
  *   - no-async-sketch    — no async/await/.then/new Promise (runs are sync).
  *   - no-classes         — no class declarations/expressions.
  *
- * `configs.recommended` is a flat-config block bundling those four rules plus the
- * `no-restricted-imports` framework-import restriction, scoped to `*-tea.ts` files.
- * One part of the discipline is NOT in it: the type-aware
- * `@typescript-eslint/switch-exhaustiveness-check` (exhaustive `Msg` switch).
- * That rule needs TypeScript project information (`parserOptions.projectService`),
- * so a consumer wires it into their own type-aware block — see this package's
- * `eslint.config.ts` and TEA.md for the exact snippet.
+ * `configs.recommended` is a flat-config block bundling those four rules, the
+ * `no-restricted-imports` framework-import restriction, and the type-aware
+ * `@typescript-eslint/switch-exhaustiveness-check` (exhaustive `Msg` switch),
+ * scoped to `*-tea.ts` files. The last needs a type-aware typescript-eslint
+ * setup (the `@typescript-eslint` plugin and parser registered); the block sets
+ * `parserOptions.projectService`, so a sketch must be in a tsconfig project.
  *
  * `no-classes` is a custom rule rather than a config-level `no-restricted-syntax`
  * entry on purpose: adding a second `no-restricted-syntax` for the sketch dirs
@@ -213,19 +212,24 @@ const plugin = {
 
 /**
  * The TEA discipline as a ready-to-spread flat-config block, scoped to the
- * `*-tea.ts` files. Type-aware exhaustiveness is documented but excluded (see the
- * file header). Spread this after your base config; nothing here redefines a
- * preset rule, so the shared config is never weakened.
+ * `*-tea.ts` files, with type-aware exhaustiveness on the `Msg` switch (Elm's
+ * exhaustive `case`): a bare `default:` does not count, so a new message type
+ * fails lint until the switch names it. Needs a type-aware typescript-eslint
+ * setup; a sketch must be in a tsconfig project. Spread this after your base
+ * config; its exhaustiveness options match the shared preset's, so the shared
+ * config is never weakened.
  */
 const recommended = {
   files: ["**/*-tea.ts"],
   plugins: { tea: plugin },
+  languageOptions: { parserOptions: { projectService: true } },
   rules: {
     "tea/no-module-state": "error",
     "tea/no-model-mutation": "error",
     "tea/no-async-sketch": "error",
     "tea/no-classes": "error",
     "no-restricted-imports": ["error", teaImportRestriction],
+    "@typescript-eslint/switch-exhaustiveness-check": ["error", { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: true, allowDefaultCaseForExhaustiveSwitch: true }],
   },
 } satisfies Linter.Config;
 

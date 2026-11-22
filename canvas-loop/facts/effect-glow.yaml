@@ -1,0 +1,7 @@
+- id: glow-index
+  kind: api
+  tier: index
+  why: "three tools for glow that agents conflate (BRUSHES.md, Making something glow)."
+  source: BRUSHES.md#making-something-glow
+  text: |
+    `effects: { glow }`, `material: { emissive: 1 }`, `v.light`

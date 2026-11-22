@@ -1,0 +1,17 @@
+- id: sound-export
+  kind: api
+  tier: index
+  why: "sound is an optional sketch export an agent does not look for (plan, track 2 first chunk); physics builds used instruments."
+  evidence: ["not-seen: stages A and C music box 4 of 4"]
+  source: TEA.md#sound
+  text: |
+    an optional `sound(model, p)` export returning voices
+
+- id: sound-notes-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: u.scaleNote and instruments (diagnostics-inventory.md:115)."
+  evidence: ["not-seen: stages A and C music box 4 of 4 used u.scaleNote with kalimba"]
+  source: TEA.md#voice-kinds
+  text: |
+    `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise`

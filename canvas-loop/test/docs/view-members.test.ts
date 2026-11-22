@@ -2,25 +2,8 @@
 // names it as `v.<name>`, so a new call cannot ship undocumented. And no
 // member of `View` or `Util` hands a sketch a GPU object.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-
-const root = new URL("../../", import.meta.url);
-const read = (path: string): string => readFileSync(new URL(path, root), "utf8");
-
-/** The body of `export interface <name> … {` in `source`, to its closing brace at column 0. */
-function interfaceBody(source: string, name: string): string {
-  const start = source.indexOf(`\nexport interface ${name}`);
-  assert.ok(start !== -1, `interface ${name} in core/tea.ts`);
-  const end = source.indexOf("\n}", start);
-  return source.slice(start, end);
-}
-
-/** Member names declared at the interface's first level (two-space indent). */
-function memberNames(body: string): string[] {
-  const names = [...body.matchAll(/^ {2}(?:readonly )?(\w+)\??[(:<]/gmu)].map((m) => m[1] ?? "");
-  return [...new Set(names)];
-}
+import { interfaceBody, memberNames, read } from "./tea-members.js";
 
 const tea = read("src/core/tea.ts");
 /** Every `v.<name>` the two sketch docs mention. */

@@ -1,0 +1,7 @@
+- id: gestures-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: gesture.seed (diagnostics-inventory.md:117)."
+  source: BRUSHES.md#gestures
+  text: |
+    `gesture: { pressure, wobble, seed }`, `v.paper`

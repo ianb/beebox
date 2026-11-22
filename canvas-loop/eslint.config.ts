@@ -16,28 +16,11 @@ const base = vibeCheck({
 });
 
 // The TEA discipline (see TEA.md) applies to TEA sketches only: it keys off
-// the `*-tea.ts` filename convention. `configs.recommended` bundles the tea/* rules and
-// the no-restricted-imports framework restriction; it only ADDS rules on top of
-// the preset — it never redefines a preset rule, so nothing is weakened.
+// the `*-tea.ts` filename convention. `configs.recommended` bundles the tea/* rules,
+// the no-restricted-imports framework restriction and type-aware Msg-switch
+// exhaustiveness (src/ and test/ are in the tsconfig include); it only ADDS rules
+// on top of the preset, or repeats a preset rule with the preset's options.
 const teaSketches = teaPlugin.configs.recommended;
-
-// Type-aware exhaustiveness on the Msg switch — Elm's exhaustive `case` parity.
-// Kept out of `configs.recommended` because it needs tsconfig project membership
-// (src/ and test/ are in the tsconfig include); wired in here on the same glob.
-const teaExhaustiveness = {
-  files: ["src/examples/**/*-tea.ts", "test/gpu/*/*-tea.ts"],
-  languageOptions: { parserOptions: { projectService: true } },
-  rules: {
-    "@typescript-eslint/switch-exhaustiveness-check": [
-      "error",
-      {
-        considerDefaultExhaustiveForUnions: false,
-        requireDefaultForNonUnion: true,
-        allowDefaultCaseForExhaustiveSwitch: true,
-      },
-    ],
-  },
-};
 
 // Boxholder-authorized loosening for sketches only (src/examples, and the
 // renderer fixture sketches in test/gpu/<name>/).
@@ -64,4 +47,4 @@ const sketchLineBudget = {
   },
 };
 
-export default [...base, teaSketches, teaExhaustiveness, sketchLineBudget];
+export default [...base, teaSketches, sketchLineBudget];

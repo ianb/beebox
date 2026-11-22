@@ -1,0 +1,8 @@
+- id: params-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: params driven from HTML (diagnostics-inventory.md:120); the music box brief needs a text param."
+  evidence: ["not-seen: stages A and C music box 4 of 4 drove a text param from an HTML field"]
+  source: TEA.md#params-reference
+  text: |
+    `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control`

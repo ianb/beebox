@@ -6,14 +6,25 @@
 // Development and headless runs only: each drawing is compared with the one a
 // run of repeats began at (`sameData`, picture versions by identity), about as
 // costly as walking the scene once or twice.
-import { sameData } from "./recorder/view.js";
-import type { Scene, SceneNode } from "./nodes.js";
+import { sameData } from "../recorder/view.js";
+import { FieldTally, modelDiff } from "./model-diff.js";
+import type { Scene, SceneNode } from "../nodes.js";
 
-/** Redraws in a row (one second at 60 frames/s) before either warning. */
-export const SAME_DRAWING_FRAMES = 60;
+/**
+ * When the watch warns: after `idleRedraws` idle redraws in a row, and after static parts weighing `staticWeight` (in
+ * nodes, glyphs and outline points) were rebuilt for `staticRedraws` redraws in a row.
+ */
+export interface SameDrawingLimits {
+  readonly idleRedraws: number;
+  readonly staticRedraws: number;
+  readonly staticWeight: number;
+}
 
-/** The size of unchanged parts, in nodes, glyphs and outline points, that warns when rebuilt for `SAME_DRAWING_FRAMES` redraws. */
-export const STATIC_WEIGHT = 400;
+/** A development page runs without end: one second at 60 frames/s, and large static art. */
+export const PAGE_LIMITS: SameDrawingLimits = { idleRedraws: 60, staticRedraws: 60, staticWeight: 400 };
+
+/** A headless run is short and scripted: a sixth of a second idle, half a second of static art the size of a dial. */
+export const RUN_LIMITS: SameDrawingLimits = { idleRedraws: 10, staticRedraws: 30, staticWeight: 100 };
 
 /**
  * How far a number may move and still count as the same drawing. An ease that never arrives (`x += (to - x) * k`)
@@ -179,75 +190,166 @@ interface Shown {
   readonly controls: readonly unknown[];
 }
 
+/** One run of idle redraws: the drawing they are compared with (the one drawn before the first), and their fields. */
+interface IdleRun {
+  from: number;
+  readonly shown: Shown;
+  count: number;
+  /** Idle redraws for a new model (the rest were for new params only). */
+  models: number;
+  readonly tally: FieldTally;
+}
+
+/** A run of static parts: the drawing compared with, and the parts unchanged at every redraw of the run so far. */
+interface StaticRun {
+  readonly from: number;
+  readonly children: readonly SceneNode[];
+  readonly count: number;
+  readonly parts: Map<string, Part>;
+}
+
+/** What a whole run saw, for `summary()`. */
+interface RunTally {
+  redraws: number;
+  idle: number;
+  longest: { count: number; from: number; to: number } | undefined;
+  readonly tally: FieldTally;
+  /** The longest run of static parts that did not warn. */
+  still: { weight: number; count: number; from: number; to: number; named: string } | undefined;
+}
+
+const newIdle = (from: number, shown: Shown): IdleRun => ({ from, shown, count: 0, models: 0, tally: new FieldTally() });
+const newStatic = (from: number, children: readonly SceneNode[]): StaticRun => ({ from, children, count: 0, parts: new Map() });
+const newTally = (): RunTally => ({ redraws: 0, idle: 0, longest: undefined, tally: new FieldTally(), still: undefined });
+
+/** The idle warning's sentence on the model fields that changed, for a run with idle redraws from a new model. */
+function fieldText(run: IdleRun): string {
+  const fields = run.tally.named(run.models);
+  if (fields === undefined) return run.tally.equal > 0 ? " `update` returned a new model equal to the last one; return `model` itself." : "";
+  const time = run.tally.countsTime() ? " To keep when something started, set a flag in the click and stamp `msg.frame` in the next `tick`." : "";
+  return ` Changing: ${fields}.${time}`;
+}
+
 /**
  * Watches each drawing against earlier ones. A redraw counts only when its model or params differ from the last
  * drawn frame's (a browser would call `draw`); others are skipped. Two warnings, each said once a run (a frame
  * number that goes back, a restart, starts a new run):
- * - idle: every redraw for `SAME_DRAWING_FRAMES` in a row stayed within `STILL_EPSILON` of the drawing before them,
- *   controls included;
- * - static parts: parts weighing `STATIC_WEIGHT` or more stayed exactly as they were for that many redraws in a row
- *   while the rest changed. Only parts unchanged at every redraw of the run count.
+ * - idle: every redraw for `limits.idleRedraws` in a row stayed within `STILL_EPSILON` of the drawing before them,
+ *   controls included; a redraw that started a sound does not count;
+ * - static parts: parts weighing `limits.staticWeight` or more stayed exactly as they were for `limits.staticRedraws`
+ *   redraws in a row while the rest changed. Only parts unchanged at every redraw of the run count.
+ * With `summary`, the watch keeps counting after both warnings, for `summary()` at the end of a run.
  */
 export class SameDrawingWatch {
+  readonly #limits: SameDrawingLimits;
+  readonly #summary: boolean;
   #last: { frame: number; model: unknown; params: unknown } | undefined;
-  /** The drawing a run of idle redraws is compared with: the one drawn before its first. */
-  #idle: { from: number; shown: Shown; count: number; models: number } | undefined;
-  /** The drawing a run of static parts is compared with, and the parts unchanged at every redraw of the run so far. */
-  #static: { from: number; children: readonly SceneNode[]; count: number; parts: Map<string, Part> } | undefined;
+  #idle: IdleRun | undefined;
+  #static: StaticRun | undefined;
   #saidIdle = false;
   #saidStatic = false;
+  #run = newTally();
 
-  /** Warnings after frame `frame` drew `scene` (and placed `controls`) from `model` and `params`. */
-  drew(a: { frame: number; scene: Scene; controls: readonly unknown[]; model: unknown; params: unknown }): string[] {
+  constructor(limits: SameDrawingLimits, options?: { summary?: boolean }) {
+    this.#limits = limits;
+    this.#summary = options?.summary === true;
+  }
+
+  /** Warnings after frame `frame` drew `scene` (and placed `controls`) from `model` and `params`; `sounded` when that frame's model started a sound. */
+  drew(a: { frame: number; scene: Scene; controls: readonly unknown[]; model: unknown; params: unknown; sounded: boolean }): string[] {
     const last = this.#last;
     const shown: Shown = { children: a.scene.children, controls: a.controls };
     this.#last = { frame: a.frame, model: a.model, params: a.params };
     if (last === undefined || a.frame < last.frame) {
       this.#saidIdle = false;
       this.#saidStatic = false;
-      this.#idle = { from: a.frame, shown, count: 0, models: 0 };
-      this.#static = { from: a.frame, children: shown.children, count: 0, parts: new Map() };
+      this.#idle = newIdle(a.frame, shown);
+      this.#static = newStatic(a.frame, shown.children);
+      this.#run = newTally();
       return [];
     }
     if (last.model === a.model && last.params === a.params) return [];
-    if (this.#saidIdle && this.#saidStatic) return [];
-    const out: string[] = [];
-    const idle = this.#idle ?? { from: a.frame, shown, count: 0, models: 0 };
+    if (!this.#summary && this.#saidIdle && this.#saidStatic) return [];
+    this.#run.redraws++;
+    const idle = this.#idle ?? newIdle(a.frame, shown);
+    this.#idle = idle;
     if (nearData(idle.shown, shown)) {
-      idle.count++;
-      if (last.model !== a.model) idle.models++;
-      if (!this.#saidIdle && idle.count >= SAME_DRAWING_FRAMES) {
-        this.#saidIdle = true;
-        out.push(
-          `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again. ${idle.models > 0 ? "When nothing on screen moves, return the same model from `update` on `tick`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep" : "Keep"} the drawing in a \`v.picture\` (TEA.md, Performance).`,
-        );
-      }
       // The whole drawing repeating is the idle warning's: static parts start again after it.
-      this.#static = { from: a.frame, children: shown.children, count: 0, parts: new Map() };
-      return out;
+      this.#static = newStatic(a.frame, shown.children);
+      // A redraw that started a sound had an effect a person hears: it is not idle, and it ends a run of idle ones.
+      if (!a.sounded) return this.#idleRedraw(idle, { frame: a.frame, before: last.model, after: a.model });
+      this.#idle = newIdle(a.frame, shown);
+      return [];
     }
-    this.#idle = { from: a.frame, shown, count: 0, models: 0 };
-    if (this.#saidStatic) return out;
-    const run = this.#static ?? { from: a.frame, children: shown.children, count: 0, parts: new Map<string, Part>() };
+    this.#idle = newIdle(a.frame, shown);
+    return this.#saidStatic ? [] : this.#staticParts({ frame: a.frame, children: shown.children });
+  }
+
+  #idleRedraw(idle: IdleRun, a: { frame: number; before: unknown; after: unknown }): string[] {
+    idle.count++;
+    this.#run.idle++;
+    if (a.before !== a.after) {
+      idle.models++;
+      // Fields feed the warning, then the summary; a page (no summary) stops diffing once it has warned.
+      if (this.#summary || !this.#saidIdle) {
+        const diff = modelDiff(a.before, a.after);
+        idle.tally.add(diff);
+        if (this.#summary) this.#run.tally.add(diff);
+      }
+    }
+    if (idle.count > (this.#run.longest?.count ?? 0)) this.#run.longest = { count: idle.count, from: idle.from, to: a.frame };
+    if (this.#saidIdle || idle.count < this.#limits.idleRedraws) return [];
+    this.#saidIdle = true;
+    const advice =
+      idle.models > 0
+        ? `${fieldText(idle)} When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep`
+        : " Keep";
+    return [
+      `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`v.picture\` (TEA.md, Performance).`,
+    ];
+  }
+
+  #staticParts(a: { frame: number; children: readonly SceneNode[] }): string[] {
+    const run = this.#static ?? newStatic(a.frame, a.children);
     const entries: [string, Part][] = [];
-    const n = Math.min(run.children.length, shown.children.length);
+    const n = Math.min(run.children.length, a.children.length);
     for (let k = 0; k < n; k++) {
       const b = run.children[k];
-      const c = shown.children[k];
+      const c = a.children[k];
       if (b !== undefined && c !== undefined) unchanged({ before: b, now: c, path: `/${k}` }, entries);
     }
     const found = new Map(entries);
     const parts = run.count === 0 ? found : persisted(found, run.parts);
-    if (total(parts.values()) < STATIC_WEIGHT) {
-      this.#static = { from: a.frame, children: shown.children, count: 0, parts: new Map() };
-      return out;
+    const kept = total(parts.values());
+    if (kept < this.#limits.staticWeight) {
+      this.#static = newStatic(a.frame, a.children);
+      return [];
     }
-    this.#static = { ...run, count: run.count + 1, parts };
-    if (run.count + 1 < SAME_DRAWING_FRAMES) return out;
+    const count = run.count + 1;
+    this.#static = { ...run, count, parts };
+    if (count < this.#limits.staticRedraws) {
+      if (this.#summary && count >= 2 && count > (this.#run.still?.count ?? 0)) this.#run.still = { weight: kept, count, from: run.from, to: a.frame, named: named([...parts.values()]) };
+      return [];
+    }
     this.#saidStatic = true;
-    out.push(
-      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${total(parts.values())} nodes, glyphs and points at each of ${run.count + 1} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`v.picture\`: its body is recorded once and placed each frame (TEA.md, Pictures).`,
-    );
+    this.#run.still = undefined;
+    return [
+      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`v.picture\`: its body is recorded once and placed each frame (TEA.md, Pictures).`,
+    ];
+  }
+
+  /** End-of-run lines: the idle redraws and their changing fields, and static parts that stayed for a while without warning. */
+  summary(): string[] {
+    const r = this.#run;
+    const out: string[] = [];
+    if (r.idle > 0 && r.longest !== undefined) {
+      const fields = r.tally.named(undefined);
+      const what = fields === undefined ? (r.tally.equal > 0 ? `; \`update\` returned a new model equal to the last one (${r.tally.equal})` : "") : `; changing: ${fields}`;
+      out.push(`idle: ${r.idle} of ${r.redraws} redraws drew the same drawing (longest run ${r.longest.count}, frames ${r.longest.from}–${r.longest.to})${what}.`);
+    }
+    if (r.still !== undefined) {
+      out.push(`static: ${r.still.weight} nodes, glyphs and points stayed the same for ${r.still.count} redraws (frames ${r.still.from}–${r.still.to}), most in ${r.still.named}; a \`v.picture\` keeps them.`);
+    }
     return out;
   }
 }

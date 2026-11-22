@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Score, assertVoice } from "../../../src/core/sound/voice.js";
+import { Score, assertVoice, dropWarning } from "../../../src/core/sound/voice.js";
 import type { Voice } from "../../../src/core/sound/voice.js";
 
 test("assertVoice names the voice and the key", () => {
@@ -66,12 +66,12 @@ test("a voice budget drops a fifth voice of one sound, and a seventeenth voice i
   const thud = (n: number, at: number): Voice => ({ id: `thud-${n}`, at, kind: "sample", name: "thud", variant: n });
   const first = score.add([0, 1, 2, 3, 4].map((n) => thud(n, 10 + n)), 10);
   assert.deepEqual(first.added.map((v) => v.id), ["thud-0", "thud-1", "thud-2", "thud-3"]);
-  assert.deepEqual(first.dropped.map((v) => v.id), ["thud-4"], "other takes of the same sample are the same sound");
+  assert.deepEqual(first.dropped.map((d) => [d.voice.id, d.cap]), [["thud-4", "same"]], "other takes of the same sample are the same sound");
   assert.deepEqual(score.add([thud(4, 14)], 12), { added: [], dropped: [] }, "a dropped voice declared again stays dropped");
   assert.deepEqual(score.add([thud(5, 25)], 25).added.map((v) => v.id), ["thud-5"], "15 frames after the first, it has room again");
   const notes = Array.from({ length: 14 }, (_, i): Voice => ({ id: `note-${i}`, at: 30, kind: "note", instrument: "marimba", note: `${"CDEFGAB"[i % 7] ?? "C"}${4 + Math.floor(i / 7)}` }));
   const chord = score.add([...notes, thud(6, 30), thud(7, 30)], 30);
-  assert.deepEqual(chord.dropped.map((v) => v.id), ["thud-7"], "thud-5 still sounds, so 14 notes and thud-6 make sixteen in all");
+  assert.deepEqual(chord.dropped.map((d) => [d.voice.id, d.cap]), [["thud-7", "all"]], "thud-5 still sounds, so 14 notes and thud-6 make sixteen in all");
   assert.equal(score.voices().length, 4 + 1 + 15, "only kept voices are in the score");
 });
 
@@ -79,7 +79,27 @@ test("a voice declared ahead reserves its start: four thuds due at frame 30 leav
   const score = new Score();
   const thud = (n: number, at: number): Voice => ({ id: `t${n}`, at, kind: "sample", name: "thud" });
   assert.equal(score.add([0, 1, 2, 3].map((n) => thud(n, 30)), 0).added.length, 4);
-  assert.deepEqual(score.add([thud(4, 29)], 1).dropped.map((v) => v.id), ["t4"]);
+  const [drop] = score.add([thud(4, 29)], 1).dropped;
+  assert.deepEqual([drop?.voice.id, drop?.cap], ["t4", "same"]);
+  assert.match(dropWarning(drop ?? assert.fail("no drop")), /^sound "t4" thud \(starts frame 29\) dropped: 4 voices of the same sound already start within 15 frames of it\. Return fewer voices of one sound close together \(TEA\.md, Sound\)\.$/u);
+});
+
+test("a voice declared ahead, between voices spaced far enough apart, is dropped with its own start frame", () => {
+  const score = new Score();
+  const thud = (n: number, at: number): Voice => ({ id: `t${n}`, at, kind: "sample", name: "thud" });
+  // Two before it and two after, each pair 10 frames from it: none of them crowds the others alone.
+  assert.equal(score.add([thud(0, 30), thud(1, 31), thud(2, 49), thud(3, 50)], 30).added.length, 4);
+  const [drop] = score.add([thud(4, 40)], 32).dropped;
+  assert.deepEqual([drop?.voice.id, drop?.voice.at, drop?.cap], ["t4", 40, "same"]);
+  assert.match(dropWarning(drop ?? assert.fail("no drop")), /\(starts frame 40\)/u);
+});
+
+test("the warning for a voice over the budget in all names sixteen voices", () => {
+  const score = new Score();
+  const tones = Array.from({ length: 17 }, (_, i): Voice => ({ id: `tone-${i}`, at: 5, kind: "tone", freq: 200 + i * 10, duration: 0.1 }));
+  const [drop] = score.add(tones, 5).dropped;
+  assert.equal(drop?.cap, "all");
+  assert.match(dropWarning(drop ?? assert.fail("no drop")), /^sound "tone-16" 360 Hz \(starts frame 5\) dropped: 16 voices already start within 15 frames of it\./u);
 });
 
 test("required fields and the wave name are checked", () => {

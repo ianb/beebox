@@ -86,8 +86,11 @@ change crops to judge them.
 
 Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
 emptied first. On success it prints only the transcript path and frame
-count; each sketch error prints one line and exits nonzero (the transcript is
-still written, with the error frame-tagged). A run that takes longer than 3
+count. Each warning in the transcript prints as `warning: frame N: …`, and a
+closing line after the transcript path counts them; warnings are advisory and
+exit 0. A sketch error, or a sketch's `console.error`, prints one line and
+exits 1 (the transcript is still written, with the line frame-tagged). The
+transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
 seconds prints `frame 120/700, 9 s` to stderr every 3 seconds.
 
 Read `transcript.md` — the inline `![frame N](frame-NNNN.png)` images render
@@ -199,7 +202,7 @@ after changing an example with `pnpm --dir canvas-loop run build:playground`.
 | [`orbit`](./src/examples/orbit-tea.ts) | every param kind; a trigger resets the model and leaves the params; clicking a moving body by name |
 | [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
 | [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `v.control`); `activity` |
-| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; `at` is `model.frame + 1`, the click's frame |
+| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.frame` in the next `tick` |
 | [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |

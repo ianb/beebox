@@ -1,0 +1,220 @@
+// Structural checks on the facts base (canvas-loop/facts/*.yaml) and the docs
+// produced from it (docs/start.md), per facts/PRODUCE.md. They prove shape,
+// sizes and that identifiers survive production; the fidelity pass checks
+// meaning. The threshold is the one start.md was produced at (its header);
+// FACTS_THRESHOLD, when set, must match it.
+import assert from "node:assert/strict";
+import { readdirSync } from "node:fs";
+import { test } from "node:test";
+import { parse } from "yaml";
+import { canvasLoopRoot, interfaceBody, memberNames, read } from "./tea-members.js";
+
+const KINDS = new Set(["rule", "feature", "api", "pitfall", "cost", "taste"]);
+const TIERS = ["core", "index", "topic", "omit"] as const;
+type Tier = (typeof TIERS)[number];
+const EVIDENCE = ["seen:", "not-seen:", "diagnostic:", "audit:"];
+const AUDIENCES = new Set(["author", "box"]);
+const POINTED_DOCS = new Set(["TEA.md", "BRUSHES.md", "README.md"]);
+const START_MAX = 12_000;
+
+interface Fact {
+  file: string;
+  id: string;
+  kind: string;
+  tier: Tier;
+  why: string | undefined;
+  needs: string[];
+  evidence: string[];
+  source: string;
+  audience: string[];
+  text: string;
+}
+
+const TIER_SET = new Set<unknown>(TIERS);
+const isTier = (x: unknown): x is Tier => TIER_SET.has(x);
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+
+function stringList(value: unknown, where: string): string[] {
+  if (value === undefined) return [];
+  assert.ok(Array.isArray(value), `${where}: must be a list`);
+  return value.map((item, i) => {
+    assert.equal(typeof item, "string", `${where}[${i}]: must be a string`);
+    return String(item);
+  });
+}
+
+function requiredString(entry: Record<string, unknown>, { key, where }: { key: string; where: string }): string {
+  const value = entry[key];
+  assert.ok(typeof value === "string" && value.trim() !== "", `${where}: "${key}" is required`);
+  return value;
+}
+
+function toFact(entry: unknown, file: string): Fact {
+  assert.ok(isObject(entry), `${file}: each entry must be a mapping`);
+  const where = `${file}.yaml ${String(entry.id ?? "(no id)")}`;
+  const known = new Set(["id", "kind", "tier", "why", "needs", "evidence", "source", "audience", "text"]);
+  const extra = Object.keys(entry).filter((k) => !known.has(k));
+  assert.deepEqual(extra, [], `${where}: unknown fields`);
+  const tier = entry.tier;
+  assert.ok(isTier(tier), `${where}: tier must be one of ${TIERS.join(", ")}`);
+  const why = entry.why;
+  assert.ok(why === undefined || typeof why === "string", `${where}: why must be a string`);
+  return {
+    file,
+    id: requiredString(entry, { key: "id", where }),
+    kind: requiredString(entry, { key: "kind", where }),
+    tier,
+    why,
+    needs: stringList(entry.needs, `${where} needs`),
+    evidence: stringList(entry.evidence, `${where} evidence`),
+    source: requiredString(entry, { key: "source", where }),
+    audience: stringList(entry.audience, `${where} audience`),
+    text: requiredString(entry, { key: "text", where }),
+  };
+}
+
+function loadFacts(): Fact[] {
+  const dir = new URL("facts/", canvasLoopRoot);
+  const files = readdirSync(dir).filter((f) => f.endsWith(".yaml")).toSorted();
+  assert.ok(files.length > 0, "facts/ holds no .yaml files");
+  return files.flatMap((f) => {
+    const list: unknown = parse(read(`facts/${f}`));
+    assert.ok(Array.isArray(list), `${f}: must be a list of facts`);
+    return list.map((entry) => toFact(entry, f.replace(/\.yaml$/u, "")));
+  });
+}
+
+/** Backticked spans outside code fences, whitespace-normalized. */
+function identifiers(markdown: string): string[] {
+  const prose = markdown.replaceAll(/^\s*```[\s\S]*?^\s*```/gmu, "");
+  return [...prose.matchAll(/``\s?([^`]+?)\s?``|`([^`]+)`/gu)].map((m) => squash(m[1] ?? m[2] ?? ""));
+}
+
+const squash = (s: string): string => s.replaceAll(/\s+/gu, " ").trim();
+
+/** GitHub-style anchors of a Markdown file's headings. */
+function anchors(markdown: string): Set<string> {
+  const slug = (h: string): string =>
+    h.toLowerCase().replaceAll("`", "").replaceAll(/[^a-z0-9 -]/gu, "").trim().replaceAll(" ", "-");
+  return new Set([...markdown.matchAll(/^#{1,6} (.+)$/gmu)].map((m) => slug(m[1] ?? "")));
+}
+
+const facts = loadFacts();
+const byId = new Map(facts.map((f) => [f.id, f]));
+const start = read("docs/start.md");
+const startFlat = squash(start);
+const declared = /^<!-- Produced from canvas-loop\/facts\/ at threshold (core|index|topic); edit the base, not this file\. -->$/mu.exec(start)?.[1];
+const docAnchors = new Map([...POINTED_DOCS].map((d) => [d, anchors(read(d))]));
+
+test("start.md declares the threshold it was produced at", () => {
+  assert.ok(declared !== undefined, "docs/start.md needs its header line: <!-- Produced from canvas-loop/facts/ at threshold <t>; edit the base, not this file. -->");
+  const env = process.env.FACTS_THRESHOLD;
+  if (env !== undefined && env !== "") assert.equal(declared, env, "FACTS_THRESHOLD differs from start.md's header");
+});
+
+test("every fact has valid fields", () => {
+  const seen = new Set<string>();
+  for (const f of facts) {
+    const where = `${f.file}.yaml ${f.id}`;
+    assert.match(f.id, /^[a-z0-9]+(?:-[a-z0-9]+)*$/u, `${where}: id must be kebab-case`);
+    assert.ok(!seen.has(f.id), `${where}: id is not unique`);
+    seen.add(f.id);
+    assert.ok(KINDS.has(f.kind), `${where}: kind must be one of ${[...KINDS].join(", ")}`);
+    if (f.tier !== "topic") assert.ok(f.why !== undefined && f.why.trim() !== "", `${where}: why is required for tier ${f.tier}`);
+    for (const e of f.evidence) assert.ok(EVIDENCE.some((p) => e.startsWith(p)), `${where}: evidence "${e}" must start with ${EVIDENCE.join(" ")}`);
+    for (const a of f.audience) assert.ok(AUDIENCES.has(a), `${where}: audience "${a}" must be author or box`);
+    for (const n of f.needs) assert.ok(byId.has(n), `${where}: needs unknown fact ${n}`);
+  }
+});
+
+test("every source names new or an existing TEA.md or BRUSHES.md heading", () => {
+  for (const f of facts) {
+    if (f.source === "new") continue;
+    const m = /^(TEA\.md|BRUSHES\.md)#([\w-]+)(?:\/[\d,]+)?$/u.exec(f.source);
+    assert.ok(m !== null, `${f.file}.yaml ${f.id}: source "${f.source}" must be new or TEA.md#… / BRUSHES.md#…`);
+    assert.ok(docAnchors.get(m[1] ?? "")?.has(m[2] ?? ""), `${f.file}.yaml ${f.id}: ${f.source} names no heading`);
+  }
+});
+
+test("needs has no cycle", () => {
+  const done = new Set<string>();
+  const visit = (id: string, path: string[]): void => {
+    assert.ok(!path.includes(id), `needs cycle: ${[...path, id].join(" → ")}`);
+    if (done.has(id)) return;
+    for (const n of byId.get(id)?.needs ?? []) visit(n, [...path, id]);
+    done.add(id);
+  };
+  for (const f of facts) visit(f.id, []);
+});
+
+test(`start.md is at most ${START_MAX} characters`, () => {
+  assert.ok(start.length <= START_MAX, `docs/start.md is ${start.length} characters`);
+});
+
+test("core facts need only facts the start file states or indexes", () => {
+  const allowed = new Set<Tier>(declared === "core" ? ["core"] : ["core", "index"]);
+  for (const f of facts.filter((x) => x.tier === "core")) {
+    for (const n of f.needs) {
+      const tier = byId.get(n)?.tier;
+      assert.ok(tier !== undefined && allowed.has(tier), `${f.file}.yaml ${f.id}: needs ${n} (tier ${tier}), which start.md does not carry`);
+    }
+  }
+});
+
+test("every core fact's backticked identifiers appear in start.md", () => {
+  for (const f of facts.filter((x) => x.tier === "core")) {
+    const missing = identifiers(f.text).filter((id) => !startFlat.includes(id));
+    assert.deepEqual(missing, [], `${f.file}.yaml ${f.id}: identifiers missing from docs/start.md`);
+  }
+});
+
+/** The start file's index lines, by facts file name: `- **<file>**: …`. */
+function indexLines(): Map<string, string> {
+  const lines = new Map<string, string>();
+  for (const m of start.matchAll(/^- \*\*([a-z0-9-]+)\*\*.*$/gmu)) {
+    const name = m[1] ?? "";
+    assert.ok(!lines.has(name), `docs/start.md: two index lines for ${name}`);
+    lines.set(name, m[0]);
+  }
+  return lines;
+}
+
+test("index lines: one per facts file with index facts, naming every index fact's identifiers", (t) => {
+  if (declared === "core") return t.skip("threshold core has no index");
+  const lines = indexLines();
+  const withIndex = new Set(facts.filter((f) => f.tier === "index").map((f) => f.file));
+  assert.deepEqual([...lines.keys()].toSorted(), [...withIndex].toSorted(), "index lines must match the facts files that hold index facts");
+  for (const f of facts.filter((x) => x.tier === "index")) {
+    const line = squash(lines.get(f.file) ?? "");
+    const missing = identifiers(f.text).filter((id) => !line.includes(id));
+    assert.deepEqual(missing, [], `${f.file}.yaml ${f.id}: identifiers missing from its index line`);
+  }
+});
+
+test("index lines point at sections that exist", (t) => {
+  if (declared === "core") return t.skip("threshold core has no index");
+  for (const [name, line] of indexLines()) {
+    const pointers = [...line.matchAll(/\]\(\.\.\/([A-Z]+\.md)#([\w-]+)\)/gu)];
+    assert.ok(pointers.length > 0, `index line ${name}: no ](../TEA.md#section) pointer`);
+    for (const [, doc = "", anchor = ""] of pointers) {
+      assert.ok(POINTED_DOCS.has(doc), `index line ${name}: points at ${doc}`);
+      assert.ok(docAnchors.get(doc)?.has(anchor), `index line ${name}: ${doc}#${anchor} names no heading`);
+    }
+  }
+});
+
+test("v.<name> and u.<name> on index lines are View and Util members", (t) => {
+  if (declared === "core") return t.skip("threshold core has no index");
+  const tea = read("src/core/tea.ts");
+  const members = { v: new Set(memberNames(interfaceBody(tea, "View"))), u: new Set(memberNames(interfaceBody(tea, "Util"))) };
+  for (const [name, line] of indexLines()) {
+    for (const [, side = "", member = ""] of line.matchAll(/\b([vu])\.(\w+)/gu)) {
+      const known = side === "v" ? members.v : members.u;
+      assert.ok(known.has(member), `index line ${name}: ${side}.${member} is not a member of ${side === "v" ? "View" : "Util"}`);
+    }
+  }
+});
+
+test("threshold topic is not produced yet", () => {
+  assert.notEqual(declared, "topic", "topic-file checks arrive with track 3 of plan:canvas-loop-doc-staging");
+});
