@@ -1,0 +1,124 @@
+# Brushes for strokes
+<!-- Produced from canvas-loop/facts/brush-strokes.yaml at threshold topic; edit the base, not this file. -->
+
+`brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `smudge`, `wet`.
+
+## Brushes
+
+canvas-loop can draw with real-looking brushes, paint effects and light. A
+brush is part of a shape's style, and it changes how **strokes** look. Fills
+stay flat.
+
+```ts
+import type { RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+
+const INK: Style = {
+  stroke: "#1d2a44",
+  weight: 4,                                   // stroke width in pixels, at full pressure
+  brush: "ink",                                // strokes are ink marks
+  gesture: { pressure: "taper", wobble: 1 },
+};
+
+export function draw(v: View): RootDrawing {
+  return [
+    v.background("#f6f2e7"),
+    v.curve([[40, 80], [120, 40], [200, 90]], false, INK),        // a smooth curve through the points
+    v.circle(260, 70, 20, INK),                                   // any stroked shape takes the brush
+    v.line(40, 120, 300, 120, { stroke: "#1d2a44", weight: 4 }),  // no brush: a plain stroke
+  ];
+}
+```
+
+[draw-styles.md](draw-styles.md) lists every style key and how `draw` returns its
+drawing.
+
+A style's `brush` is a preset name or a preset with fields changed. The presets:
+
+| Name | Kind | Looks like | Typical `weight` |
+| --- | --- | --- | --- |
+| `ink` | ink | smooth ink line; pressure thins it | 2–8 |
+| `marker` | ink | broad, flat, translucent; multiplies over what is under it | 8–24 |
+| `pencil` | stamp | graphite: grainy, light; build tone with several strokes | 2–5 |
+| `chalk` | stamp | coarse, broken by the paper grain | 8–20 |
+| `airbrush` | stamp | soft, even spray with no texture: glows and gradients | 20–80 |
+| `wash` | stamp | broad, soft-edged, translucent tone with a little paper texture: shadows | 20–80 |
+| `bristle` | bristle | a loaded paint brush; separate bristle lines that dry out on long strokes | 12–40 |
+| `smudge` | smear | drags the paint already under it along the stroke; adds no colour | 10–40 |
+| `wet` | smear | wet paint: lays down the stroke colour mixed with the paint it crosses | 10–40 |
+
+The `wash` brush is one stroke of tone; `effects: { wash }` ([effects.md](effects.md)) turns a
+whole group into watercolour.
+
+To stop a marker multiplying, set the blend: `brush: { preset: "marker", blend: "normal" }`,
+or `blend: "normal"` in the style.
+
+Texture needs size and contrast. A brush in a colour close to the colour under
+it, or a bristle or chalk mark shorter than a few widths, reads as flat tone
+or as noise. Use `--zoom` ([perf.md](perf.md)) to see what a mark really looks like.
+
+To change fields, give the preset as data:
+`brush: { preset: "ink", thinning: 0.3 }`. A field that does not apply to the
+preset's kind is an error, which names the valid fields. A preset kept in a
+variable needs the `BrushPreset` type:
+`const SHADE: BrushPreset = { preset: "wash", opacity: 0.4 }`.
+
+| Field | Kinds | Meaning |
+| --- | --- | --- |
+| `opacity` | all | opacity of the whole mark, 0..1. A mark does not darken where it crosses itself. A smear brush applies it to each dab instead. |
+| `grain` | all | how much the paper texture shows through, 0..1 |
+| `blend` | all | blend with the drawing underneath, e.g. `"multiply"` |
+| `thinning` | ink | how much low pressure thins the line, 0..1 |
+| `tip` | stamp | `"hard"` or `"soft"` |
+| `spacing` | stamp | dab spacing, as a fraction of the width |
+| `flow` | stamp, bristle | opacity of one dab or one bristle line |
+| `sizeByPressure`, `opacityByPressure` | stamp | how much low pressure shrinks or fades each dab |
+| `scatter`, `sizeJitter` | stamp | random sideways offset and size variation |
+| `bristles` | bristle | number of bristles |
+| `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
+| `spread` | bristle | random variation between bristles |
+| `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
+| `lightJitter` | stamp, bristle | each dab or bristle shifts its lightness by up to ± this much, 0..1 |
+| `tip`, `spacing`, `flow`, `sizeByPressure`, `opacityByPressure` | smear | as for stamp brushes |
+| `strength` | smear | how far the picked-up paint is carried, 0..1; higher drags it further |
+| `color` | smear | how much of the stroke colour goes into the brush at each dab, 0..1; 0 is a pure smudge |
+
+Example: [`brushes`](../src/examples/brushes-tea.ts) — every preset under every pressure, chosen with params.
+
+## Colour variation
+
+Real paint is never one flat colour. `hueJitter` and `lightJitter` give each
+dab (stamp brushes) or each bristle (bristle brushes) its own nearby shade,
+fixed by the mark's seed. Small values read as paint: `lightJitter: 0.08`
+on a bristle brush, `hueJitter: 10` on chalk. Large values read as confetti.
+They need a solid stroke colour, not a gradient.
+
+```ts
+v.curve(STEM, false, { stroke: "#4f7a3a", weight: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
+```
+
+Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — jittered bristle hills and pencil grass.
+
+## Smudge and wet paint
+
+`smudge` and `wet` move paint that is already drawn, so put them **after**
+what they should mix with.
+
+- `smudge` ignores its stroke colour (any colour will do). Drag it from a
+  colour into its neighbour to soften an edge or blend two areas. Over empty
+  or flat paper it changes nothing.
+- `wet` lays down its stroke colour and mixes it with what it crosses: yellow
+  over blue turns green. Over plain paper it mixes with the paper colour; raise
+  `color` toward 1 for more of its own colour.
+- A smudge keeps dragging what it has already smeared, so one long zigzag
+  stroke along an edge blends it better than many short ones. Wet paint mixes
+  only with the paint that was there before the stroke.
+- Inside a `group`, they only move that group's paint.
+- They cannot erase, use a blend mode or take `effects`; `wet` needs a solid
+  stroke colour.
+
+```ts
+v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", weight: 14, brush: "smudge" }), // blend two areas
+v.curve(SKY_STREAK, false, { stroke: "#f1c40f", weight: 18, brush: "wet" }),       // a glaze that mixes in
+```
+
+Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — a zigzag smudge softens a seam; a wet glaze mixes into the sky.
