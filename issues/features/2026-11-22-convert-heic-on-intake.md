@@ -19,6 +19,17 @@ Today each intake path handles HEIC separately, and most of them store the HEIC 
 - **Scan analysis.** The Gemini path sends HEIC bytes through unchanged (`readGeminiScanImage` in `beebox/src/core/describe-images/gemini.ts`). The other vision providers go through sharp.
 - **Thumbnails.** sharp's prebuilt libvips decodes HEIF only for AVIF, not HEVC, so `/api/images` returns 415 for a HEIC.
 
+## Decision: convert in incoming processing
+
+The boxholder's choice (2026-11-22): convert HEIC in the incoming processing that already cleans new material before triage, so one step covers every upload path, including paths not listed here.
+
+Candidate places, checked 2026-11-22:
+
+- **Pre-actions** (`beebox/src/core/preactions.ts`). They run on incoming cards before triage and may change them; the transcribe pre-action is the only member. A pre-action is scoped to card types (`appliesTo`), so HEIC conversion would need to apply to every type that can carry an image attachment.
+- **Triage evidence preparation** (`beebox/src/core/triage/evidence/core.ts`) is read-only by design ("No source or attachment writes") and checks attachment digests against stored decisions. It is not the place for a rewrite.
+
+Check which intake paths skip incoming processing. Chat composer uploads and Gmail attachments may reach the box without passing through it.
+
 ## Constraints
 
 - sharp cannot do the decode. Two available decoders: production's ImageMagick reads HEIC (libheif 1.17.6, checked 2026-11-16), and `libheif-js` is already a frontend dependency and runs in Node as WebAssembly. A local dev Mac may not have ImageMagick; it has `sips`.
@@ -29,5 +40,4 @@ Today each intake path handles HEIC separately, and most of them store the HEIC 
 
 - Keep the original HEIC as well (annexed), or discard it after a verified conversion?
 - AVIF or WebP. AVIF is smaller and keeps more detail; WebP encodes faster and more tools read it.
-- One shared server-side conversion step for every intake path, or conversion at each path?
 - Existing HEIC files in boxes: migrate them, or convert only new arrivals?
