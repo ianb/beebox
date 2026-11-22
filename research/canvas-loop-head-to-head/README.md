@@ -1,0 +1,150 @@
+# canvas-loop head-to-head: D3, p5.js and PixiJS
+
+Dated snapshot, 2026-11-22. Fresh agents (Claude Opus 5.5) built the same five small pieces in canvas-loop and in D3 7.9.2, p5.js 2.4.0 and PixiJS 8.23.0. One harness measured every build. A judge from the other model family (codex gpt-6-sol) ranked the results blind, then read the code. Plan and method: [`beebox/docs/implemented-plans/canvas-loop-head-to-head.md`](../../beebox/docs/implemented-plans/canvas-loop-head-to-head.md). Raw results, videos, stills, judge output and every build's source are outside the repo in `~/src/workstream-exhibits/canvas-brushes/head-to-head/` (`results/`, `judge/`, `judge-code/`, `builds/`).
+
+## Summary
+
+- **Every build finished and passed the same browser acceptance check.** 20 builds, no abandoned runs.
+- **canvas-loop costs 1.3–1.5× the tokens on every piece**, including its home ground. On the simple pieces it also took longer. On the painterly scene it finished fastest, because p5.js and PixiJS had to invent watercolor.
+- **Runtime does not separate the libraries.** Every build holds 60 fps at device ratio 2 on an M2 Pro.
+- **Blind quality: canvas-loop won no piece.** It placed 2nd on Fourier and character, 3rd of 6 on physics, and last on the worksheet and the dusk scene. p5.js placed first on three pieces.
+- **Code reading: canvas-loop made three of five pieces easiest to build well** (physics, character, dusk): its input, clock, sound, gait and paint helpers replaced code the others wrote. D3 was easiest for the worksheet and Fourier.
+- **canvas-loop's main gaps:** text and layout (no reflow, no wrapping of styled text), and builds that redraw static art every frame without any warning. Six issues filed (below).
+
+## Pieces
+
+| Piece | What it asks for | Systems |
+|---|---|---|
+| Worksheet | Wrapped explanation with emphasis, a number field, a seesaw diagram that updates, Check and Hint buttons, feedback text; tab order; reflow at 600 px | all four |
+| Fourier | Epicycles drawing a star, a terms slider, the series plotted beside it | all four |
+| Physics | Stacking blocks: dropper by pointer or arrows, click or Space to drop, score, round over, sound on landing | all four; canvas-loop and D3 twice |
+| Character | A creature walking over uneven ground and obstacles, feet planted, reacting to clicks | canvas-loop, p5.js, PixiJS |
+| Dusk | A watercolor landscape; dusk falls and lights come on | canvas-loop, p5.js, PixiJS |
+
+All pieces are 900×600 CSS px. HTML and CSS were allowed for the worksheet in every system. Each agent got the same common brief ("read what you need, then get it built; stop when the checklist is met"), an 80-turn cap, and web access to its library's docs. canvas-loop agents also had canvas-loop's docs and headless renderer.
+
+## Process
+
+Tokens and wall time per build, from the subagent results.
+
+| Piece | canvas-loop | D3 | p5.js | PixiJS | canvas-loop ÷ others (tokens) |
+|---|---|---|---|---|---|
+| Worksheet | 133k · 7.7 min · 37 tools | 88k · 4.8 min · 22 | 88k · 4.4 min · 20 | 82k · 4.2 min · 21 | 1.54 |
+| Fourier | 94k · 5.4 min · 27 | 67k · 3.9 min · 12 | 64k · 2.4 min · 10 | 71k · 4.3 min · 15 | 1.40 |
+| Physics, run 1 | 178k · 13.7 min · 82 ¹ | 87k · 5.3 min · 20 | 82k · 5.7 min · 18 | 91k · 7.0 min · 27 | 2.05 |
+| Physics, run 2 | 121k · 5.1 min · 36 | 86k · 4.2 min · 22 | — | — | 1.40 |
+| Character | 124k · 7.3 min · 30 | — | 87k · 6.5 min · 21 | 87k · 5.4 min · 26 | 1.43 |
+| Dusk | 144k · 7.8 min · 33 | — | 112k · 9.2 min · 33 | 111k · 11.0 min · 37 | 1.29 |
+
+¹ Physics run 1 lost rounds to two harness defects (an audio hook that missed canvas-loop's sound and a Space key sent as repeated keydowns). The repeat run is the fairer figure.
+
+The gap is mostly reading: the models already know D3, p5.js and PixiJS, and canvas-loop's docs must be read each time. Which docs the agents read, and how much of the gap that explains, is not yet measured ([issue](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md)).
+
+## Completeness
+
+The judge checked each brief's checklist against the stills and motion sheets. Every build met every item it could see, with these exceptions:
+
+| Piece | Build | Item |
+|---|---|---|
+| Worksheet | canvas-loop | Not met: reflow at 600 px. The page scales down; lines do not rewrap. |
+| Worksheet | canvas-loop | Partly: the Hint button's focus ring was not captured. |
+| Fourier | PixiJS | Partly: continuous motion through slider changes. The plotted wave shows seams. |
+| Fourier | D3 | Partly: at one term the visible trail still holds the old star. |
+
+Items the material could not show (exact latency, sound per landing, 20 s of walking) were marked "cannot tell" for every build alike.
+
+## Runtime
+
+Median of 3 runs at device ratio 2, Chrome for Testing 149, ANGLE Metal, M2 Pro. Frame p50 is 16.7 ms for every build. Full table: `results/measurements.md`.
+
+| Piece | Max frame (ms) by build | Dropped frames | Input-to-screen p50 (ms) |
+|---|---|---|---|
+| Worksheet | canvas-loop 92 · D3 92 · p5 108 · Pixi 108 | 5–6 each | canvas-loop 51 · D3 61 · p5 62 · Pixi 62 |
+| Physics | canvas-loop 83/83 · D3 83/75 · p5 92 · Pixi 75 | 4–6 each | 47–60 for all |
+| Fourier | canvas-loop 21 · D3 29 · p5 21 · Pixi 17 | 0–1 | 56–61 for all |
+| Character | canvas-loop 92 · p5 100 · Pixi 117 | 5–6 each | Pixi 35 · p5 42 · canvas-loop 48 |
+| Dusk | canvas-loop 25 · p5 17 · Pixi 17 | 0–1 | — |
+
+The 75–117 ms max frame appears once per run in every build of the three pieces with input, so the harness or Chrome probably causes it (first gesture, audio start-up, or the viewport change); not confirmed. Latency is an upper bound with about 33 ms resolution.
+
+## Quality (blind)
+
+The judge scored finish, motion and clarity 1–5 from four stills and a 16-frame motion sheet per build, then ranked each piece. Source: `results/judge-quality-tranche{1,2}.md`.
+
+| Piece | Ranking (best first) | canvas-loop's place |
+|---|---|---|
+| Worksheet | PixiJS > p5.js > D3 > canvas-loop | 4 of 4: scaled down at 600 px instead of reflowing |
+| Fourier | p5.js > canvas-loop > D3 > PixiJS | 2 of 4: "the whole plot responds immediately while the tip keeps its place in the cycle" |
+| Physics | p5.js > PixiJS > canvas-loop run 2 > D3 > canvas-loop run 1 = D3 run 2 | 3 and 5 of 6 |
+| Character | p5.js > canvas-loop > PixiJS | 2 of 3: "makes foot placement and obstacle crossings easiest to follow" |
+| Dusk | PixiJS > p5.js > canvas-loop | 3 of 3: "a more uniform surface texture"; "the coarse grain is similarly prominent across much of the image" |
+
+**Blinding.** In tranche 1 the judge guessed every library correctly; canvas-loop stills were cropped to a different size, and its worksheet visibly scaled down. For tranche 2 every still in a piece was padded to the same size and the judge guessed 2 of 16 right. The tranche-2 rankings are the more trustworthy ones.
+
+**Physics run-to-run spread.** The two canvas-loop runs placed 3rd and 5th, and the two D3 runs 4th and 5th. The spread within one library is as large as the spread between libraries, so one run per cell cannot rank libraries on quality. It can show where a library falls short of the checklist, as the worksheet did.
+
+### Stills
+
+Worksheet, after the right answer:
+![Worksheet builds](worksheet.webp)
+
+Physics, three blocks stacked:
+![Physics builds](physics.webp)
+
+Fourier, ten terms:
+![Fourier builds](fourier.webp)
+
+Character, reacting to a click:
+![Character builds](character.webp)
+
+Dusk, lights coming on:
+![Dusk builds](dusk.webp)
+
+## Code (judge read the source, libraries named)
+
+Implementation efficiency, 1–5 (5 lean and idiomatic). Worksheet from the tranche-1 reading; the others from tranche 2, which re-read physics with all six builds. Source: `results/judge-code-tranche{1,2}.md`.
+
+| Piece | canvas-loop | D3 | p5.js | PixiJS | Easiest to build well |
+|---|---|---|---|---|---|
+| Worksheet | 1 | 4 | 2 | 3 | D3: HTML wraps, focuses and announces; SVG `viewBox` sizes the diagram |
+| Fourier | 2 | 4 | 3 | 2 | D3: axis, scale and keyed updates; the only build to ease term changes |
+| Physics | 3, 3 | 4, 4 | 2 | 4 | canvas-loop: input messages, clock and synthesized voices; all six wrote their own physics |
+| Character | 3 | — | 4 | 4 | canvas-loop: gait, planted feet, two-bone IK, blink and breath |
+| Dusk | 5 | — | 3 | 4 | canvas-loop: wash, bleed, paper and pictures; PixiJS wrote a paper shader, p5.js deformed paths and pixel work |
+
+The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3 and 3 in tranche 2; read single-point differences as noise.
+
+## What each library made easy or hard
+
+**canvas-loop.**
+- Easy: sound (`noise`, `pluck`, marimba voices; no Web Audio code), input as messages with a fixed clock, walking (`walkGait`, `twoBone`, `blink`, `breath`), and painterly surfaces (wash, paper, brushes, cached pictures).
+- Hard: prose and layout. Styled text runs do not wrap, the sketch has one fixed size, and tab order is undocumented.
+- Wasteful by default: each `tick` returns a new model, so `draw` runs every frame and static art is rebuilt. Only the dusk agent used `v.picture`. Nothing warned the others, because each frame stayed cheap.
+- Costly to learn: every agent read the docs first.
+
+**D3.** Best where the piece is a chart or a document: the worksheet (HTML plus SVG) and the Fourier plot (axis, scale, keyed joins). In physics, retained SVG nodes kept settled blocks cheap. One harness confound: the bundler dropped `d3-transition` during the worksheet build, which cost that agent a round.
+
+**p5.js.** Fastest build of any (Fourier, 2.4 min), and first in blind quality on Fourier, physics and character. For painterly work it had nothing to offer: the agent built washes from deformed paths, clipping and pixel work. Full redraw is its default, and `createGraphics` caching was used only where the agent thought of it.
+
+**PixiJS.** The retained scene graph made static art cheap when the agent used it. Watercolor needed a custom paper shader, and that build won dusk on blind quality. The WebGL canvas reads back blank without `preserveDrawingBuffer`, which tripped the first harness.
+
+## Harness confounds
+
+- The first harness read canvases back to check for visible change. WebGL and canvas-loop's WebGPU canvas read blank, so canvas-loop alone showed "no visible change" on some steps. Fixed before the final measurements with page screenshots; physics/PixiJS keeps the `preserveDrawingBuffer` flag it added for the old check.
+- The audio hook missed canvas-loop's buffer sources, and Space arrived as repeated keydowns, during physics run 1 (fixed).
+- The first refresh-rate detection picked 120 Hz and counted most physics frames as dropped (fixed to 60 Hz).
+- Videos have no sound; sound starts were counted and given to the judge.
+- Subagents could not use the Write tool outside the repo, so every agent wrote its report through the shell.
+
+## Recommendations and issues
+
+| Finding | Disposition | Filed |
+|---|---|---|
+| Static art rebuilt every frame; no warning | Adopt: a development warning, and the idle pattern in TEA.md | [canvas-loop-idle-and-static-redraw](../../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md) |
+| Styled text runs cannot wrap | Adopt | [canvas-loop-styled-text-wrap](../../issues/features/2026-11-22-canvas-loop-styled-text-wrap.md) |
+| No reflow at narrow width | Investigate: actual width as input, or HTML around the figure | [canvas-loop-reflow-at-narrow-width](../../issues/exploration/2026-11-22-canvas-loop-reflow-at-narrow-width.md) |
+| Tab order of `v.control` undocumented | Adopt (docs) | [canvas-loop-control-tab-order](../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) |
+| No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/features/2026-11-22-canvas-loop-fading-trail.md) |
+| 1.3–1.5× tokens per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
+| Dusk paper grain read as coarse and uniform | Later: one judge's view of one build; check against the demo pieces before acting | — |
+| Repeat runs, pieces 2 and 4 | Later: one run per cell cannot rank libraries on quality | — |
