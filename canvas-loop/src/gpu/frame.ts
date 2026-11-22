@@ -6,6 +6,8 @@ import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
 import type { PainterlyPasses } from "./painterly.js";
 import type { PeakBinding } from "./peaks.js";
+import type { Job } from "./jobs.js";
+import type { ShaderPasses } from "./shader-user.js";
 import type { Pipelines } from "./pipelines.js";
 import type { TexturePool } from "./pool.js";
 import type { SmearPass } from "./smear.js";
@@ -69,6 +71,9 @@ export interface Frame {
   readonly smear: SmearPass;
   readonly painterly: PainterlyPasses;
   readonly light: LightPass;
+  readonly shaders: ShaderPasses;
+  /** Testing mode: each shader stage's flag slot and the slots' bind group; undefined when not measuring, or with no shader. */
+  readonly shaderFlags: { readonly slots: ReadonlyMap<Job, number>; readonly group: GPUBindGroup } | undefined;
   /** Buffers made for this frame, destroyed once it is submitted. */
   readonly temp: GPUBuffer[];
   readonly stats: FrameStats;

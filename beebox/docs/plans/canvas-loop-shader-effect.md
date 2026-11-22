@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop shader effect"
-status: draft
+status: active
 workstream: canvas-brushes
 issues: []
 ---
@@ -256,7 +256,16 @@ Edge cases:
 - **Counting ALU cost in the work counters.** A new counter needs a budget calibrated on real sketches.
 - **Box-agent figure guidance.** The figure instructions are not changed. Revisit once dev agents have used it.
 
-## Open design questions
+## Decisions
+
+Settled 2026-11-22 by the boxholder: "I don't have opinions on those really, but go ahead and implement". Each open question below takes its lean:
+
+1. No neighbour reads in this plan; a later subplan if a sketch needs more than wash `bleed`.
+2. Picture versions key shader inputs through `deps`, with the existing stale-picture check as backstop.
+3. A device loss on a page where any shader ran turns shaders off for every figure on the page until reload.
+4. `ITERATION_LIMIT` starts at 256 per pixel, confirmed or adjusted with `cli run --timing --ratio 2` during implementation (the number settled on is recorded here).
+
+## Open design questions (settled above)
 
 - **For the boxholder: neighbour reads.** Should a later version let the shader read other pixels of its layer (the PixiJS bleed)? Lean: not until a sketch needs more than wash `bleed` gives; then a subplan with the contracts listed in *NOT in scope*.
 - **For the boxholder: picture keying.** The proposal said picture versions "must key on shader source and inputs". In this plan they key through `deps`, as every value in a picture body does, with the existing stale audit as the check. Automatic keying would need the effect's values before the version lookup, which runs before the body. Lean: `deps`.
