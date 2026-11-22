@@ -402,6 +402,20 @@ Before the first commit under `canvas-loop/facts/` and `canvas-loop/docs/`: run 
 
 Stage checkouts: `git worktree add --detach <H2H>/doc-staging/checkouts/<stage> <commit>`, then `pnpm install --offline` there. They live outside `~/src/beebox-worktrees/`, so the managed-worktree tools ignore them. They are removed with `git worktree remove` after the stage's builds. Stage branches are local and are not merged.
 
+## Implementation notes
+
+Steps 1–4 up to the builds (2026-11-22). Where reality differed from the plan:
+
+- **Stage checkouts and the harness** (was UNVERIFIED): both preflights pass (`tools/stage-preflight.ts`; A at `5025fb690`, C at `doc-stage-c` = `0feafaf4c`). `npm run new` takes the stage root from `H2H_REPO` and writes it into the build's `h2h.json` and `tsconfig.json`; `tools/build.ts` reads it from `h2h.json` and takes `--metafile`. `bin/browse` cannot run from a stage checkout: it picks its browser profile from a `beebox-worktrees/` path and would share the main checkout's. Builders run it from the dev worktree, as `tools/measure.ts` already does.
+- **Stage brief**: `briefs/stage/common.md` keeps only the canvas-loop-html system (both briefs use it) and says sound may come from canvas-loop or Web Audio.
+- **Index facts** are short name lists with a `source` heading, not verbatim blocks; their blocks arrive in the second chunk.
+- **The 12,000-character limit** moved four planned core facts: `the-loop` to topic (`canvas-loop/AGENTS.md` "The loop" states it just before), `mount-sketch` into the `embed-html` index line, the discipline list to topic (TEA.md:39-44 is core in its place), and `node-per-frame` to topic. `docs/start.md` is 11,999 characters, with no headroom.
+- **`keydown-one-per-press` is core**, not index: TEA.md at `5025fb690` does not state it, so an index line would leave it stated nowhere in stage C.
+- **Fidelity pass** ran on all 48 core and index facts (one edited fact): 48 same.
+- **`facts.test.ts`** reads the threshold from `start.md`'s header line; `FACTS_THRESHOLD` must match it. The topic-threshold checks are not written: at threshold `topic` the test fails until track 3. The `View` parser moved to `test/docs/tea-members.ts`, shared with `view-members.test.ts`.
+- **`layout-check` and `doc-check`** (was UNVERIFIED) both pass with `canvas-loop/facts/` and `docs/` present.
+- **Batched stated needs**: still UNVERIFIED; no build has run with the `Looking for:` rule yet.
+
 ## Rollout shape
 
 **Stages.** Each stage is a production of the base at a tier threshold, plus at most one other change.
