@@ -15,17 +15,6 @@
 set -euo pipefail
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
-# node-linker=hoisted (root .npmrc) puts tsx at the workspace root, not in
-# browse/node_modules. Prefer the root bin and fall back to the local one.
-if [[ -x "$REPO_DIR/node_modules/.bin/tsx" ]]; then
-  TSX="$REPO_DIR/node_modules/.bin/tsx"
-elif [[ -x "$REPO_DIR/browse/node_modules/.bin/tsx" ]]; then
-  TSX="$REPO_DIR/browse/node_modules/.bin/tsx"
-else
-  echo "browse: tsx not found. Run 'pnpm install' at the monorepo root." >&2
-  exit 1
-fi
-
 if [[ "$PWD" == *"/beebox-worktrees/"* ]]; then
   worktree="${PWD#*/beebox-worktrees/}"
   worktree="${worktree%%/*}"
@@ -46,38 +35,11 @@ export BROWSE_PROFILE_BASE="${browse_base}"
 
 # Auth is on by default in dev (local-password-auth Track B), so a page
 # navigation into this worktree's box hits the login wall unless it carries a
-# credential. That credential is BBX_BROWSE_API_KEY — an opt-in, operator-set
-# key (beebox/src/core/browse-key.ts), normally living in this
-# checkout's gitignored `beebox/.env`, which the WorktreeCreate hook
-# copies from the main checkout. cli.ts seeds it as a short-lived, host-only
-# cookie in this worktree's isolated browser profile (browse/src/worktree.ts),
-# so normal navigation, fetches, and WebSocket upgrades share one auth path.
-#
-# An already-exported value wins over the file, so `BBX_BROWSE_API_KEY=… bin/browse`
-# works for a one-off. No key at all is not an error — browse proceeds
-# unauthenticated and lands on the login page, which is also the honest signal
-# that the key isn't set.
-browse_env_file="${REPO_DIR}/beebox/.env"
-if [[ -z "${BBX_BROWSE_API_KEY:-}" && -r "$browse_env_file" ]]; then
-  # Parse with Node's `util.parseEnv` — the SAME parser the router uses
-  # (workstreams-app/src/router/core/engine.ts readEnvFile). A hand-rolled sed/tr version was wrong:
-  # it disagreed with the router on quoting and whitespace, so a key written
-  # in a form the two parse differently would authenticate the router's
-  # children and be rejected at the router — a silent, confusing failure. The
-  # credential must be byte-identical everywhere it is compared.
-  #
-  # Reading one named key, not sourcing the file: `source` would execute its
-  # contents and dump every other variable into this shell.
-  BBX_BROWSE_API_KEY="$(node -e '
-    const { parseEnv } = require("node:util");
-    const fs = require("node:fs");
-    try {
-      const v = parseEnv(fs.readFileSync(process.argv[1], "utf8")).BBX_BROWSE_API_KEY;
-      if (typeof v === "string") process.stdout.write(v);
-    } catch { /* unreadable or unparseable: no key, browse proceeds unauthenticated */ }
-  ' "$browse_env_file")"
-  [[ -n "$BBX_BROWSE_API_KEY" ]] && export BBX_BROWSE_API_KEY
-fi
+# credential: BBX_BROWSE_API_KEY, normally in this checkout's gitignored
+# `beebox/.env`. cli.ts reads it there (browse/src/worktree.ts keyFromEnvFile,
+# with the router's parser) and seeds it as a short-lived, host-only cookie in
+# this worktree's isolated browser profile. A non-empty exported value wins over
+# the file, so `BBX_BROWSE_API_KEY=… bin/browse` works for a one-off.
 export AGENT_BROWSER_SOCKET_DIR="${browse_base}/socket"
 export AGENT_BROWSER_PROFILE="${browse_base}/profile"
 export AGENT_BROWSER_IDLE_TIMEOUT_MS="${AGENT_BROWSER_IDLE_TIMEOUT_MS:-300000}"
@@ -119,4 +81,9 @@ fi
 # pidfile for its first ~3 seconds, so whichever agent ran second killed the
 # browser of the agent that ran first.
 
-exec "$TSX" "$REPO_DIR/browse/src/cli.ts" "$@"
+# Plain node: Node 24 strips the TypeScript types itself, which starts several
+# hundred ms faster than tsx. The compile cache keeps the parsed modules between
+# runs (Node checks each entry against the source, so an edit is never served
+# stale) and halves the rest of the start-up (plan:browse-per-command-cost).
+export NODE_COMPILE_CACHE="${NODE_COMPILE_CACHE:-${HOME}/.cache/beebox/browse/node-compile-cache}"
+exec node "$REPO_DIR/browse/src/cli.ts" "$@"

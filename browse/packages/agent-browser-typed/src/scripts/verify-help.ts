@@ -7,7 +7,7 @@
 
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { run } from "../runner.js";
+import { run } from "../runner.ts";
 
 const HELP_DIR = join(import.meta.dirname, "..", "..", "help");
 

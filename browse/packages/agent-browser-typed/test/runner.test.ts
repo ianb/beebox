@@ -8,7 +8,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { AgentBrowserError, run } from "../src/runner.js";
+import { AgentBrowserError, chooseLaunch, killsChildren, run, traceLabel } from "../src/runner.ts";
 
 async function refused(fn: () => Promise<unknown>): Promise<string> {
   try {
@@ -47,4 +47,63 @@ void test("A client ended by a signal says which signal and how long it ran", as
 void test("An exit with no output says upstream gave none", async (t) => {
   const silent = new AgentBrowserError({ code: 1, stderr: "", stdout: "  ", args: ["snapshot"] });
   t.check(silent.report, "agent-browser exited 1: upstream gave no output");
+});
+
+// # Which program runs the client
+//
+// The `agent-browser.js` shim costs a Node start per call (plan:browse-per-command-cost).
+// On macOS the native file runs directly when it is executable; every other case
+// keeps the shim, which repairs the execute bit and handles Linux and Windows.
+
+const BIN = "/pkg/agent-browser/bin";
+
+// ## macOS runs the executable native client directly
+void test("macOS runs the executable native client directly", async (t) => {
+  for (const arch of ["arm64", "x64"]) {
+    t.check(chooseLaunch({ platform: "darwin", arch, binDir: BIN, executable: () => true }), {
+      command: `${BIN}/agent-browser-darwin-${arch}`,
+      prefix: [],
+    });
+  }
+});
+
+// ## A native file that is not executable goes through the shim, which repairs it
+void test("A native file that is not executable goes through the shim, which repairs it", async (t) => {
+  t.check(chooseLaunch({ platform: "darwin", arch: "arm64", binDir: BIN, executable: () => false }), {
+    command: "node",
+    prefix: [`${BIN}/agent-browser.js`],
+  });
+});
+
+// ## Other platforms keep the shim
+void test("Other platforms keep the shim", async (t) => {
+  const asked: string[] = [];
+  const launch = chooseLaunch({ platform: "linux", arch: "x64", binDir: BIN, executable: (p) => { asked.push(p); return true; } });
+  t.check(launch, { command: "node", prefix: [`${BIN}/agent-browser.js`] });
+  t.check(asked, []);
+});
+
+// ## The trace names the subcommand, never a value
+//
+// `cookies set <name> <value>` carries the browse key.
+void test("The trace names the subcommand, never a value", async (t) => {
+  t.check(traceLabel(["cookies", "set", "bbx_browse_key", "secret", "--httpOnly"]), "cookies set");
+  t.check(traceLabel(["get", "url"]), "get url");
+  t.check(traceLabel(["eval", "document.title"]), "eval");
+  t.check(traceLabel([]), "(none)");
+});
+
+// ## A timeout kills the shim's client, but never the daemon the native client launched
+//
+// The native client's child is the browser daemon it just started (still its
+// child until the client exits); killing it would close the browser because a
+// health probe timed out. The shim's child is the client, which holds our pipes.
+void test("A timeout kills the shim's client, but never the daemon the native client launched", async (t) => {
+  t.check(
+    {
+      native: killsChildren({ command: `${BIN}/agent-browser-darwin-arm64`, prefix: [] }),
+      shim: killsChildren({ command: "node", prefix: [`${BIN}/agent-browser.js`] }),
+    },
+    { native: false, shim: true },
+  );
 });

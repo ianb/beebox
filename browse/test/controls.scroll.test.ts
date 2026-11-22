@@ -14,10 +14,10 @@ import "@ianbicking/tap-check/tap";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { loadRefHistory, noteAction, saveRefTable } from "../src/act.js";
-import { checkScript, parseCheckResult, refAfterActionDetail, refRenumbered } from "../src/controls.js";
-import { parseScrollTarget, scrollTargetScript } from "../src/scroll-target.js";
-import type { Box, CheckResult } from "../src/controls.js";
+import { loadRefHistory, noteAction, saveRefTable } from "../src/act.ts";
+import { checkScript, parseCheckResult, refAfterActionDetail, refRenumbered } from "../src/controls.ts";
+import { parseScrollTarget, scrollTargetScript } from "../src/scroll-target.ts";
+import type { Box, CheckResult } from "../src/controls.ts";
 
 class StubNode { static TEXT_NODE = 3; }
 

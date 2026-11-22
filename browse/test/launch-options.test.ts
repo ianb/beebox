@@ -6,7 +6,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { hoistLaunchOptions, withMutedAudio } from "../src/launch-options.js";
+import { hoistLaunchOptions, withMutedAudio } from "../src/launch-options.ts";
 
 // Flags come out wherever they sit, before or after the subcommand; the rest
 // keeps its order.
