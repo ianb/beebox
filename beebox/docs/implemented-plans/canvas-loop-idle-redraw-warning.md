@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: warn when draw rebuilds the same drawing"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md
