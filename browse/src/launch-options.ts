@@ -7,9 +7,10 @@
  * them.
  */
 
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BrowseConfigError } from "./worktree.js";
+import { BrowseConfigError } from "./worktree.ts";
 
 type LaunchOption =
   | { env: string; kind: "value" }
@@ -148,4 +149,34 @@ export function withMutedAudio(launchArgs: string | undefined): string {
   if (launchArgs === undefined || launchArgs === "") return "--mute-audio";
   if (launchArgs.split(/\n|,(?=--)/u).includes("--mute-audio")) return launchArgs;
   return `${launchArgs}${launchArgs.includes("\n") ? "\n" : ","}--mute-audio`;
+}
+
+/**
+ * agent-browser refuses a session whose socket path, `<socket dir>/<name>.sock`,
+ * is longer than this ("Socket path would be 104 bytes (max 103)"): macOS
+ * holds a Unix socket path in 104 bytes including the terminator.
+ */
+const MAX_SOCKET_PATH_BYTES = 103;
+const SESSION_HASH_CHARS = 8;
+
+/**
+ * Pure: `name`, or when its socket path would be too long, a shortened name
+ * that still is. The socket dir carries the worktree name
+ * (`~/.cache/beebox/browse/<worktree>/socket`), so a tour's or theme-check's
+ * session name that fits in one worktree fails in another with a longer name.
+ * The short form keeps a readable prefix and adds a hash of the whole name, so
+ * every call with one name reaches the same daemon, and two long names that
+ * share a prefix stay apart.
+ */
+export function fitSessionName(name: string, socketDir: string): string {
+  const budget = MAX_SOCKET_PATH_BYTES - Buffer.byteLength(join(socketDir, ".sock"));
+  if (Buffer.byteLength(name) <= budget) return name;
+  const hash = createHash("sha256").update(name).digest("hex").slice(0, SESSION_HASH_CHARS);
+  let prefix = name.slice(0, Math.max(0, budget - SESSION_HASH_CHARS - 1));
+  while (prefix !== "" && Buffer.byteLength(prefix) > budget - SESSION_HASH_CHARS - 1) prefix = prefix.slice(0, -1);
+  prefix = prefix.replace(/[-_.]+$/u, "");
+  if (prefix === "") {
+    throw new BrowseConfigError(`the browser socket directory leaves no room for a session name (${String(budget)} bytes): ${socketDir}`);
+  }
+  return `${prefix}-${hash}`;
 }

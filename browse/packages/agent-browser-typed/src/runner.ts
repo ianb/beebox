@@ -1,18 +1,66 @@
 import { execFileSync, spawn } from "node:child_process";
+import { accessSync, constants as fsConstants } from "node:fs";
 import { createRequire } from "node:module";
 import { constants as osConstants } from "node:os";
 import { dirname, join } from "node:path";
 
 const require = createRequire(import.meta.url);
 
-let cachedBinary: string | null = null;
+/** The program that runs the agent-browser client, and the arguments before the client's own. */
+export interface Launch {
+  command: string;
+  prefix: readonly string[];
+}
 
-function resolveBinary(): string {
-  if (cachedBinary !== null) return cachedBinary;
-  const pkgPath = require.resolve("agent-browser/package.json");
-  const pkgDir = dirname(pkgPath);
-  cachedBinary = join(pkgDir, "bin", "agent-browser.js");
-  return cachedBinary;
+/**
+ * Pure: run the native client directly on macOS when it is executable, else
+ * through upstream's `agent-browser.js` shim. The shim costs a Node start
+ * (~40 ms) per call and only picks this same file there; elsewhere it also
+ * owns Linux libc detection, the Windows ARM64 fallback, and repairing a
+ * missing execute bit, so those cases stay with it (plan:browse-per-command-cost).
+ */
+export function chooseLaunch({ platform, arch, binDir, executable }: {
+  platform: string; arch: string; binDir: string; executable: (path: string) => boolean;
+}): Launch {
+  if (platform === "darwin" && (arch === "arm64" || arch === "x64")) {
+    const native = join(binDir, `agent-browser-darwin-${arch}`);
+    if (executable(native)) return { command: native, prefix: [] };
+  }
+  return { command: "node", prefix: [join(binDir, "agent-browser.js")] };
+}
+
+function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, fsConstants.X_OK);
+    return true;
+  } catch (_e) {
+    return false; // Missing or not executable: the shim reports or repairs it.
+  }
+}
+
+let cachedLaunch: Launch | null = null;
+
+function resolveLaunch(): Launch {
+  if (cachedLaunch !== null) return cachedLaunch;
+  const binDir = join(dirname(require.resolve("agent-browser/package.json")), "bin");
+  cachedLaunch = chooseLaunch({ platform: process.platform, arch: process.arch, binDir, executable: isExecutable });
+  return cachedLaunch;
+}
+
+/**
+ * Pure: the trace label for one upstream call. Only the subcommand words, never
+ * values: `cookies set` carries the browse key.
+ */
+export function traceLabel(args: readonly string[]): string {
+  const [sub, second] = args;
+  if (sub === undefined) return "(none)";
+  return (sub === "get" || sub === "cookies") && second !== undefined ? `${sub} ${second}` : sub;
+}
+
+/** With `BROWSE_TRACE=1`, one stderr line per upstream call: what ran and how long it took. */
+function trace(args: readonly string[], started: number): void {
+  if (process.env["BROWSE_TRACE"] !== "1") return;
+  process.stderr.write(`browse-trace: ${traceLabel(args)} ${String(Date.now() - started)}ms\n`);
 }
 
 /** Whole seconds, rounded to the nearest, for "killed by SIGTERM after 62 s". */
@@ -81,19 +129,31 @@ export interface RunOptions {
 }
 
 /**
- * SIGKILL the shim and the native client it spawned. `agent-browser.js`
- * spawns the client with inherited stdio, so killing only the shim left the
- * client holding our pipes: `close` waited out its 152 s of re-sends and the
- * ceiling never fired early. The client stays in our process group, so a
- * Ctrl-C still reaches it.
+ * Pure: whether a timed-out child's own children die with it. Through the
+ * shim, `agent-browser.js` spawns the client with inherited stdio, so killing
+ * only the shim left the client holding our pipes: `close` waited out its
+ * 152 s of re-sends and the ceiling never fired early. When the child IS the
+ * native client, its child is the browser daemon it just launched (detached
+ * into its own session, but still its child until the client exits), and
+ * killing that would take the browser down with a timed-out probe.
  */
-function killTree(pid: number | undefined): void {
+export function killsChildren(launch: Launch): boolean {
+  return launch.prefix.length > 0;
+}
+
+/**
+ * SIGKILL a timed-out child, and its children when it is the shim. The client
+ * stays in our process group, so a Ctrl-C still reaches it.
+ */
+function killTree(pid: number | undefined, launch: Launch): void {
   if (pid === undefined) return;
   let children: number[] = [];
-  try {
-    children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).split("\n").filter((l) => l !== "").map(Number);
-  } catch {
-    // pgrep exits 1 when there are no children.
+  if (killsChildren(launch)) {
+    try {
+      children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).split("\n").filter((l) => l !== "").map(Number);
+    } catch {
+      // pgrep exits 1 when there are no children.
+    }
   }
   for (const target of [...children, pid]) {
     try {
@@ -105,24 +165,25 @@ function killTree(pid: number | undefined): void {
 }
 
 export async function run(args: readonly string[], options?: RunOptions): Promise<RunResult> {
-  const binary = resolveBinary();
+  const launch = resolveLaunch();
   const opts: RunOptions = options === undefined ? {} : options;
   return new Promise((resolve, reject) => {
     const env = opts.env === undefined ? process.env : { ...process.env, ...opts.env };
-    const child = spawn("node", [binary, ...args], { stdio: ["ignore", "pipe", "pipe"], env });
+    const child = spawn(launch.command, [...launch.prefix, ...args], { stdio: ["ignore", "pipe", "pipe"], env });
     let stdout = "";
     let stderr = "";
     let timedOut = false;
     const started = Date.now();
     const timer = opts.timeoutMs === undefined ? null : setTimeout(() => {
       timedOut = true;
-      killTree(child.pid);
+      killTree(child.pid, launch);
     }, opts.timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => { stdout += chunk.toString("utf8"); });
     child.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString("utf8"); });
     child.on("error", (e) => { if (timer !== null) clearTimeout(timer); reject(e); });
     child.on("close", (code, signal) => {
       if (timer !== null) clearTimeout(timer);
+      trace(args, started);
       if (timedOut) {
         reject(new AgentBrowserError({ code: -1, stderr: `killed after ${String(opts.timeoutMs)}ms`, stdout, args, timedOut: true }));
         return;
@@ -137,12 +198,13 @@ export async function run(args: readonly string[], options?: RunOptions): Promis
 }
 
 export async function runPassthrough(args: readonly string[]): Promise<number> {
-  const binary = resolveBinary();
+  const launch = resolveLaunch();
   return new Promise((resolve, reject) => {
     const started = Date.now();
-    const child = spawn("node", [binary, ...args], { stdio: "inherit" });
+    const child = spawn(launch.command, [...launch.prefix, ...args], { stdio: "inherit" });
     child.on("error", (e) => reject(e));
     child.on("close", (code, signal) => {
+      trace(args, started);
       if (code === null) {
         // Ended by a signal: say so, since the inherited stdio carried nothing.
         const named = signal ?? "an unknown signal";

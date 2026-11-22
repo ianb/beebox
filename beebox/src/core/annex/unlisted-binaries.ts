@@ -16,7 +16,8 @@
  *
  * Deliberately size-gated rather than extension-blind: attach scopes hold
  * plenty of small committed text (cards, manifests, email bodies, `.csv`
- * exports), and flagging those would train everyone to ignore the check.
+ * exports), and flagging those would train everyone to ignore the check. Large
+ * text is not flagged either (`text-sniff.ts`): it belongs in git.
  *
  * This is the box-wide *walk*, behind `bbx attachments check-unlisted` and
  * `bbx doctor annex`. The commit-time guard is `staged-unlisted.ts`, which asks
@@ -31,6 +32,7 @@ import { isAssetExtension } from "../../lib/asset-extensions.js";
 import { findAttachScopes } from "../../lib/attach-scopes.js";
 import { ignoredPaths } from "../../lib/git/check-ignore.js";
 import { errnoCode } from "../../shared/error-guards.js";
+import { looksLikeText, readFileHead } from "./text-sniff.js";
 
 /**
  * Size above which an unlisted file in an attach scope is an error.
@@ -97,7 +99,19 @@ export async function findUnlistedBinaries(boxRoot: string): Promise<UnlistedBin
   // publication project's `node_modules/` and build `dist/` sit inside an
   // attach scope but are ignored, and reporting them would be a false alarm.
   const ignored = await ignoredPaths(boxRoot, found.map((f) => f.relPath));
-  return found.filter((f) => !ignored.has(f.relPath));
+  const binaries: UnlistedBinary[] = [];
+  // After the ignore filter, so an unreadable ignored file cannot fail the scan.
+  for (const f of found.filter((candidate) => !ignored.has(candidate.relPath))) {
+    let head: Uint8Array;
+    try {
+      head = await readFileHead(path.join(boxRoot, f.relPath));
+    } catch (e) {
+      if (errnoCode(e) === "ENOENT") continue;
+      throw new UnlistedScanIncompleteError(f.relPath, e);
+    }
+    if (!looksLikeText(head)) binaries.push(f);
+  }
+  return binaries;
 }
 
 /**

@@ -6,7 +6,7 @@
  * matter which entry point wrote it.
  */
 
-const MIMETYPE_EXTENSIONS: Record<string, string> = {
+export const MIMETYPE_EXTENSIONS: Readonly<Record<string, string>> = {
   "audio/webm": ".webm",
   "audio/aac": ".aac",
   "audio/mp3": ".mp3",
@@ -24,11 +24,17 @@ const MIMETYPE_EXTENSIONS: Record<string, string> = {
   "image/avif": ".avif",
   "image/heic": ".heic",
   "image/heif": ".heif",
+  "image/svg+xml": ".svg",
   "video/mp4": ".mp4",
+  "video/quicktime": ".mov",
   "video/webm": ".webm",
   "application/pdf": ".pdf",
   "text/plain": ".txt",
+  "text/html": ".html",
+  "text/csv": ".csv",
+  "text/calendar": ".ics",
   "application/json": ".json",
+  "application/zip": ".zip",
 };
 
 /** Convert a MIME type to a file extension, or `.bin` if unknown. */

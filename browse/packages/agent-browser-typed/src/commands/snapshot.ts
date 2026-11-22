@@ -1,4 +1,4 @@
-import { run } from "../runner.js";
+import { run } from "../runner.ts";
 
 export interface SnapshotOptions {
   interactive?: boolean;

@@ -13,7 +13,7 @@
 
 import { createHash } from "node:crypto";
 import { run } from "agent-browser-typed";
-import { BrowseConfigError } from "./worktree.js";
+import { BrowseConfigError } from "./worktree.ts";
 
 const POPUP_LABEL = "clerk-popup";
 const MOUNT_TIMEOUT_MS = 10_000;

@@ -7,7 +7,7 @@ import "@ianbicking/tap-check/tap";
 // discriminated result, `bin/browse screenshot --help` took a screenshot and
 // wrote a file named `--help.json`.
 void test("--help must never become an output path:", async (t) => {
-  const { parseScreenshotArgs } = await import("../src/cli.js");
+  const { parseScreenshotArgs } = await import("../src/cli.ts");
 
   t.check(parseScreenshotArgs(["--help"]).kind, "help");
 

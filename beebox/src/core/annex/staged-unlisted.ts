@@ -13,6 +13,10 @@
  * tiny pointer, so correctly-annexed assets pass naturally; and an allowlisted
  * extension staged as raw bytes — annex misconfigured, the filter not running —
  * is caught instead of waved through by its extension.
+ *
+ * A large staged blob that is NOT an asset extension and reads as text
+ * (`text-sniff.ts`) passes: text belongs in git. An asset extension is never
+ * excused by its bytes, so a raw-staged asset is still reported.
  */
 
 import { spawn } from "node:child_process";
@@ -27,6 +31,7 @@ import {
   type UnlistedBinary,
 } from "./unlisted-binaries.js";
 import { gitEnvironment } from "../../lib/git/env.js";
+import { TEXT_SNIFF_BYTES, looksLikeText } from "./text-sniff.js";
 
 /** `git cat-file --batch-check` could not report the staged blob sizes. */
 class StagedBlobSizeError extends Error {
@@ -60,11 +65,18 @@ export interface StagedUnlistedBinary extends UnlistedBinary {
 }
 
 /**
- * Staged files inside attach scopes whose staged blob exceeds
- * {@link UNLISTED_BINARY_LIMIT_BYTES}. Read-only; returns findings rather than
- * throwing so the caller picks the severity.
+ * Staged files inside attach scopes whose staged blob exceeds `limitBytes`
+ * (default {@link UNLISTED_BINARY_LIMIT_BYTES}). Read-only; returns findings
+ * rather than throwing so the caller picks the severity.
+ *
+ * `annex-config` passes a limit just above an annex pointer's size to find raw
+ * asset blobs of any real size; the commit guard uses the default.
  */
-export async function findStagedUnlistedBinaries(boxRoot: string): Promise<StagedUnlistedBinary[]> {
+export async function findStagedUnlistedBinaries(
+  boxRoot: string,
+  options?: { limitBytes?: number },
+): Promise<StagedUnlistedBinary[]> {
+  const limitBytes = options?.limitBytes ?? UNLISTED_BINARY_LIMIT_BYTES;
   // `T` (typechange) included alongside ACMR: replacing a symlink with a real
   // >1MB file stages a blob whose bytes would enter history exactly like an
   // addition, but git reports it as a type change, not an A or M.
@@ -73,25 +85,66 @@ export async function findStagedUnlistedBinaries(boxRoot: string): Promise<Stage
   );
   if (candidates.length === 0) return [];
 
-  const sizes = await stagedBlobSizes(boxRoot, candidates);
+  const blobs = await stagedBlobSizes(boxRoot, candidates);
   const found: StagedUnlistedBinary[] = [];
   for (const [index, relPath] of candidates.entries()) {
-    const size = sizes[index];
-    if (size === undefined || size <= UNLISTED_BINARY_LIMIT_BYTES) continue;
+    const blob = blobs[index];
+    if (blob === undefined || blob.size <= limitBytes) continue;
+    const allowlisted = isAssetExtension(relPath);
+    if (!allowlisted && looksLikeText(await blobHead(boxRoot, blob.oid))) continue;
     const dot = path.basename(relPath).lastIndexOf(".");
     found.push({
       relPath,
-      size,
+      size: blob.size,
       extension: dot === -1 ? "" : path.basename(relPath).slice(dot + 1).toLowerCase(),
-      allowlisted: isAssetExtension(relPath),
+      allowlisted,
     });
   }
   return found;
 }
 
 /**
- * Sizes of the staged (`:0:`) blobs for `relPaths`, positionally aligned with
- * the input; `undefined` where git reports the object missing.
+ * The first {@link TEXT_SNIFF_BYTES} bytes of a blob. Reads only that much and
+ * then stops git, since the blob is over a megabyte by the time this runs.
+ */
+function blobHead(boxRoot: string, oid: string): Promise<Uint8Array> {
+  return new Promise((resolve, reject) => {
+    const child = spawn("git", ["cat-file", "blob", oid], { cwd: boxRoot, env: gitEnvironment() });
+    const chunks: Buffer[] = [];
+    let length = 0;
+    let done = false;
+    let err = "";
+    const finish = (): void => {
+      done = true;
+      resolve(new Uint8Array(Buffer.concat(chunks).subarray(0, TEXT_SNIFF_BYTES)));
+    };
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (done) return;
+      chunks.push(chunk);
+      length += chunk.length;
+      if (length >= TEXT_SNIFF_BYTES) {
+        finish();
+        child.kill();
+      }
+    });
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => { err += chunk; });
+    child.on("error", (e) => { if (!done) reject(new StagedBlobSizeError(e.message)); });
+    child.on("close", (code) => {
+      if (done) return;
+      if (code === 0) {
+        finish();
+        return;
+      }
+      done = true;
+      reject(new StagedBlobSizeError(err.trim() === "" ? `git cat-file blob exited ${String(code)}` : err.trim()));
+    });
+  });
+}
+
+/**
+ * Object ids and sizes of the staged (`:0:`) blobs for `relPaths`, positionally
+ * aligned with the input; `undefined` where git reports the object missing.
  *
  * One `git cat-file --batch-check` process for the whole list, not one per
  * file: this runs inside the pre-commit hook, where a process spawn per staged
@@ -99,7 +152,7 @@ export async function findStagedUnlistedBinaries(boxRoot: string): Promise<Stage
  * name resolve relative to `boxRoot` rather than the repository root — the same
  * v2 concern `--relative` handles for the diff.
  */
-async function stagedBlobSizes(boxRoot: string, relPaths: string[]): Promise<(number | undefined)[]> {
+async function stagedBlobSizes(boxRoot: string, relPaths: string[]): Promise<({ oid: string; size: number } | undefined)[]> {
   // Batch input is newline-delimited, so a path containing a newline would
   // split into two queries and misalign the positional parse below — every
   // size after it would be attributed to the wrong file. Fail closed instead:
@@ -114,9 +167,9 @@ async function stagedBlobSizes(boxRoot: string, relPaths: string[]): Promise<(nu
     .split("\n")
     .filter((line) => line !== "")
     .map((line) => {
-      const fields = line.split(" ");
-      const size = Number(fields[2]);
-      return fields[1] === "blob" && Number.isFinite(size) ? size : undefined;
+      const [oid, type, sizeField] = line.split(" ");
+      const size = Number(sizeField);
+      return oid !== undefined && type === "blob" && Number.isFinite(size) ? { oid, size } : undefined;
     });
 }
 
