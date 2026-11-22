@@ -88,7 +88,10 @@ function checkEffects(effects: Effects): void {
   for (const key of Object.keys(effects)) if (!EFFECT_KEYS.has(key)) throw effectError(`unknown effect "${key}" (${[...EFFECT_KEYS].join(", ")})`);
   for (const range of RANGES) {
     const value: unknown = Reflect.get(effects, range[0]);
-    if (value !== undefined) checkNumber(value, range);
+    if (value === undefined) continue;
+    if (range[0] !== "blur" || !Array.isArray(value)) checkNumber(value, range);
+    else if (value.length !== 2) throw effectError(`blur must be a number or [x, y], two numbers in 0..${MAX_BLUR}, got [${value.map(String).join(", ")}]`);
+    else for (const [i, v] of value.entries()) checkNumber(v, [`blur[${i}]`, 0, MAX_BLUR]);
   }
   const { glow, shadow } = effects;
   if (glow !== undefined) {

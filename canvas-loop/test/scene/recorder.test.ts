@@ -98,6 +98,9 @@ test("misuse fails at the call, as today", () => {
   // @ts-expect-error -- not a blend mode
   assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", blend: "plus" })), usage(/blend "plus" is not one of/));
   assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: -1 } })), usage(/group effects: blur must be a number in 0\.\.100, got -1$/));
+  const short: readonly [number, number] = JSON.parse("[6]");
+  assert.throws(() => recorder().record((v) => v.group({ effects: { blur: short } }, [])), usage(/group effects: blur must be a number or \[x, y], two numbers in 0\.\.100, got \[6]$/));
+  assert.throws(() => recorder().record((v) => v.group({ effects: { blur: [6, 200] } }, [])), usage(/group effects: blur\[1] must be a number in 0\.\.100, got 200/));
   assert.throws(() => recorder().record((v) => v.group({ opacity: 2 }, [])), /group opacity must be a number in 0..1/);
 });
 

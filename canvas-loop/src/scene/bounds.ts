@@ -74,7 +74,8 @@ export function geomBox(g: Geom): Box {
 export function effectsReach(e: Effects | undefined): number {
   if (e === undefined) return 0;
   const shadow = e.shadow === undefined ? 0 : Math.abs(e.shadow.x ?? 0) + Math.abs(e.shadow.y ?? 0) + 3 * (e.shadow.blur ?? 0);
-  return Math.max(3 * (e.blur ?? 0), 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
+  const blur = typeof e.blur === "number" ? e.blur : Math.max(...(e.blur ?? [0]));
+  return Math.max(3 * blur, 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
 }
 
 /** Whether a stroke along `g` turns a corner, where a miter join can reach past it. */

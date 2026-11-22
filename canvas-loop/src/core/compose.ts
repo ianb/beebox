@@ -108,8 +108,8 @@ export interface Effects {
   readonly sepia?: number;
   /** 0..1 toward the negative. */
   readonly invert?: number;
-  /** Gaussian blur radius. */
-  readonly blur?: number;
+  /** Gaussian blur radius; `[x, y]` blurs along the scope's x and y by each (under axis-aligned transforms and quarter turns only, and not in a picture body unless the two are equal). */
+  readonly blur?: number | readonly [number, number];
   /**
    * A coloured halo under what the group drew: its silhouette blurred by
    * `blur`, tinted, and layered `strength` times (default 2, 1..6).
