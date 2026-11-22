@@ -6,9 +6,10 @@ import { ink, outline } from "@/src/lib/helper-shapes.js";
 import checker from "./checker.png";
 import bar from "@/src/lib/bar.png";
 import stripe from "./stripe.webp";
+import photo from "./photo.jpg";
 
 export const canvas = { width: 60, height: 40 };
-export const images = { checker, bar, stripe };
+export const images = { checker, bar, stripe, photo };
 export function init(): { t: number } { return { t: 0 }; }
 export function update(m: DeepReadonly<{ t: number }>, msg: Msg): { t: number } { return msg.type === "tick" ? { t: msg.t } : { t: m.t }; }
 export function draw(v: View, m: DeepReadonly<{ t: number }>): RootDrawing {
@@ -19,6 +20,7 @@ export function draw(v: View, m: DeepReadonly<{ t: number }>): RootDrawing {
     v.place(v.image("checker"), 2, 2),
     v.place(v.image("bar"), 48, 32),
     v.place(v.image("stripe"), 52, 2),
+    v.place(v.image("photo"), 2, 30),
   ];
 }
 export default (cl: { mountSketch: (m: unknown, o: unknown) => () => void }, ctx: { mount: unknown }) =>

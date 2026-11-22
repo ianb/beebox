@@ -13,15 +13,16 @@ import { SketchUsageError } from "../../../src/core/errors.js";
 import { preloadImages } from "../../../src/scene/images/preload.js";
 import type { DecodedImages } from "../../../src/scene/images/preload.js";
 import { decodeHeadless } from "../../../src/headless/tea-runtime/image-decode.js";
-import { DISPLAY_P3_AS_SRGB, DISPLAY_P3_FIXTURE, DISPLAY_P3_SRGB_TRANSFER_AS_SRGB, P3_COLORANTS, matrixProfile, pngWithIdat, writePng } from "../../images/png-write.js";
+import { ORIENTED, QUAD_CORNERS, exifOrientation, iccSegment, withSegments } from "../../images/jpeg-write.js";
+import { DISPLAY_P3_AS_SRGB, DISPLAY_P3_FIXTURE, DISPLAY_P3_SRGB_TRANSFER_AS_SRGB, P3_COLORANTS, matrixProfile, pngWithIdat, srgbProfile, writePng } from "../../images/png-write.js";
 
 const fixture = (name: string): Uint8Array => new Uint8Array(readFileSync(new URL(`../../fixtures/images/${name}`, import.meta.url)));
 
-async function decoded(name: string): Promise<{ width: number; at: (x: number, y: number) => number[] }> {
-  const images: DecodedImages | undefined = await preloadImages({ image: fixture(name) }, { decode: decodeHeadless });
+async function decoded(file: string | Uint8Array): Promise<{ width: number; height: number; at: (x: number, y: number) => number[] }> {
+  const images: DecodedImages | undefined = await preloadImages({ image: typeof file === "string" ? fixture(file) : file }, { decode: decodeHeadless });
   const image = images?.get("image");
   assert.ok(image !== undefined);
-  return { width: image.width, at: (x, y) => [...image.data.subarray((y * image.width + x) * 4, (y * image.width + x) * 4 + 4)] };
+  return { width: image.width, height: image.height, at: (x, y) => [...image.data.subarray((y * image.width + x) * 4, (y * image.width + x) * 4 + 4)] };
 }
 
 function near(...[got, want, a]: [readonly number[], readonly number[], { tolerance: number; what: string }]): void {
@@ -99,4 +100,40 @@ test("headless: a PNG whose header parses but that has no image data is refused 
   // The signature and IHDR, and nothing after them.
   const broken = new Uint8Array(good.subarray(0, 33));
   await assert.rejects(preloadImages({ broken }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "broken": the PNG file does not decode/.test(e.message));
+});
+
+// JPEG (TEA.md, "Images"): measured alike in HeadlessChrome 150 (decodeInBrowser through bin/browse) for every
+// case below: the corners and sizes of orientations 1–8, baseline and progressive, and the ICC values.
+for (const [file, label] of [["quad.jpg", "baseline"], ["quad-progressive.jpg", "progressive"]] as const) {
+  test(`headless: a ${label} JPEG is drawn turned by its EXIF orientation (1–8), its size after turning`, async () => {
+    for (const [orientation, corners] of Object.entries(ORIENTED)) {
+      const image = await decoded(withSegments(fixture(file), [exifOrientation(Number(orientation))]));
+      const turned = Number(orientation) >= 5;
+      assert.deepEqual([image.width, image.height], turned ? [16, 24] : [24, 16], `orientation ${orientation} size`);
+      const at = [image.at(1, 1), image.at(image.width - 2, 1), image.at(1, image.height - 2), image.at(image.width - 2, image.height - 2)];
+      for (const [i, corner] of corners.entries()) {
+        near(at[i] ?? [], QUAD_CORNERS[corner], { tolerance: 2, what: `orientation ${orientation}, drawn corner ${i} shows the stored ${corner}` });
+        assert.equal(at[i]?.[3], 255, "a JPEG is opaque");
+      }
+    }
+  });
+}
+
+// An ICC profile converts to sRGB; turned by its orientation too.
+for (const [label, icc, expected] of [["sRGB", srgbProfile(), [[200, 100, 50], [100, 170, 140], [128, 128, 128], [255, 255, 255]]], ["Display P3", matrixProfile(P3_COLORANTS, "canvas-loop fixture: Display P3 primaries, gamma 2.2"), DISPLAY_P3_AS_SRGB]] as const) {
+  test(`headless: a JPEG with a ${label} ICC profile decodes to its sRGB values`, async () => {
+    const flat = await decoded(withSegments(fixture("blocks.jpg"), [iccSegment(icc)]));
+    for (const [i, srgb] of expected.entries()) near(flat.at(4 + i * 8, 4), srgb, { tolerance: 2, what: `block ${i}` });
+    // Orientation 6 turns it a quarter clockwise: the first block is at the top of the right-hand column.
+    const turned = await decoded(withSegments(fixture("blocks.jpg"), [exifOrientation(6), iccSegment(icc)]));
+    assert.deepEqual([turned.width, turned.height], [16, 32]);
+    for (const [i, srgb] of expected.entries()) near(turned.at(12, 4 + i * 8), srgb, { tolerance: 2, what: `turned block ${i}` });
+  });
+}
+
+// Cut before its EOI, headless draws the missing rows transparent where Chrome refuses the file: refused before decoding.
+test("headless: a JPEG cut short (no EOI) is refused at preload", async () => {
+  const whole = fixture("quad.jpg");
+  await assert.rejects(preloadImages({ cut: whole.subarray(0, whole.length - 40) }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "cut" cannot be read: the JPEG file ends .*: the file is cut short/.test(e.message));
+  await assert.rejects(preloadImages({ cut: whole.subarray(0, whole.length - 2) }, { decode: decodeHeadless }), /the JPEG file ends without its end marker \(EOI\): the file is cut short/);
 });

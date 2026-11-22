@@ -299,7 +299,7 @@ async function validate(boxDir: string): Promise<void> {
 }
 
 /** A figure that imports a value from every canvas-loop helper subpath, directly and through shared box code,
- *  and draws three images (two PNGs, one imported beside it and one by `@/`, and a WebP) (test/fixtures/smoke-figure-helpers/), run with the
+ *  and draws four images (two PNGs, one imported beside it and one by `@/`, a WebP and an EXIF-rotated JPEG) (test/fixtures/smoke-figure-helpers/), run with the
  *  installed `bbx figure run`: proves the tarball ships the bundled helpers, their declarations and the image
  *  declarations, and the figure check, bundler and runner resolve and decode them outside the workspace. */
 async function figureUsesHelpers(boxDir: string): Promise<void> {

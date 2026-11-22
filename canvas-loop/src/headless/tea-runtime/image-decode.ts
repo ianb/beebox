@@ -3,7 +3,8 @@
 // its size is checked against the header before anything is allocated to read
 // it back, and drawing it to an sRGB canvas converts a profiled image to sRGB;
 // the canvas is read back as straight-alpha RGBA. An animated file gives its
-// default image (napi-rs decodes the first frame, as a browser does).
+// default image (napi-rs decodes the first frame, as a browser does); a JPEG
+// is drawn turned by its EXIF orientation, as a browser draws it.
 import { inflateSync } from "node:zlib";
 import { Canvas, Image } from "@napi-rs/canvas";
 import { DecodedSizeError, pngStreamProblem } from "../../scene/images/preload.js";
