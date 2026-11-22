@@ -38,6 +38,9 @@ test("two figures compiling at once on one device each get their own error", asy
   const b = passes(device).prepare([found("// BAD_b", 'group "b"')], { by: "prepare" });
   await assert.rejects(a, (e: unknown) => e instanceof ShaderCompileError && /shader in group "a": line 1: fault a$/.test(e.message));
   await assert.rejects(b, (e: unknown) => e instanceof ShaderCompileError && /shader in group "b": line 1: fault b$/.test(e.message));
+  const strict = passes(device);
+  await assert.rejects(strict.prepare([found("// BAD_c")], { by: "prepare" }));
+  assert.throws(() => strict.usable("// BAD_c"), /failed to compile/, "outside the browser, a failed shader is never drawn without its effect");
 });
 
 test("with shaders off for the page, prepare creates no module and nothing is usable", async () => {

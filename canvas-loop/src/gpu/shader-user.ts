@@ -100,6 +100,7 @@ export class ShaderPasses {
     const hit = this.#cache.get(source);
     // Only a recorded failure is dropped (the browser); a source never prepared is the caller's mistake.
     if (hit === undefined) throw new GpuRenderError({ detail: "a shader effect reached drawing without being prepared (call `prepare` before `present`)" });
+    if ("error" in hit.result && !this.#o.drop) throw new GpuRenderError({ detail: "a shader effect that failed to compile reached drawing" });
     return "pipe" in hit.result;
   }
 
