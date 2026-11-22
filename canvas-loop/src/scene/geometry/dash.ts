@@ -1,7 +1,7 @@
-// `style.dash` for plain strokes, with today's Canvas2D semantics
-// (`setLineDash`, offset 0): lengths on, off, on, … in the shape's own
-// coordinates; an odd list is repeated to make it even; the pattern starts
-// again at the start of each subpath; a closed subpath is dashed along its
+// `style.dash` for plain strokes, with Canvas2D semantics (`setLineDash`,
+// `lineDashOffset`): lengths on, off, on, … in the shape's own coordinates;
+// an odd list is repeated to make it even; the pattern starts again at the
+// start of each subpath, `offset` along it; a closed subpath is dashed along its
 // closing segment too, and a dash running on through its start is one dash
 // joined at the seam (Skia's dash effect, which Canvas2D uses). Each
 // dash becomes an open polyline the stroke code outlines with its joins and
@@ -22,17 +22,28 @@ function pattern(dash: readonly number[]): readonly number[] {
   return dash.length % 2 === 1 ? [...dash, ...dash] : dash;
 }
 
-/** One subpath split into dashes. */
-export function dashPolys(poly: Poly, dash: readonly number[]): { pieces: Poly[]; dots: Dot[] } {
-  const pat = pattern(dash);
+/** The pattern entry `offset` lands in (modulo the pattern's length) and what is left of it. */
+function startOf(pat: readonly number[], offset: number): { index: number; left: number } {
+  const total = pat.reduce((a, b) => a + b, 0);
+  let o = ((offset % total) + total) % total;
+  for (const [index, len] of pat.entries()) {
+    if (o < len || (len === 0 && o === 0)) return { index, left: len - o };
+    o -= len;
+  }
+  return { index: 0, left: pat[0] ?? 0 };
+}
+
+/** One subpath split into dashes, the pattern starting `offset` along it (Canvas2D `lineDashOffset`). */
+export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: number }): { pieces: Poly[]; dots: Dot[] } {
+  const pat = pattern(along.dash);
+  const start = startOf(pat, along.offset);
   const pts = poly.pts;
   const n = pts.length / 2;
   const at = (k: number): V => [pts[2 * (k % n)] ?? 0, pts[2 * (k % n) + 1] ?? 0];
   const pieces: Poly[] = [];
   const dots: Dot[] = [];
-  let index = 0;
-  let left = pat[0] ?? 0;
-  let cur: number[] | undefined = [...at(0)];
+  let { index, left } = start;
+  let cur: number[] | undefined = index % 2 === 0 ? [...at(0)] : undefined;
   const segs = poly.closed ? n : n - 1;
   for (let s = 0; s < segs; s++) {
     const a = at(s);
@@ -66,7 +77,8 @@ export function dashPolys(poly: Poly, dash: readonly number[]): { pieces: Poly[]
     // A closed subpath whose last dash runs on through the seam, as Skia's dash effect does: one dash
     // over the whole loop is the closed outline (joined all round); otherwise the last dash continues
     // into the first, so the seam takes a join, not two caps.
-    const seam = poly.closed && (pat[0] ?? 0) > 0;
+    // Only when the path starts inside, or at the start of, an on entry of non-zero length does a dash run through it.
+    const seam = poly.closed && start.index % 2 === 0 && (pat[start.index] ?? 0) > 0;
     const first = pieces[0];
     if (seam && first === undefined && dots.length === 0) pieces.push({ pts: cur, closed: true });
     else if (seam && first !== undefined) pieces[0] = { pts: [...cur, ...first.pts.slice(2)], closed: false };

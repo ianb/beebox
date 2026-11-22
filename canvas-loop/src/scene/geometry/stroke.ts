@@ -9,7 +9,6 @@ import type { Poly } from "./flatten.js";
 import { arcPoints } from "./flatten.js";
 
 type V = readonly [number, number];
-const MITER_LIMIT = 10;
 
 function dedupe(p: Poly): Poly {
   const o: number[] = [];
@@ -66,7 +65,7 @@ function lineOf(p: Poly): Line {
   return { n, at, dir };
 }
 
-function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: ShapeStyle["join"]; scale: number }): void {
+function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: ShapeStyle["join"]; limit: number; scale: number }): void {
   const { line, i, hw } = j;
   const d0 = line.dir(i - 1);
   const d1 = line.dir(i);
@@ -88,10 +87,11 @@ function joinAt(out: number[][], j: { line: Line; i: number; hw: number; join: S
     pushRing(out, r);
     return;
   }
-  // Canvas2D: a miter while miterLength / width ≤ the limit, i.e. 1 / sin(θ/2) ≤ 10.
+  // Canvas2D: a miter while miterLength / width ≤ the limit, i.e. 1 / sin(θ/2) ≤ miterLimit; a corner exactly at
+  // the limit takes it (a relative test). A reversal (cosHalf about 0) always takes a bevel, before the division.
   const dot = n0[0] * n1[0] + n0[1] * n1[1];
   const cosHalf = Math.sqrt(Math.max(0, (1 + dot) / 2));
-  if (j.join === "miter" && cosHalf > 1 / MITER_LIMIT) {
+  if (j.join === "miter" && cosHalf >= 1e-9 && cosHalf * j.limit >= 1 - 1e-12) {
     const k = hw / (1 + dot);
     pushRing(out, [cx, cy, a[0], a[1], cx + (n0[0] + n1[0]) * k, cy + (n0[1] + n1[1]) * k, b[0], b[1]]);
   } else {
@@ -140,7 +140,7 @@ export function strokeRings(poly: Poly, s: { style: ShapeStyle; scale: number })
   }
   const first = p.closed ? 0 : 1;
   const last = p.closed ? line.n : line.n - 1;
-  for (let i = first; i < last; i++) joinAt(out, { line, i, hw, join: s.style.join, scale: s.scale });
+  for (let i = first; i < last; i++) joinAt(out, { line, i, hw, join: s.style.join, limit: s.style.miterLimit, scale: s.scale });
   if (!p.closed) {
     const ds = line.dir(0);
     capAt(out, { p: line.at(0), d: [-ds[0], -ds[1]], hw, cap: s.style.cap, scale: s.scale });

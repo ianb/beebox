@@ -46,6 +46,10 @@ export interface ShapeStyle {
   readonly join: "miter" | "round" | "bevel";
   /** A plain stroke's dash lengths, on, off, … (Canvas2D `setLineDash`); undefined for a solid stroke. */
   readonly dash: readonly number[] | undefined;
+  /** Where the dash pattern starts along each subpath (Canvas2D `lineDashOffset`); 0 without a dash. */
+  readonly dashOffset: number;
+  /** The longest a miter may grow, in stroke widths (Canvas2D `miterLimit`). */
+  readonly miterLimit: number;
   readonly blend: BlendMode;
   readonly erase: boolean;
   /** R2: the shape draws into its own layer, these apply, then the layer composites with `blend` or `erase`. */

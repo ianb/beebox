@@ -32,7 +32,7 @@ import type { DecodedImages } from "../images/preload.js";
 import type { PictureScope } from "./picture-calls.js";
 import { RecorderNotes } from "./notes.js";
 import type { NoteSink } from "./notes.js";
-import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundedRect } from "./style.js";
+import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundedCorners, roundedRect } from "./style.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
 import type { GlyphMissing } from "./text-checks.js";
@@ -181,7 +181,11 @@ export class SceneRecorder extends PureHelpers implements View {
   rect(...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode {
     return this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
   }
-  roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number, Style]): DrawingNode {
+  roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number | readonly number[], Style]): DrawingNode {
+    if (typeof radius !== "number") {
+      if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
+      return this.#shape("roundRect", { geom: { kind: "path", commands: roundedCorners({ x, y, w, h, radii: radius }) }, style });
+    }
     if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && Number.isFinite(radius))) checkNumbers("roundRect", { values: { x, y, w, h, radius } });
     const r = Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2));
     return this.#shape("roundRect", { geom: { kind: "path", commands: roundedRect({ x, y, w, h, r }) }, style });
