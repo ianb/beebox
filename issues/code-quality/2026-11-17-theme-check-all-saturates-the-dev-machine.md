@@ -100,4 +100,4 @@ higher during the "before" run (15–25 against 7–15), so the wall-time figure
 loose; CPU is the firmer one. Not measured: `--all`, and Chrome's own CPU, which
 this change does not touch. The session-count direction above is still open.
 Running theme-check in this worktree needed a workaround:
-[theme-check session socket path too long](../bugs/2026-11-22-theme-check-session-socket-path-too-long.md).
+[theme-check session socket path too long](../closed/bugs/2026-11-22-theme-check-session-socket-path-too-long.md).
