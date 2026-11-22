@@ -293,6 +293,8 @@ than throwing uncaught every animation frame.
   diffs the new `params` and dispatches the changes through the normal `param`
   message path (`runtime.setParam`) — never by poking model state. Host-injected
   changes (not just widget edits) flow the same way.
+- **Imperative** (`mountSketch`): the returned handle's `setParam`/`trigger`
+  push values in and `onParamsChange` reports them out ([TEA.md](TEA.md#dual-export-entries-embedding-as-a-figure)).
 
 `onEvent` generalizes watching past params: every input — pointer, key, param,
 trigger — is already a logged `{frame, type, …}` msg, so `onEvent` is the same

@@ -354,3 +354,50 @@ test("a handled event carries the sketch's activity(model) after the fold; a thr
   assert.ok(failing.every((e) => e.activity === undefined));
   assert.equal(warnings.filter((w) => w.includes("activity(model) threw")).length, 1, "one warning");
 });
+
+test("the mountSketch handle drives params from the host: validated like a panel edit, a user gesture, queued before the figure runs", async () => {
+  const mount = new FakeElement("div");
+  const { module } = makeModule();
+  const reported: (number | boolean | string | undefined)[] = [];
+  let unlocks = 0;
+  const handle = mountSketch(asHTMLElement(mount), {
+    module,
+    gpu: fakeGpu(),
+    inspect: (f) => {
+      f.runtime.enableSound = () => {
+        unlocks += 1;
+      };
+    },
+    onParamsChange: (values) => reported.push(values["speed"]),
+  });
+  // Before the figure runs: the call waits.
+  handle.setParam("speed", 2);
+  await settle();
+  runFrames(2);
+  assert.deepEqual(reported, [2], "a call made before the figure ran applies once it does, and onParamsChange reports it");
+  assert.equal(unlocks, 1, "a host setParam unlocks sound, as a panel edit does");
+  const panel = mount.children[0]?.find((el) => el.className === "cl-params");
+  assert.equal(panel?.find((el) => el.type === "range")?.value, "2", "the panel shows the host's value");
+
+  const warnings = captureWarnings(() => {
+    handle.setParam("nope", 1);
+    handle.setParam("glow", 3);
+    handle.setParam("speed", 99);
+    handle.trigger("speed");
+    handle.trigger("reset");
+  });
+  runFrames(2);
+  assert.ok(warnings.some((w) => w.includes("\"nope\"") && w.includes("declares no such param")), "an unknown name warns, as a panel edit would");
+  assert.ok(warnings.some((w) => w.includes("\"glow\"") && w.includes("not a boolean")), "a mismatched value warns");
+  assert.ok(warnings.some((w) => w.includes("\"speed\"") && w.includes("clamped 99")), "an out-of-range number is clamped");
+  assert.ok(warnings.some((w) => w.includes("trigger \"speed\"")), "triggering a non-trigger param warns");
+  assert.deepEqual(reported.slice(1), [5], "only the clamped speed applied");
+  assert.equal(unlocks, 5, "each host call that reaches the runtime unlocks sound; a refused trigger does not");
+
+  assert.equal(typeof handle, "function", "the handle is still the teardown function");
+  handle.dispose();
+  assert.equal(mount.children.length, 0, "dispose removes the figure");
+  handle();
+  handle.setParam("speed", 1);
+  assert.deepEqual(reported.slice(1), [5], "calls after dispose do nothing");
+});
