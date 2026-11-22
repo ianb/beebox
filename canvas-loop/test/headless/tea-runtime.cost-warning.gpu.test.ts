@@ -117,7 +117,8 @@ test("drawings named alike in different pictures stay apart in the warning", asy
   const rims = toTeaModule({
     canvas: { width: 600, height: 400 },
     ...ticks,
-    // Pictures turned a little each frame are drawn again each frame, so their rims' effects are each frame's work.
+    // Pictures unturned in frame 0 and turned in frame 1 are drawn again in frame 1, through their canonical layers, so
+    // their rims' effects are that frame's work.
     draw: (v: View, model: Model) => {
       const rim = (x: number, y: number): Drawing => v.circle(x, y, 6, { fill: "#fd5", name: "rim", effects: { glow: { blur: 10, color: "#f80" } } });
       const a = v.picture({ key: "A" }, () => rim(10, 10));
@@ -128,9 +129,8 @@ test("drawings named alike in different pictures stay apart in the warning", asy
   const result = await teaRun(teaRunOptions(rims, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
   const passes = result.warnings.find((w) => w.includes("effect passes, over"));
   assert.ok(passes !== undefined, result.warnings.join("\n"));
-  // Each rim is its own drawing (its picture and path), not one "rim" summing all 21 (each rim's layer here spans the
-  // four picture tiles round its picture's origin, so each is charged its four parts).
-  assert.match(passes, /Most from circle "rim" in picture "A" \(20 effect passes\), circle "rim" in picture "B" \(20 effect passes\), circle "rim" in picture "B" \(20 effect passes\) and 18 more\./u);
+  // Each rim is its own drawing (its picture and path), not one "rim" summing all 21: in frame 1 each picture is one layer.
+  assert.match(passes, /Most from circle "rim" in picture "A" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\) and 18 more\./u);
 });
 
 test("with --timing a warning between captures is written without capturing that frame", async () => {

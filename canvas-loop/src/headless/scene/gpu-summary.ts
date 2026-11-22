@@ -88,5 +88,7 @@ export class GpuSummary {
 export function workLine(stats: FrameStats): string {
   const t = stats.work.totals;
   const down = stats.downBlurs.f2 + stats.downBlurs.f4 > 0 ? `; reduced-resolution blurs ${stats.downBlurs.f2} at ½, ${stats.downBlurs.f4} at ¼` : "";
-  return `work: ${COUNTERS.map((c) => `${NAMES[c]} ${amount(t[c])}`).join(", ")}, clip pages ${stats.work.clipPages}${down}`;
+  const u = stats.turns;
+  const turned = u.drawn + u.reused + u.refused > 0 ? `; turned pictures: layers drawn ${u.drawn}, reused ${u.reused}, ${amount(u.pixels)} px composited, refused ${u.refused}` : "";
+  return `work: ${COUNTERS.map((c) => `${NAMES[c]} ${amount(t[c])}`).join(", ")}, clip pages ${stats.work.clipPages}${down}${turned}`;
 }

@@ -450,12 +450,20 @@ each frame:
   while stays kept, so a walk cycle draws each pose once:
   `v.picture({ key: "walker", deps: [kind, pose] }, () => paintWalker(v, kind, pose))`.
   Do not pack poses into one sheet picture and clip to one.
-- The renderer keeps a placed picture's pixels while its version, scale and
-  rotation stay the same; a move reuses them, since placements snap to whole
-  device pixels. So bob a picture by moving it, and flip it with a fixed
-  `scale: [-1, 1]`. A picture that turns or scales by a new amount in every
-  frame (rocking, breathing) is drawn again each time, and headless runs give
-  a hint: draw that part as a group, or as a few poses.
+- The renderer keeps a placed picture's pixels while its version and scale
+  stay the same; a move reuses them, since placements snap to whole device
+  pixels. A picture placed outside other pictures that turns, or scales
+  within one step of about 19% (steps of 2^¼), is drawn once per step and
+  then only turned and resampled: a dragged card, a spinning logo or a
+  breathing figure costs one draw per step it passes. Turned or between
+  steps, it looks slightly softer (resampled once, by under a device pixel);
+  unturned at a step's scale (scale 1 included) it is exact. Effects inside
+  it (wash, hatching, smudges) work on the whole picture before it turns. A
+  picture whose turned layer would pass 4096 device pixels a side or 8 M in
+  all, a squash past 2:1, or a frame whose turned layers pass 64 MB, is drawn
+  again at each new turn and scale instead, and the cost warning names it.
+  A scale that keeps crossing steps draws each time, and headless runs give
+  a hint: hold the scale, or draw that part as a group.
 - A new version costs what the first draw did: its body runs, and its marks
   are drawn again at every scale it is placed at. A tree of a few hundred
   brushed marks takes about 5–20 ms to record and as much again to draw. A
@@ -547,8 +555,9 @@ have budgets of their own; other ratios use ratio 2's. A lit group is judged
 by its own counter (its layer's pixels times its lights, and its bevels'
 blurs). A frame that refills emptied caches (the first, or a figure waking)
 is not judged on brush preparations or picture tiles, and a picture's first
-paint is not judged at all; a picture drawn again (a new version, a new turn
-or scale) is. `examples:check` fails
+paint is not judged at all; a picture drawn again (a new version, a new
+scale step) is. A turned picture refused its one layer (too large, or past
+the frame's 64 MB of turned layers) is named once, with its size. `examples:check` fails
 on these warnings like any other.
 
 An effect whose blur passes 256 device pixels, or a shadow whose offset and

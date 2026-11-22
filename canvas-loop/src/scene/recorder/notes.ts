@@ -75,7 +75,7 @@ export class RecorderNotes {
     this.#note(this.#hints, { once: `hint ${once}`, message: a.message, kind: "hint", at: a.line === undefined ? "" : ` (at ${a.line})` });
   }
 
-  /** A top-level placement of a picture (testing mode), made at `line`: hints when its scale or rotation is new every frame. */
+  /** A top-level placement of a picture (testing mode), made at `line`: hints when it needs a new image every frame (placement-scales.ts). */
   placed(version: PictureVersion, a: { matrix: Mat; line: string | undefined }): void {
     const hint = this.#scales.placed(version, a.matrix);
     if (hint !== undefined) this.#note(this.#hints, { once: `hint scale ${version.key}`, message: hint, kind: "hint", at: a.line === undefined ? "" : ` (at ${a.line})` });

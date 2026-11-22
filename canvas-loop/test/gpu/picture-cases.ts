@@ -25,9 +25,12 @@ function body(v: View): Drawing {
  */
 export async function placementReplays(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 120 };
+  // An exact placement (no turn, a scale on the ladder) replays exactly; a turned or uneven one is resampled from its
+  // canonical layer (gpu/turns.ts), so only its edges move, by under a device pixel.
   const cases = [
-    { at: { translate: [30, 20] as const, scale: [2, 1] as const }, within: 0 },
-    { at: { translate: [80, 10] as const, rotate: 0.4 }, within: 1 },
+    { at: { translate: [30, 20] as const, scale: 2 }, within: 0 },
+    { at: { translate: [30, 20] as const, scale: [2, 1] as const }, within: 255 },
+    { at: { translate: [80, 10] as const, rotate: 0.4 }, within: 255 },
     { at: { translate: [80.3, 10.7] as const }, within: 1 },
   ];
   for (const { at, within } of cases) {
@@ -38,11 +41,20 @@ export async function placementReplays(handle: GpuHandle): Promise<void> {
     const snapped = await renderOnce(handle, { size, draw: group(snap) });
     const most = maxDiff(placed.data, snapped.data);
     assert.ok(most <= within, `placing under ${JSON.stringify(at)} draws what the body draws in a group at the snapped position, within ${within} (largest difference ${most})`);
+    const far = farPixels(placed.data, snapped.data);
+    assert.ok(far <= 0.02, `placing under ${JSON.stringify(at)}: ${(far * 100).toFixed(2)}% of pixels differ by more than 64`);
     if (snap[0] !== 0 || snap[1] !== 0) {
       const unsnapped = await renderOnce(handle, { size, draw: group([0, 0]) });
       assert.ok(maxDiff(placed.data, unsnapped.data) > 8, `under ${JSON.stringify(at)} the placement snaps and the group does not`);
     }
   }
+}
+
+/** The share of pixels with a channel more than 64 apart. */
+function farPixels(a: Uint8Array, b: Uint8Array): number {
+  let far = 0;
+  for (let i = 0; i < a.length; i += 4) if ([0, 1, 2, 3].some((k) => Math.abs((a[i + k] ?? 0) - (b[i + k] ?? 0)) > 64)) far++;
+  return far / (a.length / 4);
 }
 
 function maxDiff(a: Uint8Array, b: Uint8Array): number {

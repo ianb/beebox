@@ -481,7 +481,10 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   picture's size, and `keepInside` text keeps inside its box.
 - `log`, `snapshot`, `cursor` and `control` are errors inside `body`.
 - A placed picture draws as if its drawing were drawn there: brush widths,
-  effect lengths and text follow the scale of the scopes around it.
+  effect lengths and text follow the scale of the scopes around it. Turned,
+  or scaled between steps of 2^¼, it is drawn at the step's scale and
+  resampled, slightly softer; turning it costs no new draw (see
+  [BRUSHES.md](./BRUSHES.md#animation-and-pictures)).
 - Headless runs record a kept version again and compare: in the frame that
   made it, in the next two frames, and then whenever it is asked for 30 or
   more frames after its last comparison. A body that
