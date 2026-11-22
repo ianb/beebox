@@ -85,6 +85,16 @@ async function loadAgentSdk(): Promise<AgentSdk> {
 }
 
 /**
+ * How much the model deliberates on a chat turn. A person is waiting on every
+ * turn, and at "low" an everyday request finishes about a quarter sooner; the
+ * model still stops to think when a request needs it. The cost, measured on
+ * 16 requests graded blind, is an occasional skipped check (a recipe's wording
+ * normalized without saying so, one meeting left out of a month's list). The
+ * SDK default (unset) is the slower, more careful setting.
+ */
+const CHAT_EFFORT = "low";
+
+/**
  * Build SDK Options from a ChatBackendStartOptions for either `query()` or
  * `startup()` calls. Pulled out so the warm-pool path uses the same shape.
  *
@@ -111,6 +121,7 @@ export function buildQueryOptions(
     cwd: opts.cwd,
     env,
     permissionMode: "bypassPermissions",
+    effort: CHAT_EFFORT,
     systemPrompt: {
       type: "preset" as const,
       preset: "claude_code" as const,
