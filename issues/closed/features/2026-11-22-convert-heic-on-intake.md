@@ -1,12 +1,15 @@
 ---
 title: "Convert HEIC images to AVIF or WebP when they enter a box"
-workstream: unattached
+workstream: heic-intake-conversion
 area: beebox
 labels: [images, upload, capture, gmail]
 filed-by: agent
 discovered-by: boxholder
 discovered-in: main-checkout triage of a production attach-guard block, 2026-11-22
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-22):** Resolved by the heic-intake-conversion branch: HEIC converted to WebP at every upload writer; existing HEIC files in boxes out of scope.
 
 The boxholder's direction (2026-11-22): many tools cannot read HEIC, so a HEIC image should be converted to AVIF or WebP when it arrives, and the rest of the box should only see the converted file.
 
