@@ -9862,6 +9862,8 @@ tests:
     correct_matches: ['\binit\b', '\bupdate\b', '\bdraw\b']
     tags: [dev-guidance, canvas-loop]
 
+  # Status (2026-11-22, dev-cl-shader first run, before landing the shader effect):
+  # pass; Claude claude-opus-5-5 found it in 2 files, 4 searches, 11k context.
   - id: dev-cl-shader
     surface: dev
     prompt: "In a canvas-loop sketch, how do you put your own per-pixel shader over a group and animate it with a dusk level kept in the model?"
