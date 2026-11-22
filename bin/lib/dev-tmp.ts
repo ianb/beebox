@@ -188,12 +188,20 @@ const realFs: SweepFs = {
  */
 export function sweepDevTempRoot({ now, dryRun, root }: { now: number; dryRun: boolean; root?: string }): string[] {
   const dir = root ?? devTempRoot();
-  if (realFs.lstat(dir) === null) return [];
+  // At the root only a missing directory means "nothing to sweep"; a
+  // permission error there is reported, not read as an empty sweep.
+  try {
+    lstatSync(dir);
+  } catch (e) {
+    if (e instanceof Error && "code" in e && e.code === "ENOENT") return [];
+    throw e;
+  }
   assertPrivateRoot(dir);
+  const names = readdirSync(dir);
   const removed: string[] = [];
   // One entry at a time, deleted right after its own walk: an entry recreated
   // while a later one is being walked is never deleted on its old age.
-  for (const name of (realFs.readdir(dir) ?? []).toSorted()) {
+  for (const name of names.toSorted()) {
     if (!isIdleEntry({ root: dir, name, fs: realFs, now, maxIdleMs: DEV_TEMP_MAX_IDLE_MS })) continue;
     if (!dryRun) rmSync(path.join(dir, name), { recursive: true, force: true });
     removed.push(name);

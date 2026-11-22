@@ -25,6 +25,9 @@ void test("the allowlist passes, per-box and hub-only names stay out, host paths
     PATH: "/home/beebox/.local/bin:/usr/bin",
     HOME: "/home/beebox",
     CLAUDE_CONFIG_DIR: "/home/beebox/.claude",
+    // A box unit's temp dir is its own PrivateTmp; a dev lock key must not follow it in.
+    TMPDIR: "/srv/hub-tmp",
+    BBX_OS_TMPDIR: "/srv/hub-os-tmp",
     UNRELATED: "x",
   });
   t.check(rendered.split("\n").filter((line) => !line.startsWith("#")), [
