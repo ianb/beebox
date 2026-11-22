@@ -13,7 +13,7 @@
 import * as fsSync from "node:fs";
 import { spawn } from "node:child_process";
 import { killGroup } from "../../beebox/src/hub/child-process-utils.js";
-import { devTempEnv, ensureDevTempRoot } from "./dev-tmp.js";
+import { DevTempRootError, devTempEnv, ensureDevTempRoot } from "./dev-tmp.js";
 
 /** Grace between SIGTERM and SIGKILL for a child that overran its timeout. */
 const KILL_GRACE_MS = 5000;
@@ -47,7 +47,16 @@ export function scheduleEnv(input: { name: string; dir: string; runId: string; s
   // schedule scripts and scheduled agents alike to the swept dev temp root
   // (plan:dev-tmpdir; full-suite's checkout is one such writer).
   const temp = devTempEnv(env);
-  if (Object.keys(temp).length > 0) ensureDevTempRoot();
+  if (Object.keys(temp).length === 0) return env;
+  try {
+    ensureDevTempRoot();
+  } catch (e) {
+    // An unusable root must not stop every schedule, disk-hygiene included
+    // (the job that reports it): run on the incoming temp dir and say so.
+    if (!(e instanceof DevTempRootError)) throw e;
+    process.stderr.write(`schedules: ${e.message}; running ${input.name} with its own temp dir\n`);
+    return env;
+  }
   return { ...env, ...temp };
 }
 
