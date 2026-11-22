@@ -232,6 +232,42 @@ Field conventions and published methods, not one project's idea. One line each, 
 - **Simplified Technical English, in spirit** (ASD-STE100): short active sentences, one idea per sentence, consistent terms. We do not claim conformance. [asd-ste100.org](https://www.asd-ste100.org/). Landed in `issues/AGENTS.md`, `.claude/skills/issues/SKILL.md`.
 - **Jobs To Be Done** (Christensen et al., *Competing Against Luck*): frame user-facing work as the user's job before the means. [Christensen Institute](https://www.christenseninstitute.org/). Landed in `issues/AGENTS.md`, `.claude/skills/bbx-plan/TEMPLATE.md`.
 
+### Easing equations, by Robert Penner
+
+- **Source:** Robert Penner's easing equations, *Programming Macromedia Flash MX* (2002), chapter 7; [robertpenner.com/easing](http://robertpenner.com/easing/) (BSD licence), as drawn at [easings.net](https://easings.net/).
+- **What we took:** the sine, quad, cubic, quart, quint, expo, circ, back, elastic and bounce curves in their in, out and in-out forms.
+- **Where it landed:** `canvas-loop/src/core/ease.ts`
+
+### Spring by feel, from Motion (after SwiftUI)
+
+- **Source:** [Motion](https://motion.dev/docs/spring) (`motiondivision/motion`, MIT), `animation/generators/spring.mjs`; the bounce and duration model from Apple's SwiftUI.
+- **What we took:** tuning a spring by `bounce` and `visualDuration`: stiffness `(2π / (1.2 · visualDuration))²` and damping ratio `1 − bounce`, solved in closed form.
+- **Where it landed:** `canvas-loop/src/core/motion/spring.ts`
+
+### Sequence and Series local time, from Remotion
+
+- **Source:** [Remotion](https://www.remotion.dev/docs/sequence) (`remotion-dev/remotion`, Remotion licence; ideas only, no code), `<Sequence>` and `<Series>`.
+- **What we took:** spans of time that start where the one before ended, with local time inside each; as typed values instead of components.
+- **Where it landed:** `canvas-loop/src/core/motion/span.ts` (`span`, `after`, `series`, `local`)
+
+### OKLab, by Björn Ottosson
+
+- **Source:** "A perceptual color space for image processing", 2020, [bottosson.github.io/posts/oklab](https://bottosson.github.io/posts/oklab/) (published colour space).
+- **What we took:** colours as OKLCH triples, mixed along straight lines in OKLab so hues don't swing through grey.
+- **Where it landed:** `canvas-loop/src/core/color.ts`
+
+### Animation principles, by Frank Thomas and Ollie Johnston, and Richard Williams
+
+- **Source:** *The Illusion of Life: Disney Animation* (1981); Richard Williams, *The Animator's Survival Kit* (2001), via secondary sources on the walk's contact, down, passing and up poses (books; ideas only).
+- **What we took:** anticipation and follow-through in a hammer blow (wind-up, a hang at the top, recoil); a walk whose legs are widest at contact and whose body is lowest just after it.
+- **Where it landed:** `canvas-loop/src/core/creature.ts` (`strike`, `gait`)
+
+### Periodic helpers, from Elm Playground
+
+- **Source:** [evancz/elm-playground](https://github.com/evancz/elm-playground) (BSD-3-Clause), `wave` and `zigzag`.
+- **What we took:** named waves of time with a period, low and high values; here in seconds with a phase.
+- **Where it landed:** `canvas-loop/src/core/motion/wave.ts`
+
 ## Licensed assets we redistribute
 
 Code dependencies are not listed; their licences travel in `node_modules`. This section is for assets we redistribute and display, where the licence asks for a credit a person can find.

@@ -1,0 +1,6 @@
+[
+  { "frame": 5, "type": "snapshot", "label": "the badge at three sizes" },
+  { "frame": 20, "type": "mousedown", "target": "badge" },
+  { "frame": 32, "type": "snapshot", "label": "spinning" },
+  { "frame": 80, "type": "snapshot", "label": "settled" }
+]

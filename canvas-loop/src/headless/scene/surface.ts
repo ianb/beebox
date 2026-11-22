@@ -10,7 +10,7 @@ import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { SketchHost } from "../../core/types.js";
 import { openGpu, openTextMeasurer } from "../../device/open.js";
 import type { GpuHandle } from "../../device/open.js";
-import { GpuRenderer } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
 import type { Scene, SceneNode } from "../../scene/nodes.js";
 import { sceneOutline } from "../../scene/outline.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
@@ -21,6 +21,8 @@ import { outlinesOf } from "./outlines.js";
 import { faintState, faintWarnings } from "./faint.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
+import type { DecodedImages } from "../../scene/images/preload.js";
+import { GpuSummary, workLine } from "./gpu-summary.js";
 
 /** What one `draw` recorded. */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -31,7 +33,14 @@ let processText: Promise<{ text: TextMeasurer; fontKnown: (family: string) => bo
 
 /** The process's one GPU device (timestamps asked for, for `--timing`), or undefined when Dawn finds no adapter. */
 export function sharedGpu(): Promise<GpuHandle | undefined> {
-  processGpu ??= openGpu({ timestamps: true });
+  if (processGpu === undefined) {
+    const opening = openGpu({ timestamps: true });
+    processGpu = opening;
+    // A device lost (a driver reset, memory exhausted) is not reused: the next run opens a fresh one.
+    void opening.then((gpu) => gpu?.device.lost.then(() => {
+      if (processGpu === opening) processGpu = undefined;
+    }));
+  }
   return processGpu;
 }
 
@@ -51,6 +60,8 @@ export interface SceneSurfaceOptions {
   readonly seed: number;
   readonly decl: ParamsDecl;
   readonly getParams: () => ParamValues<ParamsDecl>;
+  /** The sketch's decoded images, which `v.image` draws; the runner fills the map before `init`. */
+  readonly images: DecodedImages;
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
@@ -96,6 +107,10 @@ export class SceneSurface implements FrameSurface {
   readonly #renderer: GpuRenderer;
   readonly #faint = faintState();
   readonly #costs = new PictureCosts();
+  readonly #watch: CostWatch;
+  /** The frame rendered last, to tell a frame that follows unrendered ones. */
+  #lastRendered = -1;
+  readonly #summary = new GpuSummary();
   #last: FrameRecord | undefined;
   #captures = 0;
   readonly text: UtilText;
@@ -104,13 +119,14 @@ export class SceneSurface implements FrameSurface {
   constructor(o: SceneSurfaceOptions, a: { gpu: GpuHandle; text: TextMeasurer; fontKnown: (family: string) => boolean }) {
     this.#o = o;
     this.#gpu = a.gpu;
+    this.#watch = new CostWatch(o.timing ? "every frame (--timing)" : "captured frames only; run with --timing to inspect every frame");
     this.adapter = a.gpu.description;
     const size = { width: o.width, height: o.height };
     // Headless rendering is testing mode: pictures are re-recorded and compared every frame.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote = (note: { kind: "log" | "warn" | "hint"; message: string }): void => o.host.recordLog({ level: note.kind, message: note.message });
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true });
-    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote });
+    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
     this.#overlay = new SceneRecorder(size, { text: a.text });
     const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: size };
     // As `draw` measures text with no transform inside the canvas.
@@ -132,7 +148,7 @@ export class SceneSurface implements FrameSurface {
     return this.#last?.scene;
   }
 
-  async capture(): Promise<Capture> {
+  async capture(frame: number): Promise<Capture> {
     const rec = this.#last;
     if (rec === undefined) throw new GpuRenderError({ detail: "capture before a frame was drawn" });
     // Control stand-ins, then the outline overlay, draw above the scene.
@@ -140,13 +156,33 @@ export class SceneSurface implements FrameSurface {
     const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...overlay] }, this.#o.ratio);
     this.#captures++;
     this.#warnFaint();
+    const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
     const block = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
-    return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines: this.#o.timing ? this.#timingLines() : [], block };
+    return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines: this.#o.timing ? this.#timingLines() : [], block, warnings };
+  }
+
+  async measure(frame: number): Promise<readonly string[]> {
+    const rec = this.#last;
+    if (rec === undefined) throw new GpuRenderError({ detail: "measure before a frame was drawn" });
+    await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
+    this.#costs.lowered(this.#renderer.stats.pictures);
+    return this.#rendered(frame);
+  }
+
+  /** After a frame is rendered: its times for the summary, and its cost warnings. */
+  #rendered(frame: number): string[] {
+    if (this.#o.timing) this.#summary.add(frame, this.#renderer.stats, this.#renderer.gpuTimes);
+    // A frame after frames that were not rendered (sparse captures) prepares strokes and draws tiles for all of them:
+    // that is not one frame's cost, so those counters are not judged on it.
+    const cold = this.#lastRendered !== frame - 1;
+    this.#lastRendered = frame;
+    return this.#watch.check(this.#renderer.stats.work, { frame, ratio: this.#o.ratio, cold });
   }
 
   finish(): void {
     for (const message of this.#recorder.offCanvasWarnings()) this.#o.host.recordLog({ level: "warn", message });
+    if (this.#o.timing) for (const message of this.#summary.lines()) this.#o.host.recordLog({ level: "log", message });
   }
 
   close(): void {
@@ -192,6 +228,7 @@ export class SceneSurface implements FrameSurface {
       const kinds = Object.entries(times.kinds).map(([kind, t]) => `${kind} ${round(t.ms)} ms (${t.passes})`);
       lines.push(`gpu: ${round(times.spanMs)} ms; ${kinds.join(", ")}${times.untimed > 0 ? `; ${times.untimed} passes untimed` : ""}`);
     }
+    lines.push(workLine(s));
     if (pictures !== undefined) lines.push(`new pictures since the last captured frame (record, and tiles lowered for this frame): ${pictures}`);
     return lines;
   }

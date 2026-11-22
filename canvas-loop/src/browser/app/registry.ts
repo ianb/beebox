@@ -10,6 +10,8 @@ import * as scale from "../../examples/scale-tea.js";
 import * as answerBox from "../../examples/answer-box-tea.js";
 import * as sound from "../../examples/sound-tea.js";
 import * as lamps from "../../examples/lamps-tea.js";
+import * as creature from "../../examples/creature-tea.js";
+import * as motion from "../../examples/motion-tea.js";
 import * as pendulum from "../../examples/pendulum-tea.js";
 import * as paint from "../../examples/paint-tea.js";
 import * as brushes from "../../examples/brushes-tea.js";
@@ -17,6 +19,7 @@ import * as paintMixing from "../../examples/paint-mixing-tea.js";
 import * as looks from "../../examples/looks-tea.js";
 import * as effects from "../../examples/effects-tea.js";
 import * as nightRoom from "../../examples/night-room-tea.js";
+import * as images from "../../examples/images-tea.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import { asPlaygroundModule } from "../sketch-types.js";
 
@@ -27,6 +30,8 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "answer-box", label: "Answer box", module: asPlaygroundModule(answerBox) },
   { id: "sound", label: "Sound", module: asPlaygroundModule(sound) },
   { id: "lamps", label: "Lamps", module: asPlaygroundModule(lamps) },
+  { id: "motion", label: "Motion", module: asPlaygroundModule(motion) },
+  { id: "creature", label: "Creatures", module: asPlaygroundModule(creature) },
   { id: "pendulum", label: "Pendulum", module: asPlaygroundModule(pendulum) },
   { id: "paint", label: "Paint", module: asPlaygroundModule(paint) },
   { id: "brushes", label: "Brushes", module: asPlaygroundModule(brushes) },
@@ -34,4 +39,5 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "looks", label: "Looks", module: asPlaygroundModule(looks) },
   { id: "effects", label: "Effects", module: asPlaygroundModule(effects) },
   { id: "night-room", label: "Night room", module: asPlaygroundModule(nightRoom) },
+  { id: "images", label: "Images", module: asPlaygroundModule(images) },
 ];

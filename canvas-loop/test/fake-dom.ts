@@ -7,6 +7,7 @@ import type { FigureGpu } from "@ianbicking/canvas-loop/browser";
 import { openTextMeasurer } from "../src/device/open.js";
 import type { GpuHandle } from "../src/device/open.js";
 import type { GpuLease } from "../src/browser/scene/shared-gpu.js";
+import { emptyWork } from "../src/gpu/renderer.js";
 import type { SurfaceRenderer } from "../src/browser/scene/surface.js";
 
 // ── fake DOM ─────────────────────────────────────────────────────────
@@ -200,8 +201,8 @@ const stubRenderer = (present?: () => Promise<void>) => (): SurfaceRenderer => (
   release: () => {},
   destroy: () => {},
   held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0 },
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs of the stats it passes through
-  stats: { pictures: [] } as unknown as SurfaceRenderer["stats"],
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
+  stats: { pictures: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
 });
 
 const text = await openTextMeasurer();
@@ -218,6 +219,20 @@ export function fakeGpu(lease?: () => Promise<GpuLease>, present?: () => Promise
 /** Let pending promises and the figure's lazy import settle. */
 export async function settle(): Promise<void> {
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+}
+
+/**
+ * Turn the event loop until `done()` holds, for work that leaves the microtask
+ * queue (a real DecompressionStream inflates on the thread pool, so a fixed
+ * number of turns is not enough under load). Fails after `turns` turns.
+ */
+export async function settleUntil(...args: [done: () => boolean, turns?: number]): Promise<void> {
+  const [done, turns = 5000] = args;
+  for (let i = 0; i < turns; i++) {
+    if (done()) return;
+    await new Promise((r) => setImmediate(r));
+  }
+  throw new Error(`settleUntil: still not done after ${turns} event-loop turns`);
 }
 
 /** Fire every pending rAF callback `times` times, 17 virtual ms apart. */

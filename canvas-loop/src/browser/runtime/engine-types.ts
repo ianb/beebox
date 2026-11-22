@@ -13,7 +13,18 @@ export type { ParamOverrides };
 export interface RuntimeLog {
   frame: number;
   message: string;
+  /** A warning (the default sink writes it with `console.warn`); a plain log line when absent. */
+  level?: "warn";
 }
+
+/** Where a surface's log line belongs: the simulation frame it came from (default: the current one), and a warning's level. */
+export interface LogAt {
+  readonly frame?: number;
+  readonly level?: "warn";
+}
+
+/** The runtime's frame-tagged log, as a surface writes to it. */
+export type SurfaceLog = (...a: [args: readonly unknown[], at?: LogAt]) => void;
 
 /**
  * A streamed event carries the same engagement verdict the headless transcript
@@ -50,9 +61,9 @@ export interface DrawSurface {
   recordScene(model: unknown, params: ParamValues<ParamsDecl>): Scene;
 }
 
-/** The surface, made once the runtime exists; `log` is the runtime's frame-tagged log. */
+/** The surface, made once the runtime exists; `log` is the runtime's frame-tagged log, `frame` the simulation frame now. */
 export interface SurfaceDeps {
-  surface: (log: (args: readonly unknown[]) => void) => DrawSurface;
+  surface: (...a: [log: SurfaceLog, frame: () => number]) => DrawSurface;
 }
 
 export type RuntimeDeps = SurfaceDeps & {

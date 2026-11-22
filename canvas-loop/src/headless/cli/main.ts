@@ -16,6 +16,7 @@ import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";
 import { checkpointPage } from "../checkpoint/page.js";
 import { checkSketchTypes, formatSketchTypeError } from "../sketch-types.js";
+import { registerSketchImports } from "../sketch-imports.js";
 import type { SketchTypeError } from "../sketch-types.js";
 
 function intOption(params: { value: string | undefined; fallback: number; name: string }): number {
@@ -60,6 +61,7 @@ function readEventsJson(path: string): unknown {
 
 function reportResult(result: RunResult): void {
   for (const error of result.errors) console.error(error);
+  for (const warning of result.warnings) console.error(`warning: ${warning}`);
   console.log(`${result.transcriptPath} — ${result.framesRun} frames`);
   if (result.errors.length > 0) process.exitCode = 1;
 }
@@ -201,6 +203,7 @@ async function main(): Promise<void> {
       return;
     }
   }
+  registerSketchImports();
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);

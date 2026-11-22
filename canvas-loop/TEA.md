@@ -15,9 +15,13 @@ Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
 
 ## Contract
 
-A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only) and,
-for a large sketch, sibling helper files named `<name>-tea.ts` (imported as
-`./<name>-tea.js`; the TEA lint applies to them too). It exports:
+A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
+pure helper modules `@ianbicking/canvas-loop/motion`, `/random`,
+`/geometry`, `/color` and `/creature` (values; see
+[Motion helpers](#motion-helpers) and [Helpers](#helpers)) and, for a large
+sketch, sibling helper
+files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
+applies to them too). It exports:
 
 ```ts
 import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
@@ -68,7 +72,7 @@ exhaustively on `msg.type` (the type-aware lint enforces it):
 
 ```ts
 type Msg =
-  | { type: "tick"; frame: number }
+  | { type: "tick"; frame: number; t: number }
   | { type: "mousedown"; x: number; y: number; target: string | undefined; targets: readonly string[] }
   | { type: "mouseup"; x: number; y: number; target: string | undefined; targets: readonly string[] }
   | { type: "mousemove"; x: number; y: number; target: string | undefined; targets: readonly string[] }
@@ -477,7 +481,10 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   picture's size, and `keepInside` text keeps inside its box.
 - `log`, `snapshot`, `cursor` and `control` are errors inside `body`.
 - A placed picture draws as if its drawing were drawn there: brush widths,
-  effect lengths and text follow the scale of the scopes around it.
+  effect lengths and text follow the scale of the scopes around it. Turned,
+  or scaled between steps of 2^¼, it is drawn at the step's scale and
+  resampled, slightly softer; turning it costs no new draw (see
+  [BRUSHES.md](./BRUSHES.md#animation-and-pictures)).
 - Headless runs record a kept version again and compare: in the frame that
   made it, in the next two frames, and then whenever it is asked for 30 or
   more frames after its last comparison. A body that
@@ -494,6 +501,81 @@ every fourth byte; 255 is opaque) into a zeroed array when the version is
 new. Place it like a picture; scaled up, it blurs as an image does.
 
 Example: [`paint`](./src/examples/paint-tea.ts) — finished strokes drawn through a chain of pictures.
+
+### Images
+
+A sketch draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
+background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
+declared image once, before `init`, and `v.image(name)` hands it back as a
+`Picture`.
+
+```ts
+import photo from "./photo.png";
+
+export const images = { photo };
+
+export function draw(v: View): RootDrawing {
+  const pic = v.image("photo");
+  // Fit the canvas width, keeping its shape.
+  const s = v.width / pic.width;
+  return [v.at({ scale: s }, [v.place(pic, 0, 0)])];
+}
+```
+
+- **Import** a file beside the sketch: `import photo from "./photo.png"`
+  (a `Uint8Array`; `.webp`, `.avif`, `.jpg` and `.jpeg` alike, in lower
+  or upper case, so a camera's `IMG_1.JPG` works; mixed case such as
+  `.Jpg` does not). In a Bee Box figure, a file elsewhere in the box works
+  too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
+  time.
+- **Declare** each image in `export const images = { name: bytes }`. Only
+  declared images can be drawn; `v.image` with another name is an error
+  that lists the declared names. A Bee Box figure lists `images` in the
+  module it hands to `mountSketch`, beside `init`, `update` and `draw`.
+- **Draw** with `v.place(v.image(name), x, y, options?)`, like any picture:
+  its `width` and `height` are the file's pixels, `at` scales and rotates
+  it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
+  Call `v.image` in each `draw`; the decoded image is kept for the run.
+- **Decoding.** Pixels are converted to sRGB (a file with no colour
+  profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
+  The browser and headless runs decode with different libraries, so a
+  colour can differ by a level or two between them; each run is the same
+  every time. An animated PNG or WebP draws its default image when
+  present, otherwise the first frame; an animated AVIF (an image
+  sequence) is refused before `init`, as its frames cannot be sized before
+  decoding: use a still AVIF, a WebP or a PNG. An AVIF may carry an ICC
+  profile, or state BT.709, BT.2020 or Display P3 primaries with the sRGB
+  or BT.709 transfer, at any bit depth; an HDR AVIF (PQ or HLG transfer)
+  is refused before `init`, since the headless decoder does not tone-map
+  it as a browser does. An AVIF's rotation and mirroring (`irot`,
+  `imir`) are applied in both runtimes, its size after turning. A PNG
+  whose chunks, image data or scanline filters are corrupt is refused
+  before `init` in both runtimes. A PNG or WebP with an EXIF orientation
+  other than 1 is refused before `init` (one runtime turns it, the other
+  does not): turn the pixels themselves and save it without one.
+- **JPEG.** A JPEG is drawn turned by its EXIF orientation, in both
+  runtimes, and its `width` and `height` are after turning (a photo
+  taken upright is upright). An ICC profile is converted to sRGB. A JPEG
+  has no alpha. Baseline and progressive, grey or colour, 8-bit JPEGs are
+  drawn; refused before `init`: arithmetic coding, 12-bit samples,
+  lossless and hierarchical JPEGs (not every browser decodes them), CMYK
+  (the two runtimes convert it differently), a deferred height, two EXIF
+  segments or one after the image data starts, more than one EXIF
+  orientation or one in the Exif sub-IFD, and a file cut short (no end
+  marker). A file whose image data
+  is damaged but whole is not detected: both runtimes draw the same wrong
+  pixels, or grey for rows that are missing.
+- **Limits**, checked before anything decodes: each file at most 4 MB;
+  a sketch's declared files at most 4 MB in all; at most 2048 px a side;
+  at most 32 MiB of decoded pixels in all (width × height × 4 bytes per
+  image). A file that is missing, too large or outside the sketch's
+  directory (a box figure: outside the box) fails the build naming the
+  import; one that is over a limit or does not decode fails before `init`
+  naming the image.
+- **Editing** only the image file, with no code change, needs the figure
+  reloaded to show the new pixels.
+
+Example: [`images`](./src/examples/images-tea.ts) — a badge drawn at several sizes, faded, tinted and spun.
 
 ### Names and hits
 
@@ -585,6 +667,115 @@ call throws `RemovedCallError` naming what replaces it. Use pictures for
 `View`'s calls, `at({ matrix })` or `v.pixels` for `ctx`.
 
 Example: [`lamps`](./src/examples/lamps-tea.ts) — animation as tweens of the frames since a recorded click.
+
+## Motion helpers
+
+Time comes on every `tick` twice: `frame` counts steps, and `t` is seconds
+since the run began (`frame / 60` in a browser; `frame / fps` headless, so a
+`--fps 30` run plays motion at real speed). Write durations, periods and
+speeds in seconds and px per second, and store `t` in the model on each tick.
+Per-step simulation (`vy += GRAVITY` each tick) stays per step;
+`TICKS_PER_SECOND` converts.
+
+`@ianbicking/canvas-loop/motion` holds pure functions of time, importable as
+values anywhere: module constants, sibling helpers, `update` and `draw`.
+
+```ts
+import { series, progress, walk, walkAt, wave, spring } from "@ianbicking/canvas-loop/motion";
+```
+
+- **Spans.** `span(start, dur)`, `after(prev, dur, gap?)` and
+  `series(start, [["wake", 2], ["breakfast", { dur: 5, gap: 0.5 }]])` make
+  typed stretches of time: `day.breakfast.start`, `.dur`, `.end`. A span holds
+  `t` from its start up to, not including, its end, so where two meet the later
+  one owns the instant. `within(t, s)`, `local(t, s)` (seconds since it
+  started), `progress(t, s, ease?)` (0..1, clamped), `fade(t, s, ease?)`, and
+  `envelope(t, s, { in, out })` (up over the first `in` seconds, down over the
+  last `out`: a bubble or a banner).
+- **Loops and waves.** `cycle(t, period, offset?)` gives the pass `i`, seconds
+  `t` into it and the phase `u`; `offset` (in periods) staggers items. `wave`
+  (sine, -1..1 by default) and `zigzag` (triangle) take `{ lo, hi, phase }`;
+  `hop` (|sin|, 0..1) takes `{ phase }`. Give each item its own `phase` so a
+  crowd doesn't move in step. `jiggle(t, period, halfLife)` is a swing from rest that halves every
+  half-life: a struck bell, a shake, a landing wobble.
+- **Walks.** `walk(stops, { start, speed })` times a walk through
+  `{ at, wait?, speed? }` stops (a stop's `speed` is the leg into it, for
+  stairs). `walkAt(w, t)` gives `p`, `heading` (radians), `speed`, `moving`,
+  `distance` and `stop`; `arrival(w, i)` is the span spent at stop `i`, so a
+  story can start when someone arrives. Drive a gait from `distance`, not
+  time, and feet keep pace: `hop(at.distance / stride, 1)`.
+- **Springs.** `spring(t, { bounce, visualDuration, velocity })` goes from 0
+  toward 1 `t` seconds after it started, overshooting when `bounce` > 0; it is
+  closed form, so any `t` is exact. `springSettle(cfg)` is when it has settled,
+  for starting what comes next. Defaults: `bounce` 0.25, `visualDuration` 0.4 s.
+  For a target that moves (following the pointer, a card let go mid-fling),
+  keep `{ x, v }` in the model and step it each tick:
+  `springStep(s, { target, bounce, visualDuration }, 1 / TICKS_PER_SECOND)`.
+  It keeps its velocity when the target changes, so nothing jolts.
+- **Numbers.** `clamp`, `lerp`, `remap(x, from, to, ease?)`, `smoothstep`,
+  `mod` (never negative) and `hump(u)` (0 → 1 → 0: the lift of a throw).
+- **Easing.** `ease`, `tween` and `tweenPoint` are here too, so helper files
+  without a `View` can use them. Ease names: `linear`, `in`/`out`/`in-out`
+  (cubic), `step`, `smooth` (smoothstep), and `in-`, `out-` and `in-out-` of
+  `sine`, `quad`, `cubic`, `quart`, `quint`, `expo`, `circ`, `back`,
+  `elastic` and `bounce`.
+
+To start an animation at a click, note the click and stamp it on the tick:
+input for frame N folds before frame N's tick, so the model still holds the
+previous `t`.
+
+```ts
+case "mousedown": return { ...model, struck: true };
+case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt, struck: false };
+// in draw: angle = 0.5 * jiggle(model.t - struckAt, 0.9, 0.6)
+```
+
+Example: [`motion`](./src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
+
+## Helpers
+
+Four more pure modules, importable as values like `/motion`. Box figures may
+use them too.
+
+- **`/random`.** `hash(x, y?, salt?)` is a repeatable 0..1 for a point: use it
+  for random-access choices (this tree's height). `rng(seed)` is a seeded
+  stream; it keeps state between calls, so make one where you use it and use
+  it up there (`const r = rng(12); const stars = Array.from({ length: 40 }, () => [r() * W, r() * H])`),
+  never from `draw` across frames. `noise1(x, salt)` is smooth noise, -1..1,
+  one bump per unit.
+- **`/geometry`.** `dist`, `angle` (radians; y points down), `lerpPoint`,
+  `polar(center, r, a)`, `ring(center, { r, n, start?, ry? })` (points round a
+  circle or ellipse), `box(x, y, w, h)` (corners), and
+  `wobble(points, { seed, amp?, step?, closed? })`: an outline resampled and
+  nudged by smooth noise, so edges waver like a hand's.
+  `twoBone(root, target, { upper, lower, bend })`: where a knee or elbow goes
+  for a limb reaching from `root` to `target` (`bend: -1` points the knee
+  forward for a walker facing right).
+- **`/color`.** Colours as OKLCH triples, `[lightness 0..1, chroma, hue°]`:
+  `oklch(c, alpha?)` writes the CSS, `mix(a, b, u)` mixes in OKLab (no grey
+  hue sweep between neighbours, a clean grey between opposites), and
+  `shift(c, { l?, c?, h? })` adjusts.
+- **`/creature`.** Motion that reads as alive rather than as sine waves:
+  - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked.
+    `feet` gives each foot's place relative to the hip and its lift: a
+    planted foot holds still in the world while the body passes over it,
+    then swings forward in an arc. Draw each leg from the hip to its foot
+    with `twoBone`. Also `legs`, `arms` (opposite, a quarter step behind),
+    `bob` (lowest just after each contact) and `lean`.
+    `walkGait(walk, t, { stepLength })` does it for a `/motion` walk, growing
+    the stride after each departure and shrinking it before each arrival.
+  - `blink(t, { seed })`: 0 open .. 1 shut, irregular, now and then double.
+  - `breath(t, { seed })`: in faster than out. `sway(t, { seed })`: an idle
+    wander, -1..1, that never repeats.
+  - `strike(u)`: one blow over `u` 0..1, with wind-up, a hang at the top, a
+    fast fall past contact and a recoil; `impact` peaks at contact.
+  - `trail(t, { head, links, lag })`: a chain whose links are where the head
+    was a little earlier: tails, scarves, ducklings.
+  Give each creature its own `seed`. For a pose that changes at a known moment
+  (an arm raised when an errand starts), ease into it with
+  `spring(t - changedAt)` from `/motion`.
+
+Example: [`creature`](./src/examples/creature-tea.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.
 
 ## Sound
 
@@ -869,8 +1060,9 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   switch — a statechart's modal part, zero machinery.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
 - **Exhaustive switch on `msg.type`.** List every case; no `default`.
-- **Import only `@ianbicking/canvas-loop`** (types only) and sibling
-  `./<name>-tea.js` helpers.
+- **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
+  modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`), and
+  sibling `./<name>-tea.js` helpers.
 
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,

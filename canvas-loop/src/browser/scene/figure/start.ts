@@ -23,6 +23,7 @@ import { GpuRenderError } from "../../../scene/errors.js";
 import { FigureSleep } from "./sleep.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
+import type { DecodedImages } from "../../../scene/images/preload.js";
 
 /** Where a figure gets its device, text measuring and colour parsing. Default: the page's shared WebGPU device and the browser's 2D context. Tests and dev tools pass stand-ins. */
 export interface FigureGpu {
@@ -51,6 +52,8 @@ export interface FigureOptions {
   /** The canvas in logical pixels, and device pixels per logical pixel. */
   readonly size: { width: number; height: number };
   readonly ratio: number;
+  /** The module's images, decoded (`attachSketch` preloads them). */
+  readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
   readonly onFrame: (frame: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
@@ -59,6 +62,8 @@ export interface FigureOptions {
   /** The device was lost (`message`), or drawing again failed; `undefined` once the figure draws again. */
   readonly onNotice?: (message: string | undefined) => void;
   readonly gpu?: FigureGpu;
+  /** Development: log cost warnings. */
+  readonly costWarnings?: boolean;
 }
 
 export interface StartedFigure {
@@ -103,6 +108,8 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
     onError: a.report,
+    costWarnings: opts.costWarnings === true,
+    ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
   });
@@ -144,14 +151,14 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     const rt = new Runtime({
       module,
       seed: opts.seed,
-      surface: (log) => surface.bind(log),
+      surface: (log, frame) => surface.bind(log, frame),
       ...(initialParams === undefined ? {} : { initialParams }),
       onFrame: (frame) => {
         frameNow = frame;
         opts.onFrame(frame);
       },
       // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
-      onLog: opts.onLog ?? ((entry) => console.log(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
+      onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
       onError: report,
       ...(opts.onPlace === undefined ? {} : { onPlace: opts.onPlace }),
       ...(opts.onEvent === undefined ? {} : { onEvent: opts.onEvent }),

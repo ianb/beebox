@@ -25,6 +25,8 @@ import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtim
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
 import { fillWidth, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { preloadImages } from "../scene/images/preload.js";
+import { decodeInBrowser } from "./scene/image-decode.js";
 
 export { fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -78,6 +80,8 @@ export interface AttachSketchOptions {
   inspect?: (figure: SceneFigure) => void;
   /** Where the figure gets its device (tests and dev tools); default the page's shared WebGPU device. */
   gpu?: FigureGpu;
+  /** Development (the playground, live pages, dev figures): log a warning when a frame's work passes its budget. Default off: a published figure says nothing. */
+  costWarnings?: boolean;
 }
 
 export interface AttachedSketch {
@@ -118,6 +122,10 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const run = async (): Promise<void> => {
     const { startFigure } = await import("./scene/figure/start.js");
     if (state.torn) return;
+    // The images decode before the figure starts, one at a time, each bitmap closed as it is read;
+    // a teardown meanwhile starts no further decode and closes the one in flight unread.
+    const images = await preloadImages(opts.module.images, { decode: decodeInBrowser, stopped: torn });
+    if (images === undefined || torn()) return;
     const size = opts.module.canvas ?? DEFAULT_CANVAS;
     // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;
@@ -125,7 +133,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
     if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
     const started = await startFigure(canvas, {
-      opts: { ...opts, size, ratio: pixelRatioOf(canvas) },
+      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images },
       report,
       inform,
       torn,
@@ -184,6 +192,8 @@ export interface MountSketchOptions {
   seed?: number;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
+  /** Development: log cost warnings (`AttachSketchOptions.costWarnings`). Default off. */
+  costWarnings?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
   panel?: boolean;
   /** Show the play/pause + restart toolbar. Default false — embeds are frameless. */
@@ -299,6 +309,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () =>
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
+    ...(opts.costWarnings === true ? { costWarnings: true } : {}),
     onNotice: notice,
     inspect: (f) => {
       figure = f;
@@ -395,5 +406,6 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     draw: loaded.draw,
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
     ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
+    ...(loaded.images === undefined ? {} : { images: loaded.images }),
   };
 }

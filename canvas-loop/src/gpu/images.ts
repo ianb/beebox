@@ -1,5 +1,6 @@
 // `pixels` images on the GPU: one texture per version, premultiplied, uploaded
-// when first drawn and kept while frames keep drawing it.
+// when first drawn and kept while frames keep drawing it. A decoded image file
+// (an asset version) keeps its texture until `destroy` (sleep and teardown).
 import type { PixelsVersion } from "../scene/nodes.js";
 
 export class ImageCache {
@@ -11,10 +12,10 @@ export class ImageCache {
     this.#device = device;
   }
 
-  /** After a frame: free the images it did not draw. */
+  /** After a frame: free the images it did not draw, except asset versions. */
   endFrame(): void {
     for (const [v, e] of this.#tex) {
-      if (e.frame === this.#frame) continue;
+      if (e.frame === this.#frame || v.asset === true) continue;
       e.tex.destroy();
       this.#tex.delete(v);
     }

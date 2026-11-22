@@ -12,6 +12,7 @@ import type { BevelPlan } from "./material.js";
 import type { GlyphCell } from "./glyphs.js";
 import type { PaintRec } from "./paint.js";
 import type { MarkPeak } from "./peaks.js";
+import type { Source } from "./work.js";
 
 export interface R {
   readonly x0: number;
@@ -144,11 +145,16 @@ interface Mat4 {
 
 export type Item =
   | (Common & Mat4 & { readonly k: "shape"; readonly piece: Piece; readonly paint: PaintRec })
-  /** A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. */
-  | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly tint?: Rgba | undefined })
+  /**
+   * A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. `warp`: a turned
+   * picture's canonical layer (turns.ts), sampled bilinearly at `inverse · (target pixel centre − at)` in raster space,
+   * where `at` is the placement's snapped translation (whole device pixels, subtracted first so a move by whole pixels
+   * samples the same texel positions to the last bit).
+   */
+  | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly warp?: { readonly inverse: readonly [number, number, number, number]; readonly at: readonly [number, number] } | undefined; readonly tint?: Rgba | undefined })
   /** A brushed mark; `node` (in colour, not material layers) is the stroke it draws, for testing mode's faint-mark check. */
-  | (Common & Mat4 & { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly node?: ShapeNode | undefined })
-  | (Common & { readonly k: "smear"; readonly smear: SmearRec })
+  | (Common & Mat4 & { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly node?: ShapeNode | undefined; readonly src?: Source | undefined })
+  | (Common & { readonly k: "smear"; readonly smear: SmearRec; readonly src?: Source | undefined })
   | (Common & Mat4 & { readonly k: "glyphs"; readonly quads: readonly GlyphQuad[]; readonly paint: PaintRec });
 
 /**
@@ -166,6 +172,8 @@ export interface ClipMask {
   readonly box: R;
   slot?: Slot;
   page?: GPUTexture | undefined;
+  /** A clip drawn from its rings: the drawing it is charged to (work.ts `clipEdges`). */
+  src?: Source | undefined;
 }
 
 /** A lit group's material layers (material.ts): normals and shine; emissive and casters; and, where needed, non-receiving. */
@@ -187,8 +195,12 @@ export interface Job {
   tex?: GPUTexture | undefined;
   /** A kept picture tile reused this frame: its marks' strengths relative to the tile, measured when it was drawn (testing mode, peaks.ts). */
   keptPeaks?: readonly MarkPeak[] | undefined;
+  /** The picture key a tile or canonical layer draws, drawn now or kept (work.ts composited pixels). */
+  picture?: string | undefined;
   /** A picture tile to keep once drawn (rasters.ts), in raster space. */
   keep?: { readonly version: PictureVersion; readonly key: string } | undefined;
+  /** The group or shape whose effects or lighting this layer draws, for the work counters (work.ts). */
+  src?: Source | undefined;
 }
 
 /** Every job below `j` (children first, each once: a picture tile may be placed twice), so a job's sources are encoded before it. */
@@ -207,4 +219,28 @@ function visit(j: Job, a: { out: Job[]; seen: Set<Job> }): void {
   }
   for (const m of j.light?.mats ?? []) if (!isEmpty(m.rect)) visit(m, a);
   a.out.push(j);
+}
+
+/** What a frame's items and clips need packed: coverage pieces, marks for the mark atlas, glyph cells, clips. */
+/** The items of `job` that encoding draws: those whose box meets its layer (an eraser past a group's ink is not). */
+export const drawnItems = (job: Job): Item[] => job.items.filter((it) => !isEmpty(inter(it.box, job.rect)));
+
+export function packablesOf(jobs: readonly Job[]): { pieces: Piece[]; marks: TexMark[]; cells: GlyphCell[]; clips: ClipMask[] } {
+  const pieces = new Set<Piece>();
+  const marks: TexMark[] = [];
+  const cells = new Set<GlyphCell>();
+  const clips: ClipMask[] = [];
+  for (const j of jobs) {
+    for (const c of j.clips) {
+      clips.push(c);
+      if (c.piece !== undefined) pieces.add(c.piece);
+    }
+    // Only what encoding draws is packed, so the atlases lay no marks the frame then drops.
+    for (const it of drawnItems(j)) {
+      if (it.k === "shape") pieces.add(it.piece);
+      else if (it.k === "mark") marks.push(it.mark);
+      else if (it.k === "glyphs") for (const q of it.quads) cells.add(q.cell);
+    }
+  }
+  return { pieces: [...pieces], marks, cells: [...cells], clips };
 }

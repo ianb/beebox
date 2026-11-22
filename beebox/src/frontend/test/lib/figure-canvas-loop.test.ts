@@ -173,3 +173,12 @@ void test("the wrapper drops the options that reach the GPU device", async (t) =
   wrapped.mountSketch(mount, { module: {}, autoplay: false, inspect: () => {}, gpu: {} });
   t.check(Object.keys(calls[0] ?? {}).toSorted(), ["autoplay", "module", "onError"]);
 });
+
+// The dev build asks canvas-loop for cost warnings; otherwise the figure says nothing about cost.
+void test("cost warnings are asked for only when the harness says so (the dev build)", async (t) => {
+  const dev = fakeLib();
+  wrapCanvasLoopLib(dev.lib, { declared: [], onError: () => {}, costWarnings: true }).mountSketch(mount, { module: {} });
+  const published = fakeLib();
+  wrapCanvasLoopLib(published.lib, { declared: [], onError: () => {} }).mountSketch(mount, { module: {} });
+  t.check([dev.calls[0]?.costWarnings, published.calls[0]?.costWarnings], [true, undefined]);
+});

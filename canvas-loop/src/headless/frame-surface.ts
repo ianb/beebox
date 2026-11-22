@@ -11,6 +11,8 @@ export interface Capture {
   readonly lines: readonly string[];
   /** The frame's scene outline (`--scene`), or undefined. */
   readonly block: string | undefined;
+  /** Cost warnings: the frame's work over budget (gpu/budget.ts). */
+  readonly warnings: readonly string[];
 }
 
 export interface FrameSurface {
@@ -22,8 +24,10 @@ export interface FrameSurface {
   draw(paint: (v: unknown) => unknown): void;
   /** The scene the last `draw` recorded, which pointer messages are hit-tested against; undefined before the first. */
   hitScene(): Scene | undefined;
-  /** The last drawn frame, rendered. */
-  capture(): Promise<Capture>;
+  /** The last drawn frame (frame `frame`), rendered. */
+  capture(frame: number): Promise<Capture>;
+  /** `--timing`: the last drawn frame rendered without reading it back, for its times and work; its cost warnings. */
+  measure(frame: number): Promise<readonly string[]>;
   /** After the last frame: end-of-run warnings go to the host. */
   finish(): void;
   /** Free what the surface holds. */

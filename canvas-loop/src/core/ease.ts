@@ -2,23 +2,75 @@
 // computes a moving value from `model.frame` (or any 0..1 progress) in `draw`.
 import { SketchUsageError } from "./errors.js";
 
+/** The easing families, each with an `in-`, `out-` and `in-out-` form (Robert Penner's equations, as easings.net draws them). */
+const FAMILIES = ["sine", "quad", "cubic", "quart", "quint", "expo", "circ", "back", "elastic", "bounce"] as const;
+type Family = (typeof FAMILIES)[number];
+
 /**
  * An easing curve's name. `in`/`out`/`in-out` are cubic; `out-back`
  * overshoots a little and settles; `step` holds the start value until the
- * span's end, then jumps.
+ * span's end, then jumps; `smooth` is smoothstep. The families
+ * (`in-sine`, `out-expo`, `in-out-elastic`, …) are the standard set: `in`
+ * starts slowly, `out` ends slowly, `in-out` does both.
  */
-export type EaseName = "linear" | "in" | "out" | "in-out" | "out-back" | "step";
+export type EaseName = "linear" | "in" | "out" | "in-out" | "step" | "smooth" | `${"in" | "out" | "in-out"}-${Family}`;
 
-const EASES: Record<EaseName, (u: number) => number> = {
+type Curve = (u: number) => number;
+
+/** The `in` form of each family; `out` and `in-out` are built from it. */
+const IN: Record<Family, Curve> = {
+  sine: (u) => 1 - Math.cos((u * Math.PI) / 2),
+  quad: (u) => u * u,
+  cubic: (u) => u * u * u,
+  quart: (u) => u ** 4,
+  quint: (u) => u ** 5,
+  expo: (u) => (u === 0 ? 0 : 2 ** (10 * u - 10)),
+  circ: (u) => 1 - Math.sqrt(1 - u * u),
+  back: (u) => {
+    const c = 1.70158;
+    return (c + 1) * u * u * u - c * u * u;
+  },
+  elastic: (u) => (u === 0 ? 0 : u === 1 ? 1 : -(2 ** (10 * u - 10)) * Math.sin((u * 10 - 10.75) * ((2 * Math.PI) / 3))),
+  bounce: (u) => 1 - bounceOut(1 - u),
+};
+
+function bounceOut(u: number): number {
+  const n = 7.5625;
+  const d = 2.75;
+  if (u < 1 / d) return n * u * u;
+  if (u < 2 / d) return n * (u - 1.5 / d) ** 2 + 0.75;
+  if (u < 2.5 / d) return n * (u - 2.25 / d) ** 2 + 0.9375;
+  return n * (u - 2.625 / d) ** 2 + 0.984375;
+}
+
+/** The in-out forms whose reference is not the in curve mirrored: a larger overshoot for back, a longer period for elastic. */
+const IN_OUT: Partial<Record<Family, Curve>> = {
+  back: (u) => {
+    const c = 1.70158 * 1.525;
+    return u < 0.5 ? ((2 * u) ** 2 * ((c + 1) * 2 * u - c)) / 2 : ((2 * u - 2) ** 2 * ((c + 1) * (u * 2 - 2) + c) + 2) / 2;
+  },
+  elastic: (u) => {
+    const c = (2 * Math.PI) / 4.5;
+    if (u === 0 || u === 1) return u;
+    return u < 0.5 ? -(2 ** (20 * u - 10) * Math.sin((20 * u - 11.125) * c)) / 2 : (2 ** (-20 * u + 10) * Math.sin((20 * u - 11.125) * c)) / 2 + 1;
+  },
+};
+
+const outOf = (f: Curve): Curve => (u) => 1 - f(1 - u);
+const inOutOf = (f: Curve): Curve => (u) => (u < 0.5 ? f(2 * u) / 2 : 1 - f(2 - 2 * u) / 2);
+
+const EASES: Record<string, Curve> = {
   linear: (u) => u,
   step: (u) => (u < 1 ? 0 : 1),
-  in: (u) => u * u * u,
-  out: (u) => 1 - (1 - u) ** 3,
-  "in-out": (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2),
-  "out-back": (u) => {
-    const c = 1.70158;
-    return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
-  },
+  smooth: (u) => u * u * (3 - 2 * u),
+  in: IN.cubic,
+  out: outOf(IN.cubic),
+  "in-out": inOutOf(IN.cubic),
+  ...Object.fromEntries(FAMILIES.flatMap((f) => [
+    [`in-${f}`, IN[f]],
+    [`out-${f}`, f === "bounce" ? bounceOut : outOf(IN[f])],
+    [`in-out-${f}`, IN_OUT[f] ?? inOutOf(IN[f])],
+  ])),
 };
 
 /** A keyframe value: a number, or a tuple of numbers (a point, a colour's channels). */
@@ -27,13 +79,14 @@ export type TweenValue = number | readonly number[];
 /**
  * A keyframe: `[time, value]`, or `[time, value, ease]` to ease the span that
  * starts at this keyframe differently from the rest. Times are in whatever
- * unit you pass as `t` (frames, seconds, 0..1).
+ * unit you pass as `t` (seconds, frames, 0..1).
  */
 export type Keyframe<V extends TweenValue> = readonly [number, V] | readonly [number, V, EaseName];
 
 function easeFn(name: EaseName): (u: number) => number {
-  if (!Object.hasOwn(EASES, name)) throw new SketchUsageError({ detail: `ease "${String(name)}" is not one of: ${Object.keys(EASES).join(", ")}` });
-  return EASES[name];
+  const f = Object.hasOwn(EASES, name) ? EASES[name] : undefined;
+  if (f === undefined) throw new SketchUsageError({ detail: `ease "${String(name)}" is not one of: ${Object.keys(EASES).join(", ")}` });
+  return f;
 }
 
 /** `name`'s curve at `u`, with `u` clamped to 0..1. */
