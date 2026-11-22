@@ -81,7 +81,7 @@ test("a voice declared ahead reserves its start: four thuds due at frame 30 leav
   assert.equal(score.add([0, 1, 2, 3].map((n) => thud(n, 30)), 0).added.length, 4);
   const [drop] = score.add([thud(4, 29)], 1).dropped;
   assert.deepEqual([drop?.voice.id, drop?.cap], ["t4", "same"]);
-  assert.match(dropWarning(drop ?? assert.fail("no drop")), /^sound "t4" thud \(starts frame 29\) dropped: 4 voices of the same sound already start within 15 frames of it\. Return fewer voices of one sound close together \(TEA\.md, Sound\)\.$/u);
+  assert.match(dropWarning(drop ?? assert.fail("no drop")), /^sound "t4" thud \(starts frame 29\) dropped: 4 voices of the same sound already start within 15 frames of it\. Return fewer voices of one sound close together \(canvas-loop docs, sound-samples\)\.$/u);
 });
 
 test("a voice declared ahead, between voices spaced far enough apart, is dropped with its own start frame", () => {
