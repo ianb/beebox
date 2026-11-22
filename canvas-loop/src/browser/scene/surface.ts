@@ -10,25 +10,28 @@ import type { TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import { SketchMountError } from "../../scene/errors.js";
 import type { TextMeasure } from "../../core/text/measure.js";
-import type { DrawSurface, Drawn } from "../runtime/engine.js";
+import type { DrawSurface, Drawn, SurfaceLog } from "../runtime/engine.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import type { ColorParser } from "../../scene/colors.js";
-import { GpuRenderer } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
 import type { Pixels } from "../../gpu/renderer.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { Scene } from "../../scene/nodes.js";
 import type { GpuHandle } from "../../device/open.js";
 import type { GpuLease, LeaseGpu } from "./shared-gpu.js";
-import { leaseGpu } from "./shared-gpu.js";
+import { leaseGpu, noteShaderRan, shaderLoss, shadersOffOnPage } from "./shared-gpu.js";
 import { PictureCosts } from "../../scene/picture-costs.js";
+import { PAGE_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js";
+import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
+import type { DecodedImages } from "../../scene/images/preload.js";
 
 /** Everything one `draw` produced (draft section 8). */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
 
 /** One frame on screen: why it was drawn, when its work was submitted, and how long that took. */
 export interface Presented {
-  readonly why: "frame" | "wake";
+  readonly why: "frame" | "wake" | "resize";
   readonly at: number;
   readonly ms: number;
 }
@@ -36,6 +39,7 @@ export interface Presented {
 export interface SceneSurfaceDeps {
   readonly canvas: HTMLCanvasElement;
   readonly size: { width: number; height: number };
+  /** Device pixels per logical pixel at the start; `resize` changes it. */
   readonly ratio: number;
   readonly seed: number;
   readonly decl: ParamsDecl;
@@ -44,9 +48,13 @@ export interface SceneSurfaceDeps {
   readonly text: TextMeasurer;
   /** Parses colours at the call (`colorsFrom(browser2d())`, made at mount), so a bad colour fails there, naming the call. */
   readonly colors: ColorParser;
+  /** The sketch's decoded images, which `v.image` draws. */
+  readonly images?: DecodedImages;
   readonly lease: GpuLease;
   /** A frame failed to draw on the GPU: the figure stops and reports it. */
   readonly onError: (error: unknown) => void;
+  /** Development: warn when a presented frame's work passes its budget (gpu/budget.ts). Off for a published figure. */
+  readonly costWarnings?: boolean;
   /** Opens a new lease after a lost device (default: the page's shared device). */
   readonly openLease?: LeaseGpu;
   /** Makes the renderer for a device (default: `GpuRenderer`); tests pass a stand-in. */
@@ -54,7 +62,7 @@ export interface SceneSurfaceDeps {
 }
 
 /** What the surface uses of a renderer. */
-export type SurfaceRenderer = Pick<GpuRenderer, "present" | "release" | "destroy" | "held" | "stats">;
+export type SurfaceRenderer = Pick<GpuRenderer, "prepare" | "present" | "release" | "destroy" | "held" | "stats">;
 
 /**
  * The surface that configured each canvas last. A torn-down surface's queued
@@ -72,15 +80,27 @@ export class SceneSurface implements DrawSurface {
   readonly #context: GPUCanvasContext;
   readonly textMeasure: TextMeasure;
   #lease: GpuLease;
+  /** Device pixels per logical pixel: the canvas's now, and the one the last `resize` asked for. */
+  #ratio: number;
+  #wanted: number;
   #renderer: SurfaceRenderer | undefined;
   #state: State = "awake";
   #params: ParamValues<ParamsDecl> = {};
   #kept: FrameRecord | undefined;
-  #want: Scene | undefined;
+  /** The simulation frame the kept record was drawn for. */
+  #keptFrame = 0;
+  #want: { readonly scene: Scene; readonly frame: number } | undefined;
+  /** The host emptied the renderer's caches (sleep, a released renderer, a new device): the next frame drawn refills them. */
+  #cold = false;
+  #frameNow: () => number = () => 0;
   #frameQueued = false;
   #tail: Promise<void> = Promise.resolve();
-  #log: (args: readonly unknown[]) => void = () => {};
+  #log: SurfaceLog = () => {};
   readonly #costs = new PictureCosts();
+  /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
+  readonly #watch: CostWatch | undefined;
+  /** With cost warnings: drawings rebuilt unchanged (scene/same-drawing/watch.ts). */
+  readonly #same: SameDrawingWatch | undefined;
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
   presents = 0;
@@ -94,15 +114,24 @@ export class SceneSurface implements DrawSurface {
   keepCpuOnSleep = false;
   /** The device was lost; the figure shows `message` until it wakes. */
   onLost: (message: string) => void = () => {};
+  #markDrawn: () => void = () => {};
+  /** Resolves once a frame is on screen, or the surface ends first: a device lost during frame 0 waits for a wake. */
+  readonly drawn = new Promise<void>((resolve) => {
+    this.#markDrawn = resolve;
+  });
 
   constructor(d: SceneSurfaceDeps) {
     this.#d = d;
     this.#lease = d.lease;
+    this.#watch = d.costWarnings === true ? new CostWatch("every presented frame") : undefined;
+    this.#same = d.costWarnings === true ? new SameDrawingWatch(PAGE_LIMITS) : undefined;
+    this.#ratio = d.ratio;
+    this.#wanted = d.ratio;
     const ctx = d.canvas.getContext("webgpu");
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params } });
+    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }) });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,
@@ -110,22 +139,25 @@ export class SceneSurface implements DrawSurface {
     this.#attach();
   }
 
-  /** The runtime's log sink; set once the runtime exists. */
-  bind(log: (args: readonly unknown[]) => void): this {
+  /** The runtime's log sink and its frame now; set once the runtime exists. */
+  bind(...[log, frame]: [SurfaceLog, (() => number)?]): this {
     this.#log = log;
+    if (frame !== undefined) this.#frameNow = frame;
     return this;
   }
 
   #attach(): void {
     const { gpu } = this.#lease;
     this.#context.configure({ device: gpu.device, format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST, alphaMode: "premultiplied" });
-    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu);
+    // A shader that fails to compile here draws its group without it; after a loss where shaders ran, none draw (shared-gpu.ts).
+    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu, { shaders: { drop: true, off: shadersOffOnPage, ran: noteShaderRan } });
     const lease = this.#lease;
     lease.onLost((info) => {
       if (this.#lease !== lease || this.#state === "destroyed" || this.#state === "failed") return;
       this.#state = "lost";
       this.#renderer = undefined;
-      this.onLost(`The GPU device was lost (${info.reason === "unknown" ? info.message : info.reason}). The figure redraws when it next comes into view.`);
+      const off = shaderLoss() ? " Shader effects are turned off on this page until it is reloaded." : "";
+      this.onLost(`The GPU device was lost (${info.reason === "unknown" ? info.message : info.reason}). The figure redraws when it next comes into view.${off}`);
     });
   }
 
@@ -137,10 +169,14 @@ export class SceneSurface implements DrawSurface {
   forgetTextWidths(): void {
     this.#d.text.clear();
     this.#recorder.forgetPictures();
-    void this.#enqueue(() => this.#renderer?.release());
+    void this.#enqueue(() => {
+      this.#renderer?.release();
+      this.#cold = true;
+    });
   }
 
-  draw(model: unknown, params: ParamValues<ParamsDecl>): Drawn {
+  /** Draw and show `model` with `params`; `sounded` when a fold since the last draw started a sound (such a redraw is not idle). */
+  draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
     const rec = this.#record(model, params);
     this.records++;
     this.#costs.recorded(rec.pictures);
@@ -148,7 +184,10 @@ export class SceneSurface implements DrawSurface {
     for (const w of rec.warnings) this.#log([`warning: ${w}`]);
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    this.#show(rec.scene);
+    this.#keptFrame = this.#frameNow();
+    const frame = this.#keptFrame;
+    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: rec.controls, model, params, sounded: sounded === true }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
+    this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 
@@ -196,25 +235,36 @@ export class SceneSurface implements DrawSurface {
     return run;
   }
 
-  #show(scene: Scene): void {
-    this.#want = scene;
+  #show(want: { scene: Scene; frame: number }): void {
+    this.#want = want;
     if (this.#frameQueued) return;
     this.#frameQueued = true;
     void this.#enqueue(async () => {
       this.#frameQueued = false;
       const s = this.#want;
       this.#want = undefined;
-      if (s !== undefined && this.#state === "awake") await this.#present(s, "frame");
+      if (s !== undefined && this.#state === "awake") await this.#present(s.scene, { why: "frame", frame: s.frame });
     });
   }
 
-  async #present(scene: Scene, why: Presented["why"]): Promise<void> {
+  async #present(...[scene, at]: [Scene, { why: Presented["why"]; frame: number }]): Promise<void> {
+    const { why } = at;
     const renderer = this.#renderer;
     if (renderer === undefined) return;
     const t0 = performance.now();
     try {
-      const px = await renderer.present(scene, { ratio: this.#d.ratio, target: this.#context.getCurrentTexture(), read: this.capture });
+      // New shader effects compile before the canvas texture is taken: it is valid only until this task yields.
+      const prepared = await renderer.prepare(scene);
+      if (this.#renderer !== renderer) return;
+      for (const w of this.#watch === undefined ? [] : prepared) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
+      const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
+      // A loss while presenting drops the renderer: a frame it then finishes is not on screen.
+      if (this.#renderer !== renderer) return;
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
+      // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
+      const cold = this.#cold || why !== "frame";
+      this.#cold = false;
+      for (const w of this.#watch?.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold }) ?? []) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
     } catch (error) {
@@ -223,6 +273,7 @@ export class SceneSurface implements DrawSurface {
       return;
     }
     this.presents++;
+    this.#markDrawn();
     this.presented.push({ why, at: performance.now(), ms: performance.now() - t0 });
     if (this.presented.length > 600) this.presented.splice(0, 300);
   }
@@ -236,6 +287,7 @@ export class SceneSurface implements DrawSurface {
     return this.#enqueue(() => {
       if (this.#state === "awake") this.#state = "asleep";
       this.#renderer?.release({ keepCpu: this.keepCpuOnSleep });
+      this.#cold = true;
     });
   }
 
@@ -244,11 +296,41 @@ export class SceneSurface implements DrawSurface {
     return this.#enqueue(async () => {
       if (this.#ended()) return;
       if (this.#state === "lost") await this.#reopen();
-      // Torn down or failed while the new device was opening.
-      if (this.#ended()) return;
+      // Torn down or failed while the new device was opening, or the new device was lost already (stays lost, retryable).
+      if (this.#ended() || this.#renderer === undefined) return;
       this.#state = "awake";
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, "wake");
+      this.#applySize();
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "wake", frame: this.#keptFrame });
     });
+  }
+
+  /**
+   * Shown at a new size: draw at `ratio` device pixels per logical pixel from
+   * now on. The kept record is drawn again at it (no `draw` call), on the GPU
+   * queue, so a frame already drawing finishes at the old size first. Setting
+   * a canvas's size clears it, so the size changes only when a frame can be
+   * drawn at once: asleep or lost, waking applies it. Of several resizes
+   * queued, the last wins.
+   */
+  resize(ratio: number): Promise<void> {
+    this.#wanted = ratio;
+    return this.#enqueue(async () => {
+      if (this.#state !== "awake" || !this.#applySize()) return;
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "resize", frame: this.#keptFrame });
+    });
+  }
+
+  /** Give the canvas the wanted backing store; true when it changed (the caller then draws). */
+  #applySize(): boolean {
+    if (this.#wanted === this.#ratio) return false;
+    setDensity(this.#d.canvas, { ...this.#d.size, ratio: this.#wanted });
+    this.#ratio = this.#wanted;
+    return true;
+  }
+
+  /** Device pixels per logical pixel the figure is drawn at, once any resize waiting has applied. */
+  get ratio(): number {
+    return this.#wanted;
   }
 
   #ended(): boolean {
@@ -271,6 +353,7 @@ export class SceneSurface implements DrawSurface {
     if (this.#ended()) return this.#tail;
     this.#state = "failed";
     this.#want = undefined;
+    this.#markDrawn();
     return this.#enqueue(() => this.#freeGpu());
   }
 
@@ -279,6 +362,7 @@ export class SceneSurface implements DrawSurface {
     if (this.#state === "destroyed") return this.#tail;
     this.#state = "destroyed";
     this.#want = undefined;
+    this.#markDrawn();
     return this.#enqueue(() => {
       this.#freeGpu();
       if (OWNERS.get(this.#d.canvas) !== this) return;

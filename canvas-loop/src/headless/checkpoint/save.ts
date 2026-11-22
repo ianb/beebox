@@ -4,6 +4,17 @@
 // `cli checkpoints <dir>` turns the saved runs into one page you can step through.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { IMAGE_FILE_PATTERN } from "../../core/helper-modules.js";
+import { ImageImportError, readImageFile } from "../image-file.js";
+
+/** A sibling image, through the loader's checks (inside the directory, a regular file, at most 4 MB); one that fails them is skipped, as no run could import it. */
+function copyImage(file: string, a: { root: string; to: string }): void {
+  try {
+    writeFileSync(a.to, readImageFile({ file, root: a.root }));
+  } catch (error) {
+    if (!(error instanceof ImageImportError)) throw error;
+  }
+}
 
 /** The environment variable that switches checkpoints on; its value is the directory. */
 export const CHECKPOINT_ENV = "CANVAS_LOOP_CHECKPOINTS";
@@ -29,7 +40,7 @@ function nextSeq(dir: string): number {
 
 /**
  * Save one checkpoint: the sketch directory's `.ts` files (the sketch and its
- * helpers), the events file, every file in the run's out directory, and `meta.json`.
+ * helpers) and image files (what it imports as `./photo.png`), so the copy runs again, the events file, every file in the run's out directory, and `meta.json`.
  */
 export function saveCheckpoint(dir: string, run: { sketchPath: string; eventsPath: string | undefined; outDir: string; args: readonly string[]; note: string | undefined; errors: readonly string[] }): string {
   const seq = nextSeq(dir);
@@ -39,7 +50,10 @@ export function saveCheckpoint(dir: string, run: { sketchPath: string; eventsPat
   mkdirSync(sources, { recursive: true });
   mkdirSync(frames, { recursive: true });
   const sketchDir = dirname(run.sketchPath);
+  // eslint-disable-next-line security/detect-non-literal-regexp -- built from helper-modules.ts's fixed list, not from input
+  const image = new RegExp(IMAGE_FILE_PATTERN);
   for (const name of readdirSync(sketchDir).filter((n) => n.endsWith(".ts"))) copyFileSync(join(sketchDir, name), join(sources, name));
+  for (const name of readdirSync(sketchDir).filter((n) => image.test(n))) copyImage(join(sketchDir, name), { root: sketchDir, to: join(sources, name) });
   if (run.eventsPath !== undefined && existsSync(run.eventsPath)) copyFileSync(run.eventsPath, join(sources, basename(run.eventsPath)));
   if (existsSync(run.outDir)) for (const name of readdirSync(run.outDir)) copyFileSync(join(run.outDir, name), join(frames, name));
   const meta: CheckpointMeta = {

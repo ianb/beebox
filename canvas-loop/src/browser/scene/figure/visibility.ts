@@ -3,8 +3,15 @@
 // is at its size limit; the figure starter (start.ts) is its one user.
 import type { Runtime } from "../../runtime/engine.js";
 
-/** What `watchVisibility` drives: a runtime, or a figure that also frees its GPU resources while asleep. */
-export type Sleeper = Pick<Runtime, "suspend" | "resume" | "invalidate" | "fontsLoaded">;
+/**
+ * What `watchVisibility` drives: a runtime, or a figure that also frees its
+ * GPU resources while asleep and redraws at the width it is shown (`resized`,
+ * given the canvas's CSS width).
+ */
+export type Sleeper = Pick<Runtime, "suspend" | "resume" | "invalidate" | "fontsLoaded"> & { readonly resized?: (shown: number) => void };
+
+/** How long a canvas's size must hold before it is drawn again at the new size: a window drag redraws once, at its end. */
+export const RESIZE_SETTLE_MS = 150;
 
 /**
  * Sleep while off screen: suspend the runtime's loop when the canvas leaves
@@ -37,7 +44,22 @@ export function watchVisibility(canvas: HTMLCanvasElement, runtime: Sleeper): ()
   observer?.observe(canvas);
   doc?.addEventListener("visibilitychange", update);
   // A resized canvas (rotation, a narrower pane) redraws, so over-canvas inputs resize with it.
-  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => runtime.invalidate());
+  // Its new size is passed on at once the first time (the figure may have started before layout), then once it settles.
+  let settle: ReturnType<typeof setTimeout> | undefined;
+  let first = true;
+  const onResize = (): void => {
+    runtime.invalidate();
+    const { resized: onSized } = runtime;
+    if (onSized === undefined) return;
+    clearTimeout(settle);
+    if (first) {
+      first = false;
+      onSized(canvas.clientWidth);
+      return;
+    }
+    settle = setTimeout(() => onSized(canvas.clientWidth), RESIZE_SETTLE_MS);
+  };
+  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(onResize);
   resized?.observe(canvas);
   const fonts = doc?.fonts;
   const redraw = (): void => runtime.fontsLoaded();
@@ -46,6 +68,7 @@ export function watchVisibility(canvas: HTMLCanvasElement, runtime: Sleeper): ()
     observer?.disconnect();
     doc?.removeEventListener("visibilitychange", update);
     resized?.disconnect();
+    clearTimeout(settle);
     fonts?.removeEventListener("loadingdone", redraw);
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Web Worker that decodes one HEIF/HEIC file to RGBA (see `libheif.ts`).
+ * Web Worker that decodes one HEIF/HEIC file to RGBA (see `shared/heif/libheif.ts`).
  *
  * It runs off the page for two reasons. A large photo takes seconds to decode
  * (about 2.3 s for 36 megapixels on an M-series Mac), which would freeze the
@@ -21,7 +21,7 @@
 
 import libheifFactory from "libheif-js/libheif-wasm/libheif.js";
 import wasmUrl from "libheif-js/libheif-wasm/libheif.wasm?url";
-import { decodeHeifPrimary, loadLibheif } from "./libheif";
+import { decodeHeifPrimary, loadLibheif } from "@shared/heif/libheif";
 import type { HeifWorkerReply, HeifWorkerRequest } from "../protocol";
 
 // The DOM lib types `self` as a Window; the two calls used here have the same

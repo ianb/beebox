@@ -13,19 +13,19 @@
  *   - no-async-sketch    — no async/await/.then/new Promise (runs are sync).
  *   - no-classes         — no class declarations/expressions.
  *
- * `configs.recommended` is a flat-config block bundling those four rules plus the
- * `no-restricted-imports` framework-import restriction, scoped to `*-tea.ts` files.
- * One part of the discipline is NOT in it: the type-aware
- * `@typescript-eslint/switch-exhaustiveness-check` (exhaustive `Msg` switch).
- * That rule needs TypeScript project information (`parserOptions.projectService`),
- * so a consumer wires it into their own type-aware block — see this package's
- * `eslint.config.ts` and TEA.md for the exact snippet.
+ * `configs.recommended` is a flat-config block bundling those four rules, the
+ * `no-restricted-imports` framework-import restriction, and the type-aware
+ * `@typescript-eslint/switch-exhaustiveness-check` (exhaustive `Msg` switch),
+ * scoped to `*-tea.ts` files. The last needs a type-aware typescript-eslint
+ * setup (the `@typescript-eslint` plugin and parser registered); the block sets
+ * `parserOptions.projectService`, so a sketch must be in a tsconfig project.
  *
  * `no-classes` is a custom rule rather than a config-level `no-restricted-syntax`
  * entry on purpose: adding a second `no-restricted-syntax` for the sketch dirs
  * would replace (not extend) the vibe-check preset's own selectors there,
  * silently weakening the shared config. A standalone rule composes cleanly.
  */
+import { HELPERS, IMAGE_EXTENSIONS, IMAGE_FILE_PATTERN, SKETCH_IMPORT_PATTERN } from "../core/helper-modules.js";
 import type { ESLint, Linter, Rule } from "eslint";
 import type * as ESTree from "estree";
 
@@ -172,10 +172,10 @@ const noClasses: Rule.RuleModule = {
 export { noModuleState, noModelMutation, noAsyncSketch, noClasses };
 
 /**
- * Sketches may import ONLY the canvas-loop framework — the bare package name.
- * Bans npm packages, node builtins, relative reaches into framework internals,
- * and subpath imports: the sketch's whole world arrives through Msg/Util/View,
- * type-only. Shared here so `configs.recommended` and any hand-rolled block use
+ * Sketches may import ONLY the canvas-loop framework — the bare package name —
+ * and its pure `/motion` helpers. Bans npm packages, node builtins, relative
+ * reaches into framework internals, and other subpaths: the sketch's
+ * capabilities arrive through Msg/Util/View. Shared here so `configs.recommended` and any hand-rolled block use
  * the identical pattern.
  */
 export const teaImportRestriction: { patterns: Array<{ regex: string; message: string }> } = {
@@ -184,8 +184,12 @@ export const teaImportRestriction: { patterns: Array<{ regex: string; message: s
       // Sibling `*-tea.ts` helpers are allowed (boxholder-approved 2026-11-11: animated
       // sketches were forced into single 1,500-line files); the helpers carry the same
       // TEA discipline because the lint applies to them by name.
-      regex: "^(?!@ianbicking/canvas-loop$|\\./[\\w.-]+-tea\\.js$).+",
-      message: "Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop) and sibling ./<name>-tea.js helpers.",
+      // The pure helper subpaths are allowed too (boxholder-approved 2026-11-21): functions
+      // with no capability, which sketches need at module level and in helper code that gets
+      // no View or Util. The list is helper-modules.ts's.
+      // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (docs/draw-images.md).
+      regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$|\\./[\\w.-]+${IMAGE_FILE_PATTERN}).+`,
+      message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}, in lower or upper case).`,
     },
   ],
 };
@@ -208,19 +212,24 @@ const plugin = {
 
 /**
  * The TEA discipline as a ready-to-spread flat-config block, scoped to the
- * `*-tea.ts` files. Type-aware exhaustiveness is documented but excluded (see the
- * file header). Spread this after your base config; nothing here redefines a
- * preset rule, so the shared config is never weakened.
+ * `*-tea.ts` files, with type-aware exhaustiveness on the `Msg` switch (Elm's
+ * exhaustive `case`): a bare `default:` does not count, so a new message type
+ * fails lint until the switch names it. Needs a type-aware typescript-eslint
+ * setup; a sketch must be in a tsconfig project. Spread this after your base
+ * config; its exhaustiveness options match the shared preset's, so the shared
+ * config is never weakened.
  */
 const recommended = {
   files: ["**/*-tea.ts"],
   plugins: { tea: plugin },
+  languageOptions: { parserOptions: { projectService: true } },
   rules: {
     "tea/no-module-state": "error",
     "tea/no-model-mutation": "error",
     "tea/no-async-sketch": "error",
     "tea/no-classes": "error",
     "no-restricted-imports": ["error", teaImportRestriction],
+    "@typescript-eslint/switch-exhaustiveness-check": ["error", { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: true, allowDefaultCaseForExhaustiveSwitch: true }],
   },
 } satisfies Linter.Config;
 

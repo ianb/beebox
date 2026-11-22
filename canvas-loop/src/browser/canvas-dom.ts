@@ -1,6 +1,11 @@
-// The figure canvas in the DOM: its device-pixel sizing, and pointer and key
-// input wired into a runtime. Shared by `attachSketch` and the playground.
+// The figure canvas in the DOM: its device-pixel sizing, pointer and key
+// input wired into a runtime (shared by `attachSketch` and the playground), and
+// what `mountSketch` builds around the canvas: the stage, the lost-device
+// notice and the transport toolbar.
 import type { Runtime } from "./runtime/engine.js";
+import { fillWidth, logicalSizeOf, setDensity } from "./density.js";
+
+export { fillWidth, fitRatio, logicalSizeOf, pixelRatioOf, setDensity } from "./density.js";
 
 /**
  * Wire pointer/key listeners on the canvas straight into the runtime's input
@@ -84,30 +89,85 @@ export function sizeCanvas(canvas: HTMLCanvasElement, size: { width: number; hei
   canvas.style.width = `${size.width}px`;
 }
 
-/** Give a canvas a backing store of `size × devicePixelRatio` device pixels (its display size is left alone). */
-export function setDensity(canvas: HTMLCanvasElement, size: { width: number; height: number }): void {
-  // No devicePixelRatio (a non-browser host) means 1; very dense screens are capped at 3.
-  const dpr = Number(globalThis.devicePixelRatio);
-  // Capped at 2: on a 3× phone screen 3× is barely sharper and costs 2.25× the pixels.
-  const ratio = Number.isFinite(dpr) && dpr > 0 ? Math.min(2, Math.max(1, dpr)) : 1;
-  canvas.width = Math.round(size.width * ratio);
-  canvas.height = Math.round(size.height * ratio);
-  RATIOS.set(canvas, ratio);
-}
-
-// The pixel ratio each canvas was sized with (kept off the DOM).
-const RATIOS = new WeakMap<HTMLCanvasElement, number>();
-
-/** The pixel ratio `sizeCanvas` gave a canvas (1 for a canvas it did not size). */
-export function pixelRatioOf(canvas: HTMLCanvasElement): number {
-  return RATIOS.get(canvas) ?? 1;
-}
-
 function coords(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
   const rect = canvas.getBoundingClientRect();
-  // In logical (sketch) pixels: the backing store is pixelRatio times larger.
-  const ratio = pixelRatioOf(canvas);
-  const sx = rect.width === 0 ? 1 : canvas.width / ratio / rect.width;
-  const sy = rect.height === 0 ? 1 : canvas.height / ratio / rect.height;
+  // In logical (sketch) pixels, from the declared size: the backing store's is rounded.
+  const size = logicalSizeOf(canvas);
+  const sx = rect.width === 0 ? 1 : size.width / rect.width;
+  const sy = rect.height === 0 ? 1 : size.height / rect.height;
   return { x: Math.round((e.clientX - rect.left) * sx), y: Math.round((e.clientY - rect.top) * sy) };
+}
+
+/** The DOM a figure is built in; made at once, so the figure takes its space while the device opens. */
+export interface Shell {
+  readonly container: HTMLElement;
+  readonly stage: HTMLElement;
+  readonly canvas: HTMLCanvasElement;
+  readonly frameLabel: HTMLElement;
+}
+
+export function buildShell(size: { width: number; height: number }): Shell {
+  const container = document.createElement("div");
+  container.className = "cl-figure";
+  // The stage is exactly as wide as the canvas, so over-canvas inputs (`v.control`) position against it.
+  // It fills the host's width, but no wider than keeps the canvas within 90% of the viewport's height.
+  const stage = document.createElement("div");
+  stage.className = "cl-stage";
+  stage.style.position = "relative";
+  stage.style.width = fillWidth(size);
+  const canvas = document.createElement("canvas");
+  canvas.className = "cl-canvas";
+  // The layout keeps the declared shape whatever the backing store's rounding.
+  canvas.style.aspectRatio = `${size.width} / ${size.height}`;
+  setDensity(canvas, size);
+  canvas.tabIndex = 0;
+  stage.append(canvas);
+  container.append(stage);
+  const frameLabel = document.createElement("span");
+  frameLabel.className = "cl-frame";
+  frameLabel.textContent = "frame 0";
+  return { container, stage, canvas, frameLabel };
+}
+
+/** A notice over the canvas (a lost device); clicking it tries to draw again. */
+export function buildNotice(stage: HTMLElement, onRetry: () => void): (message: string | undefined) => void {
+  const notice = document.createElement("button");
+  notice.type = "button";
+  notice.className = "cl-error";
+  Object.assign(notice.style, { position: "absolute", left: "8px", right: "8px", top: "8px", display: "none", cursor: "pointer", textAlign: "left", font: "inherit" });
+  notice.addEventListener("click", onRetry);
+  stage.append(notice);
+  return (message) => {
+    if (message === undefined) {
+      notice.style.display = "none";
+      return;
+    }
+    notice.textContent = `${message} Click to try again.`;
+    notice.style.display = "";
+  };
+}
+
+/** The transport toolbar: frame readout + play/pause + restart. */
+export function buildTransport(deps: { runtime: Runtime; frameLabel: HTMLElement; renderPanel: () => void }): HTMLElement {
+  const { runtime } = deps;
+  const toolbar = document.createElement("div");
+  toolbar.className = "cl-toolbar";
+  const playPause = document.createElement("button");
+  playPause.type = "button";
+  playPause.className = "cl-btn";
+  playPause.textContent = runtime.paused ? "Play" : "Pause";
+  playPause.addEventListener("click", () => {
+    runtime.setPaused(!runtime.paused);
+    playPause.textContent = runtime.paused ? "Play" : "Pause";
+  });
+  const restart = document.createElement("button");
+  restart.type = "button";
+  restart.className = "cl-btn";
+  restart.textContent = "Restart";
+  restart.addEventListener("click", () => {
+    runtime.restart(runtime.seed);
+    deps.renderPanel();
+  });
+  toolbar.append(deps.frameLabel, playPause, restart);
+  return toolbar;
 }

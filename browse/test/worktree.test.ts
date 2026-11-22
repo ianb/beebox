@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { sessionProfileDir } from "../src/worktree.js";
+import { sessionProfileDir } from "../src/worktree.ts";
 
 const base = await mkdtemp(join(tmpdir(), "browse-profile-"));
 process.env["BROWSE_PROFILE_BASE"] = base;

@@ -9,11 +9,21 @@
 // the API's file system callbacks serve them, and every other read falls back
 // to the disk. The program holds only the sketches, their imports, canvas-loop's
 // root export and the ES2023 library files.
+import { SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
+
 import { readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { REPLACEMENTS, STATEMENT_DRAW } from "../scene/errors.js";
 import { CliError } from "./errors.js";
+
+/** The helper subpaths a sketch may import, for hosts that bundle sketches themselves (Bee Box figures). */
+export { HELPERS, IMAGE_EXTENSIONS, type HelperName } from "../core/helper-modules.js";
+/** The checked image loader, for hosts that bundle sketches themselves (Bee Box figures). */
+export { imageBytesPlugin, ImageImportError } from "./image-file.js";
+
+/** Where the image module declarations live, relative to the package root (shipped beside the other declarations). */
+const IMAGE_DECLARATIONS = "src/exports/images.d.ts";
 
 /** canvas-loop's package directory, found from this module's place in it. */
 const PACKAGE_ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -58,7 +68,7 @@ export interface SketchTypeError {
 }
 
 /** The exports the boundary file checks, each on its own line so an error names the export. */
-const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export "draw"', "the params, canvas, sound or activity export"] as const;
+const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export "draw"', "the params, canvas, images, sound or activity export"] as const;
 
 /**
  * The boundary file for one sketch: its exports, typed by the contract. The
@@ -80,7 +90,7 @@ function boundarySource(importPath: string): string {
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
     "",
   ].join("\n");
 }
@@ -106,10 +116,11 @@ function configSource(files: readonly string[], options: { root: string; dom: bo
       // A sketch may import a helper by its `.ts` name, as the bundler allows.
       allowImportingTsExtensions: true,
       ...(dom ? { lib: ["ES2023", "DOM"] } : {}),
-      paths: { ...paths, "@ianbicking/canvas-loop": [join(root, "src/exports/core")] },
+      paths: { ...paths, ...Object.fromEntries(Object.entries(SKETCH_IMPORT_PATHS).map(([name, rel]) => [name, [join(root, rel)]])) },
     },
     include: [],
-    files,
+    // The image module declarations (`import photo from "./photo.png"` is its bytes).
+    files: [join(root, IMAGE_DECLARATIONS), ...files],
   });
 }
 

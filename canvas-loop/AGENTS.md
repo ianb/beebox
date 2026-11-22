@@ -4,18 +4,19 @@ Use canvas-loop to see what a program draws (sketches, simulations, generative
 figures, interactive canvas toys, `SketchFigure` embeds) without a live
 browser. Real DOM or CSS app UI stays with the browse skill.
 
-Reference, read before writing: [TEA.md](TEA.md) (sketch contract; `draw`
-returns its drawing; name files `*-tea.ts`), [README.md](README.md) (run,
-events, capture, `<SketchFigure>`), [BRUSHES.md](BRUSHES.md) (brushes,
-effects, lighting). The [examples](README.md#examples) show how the pieces
-fit. For work on the renderer: [RENDERER.md](RENDERER.md).
+Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
+names the topic file in `docs/` for each feature. [README.md](README.md) covers
+running, events, capture and `<SketchFigure>`; the
+[examples](README.md#examples) show how the pieces fit. The docs are produced
+from [facts/](facts/PRODUCE.md): edit the facts, not `docs/`. For work on the
+renderer: [RENDERER.md](RENDERER.md).
 
 ## The loop
 
 1. Write the sketch.
 2. Render it from the repo root: `pnpm --dir canvas-loop run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
    `--dir` runs the command in `canvas-loop/`, so the paths are relative to it. Each run empties `--out` first.
-   `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
+   `run` type-checks the sketch first. A type or run error exits 1, listed in the transcript; warnings exit 0 with a closing count: read them, each names a fix.
 3. `Read out/transcript.md`; its inline frame images render in `Read`.
 4. Fix and re-run. A re-run reproduces the exact pixels.
 
@@ -47,8 +48,20 @@ or transcripts.
 ## Before a commit that adds or moves a module
 
 The pre-commit layout check refuses a test or helper in the wrong directory,
-and a module imported from outside its directory becomes an entry. Check a
-destination first: `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>`.
+and a module imported from outside its directory becomes an entry. Inspect a
+destination's unit graph first: `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>`.
+
+## Changing what a sketch exports or imports
+
+The canvas-loop package paths a sketch may import are one list,
+`src/core/helper-modules.ts`; its header names the main readers, Bee Box's
+figure check and bundlers included. At run time the module's fields are picked
+in `toTeaModule` (`src/headless/tea-load.ts`: CLI, `examples:check`,
+`bbx figure run`), `coerceModule` (`src/browser/mount.ts`),
+`src/react/SketchFigure/figure/view.tsx`, and a box figure's default-export
+factory (`beebox/src/schemas/figure.ts`); the static check is
+`src/headless/sketch-types.ts`. To exercise the shipped declarations and
+helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 
 ## GPU
 

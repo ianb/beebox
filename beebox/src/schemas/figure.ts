@@ -134,9 +134,26 @@ export default (cl, { mount, figure }) =>
   \`canvas\` are both optional (defaults: no controls, 400×300), and
   \`initialParams\` only applies to params the module declares.
 
-- **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` — the package is not
-  resolvable inside a box, so a value import fails the compile (type-only
-  imports are erased). The runtime API arrives as the factory's \`cl\` argument.
+- **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` itself — the package
+  is not resolvable inside a box, so a value import from it fails the compile
+  (type-only imports are erased). The runtime API arrives as the factory's
+  \`cl\` argument.
+- **The pure helper modules are the exception**: import their values from
+  \`@ianbicking/canvas-loop/motion\` (time in seconds from \`msg.t\`: spans,
+  waves, walks, springs, easing), \`/random\` (\`hash\`, \`rng\`, \`noise1\`),
+  \`/geometry\` (\`wobble\`, \`ring\`, \`polar\`, \`dist\`), \`/color\` (\`oklch\`,
+  \`mix\`, \`shift\`) and \`/creature\` (\`walkGait\`, \`blink\`, \`breath\`,
+  \`sway\`, \`strike\`, \`trail\`), in the entry or in shared box code it
+  imports. \`canvas-loop-motion.md\` and \`canvas-loop-helpers.md\`
+  describe each.
+- **Image files (PNG, WebP, AVIF, JPEG)**: \`import photo from "./photo.png"\` (beside the
+  entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's
+  bytes. Declare them in \`export const images = { photo }\`, add
+  \`images\` to the factory's module literal
+  (\`module: { params, images, init, update, draw }\`), and draw with
+  \`v.place(v.image("photo"), x, y)\`. At most 4 MB a file and in all, 2048
+  px a side; \`canvas-loop-draw-images.md\` has the rest. Editing
+  only the image needs the figure reloaded.
 - **Interactive controls come from the module's \`export const params\`**
   (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
   checkboxes, selects, and trigger buttons render automatically.
@@ -186,9 +203,11 @@ export default (cl, { mount, figure }) =>
   phone about 360, so design at about 400 to 560 wide or keep text large enough
   to survive the shrink. To size labels and hit areas to their text, measure in
   \`update\` with \`u.textBounds\` / \`u.textWidth\`.
-- **The drawing API** (\`View\`, styles, text, scopes, input, sound) is in
-  \`canvas-loop.md\`; brushes, paper, effects, glow, lighting and pictures in
-  \`canvas-loop-brushes.md\` (both beside this file). Worked examples, one per
+- **Read \`canvas-loop.md\` whole before writing** (in the engine's reference
+  docs, \`node_modules/beebox/box-docs/\`): the
+  contract, the core rules and an index naming the topic file
+  (\`canvas-loop-<topic>.md\`) for each feature: styles, text, layout, pictures,
+  input, sound, motion, brushes, effects, lighting. Worked examples, one per
   technique, are in \`canvas-loop-examples.md\`.
 - **canvas-loop figures draw with WebGPU.** A device without it shows "This
   figure can't draw on this device" in place of the figure. Do not switch a

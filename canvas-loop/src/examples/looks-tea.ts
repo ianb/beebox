@@ -1,7 +1,7 @@
 // Wash and hatching on one still life: wash wants fields of colour, hatching
 // wants a range of tone. Each object is a flat colour lit from the left, from
 // highlight to core shadow, so the scene gives both looks what they need.
-// Linked from BRUSHES.md "Effects".
+// Linked from docs/effects.md.
 import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
 
 export const params = {

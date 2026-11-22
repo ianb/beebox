@@ -16,10 +16,12 @@ reproduction, and a demo.
 A sketch has one form: The Elm Architecture (TEA). `init` builds a model,
 `update` folds each message into a new model, and `draw` returns the drawing
 of the model, built from calls that each return a node and take their style as
-an argument. [TEA.md](./TEA.md) is the sketch reference: the contract, the
-drawing API, pictures, params and events. Brushes, effects and lighting are in
-[BRUSHES.md](./BRUSHES.md). [RENDERER.md](./RENDERER.md) is the renderer's
-contract, for work on canvas-loop itself.
+an argument. [docs/start.md](./docs/start.md) is the sketch reference: the
+contract and core rules, and an index of the topic files in `docs/` (drawing,
+pictures, params, events, sound, brushes, effects, lighting). They are
+produced from the facts base in [facts/](./facts/PRODUCE.md).
+[RENDERER.md](./RENDERER.md) is the renderer's contract, for work on
+canvas-loop itself.
 
 ## What draws
 
@@ -53,9 +55,13 @@ renderer.
 `--ratio` sets the pixel density (default 1). `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first). `--outline` draws picture, clip and `debugBox` outlines over each
-captured frame; `--timing` adds render counts, draw times and the new
-picture versions by key, with their cost, to the transcript (see
-[BRUSHES.md](./BRUSHES.md#seeing-what-you-made)).
+captured frame; `--timing` renders every frame and adds render counts, work
+counters, CPU and GPU times and the new picture versions by key, with their
+cost, to the transcript (see
+[docs/perf.md](./docs/perf.md#seeing-what-you-made)). A frame that does too much
+work (many effect layers, brushed strokes prepared every frame, a large
+picture redrawn every frame) warns on stderr and in the transcript
+([cost warnings](./docs/perf.md#cost-warnings)).
 
 `--zoom` (repeatable) also writes an enlarged crop of that region beside every
 captured frame (`frame-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
@@ -82,8 +88,11 @@ change crops to judge them.
 
 Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
 emptied first. On success it prints only the transcript path and frame
-count; each sketch error prints one line and exits nonzero (the transcript is
-still written, with the error frame-tagged). A run that takes longer than 3
+count. Each warning in the transcript prints as `warning: frame N: …`, and a
+closing line after the transcript path counts them; warnings are advisory and
+exit 0. A sketch error, or a sketch's `console.error`, prints one line and
+exits 1 (the transcript is still written, with the line frame-tagged). The
+transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
 seconds prints `frame 120/700, 9 s` to stderr every 3 seconds.
 
 Read `transcript.md` — the inline `![frame N](frame-NNNN.png)` images render
@@ -142,7 +151,7 @@ events see the folds before them), and hit-testing a moving target is a calculat
 
 Each input line in the transcript gets an engagement verdict
 (`mousedown (200,150) → grab`); see
-[TEA.md](./TEA.md#engagement-verdicts).
+[docs/input-messages.md](./docs/input-messages.md#engagement-verdicts).
 
 ## Capture policy
 
@@ -195,8 +204,11 @@ after changing an example with `pnpm --dir canvas-loop run build:playground`.
 | [`orbit`](./src/examples/orbit-tea.ts) | every param kind; a trigger resets the model and leaves the params; clicking a moving body by name |
 | [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
 | [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `v.control`); `activity` |
-| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; `at` is `model.frame + 1`, the click's frame |
+| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.frame` in the next `tick` |
 | [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
+| [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
+| [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
+| [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
 | [`brushes`](./src/examples/brushes-tea.ts) | every brush preset under every pressure |
@@ -237,12 +249,19 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | `autoplay` | `boolean` | `true` | `false` renders a paused frame 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-events (`{frame, type, …}`) viewer. |
-| `height` | `number` | — | Display height in CSS px; the canvas scales to fit (aspect preserved). |
+| `height` | `number` | — | Display height in CSS px; the canvas scales to fit (aspect preserved). Without `height` or `scale`, the canvas fills its host's width. |
 | `scale` | `number` | — | Display-scale multiplier over the intrinsic size (wins over `height`). |
 | `initialParams` | partial record | — | **Uncontrolled**: overrides declaration defaults for the initial run. |
 | `params` | record | — | **Controlled**: the host owns the values (see below). |
 | `onParamsChange` | `(values) => void` | — | Reports the applied param values after a change. |
 | `onEvent` | `(entry) => void` | — | Streams each recorded input entry as it dispatches. |
+
+**Size.** A figure (here or from `mountSketch`) fills its host's width, keeping
+the sketch's `canvas` shape, and no taller than 90% of the viewport; a host
+that wants it smaller narrows its container. It draws at the device pixels it
+is shown at (at most 2 per CSS pixel, 6 megapixels in all), and draws again at
+the new size once a resize has held for 150 ms. The sketch's coordinates do
+not change.
 
 Controls are plain HTML inputs generated from the sketch's `params` declaration
 (the same `controlModels` mapping the browser playground uses). A widget edit
@@ -279,6 +298,8 @@ than throwing uncaught every animation frame.
   diffs the new `params` and dispatches the changes through the normal `param`
   message path (`runtime.setParam`) — never by poking model state. Host-injected
   changes (not just widget edits) flow the same way.
+- **Imperative** (`mountSketch`): the returned handle's `setParam`/`trigger`
+  push values in and `onParamsChange` reports them out ([docs/embed-html.md](./docs/embed-html.md#controls-from-the-page)).
 
 `onEvent` generalizes watching past params: every input — pointer, key, param,
 trigger — is already a logged `{frame, type, …}` msg, so `onEvent` is the same

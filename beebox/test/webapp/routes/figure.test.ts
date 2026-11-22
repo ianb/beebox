@@ -160,6 +160,21 @@ export {
 `,
   });
 
+  // canvas-loop's helper subpaths are the exception: the figure bundler maps
+  // them (src/webapp/views/compiler/canvas-loop-helpers.ts), so a figure may
+  // import them as values and gets their code bundled in, no bare import left:
+
+  const helpers = await compile(ctx, {
+    name: "Helpers",
+    source: `import { wave } from "@ianbicking/canvas-loop/motion";
+import { hash } from "@ianbicking/canvas-loop/random";
+import { oklch } from "@ianbicking/canvas-loop/color";
+export const shown = [wave(0.5, 2), hash(1), oklch([0.5, 0.1, 30])];
+`,
+  });
+  const body = page(helpers).payload;
+  t.check({ error: body.includes("figureError"), bareImport: body.includes("@ianbicking/canvas-loop/"), bundledOklch: body.includes("oklch(") }, { error: false, bareImport: false, bundledOklch: true });
+
   // A syntax error does not 500 — it returns a module exporting `figureError`, which
   // the harness checks before treating `default` as the sketch factory:
 
@@ -399,6 +414,6 @@ void test("A canvas-loop figure's entry is type-checked against the sketch contr
 
   const cached = await seedFigure("Cached", figureStarterSketch("canvas-loop").replace("v.background(\"#0b0e17\"),", "v.background(\"#0b0e17\"),\n    v.cache(\"ring\", 10, 10, () => null),"));
   t.check(cached.payload.split("\n").filter((line) => line.startsWith("export const figureOutdated")), [
-    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")")};`,
+    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)")};`,
   ]);
 });

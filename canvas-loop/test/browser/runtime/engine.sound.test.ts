@@ -26,16 +26,19 @@ const module: PlaygroundModule = {
   },
 };
 
-function heard(stepMs: number): string[] {
+/** Run `sketch` for 400 ms in steps of `stepMs`: the voices played, and the warnings logged. */
+function heard(stepMs: number, a?: { sketch?: PlaygroundModule; costWarnings?: boolean }): { played: string[]; warnings: string[] } {
   const played: string[] = [];
+  const warnings: string[] = [];
   const runtime = new Runtime({
-    module,
+    module: a?.sketch ?? module,
     // A surface that draws nothing.
     surface: () => ({ textMeasure, forgetTextWidths: () => {}, draw: () => ({ placements: new Map(), scene: EMPTY }), recordScene: () => EMPTY }),
     seed: 1,
     onFrame: () => {},
-    onLog: () => {},
+    onLog: (entry) => void (entry.level === "warn" && warnings.push(entry.message)),
     onVoice: (voice) => played.push(`${voice.id}@${voice.at}`),
+    costWarnings: a?.costWarnings === true,
   });
   runtime.start();
   for (let i = 0; i < 400 / stepMs; i += 1) {
@@ -46,11 +49,20 @@ function heard(stepMs: number): string[] {
     }
   }
   runtime.stop();
-  return played;
+  return { played, warnings };
 }
 
 test("voices are the same with one tick per animation frame or several", () => {
-  const steady = heard(17);
+  const steady = heard(17).played;
   assert.ok(steady.length >= 5, steady.join(" "));
-  assert.deepEqual(heard(50).slice(0, 5), steady.slice(0, 5));
+  assert.deepEqual(heard(50).played.slice(0, 5), steady.slice(0, 5));
+});
+
+test("a development page warns once of the session's first voice the budget drops; a published figure does not", () => {
+  // A knock every frame: from the fifth, each is one too many of the same sound.
+  const knocks: PlaygroundModule = { ...module, sound: (model: unknown): readonly Voice[] => [{ id: `k${String(model)}`, at: typeof model === "number" ? model : 0, kind: "sample", name: "knock" }] };
+  const dev = heard(17, { sketch: knocks, costWarnings: true });
+  assert.equal(dev.warnings.length, 1, dev.warnings.join("\n"));
+  assert.match(dev.warnings[0] ?? "", /^sound "k4" knock \(starts frame 4\) dropped: 4 voices of the same sound/u);
+  assert.deepEqual(heard(17, { sketch: knocks }).warnings, []);
 });

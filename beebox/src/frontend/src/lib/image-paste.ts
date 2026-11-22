@@ -16,7 +16,7 @@
  */
 
 import { encodeCanvasBlob } from "./canvas-encode";
-import { isHeifBlob } from "./heif/sniff";
+import { isHeifBlob } from "@shared/heif/sniff";
 import { decodeHeifToBitmap, HeifDecoderUnavailableError, HeifUnreadableError } from "./heif/decode";
 
 /** Max longest-side dimension after downscaling. */

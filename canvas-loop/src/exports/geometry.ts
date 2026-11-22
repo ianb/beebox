@@ -1,0 +1,4 @@
+// canvas-loop geometry (the "./geometry" export): pure, importable as values
+// by sketches (docs/helpers.md).
+
+export { angle, box, dist, lerpPoint, polar, ring, twoBone, wobble } from "../core/geometry.js";

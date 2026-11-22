@@ -1,5 +1,5 @@
-import { run } from "../runner.js";
-import type { RunOptions } from "../runner.js";
+import { run } from "../runner.ts";
+import type { RunOptions } from "../runner.ts";
 
 export interface ScreenshotOptions {
   path: string;

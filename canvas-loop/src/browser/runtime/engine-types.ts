@@ -13,7 +13,18 @@ export type { ParamOverrides };
 export interface RuntimeLog {
   frame: number;
   message: string;
+  /** A warning (the default sink writes it with `console.warn`); a plain log line when absent. */
+  level?: "warn";
 }
+
+/** Where a surface's log line belongs: the simulation frame it came from (default: the current one), and a warning's level. */
+export interface LogAt {
+  readonly frame?: number;
+  readonly level?: "warn";
+}
+
+/** The runtime's frame-tagged log, as a surface writes to it. */
+export type SurfaceLog = (...a: [args: readonly unknown[], at?: LogAt]) => void;
 
 /**
  * A streamed event carries the same engagement verdict the headless transcript
@@ -44,15 +55,15 @@ export interface DrawSurface {
   readonly textMeasure: TextMeasure;
   /** Fonts changed (a web font loaded): measure text afresh. */
   forgetTextWidths(): void;
-  /** Call the sketch's `draw` once and put its scene on screen. */
-  draw(model: unknown, params: ParamValues<ParamsDecl>): Drawn;
+  /** Call the sketch's `draw` once and put its scene on screen; `sounded` when a fold since the last draw started a sound. */
+  draw(...a: [model: unknown, params: ParamValues<ParamsDecl>, sounded?: boolean]): Drawn;
   /** Call the sketch's `draw` once for its scene only: nothing is shown, and its logs and warnings are dropped. */
   recordScene(model: unknown, params: ParamValues<ParamsDecl>): Scene;
 }
 
-/** The surface, made once the runtime exists; `log` is the runtime's frame-tagged log. */
+/** The surface, made once the runtime exists; `log` is the runtime's frame-tagged log, `frame` the simulation frame now. */
 export interface SurfaceDeps {
-  surface: (log: (args: readonly unknown[]) => void) => DrawSurface;
+  surface: (...a: [log: SurfaceLog, frame: () => number]) => DrawSurface;
 }
 
 export type RuntimeDeps = SurfaceDeps & {
@@ -74,4 +85,6 @@ export type RuntimeDeps = SurfaceDeps & {
   onError?: (error: unknown) => void;
   /** After each draw: where `v.control` placed param inputs this frame. */
   onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
+  /** A development page: the session's first voice the budget drops is a warning. */
+  costWarnings?: boolean;
 }

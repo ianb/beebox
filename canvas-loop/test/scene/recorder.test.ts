@@ -97,7 +97,7 @@ test("misuse fails at the call, as today", () => {
   assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", colour: "red" })), usage(/unknown style key "colour"/));
   // @ts-expect-error -- not a blend mode
   assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", blend: "plus" })), usage(/blend "plus" is not one of/));
-  assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: -1 } })), usage(/group effects: blur must be a number ≥ 0/));
+  assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: -1 } })), usage(/group effects: blur must be a number in 0\.\.100, got -1$/));
   assert.throws(() => recorder().record((v) => v.group({ opacity: 2 }, [])), /group opacity must be a number in 0..1/);
 });
 

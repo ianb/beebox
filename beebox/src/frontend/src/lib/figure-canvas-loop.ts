@@ -78,6 +78,8 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
   report?: ReportActivity;
   /** The card's error handler: hears every mount failure, before the sketch's own `onError`. */
   onError: (error: unknown) => void;
+  /** The dev build: the figure logs canvas-loop's cost warnings (a frame whose work passes its budget). */
+  costWarnings?: boolean;
 }): L {
   const warned = new Set<string>();
   const { report } = harness;
@@ -112,6 +114,7 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
     return inner(mount, {
       ...sketchOpts,
       ...(onEvent !== undefined ? { onEvent } : {}),
+      ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),
     });
   };

@@ -9,6 +9,29 @@
       "types": "./src/exports/core.ts",
       "default": "./src/exports/core.ts"
     },
+    "./motion": {
+      "types": "./src/exports/motion.ts",
+      "default": "./src/exports/motion.ts"
+    },
+    "./random": {
+      "types": "./src/exports/random.ts",
+      "default": "./src/exports/random.ts"
+    },
+    "./geometry": {
+      "types": "./src/exports/geometry.ts",
+      "default": "./src/exports/geometry.ts"
+    },
+    "./color": {
+      "types": "./src/exports/color.ts",
+      "default": "./src/exports/color.ts"
+    },
+    "./creature": {
+      "types": "./src/exports/creature.ts",
+      "default": "./src/exports/creature.ts"
+    },
+    "./images": {
+      "types": "./src/exports/images.d.ts"
+    },
     "./headless": {
       "types": "./src/exports/headless.ts",
       "default": "./src/exports/headless.ts"

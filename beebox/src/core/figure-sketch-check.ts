@@ -67,6 +67,9 @@ export type FigureSketchCheck =
 
 /** The settings a box figure is checked with: DOM types, and `@/…` from the box root. */
 function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]> } {
+  // canvas-loop's helper subpaths resolve here as the figure bundler resolves
+  // them (webapp/views/compiler/canvas-loop-helpers.ts): from the workspace
+  // source, or a packed install's shipped declarations.
   return { packageRoot: canvasLoopRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] } };
 }
 

@@ -12,7 +12,7 @@ import { any, str } from "@ianbicking/tap-check/check";
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile, appendFile, readFile, readdir, rm, access } from "node:fs/promises";
 import { parse as parseYaml } from "yaml";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import assert from "node:assert/strict";
 import { makeTmpBox, type TmpBox } from "../../helpers/test-helpers.js";
 import { consoleLines } from "../../helpers/console-lines.js";
@@ -109,12 +109,12 @@ const SCRIPT = {
 
 // Stage a sealed session: two audio segments (14:00:00, 14:00:30) + one photo
 // (14:00:15). Media bytes are placeholders — the fake service keys on filenames.
-async function stageSealedSession(boxRoot: string) {
+async function stageSealedSession(boxRoot: string, options?: { photo?: Buffer; photoSource?: "camera-user" | "gallery" }) {
   const staged = await createStagingSession({ boxRoot, targetSessionId: null, createdBy: null });
   const id = staged.id;
   await addAudioChunk({ boxRoot, id, segmentId: "seg-a", segmentStartedAt: "2026-07-09T14:00:00.000Z", filename: "audio-a-001.webm", buffer: Buffer.from("A") });
   await addAudioChunk({ boxRoot, id, segmentId: "seg-b", segmentStartedAt: "2026-07-09T14:00:30.000Z", filename: "audio-b-001.webm", buffer: Buffer.from("B") });
-  await addPhoto({ boxRoot, id, filename: "photo-x.jpg", capturedAt: "2026-07-09T14:00:15.000Z", source: "camera-user", buffer: Buffer.from("J") });
+  await addPhoto({ boxRoot, id, filename: "photo-x.jpg", capturedAt: "2026-07-09T14:00:15.000Z", source: options?.photoSource ?? "camera-user", buffer: options?.photo ?? Buffer.from("J") });
   await setStagingState({ boxRoot, id, state: "sealed" });
   return id;
 }
@@ -662,5 +662,35 @@ void test("Post-annex boxes gitignore the whole capture staging attach scope (/t
     committed: true,
     trackedAttachFiles: "",
   },
+  );
+});
+
+// ## A gallery HEIC is stored as WebP
+//
+// A desktop browser uploads a gallery pick as its original bytes, and the page
+// names every non-PNG `photo-x.jpg`. The writer names the photo by its bytes:
+// a HEIC is converted, and the image card points at the WebP
+// (issues/closed/bugs/2026-11-16-capture-gallery-stores-heic-as-jpg.md).
+void test("A gallery HEIC named .jpg is stored as WebP and the image card points at it", async (t) => {
+  t.teardown(async () => {
+    try {
+      close();
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox({ git: true });
+  await configureBox(box, { extraIgnore: "**/*.attach/**/*.webp\n" });
+  const heic = await readFile(new URL("../../fixtures/heif/red-blue-exif.heic", import.meta.url));
+  const id = await stageSealedSession(box.root, { photo: heic, photoSource: "gallery" });
+  consoleLines(t, "warn");
+  const { attach, close } = await prepareOn(box, { id });
+  const files = await readdir(join(box.root, attach, "photo-001.attach"));
+  const card = await box.read(`${attach}/photo-001.image.card`);
+  const stored = await readFile(join(box.root, attach, "photo-001.attach", "photo-001.webp"));
+  t.check(
+    { files, ref: card.includes("ref: attach/photo-001.webp"), container: stored.toString("latin1", 8, 12) },
+    { files: ["photo-001.webp"], ref: true, container: "WEBP" },
   );
 });

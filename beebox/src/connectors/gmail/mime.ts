@@ -7,6 +7,9 @@
 
 import * as path from "node:path";
 import { NotFoundError } from "../../lib/errors.js";
+import { ASSET_EXTENSIONS } from "../../lib/asset-extensions.js";
+import { mimetypeToExtension } from "../../lib/mimetype.js";
+import { normalizeIncomingImage } from "../../lib/heic/intake.js";
 import type {
   GoogleGmailService,
   GmailMessage,
@@ -46,57 +49,55 @@ export function safeDirectoryName(subject: string, threadId: string): string {
 }
 
 /**
- * Allowed attachment extensions. Anything outside this set gets .bin.
+ * Text attachment types kept under their own name. They are not assets: text
+ * stays in git (plan:attach-guard-bin-text).
  */
-const ALLOWED_EXTENSIONS = new Set([
-  ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
-  ".txt", ".csv", ".rtf", ".odt", ".ods",
-  ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg", ".bmp", ".tiff",
-  ".mp3", ".wav", ".ogg", ".m4a", ".webm", ".mp4", ".mov", ".avi",
-  ".zip", ".gz", ".tar", ".7z", ".rar",
-  ".html", ".htm", ".xml", ".json", ".ics", ".eml", ".vcf",
-]);
+export const GMAIL_TEXT_EXTENSIONS: readonly string[] = [
+  "txt", "csv", "rtf", "svg", "html", "htm", "xml", "json", "ics", "eml", "vcf",
+];
 
 /**
- * Map content-type to extension for attachments missing a filename.
+ * Asset types a mail attachment may not claim by name: `frozen` is a beebox
+ * page snapshot, and `bin` is the generic suffix this module assigns, so a
+ * sender's `photo.bin` sent as `image/heic` becomes `photo.heic`.
  */
-const CONTENT_TYPE_EXTENSIONS: Record<string, string> = {
-  "application/pdf": ".pdf",
-  "image/jpeg": ".jpg",
-  "image/png": ".png",
-  "image/gif": ".gif",
-  "image/webp": ".webp",
-  "image/svg+xml": ".svg",
-  "text/plain": ".txt",
-  "text/html": ".html",
-  "text/csv": ".csv",
-  "text/calendar": ".ics",
-  "application/json": ".json",
-  "application/zip": ".zip",
-  "audio/mpeg": ".mp3",
-  "audio/ogg": ".ogg",
-  "video/mp4": ".mp4",
-};
+const NOT_CLAIMABLE = new Set(["frozen", "bin"]);
 
 /**
- * Produce a safe attachment filename with a whitelisted extension.
+ * Extensions an attachment keeps from its own filename. Derived from the asset
+ * list, so every binary type the box annexes is accepted here and the two
+ * lists cannot drift (a HEIC photo once landed as `.bin` because they had).
  */
-function safeAttachmentFilename(
+export const GMAIL_ALLOWED_EXTENSIONS: ReadonlySet<string> = new Set(
+  [...ASSET_EXTENSIONS.filter((ext) => !NOT_CLAIMABLE.has(ext)), ...GMAIL_TEXT_EXTENSIONS].map((ext) => `.${ext}`),
+);
+
+/**
+ * Produce a safe attachment filename with an allowed extension: the sender's
+ * extension when allowed, else the content type's (`lib/mimetype.ts`), else
+ * `.bin`.
+ */
+export function safeAttachmentFilename(
   opts: { originalFilename: string | undefined; contentType: string; partId: string | undefined },
 ): string {
-  const { originalFilename, contentType, partId } = opts;
+  const { contentType, partId } = opts;
+  // The sender chooses the name, and the caller joins it onto the attachment
+  // directory: keep only its last path segment, so `../../x.pdf` cannot write
+  // outside the attach scope.
+  const segment = path.posix.basename((opts.originalFilename ?? "").replaceAll("\\", "/"));
+  const originalFilename = segment === "." || segment === ".." ? "" : segment;
+  const typed = mimetypeToExtension(contentType.toLowerCase());
+  const fromType = GMAIL_ALLOWED_EXTENSIONS.has(typed) ? typed : ".bin";
   if (originalFilename) {
-    const ext = path.extname(originalFilename).toLowerCase();
-    if (ALLOWED_EXTENSIONS.has(ext)) {
+    const ext = path.extname(originalFilename);
+    if (GMAIL_ALLOWED_EXTENSIONS.has(ext.toLowerCase())) {
       return originalFilename;
     }
-    const base = path.basename(originalFilename, ext);
-    return `${base}.bin`;
+    return `${path.basename(originalFilename, ext)}${fromType}`;
   }
 
   const base = partId ? `attachment-${partId.replace(/[^\w-]/g, "")}` : "attachment";
-  const ext = CONTENT_TYPE_EXTENSIONS[contentType] || ".bin";
-  return `${base}${ext}`;
+  return `${base}${fromType}`;
 }
 
 export function makeSnippet(text: string, maxLen?: number): string {
@@ -182,20 +183,60 @@ interface AttachmentRef {
   partId: string | undefined;
 }
 
-function extractAttachmentRefs(payload: GmailPayload | undefined): AttachmentRef[] {
+/**
+ * `name`, or `name` with `-2`, `-3`… before its extension when the message
+ * already has an attachment by that name. Compared ignoring case and Unicode
+ * normalization form, as APFS does: `café` composed and decomposed name one file.
+ * Every attachment is written into one directory, so a repeat would overwrite
+ * the earlier file.
+ */
+function uniqueFilename(name: string, used: Set<string>): string {
+  const ext = path.extname(name);
+  const stem = name.slice(0, name.length - ext.length);
+  const key = (candidate: string): string => candidate.normalize("NFC").toLowerCase();
+  let candidate = name;
+  for (let n = 2; used.has(key(candidate)); n++) candidate = `${stem}-${String(n)}${ext}`;
+  used.add(key(candidate));
+  return candidate;
+}
+
+/**
+ * The message's attachments as the box stores them: a HEIC photo is converted
+ * to WebP (plan:heic-intake-conversion), renamed, and kept unique among the
+ * message's other names. Called only for a message about to be written, so a
+ * re-fetched thread does not convert old attachments again.
+ */
+export async function normalizeAttachmentImages(attachments: FetchedMessage["attachments"]): Promise<FetchedMessage["attachments"]> {
+  const used = new Set<string>();
+  for (const attachment of attachments) uniqueFilename(attachment.filename, used);
+  const stored: FetchedMessage["attachments"] = [];
+  for (const attachment of attachments) {
+    const image = await normalizeIncomingImage({ name: attachment.filename, bytes: attachment.content });
+    stored.push(image.mimeType === undefined
+      ? attachment
+      : { filename: uniqueFilename(image.name, used), contentType: image.mimeType, size: image.bytes.length, content: image.bytes });
+  }
+  return stored;
+}
+
+export function extractAttachmentRefs(payload: GmailPayload | undefined): AttachmentRef[] {
   if (!payload) return [];
   const parts = flattenParts(payload);
   const refs: AttachmentRef[] = [];
+  const used = new Set<string>();
   for (const p of parts) {
     const hasFile = !!p.filename || !!(p.body && p.body.attachmentId);
     if (!hasFile) continue;
     if (!p.body || !p.body.attachmentId) continue;
     refs.push({
-      filename: safeAttachmentFilename({
-        originalFilename: p.filename || undefined,
-        contentType: p.mimeType || "application/octet-stream",
-        partId: p.partId,
-      }),
+      filename: uniqueFilename(
+        safeAttachmentFilename({
+          originalFilename: p.filename || undefined,
+          contentType: p.mimeType || "application/octet-stream",
+          partId: p.partId,
+        }),
+        used,
+      ),
       contentType: p.mimeType || "application/octet-stream",
       size: p.body.size ?? 0,
       attachmentId: p.body.attachmentId,

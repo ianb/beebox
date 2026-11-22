@@ -12,10 +12,12 @@ import { parseTeaEvents } from "../tea-events.js";
 import { teaRun } from "../tea-runtime/runner.js";
 import { encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { sceneArgs } from "./args.js";
+import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";
 import { checkpointPage } from "../checkpoint/page.js";
 import { checkSketchTypes, formatSketchTypeError } from "../sketch-types.js";
+import { registerSketchImports } from "../sketch-imports.js";
 import type { SketchTypeError } from "../sketch-types.js";
 
 function intOption(params: { value: string | undefined; fallback: number; name: string }): number {
@@ -56,12 +58,6 @@ function readEventsJson(path: string): unknown {
     void e;
     throw new CliError({ detail: `events file is not valid JSON: ${path}` });
   }
-}
-
-function reportResult(result: RunResult): void {
-  for (const error of result.errors) console.error(error);
-  console.log(`${result.transcriptPath} — ${result.framesRun} frames`);
-  if (result.errors.length > 0) process.exitCode = 1;
 }
 
 function reportExamplesResult(result: ExampleCheckResult): void {
@@ -201,6 +197,7 @@ async function main(): Promise<void> {
       return;
     }
   }
+  registerSketchImports();
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);
@@ -212,11 +209,11 @@ async function main(): Promise<void> {
 
 /** Report the run, and save a checkpoint when CANVAS_LOOP_CHECKPOINTS names a directory. */
 function finishRun(result: RunResult, made: { sketchPath: string; eventsPath: string | undefined; outDir: string; note: string | undefined }): void {
-  reportResult(result);
+  if (reportRun(result, { out: (line) => console.log(line), err: (line) => console.error(line) }) === 1) process.exitCode = 1;
   const dir = process.env[CHECKPOINT_ENV];
   if (dir === undefined || dir === "") return;
   const events = made.eventsPath === undefined ? undefined : resolve(made.eventsPath);
-  const saved = saveCheckpoint(resolve(dir), { ...made, eventsPath: events, args: process.argv.slice(2), errors: result.errors });
+  const saved = saveCheckpoint(resolve(dir), { ...made, eventsPath: events, args: process.argv.slice(2), errors: [...result.errors, ...result.errorLines] });
   console.log(`checkpoint ${saved}`);
 }
 
