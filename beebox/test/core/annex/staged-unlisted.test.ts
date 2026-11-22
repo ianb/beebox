@@ -18,11 +18,14 @@ import {
 } from "../../../src/core/annex/staged-unlisted.js";
 import { UNLISTED_BINARY_LIMIT_BYTES } from "../../../src/core/annex/unlisted-binaries.js";
 
-/** Write a file of `size` bytes into the box, creating parent dirs. */
+/** Write a binary file of `size` bytes into the box, creating parent dirs. */
 async function put({ root, relPath, size }: { root: string; relPath: string; size: number }): Promise<void> {
   const abs = path.join(root, relPath);
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(abs, Buffer.alloc(size, 7));
+  // A NUL byte in the first 8000 makes it binary to git and to the guard's text sniff.
+  const bytes = Buffer.alloc(size, 7);
+  bytes[100] = 0;
+  await fs.writeFile(abs, bytes);
 }
 
 const BIG = UNLISTED_BINARY_LIMIT_BYTES + 1;
@@ -85,6 +88,34 @@ caught 41 MB .frozen pages before they entered history.`);
     "notes.attach/export.parquet",
     "notes.attach/日記スキャン.parquet",
   ]);
+});
+
+// ## Large text and unknown binaries
+//
+// A large staged text file passes and commits as a git blob. Text means git's own
+// rule, no NUL byte in the first 8000 bytes (`src/core/annex/text-sniff.ts`), so a
+// binary staged under a text name is still refused. A `.bin` (Gmail's name for an
+// attachment of unknown type) is an asset extension, so it stages as an annex
+// pointer and passes (plan:attach-guard-bin-text):
+void test("A large staged text file passes and commits as a git blob", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox({ git: true });
+  await fs.mkdir(box.path("scan.attach"), { recursive: true });
+  await fs.writeFile(box.path("scan.attach/text-layer.txt"), "line of recognised text\n".repeat(50_000));
+  await put({ root: box.root, relPath: "scan.attach/mislabeled.txt", size: BIG });
+  await put({ root: box.root, relPath: "mail.attach/attachments/photo.bin", size: 3 * BIG });
+  execSync("git add -A", { cwd: box.root });
+  t.check(await findStagedUnlistedBinaries(box.root), [
+    { relPath: "scan.attach/mislabeled.txt", size: BIG, extension: "txt", allowlisted: false },
+  ]);
+  const pointer = execSync("git cat-file -p :0:mail.attach/attachments/photo.bin", { cwd: box.root, encoding: "utf8" });
+  t.check(pointer.replace(/--[\da-f]{64}/, "--<sha256>"), "/annex/objects/SHA256E-s3145731--<sha256>.bin\n");
 });
 
 // ## Allowlisted extension staged as raw bytes

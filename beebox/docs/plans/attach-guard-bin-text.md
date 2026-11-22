@@ -125,7 +125,7 @@ Walk A — blocked box after deploy:
 1. Deploy updates the engine, then runs `bbx engine migrate --sweep` per box (`deploy/deploy.sh`).
 2. `annex-config-2026-11` repairs `annex.largefiles` and `.git/info/attributes` to include `bin`.
 3. It finds the staged `.bin` blobs as allowlisted raw blobs, confirms byte equality, restages them; they become pointers.
-4. The runner commits the manifest. The next scheduled task's commit sees pointers; the guard passes; the staged content edits commit with it.
+4. The sweep commits the manifest plus every path that changed during the migration. The restaged attachment counts as changed (raw blob → pointer), so the migration commit carries its pointer (`test/scripts/migrate/annex-config.test.ts`). The unrelated staged edits stay staged; the next whole-index commit passes the guard and carries them.
 5. The two `.bin` files keep their `.bin` names (HEIC bytes). Renaming them is NOT in scope.
 
 Walk B — text-layer box: the engine update alone lets the 1.1 MB `.txt` pass the guard (no NUL); the next commit includes it as a git blob.
