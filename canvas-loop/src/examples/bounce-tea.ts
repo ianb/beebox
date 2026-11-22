@@ -28,6 +28,10 @@ const FLOOR = 280;
 const GRAVITY = 0.45;
 const BOUNCE = 0.7;
 const START: Ball = { x: 140, y: FLOOR - R, vx: 0, vy: 0 };
+/** Slower than this off the floor (pixels a frame) and the ball no longer bounces: it rests. */
+const REST_VY = 1;
+/** Slower than this along the floor and it no longer rolls. */
+const REST_VX = 0.05;
 
 export function init(_u: Util): Model {
   return { ball: START, mode: { type: "free" }, hover: false };
@@ -43,10 +47,19 @@ function fall(b: DeepReadonly<Ball>): Ball {
   return { x, y, vx: (hitWall ? -b.vx * BOUNCE : b.vx) * (hitFloor ? 0.96 : 1), vy: hitFloor ? -vy * BOUNCE : vy };
 }
 
+/** On the floor and too slow to bounce or roll: the ball stops, so `tick` can return the same model. */
+function settle(b: Ball): Ball {
+  return b.y === FLOOR - R && Math.abs(b.vy) < REST_VY && Math.abs(b.vx) < REST_VX ? { ...b, vx: 0, vy: 0 } : b;
+}
+
 export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
   switch (msg.type) {
-    case "tick":
-      return model.mode.type === "held" ? model : { ...model, ball: fall(model.ball) };
+    case "tick": {
+      const b = model.ball;
+      // Held, or at rest: the same model, so nothing redraws.
+      if (model.mode.type === "held" || (b.y === FLOOR - R && b.vx === 0 && b.vy === 0)) return model;
+      return { ...model, ball: settle(fall(b)) };
+    }
     case "mousedown":
       if (!msg.targets.includes("ball")) return model;
       u.handled("grab");

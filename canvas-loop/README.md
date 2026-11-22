@@ -199,7 +199,7 @@ after changing an example with `pnpm --dir canvas-loop run build:playground`.
 | [`orbit`](./src/examples/orbit-tea.ts) | every param kind; a trigger resets the model and leaves the params; clicking a moving body by name |
 | [`scale`](./src/examples/scale-tea.ts) | names on nested drawings, `targets`, `row` and `column` |
 | [`answer-box`](./src/examples/answer-box-tea.ts) | a typed answer over the canvas (`text` param, `v.control`); `activity` |
-| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; `at` is `model.frame + 1`, the click's frame |
+| [`sound`](./src/examples/sound-tea.ts) | sounds chosen by meaning; a voice id per sound; a click's sound stamped with `msg.frame` in the next `tick` |
 | [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |

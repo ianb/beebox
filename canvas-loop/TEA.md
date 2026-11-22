@@ -906,8 +906,9 @@ variants the name has.
   different data is an error. Dropping it from the list does not stop it.
 - `at` is the frame it starts on. A new voice may not start before the frame
   that first returns it, so a longer run never changes earlier audio. Events
-  for frame N run before its tick, so a sound from a click on frame N starts
-  at `model.frame + 1` when the model keeps the last tick's frame.
+  for frame N run before its tick, so a click can ask for a sound in the
+  model and frame N's `tick` stamps it with `msg.frame`: it starts on the
+  click's frame.
 - At most 32 new voices a frame.
 - A voice budget keeps busy moments from piling up: a new voice is dropped
   when 4 kept voices of the same sound, or 16 in all, start within 15 frames
