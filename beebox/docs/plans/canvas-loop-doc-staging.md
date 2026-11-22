@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop docs in stages: a facts base, a small core, then topic files"
-status: draft
+status: active
 workstream: canvas-brushes
 issues:
   - ../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md
@@ -8,6 +8,8 @@ issues:
 # canvas-loop docs in stages: a facts base, a small core, then topic files
 
 Agents that write canvas-loop sketches read far more library text than agents that use D3, p5.js or PixiJS. This plan moves the knowledge in `canvas-loop/TEA.md` and `canvas-loop/BRUSHES.md` into a structured base of facts. Each fact has a tier, a reason and evidence. An agent produces the docs from the base: a small core file that every sketch agent reads, an index of features inside it, and one small file per topic. Stages add one tier at a time and run against fixed briefs. After each stage the base's evidence and tiers are updated from what the builds show.
+
+**State (2026-11-22):** implemented, all tracks and the rollout; stage R not run (boxholder). Finish moves this plan to `implemented-plans/`.
 
 **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md). Searched `issues/` for "TEA.md", "token", "entry point", "docs index" and "canvas-loop docs". Related, not resolved here: [canvas-loop-control-tab-order](../../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) (a docs gap: the base gets an entry for it, nothing more). The sibling plan `beebox/docs/implemented-plans/canvas-loop-dev-diagnostics.md` owns the dev-run warnings, the end-of-run idle summary, the keydown one-per-press doc rule (its track 3 at commit `4f582c267`: "`keydown`: document the existing one-per-press rule; no new field", `canvas-loop-dev-diagnostics.md:50`), the voice-drop warning, the lint change and the six idle gallery examples. That plan is being revised so that idle and static warnings are advisory: they print, and `cli run` does not fail on them. Stage E depends on it.
 
@@ -364,7 +366,7 @@ None. The briefs are part of track 1's harness work, outside the repo.
 ## Open design questions
 
 1. **What ships if D passes the gate but costs more than C (boxholder decision).** The boxholder chose many files, so the multi-file end state is settled and the pilot sets its content and timing. C is not a rollout target: it leaves TEA.md and BRUSHES.md as hand-written sources. If D fails the gate, the topic files are reworked through the base and D reruns. If D passes but processes clearly more tokens than C on both briefs, the plan stops and asks: ship D anyway, or rework the topic files first. Lean: rework once (the start file and index first), then ship. **Settled by the results:** D passes the gate and is not clearly worse than C on either brief, so it ships (*Results (A–E)*, R5).
-2. **Box index rows (boxholder decision).** 23 topic files as box docs add 23 rows to the always-read box index and 23 public docs. Lean: one `readWhen` row for `canvas-loop.md`; topic files generated, named from its index, and left out of the index. That needs `engineDocEntries()` (or the index writer) to select which entries get index rows, and a choice on whether the public export includes the topic files (lean: include, each with a `readWhen` for the site).
+2. **Box index rows (boxholder decision).** **Settled at rollout as leaned** (implementation notes, step 9). 23 topic files as box docs add 23 rows to the always-read box index and 23 public docs. Lean: one `readWhen` row for `canvas-loop.md`; topic files generated, named from its index, and left out of the index. That needs `engineDocEntries()` (or the index writer) to select which entries get index rows, and a choice on whether the public export includes the topic files (lean: include, each with a `readWhen` for the site).
 3. **Run budget beyond A and C (boxholder decision).** Settled: 9 more builds approved and run (D 4, E 4, a third C music box). 17 of the 24-build cap used; stage R (2 removal-run builds) is written and not run.
 4. **A third run per cell.** Lean: only when the two runs of a cell disagree in direction against the previous stage. Used once (C music box 3).
 5. **Names.** `canvas-loop/facts/`, `canvas-loop/docs/`, `start.md`. Lean: keep.
@@ -429,7 +431,18 @@ Steps 6 and 8 up to the builds (2026-11-22; D, E, the third C music-box run). Wh
 - **Stage E** takes the runtime files of the diagnostics commits at `447b5c735` (no other commit touched them since `5025fb690`); a three-way apply of the five commits conflicted on the `same-drawing.ts` rename. The voice-drop warning cited "TEA.md, Sound": now `sound-samples`, where the budget rule is. E preflight: warning-only run exit 0, error run exit 1, every emitted citation names a topic file (harness `doc-staging/preflight/e-checks/RESULT.md`).
 - **For the tier follow-up** (producers' notes): `shapes-line` names "Faint marks" without a pointer; `choosing-sounds-*` and `voice-kinds-sample` say sample names are "below", now in `sound-samples.md`; `gestures-wobble` starts with a line that continues the pressure bullet.
 - **Rollout:** main's TEA.md and BRUSHES.md changed after `5025fb690` (the diagnostics plan's doc edits). The base is pinned to `5025fb690`, so rollout reconciles those edits into the base before the files are deleted.
-- **Size** (worktree branch): 1,317 lines of fact text moved verbatim from TEA.md and BRUSHES.md, and 1,780 lines of fixture copies (removed at rollout). New: 993 lines of fact metadata, 34 lines of held-fact text, about 250 lines of checks (about 90 more moved from `facts.test.ts`). Stage branches only: 1,781 lines of topic files; E's runtime delta is +602/−137.
+- **Size** (worktree branch, before rollout): 1,317 lines of fact text moved verbatim from TEA.md and BRUSHES.md, and 1,780 lines of fixture copies (removed at rollout). New: 993 lines of fact metadata, 34 lines of held-fact text, about 250 lines of checks (about 90 more moved from `facts.test.ts`). Stage branches only: 1,781 lines of topic files; E's runtime delta is +602/−137.
+
+Step 9, rollout (2026-11-22). Boxholder: retire TEA.md and BRUSHES.md and ship D's shape; skip the R3 removal runs; teach a little perf in `start.md` and make every index line say what its file holds, pictures included. Where reality differed from the plan:
+
+- **Main's edits** since `5025fb690` were all in TEA.md (keydown one per press, sound timing on the click's frame, the voice-drop warning, 10/30-redraw `cli run` thresholds, `configs.recommended`). Folded into the base, coverage re-run against the current files and passed (`10381688e`), then the fixtures were deleted. BRUSHES.md "Cost warnings" still gave only the development page's 60-redraw and 400-node thresholds; the base now gives `RUN_LIMITS` too.
+- **Perf and pictures in `start.md`.** `performance-draw` is split: `perf-static-picture` and `perf-clip-simple` are core, beside `perf-idle-same-model`, under a Performance section. Each index line is `<what the file holds>. Names: <index facts> → <file>`; perf and draw-pictures say when to open them. `root-type-exports` is index on the contract line. `input-hits` gets an index fact (review), so every topic file has a line.
+- **The start-file cap is 15,000 characters**, raised from 12,000. To make room, `text-box-left-edge` moved to topic (draw-text.md was read by 8 of 8 D and E builds); the descriptions and the perf section still need about 3,000 characters more than D's `start.md`. `start.md` is 14,998. Claude Code's inline limit is about 30,000, so the margin stays twice the file.
+- **Base fixes beyond the plan:** `time-in-seconds` said to store `t` on every tick, against `perf-idle-same-model` (review); orbit declares every param kind but `text`.
+- **Box docs.** `canvas-loop.md` is the start file and the only canvas-loop row in the box-docs index; 22 topic files ship as `canvas-loop-<topic>.md` and go to the public export with their index line's description as `readWhen` (*Open design questions* 2, as leaned). `embed-html` is dev-only, as planned: the box copy of the start file drops its index line. No `[author]` filter: the one `[author]` fact (`the-loop`) is in `contract.md`, whose box note translates its commands as TEA.md's did.
+- **Citations.** Messages read `(canvas-loop docs, draw-pictures)`; comments and example headers name `docs/<topic>.md`. Three tests matched the old text as an escaped regular expression and were missed by the literal scan; the suite found them.
+- **Audits.** 13 `dev-cl-*` (two new) and 20 box `figure` audits, one new; results in `knowledge-audits.yaml`. Box audits ran on a throwaway box: the worktree's test1 has untracked files the runner would clean.
+- **Not done:** stage R (boxholder: skip).
 
 ## Results (A–E)
 
