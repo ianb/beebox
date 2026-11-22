@@ -5,7 +5,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { hoistBrowserOf, isLocalCdpUrl, workerState } from "../src/shared-browser.ts";
+import { createdTargetId, hoistBrowserOf, isLocalCdpUrl, workerState } from "../src/shared-browser.ts";
 
 function refusal(fn: () => unknown): string {
   try {
@@ -65,5 +65,19 @@ void test("A worker whose daemon exited has lost its browser; it never re-attach
       exited: workerState({ pid: 41, alive: false }),
     },
     { fresh: "never-started", running: "running", exited: "exited" },
+  );
+});
+
+// ## The new window's target id comes from the reply to its own request
+void test("The new window's target id comes from the reply to its own request", async (t) => {
+  t.check(
+    {
+      reply: createdTargetId('{"id":1,"result":{"targetId":"ABC123"}}'),
+      error: createdTargetId('{"id":1,"error":{"code":-32000,"message":"no"}}'),
+      event: createdTargetId('{"method":"Target.targetCreated","params":{}}'),
+      otherReply: createdTargetId('{"id":2,"result":{"targetId":"X"}}'),
+      garbage: createdTargetId("not json"),
+    },
+    { reply: "ABC123", error: null, event: undefined, otherReply: undefined, garbage: undefined },
   );
 });
