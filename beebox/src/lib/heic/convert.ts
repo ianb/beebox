@@ -24,6 +24,12 @@ const WEBP_MAX_SIDE = 16383;
 /** Above this many pixels the decode is not attempted (a 48 MP iPhone photo is well under). */
 const DEFAULT_MAX_PIXELS = 100_000_000;
 const WEBP_QUALITY = 90;
+/**
+ * libwebp's speed/size trade-off. Measured 2026-11-22 on a 48 MP noise image:
+ * effort 4 (the default) 17.3 s, effort 2 3.3 s, same size; a smooth 12 MP image
+ * 367 ms vs 184 ms, same size. A person waits on a chat upload, so speed wins.
+ */
+const WEBP_EFFORT = 2;
 
 /**
  * `heic-candidate`: a HEIF container sharp reports as HEVC, or one sharp cannot
@@ -119,7 +125,7 @@ async function encodeWebp(pixels: DecodedPixels, { metadata, maxSide }: { metada
   const sharp = await sharpModule();
   const { data, info } = await sharp(pixels.pixels, { raw: { width: pixels.width, height: pixels.height, channels: 4 } })
     .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: WEBP_QUALITY })
+    .webp({ quality: WEBP_QUALITY, effort: WEBP_EFFORT })
     .toBuffer({ resolveWithObject: true });
   const bytes = withWebpMetadata(data, {
     width: info.width,
