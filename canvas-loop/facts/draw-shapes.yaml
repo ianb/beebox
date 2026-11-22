@@ -23,7 +23,7 @@
 - id: shapes-vec2
   kind: feature
   tier: topic
-  source: TEA.md#shapes/50
+  source: TEA.md#shapes/51
   text: |
     - Points are `Vec2` tuples, `[x, y]`.
 
@@ -41,7 +41,7 @@
 - id: shapes-path
   kind: rule
   tier: topic
-  source: TEA.md#shapes/50
+  source: TEA.md#shapes/51
   text: |
     - `path` takes data-encoded commands: `["move", x, y]`, `["line", x, y]`,
       `["quad", cx, cy, x, y]`, `["bezier", c1x, c1y, c2x, c2y, x, y]`,

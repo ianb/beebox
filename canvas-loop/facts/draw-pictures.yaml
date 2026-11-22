@@ -49,7 +49,7 @@
 - id: pictures-width
   kind: feature
   tier: topic
-  source: TEA.md#pictures/73
+  source: TEA.md#pictures/74
   text: |
     - **Size.** Leave `width` and `height` out and the picture sizes itself:
       its box is the box around everything its drawing paints, strokes, brush
@@ -105,7 +105,7 @@
 - id: pictures-body
   kind: cost
   tier: topic
-  source: TEA.md#pictures/73
+  source: TEA.md#pictures/74
   text: |
     - Inside a sized picture's `body`, `v.width` and `v.height` are the
       picture's size, and `keepInside` text keeps inside its box.

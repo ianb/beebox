@@ -56,7 +56,7 @@
 - id: drawing-const
   kind: feature
   tier: topic
-  source: TEA.md#drawing/36
+  source: TEA.md#drawing/37
   text: |
     - A loop that carries state (a running total, the previous point) can push
       into a local `const out: Drawing[] = []` and return it. Otherwise write
@@ -78,7 +78,7 @@
 - id: drawing-log
   kind: feature
   tier: topic
-  source: TEA.md#drawing/36
+  source: TEA.md#drawing/37
   text: |
     - `log`, `snapshot`, `cursor` and `control` are not drawings: call them as
       statements before `return`.
