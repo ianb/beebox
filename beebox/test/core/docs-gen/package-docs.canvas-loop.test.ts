@@ -3,8 +3,9 @@
 // Plans: `plan:canvas-loop-examples.subplan`, Track F, and
 // `plan:canvas-loop-doc-staging`, track 5. canvas-loop's `docs/start.md` ships
 // as `canvas-loop.md` and each topic file `docs/<topic>.md` as
-// `canvas-loop-<topic>.md`; only `canvas-loop.md` gets a row in the box-docs
-// index, and every topic file goes to the public export with a `readWhen`.
+// `canvas-loop-<topic>.md`, except the dev-only embed-html; only `canvas-loop.md`
+// gets a row in the box-docs index, and every shipped topic file goes to the
+// public export with a `readWhen`.
 // `canvas-loop-examples.md` holds a section for every example, and every
 // example link in the docs and README.md names one that exists. In the box
 // docs every link lands on a box doc and heading that exist, and no link is
@@ -76,7 +77,9 @@ void test("in the box docs, every link lands on a box doc and heading that exist
     }
     const source = file === "canvas-loop.md" ? "start" : file.slice("canvas-loop-".length, -".md".length);
     // A link into the checkout (README.md, src/) becomes plain text by design; any other lost link is a bug.
-    const kept = linked(read(`docs/${source}.md`), LINK).filter((l) => !l.startsWith("../") || /^\.\.\/src\/examples\//u.test(l) || l === "../README.md#events-file");
+    // The box's canvas-loop.md leaves out the dev-only embed-html index line and its one link.
+    const sourceText = read(`docs/${source}.md`).split("\n").filter((l) => !l.startsWith("- **embed-html**: ")).join("\n");
+    const kept = linked(sourceText, LINK).filter((l) => !l.startsWith("../") || /^\.\.\/src\/examples\//u.test(l) || l === "../README.md#events-file");
     if (kept.length !== linked(content, LINK).length) dropped.push(file);
   }
   t.check({ broken, dropped }, { broken: [], dropped: [] });
@@ -98,7 +101,8 @@ void test("only canvas-loop.md is indexed; each topic file is exported with its 
     const holds = /: (.+?)\. Names: /u.exec(start.split("\n").find((l) => l.startsWith(`- **${topic}**: `)) ?? "")?.[1];
     return holds !== undefined && entries.get(canvasLoopBoxDoc(topic)) === `canvas-loop topic file, indexed in canvas-loop.md: ${holds}.`;
   });
-  // input-hits has no index line (its facts are all in the start file), so its readWhen names its title.
-  t.check(CANVAS_LOOP_TOPICS.filter((topic) => !fromIndex.includes(topic)), ["input-hits"]);
-  t.check(entries.get("canvas-loop-input-hits.md"), "canvas-loop topic file, indexed in canvas-loop.md: names and hits.");
+  // embed-html is dev-only: a box figure is mounted by its factory, not by a page (canvas-loop-doc.ts, DEV_ONLY_TOPICS).
+  t.check(CANVAS_LOOP_TOPICS.filter((topic) => !fromIndex.includes(topic)), ["embed-html"]);
+  t.check([...entries.keys()].filter((f) => f.includes("embed-html")), []);
+  t.check(linked(start, /(embed-html)/g), []);
 });

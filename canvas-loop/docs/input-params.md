@@ -22,7 +22,7 @@ union. Read values via `u.params.name` (in `update`) and the `p` argument (in
 Every declaration also takes `label`, `hint` and `panel`. `panel: false`
 keeps the param out of the side panel.
 
-Example: [`orbit`](../src/examples/orbit-tea.ts) — every param kind; a trigger resets the model and leaves the params.
+Example: [`orbit`](../src/examples/orbit-tea.ts) — every param kind but `text`; a trigger resets the model and leaves the params.
 
 ## Inputs over the canvas
 

@@ -17,8 +17,8 @@ const produced = (name: string): boolean => existsSync(new URL(`docs/${name}.md`
 test("every '(canvas-loop docs, <topic>)' citation names a produced doc", () => {
   let cited = 0;
   for (const { path, text } of sources) {
-    for (const [, list = ""] of text.matchAll(/canvas-loop docs, ([a-z-]+(?: and [a-z-]+)*)\)/gu)) {
-      for (const name of list.split(" and ")) {
+    for (const [, list = ""] of text.matchAll(/canvas-loop docs, ([a-z-]+(?:(?:, | and )[a-z-]+)*)\)/gu)) {
+      for (const name of list.split(/, | and /u)) {
         cited += 1;
         assert.ok(produced(name), `${path}: cites "canvas-loop docs, ${name}", but docs/${name}.md does not exist`);
       }

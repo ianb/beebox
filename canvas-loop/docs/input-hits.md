@@ -1,6 +1,8 @@
 # Names and hits
 <!-- Produced from canvas-loop/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
 
+This file covers `msg.targets` with names built from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names.
+
 ## Naming a drawing
 
 ```ts

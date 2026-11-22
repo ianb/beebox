@@ -10,6 +10,14 @@
     goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
     `v.place`, `v.row` and `v.column`; it adds no layer.
 
+- id: hits-index
+  kind: feature
+  tier: index
+  why: "rollout review: input-hits had no index fact, so start.md never named input-hits.md; the hit frame, names from model ids and naming a clip are stated only there."
+  source: TEA.md#names-and-hits
+  text: |
+    `msg.targets` with names built from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names
+
 - id: names-hits-at-example
   kind: api
   tier: topic

@@ -246,7 +246,7 @@ us more. Every change lands here — hand-written and terse.
   `epiano` or `pad`, scaled so its peak is `gain`. `sample` plays a recorded
   sound by name (`ding`, `chime`, `click`, `knock`, `step-grass`, … 34 names
   from Kenney's CC0 packs), with `variant` and `rate`. `u.scaleNote(step)`
-  maps a count to pentatonic notes. TEA.md "Sound" now says which sound to use
+  maps a count to pentatonic notes. TEA.md "Sound" (now docs/sound-voices.md) says which sound to use
   for which event. `renderVoice` and `mix` take `{ sampleRate, library }`.
   In a browser the recorded sounds load as a separate chunk (about 700 KB)
   only for a sketch with `sound`; `pnpm sounds:build` rebuilds them from
@@ -295,7 +295,7 @@ us more. Every change lands here — hand-written and terse.
 - **Sound.** An optional `sound(model, p)` export returns voices (`pluck`,
   `tone`, `noise`), each one sound with an id and a start frame. Headless
   runs write `sound.wav` and a waveform `sound.png`; browser figures play the
-  same samples after the first click. See TEA.md, "Sound", and the
+  same samples after the first click. See docs/sound-voices.md and the
   `guitar-strings` gallery entry.
 
 - **Breaking: a style on every call; TEA is the only sketch form** (see
@@ -478,7 +478,7 @@ us more. Every change lands here — hand-written and terse.
   (`(cl, { mount, figure }) => cl.mountSketch(...)`); the headless CLI ignores
   the default export (TEA detection keys on the named `update`). beebox
   adds `canvas-loop` as a fourth `figure` runtime that lazy-imports `./browser`
-  and mounts the sketch through this factory. See TEA.md's dual-export section.
+  and mounts the sketch through this factory. See docs/embed-html.md.
 
 ## 0.1.0
 
