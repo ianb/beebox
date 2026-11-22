@@ -190,7 +190,8 @@ test("threshold topic: relative links resolve, and no produced file names a reti
       }
     }
     assert.doesNotMatch(text, /\b(?:TEA|BRUSHES)\.md\b/u, `${where}: names a retired reference file`);
-    for (const [, doc = ""] of text.matchAll(/\b([a-z][a-z0-9-]*)\.md\b/gu)) {
+    // A bare doc name (not a path such as out/transcript.md) must be a produced file.
+    for (const [, doc = ""] of text.matchAll(/(?<![\w/.-])([a-z][a-z0-9-]*)\.md\b/gu)) {
       assert.ok(doc === "start" || topicFiles.has(doc), `${where}: names ${doc}.md, which is not a produced file`);
     }
   }
