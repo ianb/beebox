@@ -21,16 +21,18 @@ what a `bin/browse` command does for its caller.
 ## Design
 
 No design section: dev tooling only. The output of every `bin/browse` command stays
-the same.
+the same, with one deliberate exception: a native client ended by a signal now reports
+the signal (exit 128+n from `runPassthrough`, a rejection from `run`). Through the shim,
+a signal to the native child made the shim exit 0 (`agent-browser.js` forwards
+`code ?? 0`), so a killed `screenshot` looked like success.
 
 ## Smallest fix and budget
 
 Smallest fix: Track 1 alone (spawn the native client, not the `node` shim). It saves
 ~40 ms × 5–10 calls per command and touches one function.
 
-Chosen design: three tracks. Tracks 1 and 2 remove the two costs the boxholder named
-and change no behavior a caller sees. Track 3 removes one duplicate call. Measure after
-Track 2 before Track 3.
+Chosen design: two tracks, which remove the two costs the boxholder named. Benchmark
+after each.
 
 Estimate: source and tests ~300 changed lines (about 120 of them mechanical `.js` →
 `.ts` import specifiers), authored docs ~30, generated 0. Signature changes:
@@ -178,12 +180,18 @@ No other new nouns.
     `tap-check` sources that use parameter properties (probe: TS1294 only in
     `../tap-check/…` and `../beebox/src/lib/…`, none in `browse/`). Node itself
     rejects non-erasable syntax at load; the smoke test loads every hot-path module.
-  - `worktree.ts` `browseKey()`: env first; else read `${BROWSE_REPO_DIR}/beebox/.env`
-    with `util.parseEnv` (the router's parser, per the `bin/browse:52-57` comment), only
-    when a key is needed. Unreadable or unparseable file: no key, as today.
-  - `cli.ts`: read `<session>.pid` before dispatch and after it. Reap when
-    `daemonGenerationChanged(before, after)` (pure: after is a pid and differs from
-    before) or the command was `close`. Load the reaper with
+  - `worktree.ts` `browseKey()`: a non-empty exported `BBX_BROWSE_API_KEY` wins; empty
+    or unset falls back to `${BROWSE_REPO_DIR}/beebox/.env` read with `util.parseEnv`
+    (as `bin/browse:60` does with `-z`), only when a key is needed. Unreadable or
+    unparseable file: no key, as today. One deliberate difference: bash command
+    substitution stripped trailing newlines from a quoted file value; `parseEnv` keeps
+    them, which matches the router (`bin/browse:52-57`: "The credential must be
+    byte-identical everywhere it is compared").
+  - `cli.ts`: read `<session>.pid` after session selection and before the first upstream
+    call (the health probe can itself replace an idle daemon). Compare in an outer
+    `finally` after dispatch and the drains, on every return path including errors.
+    Reap when `daemonGenerationChanged(before, after)` (pure: after is a pid and differs
+    from before) or the command was `close`. Load the reaper with
     `const { tsImport } = await import("tsx/esm/api")`. Best-effort as today; with
     `BROWSE_TRACE=1`, a load or reap failure prints `browse-trace: reap failed: <msg>`.
   - `bin/browse`: drop the `tsx` lookup and the `node -e` block; `exec node …`.
@@ -214,28 +222,11 @@ No other new nouns.
   generation-gated reap. `bin/browse --version` runs from a clean shell; `pnpm typecheck`,
   `pnpm lint`, `pnpm test` in `browse/` pass. Benchmark.
 
-### Track 3 — one URL read for the probe and the cookie
-
-- **What:** `daemonAnswers` returns the URL it read; `refreshAuthCookie` uses it instead
-  of reading again.
-- **Why:** one of the repeated `get url` calls, adjacent to the next with no navigation
-  between them on non-leave-page commands.
-- **Direction:** `daemonAnswers(): Promise<{ answers: boolean; url: string | null }>`.
-  `refreshAuthCookie(ctx, url)`. When no daemon is running, the probe is skipped and
-  `refreshAuthCookie` reads the URL as today (that read starts the daemon). For
-  leave-page commands, the before-drain is an `eval` that does not navigate.
-  `waitForReady` and `onOwnPage` keep fresh reads.
-- **Depends on:** call order `cli.ts:221` (probe), `cli.ts:230` (before-drain),
-  `cli.ts:252` (`refreshAuthCookie` inside `dispatch`). `open` does not call
-  `refreshAuthCookie` (`cli.ts:251`, `sub !== "open"`).
-- **First chunk:** the change; trace shows `eval` = 4 calls on the fixture.
-
 ## Could this be simpler?
 
 Simplest: Track 1 alone. It cuts ~40 ms × 5–10 per command and leaves ~350 ms of
 `tsx` and `.env` start-up — still ~35× the native client. Track 2 removes the
-start-up, which is the larger share. Track 3 is one call; it stays because it is a
-two-function change with no new state.
+start-up, which is the larger share. 
 
 A non-Node wrapper (Go/Rust/bash): plain Node start is ~50 ms, and the bundle probe
 put the whole wrapper under plain Node at ~0.19 s CPU including `ps` and the shim.
@@ -245,7 +236,9 @@ decisions (shared with the router) for the last ~50 ms. Not worth it now.
 A bundle (`bbx` precedent) gets the same start-up as type stripping but adds a
 generated file, a staleness check, and the two observed bundling hazards.
 
-Dropped after review: a per-session stamp to skip cookie seeding (changed the
+Dropped after review: Track 3 (reuse the probe's URL for the cookie check — saves one
+~10 ms call; a probe error or a before-drain between the reads needs a fresh read
+anyway), a per-session stamp to skip cookie seeding (changed the
 exported-key override contract; saves ~10 ms), and a whole-command URL memo (a
 redirect between reads would skip `onOwnPage`'s target checks).
 
@@ -260,11 +253,14 @@ None.
 | Native binary not executable | Planned (`resolveBinary` test) | Shim path repairs it | Clear (works) |
 | Non-erasable TS syntax added to a hot-path file later | Planned (smoke test `bin/browse --version`) | Node load error | Clear |
 | `tsImport` of process-cleanup fails | Planned (reap-path test with a fake pid change) | Caught: best-effort reap | Visible under `BROWSE_TRACE` |
+| The one reap attempt fails (`ps` error, `tsImport` error) | Planned (reap-path test) | No retry until the next generation change, `close`, or router start-up | Visible under `BROWSE_TRACE` |
 | Superseded daemon younger than 60 s at the reap (idle timeout overridden below 60 s) | No | Spared; collected by the next generation change or router start-up sweep | Silent |
 | Upstream later stops rewriting the pid file on a new daemon | No | No: superseded daemons accumulate until router start-up sweep | Silent |
 
-> **Accepted risk:** the two reap rows. Both need a non-default configuration or an
-> upstream change, and a lingering daemon is the failure the reaper already accepts
+> **Accepted risk:** the reap rows. Today a failed sweep retries on the next command;
+> after this change it waits for the next generation change, `close`, or router
+> start-up. Each case needs a rare failure, a non-default configuration, or an upstream
+> change, and a lingering daemon is the failure the reaper already accepts
 > ("the cost of waiting is one lingering process until the next sweep",
 > `bin/process-cleanup.ts:89-90`).
 
@@ -274,7 +270,7 @@ Walk — agent runs `bin/browse eval document.title` on its own page:
 1. `bin/browse` (bash) sets env, `exec node browse/src/cli.ts eval document.title`.
 2. `cli.ts` reads `<session>.pid` (generation before).
 3. `daemonAnswers` → native `get url` (10 s ceiling). Stuck → wedged message, exit 1 (`cli.ts:221-224`).
-4. `refreshAuthCookie(ctx, url)` → own origin → `browseKey()` reads env or `.env` → native `cookies set`.
+4. `refreshAuthCookie(ctx)` → native `get url` → own origin → `browseKey()` reads env or `.env` → native `cookies set`.
 5. Native `eval`. Drain `eval`. Pid file unchanged → no reap. Exit.
 
 Way out — `bin/browse close`: before-drain, `close`, `waitForDaemonExit`, reap via
@@ -317,13 +313,17 @@ lazy `tsImport` load with a pid-file change in a scratch socket dir. No new test
 
 1. Track 1 (runner, trace). Benchmark. Commit.
 2. Track 2 (imports, tsconfig, `.env` move, `bin/browse`, generation-gated reap). Benchmark. Commit.
-3. Track 3 (probe URL reuse). Commit.
-4. Rerun the benchmark; append results to the theme-check issue; update the browse skill reference.
+3. Rerun the benchmark; append results to the theme-check issue; update the browse skill reference.
 
 ## Rollout shape
 
-Done when: browse tests, typecheck, and lint pass; on the benchmark fixture
-`BROWSE_TRACE=1` shows `eval` = 4 upstream calls and `snapshot -i` = 9 (one more per
-unplaced ref); the 20-command benchmark shows client CPU under 3 s (from 11.2 s); a
-manual walk on test1 (`open /`, `snapshot -i`, `click`, `screenshot`, `close`) behaves as
-before; one `bin/theme-check` case passes. No data migration.
+Done when: browse tests, typecheck, and lint pass; runner tests cover a signaled client
+through `run` and `runPassthrough`; `browseKey` tests cover non-empty env, empty env with
+a file key, and no file; a reap-path test drives a live-A → B pid change through the CLI
+order with the process table and socket dir faked (not the host's); `BROWSE_TRACE=1` on
+the benchmark fixture shows `eval` = 5 upstream calls and `snapshot -i` = 10 (unchanged
+counts, each now native); the 20-command warm benchmark shows client CPU under 3 s
+(from 11.2 s); a manual walk on test1 (`open /`, `snapshot -i`, `click`, `screenshot`,
+`close`) behaves as before. For the theme-check issue: a before/after of the same
+`bin/theme-check` subset at fixed `--jobs 3` (wall and summed CPU). Report only what
+those runs show. No data migration.
