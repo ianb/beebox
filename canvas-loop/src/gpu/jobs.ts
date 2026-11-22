@@ -195,6 +195,8 @@ export interface Job {
   tex?: GPUTexture | undefined;
   /** A kept picture tile reused this frame: its marks' strengths relative to the tile, measured when it was drawn (testing mode, peaks.ts). */
   keptPeaks?: readonly MarkPeak[] | undefined;
+  /** The picture key a tile or canonical layer draws, drawn now or kept (work.ts composited pixels). */
+  picture?: string | undefined;
   /** A picture tile to keep once drawn (rasters.ts), in raster space. */
   keep?: { readonly version: PictureVersion; readonly key: string } | undefined;
   /** The group or shape whose effects or lighting this layer draws, for the work counters (work.ts). */
@@ -220,6 +222,9 @@ function visit(j: Job, a: { out: Job[]; seen: Set<Job> }): void {
 }
 
 /** What a frame's items and clips need packed: coverage pieces, marks for the mark atlas, glyph cells, clips. */
+/** The items of `job` that encoding draws: those whose box meets its layer (an eraser past a group's ink is not). */
+export const drawnItems = (job: Job): Item[] => job.items.filter((it) => !isEmpty(inter(it.box, job.rect)));
+
 export function packablesOf(jobs: readonly Job[]): { pieces: Piece[]; marks: TexMark[]; cells: GlyphCell[]; clips: ClipMask[] } {
   const pieces = new Set<Piece>();
   const marks: TexMark[] = [];
@@ -230,7 +235,8 @@ export function packablesOf(jobs: readonly Job[]): { pieces: Piece[]; marks: Tex
       clips.push(c);
       if (c.piece !== undefined) pieces.add(c.piece);
     }
-    for (const it of j.items) {
+    // Only what encoding draws is packed, so the atlases lay no marks the frame then drops.
+    for (const it of drawnItems(j)) {
       if (it.k === "shape") pieces.add(it.piece);
       else if (it.k === "mark") marks.push(it.mark);
       else if (it.k === "glyphs") for (const q of it.quads) cells.add(q.cell);

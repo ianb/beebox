@@ -184,9 +184,16 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
   }
 }
 
-/** A placed version's own ink, for `inkBox`: a background fills its box. */
+const owned = new WeakMap<PictureVersion, Box>();
+
+/** A placed version's own ink, for `inkBox`: a background fills its box. Found once per version, so a version placed many times over, nested, is walked once. */
 function ownBox(v: PictureVersion | PixelsVersion): Box {
-  return v.kind === "pixels" ? versionRect(v) : (nodesBox(v.children, { m: [1, 0, 0, 1, 0, 0], ground: versionRect(v), own: true }) ?? EMPTY);
+  if (v.kind === "pixels") return versionRect(v);
+  const hit = owned.get(v);
+  if (hit !== undefined) return hit;
+  const box = nodesBox(v.children, { m: [1, 0, 0, 1, 0, 0], ground: versionRect(v), own: true }) ?? EMPTY;
+  owned.set(v, box);
+  return box;
 }
 
 /** `ground`: the box a background fills; `own`: lights and shadow casters count by their own ink instead of reaching anywhere. */

@@ -15,7 +15,7 @@ import { emptyStats } from "./frame.js";
 import { GlyphCache, GlyphWatch } from "./glyphs.js";
 import { ImageCache } from "./images.js";
 import { buildClipPages } from "./clip-pages.js";
-import { heightOf, packablesOf, postOrder, widthOf } from "./jobs.js";
+import { drawnItems, heightOf, packablesOf, postOrder, widthOf } from "./jobs.js";
 import { chargeDrawn } from "./work-sources.js";
 import { Lowering } from "./lower.js";
 import { MarkAtlas } from "./mark-atlas.js";
@@ -43,7 +43,7 @@ import { WorkTally } from "./work.js";
 
 export type { MarkPeak } from "./peaks.js";
 export type { Budget, Counter, Share, Source, Work } from "./budget.js";
-export { COUNTERS, CostWatch, budgetFor, emptyWork } from "./budget.js";
+export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "./budget.js";
 export type { FrameStats } from "./frame.js";
 export type { GpuTimes } from "./timing.js";
 /** A picture tile drawn this frame, kept once the frame has succeeded. */
@@ -169,7 +169,7 @@ export class GpuRenderer {
     const t1 = performance.now();
     const timer = this.#timer;
     const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, temp: a.temp, minWidth: widthOf(root.rect), timer });
-    stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => j.items.flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
+    stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
     const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, timer, stats });
     const glyphPages = this.#glyphs.build(cells, { device, pool: this.#pool });
     stats.pieces = pieces.length;

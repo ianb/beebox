@@ -4,7 +4,7 @@
 // is there whether or not the picture recorded this frame.
 import type { Vec2 } from "../../core/paint.js";
 import { IDENTITY, apply, mul } from "../mat.js";
-import type { Mat, SceneNode } from "../nodes.js";
+import type { Mat, PictureVersion, SceneNode } from "../nodes.js";
 
 /** A labelled box for `run --outline`, in canvas coordinates. */
 export interface DebugBox {
@@ -12,10 +12,28 @@ export interface DebugBox {
   readonly corners: readonly Vec2[];
 }
 
+/** Boxes gathered at most: a box in a picture placed many times over, nested, would otherwise multiply without end. */
+const MOST = 10_000;
+
+/** A picture version's boxes in its own coordinates, found once: a version placed many times, or placed inside itself's ancestors over and over, is walked once. */
+const own = new WeakMap<PictureVersion, readonly DebugBox[]>();
+
+function boxesOf(v: PictureVersion): readonly DebugBox[] {
+  let boxes = own.get(v);
+  if (boxes === undefined) {
+    const out: DebugBox[] = [];
+    walk(v.children, { m: IDENTITY, out });
+    boxes = out;
+    own.set(v, boxes);
+  }
+  return boxes;
+}
+
 function walk(nodes: readonly SceneNode[], a: { m: Mat; out: DebugBox[] }): void {
   for (const n of nodes) {
     switch (n.kind) {
       case "debug": {
+        if (a.out.length >= MOST) return;
         const { x, y, w, h } = n;
         a.out.push({ label: n.label, corners: [apply(a.m, [x, y]), apply(a.m, [x + w, y]), apply(a.m, [x + w, y + h]), apply(a.m, [x, y + h])] });
         break;
@@ -32,7 +50,13 @@ function walk(nodes: readonly SceneNode[], a: { m: Mat; out: DebugBox[] }): void
         walk(n.body, a);
         break;
       case "place":
-        if (n.picture.kind === "picture") walk(n.picture.children, { ...a, m: mul(a.m, [1, 0, 0, 1, n.x, n.y]) });
+        if (n.picture.kind === "picture") {
+          const m = mul(a.m, [1, 0, 0, 1, n.x, n.y]);
+          for (const b of boxesOf(n.picture)) {
+            if (a.out.length >= MOST) return;
+            a.out.push({ label: b.label, corners: b.corners.map((c) => apply(m, c)) });
+          }
+        }
         break;
       case "shape":
       case "background":

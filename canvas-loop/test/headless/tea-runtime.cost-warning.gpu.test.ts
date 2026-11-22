@@ -7,6 +7,9 @@ import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { Drawing, Msg, View } from "../../src/core/tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
+import { sharedGpu } from "../../src/headless/scene/surface.js";
+import { GpuRenderer } from "../../src/gpu/renderer.js";
+import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 interface Model {
   frame: number;
@@ -131,6 +134,48 @@ test("drawings named alike in different pictures stay apart in the warning", asy
   assert.ok(passes !== undefined, result.warnings.join("\n"));
   // Each rim is its own drawing (its picture and path), not one "rim" summing all 21: in frame 1 each picture is one layer.
   assert.match(passes, /Most from circle "rim" in picture "A" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\), circle "rim" in picture "B" \(5 effect passes\) and 18 more\./u);
+});
+
+test("a widened blur clipped out of sight draws nothing and says nothing", async () => {
+  const hidden = toTeaModule({
+    canvas: { width: 300, height: 200 },
+    ...ticks,
+    draw: (v: View) => v.clip([[250, 150], [260, 150], [260, 160], [250, 160]], v.at({ scale: 4 }, v.group({ effects: { blur: 100 }, name: "fog" }, v.rect(-200, -200, 5, 5, { fill: "#888" })))),
+  });
+  const result = await teaRun(teaRunOptions(hidden, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
+  assert.deepEqual(result.warnings.filter((w) => w.includes("reach past")), []);
+});
+
+test("brush dabs are counted as the atlas lays them: erasers past a group's ink are neither laid nor counted", async () => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return;
+  const renderer = new GpuRenderer(gpu);
+  try {
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.group({}, [
+      v.rect(10, 10, 10, 10, { fill: "#000" }),
+      Array.from({ length: 8 }, (_, i) => v.line(100, 40 + i * 30, 380, 40 + i * 30, { stroke: "#000", weight: 24, brush: "ink", erase: true })),
+    ])).scene;
+    await renderer.render(scene, 1);
+    assert.equal(renderer.stats.markPages, 0, "no mark is laid");
+    assert.equal(renderer.stats.work.totals.brushArea, 0, "no dab is counted");
+  } finally {
+    renderer.destroy();
+  }
+});
+
+test("one large picture placed fifty times over itself warns by the pixels composited", async () => {
+  const stacked = toTeaModule({
+    canvas: { width: 800, height: 600 },
+    ...ticks,
+    draw: (v: View) => {
+      const card = v.picture({ key: "card", width: 760, height: 560 }, () => v.rect(0, 0, 760, 560, { fill: "rgba(200,180,120,0.05)" }));
+      return Array.from({ length: 50 }, (_, i) => v.place(card, 10 + (i % 5), 10 + (i % 7)));
+    },
+  });
+  const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
+  const over = result.warnings.find((w) => w.includes("pixels composited"));
+  assert.ok(over !== undefined, result.warnings.join("\n"));
+  assert.match(over, /Most from picture "card" \(\d+ M pixels composited from layers\)/u);
 });
 
 test("with --timing a warning between captures is written without capturing that frame", async () => {

@@ -122,7 +122,7 @@ export class PicturePlacer<H extends PlaceTarget> {
     const kept = this.#rasters.kept(v, key);
     if (kept !== undefined) {
       if (turned) this.#turned.stats.reused++;
-      return { name: `kept tile ${key} of "${v.key}"`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, keptPeaks: kept.peaks };
+      return { name: `kept tile ${key} of "${v.key}"`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, keptPeaks: kept.peaks, picture: v.key };
     }
     const drawing = this.#drawing.get(v)?.get(key);
     if (drawing !== undefined) return drawing;
