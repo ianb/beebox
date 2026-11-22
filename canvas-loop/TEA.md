@@ -501,8 +501,8 @@ Example: [`paint`](./src/examples/paint-tea.ts) — finished strokes drawn throu
 
 ### Images
 
-A sketch draws a PNG file that sits beside it: a photo background, a
-sprite, a texture. The import is the file's bytes; the runtime decodes each
+A sketch draws a PNG, WebP or AVIF file that sits beside it: a photo
+background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
 declared image once, before `init`, and `v.image(name)` hands it back as a
 `Picture`.
 
@@ -520,7 +520,7 @@ export function draw(v: View): RootDrawing {
 ```
 
 - **Import** a file beside the sketch: `import photo from "./photo.png"`
-  (a `Uint8Array`). In a Bee Box figure, a file elsewhere in the box works
+  (a `Uint8Array`; `.webp` and `.avif` alike). In a Bee Box figure, a file elsewhere in the box works
   too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
   time.
 - **Declare** each image in `export const images = { name: bytes }`. Only
@@ -535,7 +535,12 @@ export function draw(v: View): RootDrawing {
   profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
   The browser and headless runs decode with different libraries, so a
   colour can differ by a level or two between them; each run is the same
-  every time. An animated PNG draws its first frame.
+  every time. An animated PNG or WebP, or an AVIF sequence, draws its
+  first frame. An AVIF may state BT.709, BT.2020 or Display P3 primaries,
+  converted like a profile, with the sRGB transfer at any bit depth; an
+  HDR AVIF (PQ or HLG transfer) or one with an ICC profile is refused
+  before `init`, since the headless decoder does not tone-map it as a
+  browser does.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
   a sketch's declared files at most 4 MB in all; at most 2048 px a side;
   at most 32 MiB of decoded pixels in all (width × height × 4 bytes per
