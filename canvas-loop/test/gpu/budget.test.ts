@@ -81,3 +81,16 @@ test("a run that paints too many picture keys warns once, and stops remembering 
   assert.ok(said.some((m) => m.startsWith("slow frame 400: 5.0 M device pixels of picture tiles redrawn")), said.join("\n"));
   assert.match(keys[0] ?? "", /^frame 400: this run has drawn more than 400 different picture keys \(the latest "poster-400"\)/u);
 });
+
+test("a painted child drawn again inside a freshly keyed wrapper is judged, not exempted as the wrapper's first paint", () => {
+  const watch = new CostWatch("every frame");
+  const tile = (picture: string): { source: { key: string; label: string; picture: string }; amount: number } => ({ source: { key: `tile ${picture}`, label: `picture "${picture}"`, picture }, amount: 1e5 });
+  watch.check(emptyWork(), { frame: 0, ratio: 2 });
+  const w = emptyWork();
+  // Frame 1: the child is painted (its first paint, exempt).
+  watch.check({ ...w, by: { ...w.by, tileArea: [tile("child")] } }, { frame: 1, ratio: 2 });
+  // Frame 2: a new wrapper's first paint, the child's 150 strokes prepared again inside it.
+  const strokes = { source: { key: "child strokes", label: 'curve in picture "child"', picture: "child", pictures: ["wrap-2", "child"] }, amount: 150 };
+  const said = watch.check({ ...w, totals: { ...w.totals, brushMisses: 150, tileArea: 2e5 }, by: { ...w.by, brushMisses: [strokes], tileArea: [tile("wrap-2"), tile("child")] } }, { frame: 2, ratio: 2 });
+  assert.equal(said.filter((m) => m.includes("prepared afresh")).length, 1, said.join("\n"));
+});

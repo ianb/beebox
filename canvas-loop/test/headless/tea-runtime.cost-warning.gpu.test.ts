@@ -179,6 +179,39 @@ test("one large picture placed fifty times over itself warns by the pixels compo
   assert.match(over, /^slow frame 0: .* Most from picture "card" placed \(\d+ M pixels composited from layers\)/u);
 });
 
+test("twelve large washed pictures share one frame's budget for fixed layers; the rest draw what can be seen", async () => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return;
+  const renderer = new GpuRenderer(gpu);
+  try {
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => Array.from({ length: 12 }, (_, i) => {
+      const pic = v.picture({ key: `wash-${i}` }, () => v.group({ effects: { wash: { bleed: 1 } } }, v.rect(0, 0, 3000, 2500, { fill: "#48c" })));
+      return v.place(pic, -i * 10, -i * 10);
+    })).scene;
+    await renderer.render(scene, 1);
+    // Each fixed layer is about 31 MB kept and 154 MB of working storage: only the first few fit 256 MB; the rest fall back.
+    const { fixed: drawn } = renderer.stats.turns;
+    assert.ok(drawn > 0 && drawn < 12, `${drawn} fixed layers drawn`);
+    assert.ok(drawn * 3032 * 2532 * 4 <= 256 * 1024 * 1024, `${drawn} fixed layers fit the frame's 256 MB`);
+  } finally {
+    renderer.destroy();
+  }
+});
+
+test("a washed picture wholly off the canvas draws nothing", async () => {
+  const gpu = await sharedGpu();
+  if (gpu === undefined) return;
+  const renderer = new GpuRenderer(gpu);
+  try {
+    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => v.place(v.picture({ key: "far" }, () => v.group({ effects: { wash: {} } }, v.rect(0, 0, 3000, 1800, { fill: "#48c" }))), 5000, 0)).scene;
+    await renderer.render(scene, 1);
+    assert.equal(renderer.stats.tilesDrawn, 0);
+    assert.equal(renderer.held.tiles, 0);
+  } finally {
+    renderer.destroy();
+  }
+});
+
 test("with --timing a warning between captures is written without capturing that frame", async () => {
   const dir = tmpDir();
   const late = sparks((v, at) => v.circle(at.x, at.y, 8, { fill: "#ffd84a", effects: { glow: { blur: 12, color: "#ff9a2e" } } }), 3);

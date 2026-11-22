@@ -15,36 +15,43 @@ export interface DebugBox {
 /** Boxes gathered at most: a box in a picture placed many times over, nested, would otherwise multiply without end. */
 const MOST = 10_000;
 
-/** Whether a picture version holds a debug box anywhere, found once per version: a version without one is not walked. */
-const holds = new WeakMap<PictureVersion, boolean>();
+/**
+ * Per picture version, only the branches of its drawing that lead to a debug box (each kept node a copy holding just
+ * those branches), found once: placing a version many times walks those branches alone, not its ordinary drawing.
+ */
+const branches = new WeakMap<PictureVersion, readonly SceneNode[]>();
 
-function anyIn(nodes: readonly SceneNode[]): boolean {
-  return nodes.some((n) => {
+function prune(nodes: readonly SceneNode[]): SceneNode[] {
+  return nodes.flatMap((n): SceneNode[] => {
     switch (n.kind) {
       case "debug":
-        return true;
+        return [n];
       case "at":
       case "group":
-      case "clip":
-        return anyIn(n.children);
-      case "mask":
-        return anyIn(n.mask) || anyIn(n.body);
+      case "clip": {
+        const children = prune(n.children);
+        return children.length === 0 ? [] : [{ ...n, children }];
+      }
+      case "mask": {
+        const [mask, body] = [prune(n.mask), prune(n.body)];
+        return mask.length + body.length === 0 ? [] : [{ ...n, mask, body }];
+      }
       case "place":
-        return n.picture.kind === "picture" && versionHolds(n.picture);
+        return n.picture.kind === "picture" && branchesOf(n.picture).length > 0 ? [n] : [];
       case "shape":
       case "background":
       case "text":
       case "light":
-        return false;
+        return [];
     }
   });
 }
 
-function versionHolds(v: PictureVersion): boolean {
-  let hit = holds.get(v);
+function branchesOf(v: PictureVersion): readonly SceneNode[] {
+  let hit = branches.get(v);
   if (hit === undefined) {
-    hit = anyIn(v.children);
-    holds.set(v, hit);
+    hit = prune(v.children);
+    branches.set(v, hit);
   }
   return hit;
 }
@@ -70,7 +77,7 @@ function walk(nodes: readonly SceneNode[], a: { m: Mat; out: DebugBox[] }): void
         walk(n.body, a);
         break;
       case "place":
-        if (n.picture.kind === "picture" && versionHolds(n.picture)) walk(n.picture.children, { ...a, m: mul(a.m, [1, 0, 0, 1, n.x, n.y]) });
+        if (n.picture.kind === "picture") walk(branchesOf(n.picture), { ...a, m: mul(a.m, [1, 0, 0, 1, n.x, n.y]) });
         break;
       case "shape":
       case "background":

@@ -72,8 +72,12 @@ function dabArea(it: Item & { k: "mark" | "smear" }): number {
   if (it.k === "smear") return samplesOf(it.smear.prepared) * Math.max(1, it.smear.size) ** 2;
   const g = it.mark.gpu;
   const area = samplesOf(g.prepared) * Math.max(1, g.prepared.width * Math.sqrt(Math.abs(g.lin[0] * g.lin[3] - g.lin[1] * g.lin[2]))) ** 2;
-  return g.brush.kind === "bristle" ? area * Math.max(1, g.brush.bristles * PER_BRISTLE) : area;
+  // The bristles the GPU lays: the count rounded as packing rounds it (brush-pack.ts).
+  return g.brush.kind === "bristle" ? area * Math.max(1, Math.round(g.brush.bristles) * PER_BRISTLE) : area;
 }
+
+/** Test hook: the dabs charged for one drawn mark or smear item. */
+export const dabAreaOf = (it: Item & { k: "mark" | "smear" }): number => dabArea(it);
 
 /**
  * Charge the work only drawn jobs do (`jobs` as encoding takes them): brush dabs of the items encoding keeps (the
