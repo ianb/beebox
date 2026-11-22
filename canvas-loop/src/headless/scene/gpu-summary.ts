@@ -25,6 +25,7 @@ const NAMES: Readonly<Record<Counter, string>> = {
   tileArea: "picture tile pixels redrawn",
   clipEdges: "clip edge tests",
   lightReads: "texel reads by lighting",
+  composited: "pixels composited from layers",
 };
 
 const ms = (n: number): string => n.toFixed(2);

@@ -3,7 +3,7 @@
 // frame; and the cap on blurs.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CostWatch, budgetFor, emptyWork } from "../../src/gpu/renderer.js";
+import { CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "../../src/gpu/renderer.js";
 import type { Counter, Work } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { SketchUsageError } from "../../src/core/errors.js";
@@ -57,4 +57,24 @@ test("a picture's first paint is not judged; drawing it again is", () => {
   watch.check(emptyWork(), { frame: 0, ratio: 2 });
   assert.deepEqual(watch.check(paint(), { frame: 1, ratio: 2 }), [], "first drawn on frame 1: a one-off");
   assert.equal(watch.check(paint(), { frame: 2, ratio: 2 }).length, 1, "drawn again on frame 2: judged");
+});
+
+test("a picture replayed inline (in a lit group, no tile drawn) is judged on every frame", () => {
+  const watch = new CostWatch("every frame");
+  const w = emptyWork();
+  const glows = { source: { key: "badge glows", label: 'circle "glow" in picture "badge"', picture: "badge" }, amount: 120 };
+  const lit = { ...w, totals: { ...w.totals, effectPasses: 120 }, by: { ...w.by, effectPasses: [glows] } };
+  assert.equal(watch.check(lit, { frame: 0, ratio: 2 }).length, 1);
+});
+
+test("a run that paints too many picture keys warns once, and stops remembering them", () => {
+  const watch = new CostWatch("every frame");
+  const said: string[] = [];
+  for (let i = 0; i <= MAX_PICTURE_KEYS + 20; i++) {
+    const w = emptyWork();
+    const share = { source: { key: `poster-${i}`, label: `picture "poster-${i}"`, picture: `poster-${i}` }, amount: 5e6 };
+    said.push(...watch.check({ ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } }, { frame: i, ratio: 2 }));
+  }
+  assert.equal(said.length, 1, said.join("\n"));
+  assert.match(said[0] ?? "", /^frame 400: this run has drawn 400 different picture keys \(the latest "poster-400"\)/u);
 });

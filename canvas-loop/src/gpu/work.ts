@@ -8,11 +8,13 @@
  * A counter: texel reads by effect passes (output pixels × enabled inputs or kernel taps), effect passes (pass
  * boundaries), brushed strokes prepared afresh, device pixels of brush dabs drawn, device pixels of picture tiles
  * redrawn, edge tests by clips that are not one simple shape (each pixel of the clip's box tests every edge of its
- * outline), and a lit group's reads (its bevels' blurs and rims, and its shading: layer pixels × lights).
+ * outline), a lit group's reads (its bevels' blurs and rims, and its shading: layer pixels × lights), and pixels
+ * composited from layers (groups, picture tiles and turned pictures laid onto their target; a blend that reads the
+ * backdrop counts its copy too): overdraw a raster cache does not save.
  */
-export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "clipEdges" | "lightReads";
+export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "clipEdges" | "lightReads" | "composited";
 
-export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "brushMisses", "brushArea", "tileArea", "clipEdges", "lightReads"];
+export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "brushMisses", "brushArea", "tileArea", "clipEdges", "lightReads", "composited"];
 
 /** The drawing work came from: a key stable across frames (its name, else its call and index path), and a label for messages. */
 export interface Source {
@@ -20,6 +22,8 @@ export interface Source {
   readonly label: string;
   /** The picture whose tile the work draws, if any: a picture's first paint is judged apart (budget.ts). */
   readonly picture?: string | undefined;
+  /** Its effects were cut to the device-space ceiling (effects.ts): reported when its layer is drawn. */
+  readonly clamped?: true;
 }
 
 /** One drawing's share of a counter. */
@@ -46,10 +50,10 @@ export interface Work {
   readonly refusedTurns: readonly RefusedTurn[];
 }
 
-const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, clipEdges: 0, lightReads: 0 });
+const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, clipEdges: 0, lightReads: 0, composited: 0 });
 
 export function emptyWork(): Work {
-  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightReads: [] }, clipPages: 0, clamped: [], refusedTurns: [] };
+  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightReads: [], composited: [] }, clipPages: 0, clamped: [], refusedTurns: [] };
 }
 
 const UNNAMED: Source = { key: "", label: "unattributed work" };
@@ -88,6 +92,6 @@ export class WorkTally {
   get work(): Work {
     const entries = [...this.#by.values()];
     const rank = (c: Counter): Share[] => entries.filter((e) => e.counts[c] > 0).map((e) => ({ source: e.source, amount: e.counts[c] })).toSorted((a, b) => b.amount - a.amount);
-    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightReads: rank("lightReads") }, clipPages: this.clipPages, clamped: [...this.clamped], refusedTurns: [...this.refusedTurns] };
+    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightReads: rank("lightReads"), composited: rank("composited") }, clipPages: this.clipPages, clamped: [...this.clamped], refusedTurns: [...this.refusedTurns] };
   }
 }

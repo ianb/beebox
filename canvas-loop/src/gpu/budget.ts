@@ -26,6 +26,11 @@
 // 163-187 a frame, every example 4 or fewer after its first frame. Clip edge
 // tests at ratio 1: the diorama 381 M, nothing else. Lighting at ratio 1:
 // night-room 11 M; thirty large bevels under four lights 668 M at ratio 2.
+// Pixels composited from layers (2026-11-22, after turned pictures): at most
+// 4.5 M at ratio 1 and 18 M at ratio 2 among the demos (the diorama), 1.7 M
+// among the examples, 7.7 M at ratio 1 among the larger pieces; budgets
+// 15 M and 60 M. Distinct picture keys: at most 61 in any demo, example or
+// piece (pointer forest); the run warns at 400.
 // Before moving a budget, re-measure: `run --timing --ratio 2` ends with the
 // most work in one frame; at ratio 1, the warnings.
 import type { Counter, Share, Work } from "./work.js";
@@ -42,8 +47,8 @@ export interface Budget {
 }
 
 const BUDGETS: Readonly<Record<1 | 2, Budget>> = {
-  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 100, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightReads: 75e6 } },
-  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 100, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightReads: 300e6 } },
+  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 100, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightReads: 75e6, composited: 15e6 } },
+  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 100, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightReads: 300e6, composited: 60e6 } },
 };
 
 /** The budget a frame at `ratio` device pixels per logical pixel is judged against. */
@@ -75,6 +80,10 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
     amount: (n) => `${millions(n)} texel reads by lighting`,
     fix: "A lit group shades every pixel of its layer once per light, and each bevelled shape blurs its own layer for the rim. Use fewer lights or smaller lit groups, bevel fewer shapes, or keep still lit parts in a picture placed outside the lit group",
   },
+  composited: {
+    amount: (n) => `${millions(n)} pixels composited from layers`,
+    fix: "Each group, picture placement and turned picture is laid onto what is below it pixel by pixel, every frame, kept raster or not; many large ones over each other add up. Place fewer large pictures over one another, keep a stack that does not change in one picture, or draw small parts instead of whole-canvas layers",
+  },
   clipEdges: {
     amount: (n) => `${millions(n)} clip edge tests`,
     fix: "A clip that is not one simple shape (a wobbly or self-crossing outline, or several shapes) tests every edge of its outline at every pixel of its box, every frame. Clip to a rectangle or ellipse, use fewer points, or keep the outline in a picture and use it as a `mask`",
@@ -86,6 +95,8 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
 };
 
 const TOP = 3;
+/** Distinct picture keys a run may paint before it warns: a key made new each frame defeats the raster cache. */
+export const MAX_PICTURE_KEYS = 400;
 /** Warnings per counter in one watch: a scene whose top drawing keeps changing is reported twice, not every frame. */
 const PER_COUNTER = 2;
 
@@ -108,8 +119,9 @@ export class CostWatch {
   readonly #count = new Map<Counter, number>();
   readonly #clamped = new Set<string>();
   readonly #refused = new Set<string>();
-  /** Pictures drawn in an earlier frame watched: a picture's first paint is a one-off, like the first frame. */
+  /** Pictures drawn in an earlier frame watched: a picture's first paint is a one-off, like the first frame. Kept to `MAX_PICTURE_KEYS`. */
   readonly #painted = new Set<string>();
+  #tooMany = false;
   #first = true;
 
   constructor(inspected: string) {
@@ -137,12 +149,11 @@ export class CostWatch {
     // The first frame prepares every stroke and draws every picture tile: those counters are judged from the next frame on.
     const cold = this.#first || at.cold === true;
     this.#first = false;
-    // Work drawing a picture for the first time is not judged; a picture drawn again (a new version, a new turn or
-    // scale) is.
-    // A picture is painted once a frame draws one of its tiles; until then (its first paint included), its work is not judged.
-    const before = new Set(this.#painted);
-    for (const s of work.by.tileArea) if (s.source.picture !== undefined) this.#painted.add(s.source.picture);
-    const fresh = (s: Share): boolean => s.source.picture !== undefined && !before.has(s.source.picture);
+    // A picture's first paint (the frame that first draws one of its tiles) is a one-off: that frame's work in it is
+    // not judged. A picture drawn again (a new version, turn or scale), or replayed inline in a lit group, is.
+    const first = new Set<string>();
+    for (const s of work.by.tileArea) if (s.source.picture !== undefined && !this.#painted.has(s.source.picture)) first.add(s.source.picture);
+    const fresh = (s: Share): boolean => s.source.picture !== undefined && first.has(s.source.picture);
     const judged = (c: Counter): Share[] => work.by[c].filter((s) => !fresh(s));
     for (const counter of COUNTERS) {
       if (cold && (counter === "brushMisses" || counter === "tileArea")) continue;
@@ -159,6 +170,13 @@ export class CostWatch {
       const words = WORDS[counter];
       const last = said + 1 === PER_COUNTER ? " Later frames over this budget are not reported." : "";
       out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. Inspected: ${this.#inspected}.${last}`);
+    }
+    for (const p of first) {
+      if (this.#painted.size < MAX_PICTURE_KEYS) this.#painted.add(p);
+      else if (!this.#tooMany) {
+        this.#tooMany = true;
+        out.push(`frame ${at.frame}: this run has drawn ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(p)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`.`);
+      }
     }
     return out;
   }

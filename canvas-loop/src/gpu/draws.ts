@@ -9,6 +9,7 @@ import type { Frame } from "./frame.js";
 import { beginPass, storage } from "./frame.js";
 import { GpuRenderError } from "../scene/errors.js";
 import type { Item, Job } from "./jobs.js";
+import type { Source } from "./work.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
 import type { ItemPipe } from "./pipelines.js";
 import type { Rec } from "./records.js";
@@ -105,6 +106,13 @@ function releaseSources(job: Job, f: Frame): void {
   }
 }
 
+/** Who a composited layer is charged to: the group or shape it draws, else the picture whose tile or turned layer it is. */
+function layerSource(job: Job): Source | undefined {
+  if (job.src !== undefined) return job.src;
+  const picture = job.picture ?? job.keep?.version.key;
+  return picture === undefined ? undefined : { key: `picture ${JSON.stringify(picture)}`, label: `picture ${JSON.stringify(picture)}` };
+}
+
 /** Encode `job` (its sources already encoded) and leave its finished layer in `job.tex`. */
 export function encodeJob(job: Job, f: Frame): void {
   f.stats.jobs++;
@@ -149,6 +157,7 @@ export function encodeJob(job: Job, f: Frame): void {
       continue;
     }
     const pipe = pipeOf(it);
+    if (it.k === "layer") f.work.charge("composited", widthOf(box) * heightOf(box) * (pipe === "backdrop" ? 2 : 1), layerSource(it.job));
     const groups = itemTextures(it, f);
     const only = groups.length === 1 ? groups[0] : undefined;
     if (pipe !== "backdrop" && only !== undefined) {

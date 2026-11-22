@@ -119,7 +119,8 @@ export class Lowering {
     a.body({ ...a.here, job, clip: null, visible });
     let content = EMPTY;
     for (const it of job.items) if (!it.erase) content = union(content, it.box);
-    job.rect = inter(pad(content, reach), visible);
+    // No ink: no layer (padding an empty box would make one round the origin, blurred for nothing).
+    job.rect = isEmpty(content) ? EMPTY : inter(pad(content, reach), visible);
     if (a.src !== undefined) job.src = this.#sources.of({ ...a.src, box: job.rect, clamped });
     return job;
   }
