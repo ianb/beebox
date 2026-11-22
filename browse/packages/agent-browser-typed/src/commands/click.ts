@@ -1,4 +1,4 @@
-import { run } from "../runner.js";
+import { run } from "../runner.ts";
 
 export async function click(selector: string, options: { newTab?: boolean }): Promise<void> {
   const args: string[] = ["click", selector];

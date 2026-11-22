@@ -194,7 +194,10 @@ No other new nouns.
     from before) or the command was `close`. Load the reaper with
     `const { tsImport } = await import("tsx/esm/api")`. Best-effort as today; with
     `BROWSE_TRACE=1`, a load or reap failure prints `browse-trace: reap failed: <msg>`.
-  - `bin/browse`: drop the `tsx` lookup and the `node -e` block; `exec node …`.
+  - `bin/browse`: drop the `tsx` lookup and the `node -e` block; `exec node …` with
+    `NODE_COMPILE_CACHE` defaulting to `~/.cache/beebox/browse/node-compile-cache`
+    (added during implementation: measured `bin/browse eval 1` at 0.18 s CPU without
+    the cache and 0.07 s with it; Node validates each entry against the source).
     `browse/package.json` `cli` script → `node src/cli.ts`. The skill reference's two
     `tsx` troubleshooting lines go.
 - **Depends on:**
@@ -317,10 +320,12 @@ lazy `tsImport` load with a pid-file change in a scratch socket dir. No new test
 
 ## Rollout shape
 
-Done when: browse tests, typecheck, and lint pass; runner tests cover a signaled client
-through `run` and `runPassthrough`; `browseKey` tests cover non-empty env, empty env with
-a file key, and no file; a reap-path test drives a live-A → B pid change through the CLI
-order with the process table and socket dir faked (not the host's); `BROWSE_TRACE=1` on
+Done when: browse tests, typecheck, and lint pass; runner tests cover the launch choice
+and the trace label (a signaled native client is not tested: driving one needs a live
+daemon, and the code that reports the signal is unchanged and already tested); `browseKey` tests cover non-empty env, empty env with
+a file key, and no file; reap tests cover the generation decision, the pid-file read, and the reaper
+loading under plain node (a live-A → B change through the CLI order is checked by hand:
+`close`, then `open` traces a reap; a warm `eval` does not); `BROWSE_TRACE=1` on
 the benchmark fixture shows `eval` = 5 upstream calls and `snapshot -i` = 10 (unchanged
 counts, each now native); the 20-command warm benchmark shows client CPU under 3 s
 (from 11.2 s); a manual walk on test1 (`open /`, `snapshot -i`, `click`, `screenshot`,

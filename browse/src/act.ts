@@ -13,12 +13,12 @@ import { AgentBrowserError, getUrl, run, runPassthrough } from "agent-browser-ty
 import {
   annotateSnapshot, applyLiveIds, boxCenter, CHECKED_COMMANDS, checkScript, GET_TARGET_SUBCOMMANDS, isControlId,
   isInteractiveRole, judgeBox, parseCheckResult, parseTarget, refAfterActionDetail, refRenumbered, upstreamSelector,
-} from "./controls.js";
-import type { Box, CheckResult, Locator, RefRecord, RefTable, ScanEntry, Target } from "./controls.js";
-import { CAPTURE_TIMEOUT_MS, noAnswer, stuckCaptureMessage } from "./stuck.js";
-import { noteWedged } from "./runtime-lint-drain.js";
-import { isOwnOrigin } from "./worktree.js";
-import type { WorktreeContext } from "./worktree.js";
+} from "./controls.ts";
+import type { Box, CheckResult, Locator, RefRecord, RefTable, ScanEntry, Target } from "./controls.ts";
+import { CAPTURE_TIMEOUT_MS, noAnswer, stuckCaptureMessage } from "./stuck.ts";
+import { noteWedged } from "./runtime-lint-drain.ts";
+import { isOwnOrigin } from "./worktree.ts";
+import type { WorktreeContext } from "./worktree.ts";
 
 /** Where the last snapshot's ref table lives: beside the session's socket, one file per session. */
 function refTablePath(): string {

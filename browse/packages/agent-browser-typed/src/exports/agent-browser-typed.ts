@@ -1,15 +1,15 @@
-export { run, runPassthrough, AgentBrowserError } from "../runner.js";
-export type { RunResult, RunOptions } from "../runner.js";
+export { run, runPassthrough, AgentBrowserError } from "../runner.ts";
+export type { RunResult, RunOptions } from "../runner.ts";
 
-export { open } from "../commands/open.js";
-export { snapshot } from "../commands/snapshot.js";
-export { click } from "../commands/click.js";
-export { fill } from "../commands/fill.js";
-export { press } from "../commands/press.js";
-export { screenshot } from "../commands/screenshot.js";
-export { setViewport } from "../commands/set-viewport.js";
-export { getUrl, getTitle } from "../commands/get.js";
-export { close } from "../commands/close.js";
+export { open } from "../commands/open.ts";
+export { snapshot } from "../commands/snapshot.ts";
+export { click } from "../commands/click.ts";
+export { fill } from "../commands/fill.ts";
+export { press } from "../commands/press.ts";
+export { screenshot } from "../commands/screenshot.ts";
+export { setViewport } from "../commands/set-viewport.ts";
+export { getUrl, getTitle } from "../commands/get.ts";
+export { close } from "../commands/close.ts";
 
-export type { SnapshotOptions } from "../commands/snapshot.js";
-export type { ScreenshotOptions, ScreenshotResult } from "../commands/screenshot.js";
+export type { SnapshotOptions } from "../commands/snapshot.ts";
+export type { ScreenshotOptions, ScreenshotResult } from "../commands/screenshot.ts";

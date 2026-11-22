@@ -1,4 +1,4 @@
-import { run } from "../runner.js";
+import { run } from "../runner.ts";
 
 export async function close(options: { all?: boolean }): Promise<void> {
   const args: string[] = ["close"];
