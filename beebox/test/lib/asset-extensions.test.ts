@@ -39,6 +39,31 @@ void test("Both renderers walk the same list, so an extension can never be ignor
     "mp4",
     "mov",
     "frozen",
+    "bin",
+    "heif",
+    "bmp",
+    "ogg",
+    "flac",
+    "aac",
+    "avi",
+    "mkv",
+    "m4v",
+    "zip",
+    "gz",
+    "tgz",
+    "tar",
+    "7z",
+    "rar",
+    "doc",
+    "docx",
+    "xls",
+    "xlsx",
+    "ppt",
+    "pptx",
+    "odt",
+    "ods",
+    "odp",
+    "epub",
   ]);
 
   t.check(assetGitignorePatterns().split("\n"), [
@@ -59,6 +84,31 @@ void test("Both renderers walk the same list, so an extension can never be ignor
     "**/*.attach/**/*.mp4",
     "**/*.attach/**/*.mov",
     "**/*.attach/**/*.frozen",
+    "**/*.attach/**/*.bin",
+    "**/*.attach/**/*.heif",
+    "**/*.attach/**/*.bmp",
+    "**/*.attach/**/*.ogg",
+    "**/*.attach/**/*.flac",
+    "**/*.attach/**/*.aac",
+    "**/*.attach/**/*.avi",
+    "**/*.attach/**/*.mkv",
+    "**/*.attach/**/*.m4v",
+    "**/*.attach/**/*.zip",
+    "**/*.attach/**/*.gz",
+    "**/*.attach/**/*.tgz",
+    "**/*.attach/**/*.tar",
+    "**/*.attach/**/*.7z",
+    "**/*.attach/**/*.rar",
+    "**/*.attach/**/*.doc",
+    "**/*.attach/**/*.docx",
+    "**/*.attach/**/*.xls",
+    "**/*.attach/**/*.xlsx",
+    "**/*.attach/**/*.ppt",
+    "**/*.attach/**/*.pptx",
+    "**/*.attach/**/*.odt",
+    "**/*.attach/**/*.ods",
+    "**/*.attach/**/*.odp",
+    "**/*.attach/**/*.epub",
   ]);
 
   t.check(assetLargefilesExpression().split(" or "), [
@@ -79,6 +129,31 @@ void test("Both renderers walk the same list, so an extension can never be ignor
     "include=*.[mM][pP]4",
     "include=*.[mM][oO][vV]",
     "include=*.[fF][rR][oO][zZ][eE][nN]",
+    "include=*.[bB][iI][nN]",
+    "include=*.[hH][eE][iI][fF]",
+    "include=*.[bB][mM][pP]",
+    "include=*.[oO][gG][gG]",
+    "include=*.[fF][lL][aA][cC]",
+    "include=*.[aA][aA][cC]",
+    "include=*.[aA][vV][iI]",
+    "include=*.[mM][kK][vV]",
+    "include=*.[mM]4[vV]",
+    "include=*.[zZ][iI][pP]",
+    "include=*.[gG][zZ]",
+    "include=*.[tT][gG][zZ]",
+    "include=*.[tT][aA][rR]",
+    "include=*.7[zZ]",
+    "include=*.[rR][aA][rR]",
+    "include=*.[dD][oO][cC]",
+    "include=*.[dD][oO][cC][xX]",
+    "include=*.[xX][lL][sS]",
+    "include=*.[xX][lL][sS][xX]",
+    "include=*.[pP][pP][tT]",
+    "include=*.[pP][pP][tT][xX]",
+    "include=*.[oO][dD][tT]",
+    "include=*.[oO][dD][sS]",
+    "include=*.[oO][dD][pP]",
+    "include=*.[eE][pP][uU][bB]",
   ]);
 });
 
@@ -153,6 +228,31 @@ void test("The third rendering:", async (t) => {
 *.[mM][pP]4 filter=annex
 *.[mM][oO][vV] filter=annex
 *.[fF][rR][oO][zZ][eE][nN] filter=annex
+*.[bB][iI][nN] filter=annex
+*.[hH][eE][iI][fF] filter=annex
+*.[bB][mM][pP] filter=annex
+*.[oO][gG][gG] filter=annex
+*.[fF][lL][aA][cC] filter=annex
+*.[aA][aA][cC] filter=annex
+*.[aA][vV][iI] filter=annex
+*.[mM][kK][vV] filter=annex
+*.[mM]4[vV] filter=annex
+*.[zZ][iI][pP] filter=annex
+*.[gG][zZ] filter=annex
+*.[tT][gG][zZ] filter=annex
+*.[tT][aA][rR] filter=annex
+*.7[zZ] filter=annex
+*.[rR][aA][rR] filter=annex
+*.[dD][oO][cC] filter=annex
+*.[dD][oO][cC][xX] filter=annex
+*.[xX][lL][sS] filter=annex
+*.[xX][lL][sS][xX] filter=annex
+*.[pP][pP][tT] filter=annex
+*.[pP][pP][tT][xX] filter=annex
+*.[oO][dD][tT] filter=annex
+*.[oO][dD][sS] filter=annex
+*.[oO][dD][pP] filter=annex
+*.[eE][pP][uU][bB] filter=annex
 # A bulk batch holds arbitrary types and widens largefiles itself; the
 # filter has to reach those paths for that to mean anything.
 **/upload-*.attach/** filter=annex

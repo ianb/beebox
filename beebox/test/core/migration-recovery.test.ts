@@ -38,7 +38,7 @@ void test("line 22", async (t) => {
   await box.write("tracked.txt", "working only\n");
   await box.write("unrelated.txt", "unrelated staging\n");
   git(box, "add", "unrelated.txt");
-  await box.write("input.bin", "binary input\0bytes");
+  await box.write("input.dat", "binary input\0bytes");
   await box.write(".beebox/private", "ignored\n");
   await box.write(".gitattributes", "filtered.txt filter=fixture\n");
   git(box, "config", "filter.fixture.clean", "tr a-z A-Z");
@@ -50,7 +50,7 @@ void test("line 22", async (t) => {
   await writeFile(hook, "#!/bin/sh\nexit 1\n");
   await chmod(hook, 0o755);
   const snapshot = await captureMigrationSnapshot(box.root, "fixture");
-  t.check({ head: git(box, "rev-parse", "HEAD"), index: (await readFile(join(gitDir, "index"))).toString("hex"), working: git(box, "show", `${snapshot.ref}:tracked.txt`), staged: git(box, "show", `${snapshot.ref}^2:tracked.txt`), tree: git(box, "ls-tree", "-r", "--name-only", snapshot.ref), binary: git(box, "show", `${snapshot.ref}:input.bin`) }, {
+  t.check({ head: git(box, "rev-parse", "HEAD"), index: (await readFile(join(gitDir, "index"))).toString("hex"), working: git(box, "show", `${snapshot.ref}:tracked.txt`), staged: git(box, "show", `${snapshot.ref}^2:tracked.txt`), tree: git(box, "ls-tree", "-r", "--name-only", snapshot.ref), binary: git(box, "show", `${snapshot.ref}:input.dat`) }, {
     head,
     index: indexBefore.toString("hex"),
     working: "working only",

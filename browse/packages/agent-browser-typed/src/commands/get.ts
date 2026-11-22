@@ -1,4 +1,4 @@
-import { run } from "../runner.js";
+import { run } from "../runner.ts";
 
 export async function getUrl(): Promise<string> {
   const { stdout } = await run(["get", "url"]);

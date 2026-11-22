@@ -14,7 +14,7 @@
  *    the sweep commits the paths whose working-tree content changed
  *    (`changedMigrationPaths`), so an untrack that keeps the file on disk
  *    would be left staged and swept into the next unrelated commit.
- *    `issues/deferred/2026-10-20-drop-box-marker-fallback.md` deletes the
+ *    `issues/code-quality/2026-10-20-drop-box-marker-fallback.md` deletes the
  *    file, which the sweep does commit, untracking it in the same commit.
  * 4. Verify: `readShapeRecord` must now come from the block.
  *
