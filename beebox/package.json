@@ -58,7 +58,8 @@
     "src/core/agent-guide/guide.md",
     "src/services/docling/convert.py",
     "tsconfig.json",
-    "tsconfig.base.json"
+    "tsconfig.base.json",
+    "canvas-loop-images.d.ts"
   ],
   "scripts": {
     "build": "tsc && node src/scripts/build-cli/build/pub-worker.mjs && node src/scripts/build-cli/build/plugins.ts",

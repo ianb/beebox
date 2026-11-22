@@ -10,7 +10,7 @@ import { registerHooks } from "node:module";
 import { dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { IMAGE_FILE_PATTERN, SKETCH_IMPORT_PATHS } from "../core/helper-modules.js";
-import { imageModuleSource, readImageFile } from "./image-file.js";
+import { checkedImagePath, imageModuleSource, readImageFile } from "./image-file.js";
 
 /** Each importable name and the source file it means in this checkout. */
 export const SKETCH_IMPORTS: Readonly<Record<string, string>> = Object.fromEntries(
@@ -36,7 +36,10 @@ export function registerSketchImports(): void {
       const parent = context.parentURL;
       if (specifier.startsWith(".") && IMAGE_FILE.test(specifier) && parent?.startsWith("file:") === true) {
         const url = new URL(specifier, parent).href;
-        imageRoots.set(url, dirname(fileURLToPath(parent)));
+        const root = dirname(fileURLToPath(parent));
+        // Checked for every importer, here: Node reuses a loaded module without calling `load` again.
+        checkedImagePath({ file: fileURLToPath(url), root });
+        imageRoots.set(url, root);
         return { url, shortCircuit: true };
       }
       const path = Object.hasOwn(SKETCH_IMPORTS, specifier) ? SKETCH_IMPORTS[specifier] : undefined;

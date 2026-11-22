@@ -120,9 +120,10 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const run = async (): Promise<void> => {
     const { startFigure } = await import("./scene/figure/start.js");
     if (state.torn) return;
-    // The images decode before the figure starts, one at a time, each bitmap closed as it is read; a teardown meanwhile drops them.
-    const images = await preloadImages(opts.module.images, decodeInBrowser);
-    if (torn()) return;
+    // The images decode before the figure starts, one at a time, each bitmap closed as it is read;
+    // a teardown meanwhile starts no further decode and closes the one in flight unread.
+    const images = await preloadImages(opts.module.images, { decode: decodeInBrowser, stopped: torn });
+    if (images === undefined || torn()) return;
     const size = opts.module.canvas ?? DEFAULT_CANVAS;
     // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;

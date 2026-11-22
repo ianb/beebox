@@ -141,7 +141,7 @@ class TeaRunner {
   async #execute(): Promise<void> {
     try {
       // Every image decodes before `init`; a failure ends the run as an `init` error would.
-      for (const [name, version] of await preloadImages(this.#options.module.images, decodeHeadless)) this.#images.set(name, version);
+      for (const [name, version] of (await preloadImages(this.#options.module.images, { decode: decodeHeadless })) ?? []) this.#images.set(name, version);
       this.#step = { frame: undefined, name: "init" };
       this.#model = this.#sketch("init", () => this.#options.module.init(this.#util));
       const start = performance.now();

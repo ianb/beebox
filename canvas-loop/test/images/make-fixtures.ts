@@ -4,8 +4,10 @@
 //     the WebP lossless with the same profile;
 //   test/fixtures/images/display-p3.avif — P3_BLOCKS in Display P3 (nclx), 10-bit, opaque;
 //   test/fixtures/images/hdr-pq.avif — the same with the PQ (HDR) transfer, which preload refuses;
-//   test/fixtures/images/animated.webp and .avif — two frames, red then blue.
-// The WebP and AVIF files need cwebp, img2webp and ffmpeg (libsvtav1) on PATH; their bytes depend on
+//   test/fixtures/images/animated.webp and .avif — two frames, red then blue;
+//   test/fixtures/images/icc-srgb.avif and icc-display-p3.avif — P3_BLOCKS_ALPHA with an sRGB or a
+//     Display P3 ICC profile, made by avifenc (libavif 1.4.2, aom) from a PNG carrying the profile.
+// The WebP and AVIF files need cwebp, img2webp, ffmpeg (libsvtav1) and avifenc on PATH; their bytes depend on
 // those encoders' versions, so the tests read the values back, not the bytes.
 // Run from canvas-loop/: node --import tsx test/images/make-fixtures.ts
 import { execFileSync } from "node:child_process";
@@ -13,7 +15,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { DISPLAY_P3_FIXTURE, P3_BLOCKS, P3_COLORANTS, matrixProfile, writePng } from "./png-write.js";
+import { DISPLAY_P3_FIXTURE, P3_BLOCKS, P3_BLOCKS_ALPHA, P3_COLORANTS, matrixProfile, srgbProfile, writePng } from "./png-write.js";
 
 const ROOT = new URL("../../", import.meta.url);
 const out = (rel: string): string => fileURLToPath(new URL(rel, ROOT));
@@ -63,3 +65,8 @@ writeFileSync(join(tmp, "f0.png"), writePng({ width: 16, height: 16, rgba: solid
 writeFileSync(join(tmp, "f1.png"), writePng({ width: 16, height: 16, rgba: solid([30, 60, 220], 16) }));
 execFileSync("img2webp", ["-loop", "0", "-lossless", "-d", "500", join(tmp, "f0.png"), join(tmp, "f1.png"), "-o", out("test/fixtures/images/animated.webp")], { stdio: "pipe" });
 avif({ from: join(tmp, "f%d.png"), to: out("test/fixtures/images/animated.avif"), primaries: "bt709", transfer: "iec61966-2-1", frames: true });
+for (const [name, icc] of [["icc-srgb", srgbProfile()], ["icc-display-p3", matrixProfile(P3_COLORANTS, "canvas-loop fixture: Display P3 primaries, gamma 2.2")]] as const) {
+  const from = join(tmp, `${name}.png`);
+  writeFileSync(from, writePng({ ...P3_BLOCKS_ALPHA, icc }));
+  execFileSync("avifenc", ["-q", "90", "--yuv", "444", "-s", "6", from, out(`test/fixtures/images/${name}.avif`)], { stdio: "pipe" });
+}

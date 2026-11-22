@@ -20,8 +20,21 @@ export interface DecodedPixels {
   readonly data: Uint8Array;
 }
 
-/** Decode one image file's bytes (its header already read) to straight-alpha 8-bit sRGB RGBA. */
-export type ImageDecoder = (bytes: Uint8Array, header: ImageHeader) => Promise<DecodedPixels>;
+/**
+ * Decode one image file's bytes (its header already read) to straight-alpha
+ * 8-bit sRGB RGBA. A decoder refuses a decode of another size than the header
+ * gives before it allocates anything to read it back, and gives up (resolving
+ * undefined, its resources freed) once `stopped()` is true.
+ */
+export type ImageDecoder = (bytes: Uint8Array, a: { header: ImageHeader; stopped: () => boolean }) => Promise<DecodedPixels | undefined>;
+
+/** The decoder's own size disagrees with the header's: refused before its pixels are read back. */
+export class DecodedSizeError extends Error {
+  name = "DecodedSizeError";
+  constructor(a: { header: ImageHeader; width: number; height: number }) {
+    super(`the decoder gives ${a.width}×${a.height} px, but the header gives ${a.header.width}×${a.header.height}`);
+  }
+}
 
 /** The per-sketch limits: the declared files' bytes in all, a side in pixels, and the decoded RGBA kept in all. */
 export const IMAGE_LIMITS = { totalBytes: 4_000_000, side: 2048, decodedBytes: 32 * 1024 * 1024 } as const;
@@ -33,13 +46,13 @@ export function readImagesExport(raw: unknown): { images: Readonly<Record<string
   if (typeof raw !== "object" || raw === null || Array.isArray(raw) || (proto !== Object.prototype && proto !== null)) {
     return { problem: 'the "images" export must be an object of names to imported image files: export const images = { photo } with import photo from "./photo.png"' };
   }
-  const images: Record<string, Uint8Array> = {};
-  for (const [name, value] of Object.entries(raw)) {
+  const entries = Object.entries(raw);
+  for (const [name, value] of entries) {
     if (name === "") return { problem: 'the "images" export has an empty name' };
-    if (!(value instanceof Uint8Array)) return { problem: `images.${name} must be an imported image file's bytes (a Uint8Array from import ${name} from "./${name}.png"), got ${value === null ? "null" : typeof value}` };
-    images[name] = value;
+    if (!(value instanceof Uint8Array)) return { problem: `images.${name.slice(0, 80)} must be an imported image file's bytes (a Uint8Array from import photo from "./photo.png"), got ${value === null ? "null" : typeof value}` };
   }
-  return { images };
+  // Built with defineProperty semantics, so a name such as `__proto__` stays an own key wherever the record is copied.
+  return { images: Object.fromEntries(entries) };
 }
 
 const mb = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1)} MB`;
@@ -66,20 +79,25 @@ function checkedHeaders(images: Readonly<Record<string, Uint8Array>>): [string, 
  * Check a sketch's raw `images` export and decode each image with `decode`,
  * one at a time. Throws `SketchUsageError` naming the image (never its
  * bytes) for a bad export, a limit, a header that does not parse, a decode
- * that fails, or a decode of another size than its header gives.
+ * that fails, or a decode of another size than its header gives. Resolves
+ * undefined, starting no further decode, once `stopped()` is true (a figure
+ * torn down meanwhile).
  */
-export async function preloadImages(raw: unknown, decode: ImageDecoder): Promise<DecodedImages> {
+export async function preloadImages(raw: unknown, a: { decode: ImageDecoder; stopped?: () => boolean }): Promise<DecodedImages | undefined> {
   const read = readImagesExport(raw);
   if ("problem" in read) throw new SketchUsageError({ detail: read.problem });
   const out = new Map<string, PixelsVersion>();
   if (read.images === undefined) return out;
+  const stopped = a.stopped ?? ((): boolean => false);
   for (const [name, bytes, header] of checkedHeaders(read.images)) {
-    let pixels: DecodedPixels;
+    if (stopped()) return undefined;
+    let pixels: DecodedPixels | undefined;
     try {
-      pixels = await decode(bytes, header);
+      pixels = await a.decode(bytes, { header, stopped });
     } catch (error) {
       throw new SketchUsageError({ detail: `image "${name}": the ${header.format} file does not decode (${error instanceof Error ? error.message : String(error)})` });
     }
+    if (pixels === undefined) return undefined;
     const { width, height, data } = pixels;
     if (width !== header.width || height !== header.height || data.length !== width * height * 4) {
       throw new SketchUsageError({ detail: `image "${name}": the ${header.format} file decodes to ${width}×${height} px, but its header gives ${header.width}×${header.height}` });
@@ -88,3 +106,6 @@ export async function preloadImages(raw: unknown, decode: ImageDecoder): Promise
   }
   return out;
 }
+
+/** The PNG stream check each runtime's decoder runs first (png-check.ts). */
+export { pngStreamProblem, type Inflate } from "./png-check.js";
