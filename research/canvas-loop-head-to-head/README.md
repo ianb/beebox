@@ -102,6 +102,24 @@ Character, reacting to a click:
 Dusk, lights coming on:
 ![Dusk builds](dusk.webp)
 
+## Worksheet rerun: canvas-loop inside an HTML page
+
+The first worksheet confound (below) was tested directly. A harness template put a canvas-loop figure in an HTML page with `mountSketch`, and a fresh agent rebuilt the worksheet from it under the same brief: HTML for the prose, field and buttons, canvas-loop for the seesaw diagram. The five worksheets were then re-shuffled and judged blind again (`results/judge-quality-worksheet5.md`, `results/judge-code-worksheet5.md`).
+
+| | canvas-loop (all canvas) | canvas-loop in HTML | D3 | p5.js | PixiJS |
+|---|---|---|---|---|---|
+| Tokens · time | 133k · 7.7 min | 111k · 5.1 min | 88k · 4.8 min | 88k · 4.4 min | 82k · 4.2 min |
+| Reflow at 600 px | partly (scales down) | met | met | met | met |
+| Input-to-screen p50 | 51 ms | 56 ms | 61 ms | 62 ms | 62 ms |
+| Lines | 403 | 312 | 372 | 437 | 464 |
+| Blind rank (of 5) | 5 | 4 | 2 | 3 | 1 |
+| Code efficiency | 1 | 2 | 4 | 2 | 3 |
+
+- **The HTML page closed the reflow gap** and cut the token gap from 1.5× to 1.3×. The judge called the diagram "clear equations and useful feedback, with a more understated visual response."
+- **The diagram still rebuilt static art every frame** (ground, pivot, plank), which kept its efficiency at 2 of 5. This is the idle-redraw issue again.
+- **The agent wrote its chime with Web Audio** instead of canvas-loop's `sound`: the Check button is outside the figure, and canvas-loop unlocks sound only on input to the figure. The page also had to drive the diagram through the figure's debugging handle. Both are [canvas-loop-mountsketch-host-params](../../issues/features/2026-11-22-canvas-loop-mountsketch-host-params.md).
+- The judge guessed 0 of 5 libraries; it took the D3 and PixiJS builds for canvas-loop.
+
 ## Code (judge read the source, libraries named)
 
 Implementation efficiency, 1–5 (5 lean and idiomatic). Worksheet from the tranche-1 reading; the others from tranche 2, which re-read physics with all six builds. Source: `results/judge-code-tranche{1,2}.md`.
@@ -136,7 +154,7 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 - The audio hook missed canvas-loop's buffer sources, and Space arrived as repeated keydowns, during physics run 1 (fixed).
 - The first refresh-rate detection picked 120 Hz and counted most physics frames as dropped (fixed to 60 Hz).
 - Videos have no sound; sound starts were counted and given to the judge.
-- **The worksheet setup steered canvas-loop to an all-canvas page.** The brief allowed HTML in every system, but the D3, p5.js and PixiJS agents started from an HTML page template, and the canvas-loop agent was pointed at `cli page`, which generates the whole page around one sketch. canvas-loop can be embedded in a page of your own (`mountSketch` from `@ianbicking/canvas-loop/browser`, `canvas-loop/TEA.md` "Dual-export entries"), and controlled params let HTML inputs drive it (`canvas-loop/README.md` "Uncontrolled vs controlled"). The figure fills its host's width and redraws at the new size, so HTML prose around a canvas-loop diagram would have rewrapped at 600 px. The harness had no such template, so the worksheet's last place partly measures the setup, not the library.
+- **The worksheet setup steered canvas-loop to an all-canvas page.** The brief allowed HTML in every system, but the D3, p5.js and PixiJS agents started from an HTML page template, and the canvas-loop agent was pointed at `cli page`, which generates the whole page around one sketch. canvas-loop can be embedded in a page of your own (`mountSketch` from `@ianbicking/canvas-loop/browser`, `canvas-loop/TEA.md` "Dual-export entries"), and controlled params let HTML inputs drive it (`canvas-loop/README.md` "Uncontrolled vs controlled"). The figure fills its host's width and redraws at the new size, so HTML prose around a canvas-loop diagram would have rewrapped at 600 px. The harness had no such template, so the worksheet's last place partly measured the setup. The rerun above tested this: with HTML, canvas-loop met the reflow item and moved from 5th to 4th of 5.
 - Subagents could not use the Write tool outside the repo, so every agent wrote its report through the shell.
 
 ## Recommendations and issues
@@ -145,9 +163,10 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 |---|---|---|
 | Static art rebuilt every frame; no warning | Adopt: a development warning, and the idle pattern in TEA.md | [canvas-loop-idle-and-static-redraw](../../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md) |
 | Styled text runs cannot wrap | Adopt | [canvas-loop-styled-text-wrap](../../issues/features/2026-11-22-canvas-loop-styled-text-wrap.md) |
-| No reflow at narrow width | Investigate: actual width as input, or HTML around the figure | [canvas-loop-reflow-at-narrow-width](../../issues/exploration/2026-11-22-canvas-loop-reflow-at-narrow-width.md) |
+| No reflow at narrow width | Adapt: HTML around the figure works today (rerun); document it with an example | [canvas-loop-reflow-at-narrow-width](../../issues/exploration/2026-11-22-canvas-loop-reflow-at-narrow-width.md) |
 | Tab order of `v.control` undocumented | Adopt (docs) | [canvas-loop-control-tab-order](../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) |
 | No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/features/2026-11-22-canvas-loop-fading-trail.md) |
+| `mountSketch` has no host param setter or sound unlock | Adopt | [canvas-loop-mountsketch-host-params](../../issues/features/2026-11-22-canvas-loop-mountsketch-host-params.md) |
 | 1.3–1.5× tokens per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
 | Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing dusk live, rated canvas-loop's look above p5.js and level with or above PixiJS | — |
 | Judging from small stills | Adapt for a next round: judge from full-size video or live pages | — |
