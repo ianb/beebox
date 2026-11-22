@@ -74,6 +74,6 @@ export class PlacementScales {
       const deps = version.deps === undefined ? "no deps" : `deps ${JSON.stringify(version.deps)}`;
       return `picture "${version.key}" got new versions in each of the last ${run} frames (now ${deps}), each placed at more than one scale (now [${now}]); a new version is recorded and drawn again at every scale it is placed at, so this key costs a full draw several times a frame; use fewer versions (coarser deps), or give each scale its own key so versions come back`;
     }
-    return `picture "${version.key}" was placed at a scale it has no kept image for in each of the last ${run} frames (now [${now}]), so it is drawn again every frame; turning it, or scaling it within one step of about 19%, reuses its image, but a scale that keeps crossing steps (or a squash past 2:1) does not: keep its scale steadier, or draw it as a group if it changes size all the time`;
+    return `picture "${version.key}" was placed at a scale or turn it has no kept image for in each of the last ${run} frames (now [${now}]), so it is drawn again every frame; turning it, or scaling it within one step of about 19%, reuses its image, but a scale that keeps crossing steps does not, nor does any change to a placement squashed close to 2:1 or more: keep its scale steadier and its squash milder, or draw it as a group if it changes size all the time`;
   }
 }

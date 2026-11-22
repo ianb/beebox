@@ -1,8 +1,12 @@
 // The canonical raster transform (scene/turns.ts): ladder steps compared as represented values, a tolerance that
-// keeps a fixed-scale turn on one step, the exact case, and the 2:1 eligibility limit.
+// keeps a fixed-scale turn on one step, the exact case, and the 2:1 eligibility limit; and the reach a canonical
+// layer's fixed region is drawn over (scene/bounds.ts `versionReach`).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Mat } from "../../src/scene/nodes.js";
+import type { Drawing, View } from "../../src/core/tea.js";
+import { versionReach } from "../../src/scene/bounds.js";
+import type { Mat, PictureVersion } from "../../src/scene/nodes.js";
+import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { stepScale, turnOf } from "../../src/scene/turns.js";
 
 const turned = (...[s, angle]: [number, number]): Mat => [s * Math.cos(angle), s * Math.sin(angle), -s * Math.sin(angle), s * Math.cos(angle), 0, 0];
@@ -48,4 +52,37 @@ test("a placement more than 2:1 uneven, or singular, keeps its exact transform; 
   assert.equal(skew.kind, "canonical");
   // A strong skew is uneven.
   assert.deepEqual(turnOf([1, 0, Math.tan(1.2), 1, 0, 0], 1), { kind: "uneven" });
+});
+
+/** The picture placed first in a recorded frame. */
+function placedVersion(draw: (v: View) => Drawing): PictureVersion {
+  const first = new SceneRecorder({ width: 100, height: 100 }).record(draw).scene.children[0];
+  assert.ok(first?.kind === "place" && first.picture.kind === "picture", "the frame places a picture first");
+  return first.picture;
+}
+
+test("a canonical layer's reach: a nested brush under a squash keeps its round tip, and mask artwork counts", () => {
+  // A 40-wide ink stroke in a nested picture squashed to a tenth vertically: its tip is 40·√0.1 ≈ 12.6 tall.
+  const squashed = placedVersion((v) => v.place(v.picture({ key: "outer" }, () => v.at({ scale: [1, 0.1] }, v.place(v.picture({ key: "inner" }, () => v.line(0, 0, 400, 0, { stroke: "#000", weight: 40, brush: "ink" })), 0, 0))), 0, 0));
+  const r = versionReach(squashed, [1, 0, 0, 1, 0, 0]);
+  assert.ok(r.y1 >= 40 * Math.sqrt(0.1) / 2 && r.y0 <= -40 * Math.sqrt(0.1) / 2, `reach ${JSON.stringify(r)} holds the round tip`);
+  // Mask artwork that reaches past the body is read by the mask's own effects and smudges.
+  const masked = placedVersion((v) => v.place(v.picture({ key: "masked" }, () => v.mask(v.rect(-50, 0, 200, 10, { fill: "#fff" }), v.rect(0, 0, 10, 10, { fill: "#000" }))), 0, 0));
+  assert.ok(versionReach(masked, [2, 0, 0, 2, 0, 0]).x0 <= -100, "the artwork's extent, at scale 2");
+});
+
+test("a canonical layer's reach walks each nested version once per linear part", () => {
+  // Twenty levels, each placing the level below twice: 2^20 visits (over half a second) without sharing.
+  const deep = placedVersion((v) => {
+    let pic = v.picture({ key: "leaf" }, () => v.rect(0, 0, 4, 4, { fill: "#000" }));
+    for (let i = 0; i < 20; i++) {
+      const below = pic;
+      pic = v.picture({ key: `level${i}` }, () => [v.place(below, 0, 0), v.place(below, 0, 0)]);
+    }
+    return v.place(pic, 0, 0);
+  });
+  const t0 = performance.now();
+  const r = versionReach(deep, [1.5, 0, 0, 1.5, 0, 0]);
+  assert.ok(performance.now() - t0 < 100, "walked in under 100 ms");
+  assert.deepEqual(r, { x0: 0, y0: 0, x1: 6, y1: 6 });
 });

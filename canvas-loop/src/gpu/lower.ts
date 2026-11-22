@@ -178,7 +178,8 @@ export class Lowering {
     // A nested lit group, in an enclosing group's material layer: its finished colour alpha, effects
     // included, drawn as emissive, so it is not lit again (R8).
     const nested = lighting !== undefined && here.mat !== undefined;
-    const inner = lighting === undefined ? here : nested ? { ...here, lights: undefined, mat: undefined } : { ...here, lights };
+    // A nested lit group's emissive replay keeps its pictures on their exact transforms, as its colour lowering does.
+    const inner = lighting === undefined ? here : nested ? { ...here, lights: undefined, mat: undefined, top: false } : { ...here, lights };
     const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
     if (lighting !== undefined && here.mat === undefined) {
       const unit = Math.sqrt(Math.abs(det(here.matrix)));

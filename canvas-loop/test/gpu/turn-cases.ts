@@ -179,6 +179,12 @@ export async function frameBudget(handle: GpuHandle): Promise<void> {
     // The next frame, all eight kept or not, is judged the same way: the same ones are refused.
     await r.render(wider, 1);
     assert.equal(r.stats.turns.refused, refused, "the same placements are refused whatever is kept");
+    // Sheets clipped out of sight are not drawn and take none of the budget.
+    await r.render(rec.record((v) => [
+      v.clip([[0, 0], [10, 0], [10, 10], [0, 10]], Array.from({ length: 7 }, (_, i) => v.at({ translate: [250 + 15 * i, 250], rotate: 0.3 + i * 0.01, scale: 0.05 }, v.place(sheet(v, i), -700, -700)))),
+      v.at({ translate: [200, 150], rotate: 0.3 }, v.place(sheet(v, 7), -700, -700)),
+    ]).scene, 1);
+    assert.deepEqual([r.stats.turns.drawn + r.stats.turns.reused, r.stats.turns.refused], [1, 0], "one layer, none refused");
   } finally {
     r.destroy();
   }

@@ -90,9 +90,9 @@ Tracks 1–3 implemented (`scene/turns.ts`, `gpu/turns.ts`, `gpu/place-pictures.
 
 Differences from the text above:
 - The ladder is `ratio · 2^(k/4)`, so a placement at scale 1 is exact at any pixel ratio; at ratios 1 and 2 this is the same set of steps.
-- The frame budget counts every canonical layer placed in the frame (kept or drawn) plus the largest one's working storage, so which placements are refused never depends on cache state and warm, cold and uncached frames stay byte-equal.
-- Inside a canonical layer `seen` is unset (so `hold` is unset) and the layer's region is its drawn extent within the fixed window, plus one transparent texel; the window is the scene's conservative ink box at `C` padded by 16 device px.
-- The turned composite's pixels are counted in `FrameStats.turns` and the `--timing` work line, not as a budgeted counter.
+- The frame budget counts every canonical layer placed in the frame as if drawn (kept or not): its texture, pooled working storage (the largest per texture size, as the pool reuses one size across layers) and 36 bytes a pixel per smudge or wet stroke. So which placements are refused never depends on cache state and warm, cold and uncached frames stay byte-equal. Placements clipped or culled out of sight take none of it.
+- Inside a canonical layer `seen` is unset (so `hold` is unset) and the layer's region is its drawn extent within the fixed window, plus one transparent texel; the window is `bounds.ts` `versionReach` at `C` (nested pictures walked under their composed transforms, once per version and linear part; mask artwork included) padded by 16 device px.
+- The turned composite's pixels are counted in `FrameStats.turns` and the `--timing` work line, not as a budgeted counter. Open: many overlapping warm placements of one large turned picture (each composite reads four texels a pixel, and a non-normal blend copies its backdrop) are not warned; untransformed tile composites have the same gap at one read a pixel.
 - The pinned card-stack check is a measurement (`scratch/turns-impl/frames.ts`), not a committed test: the sketch lives outside the repo.
 
 ## Could this be simpler?

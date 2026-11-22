@@ -192,11 +192,13 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   placement outside any picture's recording whose device linear part `L` is
   not `s·I` for a ladder scale `s = ratio · 2^(k/4)` draws the whole picture
   once at `C = s·I`, `s` the smallest step at or above `L`'s larger singular
-  value, over a fixed region (its conservative ink box at `C`, rounded out and
-  padded), and composites it through `L·C⁻¹` with bilinear sampling. When no
+  value, over a fixed region (a conservative box of everything it draws or reads
+  at `C`, nested pictures under their composed transforms and mask artwork
+  included, rounded out and padded), and composites it through `L·C⁻¹` with bilinear sampling. When no
   step is within 2:1 of the smaller singular value, the layer would pass 4096
   device px a side or 8 M px, or the frame's turned layers (each placed one,
-  with the largest one's working storage) would pass 64 MB, the placement
+  kept or not: its texture, pooled working storage by size, and smear
+  buffers) would pass 64 MB, the placement
   draws at `L` as above. Effects inside run at `C`: shadow offsets round, σ
   caps apply and blur resolution is chosen there, and a wash, hatching or
   smear reads the whole fixed region; nested placements snap in `C`'s raster;
