@@ -184,18 +184,32 @@ test("twelve large washed pictures share one frame's budget for fixed layers; th
   if (gpu === undefined) return;
   const renderer = new GpuRenderer(gpu);
   try {
-    const scene = new SceneRecorder({ width: 400, height: 300 }).record((v) => Array.from({ length: 12 }, (_, i) => {
-      const pic = v.picture({ key: `wash-${i}` }, () => v.group({ effects: { wash: { bleed: 1 } } }, v.rect(0, 0, 3000, 2500, { fill: "#48c" })));
+    const scene = new SceneRecorder({ width: 1280, height: 800 }).record((v) => Array.from({ length: 12 }, (_, i) => {
+      const pic = v.picture({ key: `wash-${i}` }, () => v.group({ effects: { wash: { bleed: 1 } } }, v.rect(0, 0, 1500, 1000, { fill: "#48c" })));
       return v.place(pic, -i * 10, -i * 10);
     })).scene;
     await renderer.render(scene, 1);
-    // Each fixed layer is about 31 MB kept and 154 MB of working storage: only the first few fit 256 MB; the rest fall back.
+    // A 1280×800 canvas gets 16 backing stores (62.5 MB); each fixed layer is about 6 MB kept and 31 MB of working
+    // storage: only the first few fit; the rest fall back.
     const { fixed: drawn } = renderer.stats.turns;
     assert.ok(drawn > 0 && drawn < 12, `${drawn} fixed layers drawn`);
-    assert.ok(drawn * 3032 * 2532 * 4 <= 256 * 1024 * 1024, `${drawn} fixed layers fit the frame's 256 MB`);
+    assert.ok(drawn * 1532 * 1032 * 4 <= 1280 * 800 * 4 * 16, `${drawn} fixed layers fit the frame's budget`);
   } finally {
     renderer.destroy();
   }
+});
+
+test("new picture rasters past the frame's grid budget are not drawn, and named once", async () => {
+  // 150 distinct canvas-sized pictures on a 400×300 canvas: 64 MB of new rasters (the floor: four whole tiles) draw, the rest wait.
+  const many = toTeaModule({
+    canvas: { width: 400, height: 300 },
+    ...ticks,
+    draw: (v: View) => Array.from({ length: 150 }, (_, i) => v.place(v.picture({ key: `sheet-${i}`, width: 400, height: 300 }, () => v.rect(0, 0, 400, 300, { fill: `rgba(${i * 3},90,140,0.02)` })), 0, 0)),
+  });
+  const result = await teaRun(teaRunOptions(many, { outDir: tmpDir(), frames: 1 }));
+  const named = result.warnings.filter((w) => w.includes("was not drawn"));
+  assert.ok(named.length > 0, result.warnings.join("\n"));
+  assert.match(named[0] ?? "", /^frame 0: picture "sheet-\d+" was not drawn: its new raster \(\d+×\d+ device px\) would take this frame's new picture rasters past 64 MB/u);
 });
 
 test("a washed picture wholly off the canvas draws nothing", async () => {

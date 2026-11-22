@@ -33,7 +33,14 @@ let processText: Promise<{ text: TextMeasurer; fontKnown: (family: string) => bo
 
 /** The process's one GPU device (timestamps asked for, for `--timing`), or undefined when Dawn finds no adapter. */
 export function sharedGpu(): Promise<GpuHandle | undefined> {
-  processGpu ??= openGpu({ timestamps: true });
+  if (processGpu === undefined) {
+    const opening = openGpu({ timestamps: true });
+    processGpu = opening;
+    // A device lost (a driver reset, memory exhausted) is not reused: the next run opens a fresh one.
+    void opening.then((gpu) => gpu?.device.lost.then(() => {
+      if (processGpu === opening) processGpu = undefined;
+    }));
+  }
   return processGpu;
 }
 

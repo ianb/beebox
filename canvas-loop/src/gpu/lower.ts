@@ -75,14 +75,14 @@ export class Lowering {
 
   constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally }) {
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
+    this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#pictures = new PicturePlacer<Here>({
-      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work,
+      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas,
       lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);
     this.#colors = options.colors;
     this.#base = [options.ratio, 0, 0, options.ratio, 0, 0];
-    this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#brush = { expander: options.expander, colors: options.colors, ratio: options.ratio, brushLimit: options.brushLimit };
     this.#glyphs = options.glyphs;
   }

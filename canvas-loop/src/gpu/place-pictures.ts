@@ -54,12 +54,12 @@ export class PicturePlacer<H extends PlaceTarget> {
   /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
   readonly #cost = new Map<string, { key: string; tiles: number; ms: number }>();
 
-  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H> }) {
+  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R }) {
     this.#rasters = a.rasters;
     this.#ratio = a.ratio;
     this.#colors = a.colors;
     this.#lower = a.lower;
-    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work });
+    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas });
   }
 
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */
@@ -144,7 +144,9 @@ export class PicturePlacer<H extends PlaceTarget> {
     const drawing = this.#drawing.get(v)?.get(key);
     if (drawing !== undefined) return drawing;
     const t0 = performance.now();
-    const job = this.#lower(v, a);
+    const lowered = this.#lower(v, a);
+    // A grid tile past the frame's budget for new rasters is not drawn (named); its placements skip it this frame.
+    const job = canonical || isEmpty(lowered.rect) || this.#turned.drawAfresh(v, lowered.rect) ? lowered : { ...lowered, rect: EMPTY, items: [], clips: [] };
     if (canonical && !isEmpty(job.rect)) {
       job.rect = pad(job.rect, 1);
       if (turned) this.#turned.stats.drawn++;
@@ -152,7 +154,9 @@ export class PicturePlacer<H extends PlaceTarget> {
     }
     const cost = this.#cost.get(v.key) ?? { key: v.key, tiles: 0, ms: 0 };
     this.#cost.set(v.key, { key: v.key, tiles: cost.tiles + 1, ms: cost.ms + performance.now() - t0 });
-    if (isEmpty(job.rect)) this.#rasters.store(v, { key, rect: EMPTY, tex: undefined });
+    if (job !== lowered) {
+      // Not kept: the next frame may draw it.
+    } else if (isEmpty(job.rect)) this.#rasters.store(v, { key, rect: EMPTY, tex: undefined });
     else job.keep = { version: v, key };
     const map = this.#drawing.get(v) ?? new Map<string, Job>();
     map.set(key, job);

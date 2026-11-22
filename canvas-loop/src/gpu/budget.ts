@@ -145,7 +145,9 @@ export class CostWatch {
     for (const r of work.refusedTurns) {
       if (this.#refused.has(r.picture)) continue;
       this.#refused.add(r.picture);
-      out.push(`frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
+      out.push(r.kind === "raster"
+        ? `frame ${frame}: picture ${JSON.stringify(r.picture)} was not drawn: ${r.detail}. Draw fewer large new pictures at once, or smaller ones.`
+        : `frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
     }
     return out;
   }

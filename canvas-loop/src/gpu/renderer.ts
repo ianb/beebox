@@ -197,8 +197,7 @@ export class GpuRenderer {
     const t3 = performance.now();
     stats.tileHits = this.#rasters.hits;
     stats.tilesDrawn = a.tiles.length;
-    stats.keptHits = this.#kept.hits;
-    stats.keptMisses = this.#kept.misses;
+    [stats.keptHits, stats.keptMisses] = [this.#kept.hits, this.#kept.misses];
     stats.cpu = { lower: t1 - t0, atlas: t2 - t1, encode: t3 - t2, submit: 0, brush: lowering.brushMs + stats.cpu.brush };
     stats.pictures = lowering.pictureTiles;
     stats.turns = { ...lowering.turns };
@@ -310,6 +309,10 @@ export class GpuRenderer {
       this.stats = out.stats;
       this.gpuTimes = out.times === undefined || this.#timer === undefined ? undefined : await this.#timer.read(out.times);
       return result;
+    } catch (error) {
+      // A readback the device abandons (lost, or out of memory) rejects with a bare AbortError: name what was drawn.
+      if (error instanceof Error && error.name === "AbortError") throw new GpuRenderError({ detail: `the GPU stopped during a ${w}×${h} device px frame (its device was lost or ran out of memory), with ${Math.round(this.held.bytes / 1048576) + Math.round(this.held.tileBytes / 1048576)} MB of pooled textures and kept rasters held`, cause: error });
+      throw error;
     } finally {
       await scopes.popAll();
       for (const b of temp) b.destroy();
