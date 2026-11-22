@@ -11,7 +11,7 @@ In the head-to-head (`research/canvas-loop-head-to-head/README.md`), the code ju
 
 The pieces still held 60 fps, so the cost warnings stayed quiet: the waste is cheap per frame and large in total. Authors (agents) do not reach for pictures unless the piece is visibly slow.
 
-The first two proposals are done (plan `beebox/docs/plans/canvas-loop-idle-redraw-warning.md`): runs and development figures now warn when `draw` returns the same drawing for 60 redraws from new models or params, and when 400 or more nodes, glyphs and points stay the same for 60 redraws while the rest changes (`canvas-loop/src/scene/same-drawing.ts`). TEA.md's Performance section shows the idle pattern.
+The first two proposals are done (plan `beebox/docs/implemented-plans/canvas-loop-idle-redraw-warning.md`): runs and development figures now warn when `draw` returns the same drawing for 60 redraws from new models or params, and when 400 or more nodes, glyphs and points stay the same for 60 redraws while the rest changes (`canvas-loop/src/scene/same-drawing.ts`). TEA.md's Performance section shows the idle pattern.
 
 What remains is the renderer-side candidate below.
 
