@@ -194,18 +194,24 @@ async function runJobs(jobs: readonly ThemeJob[], { workers, id, fingerprint, ru
   let misses = 0;
   let stopped = false;
   const failed: string[] = [];
-  const results = await Promise.allSettled(Array.from({ length: Math.min(workers, jobs.length) }, async (_, i) => {
-    const session = new BrowseSession(`theme-check-${id}-${String(i + 1)}`);
+  const count = Math.min(workers, jobs.length);
+  // Parallel workers share one Chrome, each in its own tab: a Chrome per worker
+  // cost ~39% more Chrome CPU (plan:theme-check-shared-browser-and-batch).
+  const host = count > 1 ? new BrowseSession(`theme-check-${id}-host`) : null;
+  if (host !== null) await host.open("about:blank", { noWait: true });
+  const results = await Promise.allSettled(Array.from({ length: count }, async (_, i) => {
+    const session = new BrowseSession(`theme-check-${id}-${String(i + 1)}`, host === null ? undefined : { browserOf: host.session });
     let viewport = "";
     try {
       while (!stopped) {
-        const job = jobs[next++];
+        const index = next++;
+        const job = jobs[index];
         if (job === undefined) break;
         await assertSourceUnchanged(fingerprint);
         const size = `${String(job.screen.width)}×${String(job.screen.height)}`;
         if (size !== viewport) await session.setViewport(job.screen.width, job.screen.height);
         viewport = size;
-        const marker = `${id}-${String(next)}`;
+        const marker = `${id}-${String(index + 1)}`;
         try { await openStudio(session, { c: job.c, marker }); }
         catch (error) { await assertSourceUnchanged(fingerprint); throw error; }
         try {
@@ -229,6 +235,8 @@ async function runJobs(jobs: readonly ThemeJob[], { workers, id, fingerprint, ru
       await session.close();
     }
   }));
+  // Workers only disconnected; their tabs end with the host's browser.
+  await host?.close();
   const error = results.find((result) => result.status === "rejected");
   if (error?.status === "rejected") throw error.reason;
   return { misses, failed };
