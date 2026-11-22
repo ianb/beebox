@@ -289,8 +289,8 @@ export class SceneSurface implements DrawSurface {
     return this.#enqueue(async () => {
       if (this.#ended()) return;
       if (this.#state === "lost") await this.#reopen();
-      // Torn down or failed while the new device was opening.
-      if (this.#ended()) return;
+      // Torn down or failed while the new device was opening, or the new device was lost already (stays lost, retryable).
+      if (this.#ended() || this.#renderer === undefined) return;
       this.#state = "awake";
       this.#applySize();
       if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "wake", frame: this.#keptFrame });

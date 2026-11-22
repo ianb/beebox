@@ -73,10 +73,13 @@ test("inputs: storage alignment, struct size rounded to its widest member, value
 });
 
 test("a line comment ends at CR too; non-ASCII text and declarations of the wrapper's names are refused", () => {
-  refused(`// note\r@group(0) var<uniform> u: f32;\n${SHADE}`, /`@group` is not allowed/);
+  refused(`// note\r@group(0) var<uniform> u: f32;\n${SHADE}`, /code line 1: character U\+000D is not allowed: .*LF or CRLF/);
   assert.equal(guardLoops("fn f() -> f32 { // x\rloop { return 1.0; } }"), "fn f() -> f32 { // x\rloop { if (cl_step()) { return f32(); } return 1.0; } }");
+  checkShaderCode(`// crlf\r\n${SHADE}`);
+  checkShaderCode("fn shade(px: Pixel) -> vec3f { let floor = 0.5; return vec3f(floor); }");
+  refused(`const atomic = 1u;\n${SHADE}`, /`atomic` cannot be declared at module scope/);
   refused(`fn éloop() {}\n${SHADE}`, /code line 1: character U\+00E9 is not allowed/);
-  refused(`fn floor(x: vec2f) -> vec2f { return x + 1.0; }\n${SHADE}`, /line 1: `floor` cannot be declared/);
+  refused(`fn floor(x: vec2f) -> vec2f { return x + 1.0; }\n${SHADE}`, /line 1: `floor` cannot be declared at module scope/);
   refused(`alias vec4f = vec4<f32>;\n${SHADE}`, /`vec4f` cannot be declared/);
   refused(`var<private> textureLoad: f32;\n${SHADE}`, /`textureLoad` cannot be declared/);
   checkShaderCode("fn shade(px: Pixel) -> vec3f { return vec3f(floor(px.pos.x)); }");
