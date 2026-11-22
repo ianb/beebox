@@ -2,7 +2,7 @@
   kind: api
   tier: index
   why: "inventory unknown unknowns: dusk wrote its own LCG (diagnostics-inventory.md:112)."
-  evidence: ["seen: h2h dusk, own rng"]
+  evidence: ["seen: h2h dusk, own rng", "seen: stage A music box run 1, own hash for the mote scatter", "not-seen: stage C music box 2 of 2 used rng from /random"]
   source: TEA.md#helpers
   text: |
     `/random`: `rng(seed)`, `hash`, `noise1`

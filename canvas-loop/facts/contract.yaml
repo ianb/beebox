@@ -37,6 +37,7 @@
   tier: core
   why: "inventory core: the exports and their signatures must be known before the first line (diagnostics-inventory.md:90)."
   needs: ["tea-pure-fold"]
+  evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Contract section; stage A 3 of 4 read it"]
   source: TEA.md#contract
   text: |
     A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
@@ -125,6 +126,7 @@
   kind: rule
   tier: core
   why: "boxholder: force agents to say what they are looking for when opening a document (plan, stated preferences)."
+  evidence: ["seen: protocol misses in stage A music box run 1 (3, one batched heading search) and stage C worksheet runs 1 and 2 (1 heading search each)"]
   source: new
   text: |
     Before each read or search of the canvas-loop docs, write a line `Looking for: <what you need>`.

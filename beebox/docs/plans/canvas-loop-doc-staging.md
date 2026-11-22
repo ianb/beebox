@@ -65,7 +65,7 @@ Outside the repo, in the harness (`~/src/workstream-exhibits/canvas-brushes/head
 - **The two reference files.** `canvas-loop/TEA.md` is 62,346 bytes and 1,145 lines with 31 `##`/`###` headings; `canvas-loop/BRUSHES.md` is 34,021 bytes and 635 lines with 21 (`wc -c`, `wc -l`, `grep -n "^#"`). Together they hold 272 blank-line-separated blocks (`awk 'BEGIN{RS=""}'`) and 814 distinct backticked strings (`grep -o`). The largest section is TEA.md "Pictures" at about 4,600 characters (per-heading `awk` pass).
 - **YAML is already a canvas-loop dependency.** `canvas-loop/package.json:78`: `"yaml": "^2.7.0"`. The checks can parse the base without a new package.
 - **A YAML list of entries edited by agents.** `beebox/src/dev/knowledge-audits.yaml:9855` starts `- id: dev-cl-contract`; each entry has `id`, fields, and status comments above it. The base copies this shape.
-- **Runtime messages that cite a doc section.** `canvas-loop/src/scene/errors.ts:22`: `export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")";`. Also `errors.ts:26` ("(TEA.md, \"Pictures\"; BRUSHES.md, \"Lighting\")"), `errors.ts:29` ("(BRUSHES.md, \"Paper\")"), `same-drawing.ts:222` ("(TEA.md, Performance)"), `same-drawing.ts:249` ("(TEA.md, Pictures)"), `picture-calls.ts:114` ("(TEA.md, \"Images\")"), `picture-calls.ts:117` ("…; TEA.md, \"Images\")"), `tea-load.ts:157` ("(see canvas-loop/TEA.md)"). A search for `(TEA.md` and `(BRUSHES.md` found 7; `:117` uses `; TEA.md,` and was found by the round-2 review. So the rollout re-scans string literals for `TEA.md` and `BRUSHES.md` in any form, not a fixed list. Two tests quote the `PICTURES` text: `canvas-loop/test/headless/sketch-types.test.ts:80` and `beebox/test/webapp/routes/figure.test.ts:417`.
+- **Runtime messages that cite a doc section.** `canvas-loop/src/scene/errors.ts:22`: `export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")";`. Also `errors.ts:26` ("(TEA.md, \"Pictures\"; BRUSHES.md, \"Lighting\")"), `errors.ts:29` ("(BRUSHES.md, \"Paper\")"), `same-drawing/watch.ts:308` ("(TEA.md, Performance)"), `same-drawing/watch.ts:337` ("(TEA.md, Pictures)"), `picture-calls.ts:114` ("(TEA.md, \"Images\")"), `picture-calls.ts:117` ("…; TEA.md, \"Images\")"), `tea-load.ts:157` ("(see canvas-loop/TEA.md)"). A search for `(TEA.md` and `(BRUSHES.md` found 7; `:117` uses `; TEA.md,` and was found by the round-2 review. So the rollout re-scans string literals for `TEA.md` and `BRUSHES.md` in any form, not a fixed list. Two tests quote the `PICTURES` text: `canvas-loop/test/headless/sketch-types.test.ts:80` and `beebox/test/webapp/routes/figure.test.ts:417`.
 - **Other references.** `grep -rn "TEA\.md\|BRUSHES\.md" canvas-loop/src canvas-loop/test`: 63 lines, most of them comments such as `canvas-loop/src/exports/random.ts:2`: "// values by sketches (TEA.md, \"Helpers\")." Links in `canvas-loop/README.md:19`, `:21`, `:59`, `:62`, `:149`, `:297`, `canvas-loop/RENDERER.md:4`, `canvas-loop/BRUSHES.md:27` and `:478`. A comment at `bin/deployed-paths.ts:42`: "its TEA.md/BRUSHES.md become box docs."
 - **Tests that read the two files.** `canvas-loop/test/docs/view-members.test.ts:27`: ``const documented = new Set([...`${read("TEA.md")}\n${read("BRUSHES.md")}`.matchAll(/\bv\.(\w+)/gu)].map((m) => m[1]));``. It parses `View` members from `src/core/tea.ts` (`interfaceBody`, `memberNames`, `:12-23`). **Reuse** both helpers for the new checks. `canvas-loop/test/core/sound/library.test.ts:47`: `test("TEA.md lists every sample name and instrument", () => {`. `beebox/test/core/docs-gen/package-docs.canvas-loop.test.ts:36`: `void test("every example link in TEA.md, BRUSHES.md and README.md names an example that exists", async (t) => {`.
 - **Helper modules list.** `canvas-loop/src/core/helper-modules.ts:8`: `export const HELPERS = ["motion", "random", "geometry", "color", "creature"] as const;`.
@@ -121,7 +121,7 @@ No adopted item copies code, so no ACKNOWLEDGEMENTS.md entry.
   - `tier`: `core`, `index`, `topic` or `omit` (below).
   - `why`: required when `tier` is not `topic`. One sentence naming the evidence, for example "stage C: 3 of 4 builds hand-wrote an rng".
   - `needs`: optional list of fact ids this fact assumes.
-  - `evidence`: optional list. Each item starts with `seen:`, `not-seen:`, `diagnostic:` or `audit:`, then a short reference (`seen: h2h dusk, own rng`; `diagnostic: same-drawing.ts:249`; `audit: dev-cl-random`; `not-seen: A, C`). No item means no evidence yet.
+  - `evidence`: optional list. Each item starts with `seen:`, `not-seen:`, `diagnostic:` or `audit:`, then a short reference (`seen: h2h dusk, own rng`; `diagnostic: same-drawing/watch.ts:337`; `audit: dev-cl-random`; `not-seen: A, C`). No item means no evidence yet.
   - `source`: the TEA.md or BRUSHES.md heading it came from (`TEA.md#pictures`), or `new` for a fact added later. Kept after the files are retired, as provenance.
   - `audience`: optional; `[author]` for a fact that holds only in the dev checkout (a `pnpm` command). Default both sketch author and box agent. Read at the box rollout chunk only.
   - `text`: Markdown. The statement, with any code block. Seeded verbatim.
@@ -178,7 +178,7 @@ No adopted item copies code, so no ACKNOWLEDGEMENTS.md entry.
       tier: core
       why: "h2h: 7 of 8 builds rebuilt static art each frame; judges scored them down for it."
       needs: [picture-call]
-      evidence: ["seen: h2h 7 of 8", "diagnostic: same-drawing.ts:249"]
+      evidence: ["seen: h2h 7 of 8", "diagnostic: same-drawing/watch.ts:337"]
       source: TEA.md#pictures
       text: |
         Art that does not change goes in `v.picture({ key, width, height, deps }, body)` …
@@ -414,7 +414,87 @@ Steps 1–4 up to the builds (2026-11-22). Where reality differed from the plan:
 - **Fidelity pass** ran on all 48 core and index facts (one edited fact): 48 same.
 - **`facts.test.ts`** reads the threshold from `start.md`'s header line; `FACTS_THRESHOLD` must match it. The topic-threshold checks are not written: at threshold `topic` the test fails until track 3. The `View` parser moved to `test/docs/tea-members.ts`, shared with `view-members.test.ts`.
 - **`layout-check` and `doc-check`** (was UNVERIFIED) both pass with `canvas-loop/facts/` and `docs/` present.
-- **Batched stated needs**: still UNVERIFIED; no build has run with the `Looking for:` rule yet.
+- **Batched stated needs** (was UNVERIFIED): seen in 7 of 8 builds. One `Looking for:` line covered every read in its message; the script assigns it to each and marks them batched.
+
+## Pilot results (A vs C)
+
+Step 5, 2026-11-22. Figures from `tools/doc-use.ts` (harness `doc-staging/results/{a,c}.md` and `{a,c}-until-accept.md`). **Fair cut**: `--until-first-accept` counts up to and including the first `npm run measure … --accept` call. It removes the stage-C music-box acceptance retries, which timed out while the display slept, and every build's report-writing tail. Without the flag the script's output is unchanged; the 21 head-to-head transcripts still match `scratch/h2h-fix/usage.tsv`. Src calls are tool calls that read or searched `canvas-loop/src` outside `src/examples/`. Doc bytes include `AGENTS.md` and, in C, `start.md` (12.1k).
+
+| Build | Requests | Processed | Doc bytes | Src calls | Full: requests · processed | Acceptance |
+|---|---|---|---|---|---|---|
+| A worksheet 1 | 19 | 1.33M | 30.9k | 2 | 24 · 1.80M | pass |
+| A worksheet 2 | 18 | 1.22M | 28.2k | 1 | 26 · 1.95M | pass |
+| C worksheet 1 | 15 | 0.95M | 24.6k | 0 | 21 · 1.46M | pass |
+| C worksheet 2 | 18 | 1.21M | 29.1k | 0 | 23 · 1.67M | pass |
+| A music box 1 | 27 | 2.36M | 58.9k | 6 | 33 · 3.11M | pass |
+| A music box 2 | 28 | 2.68M | 66.6k | 3 | 33 · 3.35M | pass |
+| C music box 1 | 20 | 1.64M | 48.2k | 5 | 44 · 4.53M | fail (rerun) |
+| C music box 2 | 35 | 3.16M | 55.4k | 12 | 48 · 4.82M | fail (rerun) |
+
+**Acceptance rerun** (display awake, code unchanged; `builds/c/musicbox-run{1,2}/ACCEPT-RERUN.md`). Both fail steps 13–14 only: "no textbox named \"Label\"". Both pages style the label `text-transform: uppercase`, so Chrome names the field "LABEL". `measure.ts` `findNode` matches the name case-sensitively; its `roleMatches` does not. Lid, crank (3 notes) and keys (7 notes in all) pass. Typing into the field by hand engraves the plate in both builds.
+
+**Scorecards.** Required behaviour: all 10 checklist items met in all 8 builds, from stills, code and `REPORT.md`. For C music box, item 9 is from a hand check, because acceptance stopped at the field. Capabilities, read from the sketch source:
+
+| Music box | `u.scaleNote` | instrument | own shader | `v.picture` cabinet | `/random` | `/motion` | HTML params |
+|---|---|---|---|---|---|---|---|
+| A 1 | yes | kalimba | yes | yes, after the warning | own hash | own ease | yes |
+| A 2 | yes | kalimba | yes | yes, after the warning | yes | own ease | yes |
+| C 1 | yes | kalimba | yes | yes | yes | yes | yes |
+| C 2 | yes | kalimba | yes | yes | yes | yes | yes |
+
+Worksheet: `mountSketch` host params in 4 of 4 (template-provided); `v.picture` in 0 of 4. Both A worksheets used `/motion` springs; both C worksheets hand-eased the tilt.
+
+**R0.** Primary measure, fair cut, processed tokens per accepted build:
+- Worksheet: A 1.27M, C 1.08M. The A-vs-A difference is 0.11M; C is 0.19M lower (−15%), and both C runs are below both A runs. This is a large, consistent effect.
+- Music box, with the harness's case mismatch set aside: A 2.52M, C 2.40M. The A-vs-A difference is 0.32M and C is 0.12M lower, so the result is inconclusive. The C runs fall on both sides of A (1.64M, 3.16M).
+- Music box, by the letter of the gate: neither C build passes acceptance, so C fails the gate on this brief.
+- No capability column goes from discovered in every A build to not discovered. `/random` (1 → 2 of 2) and `/motion` (0 → 2 of 2) went up on the music box.
+- **Outcome: C does not beat A.** It wins on the worksheet and is inconclusive on the music box, or fails the gate there under a strict reading. Full figures, given for reference only: music box C 4.68M vs A 3.23M; most of the difference is the timed-out retries.
+
+**Other rules.** R4: one bypass flag (C music box 1). It is a false positive: an `awk '/re/,/re/'` range read of one BRUSHES.md section, which the script counts as a whole-file read. No action. The same awk form makes the script's per-section byte split wrong for C (shown as lines 1–80 or 1–260), but per-call totals are right. R1–R3 apply from stage D. Per open design question 4, the C music-box runs disagree in direction against A, so a third C run is warranted once the harness name match is fixed.
+
+**What the core changed.**
+- Both A music-box builds hit the rebuilt-nodes warning and then moved static art into `v.picture`. No C build hit it.
+- No C build read TEA.md "Contract" or "The `Msg` union"; 3 of 4 A builds did.
+- The `Looking for:` rule changed stage A as well. No A build read a saved full copy of TEA.md; all read sections. In the original head-to-head, 5 of 7 did read the saved copy. A worksheet here is 24–26 requests vs 28 in the head-to-head HTML worksheet build. So A is not the original baseline.
+- Protocol misses: 5 in 3 builds, all heading searches.
+
+**Src reads and doc failures** (by hand, all 8 builds):
+- Key focus and page-level keys: all 4 music-box builds searched src for `keydown`/`tabindex`/focus. A 1 and C 1 forwarded keys with `figure.runtime.key`, which no doc states. C 2 read "Dual-export entries" first, so for C 2 this is a doc failure.
+- `v.clip` shape argument: A music box 2 and C music box 1 and 2 read Scopes, then searched src for `ClipShape`. Doc failure in 3 builds.
+- Motion signatures: A worksheet 1 and 2 read "Motion helpers", then searched src for `springStep`/`TICKS_PER_SECOND`. C music box 1 did the same for `ease`. Doc failure in 3 builds.
+- Root type exports (`Vec2`, `Voice`, `Style`): C music box 2 spent 8 calls on them; A music box 1 spent 1. No fact covers them.
+- Tick time units, and `param`/`setParam`: A music box 1 and 2, and A worksheet 1. C builds had them from `start.md`.
+
+**Demand (the `Looking for:` lines, by topic file; builds out of 8).**
+
+| Topic | Builds | Main need |
+|---|---|---|
+| `draw-layout` | 8 | `v.at` rotate and translate, `v.clip`, `v.group` |
+| `draw-shapes` + `draw-styles` | 8 | shape signatures, style keys; always read together |
+| `draw-text` | 7 | `v.text` options, `fit` |
+| `input-params` | 6 | boolean and text params |
+| `motion` | 5 | ease and spring signatures, time units |
+| `sound-voices` | 4 (every music box) | `sound` export, `u.scaleNote`, instruments |
+| `effect-shader` + `effects` | 4 (every music box) | WGSL inputs |
+| `embed-html` | 4 by src search, 1 by doc read | key focus, `runtime.key` |
+| contract, Msg union, hits, pictures | A only | covered by `start.md` in C |
+
+Stage D serves these first: `draw-layout`, `draw-shapes`/`draw-styles` (a merge candidate under R3: read together every time), `draw-text`, `input-params`, `motion`, `sound-voices`, `effect-shader`, and `embed-html`. Track 3 adds the missing facts through the base: the `v.clip` shape form, `runtime.key` and canvas focus for page keys, the root type exports, and a `springStep` and `ease` signature line.
+
+**Evidence commit.** Evidence only, no tier change: `picture-static-art`, `random-helpers`, `motion-index`, `sound-export`, `sound-notes-index`, `shader-index`, `params-index`, `embed-controls-index`, `layout-index`, `msg-union`, `keydown-one-per-press`, `contract-exports`, `stated-need`. Two `diagnostic:` citations now name `same-drawing/watch.ts`.
+
+**For approval.**
+- **BIG CHANGE, tracks 3 and 5.** About 6,600 changed lines without generated output, about 8,450 with it. The first chunk took 533 base lines for 52 facts, about 10 per fact. On that rate the second chunk is about 3,400 lines, not 3,000. Tracks 1 and 2 as landed: about 1,000 lines.
+- **Runs** (of the 24-build cap, 8 used):
+  - D: 4 builds.
+  - E: 4 builds, after the diagnostics plan lands.
+  - A third C music-box run: 1 build.
+  - Removal runs: up to 4, only if R3 triggers.
+  - B: 0. D keeps C's core, and R5 ships the multi-file shape either way, so splitting C's effect between core and index decides nothing.
+  - In all: 9–13 builds.
+- **Tokens.** About 2.8M processed per build (mean of the 8 full figures; 1.5–2.0M worksheet, 3.1–4.8M music box). D, E and the third run: about 25M. With removal runs: about 36M. Track 3 production and the fidelity pass in the driving session: about 5–10M (estimate). Total about 30–46M processed.
+- **Before D.** Make `measure.ts` `findNode` match accessible names case-insensitively, as `roleMatches` already does. Teach `doc-use.ts` to read `awk '/re/,/re/'` section ranges.
 
 ## Rollout shape
 
