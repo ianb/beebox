@@ -86,8 +86,11 @@ change crops to judge them.
 
 Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
 emptied first. On success it prints only the transcript path and frame
-count; each sketch error prints one line and exits nonzero (the transcript is
-still written, with the error frame-tagged). A run that takes longer than 3
+count. Each warning in the transcript prints as `warning: frame N: …`, and a
+closing line after the transcript path counts them; warnings are advisory and
+exit 0. A sketch error, or a sketch's `console.error`, prints one line and
+exits 1 (the transcript is still written, with the line frame-tagged). The
+transcript ends with a summary line when some redraws drew the same drawing. A run that takes longer than 3
 seconds prints `frame 120/700, 9 s` to stderr every 3 seconds.
 
 Read `transcript.md` — the inline `![frame N](frame-NNNN.png)` images render
