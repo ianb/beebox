@@ -84,6 +84,17 @@ No design section: renderer internals; a person sees the same figures, faster, s
 ### Track 3: re-measure
 - All seven demos at `--timing --ratio 2` and Chrome frames per second; the card stack leaves the exception list in `canvas-loop-performance.md`.
 
+## Outcome (2026-11-22)
+
+Tracks 1–3 implemented (`scene/turns.ts`, `gpu/turns.ts`, `gpu/place-pictures.ts`). The pinned card-stack drag and fling at ratio 2, later frames: effect reads 209 M → 83 M at most (warm frames 39 M median, all of it the cards' outer shadows; scale-step crossings 64–83 M), tile pixels 2.4 M → 0.70 M, no warnings, no backdrop copies, no refusals; GPU p50 8.1 → 3.7 ms, CPU p50 8.1 → 1.5 ms. Chrome holds 60 frames/s while dragging.
+
+Differences from the text above:
+- The ladder is `ratio · 2^(k/4)`, so a placement at scale 1 is exact at any pixel ratio; at ratios 1 and 2 this is the same set of steps.
+- The frame budget counts every canonical layer placed in the frame (kept or drawn) plus the largest one's working storage, so which placements are refused never depends on cache state and warm, cold and uncached frames stay byte-equal.
+- Inside a canonical layer `seen` is unset (so `hold` is unset) and the layer's region is its drawn extent within the fixed window, plus one transparent texel; the window is the scene's conservative ink box at `C` padded by 16 device px.
+- The turned composite's pixels are counted in `FrameStats.turns` and the `--timing` work line, not as a budgeted counter.
+- The pinned card-stack check is a measurement (`scratch/turns-impl/frames.ts`), not a committed test: the sketch lives outside the repo.
+
 ## Could this be simpler?
 
 The first chunk is already the small version: one layer per picture, no tiles. Rounding only the rotation (keying by angle steps) would keep exact pixels at each step but make motion visibly steppy, and still redraw per step. Drawing turned pictures as groups is the current advice; it gives up caching altogether. Caching at the largest scale seen so far (the earlier proposal) depended on history and broke byte equivalence. The canonical transform is the smallest change that makes turning free and keeps determinism.

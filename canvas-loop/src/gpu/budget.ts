@@ -17,6 +17,8 @@
 // stars celebration      10 M      34 M      24      0         0         0        0         —
 // examples, largest      14 M      95 M      29      3.2 M     0.85 M    0        78 M      —
 //
+// The card stack's row is from before turned pictures kept one layer per scale step
+// (gpu/turns.ts): it now reads 83 M and redraws 0.70 M tile pixels at most, and does not warn.
 // Pixel reads decide; passes catch only extreme submission overhead: the pass
 // counts of healthy and slow sketches were too close (73 and 80) to separate,
 // and the spring tiles before their fix now draw in 5.6 ms (GPU, p50) at ratio
