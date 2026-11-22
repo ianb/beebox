@@ -84,7 +84,8 @@ export function effectsReach(e: Effects | undefined): number {
  * joins are sharp corners; a rounder ellipse's joins turn by little and reach about half a weight.
  */
 function hasCorners(g: Geom, weight: number): boolean {
-  if (g.kind === "ellipse") return Math.min(g.rx, g.ry) ** 2 < weight * Math.max(g.rx, g.ry);
+  // A circle's flattened joins all turn alike and by little, so even a small one's miters stay within a weight.
+  if (g.kind === "ellipse") return g.rx !== g.ry && Math.min(g.rx, g.ry) ** 2 < weight * Math.max(g.rx, g.ry);
   return !(g.kind === "poly" && !g.closed && g.points.length <= 2);
 }
 

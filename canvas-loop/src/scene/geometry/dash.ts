@@ -48,6 +48,13 @@ function addLast(last: number[], a: { pieces: Poly[]; dots: readonly Dot[]; seam
   else a.pieces.push({ pts: last, closed: false });
 }
 
+/** The last segment with a length: the seam is at its end (a repeated closing vertex adds a segment with none). */
+function lastWithLength(at: (k: number) => V, segs: number): number {
+  let k = segs - 1;
+  while (k > 0 && at(k)[0] === at(k + 1)[0] && at(k)[1] === at(k + 1)[1]) k--;
+  return k;
+}
+
 /** One subpath split into dashes, the pattern starting `offset` along it (Canvas2D `lineDashOffset`). */
 export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: number }): { pieces: Poly[]; dots: Dot[] } {
   const pat = pattern(along.dash);
@@ -62,6 +69,7 @@ export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: 
   // A closed subpath's last dash that ends exactly at the seam: held, to join the first dash as one that runs on would.
   let held: number[] | undefined;
   const segs = poly.closed ? n : n - 1;
+  const lastSeg = lastWithLength(at, segs);
   for (let s = 0; s < segs; s++) {
     const a = at(s);
     const b = at(s + 1);
@@ -79,7 +87,7 @@ export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: 
       // The current entry is used up: an on entry ends its dash here, an off entry starts one.
       const here = point(t);
       if (index % 2 === 0) {
-        const atSeam = poly.closed && s === segs - 1 && t >= len;
+        const atSeam = poly.closed && s === lastSeg && t >= len;
         if (cur !== undefined && cur.length >= 4 && atSeam) held = cur;
         else if (cur !== undefined && cur.length >= 4) pieces.push({ pts: cur, closed: false });
         else dots.push({ p: here, d });

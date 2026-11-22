@@ -173,7 +173,8 @@ function shapeHit(n: ShapeNode, h: Here): boolean {
   // Canvas lengths to local ones along the transform's shortest axis: a brushed band is measured on the canvas.
   const det = Math.abs(ma * md - mb * mc);
   const toLocal = most / det;
-  if (!nearOutline(n, { p: h.p, pad: h.pad * toLocal, band: (s.weight / 2) * Math.sqrt(det) * toLocal })) return false;
+  const local = (canvas: number): number => (canvas === 0 ? 0 : canvas * toLocal);
+  if (!nearOutline(n, { p: h.p, pad: local(h.pad), band: s.brush === undefined ? 0 : local((s.weight / 2) * Math.sqrt(det)) })) return false;
   const polys = (): Poly[] => polylines(n.geom, most);
   if (s.fill !== undefined && (filled(n.geom, h) || (h.pad > 0 && polys().some((poly) => nearOnCanvas(poly.pts, h))))) return true;
   if (s.stroke === undefined || s.weight <= 0) return false;

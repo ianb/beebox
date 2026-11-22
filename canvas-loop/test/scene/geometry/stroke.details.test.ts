@@ -121,3 +121,15 @@ test("a closed dash that ends exactly at the seam joins the first dash, as one t
   assert.deepEqual(pieces[0]?.pts.slice(0, 2), [20, 32], "the joined dash starts 56 along, on the closing side");
   assert.deepEqual(pieces[0]?.pts.slice(-2), [28, 20], "and ends 8 past the seam");
 });
+
+test("a small circle stays un-cornered, and a repeated closing vertex keeps the seam join", () => {
+  let width = 0;
+  recorder().record((v) => {
+    const dot = v.picture({ key: "dot" }, () => v.circle(0, 0, 1, { stroke: "#000", weight: 2 }));
+    width = dot.width;
+    return v.place(dot, 10, 10);
+  });
+  assert.equal(width, 6);
+  const repeated: Poly = { pts: [20, 20, 36, 20, 36, 38, 20, 38, 20, 20], closed: true };
+  assert.equal(dashPolys(repeated, { dash: [12, 8], offset: 4 }).pieces.length, 3);
+});
