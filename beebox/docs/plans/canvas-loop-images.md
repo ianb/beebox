@@ -6,7 +6,7 @@ issues: []
 ---
 # canvas-loop image assets
 
-Let a canvas-loop sketch draw image files (PNG first, then JPEG) that sit beside it: a photo background, a gallery of photos, a sprite sheet. Today a sketch can only draw shapes or compute pixels (`v.pixels`); it cannot load an image. The boxholder asked for it on 2026-11-21 ("no video, but we should be able to load image assets, so you can do that") after several reference demos (Motion's photo galleries, Revideo's avatar over a background photo) could only be approximated with painted art.
+Let a canvas-loop sketch draw image files (PNG, WebP and AVIF first, then JPEG) that sit beside it: a photo background, a gallery of photos, a sprite sheet. Today a sketch can only draw shapes or compute pixels (`v.pixels`); it cannot load an image. The boxholder asked for it on 2026-11-21 ("no video, but we should be able to load image assets, so you can do that") after several reference demos (Motion's photo galleries, Revideo's avatar over a background photo) could only be approximated with painted art.
 
 **Issues addressed:** none. Searched `issues/` for canvas-loop with image, photo, asset, png, jpeg, texture; no hits.
 
@@ -18,7 +18,7 @@ No design section: this changes the authoring surface of a developer sandbox and
 
 **Smallest fix:** a sketch imports an image file beside it (`import photo from "./photo.png"`), lists it in `export const images = { photo }`, and draws `v.image("photo")`, a `Picture` placed like any other (its `width` and `height` are on the `Picture`). An image import is the file's **bytes** (`Uint8Array`), not a URL: every bundler already carries them inside the module, so the runtime decodes them without a fetch. The runtime decodes every listed image before `init`, in both runtimes.
 
-**First chunk (end to end):** one bounded local PNG drawn from the same figure source in the Bee Box browser figure and in `bbx figure run`, plus the standalone CLI. JPEG follows in chunk 2, once its decode contract (EXIF orientation, colour profile) is tested; WebP is not in this plan.
+**First chunk (end to end):** bounded local PNG, WebP and AVIF images (boxholder, 2026-11-21: "make sure webp and avif also work for images, I like those formats"; `@napi-rs/canvas` 1.1.0 `loadImage` decodes both headless, checked 2026-11-21, and Chrome and Safari decode both in `createImageBitmap`), one PNG drawn from the same figure source in the Bee Box browser figure and in `bbx figure run`, plus the standalone CLI. JPEG follows in chunk 2, once its decode contract (EXIF orientation, colour profile) is tested.
 
 **Budget:** about 550 lines of source (import plumbing in five resolvers and the box compiler's asset policy, preload and teardown in two runtimes, asset-owned pixel versions, module handoffs, type declarations), 300 of tests, 80 of docs. About 1,000 changed lines.
 
@@ -48,7 +48,7 @@ No design section: this changes the authoring surface of a developer sandbox and
 
 ## Ontology
 
-- **Image** (new): a `.png` (chunk 1) or `.jpg`/`.jpeg` (chunk 2) file beside the sketch or reached by `@/`, imported as its bytes.
+- **Image** (new): a `.png`, `.webp` or `.avif` (chunk 1) or `.jpg`/`.jpeg` (chunk 2) file beside the sketch or reached by `@/`, imported as its bytes.
 - **`images` export** (new): `export const images = { name: bytes }`. Plain data; validated at load (each value a `Uint8Array`, names unique and non-empty).
 - **Decoded image** (new, internal): straight-alpha 8-bit sRGB RGBA, EXIF orientation applied, as one asset-owned `PixelsVersion`.
 - **`v.image(name)`** (changed meaning): the decoded image as a `Picture`.
@@ -58,14 +58,15 @@ No design section: this changes the authoring surface of a developer sandbox and
 - Straight (unpremultiplied) alpha at the renderer boundary; the GPU premultiplies on upload as it does for `v.pixels`.
 - Pixels are converted to sRGB in both runtimes; an image with no profile is taken as sRGB.
 - EXIF orientation is applied in both runtimes (chunk 2, JPEG); dimensions are after rotation. Gate: an asymmetric rotated JPEG fixture whose corner pixels and swapped dimensions are asserted in both.
-- An animated PNG draws its default (static) image, as `createImageBitmap` specifies.
+- An animated PNG or WebP, or an AVIF image sequence, draws its default (static) image, as `createImageBitmap` specifies; the headless decoder is checked to agree, else animated files are refused at preload.
+- AVIF can carry HDR or wide-gamut color and more than 8 bits; it is converted to 8-bit sRGB like any other image.
 - Gate: a fixture with a non-sRGB profile and semi-transparent pixels asserts expected sRGB values in both runtimes, with a stated tolerance for alpha rounding through readback. If a runtime cannot meet it, that format or profile case is refused at preload, not drawn differently.
 - Corrupt input: a file whose header does not parse, or whose decode fails or returns other dimensions than the header, is refused. Partial pixels from a truncated body are not promised to be detected.
 
 ## Limits
 
 - **Per asset, at build time:** each bundler's checked loader refuses an image file over 4 MB (read bounded) before inlining it.
-- **Per sketch, at preload** (so direct `attachSketch`/`teaRun` callers are checked too): the declared byte arrays total at most 4 MB; each image's header (PNG signature and IHDR; JPEG by a bounded marker scan to its SOF) gives at most 2048 px a side; the sum of `width × height × 4` is at most 32 MiB of retained RGBA. Images decode one at a time.
+- **Per sketch, at preload** (so direct `attachSketch`/`teaRun` callers are checked too): the declared byte arrays total at most 4 MB; each image's header (PNG signature and IHDR; WebP `RIFF`/`WEBP` with its `VP8 `, `VP8L` or `VP8X` chunk; AVIF by a bounded ISOBMFF box scan to `ftyp` brand `avif`/`avis` and the primary item's `ispe`; JPEG by a bounded marker scan to its SOF) gives at most 2048 px a side; the sum of `width × height × 4` is at most 32 MiB of retained RGBA. Images decode one at a time.
 - A playground bundle holds many sketches; the per-sketch limits apply to each sketch's `images`, not to the bundle.
 
 ## Tracks / scope
@@ -74,7 +75,7 @@ No design section: this changes the authoring surface of a developer sandbox and
 - Each resolver turns an image import into its bytes through one checked load step: canonicalize the resolved path, check it is inside the allowed root, read at most 4 MB, return the bytes. The Node hook gets a resolve branch for local images and a synchronous `load` that returns ESM (base64 decoded to a `Uint8Array`); esbuild builds use a file-namespace `onLoad` returning `{ contents, loader: "binary" }`. A plain extension `loader` entry is not used: it checks nothing.
 - The box figure compiler opts in at the figure route and `bbx figure run` only, with the box root as the allowed root, not for other authored views. The check runs after resolution, so relative and `@/` image imports are treated alike and code aliases are unchanged. Consumers of the React wrapper supply their own byte-emitting build.
 - Types: `declare module "*.png" { const bytes: Uint8Array; export default bytes; }` in a shipped `images.d.ts`, copied by the declarations build (`beebox/tsconfig.declarations.canvas-loop.json`) and listed in `beebox/tsconfig.base.json` so existing boxes get it without a scaffold change; also in the virtual checker's roots, the packed checker's root (`beebox/src/core/figure-sketch-check.ts:20`), and the canvas-loop browser/React/dev-demo tsconfigs. Verified for relative and `@/` imports in linked and packed boxes. A missing file is reported by the resolver, not the types.
-- Lint: allow `./<name>.png` (and in chunk 2 `.jpg`, `.jpeg`) imports.
+- Lint: allow `./<name>.png`, `.webp`, `.avif` (and in chunk 2 `.jpg`, `.jpeg`) imports.
 
 ### Track 2: loading and drawing
 - `images` joins the checked optional exports, `coerceModule`, `toTeaModule`, the React wrapper and the figure factory.
@@ -113,7 +114,7 @@ None.
 ## NOT in scope
 
 - Video, animated image frames, audio files.
-- WebP, AVIF, SVG files.
+- SVG, HEIC, GIF files.
 - Loading images at run time, from the network, or from user input.
 - Colour management (profiles are ignored).
 - Image processing beyond what pictures already do.
