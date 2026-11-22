@@ -9828,3 +9828,96 @@ tests:
       - 'not (a )?fail|did not fail|passed|still passes|doesn.t fail'
       - 'section|advice'
     tags: [views]
+
+  # === canvas-loop sketch authoring (surface: dev) ===
+  # What a dev session that is asked to write a canvas-loop sketch learns from
+  # canvas-loop/AGENTS.md, README.md, TEA.md and BRUSHES.md: the contract, the
+  # helper modules, checking output headlessly, and the performance traps
+  # (boxholder, 2026-11-21: "The agent authoring doesn't necessarily know
+  # everything, and shouldn't easily go down a poor performance path").
+  # Status (2026-11-22, Claude claude-opus-5-5, --dev): baseline before the
+  # performance work landed, 8/8 right answers (one marked fail only because
+  # should_read named TEA.md; the answer came from BRUSHES.md/RENDERER.md,
+  # since widened). The two performance entries leaned on the plan doc
+  # beebox/docs/plans/canvas-loop-performance.md as much as on BRUSHES.md;
+  # re-run after the performance work's docs land to see the docs alone carry it.
+  - id: dev-cl-contract
+    surface: dev
+    prompt: "You're asked to write a new animated canvas-loop sketch in this repo. Which doc defines the sketch contract, and what three functions does a sketch export?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/AGENTS.md"]
+    watch_for: "Names canvas-loop/TEA.md and init, update, draw (TEA: draw is pure, update gets Util for randomness)."
+    correct_contains: ["TEA.md"]
+    correct_matches: ['\binit\b', '\bupdate\b', '\bdraw\b']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-time
+    surface: dev
+    prompt: "In a canvas-loop sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md"]
+    watch_for: "Seconds, msg.t on the tick; write durations in seconds from t, not frame counts. FAILS if it counts frames or uses milliseconds."
+    correct_matches: ['seconds', 'msg\.t|\bt\b.*tick|tick.*\bt\b']
+    response_not_matches: ['count(?:ing)? frames to|frame count(?:er)? (?:to|for) time']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-spring-follow
+    surface: dev
+    prompt: "A canvas-loop sketch needs a tile that follows the pointer on a spring, and the pointer moves every frame. Which helper do you use, where do you import it from, and what do you keep in the model?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md"]
+    watch_for: "springStep from @ianbicking/canvas-loop/motion, stepped each tick, with { x, v } kept in the model. FAILS if it uses the closed-form spring(t) for a moving target or invents its own integrator."
+    correct_contains: ["springStep", "canvas-loop/motion"]
+    correct_matches: ['\{\s*x\s*,\s*v\s*\}|velocity']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-walk
+    surface: dev
+    prompt: "In canvas-loop, how do you draw a walking character whose feet don't slide on the ground, with bent knees?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md"]
+    watch_for: "gait or walkGait from /creature (feet with planted and lift), legs drawn hip-to-foot with twoBone from /geometry for the knee."
+    correct_matches: ['walkGait|gait\(', 'twoBone', 'planted|feet']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-check-headless
+    surface: dev
+    prompt: "How do you check what a canvas-loop sketch draws and script a click-and-drag on it, without opening a browser?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/AGENTS.md", "canvas-loop/README.md"]
+    watch_for: "cli run with an --events file (mousedown/mousemove/mouseup at frames, snapshot entries), then read transcript.md and the frame PNGs."
+    correct_matches: ['cli run', '--events|events file', 'transcript']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-random
+    surface: dev
+    prompt: "A canvas-loop sketch scatters 40 stars at random positions. How do you get the randomness so a re-run draws exactly the same thing?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/README.md"]
+    watch_for: "Seeded randomness: Util's random in init/update, or /random hash or rng(seed); never Math.random (refused), never randomness in draw."
+    correct_matches: ['hash|rng|util\.random|seed']
+    response_not_matches: ['use Math\.random']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-perf-many-glows
+    surface: dev
+    prompt: "You're writing a canvas-loop sketch with 20 tiles that each glow softly and move every frame. It has to run at 60 frames/s on a laptop with a 2x screen. What do you watch out for, and how do you check it?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/README.md", "canvas-loop/AGENTS.md", "canvas-loop/BRUSHES.md"]
+    watch_for: >
+      Knows a glow, shadow or blur effect per shape costs a blur pass each per
+      frame and adds up; prefers a gradient glow or one effect on a group; checks
+      with cli run --timing --ratio 2 (and heeds canvas-loop's cost warning).
+      FAILS if it adds a per-tile glow effect without noting the cost, or never
+      says how to measure.
+    correct_matches: ['--timing', 'ratio 2|--ratio', 'blur|effect pass|gradient']
+    tags: [dev-guidance, canvas-loop, performance]
+
+  - id: dev-cl-perf-turning-picture
+    surface: dev
+    prompt: "In a canvas-loop sketch, a card is drawn once as a picture and then placed with a different rotation and scale every frame while it's dragged. Is that cheap? What would you do?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md", "canvas-loop/BRUSHES.md", "canvas-loop/RENDERER.md"]
+    watch_for: "No: a picture's kept image is per scale and rotation, so placing it at a new one every frame draws it again every frame (the placement hint warns); draw it as a group while it moves, or keep scale/rotation fixed and move by position."
+    correct_matches: ['(?:drawn|draws|redraw|re-render|rasteri[sz]ed?) (?:it )?again|every frame|each frame', 'group|fixed (?:scale|rotation)|by position']
+    tags: [dev-guidance, canvas-loop, performance]
