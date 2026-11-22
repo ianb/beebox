@@ -185,6 +185,9 @@ importers:
       ky:
         specifier: ^1.14.3
         version: 1.14.3
+      libheif-js:
+        specifier: ^1.23.5
+        version: 1.23.5
       markdown-it-footnote:
         specifier: 4.0.0
         version: 4.0.0

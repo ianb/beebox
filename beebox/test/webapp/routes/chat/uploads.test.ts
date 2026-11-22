@@ -143,3 +143,28 @@ void test("Two uploads with the same batch land side by side under tmp/chat/<bat
   const bad = await ctx.request({ method: "POST", url: "/api/chat/upload-file", ...multipart({ filename: "x.txt", mimetype: "text/plain", bytes, batch: "../escape" }) });
   t.check(bad, { statusCode: 400, body: { error: "Invalid batch id" } });
 });
+
+// ## A HEIC photo is stored as WebP
+//
+// Most tools cannot read HEIC (an iPhone's photos), so the route converts it
+// (`lib/heic/intake.ts`) and the response describes the stored file: the agent
+// reads `IMG_0001.webp`. The name comes from the bytes, not the claimed type.
+void test("A HEIC photo is stored as WebP, and the response names the WebP", async (t) => {
+  t.teardown(async () => {
+    try {
+      await ctx.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const ctx = await makeTestServer();
+  const bytes = await readFile(new URL("../../../fixtures/heif/red-blue-exif.heic", import.meta.url));
+  const body = multipart({ filename: "IMG_0001.HEIC", mimetype: "image/heic", bytes, batch: "batch-heic-0001" });
+  const res = await ctx.request({ method: "POST", url: "/api/chat/upload-file", ...body });
+  t.check(res, {
+    statusCode: 200,
+    body: { path: "_tmp/chat/batch-heic-0001/IMG_0001.webp", originalName: "IMG_0001.HEIC", size: any(Number), mimetype: "image/webp" },
+  });
+  const stored = await readFile(join(ctx.boxRoot, UploadedFile.parse(res.body).path));
+  t.check(stored.toString("latin1", 0, 4) + stored.toString("latin1", 8, 12), "RIFFWEBP");
+});
