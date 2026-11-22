@@ -20,10 +20,14 @@
   source: TEA.md#scopes
   text: |
     - `v.at({ translate?: [x, y], rotate?: radians, scale?: n | [sx, sy], skew?:
-      [x, y], matrix?: [a, b, c, d, e, f] }, children)` transforms its children.
-      The options apply as Canvas2D calls in the order matrix, translate, rotate,
-      skew, scale, so `scale` acts on the points first. For another order, nest
-      `at` calls. It has no layer: `erase` inside it erases the canvas beneath.
+      [x, y], matrix?: [a, b, c, d, e, f], pivot?: [x, y] }, children)` transforms
+      its children. The options apply as Canvas2D calls in the order matrix,
+      translate, rotate, skew, scale, so `scale` acts on the points first. `pivot`
+      is a point in the children's coordinates that `rotate`, `skew` and `scale`
+      keep in place (CSS `transform-origin`); `translate` still moves it. A needle
+      turning about its base at `(bx, by)`: `v.at({ rotate: a, pivot: [bx, by] },
+      needle)`. For another order, nest `at` calls. It has no layer: `erase`
+      inside it erases the canvas beneath.
     - `v.group({ name?, opacity?, blend?, effects?, lighting?, clip? }, children)`
       draws its children on their own layer, then composites the layer once.
       `erase` inside a group erases only the group's pixels. `effects` adds blur,
