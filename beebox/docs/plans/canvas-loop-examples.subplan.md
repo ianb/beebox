@@ -500,7 +500,7 @@ analog clock (clock).
     sketches were converted to this form by a script …"*). Lines 681-682 link
     `sound` only. "Worked example" (817-848) is rewritten for the named
     `orbit`. Add one link per row of the target table to its section, as a
-    single line: *"Example: [`pendulum`](./src/examples/pendulum-tea.ts) —
+    single line: *"Example: [`pendulum`](../../../canvas-loop/src/examples/pendulum-tea.ts) —
     physics stepped in `update`."*
   - **BRUSHES.md:** one such line in each section the target table names.
   - **README.md:** "Worked example" (142-169) follows the `bounce` rewrite;

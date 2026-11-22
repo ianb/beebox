@@ -1,8 +1,6 @@
 ---
 title: "Drop the `.beebox/box.json` marker fallback after box-shape-record-2026-10"
 workstream: unattached
-activate-on: 2026-11-20
-category: code-quality
 area: beebox
 labels: [box-shape]
 design: ../../beebox/docs/implemented-plans/box-shape-in-package-json.md
