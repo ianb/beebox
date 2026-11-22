@@ -159,6 +159,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
       onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
       onError: report,
+      costWarnings: opts.costWarnings === true,
       ...(opts.onPlace === undefined ? {} : { onPlace: opts.onPlace }),
       ...(opts.onEvent === undefined ? {} : { onEvent: opts.onEvent }),
     });

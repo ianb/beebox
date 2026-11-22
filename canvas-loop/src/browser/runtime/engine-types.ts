@@ -85,4 +85,6 @@ export type RuntimeDeps = SurfaceDeps & {
   onError?: (error: unknown) => void;
   /** After each draw: where `v.control` placed param inputs this frame. */
   onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
+  /** A development page: the session's first voice the budget drops is a warning. */
+  costWarnings?: boolean;
 }

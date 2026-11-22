@@ -14,7 +14,7 @@ import type { Zoom } from "../recorder/zoom.js";
 import { FrameTimer } from "../recorder/timing.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
 import { Score } from "../../core/sound/voice.js";
-import { recordVoices } from "./sound-lines.js";
+import { SoundLines } from "./sound-lines.js";
 import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
@@ -102,6 +102,7 @@ class TeaRunner {
   #activity: ActivityReporter;
   #timer: FrameTimer | undefined;
   #score = new Score();
+  #soundLines: SoundLines;
   #step: Step = { frame: undefined, name: "images" };
   /** The decoded images the surface's View draws: empty until `#execute` fills it, before `init`. */
   #images: Map<string, PixelsVersion>;
@@ -112,6 +113,7 @@ class TeaRunner {
     this.#recorder = a.recorder;
     this.#state = a.state;
     this.#surface = a.surface;
+    this.#soundLines = new SoundLines(a.recorder);
     if (options.timing === true) this.#timer = new FrameTimer();
     this.#util = new TeaUtil({
       random: new SeededRandom(options.seed),
@@ -156,6 +158,7 @@ class TeaRunner {
         progress(`frame ${frame + 1}/${frames}, ${((now - start) / 1000).toFixed(0)} s`);
       }
       this.#surface.finish();
+      this.#soundLines.finish();
       for (const [file, bytes] of soundFiles(this.#score.voices(), { frames: this.#options.frames, fps: this.#options.fps })) {
         this.#recorder.addFile(file, bytes);
       }
@@ -216,7 +219,7 @@ class TeaRunner {
     const model = this.#model;
     const params = this.#state.params;
     const { added, dropped } = this.#score.add(this.#sketch("sound", () => sound(model, params)), frame);
-    recordVoices(this.#recorder, { frame, added, dropped });
+    this.#soundLines.record({ frame, added, dropped });
     return added.length > 0;
   }
 
