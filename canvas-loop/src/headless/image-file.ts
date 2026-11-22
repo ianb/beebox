@@ -1,13 +1,14 @@
 // An image import becomes the file's bytes (TEA.md, "Images"), through one
 // checked load step every resolver shares: canonicalize the resolved path,
-// check it lies inside the allowed root, read at most `MAX_IMAGE_FILE_BYTES`,
-// and return the bytes. The Node import hook (sketch-imports.ts) loads them
+// check it lies inside the allowed root (whole path segments), open it
+// without blocking (a FIFO named photo.png must not hang a server), require a
+// regular file, read at most `MAX_IMAGE_FILE_BYTES`, and return the bytes. The Node import hook (sketch-imports.ts) loads them
 // as a module; esbuild builds (the page bundler, the dev demo, Bee Box's
 // figure compiler) use `imageBytesPlugin`, whose `onLoad` returns them with
 // esbuild's `binary` loader. A plain `loader: { ".png": "binary" }` entry is
 // not used: it checks nothing.
-import { closeSync, existsSync, openSync, readSync, realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { closeSync, constants, existsSync, fstatSync, openSync, readSync, realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { Plugin } from "esbuild";
 import { IMAGE_FILE_PATTERN, MAX_IMAGE_FILE_BYTES } from "../core/helper-modules.js";
 
@@ -27,13 +28,22 @@ function realOrThrow(file: string): string {
   }
 }
 
-/** The bytes of image `file`, which must lie inside `root` once both are canonical, and be at most `MAX_IMAGE_FILE_BYTES`. */
-export function readImageFile(a: { file: string; root: string }): Uint8Array {
+/** `file`'s canonical path, which must lie inside `root`'s, compared by whole path segments (so `..photo.png` inside the root is inside). */
+export function checkedImagePath(a: { file: string; root: string }): string {
   const real = realOrThrow(a.file);
   const rel = relative(realpathSync(a.root), real);
-  if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) throw new ImageImportError({ file: a.file, detail: `it resolves outside ${a.root}` });
-  const fd = openSync(real, "r");
+  if (rel === "" || rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) throw new ImageImportError({ file: a.file, detail: `it resolves outside ${a.root}` });
+  return real;
+}
+
+/** The bytes of image `file`: inside `root` once both are canonical (`checkedImagePath`), a regular file, and at most `MAX_IMAGE_FILE_BYTES`. */
+export function readImageFile(a: { file: string; root: string }): Uint8Array {
+  const real = checkedImagePath(a);
+  const fd = openSync(real, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw new ImageImportError({ file: a.file, detail: "it is not a regular file" });
+    if (stat.size > MAX_IMAGE_FILE_BYTES) throw new ImageImportError({ file: a.file, detail: `it is over the ${MAX_IMAGE_FILE_BYTES / 1_000_000} MB an image file may be` });
     // One byte more than the limit, so an over-limit file is known without reading the rest.
     const buffer = Buffer.alloc(MAX_IMAGE_FILE_BYTES + 1);
     let size = 0;

@@ -1,6 +1,7 @@
 // An image import is the file's bytes through one checked load step, in the
 // Node loader, the page bundler and the sketch type check alike.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -71,4 +72,23 @@ test("the checked read refuses a symlink out of its root and a file over the lim
   writeFileSync(join(root, "ok.png"), new Uint8Array(MAX_IMAGE_FILE_BYTES));
   assert.equal(readImageFile({ file: join(root, "ok.png"), root }).length, MAX_IMAGE_FILE_BYTES);
   assert.throws(() => readImageFile({ file: join(root, "gone.png"), root }), /no such file/);
+});
+
+test("a FIFO named photo.png is refused without blocking; an in-root ..photo.png is read", () => {
+  const root = mkdtempSync(join(tmpdir(), "image-fifo-"));
+  execFileSync("mkfifo", [join(root, "photo.png")]);
+  assert.throws(() => readImageFile({ file: join(root, "photo.png"), root }), (e: unknown) => e instanceof ImageImportError && /not a regular file/.test(e.message));
+  writeFileSync(join(root, "..photo.png"), PNG);
+  assert.deepEqual(readImageFile({ file: join(root, "..photo.png"), root }), PNG);
+});
+
+test("the Node loader checks each importer's directory, also for a module it has already loaded", async () => {
+  const { dir, file } = sketchDir('import dot from "./dot.png";');
+  registerSketchImports();
+  await import(pathToFileURL(file).href);
+  const inner = join(dir, "later");
+  mkdirSync(inner);
+  const far = join(inner, "later-tea.ts");
+  writeFileSync(far, 'import dot from "../dot.png";\nexport const N = dot.length;\n');
+  await assert.rejects(import(pathToFileURL(far).href), (e: unknown) => e instanceof ImageImportError && /resolves outside/.test(e.message));
 });

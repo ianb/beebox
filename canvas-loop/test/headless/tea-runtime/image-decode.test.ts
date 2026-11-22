@@ -7,18 +7,19 @@
 // for these files (checked in Chrome through bin/browse; see the commit).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 import { test } from "node:test";
 import { SketchUsageError } from "../../../src/core/errors.js";
 import { preloadImages } from "../../../src/scene/images/preload.js";
 import type { DecodedImages } from "../../../src/scene/images/preload.js";
 import { decodeHeadless } from "../../../src/headless/tea-runtime/image-decode.js";
-import { DISPLAY_P3_AS_SRGB, DISPLAY_P3_FIXTURE, DISPLAY_P3_SRGB_TRANSFER_AS_SRGB, P3_COLORANTS, matrixProfile, writePng } from "../../images/png-write.js";
+import { DISPLAY_P3_AS_SRGB, DISPLAY_P3_FIXTURE, DISPLAY_P3_SRGB_TRANSFER_AS_SRGB, P3_COLORANTS, matrixProfile, pngWithIdat, writePng } from "../../images/png-write.js";
 
 const fixture = (name: string): Uint8Array => new Uint8Array(readFileSync(new URL(`../../fixtures/images/${name}`, import.meta.url)));
 
 async function decoded(name: string): Promise<{ width: number; at: (x: number, y: number) => number[] }> {
-  const images: DecodedImages = await preloadImages({ image: fixture(name) }, decodeHeadless);
-  const image = images.get("image");
+  const images: DecodedImages | undefined = await preloadImages({ image: fixture(name) }, { decode: decodeHeadless });
+  const image = images?.get("image");
   assert.ok(image !== undefined);
   return { width: image.width, at: (x, y) => [...image.data.subarray((y * image.width + x) * 4, (y * image.width + x) * 4 + 4)] };
 }
@@ -52,6 +53,21 @@ test("headless: a 10-bit Display P3 AVIF decodes to its sRGB values", async () =
   }
 });
 
+// An AVIF carrying an ICC profile, as ordinary encoder output does: converted as the browser converts it
+// (Chrome gave the same values within 2 levels, alpha row included).
+for (const [name, expected] of [["icc-srgb.avif", [[200, 100, 50], [100, 170, 140], [128, 128, 128], [255, 255, 255]]], ["icc-display-p3.avif", DISPLAY_P3_AS_SRGB]] as const) {
+  test(`headless: ${name} with alpha 128 decodes to its sRGB values`, async () => {
+    const { at } = await decoded(name);
+    for (const [i, srgb] of expected.entries()) {
+      for (const [y, alpha] of [[4, 255], [12, 128]] as const) {
+        const got = at(4 + i * 8, y);
+        assert.equal(got[3], alpha, `block ${i} at y ${y} alpha`);
+        near(got, srgb, { tolerance: 4, what: `block ${i} at y ${y}` });
+      }
+    }
+  });
+}
+
 for (const name of ["animated.webp", "animated.avif"]) {
   test(`headless: ${name} draws its first frame (red), as the browser does`, async () => {
     const { at } = await decoded(name);
@@ -60,14 +76,20 @@ for (const name of ["animated.webp", "animated.avif"]) {
 }
 
 test("an HDR (PQ) AVIF is refused at preload: the headless decoder draws its coded values, a browser tone-maps them", async () => {
-  await assert.rejects(preloadImages({ hdr: fixture("hdr-pq.avif") }, decodeHeadless), (e: unknown) => e instanceof SketchUsageError && /image "hdr" cannot be read: the AVIF file has transfer 16 \(HDR\)/.test(e.message));
+  await assert.rejects(preloadImages({ hdr: fixture("hdr-pq.avif") }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "hdr" cannot be read: the AVIF file has transfer 16 \(HDR\)/.test(e.message));
 });
 
-// A body whose image data is corrupt but present decodes to transparent pixels here
-// (Skia decodes lazily and draws nothing); like a truncated body, that is not promised to be caught.
+// Skia alone would draw corrupt image data as transparent pixels; the stream check refuses it first.
+test("headless: a 1×1 PNG with valid CRCs and image data that does not inflate is refused at preload", async () => {
+  const corrupt = new Uint8Array(pngWithIdat(new Uint8Array([0x78, 0x9c, 0xff, 0xff, 0xff, 0x00, 0x01, 0x02])));
+  await assert.rejects(preloadImages({ corrupt }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "corrupt": the PNG file does not decode \(the file has image data that does not inflate/.test(e.message));
+  const short = new Uint8Array(pngWithIdat(new Uint8Array(deflateSync(new Uint8Array(3)))));
+  await assert.rejects(preloadImages({ short }, { decode: decodeHeadless }), /inflates to 3 bytes, not the 5 its size needs/);
+});
+
 test("headless: a PNG whose header parses but that has no image data is refused at preload", async () => {
   const good = writePng({ width: 2, height: 2, rgba: new Uint8Array(16).fill(255) });
   // The signature and IHDR, and nothing after them.
   const broken = new Uint8Array(good.subarray(0, 33));
-  await assert.rejects(preloadImages({ broken }, decodeHeadless), (e: unknown) => e instanceof SketchUsageError && /image "broken": the PNG file does not decode/.test(e.message));
+  await assert.rejects(preloadImages({ broken }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "broken": the PNG file does not decode/.test(e.message));
 });

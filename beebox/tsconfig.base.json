@@ -45,9 +45,9 @@
       "@ianbicking/canvas-loop/creature": ["../canvas-loop/src/exports/creature", "./dist/canvas-loop/src/exports/creature"]
     }
   },
-  // A PNG import is its bytes in box code (canvas-loop's images.d.ts), so
-  // shared code a figure imports may import one. A box's own `include` keeps
-  // this: `files` and `include` are inherited separately. The declarations
-  // build ships it in dist/, in a linked checkout too.
-  "files": ["./dist/canvas-loop/src/exports/images.d.ts"]
+  // An image import (PNG, WebP, AVIF) is its bytes in box code, so shared
+  // code a figure imports may import one. A box's own `include` keeps this:
+  // `files` and `include` are inherited separately. The file is tracked
+  // beside this one, so a fresh linked checkout has it as a packed install does.
+  "files": ["./canvas-loop-images.d.ts"]
 }

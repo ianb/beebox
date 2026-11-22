@@ -87,7 +87,31 @@ const pad4 = (b: Buffer): Buffer => (b.length % 4 === 0 ? b : Buffer.concat([b, 
 
 /** An ICC v2 display profile: `colorants` (D50) and a pure-gamma curve, `FIXTURE_GAMMA`, for each channel. */
 export function matrixProfile(colorants: readonly [Xyz, Xyz, Xyz], name: string): Buffer {
-  const curve = gammaTag(FIXTURE_GAMMA);
+  return profileWith({ colorants, name, curve: gammaTag(FIXTURE_GAMMA) });
+}
+
+/** sRGB's colorants (D50), as sRGB profiles state them. */
+export const SRGB_COLORANTS: readonly [Xyz, Xyz, Xyz] = [
+  [0.436_066, 0.222_488, 0.013_916],
+  [0.385_147, 0.716_873, 0.097_076],
+  [0.143_066, 0.060_608, 0.714_096],
+];
+
+/** The sRGB curve as a parametric curve (type 3: g 2.4, a 1/1.055, b 0.055/1.055, c 1/12.92, d 0.04045). */
+function srgbCurveTag(): Buffer {
+  const b = Buffer.alloc(12);
+  b.write("para", 0, "latin1");
+  b.writeUInt16BE(3, 8);
+  return Buffer.concat([b, ...[2.4, 1 / 1.055, 0.055 / 1.055, 1 / 12.92, 0.040_45].map((v) => s15(v))]);
+}
+
+/** An ICC display profile with sRGB's colorants and curve: what an encoder writes for an ordinary sRGB image. */
+export function srgbProfile(): Buffer {
+  return profileWith({ colorants: SRGB_COLORANTS, name: "canvas-loop fixture: sRGB", curve: srgbCurveTag() });
+}
+
+function profileWith(a: { colorants: readonly [Xyz, Xyz, Xyz]; name: string; curve: Buffer }): Buffer {
+  const { colorants, name, curve } = a;
   const tags: [string, Buffer][] = [
     ["desc", descTag(name)],
     ["cprt", textTag("CC0")],
@@ -170,3 +194,19 @@ export const DISPLAY_P3_SRGB_TRANSFER_AS_SRGB = [
   [128, 128, 128],
   [255, 255, 255],
 ] as const;
+
+/** `P3_BLOCKS` with the bottom row at alpha 128: the ICC AVIF fixtures' pixels. */
+export const P3_BLOCKS_ALPHA = {
+  width: 32,
+  height: 16,
+  rgba: P3_BLOCKS.rgba.map((v, i) => (i % 4 === 3 && i >= 32 * 8 * 4 ? 128 : v)),
+};
+
+/** A 1×1 RGBA PNG whose chunks all have valid CRCs but whose IDAT holds `idat` as its (compressed) data. */
+export function pngWithIdat(idat: Uint8Array): Buffer {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(1, 0);
+  ihdr.writeUInt32BE(1, 4);
+  ihdr.set([8, 6, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), chunk("IDAT", idat), chunk("IEND", new Uint8Array())]);
+}

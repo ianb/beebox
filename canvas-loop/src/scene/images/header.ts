@@ -46,8 +46,14 @@ const WEBP: ImageFormat = {
   mime: "image/webp",
   matches: (bytes) => bytes.length >= 12 && text(bytes, 0) === "RIFF" && text(bytes, 8) === "WEBP",
   size: (bytes) => {
-    if (bytes.length < 31) return "ends inside its header";
+    if (bytes.length < 20) return "ends inside its header";
     const d = view(bytes);
+    const riff = d.getUint32(4, true);
+    const chunk = d.getUint32(16, true);
+    if (riff < 12 || 8 + riff > bytes.length) return `gives a RIFF length of ${riff} for a file of ${bytes.length} bytes`;
+    const need = { "VP8 ": 10, VP8L: 5, VP8X: 10 }[text(bytes, 12)];
+    if (need === undefined) return `has no VP8, VP8L or VP8X chunk first (found "${text(bytes, 12).replaceAll(/[^\u0020-\u007E]/gu, "?")}")`;
+    if (chunk < need || 20 + chunk > 8 + riff) return `gives its ${text(bytes, 12).trim()} chunk a length of ${chunk}, outside its RIFF length ${riff} or under the ${need} bytes its header needs`;
     switch (text(bytes, 12)) {
       case "VP8 ":
         if (d.getUint8(23) !== 0x9d || d.getUint8(24) !== 0x01 || d.getUint8(25) !== 0x2a) return "has a VP8 chunk without its start code";
@@ -57,10 +63,8 @@ const WEBP: ImageFormat = {
         const bits = d.getUint32(21, true);
         return sized((bits & 0x3f_ff) + 1, ((bits >>> 14) & 0x3f_ff) + 1);
       }
-      case "VP8X":
-        return sized((d.getUint32(24, true) & 0xff_ff_ff) + 1, (d.getUint32(27, true) & 0xff_ff_ff) + 1);
       default:
-        return `has no VP8, VP8L or VP8X chunk first (found "${text(bytes, 12)}")`;
+        return sized((d.getUint32(24, true) & 0xff_ff_ff) + 1, (d.getUint32(27, true) & 0xff_ff_ff) + 1);
     }
   },
 };
@@ -88,5 +92,6 @@ export function readImageHeader(bytes: Uint8Array): ImageHeader | string {
     if (error instanceof RangeError) size = "ends inside its header";
     else throw error;
   }
-  return typeof size === "string" ? `the ${format.name} file ${size}` : { format: format.name, mime: format.mime, ...size };
+  // A reason names at most a few fields, but keep any message short whatever a file holds.
+  return typeof size === "string" ? `the ${format.name} file ${size.slice(0, 200)}` : { format: format.name, mime: format.mime, ...size };
 }
