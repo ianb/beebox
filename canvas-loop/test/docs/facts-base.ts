@@ -93,7 +93,7 @@ export function identifiers(markdown: string): string[] {
 }
 
 /** GitHub-style anchor of a heading's text. */
-export const slug = (h: string): string =>
+const slug = (h: string): string =>
   h.toLowerCase().replaceAll("`", "").replaceAll(/[^a-z0-9 -]/gu, "").trim().replaceAll(" ", "-");
 
 /** Anchors of a Markdown file's headings (outside code fences). */
@@ -102,65 +102,13 @@ export function anchors(markdown: string): Set<string> {
 }
 
 /** Heading texts outside code fences, in order. */
-export function headings(markdown: string): string[] {
+function headings(markdown: string): string[] {
   const out: string[] = [];
   let fence = false;
   for (const line of markdown.split("\n")) {
     if (/^\s*```/u.test(line)) fence = !fence;
     const m = fence ? null : /^#{1,6} (.+)$/u.exec(line);
     if (m) out.push(m[1] ?? "");
-  }
-  return out;
-}
-
-export interface Block {
-  /** 1-based number among the file's blank-line-separated blocks. */
-  n: number;
-  /** Anchor of the heading the block sits under (a heading line in the block counts). */
-  heading: string;
-  /** The block without its heading lines. */
-  body: string;
-}
-
-/** Blank-line-separated blocks of a Markdown file; a whitespace-only line separates. */
-export function blocks(markdown: string): Block[] {
-  const lines = markdown.split("\n");
-  const fenced: boolean[] = [];
-  let fence = false;
-  for (const line of lines) {
-    const opens = /^\s*```/u.test(line);
-    fenced.push(fence || opens);
-    if (opens) fence = !fence;
-  }
-  const out: Block[] = [];
-  let heading = "";
-  let cur: number[] = [];
-  const flush = (): void => {
-    if (cur.length === 0) return;
-    const body: string[] = [];
-    for (const i of cur) {
-      const line = lines[i] ?? "";
-      const m = fenced[i] === true ? null : /^#{1,6} (.+)$/u.exec(line);
-      if (m) heading = slug(m[1] ?? "");
-      else body.push(line);
-    }
-    out.push({ n: out.length + 1, heading, body: body.join("\n") });
-    cur = [];
-  };
-  for (const [i, line] of lines.entries()) {
-    if (line.trim() === "") flush();
-    else cur.push(i);
-  }
-  flush();
-  return out;
-}
-
-/** Top-level list items of a block body: a line at column 0 starting `- ` or `1. ` opens one. */
-export function listItems(body: string): string[] {
-  const out: string[] = [];
-  for (const line of body.split("\n")) {
-    if (out.length === 0 || /^(?:- |\d+\. )/u.test(line)) out.push(line);
-    else out[out.length - 1] += `\n${line}`;
   }
   return out;
 }
@@ -172,7 +120,3 @@ export function parseSource(source: string): { doc: string; anchor: string; bloc
   assert.ok(m !== null, `source "${source}" must be new or TEA.md#… / BRUSHES.md#…, with an optional /<block>[,<block>]`);
   return { doc: m[1] ?? "", anchor: m[2] ?? "", blocks: (m[3] ?? "").split(",").filter(Boolean).map(Number) };
 }
-
-/** The pinned copies of the retired reference files that the base must cover. */
-export const FIXTURES = ["TEA.md", "BRUSHES.md"] as const;
-export const fixture = (doc: string): string => read(`test/docs/fixtures/${doc}.txt`);

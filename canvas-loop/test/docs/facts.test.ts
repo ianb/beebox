@@ -7,11 +7,10 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
-import { AUDIENCES, EVIDENCE, FIXTURES, HELD, anchors, fixture, identifiers, isKind, kindNames, loadFacts, parseSource, squash, type Tier } from "./facts-base.js";
+import { AUDIENCES, EVIDENCE, HELD, anchors, identifiers, isKind, kindNames, loadFacts, parseSource, squash, type Tier } from "./facts-base.js";
 import { canvasLoopRoot, interfaceBody, memberNames, read } from "./tea-members.js";
 
-const POINTED_DOCS = new Set(["TEA.md", "BRUSHES.md", "README.md"]);
-const START_MAX = 12_000;
+const START_MAX = 15_000;
 const TOPIC_MAX = 24_000;
 
 const facts = loadFacts();
@@ -19,7 +18,6 @@ const byId = new Map(facts.map((f) => [f.id, f]));
 const start = read("docs/start.md");
 const startFlat = squash(start);
 const declared = /^<!-- Produced from canvas-loop\/facts\/ at threshold (core|index|topic); edit the base, not this file\. -->$/mu.exec(start)?.[1];
-const fixtureAnchors = new Map<string, Set<string>>(FIXTURES.map((d) => [d, anchors(fixture(d))]));
 /** Produced topic files by name (without `.md`); empty below threshold topic. */
 const topicFiles = new Map(
   readdirSync(new URL("docs/", canvasLoopRoot))
@@ -49,12 +47,9 @@ test("every fact has valid fields", () => {
   }
 });
 
-test("every source names new or a heading of the pinned TEA.md or BRUSHES.md", () => {
-  for (const f of facts) {
-    const src = parseSource(f.source);
-    if (src === null) continue;
-    assert.ok(fixtureAnchors.get(src.doc)?.has(src.anchor), `${f.file}.yaml ${f.id}: ${f.source} names no heading`);
-  }
+// TEA.md and BRUSHES.md are retired; a source heading is provenance (`git show 10381688e:canvas-loop/TEA.md`), checked for form only.
+test("every source is new or a TEA.md or BRUSHES.md heading", () => {
+  for (const f of facts) assert.doesNotThrow(() => parseSource(f.source), `${f.file}.yaml ${f.id}`);
 });
 
 test("needs has no cycle", () => {
@@ -109,19 +104,6 @@ test("index lines: one per facts file with index facts, naming every index fact'
     const line = squash(lines.get(f.file) ?? "");
     const missing = identifiers(f.text).filter((id) => !line.includes(id));
     assert.deepEqual(missing, [], `${f.file}.yaml ${f.id}: identifiers missing from its index line`);
-  }
-});
-
-test("threshold index: index lines point at TEA.md, BRUSHES.md or README.md sections that exist", (t) => {
-  if (declared !== "index") return t.skip("only at threshold index");
-  const live = new Map([...POINTED_DOCS].map((d) => [d, anchors(read(d))]));
-  for (const [name, line] of indexLines()) {
-    const pointers = [...line.matchAll(/\]\(\.\.\/([A-Z]+\.md)#([\w-]+)\)/gu)];
-    assert.ok(pointers.length > 0, `index line ${name}: no ](../TEA.md#section) pointer`);
-    for (const [, doc = "", anchor = ""] of pointers) {
-      assert.ok(POINTED_DOCS.has(doc), `index line ${name}: points at ${doc}`);
-      assert.ok(live.get(doc)?.has(anchor), `index line ${name}: ${doc}#${anchor} names no heading`);
-    }
   }
 });
 

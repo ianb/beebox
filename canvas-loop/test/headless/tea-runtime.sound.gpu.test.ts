@@ -76,7 +76,7 @@ test("the run's first voice the budget drops is a warning; later drops are log l
   };
   const dir = tmpDir();
   const result = await teaRun(teaRunOptions(knocks, { outDir: dir, frames: 10 }));
-  assert.deepEqual(result.warnLines, ['frame 0: sound "knock-4" knock (starts frame 5) dropped: 4 voices of the same sound already start within 15 frames of it. Return fewer voices of one sound close together (TEA.md, Sound).']);
+  assert.deepEqual(result.warnLines, ['frame 0: sound "knock-4" knock (starts frame 5) dropped: 4 voices of the same sound already start within 15 frames of it. Return fewer voices of one sound close together (canvas-loop docs, sound-samples).']);
   const transcript = readTranscript(dir);
   assert.match(transcript, /log: sound dropped "knock-5" knock: 4 of the same sound/u);
   assert.match(transcript, /log: 2 voices dropped by the voice budget/u);

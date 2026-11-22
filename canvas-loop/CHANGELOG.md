@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **Sketch docs in small files.** `docs/start.md` (the contract, core rules
+  and an index) and one topic file per feature replace TEA.md and BRUSHES.md.
+  They are produced from the facts base in `facts/`. Runtime messages cite a
+  topic as `(canvas-loop docs, draw-pictures)`.
 - **A host page drives a mounted figure.** `mountSketch` returns its
   teardown with `setParam`, `trigger` and `dispose` on it. Each call is a
   user gesture (unlocks sound) checked like a panel edit; the panel shows
@@ -295,7 +299,7 @@ us more. Every change lands here — hand-written and terse.
   `guitar-strings` gallery entry.
 
 - **Breaking: a style on every call; TEA is the only sketch form** (see
-  [TEA.md](./TEA.md#drawing)). Each shape call takes a `Style` as its last
+  [docs/draw-basics.md](./docs/draw-basics.md)). Each shape call takes a `Style` as its last
   argument: `{ fill, stroke, weight, brush, gesture, blend, erase }`, plain
   data kept in `const`s and spread to vary. A missing key means none (or
   weight 1, blend normal). A brush with changed fields is data too:
@@ -321,7 +325,7 @@ us more. Every change lands here — hand-written and terse.
     removed. A module that exports `setup` gets a loader error. The mutable
     examples and gallery entries are rewritten as TEA: `bounce-tea.ts`,
     `alien-reference-tea.ts`, `brushes-sampler-tea.ts`.
-- **Brushes, gestures, paper, groups** (see [BRUSHES.md](./BRUSHES.md)).
+- **Brushes, gestures, paper, groups** (see [docs/brush-strokes.md](./docs/brush-strokes.md)).
   `brush(name, overrides?)` / `noBrush()` turn every stroked shape into a
   brushed mark; presets `ink`, `marker`, `pencil`, `chalk`, `airbrush`,
   `wash`, `bristle`. `gesture({ pressure, wobble, seed })` sets pressure

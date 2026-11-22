@@ -1,7 +1,7 @@
 // Your own shader: a paper-and-pigment pass written in WGSL over a washed dusk
 // scene. The dusk level comes from the model and the canvas size from the
 // sketch, both through `inputs`; the shader text never changes, so it compiles
-// once. Linked from BRUSHES.md "Your own shader".
+// once. Linked from docs/effect-shader.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 480, height: 320 };

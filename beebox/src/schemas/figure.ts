@@ -203,9 +203,10 @@ export default (cl, { mount, figure }) =>
   phone about 360, so design at about 400 to 560 wide or keep text large enough
   to survive the shrink. To size labels and hit areas to their text, measure in
   \`update\` with \`u.textBounds\` / \`u.textWidth\`.
-- **The drawing API** (\`View\`, styles, text, scopes, input, sound) is in
-  \`canvas-loop.md\`; brushes, paper, effects, glow, lighting and pictures in
-  \`canvas-loop-brushes.md\` (both beside this file). Worked examples, one per
+- **Read \`canvas-loop.md\` whole before writing** (beside this file): the
+  contract, the core rules and an index naming the topic file
+  (\`canvas-loop-<topic>.md\`) for each feature: styles, text, layout, pictures,
+  input, sound, motion, brushes, effects, lighting. Worked examples, one per
   technique, are in \`canvas-loop-examples.md\`.
 - **canvas-loop figures draw with WebGPU.** A device without it shows "This
   figure can't draw on this device" in place of the figure. Do not switch a

@@ -1,4 +1,4 @@
-// The decode contract, headless (TEA.md, "Images"): a PNG or WebP with a
+// The decode contract, headless (docs/draw-images.md): a PNG or WebP with a
 // non-sRGB profile (Display P3 primaries) decodes to its colours in sRGB, with
 // straight alpha; so does a Display P3 AVIF (10-bit); an animated WebP or AVIF
 // gives its first frame; an HDR AVIF is refused. Tolerance: 2 levels opaque, 3
@@ -102,7 +102,7 @@ test("headless: a PNG whose header parses but that has no image data is refused 
   await assert.rejects(preloadImages({ broken }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "broken": the PNG file does not decode/.test(e.message));
 });
 
-// JPEG (TEA.md, "Images"): measured alike in HeadlessChrome 150 (decodeInBrowser through bin/browse) for every
+// JPEG (docs/draw-images.md): measured alike in HeadlessChrome 150 (decodeInBrowser through bin/browse) for every
 // case below: the corners and sizes of orientations 1–8, baseline and progressive, and the ICC values.
 for (const [file, label] of [["quad.jpg", "baseline"], ["quad-progressive.jpg", "progressive"]] as const) {
   test(`headless: a ${label} JPEG is drawn turned by its EXIF orientation (1–8), its size after turning`, async () => {

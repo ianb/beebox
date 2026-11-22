@@ -5,8 +5,8 @@
 // A click asks for its sounds, and the next `tick` (on the click's frame)
 // stamps them with `msg.frame`, as a landing is. The model takes the frame
 // only when the drawing changes: while a ball falls, on a hit, and when a bar
-// stops ringing; otherwise `tick` returns it unchanged. Linked from TEA.md
-// "Sound".
+// stops ringing; otherwise `tick` returns it unchanged. Linked from
+// docs/sound-samples.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, View, Voice } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 400, height: 260 };
