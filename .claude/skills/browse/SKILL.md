@@ -48,8 +48,8 @@ Each worktree has isolated daemons/profiles under
 
 ## Does it need the dev router?
 
-Only navigating to or reloading a `localhost:3210` page needs the router. Ask
-the boxholder before you start, restart, or `panic` it from a worktree.
+Browser commands run without the router; requests to a `localhost:3210` app
+need it. Ask the boxholder before you start, restart, or `panic` it from a worktree.
 
 ## Auth — why a navigation lands on the login page
 
