@@ -79,6 +79,17 @@ No design section: developer tooling and renderer internals for a sandbox and bo
 - Fix the four slow demos where the fix is the sketch's (the diorama keeps painted strokes in a picture and adds new ones) and re-measure against the baseline table: `--timing --ratio 2` and Chrome frames per second.
 - Card stack: demonstrate a faster authoring pattern under the same interaction (cards drawn as groups while they move, faster blur for their shadows). If it still exceeds the ratio-2 budget, record it here as a remaining exception to "no foot-guns", pending the raster-reuse plan, and tell the boxholder.
 
+**Outcome (2026-11-22).** Ratio 2, every frame timed, pinned pre-fix sketches on the old renderer against fixed sketches on the new one; Chrome at device pixel ratio 2 under a scripted pointer.
+
+| Demo | GPU p50 / p95 / max, ms | Chrome frames/s | Sketch fix |
+|---|---|---|---|
+| Spring tiles | 17.8 / 54.5 / 63.8 → 1.8 / 1.9 / 2.0 | 45 → 60 | the earlier one (one glow layer) |
+| Gallery detail | 51.9 / 64.2 / 71.6 → 6.4 / 9.6 / 14.8 | 7 → 60 | resting cards' and thumbs' shadows each one blurred layer |
+| Card stack | 26.9 / 52.1 / 72.1 → 7.7 / 9.6 / 17.2 | 14 → 59 | cards below the top square to the page; their shadows one layer; a turned card drawn as a group |
+| Watercolour diorama | 82.1 / 101 / 118 → 4.7 / 9.9 / 66.7 | 8 → 60 | finished reveal strokes kept in a picture; the torn edge a kept mask, not a clip |
+
+The diorama's steady cost was its torn-paper clip (a self-crossing outline of about a thousand edges, tested at every pixel), so a sixth counter, clip edge tests, joined the warning. **Remaining exception:** the card stack still passes the ratio-2 budget on effect texel reads and picture tile pixels while its top card turns (its postcards' wash and glows are drawn again at each new rotation), though Chrome holds about 60 frames/s. It stays a recorded exception to "no foot-guns" pending the raster-reuse plan. The fixed diorama still warns on the frames that first paint its large pictures (one-off, not every frame).
+
 ## Could this be simpler?
 
 The simplest version is the warning alone. It tells authors to avoid per-shape blur, but leaves the most common case slow, and the boxholder asked for no foot-guns; Track 3 is small and removes that one. A scene-side score would avoid touching the renderer, but it cannot see culling, padded effect jobs, brush cache hits, or tile reuse, so it would warn wrongly in both directions. Per-drawing GPU timing and raster reuse are cut from this plan.
