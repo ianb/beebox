@@ -25,14 +25,16 @@ the same.
 
 ## Smallest fix and budget
 
-Smallest fix: Track 2 alone (spawn the native client, not the `node` shim). It saves
+Smallest fix: Track 1 alone (spawn the native client, not the `node` shim). It saves
 ~40 ms × 5–10 calls per command and touches one function.
 
-Chosen design: four tracks below. Estimate: source and tests ~400 changed lines
-(about 120 of them mechanical `.js` → `.ts` import specifiers), authored docs ~30,
-generated 0. Signature changes: `resolveBinary()` (1 caller file,
-`runner.ts`); `getUrl` callers in `browse/src` (3 sites: `cli.ts` ×2, `act.ts` ×1)
-move to a per-command memo. `screenshot.ts:44` keeps a fresh `getUrl()`.
+Chosen design: three tracks. Tracks 1 and 2 remove the two costs the boxholder named
+and change no behavior a caller sees. Track 3 removes one duplicate call. Measure after
+Track 2 before Track 3.
+
+Estimate: source and tests ~300 changed lines (about 120 of them mechanical `.js` →
+`.ts` import specifiers), authored docs ~30, generated 0. Signature changes:
+`resolveBinary()` (1 caller file, `runner.ts`).
 
 ## Stated preferences this plan trades against
 
@@ -41,12 +43,13 @@ move to a per-command memo. `screenshot.ts:44` keeps a fresh `getUrl()`.
   artifact. A bundle (the `beebox/bin/bbx` precedent) would add a generated file and
   a staleness check.
 - Boxholder, 2026-11-22: "catching a key removed from .env quickly is not necessary."
-  Track 3 relies on this.
+  Not needed after review: per-command cookie seeding stays, because with the native
+  client it costs one ~10 ms call, and a stamp would change the exported-key override
+  contract (`bin/browse:56`, "An already-exported value wins over the file").
 - Boxholder, 2026-11-22: "We can use a different wrapper than node if it helps."
   Measured: it does not help enough to pay for a rewrite (see *Could this be simpler?*).
-- Memory: bias toward strict; fail closed. The native-binary lookup fails over to the
-  shim only where the platform has no native binary; it never hides a missing file
-  on darwin.
+- Memory: bias toward strict; fail closed. The native fast path is used only when the
+  file is executable; every other case goes through upstream's shim, unchanged.
 
 ## What already exists
 
@@ -55,20 +58,24 @@ move to a per-command memo. `screenshot.ts:44` keeps a fresh `getUrl()`.
   One extra Node start (~58 ms measured) on every command. Move into TypeScript.
 - `browse/packages/agent-browser-typed/src/runner.ts:14` —
   `cachedBinary = join(pkgDir, "bin", "agent-browser.js");` and `:112`
-  `spawn("node", [binary, ...args], …)`. Rebuild: spawn the native file.
-- `…/agent-browser/bin/agent-browser.js` (upstream 0.41.0) — the shim's
-  `getBinaryName()` maps platform/arch (and musl on Linux) to
-  `agent-browser-<os>-<arch>`. Reuse its naming rule.
-- `browse/src/cli.ts:84-93` `refreshAuthCookie` — "Re-seed it on every command while
-  the browser is on a page the key covers." Rebuild: re-seed only when stale.
+  `spawn("node", [binary, ...args], …)`. Rebuild: spawn the native file when possible.
+- `…/agent-browser/bin/agent-browser.js` (upstream 0.41.0) — `getBinaryName()` maps
+  platform/arch (musl on Linux; x64 fallback on Windows ARM64) to
+  `agent-browser-<os>-<arch>`, and repairs a missing execute bit. Reuse as the fallback.
+- `browse/src/cli.ts:84-93` `refreshAuthCookie` — `getUrl()`, then `cookies set` when
+  the key covers the page. Keep; take its URL from the probe.
 - `browse/src/cli.ts:101-110` `daemonAnswers` — `run(["get", "url"], { timeoutMs: PROBE_TIMEOUT_MS })`.
-  Reuse as the one URL read.
-- `browse/src/cli.ts:112-131` `waitForReady` — its own `getUrl()`. Reuse the memo.
-- `browse/src/act.ts:75-81` `onOwnPage` — its own `getUrl()`. Reuse the memo.
+  Runs immediately before `refreshAuthCookie` (`cli.ts:221`, then `cli.ts:252`), with
+  only `drainRuntimeLint` (before-drain, an `eval` on leave-page commands) between.
+- `browse/src/cli.ts:112-131` `waitForReady` and `browse/src/act.ts:75-81` `onOwnPage`
+  — fresh `getUrl()` reads that decide whether to wait, annotate, or check a target.
+  Keep fresh: the page can redirect between reads.
 - `browse/src/cli.ts:141-147` `reapSupersededDaemons` — runs `reclaimWorktreeBrowsers`
   (`bin/process-cleanup.ts:479`, which spawns `ps` via `psRows()`) on every command.
   The comment: "Upstream's daemon stops serving its socket on idle but never exits,
   so without this they accumulate one per generation."
+- `bin/process-cleanup.ts:315-330` `classifyAgentBrowser` — spares an unvouched daemon
+  younger than `MIN_ORPHAN_AGE_SEC` and any daemon whose parent is not pid 1.
 - `browse/src/launch-options.ts:125` `daemonRunning(socketDir, session)` reads
   `<session>.pid`. Reuse to detect a new daemon generation.
 - Precedent for plain-node type stripping: `beebox/tsconfig.json:40-44` — "runs under
@@ -88,10 +95,11 @@ move to a per-command memo. `screenshot.ts:44` keeps a fresh `getUrl()`.
 | `bin/browse --version` | 474–507 ms |
 | esbuild bundle of `cli.ts` under plain node, `--version` | 200–240 ms wall, 0.19 s CPU |
 
-Upstream calls per command, logged with a `node` shim on `PATH`:
-`snapshot -i` → `get url` ×4, `cookies set`, `wait --fn`, `snapshot -i`, ui-scan `eval`,
-`get attr`, drain `eval` (10). `eval` → `get url` ×2, `cookies set`, `eval`, drain
-`eval` (5).
+Upstream calls per command on this fixture (warm daemon, own page, every ref placed
+by name except one), logged with a `node` shim on `PATH`: `snapshot -i` → `get url` ×4,
+`cookies set`, `wait --fn`, `snapshot -i`, ui-scan `eval`, `get attr`, drain `eval` (10).
+`eval` → `get url` ×2, `cookies set`, `eval`, drain `eval` (5). `snapshot` adds one
+`get attr` per unplaced interactive ref (`act.ts:208-224`).
 
 20 commands (10 `snapshot -i`, 10 `eval`): `bin/browse` 10.6–11.0 s wall, 11.2 s CPU;
 native client 0.17–0.20 s wall, 0.1 s CPU.
@@ -120,52 +128,48 @@ native client 0.17–0.20 s wall, 0.1 s CPU.
 
 - **Upstream call** — one spawn of the agent-browser client (`run`/`runPassthrough`,
   `runner.ts`). Exists.
-- **Native client** — `agent-browser-<os>-<arch>[.exe]` beside `agent-browser.js` in
-  the pinned package. Exists upstream; new name in our code: `nativeBinaryName()`.
-- **Page URL memo** — the URL the browser reported at the start of this `bin/browse`
-  process, read once. Not a navigation target. Cleared by any page-changing command
-  in the same process. New: `pageUrl()` / `forgetPageUrl()` in `browse/src/page-url.ts`.
-- **Browse-key stamp** — `<socketDir>/<session>.browse-key`, JSON
-  `{ "pid": <daemon pid>, "seededAt": <epoch ms> }`. Records when this process last
-  seeded the cookie into which daemon's browser. Not the key; holds no secret. New.
+- **Native client** — `agent-browser-darwin-<arch>` beside `agent-browser.js` in the
+  pinned package. Exists upstream. New in our code: the fast path in `resolveBinary`.
 - **Daemon generation** — the pid in `<session>.pid`. A different pid after a command
-  means the command started a new daemon. Uses existing `daemonRunning` file.
+  means the command started a new daemon. Uses the existing file.
+
+No other new nouns.
 
 ## Tracks / scope
 
 ### Track 1 — native client, and an upstream-call trace
 
-- **What:** `runner.ts` spawns the native binary directly. `BROWSE_TRACE=1` prints one
-  stderr line per upstream call: `browse-trace: <subcommand> <ms>`.
+- **What:** `runner.ts` spawns the native binary directly on macOS. `BROWSE_TRACE=1`
+  prints one stderr line per upstream call: `browse-trace: <subcommand> <ms>`.
 - **Why:** each call pays ~40 ms of Node start for a shim that only picks a file name.
   The trace is how this plan proves its call counts, and it closes the trace half of
   `2026-10-31-browse-runner-has-no-fake-upstream-or-trace.md`.
-- **Direction:** `export function nativeBinaryName(platform, arch, musl): string | null`
-  (pure; mirrors upstream `getBinaryName`, `null` for an unknown pair).
-  `resolveBinary()` returns `{ command: <native path>, args: [] }` when the file exists,
-  else `{ command: "node", args: [shim] }` only when `nativeBinaryName` returned null.
-  A known pair with a missing file throws (a broken install, not a fallback case).
-  musl detection: `process.report.getReport().header.glibcVersionRuntime === undefined`
-  on Linux. The trace prints `args[0]` and, for `get`/`cookies`, `args[1]` — never
-  values (a `cookies set` carries the key).
+- **Direction:** `resolveBinary()` returns `{ command, prefix }`. On `darwin` with
+  `arm64` or `x64`, when `agent-browser-darwin-<arch>` passes `accessSync(…, X_OK)`:
+  `{ command: <native path>, prefix: [] }`. Otherwise `{ command: "node", prefix: [shim] }`:
+  upstream keeps owning Linux libc detection, Windows, and execute-bit repair. The trace
+  prints `args[0]` and, for `get`/`cookies`, `args[1]` — never values (a `cookies set`
+  carries the key).
 - **Vocabulary lock-ins:** `BROWSE_TRACE`.
 - **Depends on:**
-  - The shim only selects and execs the binary: read `agent-browser.js` 0.41.0
-    `main()` — it resolves the binary, `chmod`s it if needed, and spawns it with
-    `stdio: 'inherit'`, forwarding the exit code. The `chmod` matters only on a fresh
-    install; the pnpm install leaves the darwin binary executable (`ls -la` shows `x`).
+  - The shim only selects, repairs, and execs the binary: read `agent-browser.js` 0.41.0
+    `main()` — resolves the name, `chmod`s it when not executable, spawns it with
+    `stdio: 'inherit'`, forwards the exit code.
   - `killTree` still works: with no shim, the client is the direct child; `pgrep -P`
     finds no children and the pid is killed (`runner.ts:91-105`).
   - Callers of `resolveBinary`: searched `browse/` — only `runner.ts:110,140`.
-- **First chunk:** `nativeBinaryName` + test, `resolveBinary` switch, trace. Run the
-  20-command benchmark and `BROWSE_TRACE=1 bin/browse snapshot -i`.
+- **First chunk:** the `resolveBinary` switch + a test of its choice (darwin executable →
+  native; non-executable or linux → shim), the trace. Run the 20-command benchmark.
 
-### Track 2 — plain `node` instead of `tsx`
+### Track 2 — plain `node` instead of `tsx`; reap only on a new daemon
 
 - **What:** `bin/browse` runs `node browse/src/cli.ts`. `.env` reading moves into
-  TypeScript. `bin/process-cleanup.ts` leaves the static import graph.
+  TypeScript. `bin/process-cleanup.ts` leaves the static import graph, and the reap runs
+  only when this command started a new daemon, or after `close`.
 - **Why:** `tsx` start-up is ~200–390 ms per command, and the `.env` read is another
-  Node start.
+  Node start. `process-cleanup.ts` imports `.js` specifiers (`bin/process-cleanup.ts:55-58`)
+  that plain node cannot load, so it must load through `tsImport` — which costs a `tsx`
+  start, so it cannot stay on every command.
 - **Direction:**
   - Rewrite relative import specifiers in `browse/src`, `browse/test`,
     `browse/packages/agent-browser-typed/{src,test}` from `.js` to `.ts`. Add
@@ -173,15 +177,18 @@ native client 0.17–0.20 s wall, 0.1 s CPU.
     `noEmit: true`). `erasableSyntaxOnly` is not added: the browse program includes
     `tap-check` sources that use parameter properties (probe: TS1294 only in
     `../tap-check/…` and `../beebox/src/lib/…`, none in `browse/`). Node itself
-    rejects non-erasable syntax at load, and the smoke test in *Rollout* loads every
-    hot-path module.
+    rejects non-erasable syntax at load; the smoke test loads every hot-path module.
   - `worktree.ts` `browseKey()`: env first; else read `${BROWSE_REPO_DIR}/beebox/.env`
     with `util.parseEnv` (the router's parser, per the `bin/browse:52-57` comment), only
-    when a key is needed.
-  - `cli.ts` replaces the static `reclaimWorktreeBrowsers` import with
-    `const { tsImport } = await import("tsx/esm/api")` on the reap path (Track 4).
+    when a key is needed. Unreadable or unparseable file: no key, as today.
+  - `cli.ts`: read `<session>.pid` before dispatch and after it. Reap when
+    `daemonGenerationChanged(before, after)` (pure: after is a pid and differs from
+    before) or the command was `close`. Load the reaper with
+    `const { tsImport } = await import("tsx/esm/api")`. Best-effort as today; with
+    `BROWSE_TRACE=1`, a load or reap failure prints `browse-trace: reap failed: <msg>`.
   - `bin/browse`: drop the `tsx` lookup and the `node -e` block; `exec node …`.
-    `browse/package.json` `cli` script → `node src/cli.ts`.
+    `browse/package.json` `cli` script → `node src/cli.ts`. The skill reference's two
+    `tsx` troubleshooting lines go.
 - **Depends on:**
   - Node strips types in `browse/packages/agent-browser-typed` through the symlink:
     the earlier probe loaded `…/packages/agent-browser-typed/src/exports/agent-browser-typed.ts`
@@ -194,52 +201,41 @@ native client 0.17–0.20 s wall, 0.1 s CPU.
     (not synced, dev-only), `bin/test-roots.ts:40` (test routing), and tour-lib, which
     spawns `bin/browse` (`beebox/test/tours/tour-lib/browse.ts:16`).
   - `tsx` resolves from `browse/` (hoisted `node_modules/tsx`, `bin/browse:20`).
-- **First chunk:** specifier rewrite + tsconfig; `node browse/src/cli.ts --version` runs;
-  `pnpm typecheck`, `pnpm lint`, `pnpm test` in `browse/` pass.
+  - A new daemon writes `<session>.pid` before the client call that started it
+    returns. Ran 2026-11-22 on 0.41.0: pid file `82726`; `bin/browse close` removed the
+    file; native `get url` started a daemon and returned; the file then read `39740`,
+    the only `agent-browser-darwin-arm64` process. Its command line is the native path
+    under `…/node_modules/agent-browser/bin/`, which the reaper's match
+    `/(\/\S+)\/node_modules\/agent-browser\//` (`bin/process-cleanup.ts:487`) still finds.
+  - The superseded daemon is collectable at that moment: it is older than the idle
+    timeout (`AGENT_BROWSER_IDLE_TIMEOUT_MS`, default 300000, `bin/browse:83`) and so
+    older than `MIN_ORPHAN_AGE_SEC` unless the timeout is overridden below 60 s.
+- **First chunk:** specifier rewrite + tsconfig + `bin/browse` + `.env` move +
+  generation-gated reap. `bin/browse --version` runs from a clean shell; `pnpm typecheck`,
+  `pnpm lint`, `pnpm test` in `browse/` pass. Benchmark.
 
-### Track 3 — one URL read; cookie seeding only when stale
+### Track 3 — one URL read for the probe and the cookie
 
-- **What:** each process reads the page URL once. The cookie is seeded on `open` (as now)
-  and otherwise only when the stamp is missing, older than 15 minutes, or names
-  another daemon pid.
-- **Why:** 3 of the 5–10 calls are repeated `get url`; 1 is `cookies set`.
-- **Direction:** `page-url.ts`: `pageUrl(opts?: { probe: boolean }): Promise<string | null>`
-  memoized per process; the first call when a daemon runs uses `PROBE_TIMEOUT_MS`
-  and becomes `daemonAnswers`. `forgetPageUrl()` runs after `open` navigates and
-  after any `PAGE_CHANGING` command, before `waitForReady` reads it again.
-  `browse-key-stamp.ts`: `needsReseed({ stamp, daemonPid, now }): boolean` (pure;
-  15-minute threshold against the 30-minute expiry in `authCookieArgs`),
-  `readStamp`/`writeStamp`. A missing key writes no stamp.
-- **Vocabulary lock-ins:** `<session>.browse-key` file name.
-- **Depends on:** the 30-minute expiry, `worktree.ts:189`:
-  `Math.floor(Date.now() / 1000) + 30 * 60`. The sign-out this re-seeding fixed
-  (`cli.ts:80-83`, "signed out halfway … exactly 30 minutes after the walker's only
-  `open`") stays fixed: a re-seed happens at most 15 minutes after the last one.
-- **First chunk:** `needsReseed` + test; memo; trace shows `eval` = 3 calls, `snapshot -i` ≤ 6.
-
-### Track 4 — reap only when a new daemon starts
-
-- **What:** read `<session>.pid` before and after the command. Reap when it changed, or
-  after `close`.
-- **Why:** the reap spawns `ps` and needs `process-cleanup.ts`'s graph on every
-  command; superseded daemons appear only when a new one starts.
-- **Direction:** `daemonGenerationChanged(before, after)` (pure). On true, `tsImport`
-  `bin/process-cleanup.ts` and call `reclaimWorktreeBrowsers` (best-effort, as now).
-- **Depends on:** a new daemon writes `<session>.pid` before the client call that
-  started it returns. Ran 2026-11-22 on 0.41.0: pid file `82726`; `bin/browse close`
-  removed the file; native `get url` started a daemon and returned; the file then read
-  `39740`, the only `agent-browser-darwin-arm64` process. The daemon's command line is
-  the native path under `…/node_modules/agent-browser/bin/`, which the reaper's match
-  `/(\/\S+)\/node_modules\/agent-browser\//` (`bin/process-cleanup.ts:487`) still finds.
-  The `browse-key` stamp must live under a name the `knownSessions` scan
-  (`launch-options.ts:115`, `.endsWith(".pid")`) does not pick up: `.browse-key` does not.
-- **First chunk:** `daemonGenerationChanged` + test, then the switch.
+- **What:** `daemonAnswers` returns the URL it read; `refreshAuthCookie` uses it instead
+  of reading again.
+- **Why:** one of the repeated `get url` calls, adjacent to the next with no navigation
+  between them on non-leave-page commands.
+- **Direction:** `daemonAnswers(): Promise<{ answers: boolean; url: string | null }>`.
+  `refreshAuthCookie(ctx, url)`. When no daemon is running, the probe is skipped and
+  `refreshAuthCookie` reads the URL as today (that read starts the daemon). For
+  leave-page commands, the before-drain is an `eval` that does not navigate.
+  `waitForReady` and `onOwnPage` keep fresh reads.
+- **Depends on:** call order `cli.ts:221` (probe), `cli.ts:230` (before-drain),
+  `cli.ts:252` (`refreshAuthCookie` inside `dispatch`). `open` does not call
+  `refreshAuthCookie` (`cli.ts:251`, `sub !== "open"`).
+- **First chunk:** the change; trace shows `eval` = 4 calls on the fixture.
 
 ## Could this be simpler?
 
 Simplest: Track 1 alone. It cuts ~40 ms × 5–10 per command and leaves ~350 ms of
-`tsx` and `.env` start-up — still ~35× the native client. The fuller plan removes the
-start-up, which is the larger share.
+`tsx` and `.env` start-up — still ~35× the native client. Track 2 removes the
+start-up, which is the larger share. Track 3 is one call; it stays because it is a
+two-function change with no new state.
 
 A non-Node wrapper (Go/Rust/bash): plain Node start is ~50 ms, and the bundle probe
 put the whole wrapper under plain Node at ~0.19 s CPU including `ps` and the shim.
@@ -249,6 +245,10 @@ decisions (shared with the router) for the last ~50 ms. Not worth it now.
 A bundle (`bbx` precedent) gets the same start-up as type stripping but adds a
 generated file, a staleness check, and the two observed bundling hazards.
 
+Dropped after review: a per-session stamp to skip cookie seeding (changed the
+exported-key override contract; saves ~10 ms), and a whole-command URL memo (a
+redirect between reads would skip `onOwnPage`'s target checks).
+
 ## Subplans
 
 None.
@@ -257,39 +257,36 @@ None.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| Native binary missing for a known platform | Planned (`nativeBinaryName` + resolve test) | Throws | Clear |
-| Non-erasable TS syntax added to a hot-path file later | Planned (smoke test runs `node browse/src/cli.ts --version`) | Node load error | Clear |
-| Stamp says seeded, but the profile lost the cookie (profile deleted, same daemon pid) | No | No | Silent until ≤15 min: login wall |
-| Page navigated by the app between URL read and `wait` | No | Same as today (one read before wait) | Silent, same as today |
-| `tsImport` of process-cleanup fails | No | Caught: best-effort reap | Silent (as today) |
+| Native binary not executable | Planned (`resolveBinary` test) | Shim path repairs it | Clear (works) |
+| Non-erasable TS syntax added to a hot-path file later | Planned (smoke test `bin/browse --version`) | Node load error | Clear |
+| `tsImport` of process-cleanup fails | Planned (reap-path test with a fake pid change) | Caught: best-effort reap | Visible under `BROWSE_TRACE` |
+| Superseded daemon younger than 60 s at the reap (idle timeout overridden below 60 s) | No | Spared; collected by the next generation change or router start-up sweep | Silent |
 | Upstream later stops rewriting the pid file on a new daemon | No | No: superseded daemons accumulate until router start-up sweep | Silent |
 
-> **Accepted risk:** the deleted-profile case. Deleting a profile kills its daemon in
-> practice (`bin/browse close` first), which changes the pid and forces a re-seed.
+> **Accepted risk:** the two reap rows. Both need a non-default configuration or an
+> upstream change, and a lingering daemon is the failure the reaper already accepts
+> ("the cost of waiting is one lingering process until the next sweep",
+> `bin/process-cleanup.ts:89-90`).
 
 ## Agent-flow / user-flow edge cases
 
-Walk — agent runs `bin/browse snapshot -i` on its own page:
-1. `bin/browse` (bash) sets env, `exec node browse/src/cli.ts snapshot -i`.
+Walk — agent runs `bin/browse eval document.title` on its own page:
+1. `bin/browse` (bash) sets env, `exec node browse/src/cli.ts eval document.title`.
 2. `cli.ts` reads `<session>.pid` (generation before).
-3. `pageUrl({ probe: true })` → native `get url` (10 s ceiling). Stuck → wedged message, exit 1 (as `cli.ts:220-223` today).
-4. Own origin and `needsReseed` false → no cookie call.
-5. `waitForReady` uses the memo → native `wait --fn`.
-6. `annotatedSnapshot`: `onOwnPage` uses the memo; `snapshot -i`; ui-scan `eval`; `get attr` only for unplaced refs.
-7. Drain `eval`. Pid file unchanged → no reap. Exit.
+3. `daemonAnswers` → native `get url` (10 s ceiling). Stuck → wedged message, exit 1 (`cli.ts:221-224`).
+4. `refreshAuthCookie(ctx, url)` → own origin → `browseKey()` reads env or `.env` → native `cookies set`.
+5. Native `eval`. Drain `eval`. Pid file unchanged → no reap. Exit.
 
-Way out — `bin/browse close`: drain, `close`, `waitForDaemonExit`, reap via `tsImport`.
-The stamp file remains; the next daemon has a new pid, so the first own-origin command
-re-seeds.
+Way out — `bin/browse close`: before-drain, `close`, `waitForDaemonExit`, reap via
+`tsImport`.
 
-- Wrong tag / wrong field: not applicable — no agent-written vocabulary.
+- Wrong tag / wrong field; fabricated value; validation UX: not applicable — no
+  agent-written vocabulary.
 - Stale ref: unchanged (`noteAction`, ref table).
-- Two agents touching the same session: two processes may both re-seed; the cookie write is idempotent. ADDRESSED.
+- Two agents touching the same session: unchanged; reap classification is the existing one.
 - Hand-edit drift: `.env` parsing uses the router's parser. ADDRESSED.
-- Fabricated value / validation UX: not applicable.
 - Transition state: none; one commit per track, each leaves `bin/browse` working.
-- Stored state that never clears: the stamp. Cleared in effect by a pid change or age;
-  never deleted. Harmless: no secret, one small file per session.
+- Stored state that never clears: none added.
 
 ## NOT in scope
 
@@ -298,38 +295,35 @@ re-seeds.
 - Session count from machine load (theme-check issue, direction 2).
 - The box agents' browser (`beebox/src/core/browser/host-process/agent-browser.ts`): separate code path.
 - Converting `bin/process-cleanup.ts` and `beebox/src/lib` to `.ts` specifiers.
+- Fewer cookie writes (stamp or longer cookie life): ~10 ms per command after Track 1.
 
 ## Open design questions
 
-- 15-minute re-seed threshold vs. raising the cookie life (e.g. 12 h) and seeding only
-  on `open`. Lean: keep 30 minutes and the stamp; a key in a persistent profile should
-  stay short-lived.
+None.
 
 ## Knowledge audits
 
 No new agent-facing concept. `BROWSE_TRACE` is a debug switch documented in
-`.claude/skills/browse/references/timing-and-recovery.md`, which also loses its two
-`tsx` troubleshooting lines.
+`.claude/skills/browse/references/timing-and-recovery.md`.
 
 ## What will hold this after it ships
 
-Unit tests (tap, `browse/test`) for the pure decisions: `nativeBinaryName`,
-`needsReseed`, `daemonGenerationChanged`, page-URL memo invalidation. A smoke test that
-spawns `node browse/src/cli.ts --version` holds the "loads under plain node" property.
-No new test tier.
+Unit tests (tap, `browse/test`) for `resolveBinary`'s choice and
+`daemonGenerationChanged`. A smoke test that runs `bin/browse --version` from a clean
+environment holds the "loads under plain node" property. A reap-path test drives the
+lazy `tsImport` load with a pid-file change in a scratch socket dir. No new test tier.
 
 ## Implementation order
 
-1. Track 1 (runner). Commit.
-2. Track 2 (imports, tsconfig, `.env` move, `bin/browse`). Commit.
-3. Track 3 (memo, stamp). Commit.
-4. Track 4 (verify premise, reap switch). Commit.
-5. Rerun the benchmark; append results to the theme-check issue; update the browse skill reference.
+1. Track 1 (runner, trace). Benchmark. Commit.
+2. Track 2 (imports, tsconfig, `.env` move, `bin/browse`, generation-gated reap). Benchmark. Commit.
+3. Track 3 (probe URL reuse). Commit.
+4. Rerun the benchmark; append results to the theme-check issue; update the browse skill reference.
 
 ## Rollout shape
 
-Done when: browse tests, typecheck, and lint pass; `BROWSE_TRACE=1` shows `eval` = 3
-upstream calls and `snapshot -i` ≤ 6; the 20-command benchmark shows client CPU under
-3 s (from 11.2 s); a manual walk on test1 (`open /`, `snapshot -i`, `click`,
-`screenshot`, `close`) behaves as before; one `bin/theme-check` case passes.
-No data migration.
+Done when: browse tests, typecheck, and lint pass; on the benchmark fixture
+`BROWSE_TRACE=1` shows `eval` = 4 upstream calls and `snapshot -i` = 9 (one more per
+unplaced ref); the 20-command benchmark shows client CPU under 3 s (from 11.2 s); a
+manual walk on test1 (`open /`, `snapshot -i`, `click`, `screenshot`, `close`) behaves as
+before; one `bin/theme-check` case passes. No data migration.
