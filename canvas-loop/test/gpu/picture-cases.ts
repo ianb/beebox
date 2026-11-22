@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import type { Drawing, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
+import { GpuRenderer } from "../../src/gpu/renderer.js";
+import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { alphaAt, renderOnce, rgbaAt } from "./render.js";
 import { matrixOf, mul } from "../../src/scene/mat.js";
 
@@ -166,4 +168,50 @@ export async function pictureSpill(handle: GpuHandle): Promise<void> {
   }
   assert.deepEqual(outside.slice(0, 5), [], `the self-sizing box ${JSON.stringify(box)} holds every painted pixel`);
   assert.ok(box.x < -40 && box.y < -10, "the box reaches the squashed line and the blurred square at negative coordinates");
+}
+
+/** `multiply` scales each colour channel of the placed picture by its colour, by the colour's alpha, and keeps one instanced draw. */
+export async function placeMultiply(handle: GpuHandle): Promise<void> {
+  const size = { width: 120, height: 40 };
+  const white = (v: View, fill: string): ReturnType<View["picture"]> => v.picture({ key: `w-${fill}`, width: 20, height: 20 }, () => v.rect(0, 0, 20, 20, { fill }));
+  const ramp = (v: View): Drawing => v.rect(90, 0, 30, 40, { fill: v.linearGradient(90, 0, 120, 0, [[0, "#000000"], [1, "#ffffff"]]) });
+  const px = await renderOnce(handle, { size, draw: (v) => [
+    v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" }),
+    v.place(white(v, "#ffffff"), 0, 20, { multiply: "rgba(255,128,0,0.5)" }),
+    v.place(white(v, "rgba(255,255,255,0.5)"), 30, 0, { multiply: "#ff8000" }),
+    v.at({ translate: [40, 20], rotate: 0.3 }, v.place(white(v, "#ffffff"), 0, 0, { multiply: "#ff8000" })),
+    v.at({ scale: 10 }, v.place(v.pixels({ key: "white", width: 2, height: 2 }, (im) => im.data.fill(255)), 6, 0, { multiply: "#ff8000" })),
+    ramp(v),
+  ] });
+  // rgbaAt reads premultiplied bytes.
+  const cases = [[[10, 10], [255, 128, 0, 255], "full"], [[10, 30], [255, 191, 128, 255], "half alpha: half way"], [[40, 10], [128, 64, 0, 128], "alpha kept"], [[47, 30], [255, 128, 0, 255], "warped"], [[70, 10], [255, 128, 0, 255], "pixels"]] as const;
+  for (const [at, want, what] of cases) {
+    const got = rgbaAt(px, at);
+    assert.ok(got.every((c, i) => Math.abs(c - (want[i] ?? 0)) <= 1), `multiply, ${what}: ${got.join(",")}, want ${want.join(",")}`);
+  }
+  const plain = await renderOnce(handle, { size, draw: (v) => ramp(v) });
+  for (const x of [92, 105, 118]) assert.deepEqual(rgbaAt(px, [x, 20]), rgbaAt(plain, [x, 20]), `a gradient in the same job keeps its gradient at x=${x}`);
+  // One run of 100 placements of one picture, alternating colours and none, stays one instanced draw.
+  const COLOURS = ["#ff0000", "#00ff00", "#0000ff", undefined] as const;
+  const grid = { width: 200, height: 100 };
+  const run = async (multiply: boolean): Promise<{ draws: number; pixels: Awaited<ReturnType<typeof renderOnce>> }> => {
+    const renderer = new GpuRenderer(handle);
+    try {
+      const scene = new SceneRecorder(grid).record((v) => Array.from({ length: 100 }, (_, i) => {
+        const colour = COLOURS[i % 4];
+        return v.place(white(v, "#ffffff"), (i % 10) * 20, Math.floor(i / 10) * 10, multiply && colour !== undefined ? { multiply: colour } : {});
+      })).scene;
+      const pixels = await renderer.render(scene, 1);
+      return { draws: renderer.stats.draws, pixels };
+    } finally {
+      renderer.destroy();
+    }
+  };
+  const [mixed, control] = [await run(true), await run(false)];
+  assert.ok(control.draws <= 2, `100 plain placements are one instanced draw: ${control.draws}`);
+  assert.equal(mixed.draws, control.draws, "multiply colours do not break the batch");
+  // The last row, placements 90 to 93, cycles blue, none, red, green.
+  for (const [i, want] of [[0, [0, 0, 255]], [1, [255, 255, 255]], [2, [255, 0, 0]], [3, [0, 255, 0]]] as const) {
+    assert.deepEqual(rgbaAt(mixed.pixels, [i * 20 + 15, 95]).slice(0, 3), want, `placement ${90 + i}`);
+  }
 }

@@ -202,6 +202,8 @@ export interface PlaceNode {
   readonly material: Material | undefined;
   /** A colour the picture's colours move toward, by its alpha, as the kept image is laid down. */
   readonly tint: string | undefined;
+  /** A colour the picture's colour channels are multiplied by, by its alpha, before the tint. */
+  readonly multiply: string | undefined;
 }
 
 /** A light with its defaults filled in, in the coordinates of its call (R8). */
