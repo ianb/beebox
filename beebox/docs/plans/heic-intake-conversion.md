@@ -204,15 +204,20 @@ No card field, tag or schema is added.
 - **What:** `convertHeicToWebp(bytes: Uint8Array): Promise<Buffer>`, plus
   `isHeic(bytes): Promise<boolean>`.
 - **Direction:**
-  1. Classify (`classifyHeif`), three outcomes: not a HEIF header →
-     `other`; HEIF header and sharp reports `compression: "av1"` (AVIF, which
-     sharp reads) → `other`; HEIF header and sharp reports `hevc`, or sharp
-     cannot read the header → `heic-candidate`. A candidate goes to the
-     decoder, and libheif decides; a file it cannot read takes the failure
-     path below.
-  2. Pixel ceiling: when sharp reports a size over 100 megapixels, do not
+  1. Classify (`classifyHeif`): no ISO-BMFF `ftyp` box → `other`; sharp
+     reports `format: "heif"` with `compression: "hevc"` (whatever the major
+     brand) → `heic-candidate`; sharp reports anything else (AVIF, MP4) →
+     `other`; sharp cannot read the header → `heic-candidate` when the major
+     or a compatible brand names HEVC HEIF, else `other`.
+  2. Conversion requires sharp's reading of the header: without it the EXIF
+     could be dropped silently and the pixel ceiling could not be checked
+     before the decode allocates. A candidate sharp cannot read takes the
+     failure path (stored as `.heic`). Found by the cross-model diff review:
+     a HEIC with major brand `hevx` or `miaf` decodes in libheif but sharp
+     cannot read it.
+  3. Pixel ceiling: when sharp reports a size over 100 megapixels, do not
      decode; take the failure path.
-  3. Decode: load a fresh libheif module for each conversion (dynamic import
+  4. Decode: load a fresh libheif module for each conversion (dynamic import
      of `libheif-js/libheif-wasm/libheif.js`), then `decodeHeifPrimary`, then
      drop the module. Emscripten memory grows and never shrinks; the browser
      worker is terminated after each file for the same reason
@@ -220,15 +225,15 @@ No card field, tag or schema is added.
      dropped module's memory is garbage-collected. Conversions run one at a
      time through a module-level promise chain, so two uploads do not hold two
      decoded 48 MP images (about 190 MB each).
-  4. Encode: `sharp(pixels, { raw: { width, height, channels: 4 } })`,
+  5. Encode: `sharp(pixels, { raw: { width, height, channels: 4 } })`,
      `.resize` to fit 16383×16383 when larger, `.webp({ quality: 90 })`.
-  5. Metadata: rebuild the RIFF container with a `VP8X` header and the
+  6. Metadata: rebuild the RIFF container with a `VP8X` header and the
      `ICCP` (sharp's `icc`), image, `EXIF` (sharp's `exif` without its
      `Exif\0\0` prefix, orientation set to 1), and `XMP ` (sharp's `xmp`)
      chunks. Prototype run 2026-11-22: the output read back through sharp
      with `exif` 376 bytes and `xmp` 361 bytes, and `sips` showed the
      source's camera make and model.
-  6. Verify before the writer stores it: sharp decodes the output's pixels
+  7. Verify before the writer stores it: sharp decodes the output's pixels
      (`raw().toBuffer()`), the format is `webp`, and the dimensions are the
      output dimensions (after any resize); the `EXIF` chunk is present when
      the source had EXIF. Otherwise throw.
@@ -342,7 +347,8 @@ None. The format choice and the keep-or-discard choice are decided under
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | A HEIC that libheif cannot decode (truncated, unsupported codec option) | planned: truncated fixture, at the writer | stored unchanged as `.heic`, warning logged | clear (log), photo still visible as a file |
-| sharp cannot read a HEIF header (capture gallery bytes under `photo-NNN.jpg`) | planned | classified `heic-candidate`; libheif decides; failure stores `.heic` | clear (log) |
+| sharp cannot read a HEIF header (major brand `miaf`, `hevx`) | yes (`convert.test.ts`) | not converted; stored as `.heic` (brand check includes compatible brands) | clear (log) |
+| Two bulk names differ only in case (`IMG.webp` from a HEIC, `img.webp`) | yes (`prepare.test.ts`) | dedupe compares case- and normalization-folded names | n/a |
 | HEIC over 100 MP | planned (ceiling as a parameter) | not decoded, stored as `.heic`, warning | clear (log) |
 | Bulk re-run after a crash, conversion outcome differs | yes (`prepare.annex.test.ts`) | the other outcome's file is removed | n/a |
 | An AVIF with `mif1` major brand reaches `isHeic` | planned | `compression: "av1"` → not converted | n/a |
@@ -414,12 +420,19 @@ Walk 5 — quick capture share of a HEIC from Photos: `image.webp`, image card
 - **Read-time fallbacks** (thumbnail route, Gemini scan path). Once intake
   converts, new material does not reach them as HEIC.
 - **`bbx create --attachment`.** The agent chooses the file.
-- **`POST /api/upload`** (`src/webapp/routes/commands.ts:83`) has no client
-  (searched `src/frontend` and `ios-app`), and **card submissions**
-  (`src/core/cards/accept-submission.ts`) are declared only by
-  `browser-task`, whose files are browser screenshots. Neither receives
-  phone photos today; adding one later means calling
-  `normalizeIncomingImage` there.
+- **Card submissions** (`src/core/cards/accept-submission.ts`) are declared
+  only by `browser-task`, whose files are browser screenshots. They do not
+  receive phone photos today; adding one later means calling
+  `normalizeIncomingImage` there. (`POST /api/upload` has no client in
+  `src/frontend` or `ios-app`, but converting there cost one call, so it
+  converts.)
+- **Accepted after the diff review, near-nil reach:** a Gmail HEIC whose
+  name is 255 bytes becomes a 256-byte `.webp` name the file system refuses
+  after the message card is written (pre-existing card-first order); a
+  re-run after a crash whose conversion outcome differs from the first run
+  (only when a conversion fails for a transient reason such as memory) can
+  leave the other outcome's file in a capture scope, or a deduped `-2` name
+  in a bulk scope.
 - **HDR gain maps, depth maps, Live Photo pairing.** Dropped by conversion.
 
 ## Open design questions
@@ -436,7 +449,7 @@ Decided here, reviewed by the cross-model plan review:
   file". The common sources keep their own original (the phone's photo
   library, the Gmail message); a file uploaded from elsewhere may not, and
   then the box holds only the WebP at quality 90. The WebP is stored only
-  after it decodes and carries the source's EXIF (Track 2, step 6). A failed
+  after it decodes and carries the source's EXIF (Track 2, step 7). A failed
   conversion keeps the HEIC.
 
 ## Knowledge audits

@@ -17,6 +17,7 @@ import type { EventBus } from "../../core/event-bus/core.js";
 import { mimetypeToExtension } from "../../lib/mimetype.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { ensureBoxTmpDir } from "../../lib/box-tmp.js";
+import { normalizeIncomingImage } from "../../lib/heic/intake.js";
 
 /**
  * Output line for streaming command execution.
@@ -88,9 +89,10 @@ export async function registerCommandRoutes(
         return reply.status(400).send({ error: "No file uploaded" });
       }
 
-      // Get the file buffer
-      const buffer = await data.toBuffer();
-      const mimetype = data.mimetype;
+      // A HEIC is stored as WebP, like every other upload path (plan:heic-intake-conversion).
+      const stored = await normalizeIncomingImage({ name: "upload", bytes: await data.toBuffer() });
+      const buffer = stored.bytes;
+      const mimetype = stored.mimeType ?? data.mimetype;
 
       // Write into the box's swept temp dir — never shared host tmp, which
       // would collide across boxes on one host and leak uploads outside the box.
