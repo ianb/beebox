@@ -1,0 +1,111 @@
+// attachSketch decodes a module's images before the figure starts (TEA.md,
+// "Images"): each bitmap closes once read or on failure, a failure is
+// reported once, and a teardown during decoding drops the result and starts
+// nothing. `createImageBitmap` and `OffscreenCanvas` are stand-ins here; the
+// real decode is checked in a browser (decode-contract gate).
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { attachSketch } from "@ianbicking/canvas-loop/browser";
+import { SketchUsageError } from "../../src/core/errors.js";
+import type { View } from "../../src/core/tea.js";
+import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
+import { FakeElement, asHTMLCanvas, fakeGpu, settle } from "../fake-dom.js";
+import { writePng } from "../images/png-write.js";
+
+const DOT = new Uint8Array(writePng({ width: 2, height: 1, rgba: new Uint8Array(8).fill(200) }));
+
+interface Stand {
+  closed: number;
+  /** Hold each decode until `release` is called. */
+  hold: boolean;
+  release: () => void;
+  /** getImageData throws. */
+  failRead: boolean;
+}
+
+function standIns(): Stand {
+  const stand: Stand = { closed: 0, hold: false, release: () => {}, failRead: false };
+  Object.assign(globalThis, {
+    createImageBitmap: async () => {
+      if (stand.hold) await new Promise<void>((resolve) => (stand.release = resolve));
+      return { width: 2, height: 1, close: () => void stand.closed++ };
+    },
+    OffscreenCanvas: class {
+      getContext(): object {
+        return {
+          drawImage: () => {},
+          getImageData: (...[, , w, h]: [number, number, number, number]) => {
+            if (stand.failRead) throw new RangeError("read failed");
+            return { data: new Uint8ClampedArray(w * h * 4).fill(200) };
+          },
+        };
+      }
+    },
+  });
+  return stand;
+}
+
+function attach(a: { errors: unknown[]; leases: { n: number }; images: unknown }): ReturnType<typeof attachSketch> {
+  const gpu = fakeGpu();
+  const canvas = new FakeElement("canvas");
+  return attachSketch(asHTMLCanvas(canvas), {
+    module: asPlaygroundModule({ images: a.images, init: () => ({}), update: (m: object) => m, draw: (v: View) => [v.place(v.image("dot"), 0, 0)] }),
+    seed: 1,
+    paused: true,
+    onFrame: () => {},
+    onError: (e) => a.errors.push(e),
+    gpu: { ...gpu, lease: async () => {
+      a.leases.n++;
+      return gpu.lease === undefined ? Promise.reject(new RangeError("no lease")) : gpu.lease();
+    } },
+  });
+}
+
+test("the images decode before the figure starts, and v.image draws them", async () => {
+  const stand = standIns();
+  const errors: unknown[] = [];
+  const leases = { n: 0 };
+  const attached = attach({ errors, leases, images: { dot: DOT } });
+  await settle();
+  assert.deepEqual(errors, []);
+  assert.ok(attached.runtime !== undefined, "the figure runs: its first draw found the image");
+  assert.equal(stand.closed, 1, "the bitmap closed once read");
+  attached.teardown();
+});
+
+test("a decode that fails is reported once, naming the image, and the bitmap closes", async () => {
+  const stand = standIns();
+  stand.failRead = true;
+  const errors: unknown[] = [];
+  const leases = { n: 0 };
+  attach({ errors, leases, images: { dot: DOT } });
+  await settle();
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0] instanceof SketchUsageError && /image "dot": the PNG file does not decode \(read failed\)/.test(errors[0].message), String(errors[0]));
+  assert.equal(stand.closed, 1);
+  assert.equal(leases.n, 0, "no device was asked for");
+});
+
+test("a bad images export is reported before anything decodes", async () => {
+  standIns();
+  const errors: unknown[] = [];
+  attach({ errors, leases: { n: 0 }, images: { dot: "./dot.png" } });
+  await settle();
+  assert.ok(errors[0] instanceof SketchUsageError && /images\.dot must be an imported image file's bytes/.test(errors[0].message), String(errors[0]));
+});
+
+test("a teardown while the images decode drops them and starts nothing", async () => {
+  const stand = standIns();
+  stand.hold = true;
+  const errors: unknown[] = [];
+  const leases = { n: 0 };
+  const attached = attach({ errors, leases, images: { dot: DOT } });
+  await settle();
+  attached.teardown();
+  stand.release();
+  await settle();
+  assert.deepEqual(errors, []);
+  assert.equal(stand.closed, 1, "the bitmap still closes");
+  assert.equal(leases.n, 0, "the figure never asked for a device");
+  assert.equal(attached.runtime, undefined);
+});

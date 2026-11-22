@@ -32,6 +32,9 @@ import { aimAt } from "./aim.js";
 // Type-only: the loader owns LoadedTeaModule (see tea-load.ts for why it
 // lives there and not here).
 import type { LoadedTeaModule } from "../tea-load.js";
+import { preloadImages } from "../../scene/images/preload.js";
+import type { PixelsVersion } from "../../scene/nodes.js";
+import { decodeHeadless } from "./image-decode.js";
 
 const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
 
@@ -98,10 +101,13 @@ class TeaRunner {
   #activity: ActivityReporter;
   #timer: FrameTimer | undefined;
   #score = new Score();
-  #step: Step = { frame: undefined, name: "init" };
+  #step: Step = { frame: undefined, name: "images" };
+  /** The decoded images the surface's View draws: empty until `#execute` fills it, before `init`. */
+  #images: Map<string, PixelsVersion>;
 
-  constructor(options: TeaRunOptions, a: { recorder: FrameRecorder; state: { params: ParamValues<ParamsDecl> }; surface: FrameSurface }) {
+  constructor(options: TeaRunOptions, a: { recorder: FrameRecorder; state: { params: ParamValues<ParamsDecl> }; surface: FrameSurface; images: Map<string, PixelsVersion> }) {
     this.#options = options;
+    this.#images = a.images;
     this.#recorder = a.recorder;
     this.#state = a.state;
     this.#surface = a.surface;
@@ -134,6 +140,9 @@ class TeaRunner {
 
   async #execute(): Promise<void> {
     try {
+      // Every image decodes before `init`; a failure ends the run as an `init` error would.
+      for (const [name, version] of await preloadImages(this.#options.module.images, decodeHeadless)) this.#images.set(name, version);
+      this.#step = { frame: undefined, name: "init" };
       this.#model = this.#sketch("init", () => this.#options.module.init(this.#util));
       const start = performance.now();
       let reported = start;
@@ -316,10 +325,10 @@ function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
 }
 
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
-async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl> }): Promise<FrameSurface | undefined> {
+async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
   const size = module.canvas ?? DEFAULT_CANVAS;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, outline: options.outline === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({
@@ -357,9 +366,10 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
     const recorder = new FrameRecorder({ frames: options.frames, every: options.every, ratio, ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
-    const surface = await openSurface(options, { recorder, getParams: () => state.params });
+    const images = new Map<string, PixelsVersion>();
+    const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);
-    return await new TeaRunner(options, { recorder, state, surface }).run();
+    return await new TeaRunner(options, { recorder, state, surface, images }).run();
   } finally {
     running = false;
   }

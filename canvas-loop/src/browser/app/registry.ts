@@ -19,6 +19,7 @@ import * as paintMixing from "../../examples/paint-mixing-tea.js";
 import * as looks from "../../examples/looks-tea.js";
 import * as effects from "../../examples/effects-tea.js";
 import * as nightRoom from "../../examples/night-room-tea.js";
+import * as images from "../../examples/images-tea.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import { asPlaygroundModule } from "../sketch-types.js";
 
@@ -38,4 +39,5 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "looks", label: "Looks", module: asPlaygroundModule(looks) },
   { id: "effects", label: "Effects", module: asPlaygroundModule(effects) },
   { id: "night-room", label: "Night room", module: asPlaygroundModule(nightRoom) },
+  { id: "images", label: "Images", module: asPlaygroundModule(images) },
 ];

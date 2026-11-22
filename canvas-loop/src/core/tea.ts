@@ -284,6 +284,8 @@ export interface View {
   picture(options: PictureOptions, body: () => Drawing): Picture;
   /** A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) when the version is new. */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
+  /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (TEA.md, "Images"). Place it with `place`; its size is `width` × `height`. */
+  image(name: string): Picture;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
   /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */
@@ -325,6 +327,8 @@ export interface CanvasSize {
 export interface TeaModule<D extends ParamsDecl, M> {
   params?: D;
   canvas?: CanvasSize;
+  /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
+  images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<D>): M;
   update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
   draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;

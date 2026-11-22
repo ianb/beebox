@@ -26,7 +26,7 @@
  * would replace (not extend) the vibe-check preset's own selectors there,
  * silently weakening the shared config. A standalone rule composes cleanly.
  */
-import { HELPERS, SKETCH_IMPORT_PATTERN } from "../core/helper-modules.js";
+import { HELPERS, IMAGE_EXTENSIONS, IMAGE_FILE_PATTERN, SKETCH_IMPORT_PATTERN } from "../core/helper-modules.js";
 import type { ESLint, Linter, Rule } from "eslint";
 import type * as ESTree from "estree";
 
@@ -188,8 +188,9 @@ export const teaImportRestriction: { patterns: Array<{ regex: string; message: s
       // The pure helper subpaths are allowed too (boxholder-approved 2026-11-21): functions
       // with no capability, which sketches need at module level and in helper code that gets
       // no View or Util. The list is helper-modules.ts's.
-      regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$).+`,
-      message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}) and sibling ./<name>-tea.js helpers.`,
+      // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (TEA.md, "Images").
+      regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$|\\./[\\w.-]+${IMAGE_FILE_PATTERN}).+`,
+      message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}).`,
     },
   ],
 };

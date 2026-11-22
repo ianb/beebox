@@ -1,4 +1,5 @@
 import { CliError } from "./errors.js";
+import { readImagesExport } from "../scene/images/preload.js";
 import type { Voice, CanvasSize, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
 
 /**
@@ -11,6 +12,8 @@ import type { Voice, CanvasSize, Msg, ParamDecl, ParamsDecl, ParamValues, Util, 
 export interface LoadedTeaModule {
   params: ParamsDecl;
   canvas: CanvasSize | undefined;
+  /** The image files `v.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
+  images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<ParamsDecl>): unknown;
   update(model: unknown, msg: Msg, u: Util<ParamsDecl>): unknown;
   draw(v: View, model: unknown, p: ParamValues<ParamsDecl>): unknown;
@@ -167,9 +170,12 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
     throw new CliError({ detail: "the \"activity\" export must be a function activity(model) returning an object" });
   }
   const activity = readFn<NonNullable<LoadedTeaModule["activity"]>>(mod, "activity");
+  const read = readImagesExport(mod["images"]);
+  if ("problem" in read) throw new CliError({ detail: read.problem });
+  const { images } = read;
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
   return {
     params: parseParamsDecl(mod["params"]), canvas: parseCanvas(mod["canvas"]), init, update, draw,
-    ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }),
+    ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }), ...(images === undefined ? {} : { images }),
   };
 }

@@ -79,10 +79,10 @@ describe("tea/no-classes", () => {
 });
 
 describe("teaImportRestriction", () => {
-  it("allows the framework, its pure motion helpers and sibling tea helpers, and nothing else", () => {
+  it("allows the framework, its pure motion helpers, sibling tea helpers and sibling images, and nothing else", () => {
     // eslint-disable-next-line security/detect-non-literal-regexp -- the pattern is the plugin's own constant, the thing under test
     const banned = (spec: string): boolean => teaImportRestriction.patterns.some((p) => new RegExp(p.regex).test(spec));
-    for (const ok of ["@ianbicking/canvas-loop", "@ianbicking/canvas-loop/motion", "./folk-tea.js"]) assert.equal(banned(ok), false, ok);
-    for (const no of ["@ianbicking/canvas-loop/headless", "@ianbicking/canvas-loop/motion/x", "lodash", "node:fs", "../src/core/ease.js"]) assert.equal(banned(no), true, no);
+    for (const ok of ["@ianbicking/canvas-loop", "@ianbicking/canvas-loop/motion", "./folk-tea.js", "./photo.png", "./sprite-sheet.v2.png"]) assert.equal(banned(ok), false, ok);
+    for (const no of ["@ianbicking/canvas-loop/headless", "@ianbicking/canvas-loop/motion/x", "lodash", "node:fs", "../src/core/ease.js", "../photo.png", "./photo.png.ts", "./photo.gif"]) assert.equal(banned(no), true, no);
   });
 });

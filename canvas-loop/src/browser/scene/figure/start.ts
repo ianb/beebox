@@ -23,6 +23,7 @@ import { GpuRenderError } from "../../../scene/errors.js";
 import { FigureSleep } from "./sleep.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
+import type { DecodedImages } from "../../../scene/images/preload.js";
 
 /** Where a figure gets its device, text measuring and colour parsing. Default: the page's shared WebGPU device and the browser's 2D context. Tests and dev tools pass stand-ins. */
 export interface FigureGpu {
@@ -51,6 +52,8 @@ export interface FigureOptions {
   /** The canvas in logical pixels, and device pixels per logical pixel. */
   readonly size: { width: number; height: number };
   readonly ratio: number;
+  /** The module's images, decoded (`attachSketch` preloads them). */
+  readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
   readonly onFrame: (frame: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
@@ -103,6 +106,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
     onError: a.report,
+    ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
   });

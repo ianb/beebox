@@ -499,6 +499,55 @@ new. Place it like a picture; scaled up, it blurs as an image does.
 
 Example: [`paint`](./src/examples/paint-tea.ts) — finished strokes drawn through a chain of pictures.
 
+### Images
+
+A sketch draws a PNG file that sits beside it: a photo background, a
+sprite, a texture. The import is the file's bytes; the runtime decodes each
+declared image once, before `init`, and `v.image(name)` hands it back as a
+`Picture`.
+
+```ts
+import photo from "./photo.png";
+
+export const images = { photo };
+
+export function draw(v: View): RootDrawing {
+  const pic = v.image("photo");
+  // Fit the canvas width, keeping its shape.
+  const s = v.width / pic.width;
+  return [v.at({ scale: s }, [v.place(pic, 0, 0)])];
+}
+```
+
+- **Import** a file beside the sketch: `import photo from "./photo.png"`
+  (a `Uint8Array`). In a Bee Box figure, a file elsewhere in the box works
+  too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
+  time.
+- **Declare** each image in `export const images = { name: bytes }`. Only
+  declared images can be drawn; `v.image` with another name is an error
+  that lists the declared names. A Bee Box figure lists `images` in the
+  module it hands to `mountSketch`, beside `init`, `update` and `draw`.
+- **Draw** with `v.place(v.image(name), x, y, options?)`, like any picture:
+  its `width` and `height` are the file's pixels, `at` scales and rotates
+  it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
+  Call `v.image` in each `draw`; the decoded image is kept for the run.
+- **Decoding.** Pixels are converted to sRGB (a file with no colour
+  profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
+  The browser and headless runs decode with different libraries, so a
+  colour can differ by a level or two between them; each run is the same
+  every time. An animated PNG draws its first frame.
+- **Limits**, checked before anything decodes: each file at most 4 MB;
+  a sketch's declared files at most 4 MB in all; at most 2048 px a side;
+  at most 32 MiB of decoded pixels in all (width × height × 4 bytes per
+  image). A file that is missing, too large or outside the sketch's
+  directory (a box figure: outside the box) fails the build naming the
+  import; one that is over a limit or does not decode fails before `init`
+  naming the image.
+- **Editing** only the image file, with no code change, needs the figure
+  reloaded to show the new pixels.
+
+Example: [`images`](./src/examples/images-tea.ts) — a badge drawn at several sizes, faded, tinted and spun.
+
 ### Names and hits
 
 Give a drawing a `name`, and a mouse message says when the pointer is on it.

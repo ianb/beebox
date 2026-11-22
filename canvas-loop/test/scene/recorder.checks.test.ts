@@ -172,7 +172,7 @@ test("missing glyph: the glyph atlas's rasteriser tells a private-use character 
   assert.equal(watch.missing("", font), true);
 });
 
-test("removed calls: v.ctx, v.cache, v.sprite, v.image and v.paperTexture fail with RemovedCallError naming the replacement", () => {
+test("removed calls: v.ctx, v.cache, v.sprite and v.paperTexture fail with RemovedCallError naming the replacement", () => {
   const rec = new SceneRecorder({ width: 10, height: 10 });
   for (const call of Object.keys(REPLACEMENTS)) {
     const member = call.slice(2);

@@ -8,6 +8,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { SKETCH_IMPORT_PATTERN } from "../core/helper-modules.js";
 import { SKETCH_IMPORTS } from "../headless/sketch-imports.js";
+import { imageBytesPlugin } from "../headless/image-file.js";
 
 // The repo writes NodeNext `.js` import specifiers that point at `.ts` sources;
 // esbuild resolves real files, so remap each relative `.js` to its `.ts`.
@@ -45,7 +46,8 @@ export async function bundleEntry(entry: string): Promise<string> {
     target: ["es2022"],
     minify: true,
     write: false,
-    plugins: [sketchImports, tsResolve],
+    // An image a sketch imports (`./photo.png`) is inlined as its bytes, checked to lie beside the sketch.
+    plugins: [sketchImports, tsResolve, imageBytesPlugin(undefined)],
     logLevel: "warning",
   });
   const output = result.outputFiles[0];

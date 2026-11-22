@@ -4,8 +4,12 @@
 // each naming the sketch's line and given once per run, and performance hints.
 import { SketchUsageError } from "../../core/errors.js";
 import { atSketchLine } from "../call-site.js";
-import type { Mat, PictureVersion } from "../nodes.js";
+import type { Mat, PictureVersion, SceneNode } from "../nodes.js";
+import type { CallSite } from "../call-site.js";
 import { PlacementScales } from "./placement-scales.js";
+
+/** Testing mode warns of at most this many drawings made and not returned in one frame. */
+const UNRETURNED_PER_FRAME = 8;
 
 /** Where a recorder gives each log, warning and hint as it happens. */
 export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string }) => void;
@@ -85,5 +89,17 @@ export class RecorderNotes {
     into.push(a.message + at);
     this.#sink?.({ kind: a.kind, message: a.message + at });
     return true;
+  }
+
+  /** Testing mode: one warning per line for nodes made this frame (`made`, with their call) that no scope, picture body or `draw` returned. */
+  warnUnreturned(made: ReadonlyMap<SceneNode, string> | undefined, sites: WeakMap<SceneNode, CallSite> | undefined): void {
+    if (made === undefined || made.size === 0) return;
+    let given = 0;
+    for (const [node, call] of made) {
+      const line = sites?.get(node)?.line;
+      // A line warned before (this frame or an earlier one) gives nothing and does not count.
+      if (this.warnAt(`unreturned ${call}`, { message: `v.${call} made a drawing that was not returned; put it in the list draw returns, or in a scope's children`, line })) given++;
+      if (given === UNRETURNED_PER_FRAME) break;
+    }
   }
 }

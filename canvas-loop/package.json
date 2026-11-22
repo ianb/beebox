@@ -29,6 +29,9 @@
       "types": "./src/exports/creature.ts",
       "default": "./src/exports/creature.ts"
     },
+    "./images": {
+      "types": "./src/exports/images.d.ts"
+    },
     "./headless": {
       "types": "./src/exports/headless.ts",
       "default": "./src/exports/headless.ts"

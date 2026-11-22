@@ -298,13 +298,14 @@ async function validate(boxDir: string): Promise<void> {
   });
 }
 
-/** A figure that imports a value from every canvas-loop helper subpath, directly and through shared box code
- *  (test/fixtures/smoke-figure-helpers/), run with the installed `bbx figure run`: proves the tarball ships the
- *  bundled helpers and their declarations, and the figure check and bundler resolve them outside the workspace. */
+/** A figure that imports a value from every canvas-loop helper subpath, directly and through shared box code,
+ *  and draws two PNGs, one imported beside it and one by `@/` (test/fixtures/smoke-figure-helpers/), run with the
+ *  installed `bbx figure run`: proves the tarball ships the bundled helpers, their declarations and the image
+ *  declarations, and the figure check, bundler and runner resolve and decode them outside the workspace. */
 async function figureUsesHelpers(boxDir: string): Promise<void> {
   await cp(path.join(PACKAGE_ROOT, "test", "fixtures", "smoke-figure-helpers"), boxDir, { recursive: true, filter: (f) => !f.endsWith("README.md") });
-  await step("bbx figure run (canvas-loop helper subpaths)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--frames", "10"], cwd: boxDir });
-  await step("pnpm exec tsc (shared box code that imports canvas-loop helpers)", { file: "pnpm", args: ["exec", "tsc", "-p", "."], cwd: boxDir });
+  await step("bbx figure run (canvas-loop helper subpaths and images)", { file: "node_modules/.bin/bbx", args: ["figure", "run", "_content/figs/Helpers.figure.card", "--frames", "10"], cwd: boxDir });
+  await step("pnpm exec tsc (shared box code that imports canvas-loop helpers and an image)", { file: "pnpm", args: ["exec", "tsc", "-p", "."], cwd: boxDir });
 }
 
 /** Boot `bbx engine serve`, hit `/healthz` and the box's own health check, then

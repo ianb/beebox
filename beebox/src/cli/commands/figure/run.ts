@@ -191,7 +191,7 @@ export async function prepareFigureJob(args: {
   let output: string;
   try {
     // Written at `compiled`: the source map's paths are relative to it, so a warning names the entry's own line.
-    ({ output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled }));
+    ({ output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled, images: true }));
   } catch (error) {
     throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${error instanceof Error ? error.message : String(error)}` });
   }
