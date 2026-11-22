@@ -55,8 +55,8 @@ export interface DrawSurface {
   readonly textMeasure: TextMeasure;
   /** Fonts changed (a web font loaded): measure text afresh. */
   forgetTextWidths(): void;
-  /** Call the sketch's `draw` once and put its scene on screen. */
-  draw(model: unknown, params: ParamValues<ParamsDecl>): Drawn;
+  /** Call the sketch's `draw` once and put its scene on screen; `sounded` when a fold since the last draw started a sound. */
+  draw(...a: [model: unknown, params: ParamValues<ParamsDecl>, sounded?: boolean]): Drawn;
   /** Call the sketch's `draw` once for its scene only: nothing is shown, and its logs and warnings are dropped. */
   recordScene(model: unknown, params: ParamValues<ParamsDecl>): Scene;
 }

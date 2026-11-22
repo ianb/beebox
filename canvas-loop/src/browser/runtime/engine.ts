@@ -79,6 +79,8 @@ export class Runtime {
   #score = new Score();
   // Voices declared ahead of their `at` frame, waiting for it.
   #waiting: Voice[] = [];
+  // A fold since the last draw added a voice: that redraw is not an idle one (scene/same-drawing/watch.ts).
+  #sounded = false;
   #onLog: (entry: RuntimeLog) => void;
   #onEvent: ((entry: EmittedEvent) => void) | undefined;
   #onError: ((error: unknown) => void) | undefined;
@@ -191,6 +193,7 @@ export class Runtime {
     this.#last = undefined;
     this.#score.clear();
     this.#waiting = [];
+    this.#sounded = false;
     this.#player?.stopAll();
     this.#model = frozen(this.#module.init(this.#util));
     this.#onFrame(this.#frame);
@@ -296,7 +299,9 @@ export class Runtime {
     const sound = this.#module.sound;
     if (sound === undefined) return;
     const frame = this.#frame;
-    this.#waiting.push(...this.#score.add(sound(this.#model, this.#params), frame).added);
+    const { added } = this.#score.add(sound(this.#model, this.#params), frame);
+    if (added.length > 0) this.#sounded = true;
+    this.#waiting.push(...added);
     const due = this.#waiting.filter((voice) => voice.at <= frame);
     if (due.length === 0) return;
     this.#waiting = this.#waiting.filter((voice) => voice.at > frame);
@@ -380,7 +385,9 @@ export class Runtime {
     this.#dirty = false;
     const model = this.#model;
     const params = this.#params;
-    const { placements, scene } = this.#surface.draw(model, params);
+    const sounded = this.#sounded;
+    this.#sounded = false;
+    const { placements, scene } = this.#surface.draw(model, params, sounded);
     this.#hits.drew({ model, params, scene });
     this.#onPlace?.(placements);
   }

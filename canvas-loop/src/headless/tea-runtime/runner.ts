@@ -13,7 +13,8 @@ import { FrameRecorder, patchConsole } from "../recorder/frame-recorder.js";
 import type { Zoom } from "../recorder/zoom.js";
 import { FrameTimer } from "../recorder/timing.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
-import { MAX_SAME_SOUND, MAX_SOUNDING, Score, voiceDetail } from "../../core/sound/voice.js";
+import { Score } from "../../core/sound/voice.js";
+import { recordVoices } from "./sound-lines.js";
 import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
@@ -188,7 +189,7 @@ class TeaRunner {
     if (this.#timer === undefined) tick();
     else this.#timer.update(frame, tick);
     this.#step = { frame, name: "sound" };
-    this.#collectSound(frame);
+    const sounded = this.#collectSound(frame);
     this.#step = { frame, name: "draw" };
     const { module } = this.#options;
     const model = this.#model;
@@ -197,7 +198,7 @@ class TeaRunner {
     if (this.#timer === undefined) draw();
     else this.#timer.draw(frame, draw);
     // Judged every frame, as a browser would call `draw`; outside the draw timing.
-    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ frame, model, params }));
+    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ frame, model, params, sounded }));
     // Every recorded frame's shaders compile, so an error between captures still stops the run.
     this.#step = { frame, name: "render" };
     await this.#surface.prepare();
@@ -208,21 +209,15 @@ class TeaRunner {
     this.#recorder.capture(frame, await this.#surface.capture(frame));
   }
 
-  // After frame N's fold: the voices the model holds join the score.
-  #collectSound(frame: number): void {
+  // After frame N's fold: the voices the model holds join the score. Whether any voice was added.
+  #collectSound(frame: number): boolean {
     const sound = this.#options.module.sound;
-    if (sound === undefined) return;
+    if (sound === undefined) return false;
     const model = this.#model;
     const params = this.#state.params;
     const { added, dropped } = this.#score.add(this.#sketch("sound", () => sound(model, params)), frame);
-    for (const voice of added) {
-      const pitch = voiceDetail(voice);
-      const when = voice.at === frame ? "" : ` at frame ${voice.at}`;
-      this.#recorder.recordLog({ level: "log", message: `sound ${voice.kind} "${voice.id}"${pitch}${when}` });
-    }
-    for (const voice of dropped) {
-      this.#recorder.recordLog({ level: "log", message: `sound dropped "${voice.id}"${voiceDetail(voice)}: ${MAX_SAME_SOUND} of the same sound or ${MAX_SOUNDING} in all were already sounding` });
-    }
+    recordVoices(this.#recorder, { frame, added, dropped });
+    return added.length > 0;
   }
 
   // snapshot forces a capture (no fold); param folds and keeps its dedicated

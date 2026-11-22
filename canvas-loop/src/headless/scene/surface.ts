@@ -23,7 +23,7 @@ import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
 import { GpuSummary, workLine } from "./gpu-summary.js";
-import { SameDrawingWatch } from "../../scene/same-drawing.js";
+import { RUN_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js";
 
 /** What one `draw` recorded. */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -109,7 +109,7 @@ export class SceneSurface implements FrameSurface {
   readonly #faint = faintState();
   readonly #costs = new PictureCosts();
   readonly #watch: CostWatch;
-  readonly #same = new SameDrawingWatch();
+  readonly #same = new SameDrawingWatch(RUN_LIMITS, { summary: true });
   /** The frame rendered last, to tell a frame that follows unrendered ones. */
   #lastRendered = -1;
   readonly #summary = new GpuSummary();
@@ -148,7 +148,7 @@ export class SceneSurface implements FrameSurface {
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
   }
 
-  sameDrawing(drawn: { frame: number; model: unknown; params: unknown }): readonly string[] {
+  sameDrawing(drawn: { frame: number; model: unknown; params: unknown; sounded: boolean }): readonly string[] {
     const rec = this.#last;
     return rec === undefined ? [] : this.#same.drew({ ...drawn, scene: rec.scene, controls: rec.standIns });
   }
@@ -200,6 +200,7 @@ export class SceneSurface implements FrameSurface {
   finish(): void {
     for (const message of this.#recorder.offCanvasWarnings()) this.#o.host.recordLog({ level: "warn", message });
     if (this.#o.timing) for (const message of this.#summary.lines()) this.#o.host.recordLog({ level: "log", message });
+    for (const message of this.#same.summary()) this.#o.host.recordLog({ level: "log", message });
   }
 
   close(): void {
