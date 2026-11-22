@@ -122,17 +122,29 @@ theme-check passes it).
 - **Why:** each session launching its own Chrome costs ~39% more Chrome CPU (spike).
 - **Direction:** new module `browse/src/shared-browser.ts`. In `cli.ts`, after
   `--session` is hoisted: hoist `--browser-of <host>` (refuse it without
-  `--session`, and refuse host = own session). Then:
-  1. Require the host's daemon to be running (`daemonRunning(socketDir, host)`);
-     else `BrowseConfigError("--browser-of: session <host> is not running; open it first")`.
-  2. Read its URL: `run(["get", "cdp-url"], { env: { AGENT_BROWSER_SESSION: host } })`.
-     Accept only `ws://127.0.0.1:<port>/devtools/browser/…` or `ws://localhost…`.
-  3. Set `AGENT_BROWSER_CDP` and `AGENT_BROWSER_PIN_TAB=1` for every child.
-  4. If the worker's own daemon is not running, run `tab new` before anything
-     else (the probe included), so its first bound tab is its own.
-  5. On `close` for a worker: `tab close` first (its pinned tab), then `close`.
+  `--session`). Both names go through `fitSessionName` before any comparison or
+  pid lookup (a long worktree shortens them; review round 1). Refuse host = own
+  session. Then:
+  1. **Attach, only when the worker's daemon is not running:** require the host's
+     daemon (`daemonRunning(socketDir, fittedHost)`), else
+     `BrowseConfigError("--browser-of: session <host> is not running; open it first")`;
+     read its URL with `run(["get", "cdp-url"], { env: { AGENT_BROWSER_SESSION: fittedHost } })`;
+     accept only `ws://127.0.0.1:<port>/devtools/browser/…` or `ws://localhost:…`;
+     run `tab new` with `AGENT_BROWSER_CDP` and `AGENT_BROWSER_PIN_TAB=1` before any
+     other call (the probe included), so the worker's first bound tab is its own.
+  2. **Every later command:** no lookup and no CDP env. Verified 2026-11-22: after
+     attach, `eval location.href` with no env returned the worker's tab
+     (`"https://example.com/?worker"`), the worker's pid file was unchanged, and no
+     second Chrome started.
+  3. **A worker's daemon must not change mid-run:** if the `daemonPid` read before
+     a non-attach command differs from the one after (reap.ts already reads both),
+     the daemon was replaced and its new one launched its own Chrome: fail with
+     `--browser-of: session <worker> lost its shared browser (its daemon restarted)`.
+  4. **`close` for a worker:** best-effort `tab close` (its pinned tab), then
+     `close`, with no host lookup, so shutdown works after the host is gone. A
+     failed `tab close` prints one stderr line and does not stop the `close`.
   The host's profile carries the browse-key cookie; the cookie step runs as for
-  any session (cookies are per profile, so workers share it).
+  any session.
 - **Vocabulary lock-ins:** `--browser-of`.
 - **Depends on:** verified facts in *What already exists*; `run` accepts `env`
   (`runner.ts` `RunOptions.env`). `tab close` + `close` on a pinned worker, run
@@ -146,10 +158,14 @@ theme-check passes it).
 
 - **What:** `runJobs` opens a host session, workers use `--browser-of` it.
 - **Direction:** `BrowseSession` constructor gains `{ browserOf?: string }`; when
-  set, `spawnArgs` adds `--browser-of <host>`. `runJobs`: before workers start,
+  set, `spawnArgs` adds `--browser-of <host>`. Use the shared browser only when
+  `Math.min(workers, jobs.length) > 1`. `runJobs`: before workers start,
   `host = new BrowseSession(\`theme-check-${id}-host\`)`, `await host.open("about:blank", { noWait: true })`;
   workers pass `{ browserOf: host.session }`; after `Promise.allSettled`, close
   the host in a `finally` (workers already closed in theme-check's own `finally`).
+  Also: take the job index once at dequeue (`const index = next++`) and build the
+  marker from it, not from the shared `next` after awaits (review round 1: two
+  workers could build the same marker).
 - **Depends on:** `theme-check.ts:192-235` (`runJobs`), `tour-lib/browse.ts:43`
   (`spawnArgs`). theme-check sets no colour scheme or other per-browser emulation;
   it sets the viewport per worker (`:205`), which the spike showed stays per tab.
@@ -164,17 +180,18 @@ theme-check passes it).
   entry it throws `BrowseError` naming that command and its error. Use it in:
   - `openStudio`: the six calls after `open` become one batch; the failing
     index picks the existing error message.
-  - The report screenshot after each contrast step joins the step's restore
-    `eval` (`contrast.ts:390`) only if that does not change `auditContrast`'s
-    contract; otherwise leave contrast steps alone. Decide in the chunk by reading
-    `restoreAndMarkScript` and the report screenshot order.
-  Batched commands skip bin/browse's per-command work (settle wait, sidecar,
-  drain). theme-check reads neither sidecars nor runtime-lint lines; it waits for
-  the page itself.
+  Contrast captures stay on the existing screenshot path: the wrapper's settle
+  wait and capture timeout guard them, and `restoreAndMarkScript` does not wait
+  for the app to settle (review round 1).
+  On a failed entry, `--bail` exits 1 with the results on stdout, so
+  `BrowseSession.run` rejects first: `batch` decodes the stdout carried on the
+  `BrowseError` too, and keeps the original error when stdout is missing or not
+  the expected JSON.
 - **Depends on:** `batch` output shape (verified above). theme-check reads no
   `.png.json` sidecar: searched `theme-check*.ts` and `tour-lib/contrast*.ts` for
   `sidecar` and `.png.json`, no hits.
-- **First chunk:** `batch` + `openStudio`; measure the call count again.
+- **First chunk:** `batch` + `openStudio`, with a test that a failure in the middle
+  of the prologue keeps the navigation-specific message; measure the call count.
 
 ## Could this be simpler?
 
@@ -183,9 +200,10 @@ Simplest: Track 2 without Track 1 — theme-check calls raw agent-browser with
 are lost) and on `launch-options.ts:45`'s rule. The flag keeps the wrapper's
 contract and costs one small module.
 
-Track 3 could be skipped: Chrome is the larger cost. It stays because 251 calls
-at ~0.12 s CPU each is ~30 s, and `openStudio` alone is 6 of every 7-call job
-prologue.
+Track 3 could be skipped: Chrome is the larger cost, and with contrast captures
+left alone it saves 40 of 251 calls in the default run (5 per studio open). It
+stays because it is one small method and the prologue runs once per job, so the
+saving scales with `--all`.
 
 ## Subplans
 
@@ -196,6 +214,8 @@ None.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | Host not running when a worker starts | Planned | `BrowseConfigError` | Clear |
+| Worker daemon replaced mid-run (would launch its own Chrome) | Planned (pure check) | Fails the command | Clear |
+| Host gone when a worker closes | Planned | `close` needs no host | Clear |
 | Host Chrome dies mid-run | No | Worker commands fail (CDP closed) → theme-check error | Clear |
 | `get cdp-url` returns a non-local URL | Planned (pure URL check) | Refused | Clear |
 | Worker's tab closed by something else | No | `--pin-tab` → `tab_gone` error | Clear |
@@ -220,7 +240,7 @@ Walk — `bin/theme-check --jobs 3`:
 
 ## NOT in scope
 
-- Session count from machine load (the issue's third direction): not endorsed yet; revisit after measuring this.
+- Session count from machine load (the issue's third direction): deferred, not dropped; measure this plan first, then decide its shape. The issue keeps it open.
 - Tours and smoke: they use one session per viewport; adopt later if useful.
 - A general `execute`-style script tool in bin/browse: `batch` covers theme-check.
 
@@ -246,6 +266,8 @@ check). theme-check itself is the integration check; run it once per track.
 
 ## Rollout shape
 
-Done when browse tests, typecheck, and lint pass; `bin/theme-check --jobs 3` exits
-with the same miss lines as the run before the change; the sampler shows one
-Chrome process tree; Chrome CPU and the call count are reported before and after.
+Done when browse tests, typecheck, and lint pass, and a before/after of
+`bin/theme-check --all --jobs 3` (the issue's gate) shows: the same per-job
+results and miss lines, one Chrome process tree during the run, and wall time,
+client CPU, and Chrome CPU for each. A two-worker manual check confirms distinct
+URLs and viewport sizes per worker. No data migration.
