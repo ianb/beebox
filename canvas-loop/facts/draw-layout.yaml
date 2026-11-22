@@ -39,6 +39,18 @@
     - `v.paper(settings, children)` sets the paper grain for the brushes and
       effects in its children (see [BRUSHES.md](./BRUSHES.md#paper)).
 
+- id: clip-shape-arg
+  kind: api
+  tier: topic
+  why: "tier follow-up after A–E: published at topic (R3: doc failure in 2 D/E builds, 3 in the pilot). draw-layout.md is opened in 8 of 8 D and E builds, so the topic file is where it is found."
+  evidence: ["seen: stage A music box 2, stage C music box 1 and 2 searched src for ClipShape after reading Scopes", "audit: src/core/paint.ts:363 ClipShape = readonly Vec2[] | readonly PathCommand[]; src/core/tea.ts:282", "seen: stage D music box 2 and E music box 2 searched src for ClipShape after opening draw-layout.md; C music box 3 searched src for it; D music box 1 rewrote its first clip shape argument"]
+  source: new
+  text: |
+    - `v.clip(shape, children)`: `shape` is a `ClipShape`, either a polygon as
+      `Vec2` points (`[[x, y], …]`) or `path` commands (`[["move", x, y],
+      ["line", x, y], …, ["close"]]`), or an array of these for their union.
+      `v.curvePath(points, closed?)` gives a smooth outline as path commands.
+
 - id: scopes-effects
   kind: feature
   tier: topic
@@ -125,15 +137,3 @@
   source: TEA.md#layout
   text: |
     Example: [`scale`](./src/examples/scale-tea.ts) — a caption laid out as a column holding a row.
-
-- id: clip-shape-arg
-  kind: api
-  tier: topic
-  why: "tier follow-up after A–E: published at topic (R3: doc failure in 2 D/E builds, 3 in the pilot). draw-layout.md is opened in 8 of 8 D and E builds, so the topic file is where it is found."
-  evidence: ["seen: stage A music box 2, stage C music box 1 and 2 searched src for ClipShape after reading Scopes", "audit: src/core/paint.ts:363 ClipShape = readonly Vec2[] | readonly PathCommand[]; src/core/tea.ts:282", "seen: stage D music box 2 and E music box 2 searched src for ClipShape after opening draw-layout.md; C music box 3 searched src for it; D music box 1 rewrote its first clip shape argument"]
-  source: new
-  text: |
-    - `v.clip(shape, children)`: `shape` is a `ClipShape`, either a polygon as
-      `Vec2` points (`[[x, y], …]`) or `path` commands (`[["move", x, y],
-      ["line", x, y], …, ["close"]]`), or an array of these for their union.
-      `v.curvePath(points, closed?)` gives a smooth outline as path commands.

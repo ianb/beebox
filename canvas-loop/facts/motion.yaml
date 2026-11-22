@@ -79,6 +79,20 @@
       `sine`, `quad`, `cubic`, `quart`, `quint`, `expo`, `circ`, `back`,
       `elastic` and `bounce`.
 
+- id: motion-signatures
+  kind: api
+  tier: topic
+  why: "tier follow-up after A–E: published at topic (R3: doc failure in 2 E builds, 3 in the pilot). Every build that searched src for these signatures had opened motion.md first."
+  evidence: ["seen: stage A worksheet 1 and 2 searched src for springStep and TICKS_PER_SECOND; stage C music box 1 for ease", "audit: src/core/motion/spring.ts:145-158 SpringState, springStep; src/core/ease.ts:93 ease; src/core/motion/clock.ts:5 TICKS_PER_SECOND = 60", "seen: stage E worksheet 2 read motion.md, then searched src for springStep and TICKS_PER_SECOND; E music box 2 searched motion.md, then src for ease and EaseName"]
+  source: new
+  text: |
+    - `springStep(s, { target, bounce?, visualDuration?, velocity? }, dt)`
+      takes and returns a `SpringState`, `{ x, v }` (position, and velocity in
+      units per second); keep it in the model. `dt` is in seconds: one tick is
+      `1 / TICKS_PER_SECOND`, and `TICKS_PER_SECOND` is 60.
+    - `ease(name, u)` returns the curve `name` (an `EaseName`) at `u`, with `u`
+      clamped to 0..1. It eases a progress, not a value: `lerp(a, b, ease("out", u))`.
+
 - id: motion-helpers-t
   kind: feature
   tier: topic
@@ -105,17 +119,3 @@
   source: TEA.md#motion-helpers
   text: |
     Example: [`motion`](./src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
-
-- id: motion-signatures
-  kind: api
-  tier: topic
-  why: "tier follow-up after A–E: published at topic (R3: doc failure in 2 E builds, 3 in the pilot). Every build that searched src for these signatures had opened motion.md first."
-  evidence: ["seen: stage A worksheet 1 and 2 searched src for springStep and TICKS_PER_SECOND; stage C music box 1 for ease", "audit: src/core/motion/spring.ts:145-158 SpringState, springStep; src/core/ease.ts:93 ease; src/core/motion/clock.ts:5 TICKS_PER_SECOND = 60", "seen: stage E worksheet 2 read motion.md, then searched src for springStep and TICKS_PER_SECOND; E music box 2 searched motion.md, then src for ease and EaseName"]
-  source: new
-  text: |
-    - `springStep(s, { target, bounce?, visualDuration?, velocity? }, dt)`
-      takes and returns a `SpringState`, `{ x, v }` (position, and velocity in
-      units per second); keep it in the model. `dt` is in seconds: one tick is
-      `1 / TICKS_PER_SECOND`, and `TICKS_PER_SECOND` is 60.
-    - `ease(name, u)` returns the curve `name` (an `EaseName`) at `u`, with `u`
-      clamped to 0..1. It eases a progress, not a value: `lerp(a, b, ease("out", u))`.

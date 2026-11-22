@@ -21,9 +21,12 @@
       `cli run` warns after 10 redraws for new models or params with the same
       drawing, naming the model fields that changed; a development page after 60.
 
-- id: performance-draw
+- id: perf-static-picture
   kind: cost
-  tier: topic
+  tier: core
+  why: "boxholder at rollout: start.md teaches the few core perf rules, since no D or E build opened perf.md. Static art rebuilt each frame fired the rebuilt-nodes warning in 2 of 2 A, 2 of 2 D and 3 of 4 E builds."
+  needs: ["picture-static-art", "perf-idle-same-model"]
+  evidence: ["diagnostic: stages A, D and E, rebuilt-nodes warning (see picture-static-art)", "not-seen: stages D and E, perf.md opened in 0 of 8 builds"]
   source: TEA.md#performance/156
   text: |
     - Keep static art in a [picture](#pictures): otherwise it is rebuilt and
@@ -32,9 +35,23 @@
       GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
       `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
       30 redraws while the rest moves; a development page at 400 for 60.
+
+- id: perf-clip-simple
+  kind: cost
+  tier: core
+  why: "boxholder at rollout: start.md teaches the few core perf rules, since no D or E build opened perf.md. 8 of 8 D and E builds used v.clip (draw-layout.md); its cost appears only on a GPU-timed run."
+  evidence: ["not-seen: stages D and E, perf.md opened in 0 of 8 builds"]
+  source: TEA.md#performance/156
+  text: |
     - Clip only to a simple shape. A clip tests every edge of its outline at every
       pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
       of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
+
+- id: performance-draw
+  kind: cost
+  tier: topic
+  source: TEA.md#performance/156
+  text: |
     - Effects add passes every frame they are drawn:
       [BRUSHES.md](./BRUSHES.md#effects) gives the cheaper forms.
 

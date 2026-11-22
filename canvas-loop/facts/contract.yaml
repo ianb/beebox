@@ -317,8 +317,8 @@
 
 - id: root-type-exports
   kind: api
-  tier: topic
-  why: "tier follow-up after A–E: published. 4 builds searched src for these types (C music box 2, E music box 1 and 2, E worksheet 1); no D or E build opened contract.md, so the target is index (the names on start.md's contract line, the one file every build reads). Topic until start.md is produced again; the facts checks tie an index fact to the produced start.md."
+  tier: index
+  why: "tier follow-up after A–E: published. 4 builds searched src for these types (C music box 2, E music box 1 and 2, E worksheet 1); no D or E build opened contract.md, so the names go on start.md's contract index line, in the one file every build reads."
   evidence: ["seen: stage C music box 2, 8 src calls for root type exports; stage A music box 1, 1 call", "audit: src/exports/core.ts:8 re-exports src/core/tea.ts; tea.ts:28-40 type exports", "seen: stage E music box 1 (ColorStop), music box 2 (Vec2, ColorStop, Voice, EaseName; 5 calls), worksheet 1 (Vec2, Style) searched src for root type exports", "not-seen: stages D and E, contract.md opened in 0 of 8 builds"]
   source: new
   text: |
