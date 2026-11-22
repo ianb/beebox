@@ -670,7 +670,7 @@ void test("Post-annex boxes gitignore the whole capture staging attach scope (/t
 // A desktop browser uploads a gallery pick as its original bytes, and the page
 // names every non-PNG `photo-x.jpg`. The writer names the photo by its bytes:
 // a HEIC is converted, and the image card points at the WebP
-// (issues/bugs/2026-11-16-capture-gallery-stores-heic-as-jpg.md).
+// (issues/closed/bugs/2026-11-16-capture-gallery-stores-heic-as-jpg.md).
 void test("A gallery HEIC named .jpg is stored as WebP and the image card points at it", async (t) => {
   t.teardown(async () => {
     try {
