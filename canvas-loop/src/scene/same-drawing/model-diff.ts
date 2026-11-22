@@ -37,8 +37,8 @@ function own(x: object, key: string): unknown {
 
 /** `path` and `key` as one path: `a.b`, `a[2]`, or `a["b.c"]` for a key that is not a plain name. */
 function childPath(...[path, key, array]: [string, string, boolean]): string {
-  if (array) return `${path}[${key}]`;
-  if (!/^[A-Za-z_$][\w$]*$/u.test(key)) return `${path}[${JSON.stringify(key)}]`;
+  if (array && /^\d+$/u.test(key)) return `${path}[${key}]`;
+  if (array || !/^[A-Za-z_$][\w$]*$/u.test(key)) return `${path}[${JSON.stringify(key)}]`;
   return path === "" ? key : `${path}.${key}`;
 }
 
