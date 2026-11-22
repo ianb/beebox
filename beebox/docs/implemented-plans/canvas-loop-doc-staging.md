@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop docs in stages: a facts base, a small core, then topic files"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md
@@ -9,7 +9,7 @@ issues:
 
 Agents that write canvas-loop sketches read far more library text than agents that use D3, p5.js or PixiJS. This plan moves the knowledge in `canvas-loop/TEA.md` and `canvas-loop/BRUSHES.md` into a structured base of facts. Each fact has a tier, a reason and evidence. An agent produces the docs from the base: a small core file that every sketch agent reads, an index of features inside it, and one small file per topic. Stages add one tier at a time and run against fixed briefs. After each stage the base's evidence and tiers are updated from what the builds show.
 
-**State (2026-11-22):** implemented, all tracks and the rollout; stage R not run (boxholder). Finish moves this plan to `implemented-plans/`.
+**State (2026-11-22):** implemented, all tracks and the rollout; stage R not run (boxholder). Moved to `implemented-plans/` at finish.
 
 **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md). Searched `issues/` for "TEA.md", "token", "entry point", "docs index" and "canvas-loop docs". Related, not resolved here: [canvas-loop-control-tab-order](../../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) (a docs gap: the base gets an entry for it, nothing more). The sibling plan `beebox/docs/implemented-plans/canvas-loop-dev-diagnostics.md` owns the dev-run warnings, the end-of-run idle summary, the keydown one-per-press doc rule (its track 3 at commit `4f582c267`: "`keydown`: document the existing one-per-press rule; no new field", `canvas-loop-dev-diagnostics.md:50`), the voice-drop warning, the lint change and the six idle gallery examples. That plan is being revised so that idle and static warnings are advisory: they print, and `cli run` does not fail on them. Stage E depends on it.
 

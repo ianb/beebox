@@ -4,7 +4,7 @@ The YAML files here are the source of truth for what the sketch docs say.
 `docs/start.md` and the topic files `docs/<name>.md` are produced from them
 by an agent following this procedure. Do not edit a produced file by hand:
 change the base, then produce again. Fields and tiers:
-`beebox/docs/plans/canvas-loop-doc-staging.md`, "Ontology".
+`beebox/docs/implemented-plans/canvas-loop-doc-staging.md`, "Ontology".
 
 1. **Take a threshold:** `core`, `index` or `topic`.
 2. **Read every facts file** in this directory.
