@@ -22,6 +22,7 @@ const DERIVATIVES = new Set(["dpdx", "dpdy", "fwidth"].flatMap((d) => [d, `${d}C
 const DIRECTIVES = new Set(["enable", "requires", "diagnostic", "override"]);
 /** Built-in names the generated wrapper uses, in either variant (shader-user-wgsl.ts): a module-scope declaration of one would change what the wrapper reads. */
 const WRAPPER_NAMES = new Set(["floor", "textureLoad", "clamp", "bitcast", "atomicOr", "atomic", "array", "bool", "f32", "i32", "u32", "vec2f", "vec3f", "vec4f", "vec2i", "Pixel", "Inputs", "inputs"]);
+const TYPE_NAMES = new Set(["atomic", "array", "bool", "f32", "i32", "u32", "vec2f", "vec3f", "vec4f", "vec2i"]);
 const DECLARES = new Set(["fn", "struct", "alias", "const", "var", "let"]);
 
 /** `code` with every comment (nested block comments too) replaced by spaces, line breaks kept, so offsets and lines stay. */
@@ -104,7 +105,9 @@ export function checkShaderCode(code: string): void {
   let depth = 0;
   for (const [i, t] of tokens.entries()) {
     depth += t.text === "{" ? 1 : t.text === "}" ? -1 : 0;
-    const why = refusal(tokens, i) ?? (depth === 0 && WRAPPER_NAMES.has(t.text) && DECLARES.has(declaredBy(tokens, i)) ? `\`${t.text}\` cannot be declared at module scope: the code around \`shade\` uses that name` : undefined);
+    // Type names at any depth: the loop guard returns `T()`, which a local of that name would hide.
+    const reserved = TYPE_NAMES.has(t.text) || (depth === 0 && WRAPPER_NAMES.has(t.text));
+    const why = refusal(tokens, i) ?? (reserved && DECLARES.has(declaredBy(tokens, i)) ? `\`${t.text}\` cannot be declared${TYPE_NAMES.has(t.text) ? "" : " at module scope"}: the code around \`shade\` uses that name` : undefined);
     if (why !== undefined) throw refuse(t.line, why);
   }
   const shade = tokens.some((t, i) => t.text === "fn" && tokens[i + 1]?.text === "shade" && tokens[i + 2]?.text === "(");
