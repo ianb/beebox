@@ -1,12 +1,15 @@
 ---
 title: "Dev-agent scripts leave folders in the system temp dir, where Spotlight indexes them and nothing removes them"
-workstream: unattached
+workstream: opencode-browse-research
 area: monorepo
 labels: [agents, scratch, disk]
 filed-by: agent
 discovered-by: Ian
 discovered-in: worktree-opencode-browse-research — the developer asked whether Spotlight was indexing this work
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-22):** Fixed by plan dev-tmpdir (Fix 2026-11-22 section; a6d0efae0 and follow-ups): one swept dev TMPDIR. Sweep deletes permanently rather than trashing.
 
 ## Observed (2026-11-22)
 
@@ -33,7 +36,7 @@ The dev convention exists: `scratch/README.md` says to use `scratch/` for
 worktree's `scratch/` is deleted 14 days later. But an agent writing a script
 reaches for `os.tmpdir()` without opening that README, and root `AGENTS.md`
 does not state the rule. The box-agent side was fixed in
-[one temp-file convention for agents](../closed/docs-and-chores/2026-08-03-one-temp-file-convention-for-agents.md);
+[one temp-file convention for agents](../docs-and-chores/2026-08-03-one-temp-file-convention-for-agents.md);
 its "reinforce `scratch/` for the dev agent" note did not reach root guidance.
 
 Two separate sources:
@@ -51,7 +54,7 @@ Two separate sources:
 
 ## Fix (2026-11-22)
 
-[dev-tmpdir](../../beebox/docs/plans/dev-tmpdir.md): development processes get
+[dev-tmpdir](../../../beebox/docs/implemented-plans/dev-tmpdir.md): development processes get
 `TMPDIR` = `~/.cache/beebox/tmp` (launcher, schedules, a SessionStart hook, the
 dev router, dev-mode `bbx`), and `schedules/disk-hygiene` deletes entries idle
 for 7 days. Production boxes keep their unit-private `/tmp`. The leaked
