@@ -25,14 +25,18 @@ change the base, then produce again. Fields and tiers:
    `index` and `topic` facts, in base order, under headings you choose.
 5. **Text.** Use each fact's `text` verbatim where it reads well in place.
    Links are rewritten to work from `docs/` (`./TEA.md#x` → `../TEA.md#x`,
-   `#motion-helpers` → `../TEA.md#motion-helpers`); a link rewrite alone is
-   not an edit. Where you change wording, keep every backticked identifier,
+   `#motion-helpers` → `../TEA.md#motion-helpers`, `./src/…` → `../src/…`).
+   At `topic`, a link into a TEA.md or BRUSHES.md section names the topic file
+   whose facts carry that section as `source` (`[picture](#pictures)` →
+   `[picture](draw-pictures.md)`), with an anchor only for a heading of that
+   file. A link rewrite alone is not an edit. Where you change wording, keep every backticked identifier,
    number, default and bound, and list the fact id for the fidelity pass.
    You may drop repeats between facts. Do not add a fact: a missing fact goes
    into the base first. `omit` facts and facts above the threshold appear
-   nowhere.
+   nowhere, including facts held for a later stage (`why` starts
+   `held for the D comparison:`).
 6. **Run the checks** from `canvas-loop/` (not `pnpm test`, which also runs the GPU suite):
-   `FACTS_THRESHOLD=<t> node --import tsx --test test/docs/facts.test.ts`.
+   `FACTS_THRESHOLD=<t> node --import tsx --test test/docs/facts.test.ts test/docs/facts-coverage.test.ts`.
    Fix every failure, in the base or the produced file.
 7. **Fidelity pass** on every edited fact, one fact at a time, by a fresh
    model that did not produce the file: give it the fact's `text` and the
