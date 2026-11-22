@@ -90,7 +90,10 @@ translation to (x, y), into a new transparent layer, which composites with
 the placement's `opacity`, `blend` and `erase`. Brush widths, effect lengths
 and text follow the placement transform as if the subtree were drawn there;
 under a non-uniform scale, brush widths scale by √|det|. Placement means
-replay; a renderer may reuse a raster only where the result matches (What a renderer may keep). The translation part of a
+replay; a renderer may reuse a raster only where the result matches (What a
+renderer may keep), except a turned picture's canonical layer, below. Under
+a placement transform that is not canonical, the picture is drawn at its
+canonical scale and resampled (What a renderer may keep). The translation part of a
 placement's final device transform is rounded to whole device pixels, cached
 or not.
 
@@ -183,7 +186,21 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   it. Kept rasters are 2048-device-pixel tiles aligned to the picture's
   origin; a picture with backdrop-reading content (`smudge`, `wet`) or
   effects that read their surroundings (hatching's tone range, wash bleed,
-  blur near a tile edge) is kept as one raster for its whole extent;
+  blur near a tile edge) is kept as one raster over the tiles it can be seen
+  in;
+- a turned picture's canonical layer (`scene/turns.ts`, `gpu/turns.ts`). A
+  placement outside any picture's recording whose device linear part `L` is
+  not `s·I` for a ladder scale `s = ratio · 2^(k/4)` draws the whole picture
+  once at `C = s·I`, `s` the smallest step at or above `L`'s larger singular
+  value, over a fixed region (its conservative ink box at `C`, rounded out and
+  padded), and composites it through `L·C⁻¹` with bilinear sampling. When no
+  step is within 2:1 of the smaller singular value, the layer would pass 4096
+  device px a side or 8 M px, or the frame's turned layers (each placed one,
+  with the largest one's working storage) would pass 64 MB, the placement
+  draws at `L` as above. Effects inside run at `C`: shadow offsets round, σ
+  caps apply and blur resolution is chosen there, and a wash, hatching or
+  smear reads the whole fixed region; nested placements snap in `C`'s raster;
+  a skew within 2:1 that `L` would refuse draws;
 - inside a lit group, the colour and material layers of a still subtree, but
   never the lit result while a light in the group changes.
 
@@ -228,7 +245,8 @@ and, for most, the sketch line that made it.
 | A node made and not returned (at most 8 a frame) | warning |
 | A picture recorded differently with the same deps (each picture is recorded again every frame and compared) | warning |
 | A picture key that records a new version in every frame for over 30 frames, most of those from 30 frames ago not asked for again (poses that come back within half a second do not count) | warning |
-| A placement at a new scale or rotation in each of the last 3 frames | hint |
+| A placement needing a new image (a new scale step, or a new exact transform) in each of the last 3 frames | hint |
+| A turned picture refused its canonical layer (size, or the frame's budget) | warning |
 | A picture on its own paper placed in a paper scope with other paper | hint |
 | `light` outside a lit group or in mask art; a lit group with no light | warning (also in the browser) |
 | A `pixels` fill left fully transparent | warning |

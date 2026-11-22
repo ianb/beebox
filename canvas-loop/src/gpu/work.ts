@@ -28,18 +28,28 @@ export interface Share {
   readonly amount: number;
 }
 
-/** A frame's work: totals per counter, each counter's drawings largest first, clip pages drawn, and the drawings whose effects were cut to the device-space ceiling (effects.ts). */
+/** A turned picture that kept its exact transform because its canonical layer was refused (turns.ts), and why. */
+export interface RefusedTurn {
+  readonly picture: string;
+  readonly detail: string;
+}
+
+/**
+ * A frame's work: totals per counter, each counter's drawings largest first, clip pages drawn, the drawings whose
+ * effects were cut to the device-space ceiling (effects.ts), and turned pictures refused a canonical layer.
+ */
 export interface Work {
   readonly totals: Readonly<Record<Counter, number>>;
   readonly by: Readonly<Record<Counter, readonly Share[]>>;
   readonly clipPages: number;
   readonly clamped: readonly Source[];
+  readonly refusedTurns: readonly RefusedTurn[];
 }
 
 const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, clipEdges: 0, lightReads: 0 });
 
 export function emptyWork(): Work {
-  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightReads: [] }, clipPages: 0, clamped: [] };
+  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightReads: [] }, clipPages: 0, clamped: [], refusedTurns: [] };
 }
 
 const UNNAMED: Source = { key: "", label: "unattributed work" };
@@ -54,6 +64,7 @@ export class WorkTally {
   lighting = false;
   clipPages = 0;
   readonly clamped: Source[] = [];
+  readonly refusedTurns: RefusedTurn[] = [];
 
   charge(...[counter, amount, source]: [Counter, number, Source?]): void {
     if (amount <= 0) return;
@@ -77,6 +88,6 @@ export class WorkTally {
   get work(): Work {
     const entries = [...this.#by.values()];
     const rank = (c: Counter): Share[] => entries.filter((e) => e.counts[c] > 0).map((e) => ({ source: e.source, amount: e.counts[c] })).toSorted((a, b) => b.amount - a.amount);
-    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightReads: rank("lightReads") }, clipPages: this.clipPages, clamped: [...this.clamped] };
+    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightReads: rank("lightReads") }, clipPages: this.clipPages, clamped: [...this.clamped], refusedTurns: [...this.refusedTurns] };
   }
 }

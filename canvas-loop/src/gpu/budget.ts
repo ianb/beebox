@@ -79,7 +79,7 @@ const WORDS: Readonly<Record<Counter, { readonly amount: (n: number) => string; 
   },
   tileArea: {
     amount: (n) => `${millions(n)} device pixels of picture tiles redrawn`,
-    fix: "A picture is drawn again for each new version and each new rotation or scale; only moving it keeps it. While it turns or scales, draw it as a group instead, or keep its rotation and scale steady",
+    fix: "A picture is drawn again for each new version. Moving or turning it reuses its raster, and so does scaling it within one step of about 19%; scaling past a step draws it again at the new step. Keep a version steady while it moves, and avoid scaling it back and forth across a step",
   },
 };
 
@@ -105,6 +105,7 @@ export class CostWatch {
   readonly #warned = new Set<string>();
   readonly #count = new Map<Counter, number>();
   readonly #clamped = new Set<string>();
+  readonly #refused = new Set<string>();
   /** Pictures drawn in an earlier frame watched: a picture's first paint is a one-off, like the first frame. */
   readonly #painted = new Set<string>();
   #first = true;
@@ -125,6 +126,11 @@ export class CostWatch {
       if (this.#clamped.has(s.key)) continue;
       this.#clamped.add(s.key);
       out.push(`frame ${at.frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it.`);
+    }
+    for (const r of work.refusedTurns) {
+      if (this.#refused.has(r.picture)) continue;
+      this.#refused.add(r.picture);
+      out.push(`frame ${at.frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
     }
     // The first frame prepares every stroke and draws every picture tile: those counters are judged from the next frame on.
     const cold = this.#first || at.cold === true;

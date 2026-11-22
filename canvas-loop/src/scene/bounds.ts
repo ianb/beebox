@@ -132,6 +132,17 @@ export function inkBox(nodes: readonly SceneNode[]): Box | null {
   return box.x0 > box.x1 || box.y0 > box.y1 ? null : box;
 }
 
+const owned = new WeakMap<PictureVersion, Box>();
+
+/** Everything a version's body paints itself, in its own coordinates (lights and casters by their own ink; empty: x0 > x1): what its canonical layer holds (gpu/turns.ts). */
+export function versionInk(v: PictureVersion): Box {
+  const hit = owned.get(v);
+  if (hit !== undefined) return hit;
+  const box = ownBox(v);
+  owned.set(v, box);
+  return box;
+}
+
 /** A placed version's own ink, for `inkBox`: a background fills its box. */
 function ownBox(v: PictureVersion | PixelsVersion): Box {
   return v.kind === "pixels" ? versionRect(v) : (nodesBox(v.children, { m: [1, 0, 0, 1, 0, 0], ground: versionRect(v), own: true }) ?? EMPTY);

@@ -6,12 +6,10 @@
 // A lit group (R8) lowers its body three times: colour, gathering its lights,
 // and its two material layers (material.ts), which the light pass shades; a
 // fourth for the non-receiving layer when it holds `receivesShadow: false`.
-import { BLEND_MODES } from "../core/compose.js";
-import type { BlendMode } from "../core/paint.js";
 import type { BrushExpander } from "../scene/brush/expand.js";
 import type { ColorParser } from "../scene/colors.js";
 import { det, invert, mul } from "../scene/mat.js";
-import type { Geom, GroupNode, Mat, PaperSettings, PictureVersion, PixelsVersion, PlaceNode, SceneNode, Scene, ShapeNode, TextNode } from "../scene/nodes.js";
+import type { Geom, GroupNode, Mat, PaperSettings, PlaceNode, SceneNode, Scene, ShapeNode, TextNode } from "../scene/nodes.js";
 import { MAX_CASTER_HEIGHT } from "../scene/nodes.js";
 import type { Effects, Material } from "../core/tea.js";
 import type { Rgba } from "../scene/colors.js";
@@ -31,20 +29,11 @@ import { boundsOf, clipBox, fillRings } from "./rings.js";
 import { NodePath } from "./node-path.js";
 import type { KeptValues, LinShape } from "./geometry-cache.js";
 import { linShape, placePiece } from "./geometry-cache.js";
-import { linearKey } from "../scene/hash.js";
 import type { RasterCache } from "./rasters.js";
-import { TILE, tilesOver, wholeLayer } from "./rasters.js";
-import { readsSurroundings } from "./picture-reads.js";
-import { versionRect } from "../scene/bounds.js";
 import { ShapeGeometry } from "./shape-geometry.js";
 import { lineQuads } from "./text.js";
 import { WorkSources, type WorkTally } from "./work-sources.js";
-
-/** A version's box as a rect geometry (a self-sizing picture's from its drawing), where its `background` fills. */
-const rectOf = (v: PictureVersion | PixelsVersion): Geom => {
-  const r = versionRect(v);
-  return { kind: "rect", x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 };
-};
+import { PicturePlacer, modeOf, rectOf } from "./place-pictures.js";
 
 interface Here {
   readonly job: Job;
@@ -55,9 +44,12 @@ interface Here {
   readonly visible: R;
   /**
    * Where drawing can be seen, not grown by effects: the canvas, or a picture tile's extent (a kept tile must
-   * not depend on where the canvas edge falls). A wash reads past it as continuous (`Job.seen`).
+   * not depend on where the canvas edge falls). A wash reads past it as continuous (`Job.seen`). Undefined in a
+   * turned picture's canonical layer, whose region is fixed (turns.ts).
    */
-  readonly seen: R;
+  readonly seen: R | undefined;
+  /** Outside any picture's recording: a placement here may draw through a canonical layer (turns.ts). */
+  readonly top: boolean;
   /** What `background` fills, as device rings: the canvas, or inside a picture its box under the placement. */
   readonly ground: readonly (readonly number[])[];
   /** The transform `background`'s paint uses: the base at the top level, the placement inside a picture. */
@@ -68,8 +60,6 @@ interface Here {
   readonly mat: MatMode | undefined;
 }
 
-const modeOf = (b: BlendMode): number => BLEND_MODES.indexOf(b);
-
 export class Lowering {
   readonly #colors: ColorParser;
   readonly #canvas: R;
@@ -78,19 +68,18 @@ export class Lowering {
   #brushMs = 0;
   readonly #glyphs: GlyphCache;
   readonly #geo: ShapeGeometry;
-  readonly #rasters: RasterCache;
   /** The node being lowered, for render errors. */
   readonly #path = new NodePath();
-  /** Picture tiles lowered this frame, shared by every placement that needs them. */
-  readonly #drawing = new Map<PictureVersion, Map<string, Job>>();
-  /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
-  readonly #tileCost = new Map<string, { key: string; tiles: number; ms: number }>();
   readonly #sources: WorkSources;
+  readonly #pictures: PicturePlacer<Here>;
 
   constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally }) {
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
+    this.#pictures = new PicturePlacer<Here>({
+      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work,
+      lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false }, body: (inner) => this.#nodes(v.children, inner) }),
+    });
     this.#geo = new ShapeGeometry(options.kept);
-    this.#rasters = options.rasters;
     this.#colors = options.colors;
     this.#base = [options.ratio, 0, 0, options.ratio, 0, 0];
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
@@ -104,16 +93,21 @@ export class Lowering {
     return this.#brushMs;
   }
 
+  /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */
+  get turns(): PicturePlacer<Here>["turns"] {
+    return this.#pictures.turns;
+  }
+
   /** Per picture key, the tiles this lowering drew afresh and the CPU milliseconds they took (nested pictures count in each). */
   get pictureTiles(): { key: string; tiles: number; ms: number }[] {
-    return [...this.#tileCost.values()];
+    return this.#pictures.costs;
   }
 
   lower(scene: Scene): Job {
     const root: Job = { name: "canvas", rect: this.#canvas, items: [], clips: [], fx: undefined };
     const c = this.#canvas;
     const ground = [[c.x0, c.y0, c.x1, c.y0, c.x1, c.y1, c.x0, c.y1]];
-    this.#nodes(scene.children, { job: root, matrix: this.#base, clip: null, visible: this.#canvas, seen: this.#canvas, ground, groundMatrix: this.#base, lights: undefined, mat: undefined });
+    this.#nodes(scene.children, { job: root, matrix: this.#base, clip: null, visible: this.#canvas, seen: this.#canvas, ground, groundMatrix: this.#base, lights: undefined, mat: undefined, top: true });
     return root;
   }
 
@@ -281,9 +275,9 @@ export class Lowering {
     const m: Mat = [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
     if (invert(m) === undefined) return;
     const v = n.picture;
-    // Outside a lit group a picture draws in kept tiles (rasters.ts); inside one its lights and materials join the group's.
+    // Outside a lit group a picture draws in kept tiles or a turned layer (place-pictures.ts); inside one its lights and materials join the group's.
     if (v.kind === "picture" && here.lights === undefined && here.mat === undefined) {
-      this.#placeTiles(n, { version: v, m, here });
+      this.#pictures.place(n, { version: v, m, here });
       return;
     }
     const ground = fillRings(rectOf(v), m);
@@ -291,7 +285,7 @@ export class Lowering {
     const mat = here.mat === undefined ? undefined : { ...here.mat, fallback: n.material ?? here.mat.fallback };
     const job = this.#job(`place ${v.kind} "${v.key}"`, {
       effects: undefined,
-      here: { ...here, matrix: m, ground, groundMatrix: m, mat },
+      here: { ...here, matrix: m, ground, groundMatrix: m, mat, top: false },
       body: (inner) => {
         if (v.kind === "picture") this.#nodes(v.children, inner);
         else this.#draw({ shape: linShape(fillRings({ kind: "rect", x: 0, y: 0, w: v.width, h: v.height }, m)), tx: 0, ty: 0, paint: imageRec(v, m), mode: 0, erase: false, mat: this.#matColor(inner, undefined) }, inner);
@@ -299,54 +293,6 @@ export class Lowering {
     });
     // A material layer holds material values, not colours: no tint there.
     this.#layer({ job, mask: undefined, opacity: n.opacity, mode: mat === undefined ? modeOf(n.blend) : 0, erase: n.erase, tint: mat === undefined && n.tint !== undefined ? this.#colors(n.tint) : undefined }, here);
-  }
-
-  /**
-   * R7 through kept tiles (draft 2.6): the placement's device translation
-   * snaps to whole device pixels and is taken out; the picture draws in that
-   * raster space, cut into the fixed tile grid (or as one layer over its whole
-   * extent when it reads its surroundings); each tile seen is a layer moved
-   * back by the snapped translation. Tiles are disjoint, so compositing each
-   * with the placement's opacity and blend is compositing the one layer. A
-   * tile drawn this frame is shared by every placement that needs it.
-   */
-  #placeTiles(n: PlaceNode, a: { version: PictureVersion; m: Mat; here: Here }): void {
-    const { version: v, m, here } = a;
-    const [ix, iy] = [Math.round(m[4]), Math.round(m[5])];
-    const rm: Mat = [m[0], m[1], m[2], m[3], 0, 0];
-    const vis = { x0: here.visible.x0 - ix, y0: here.visible.y0 - iy, x1: here.visible.x1 - ix, y1: here.visible.y1 - iy };
-    if (isEmpty(vis)) return;
-    const raster = `${linearKey(rm)}|${this.#brush.ratio}`;
-    const ground = fillRings(rectOf(v), rm);
-    const grid = tilesOver(vis);
-    const tint = n.tint === undefined ? undefined : this.#colors(n.tint);
-    const tiles = readsSurroundings(v) ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0 / TILE},${t.y0 / TILE}`, tile: t }));
-    for (const { key, tile } of tiles) {
-      const job = this.#tileJob(v, { key, tile, rm, ground, here });
-      if (isEmpty(job.rect)) continue;
-      const shifted = { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy };
-      const item: Item = { k: "layer", job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, shift: [ix, iy], box: clipBox(here.clip, shifted), clip: here.clip, tint };
-      if (!isEmpty(item.box)) here.job.items.push(item);
-    }
-  }
-
-  /** One tile of `v` in raster space: kept, drawn earlier this frame, or lowered now (and kept once drawn). */
-  #tileJob(v: PictureVersion, a: { key: string; tile: R; rm: Mat; ground: readonly (readonly number[])[]; here: Here }): Job {
-    const { key, tile, rm } = a;
-    const kept = this.#rasters.kept(v, key);
-    if (kept !== undefined) return { name: `kept tile ${key} of "${v.key}"`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, keptPeaks: kept.peaks };
-    const drawing = this.#drawing.get(v)?.get(key);
-    if (drawing !== undefined) return drawing;
-    const t0 = performance.now();
-    const job = this.#job(`place picture "${v.key}" tile ${key}`, { effects: undefined, here: { ...a.here, matrix: rm, visible: tile, seen: tile, ground: a.ground, groundMatrix: rm }, body: (inner) => this.#nodes(v.children, inner) });
-    const cost = this.#tileCost.get(v.key) ?? { key: v.key, tiles: 0, ms: 0 };
-    this.#tileCost.set(v.key, { key: v.key, tiles: cost.tiles + 1, ms: cost.ms + performance.now() - t0 });
-    if (isEmpty(job.rect)) this.#rasters.store(v, { key, rect: EMPTY, tex: undefined });
-    else job.keep = { version: v, key };
-    const map = this.#drawing.get(v) ?? new Map<string, Job>();
-    map.set(key, job);
-    this.#drawing.set(v, map);
-    return job;
   }
 
   /** A shape's fill or stroke (linear rings moved by tx, ty), cut to where it can be seen; nothing when it cannot be. */

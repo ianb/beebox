@@ -1,10 +1,13 @@
-// The section 10 performance hint: a picture placed at a scale or rotation
-// it has no kept image for is drawn again. This mirrors the renderer's raster
-// cache (gpu/lower.ts `#placeTiles`, gpu/rasters.ts): a version's kept image
-// is keyed by the placement's linear part, exactly (`linearKey`), and is kept
-// after it was last placed, within a budget (here: its last `KEEP` linear
-// parts). A placement of a version already placed elsewhere that finds no
-// kept image is a miss; a key with a miss three frames running gets the hint.
+// The section 10 performance hint: a picture placed at a scale it has no kept
+// image for is drawn again. This mirrors the renderer's raster cache
+// (gpu/lower.ts, gpu/rasters.ts): a version's kept image is keyed by the
+// placement's linear part exactly (`linearKey`) when it is unturned at a
+// ladder scale or more than 2:1 uneven, and otherwise by its ladder step
+// (scene/turns.ts), so turning it, or scaling it within one step, reuses the
+// image. Judged at pixel ratio 1, which steps the same as ratio 2. An image is
+// kept after it was last placed, within a budget (here: its last `KEEP` keys).
+// A placement of a version already placed elsewhere that finds no kept image
+// is a miss; a key with a miss three frames running gets the hint.
 // A version's first placement is not a miss (a new version is the deps
 // warning's business), and a key placed at several fixed scales, even in
 // turn, reuses its images and gets none. When the version that missed is new
@@ -13,13 +16,20 @@
 // drawn again at every scale it is placed at.
 import { linearKey } from "../hash.js";
 import type { Mat, PictureVersion } from "../nodes.js";
+import { turnOf } from "../turns.js";
 
-/** Linear parts remembered per version; past this many, the least recently placed is forgotten. */
+/** What the renderer keeps a version's image under for a placement with linear part `m`: its ladder step when turned or off the ladder, else the exact part. */
+function imageKey(m: Mat): string {
+  const turn = turnOf(m, 1);
+  return turn.kind === "canonical" ? `step ${turn.step}` : linearKey(m);
+}
+
+/** Image keys remembered per version; past this many, the least recently placed is forgotten. */
 const KEEP = 32;
 
 
 export class PlacementScales {
-  /** Per version: the linear parts it was placed at, least recently placed first. */
+  /** Per version: the image keys it was placed under, least recently placed first. */
   readonly #kept = new WeakMap<PictureVersion, Set<string>>();
   /** Per version: the frame it was first placed. */
   readonly #born = new WeakMap<PictureVersion, number>();
@@ -35,7 +45,7 @@ export class PlacementScales {
 
   /** A top-level placement of `version` under `matrix`: the hint, once its key has missed three frames running. */
   placed(version: PictureVersion, matrix: Mat): string | undefined {
-    const linear = linearKey(matrix);
+    const linear = imageKey(matrix);
     let seen = this.#kept.get(version);
     if (seen === undefined) {
       seen = new Set<string>();
@@ -62,8 +72,8 @@ export class PlacementScales {
     const young = this.#frame - (this.#born.get(version) ?? 0) <= 1;
     if (young && added !== undefined && added.frame === this.#frame && added.run >= run) {
       const deps = version.deps === undefined ? "no deps" : `deps ${JSON.stringify(version.deps)}`;
-      return `picture "${version.key}" got new versions in each of the last ${run} frames (now ${deps}), each placed at more than one scale or rotation (now [${now}]); a new version is recorded and drawn again at every scale it is placed at, so this key costs a full draw several times a frame; use fewer versions (coarser deps), or give each scale its own key so versions come back`;
+      return `picture "${version.key}" got new versions in each of the last ${run} frames (now ${deps}), each placed at more than one scale (now [${now}]); a new version is recorded and drawn again at every scale it is placed at, so this key costs a full draw several times a frame; use fewer versions (coarser deps), or give each scale its own key so versions come back`;
     }
-    return `picture "${version.key}" was placed at a scale or rotation it has no kept image for in each of the last ${run} frames (now [${now}]), so it is drawn again every frame; if it turns or scales all the time, draw it as a group instead, or keep its scale and rotation fixed and move it by position`;
+    return `picture "${version.key}" was placed at a scale it has no kept image for in each of the last ${run} frames (now [${now}]), so it is drawn again every frame; turning it, or scaling it within one step of about 19%, reuses its image, but a scale that keeps crossing steps (or a squash past 2:1) does not: keep its scale steadier, or draw it as a group if it changes size all the time`;
   }
 }

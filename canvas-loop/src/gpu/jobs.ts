@@ -145,8 +145,13 @@ interface Mat4 {
 
 export type Item =
   | (Common & Mat4 & { readonly k: "shape"; readonly piece: Piece; readonly paint: PaintRec })
-  /** A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. */
-  | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly tint?: Rgba | undefined })
+  /**
+   * A layer; `shift` (whole device pixels) moves a picture tile from raster space to the target's. `warp`: a turned
+   * picture's canonical layer (turns.ts), sampled bilinearly at `inverse · (target pixel centre − at)` in raster space,
+   * where `at` is the placement's snapped translation (whole device pixels, subtracted first so a move by whole pixels
+   * samples the same texel positions to the last bit).
+   */
+  | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly warp?: { readonly inverse: readonly [number, number, number, number]; readonly at: readonly [number, number] } | undefined; readonly tint?: Rgba | undefined })
   /** A brushed mark; `node` (in colour, not material layers) is the stroke it draws, for testing mode's faint-mark check. */
   | (Common & Mat4 & { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly node?: ShapeNode | undefined; readonly src?: Source | undefined })
   | (Common & { readonly k: "smear"; readonly smear: SmearRec; readonly src?: Source | undefined })
