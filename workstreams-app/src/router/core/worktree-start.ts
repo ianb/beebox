@@ -72,7 +72,10 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
   // The router's TMPDIR is the OS default of whatever shell started it; the
   // worktree's servers and every box they run write temp files to the swept dev
   // temp root instead (plan:dev-tmpdir).
-  const devTemp = devTempEnv(process.env);
+  const fileEnv = await readEnvFile(path.join(wt.root, "beebox", ".env"), config.log);
+  // Decided on what the child would otherwise get: a TMPDIR the worktree's
+  // `.env` sets on purpose is kept.
+  const devTemp = devTempEnv({ ...fileEnv, ...process.env });
   if (Object.keys(devTemp).length > 0) ensureDevTempRoot();
   const childEnv: NodeJS.ProcessEnv = {
     // This checkout's own `beebox/.env` is local dev config for the
@@ -81,7 +84,7 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
     // over the file, so `FOO=x pnpm dev` still overrides — standard dotenv
     // precedence. Worktrees get their copy from the WorktreeCreate hook;
     // nothing here reaches into another checkout.
-    ...(await readEnvFile(path.join(wt.root, "beebox", ".env"), config.log)),
+    ...fileEnv,
     ...process.env,
     ...devTemp,
     FRONTEND_PORT: String(frontendPort),
