@@ -43,8 +43,8 @@
     - `v.picture({ key, width?, height?, deps?, paper? }, body)` returns a
       `Picture`. `body` returns the picture's drawing in the picture's own
       coordinates. `v.place(picture, x, y, { opacity?, blend?, erase?,
-      material?, tint? }?)` puts the body's (0, 0) at (x, y), under the scopes
-      around it.
+      material?, tint?, multiply? }?)` puts the body's (0, 0) at (x, y), under
+      the scopes around it.
 
 - id: pictures-width
   kind: feature
@@ -65,6 +65,21 @@
       the colour's alpha: `tint: "oklch(0.85 0.04 240 / 0.4)"` takes a far tree
       40% of the way to haze. It is applied as the kept image is laid down, so
       it makes no new version.
+
+- id: place-tint-or-multiply
+  kind: rule
+  tier: topic
+  why: "track B of plan:canvas-loop-small-api-additions: tint flattens contrast; the PixiJS survey's dusk build wanted the lights recoloured and the darks kept."
+  evidence: ["audit: src/gpu/shader-draw.ts, case 1u, 2u and 6u: the multiply, then the tint"]
+  source: new
+  text: |
+    - **Tint or multiply.** `multiply` on `v.place` multiplies each colour
+      channel of the picture by a colour, by the colour's alpha: darks stay
+      dark and lights take the colour (`multiply: "#ffb070"` at dusk). `tint`
+      moves every colour toward a colour, which flattens contrast: haze, fog.
+      With both, `multiply` applies first. Neither makes a new version. A group
+      with `blend: "multiply"` is another thing: it multiplies by what is drawn
+      below it.
 
 - id: picture-versions
   kind: rule
@@ -100,7 +115,7 @@
   why: "inventory unknown unknowns: v.pixels, pictureCosts (diagnostics-inventory.md:119-121)."
   source: TEA.md#pictures
   text: |
-    `tint` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`
+    `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`
 
 - id: pictures-body
   kind: cost
@@ -251,6 +266,9 @@
       haze, stronger with distance:
       ``v.place(tree, x, y, { tint: `oklch(0.86 0.03 230 / ${0.5 * depth})` })``.
       One picture serves every depth.
+    - **Time of day.** Place the scene's pictures with a `multiply` toward the
+      hour's light (`"#ffb070"` at dusk) and a `tint` toward haze on the far
+      ones: the multiply recolours, then the tint fogs.
 
 - id: recipes-blend
   kind: rule
