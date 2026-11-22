@@ -1,10 +1,10 @@
 ---
 title: "Convert HEIC photos to WebP where they enter a box"
-status: draft
+status: implemented
 workstream: heic-intake-conversion
 issues:
-  - ../../../issues/features/2026-11-22-convert-heic-on-intake.md
-  - ../../../issues/bugs/2026-11-16-capture-gallery-stores-heic-as-jpg.md
+  - ../../../issues/closed/features/2026-11-22-convert-heic-on-intake.md
+  - ../../../issues/closed/bugs/2026-11-16-capture-gallery-stores-heic-as-jpg.md
 ---
 # Convert HEIC photos to WebP where they enter a box
 
