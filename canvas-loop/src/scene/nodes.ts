@@ -68,6 +68,8 @@ export interface ShapeNode {
   readonly call: string;
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
+  /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
+  readonly hitPad: number;
   readonly geom: Geom;
   readonly style: ShapeStyle;
 }
@@ -81,6 +83,8 @@ export interface AtNode {
   readonly kind: "at";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
+  /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
+  readonly hitPad: number;
   readonly matrix: Mat;
   readonly children: readonly SceneNode[];
 }
@@ -100,6 +104,8 @@ export const MAX_CASTER_HEIGHT = 1024;
 export interface GroupNode {
   readonly kind: "group";
   readonly name: string | undefined;
+  /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
+  readonly hitPad: number;
   readonly opacity: number;
   readonly blend: BlendMode;
   readonly effects: Effects | undefined;
@@ -145,6 +151,8 @@ export interface TextNode {
   readonly kind: "text";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
+  /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
+  readonly hitPad: number;
   readonly content: string;
   readonly family: string;
   readonly style: TextStyle;
@@ -196,6 +204,8 @@ export interface PlaceNode {
   readonly kind: "place";
   /** The drawing's `name` option: a target for pointer messages; undefined when unnamed. */
   readonly name: string | undefined;
+  /** Canvas pixels around its hit areas, and those of every drawing inside it, that take a pointer missing everything else (`hitPad`); 0 for none. */
+  readonly hitPad: number;
   readonly picture: PictureVersion | PixelsVersion;
   readonly x: number;
   readonly y: number;

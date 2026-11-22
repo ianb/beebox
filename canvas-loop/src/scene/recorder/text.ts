@@ -10,7 +10,7 @@ import { runsText } from "../../core/text/measure.js";
 import type { Mat, TextLine, TextNode, TextRunSpan } from "../nodes.js";
 import { copyPaint } from "./style.js";
 import { checkNumbers } from "./checks.js";
-import { checkName } from "./options.js";
+import { checkHitPad, checkName } from "./options.js";
 
 const BASELINES = { top: "top", middle: "middle", bottom: "bottom", baseline: "alphabetic" } as const;
 
@@ -94,6 +94,6 @@ export function recordText(given: string | readonly TextRun[], at: { box: TextBo
   const halo = o.halo === undefined ? undefined : { paint: copyPaint(o.halo, "text halo"), width: haloWidth(size) };
   const lb = laid.bounds;
   const baselineY = (lines[0]?.y ?? lb.y) + measurer.baselineGap(font, lines[0] === undefined ? "top" : baseline);
-  const node: TextNode = { kind: "text", name: checkName(at.options.name, "text"), content, family: o.font, style: o.style, size, baseline, lines, box: { x: lb.x, y: lb.y, w: lb.w, h: lb.h }, baselineY, runs, fill: copyPaint(o.fill, "text"), halo, blend, erase: o.erase ?? false };
+  const node: TextNode = { kind: "text", name: checkName(at.options.name, "text"), hitPad: checkHitPad(at.options.hitPad, "text"), content, family: o.font, style: o.style, size, baseline, lines, box: { x: lb.x, y: lb.y, w: lb.w, h: lb.h }, baselineY, runs, fill: copyPaint(o.fill, "text"), halo, blend, erase: o.erase ?? false };
   return { node, bounds: laid.bounds };
 }
