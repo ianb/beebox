@@ -224,7 +224,7 @@ export interface View {
   background(paint: Paint): DrawingNode;
   rect(x: number, y: number, w: number, h: number, style: Style): DrawingNode;
   /** A rectangle with corners rounded to `radius`. */
-  roundRect(x: number, y: number, w: number, h: number, radius: number, style: Style): DrawingNode;
+  roundRect(x: number, y: number, w: number, h: number, radius: number | readonly number[], style: Style): DrawingNode;
   /** A circle of `radius` around (x, y). Round shapes take radii: `circle`, `ellipse`, `arc`, the gradients. */
   circle(x: number, y: number, radius: number, style: Style): DrawingNode;
   /** An ellipse with radii `rx` (across) and `ry` (down) around (x, y). */

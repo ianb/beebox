@@ -121,6 +121,10 @@ export interface Style {
   readonly erase?: boolean;
   /** Dash a plain stroke: lengths on, off, on, … in logical pixels (`[6, 4]`). Brushed strokes cannot be dashed. */
   readonly dash?: readonly number[];
+  /** Where the dash pattern starts, as Canvas2D `lineDashOffset`: a positive offset moves the pattern back along the path (default 0). Needs `dash`. */
+  readonly dashOffset?: number;
+  /** How long a miter corner may grow, in stroke widths, before it is cut to a bevel, as Canvas2D `miterLimit` (default 10). */
+  readonly miterLimit?: number;
   /** Line ends of a plain stroke, as Canvas2D `lineCap`. */
   readonly cap?: "butt" | "round" | "square";
   /** Corners of a plain stroke, as Canvas2D `lineJoin`. */

@@ -13,7 +13,7 @@ import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkKeys, checkName } from "./options.js";
 import { checkShaderEffect } from "../shader-source.js";
 
-const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "cap", "join", "material", "effects", "name"];
+const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name"];
 const GROUP_KEYS = ["name", "opacity", "blend", "effects", "lighting", "clip"];
 const PLACE_KEYS = ["name", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
@@ -136,6 +136,10 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
   compositeOp(style.blend ?? "normal");
   const effects = copyEffects(style.effects, call);
   const dash = copyDash(style, call);
+  const { dashOffset, miterLimit } = style;
+  if (dashOffset !== undefined && !Number.isFinite(dashOffset)) throw new SketchUsageError({ detail: `${call}: style.dashOffset must be a finite number (got ${String(dashOffset)})` });
+  if (dashOffset !== undefined && dash === undefined) throw new SketchUsageError({ detail: `${call}: style.dashOffset needs dash: it says where the dash pattern starts` });
+  if (miterLimit !== undefined && !(Number.isFinite(miterLimit) && miterLimit > 0)) throw new SketchUsageError({ detail: `${call}: style.miterLimit must be a number > 0 (got ${String(miterLimit)})` });
   return {
     fill: style.fill === undefined ? undefined : copyPaint(style.fill, call),
     stroke: style.stroke === undefined ? undefined : copyPaint(style.stroke, call),
@@ -143,6 +147,8 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
     cap: cap ?? "butt",
     join: join ?? "miter",
     dash,
+    dashOffset: dashOffset ?? 0,
+    miterLimit: miterLimit ?? 10,
     blend: style.blend ?? "normal",
     erase: style.erase ?? false,
     effects,
@@ -190,13 +196,36 @@ export function resolvePlace(options: PlaceOptions | undefined): { name: string 
   return { name: checkName(o.name, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
 }
 
-/** A rounded rectangle as path commands (corner arcs as quadratic curves), as today's `roundRect`. */
-export function roundedRect(b: { x: number; y: number; w: number; h: number; r: number }): PathCommand[] {
-  const { x, y, w, h, r } = b;
+/** A rounded rectangle as path commands (corner arcs as quadratic curves), as today's `roundRect`: one radius, or one per corner clockwise from the top left. */
+export function roundedRect(b: { x: number; y: number; w: number; h: number; r: number | readonly [number, number, number, number] }): PathCommand[] {
+  const { x, y, w, h } = b;
+  const [tl, tr, br, bl] = typeof b.r === "number" ? [b.r, b.r, b.r, b.r] : b.r;
   return [
-    ["move", x + r, y], ["line", x + w - r, y], ["quad", x + w, y, x + w, y + r],
-    ["line", x + w, y + h - r], ["quad", x + w, y + h, x + w - r, y + h],
-    ["line", x + r, y + h], ["quad", x, y + h, x, y + h - r],
-    ["line", x, y + r], ["quad", x, y, x + r, y], ["close"],
+    ["move", x + tl, y], ["line", x + w - tr, y], ["quad", x + w, y, x + w, y + tr],
+    ["line", x + w, y + h - br], ["quad", x + w, y + h, x + w - br, y + h],
+    ["line", x + bl, y + h], ["quad", x, y + h, x, y + h - bl],
+    ["line", x, y + tl], ["quad", x, y, x + tl, y], ["close"],
   ];
+}
+
+/**
+ * `roundRect` with a radius per corner, by the Canvas2D rules: 1 to 4 entries (`[a]` all, `[a, b]` top-left and
+ * bottom-right `a`, `[a, b, c]` top-right and bottom-left `b`, `[a, b, c, d]` clockwise from the top left); a negative
+ * width swaps left and right, a negative height top and bottom, and the box is normalized; radii that overlap on a
+ * side all scale down by the smallest such ratio.
+ */
+export function roundedCorners(b: { x: number; y: number; w: number; h: number; radii: readonly number[] }): PathCommand[] {
+  const { radii } = b;
+  if (!Array.isArray(radii) || radii.length === 0 || radii.length > 4 || !radii.every((r) => typeof r === "number" && Number.isFinite(r) && r >= 0)) {
+    throw new SketchUsageError({ detail: `roundRect: radius must be a number or a list of 1 to 4 radii ≥ 0, Canvas2D order (got ${Array.isArray(radii) ? `[${radii.map(String).join(", ")}]` : String(radii)})` });
+  }
+  const [a = 0, c1 = a, c2 = a, c3 = c1] = radii;
+  let [tl, tr, br, bl] = radii.length === 3 ? [a, c1, c2, c1] : [a, c1, radii.length === 2 ? a : c2, c3];
+  if (b.w < 0) [tl, tr, br, bl] = [tr, tl, bl, br];
+  if (b.h < 0) [tl, tr, br, bl] = [bl, br, tr, tl];
+  const w = Math.abs(b.w);
+  const h = Math.abs(b.h);
+  const ratio = (side: number, sum: number): number => (sum > side ? side / sum : 1);
+  const k = Math.min(ratio(w, tl + tr), ratio(w, bl + br), ratio(h, tl + bl), ratio(h, tr + br));
+  return roundedRect({ x: Math.min(b.x, b.x + b.w), y: Math.min(b.y, b.y + b.h), w, h, r: [tl * k, tr * k, br * k, bl * k] });
 }

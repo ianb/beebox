@@ -140,9 +140,10 @@ function outlinePoints(g: Geom): readonly Vec2[] {
   }
 }
 
-/** Whether the point is in the box around the outline, grown by the farthest a stroke reaches: a miter at the limit of 10 reaches 5 weights. */
+/** Whether the point is in the box around the outline, grown by the farthest a stroke reaches: a plain miter at its limit reaches `miterLimit / 2` weights, a brushed stroke up to 5. */
 function nearOutline(n: ShapeNode, p: Vec2): boolean {
-  const reach = n.style.stroke === undefined ? 0 : 5 * n.style.weight;
+  const s = n.style;
+  const reach = s.stroke === undefined ? 0 : (s.brush === undefined ? Math.max(1, s.miterLimit / 2) : 5) * s.weight;
   const pts = outlinePoints(n.geom);
   const [px, py] = p;
   return pts.some(([x]) => x >= px - reach) && pts.some(([x]) => x <= px + reach) && pts.some(([, y]) => y >= py - reach) && pts.some(([, y]) => y <= py + reach);
@@ -153,7 +154,7 @@ function plainStrokeRings(polys: readonly Poly[], at: { style: ShapeStyle; scale
   const dash = at.style.dash;
   return polys.flatMap((p) => {
     if (dash === undefined) return strokeRings(p, at);
-    const { pieces, dots } = dashPolys(p, dash);
+    const { pieces, dots } = dashPolys(p, { dash, offset: at.style.dashOffset });
     return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
   });
 }
