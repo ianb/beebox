@@ -142,6 +142,24 @@ export interface Pointer {
   target: string | undefined;
   /** That name and the names of the named drawings around it, innermost first; empty when nothing named is under the pointer. */
   targets: readonly string[];
+  /** Modifier keys held during the message. The runtimes always set them; they are optional so a test can build a message without them. */
+  shift?: boolean;
+  alt?: boolean;
+  ctrl?: boolean;
+  meta?: boolean;
+  /** What pointed: a mouse, a finger or a pen. */
+  pointerType?: PointerType;
+}
+
+/** What pointed, as the DOM's `PointerEvent.pointerType`. */
+export type PointerType = "mouse" | "touch" | "pen";
+/** The five buttons the UI Events spec numbers 0 to 4. */
+export type MouseButton = "left" | "middle" | "right" | "back" | "forward";
+
+/** A press or release: its button, and its place in a series of quick presses on one spot (`2` for a double-click), counted in simulation frames. */
+export interface Press {
+  button?: MouseButton;
+  clicks?: number;
 }
 
 /**
@@ -152,8 +170,8 @@ export interface Pointer {
 export type Msg =
   /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
   | { type: "tick"; frame: number; t: number }
-  | ({ type: "mousedown" } & Pointer)
-  | ({ type: "mouseup" } & Pointer)
+  | ({ type: "mousedown" } & Pointer & Press)
+  | ({ type: "mouseup" } & Pointer & Press)
   | ({ type: "mousemove" } & Pointer)
   /** The pointer left the canvas (a mouse moved off it, a finger lifted); a press that slides off keeps sending moves until `mouseup`, then this. */
   | { type: "mouseleave" }
