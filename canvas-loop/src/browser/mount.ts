@@ -158,9 +158,12 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       state.started = undefined;
       throw error;
     }
-    state.runtime = runtime;
+    // The handle first: a device lost during frame 0 is retried through it (the notice's click).
     opts.inspect?.(started.figure);
-    if (!torn()) resolveReady(runtime);
+    await started.figure.surface.drawn;
+    if (torn() || started.figure.surface.state !== "awake") return;
+    state.runtime = runtime;
+    resolveReady(runtime);
   };
   run().catch(report);
   return {

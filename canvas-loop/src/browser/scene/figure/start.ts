@@ -19,7 +19,6 @@ import type { EmittedEvent, ParamOverrides, RuntimeLog } from "../../runtime/eng
 import type { PlaygroundModule } from "../../sketch-types.js";
 import { leaseGpu } from "../shared-gpu.js";
 import type { GpuLease, LeaseGpu } from "../shared-gpu.js";
-import { GpuRenderError } from "../../../scene/errors.js";
 import { FigureSleep } from "./sleep.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
@@ -117,7 +116,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
 
 /**
  * Lease a device and start the figure on `canvas`; resolves once frame 0 is on
- * screen. Resolves undefined, with everything released, when `torn()` turned
+ * screen, or its device was lost first (`surface.drawn` then waits for a wake). Resolves undefined, with everything released, when `torn()` turned
  * true meanwhile or frame 0 failed to draw (already reported). Throws
  * `NoWebGpuError` or `NoGpuAdapterError` without a device, and whatever the
  * sketch's `init` or first `draw` threw; everything built is undone first.
@@ -201,9 +200,9 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
     undo.add(detachWatch);
     // A teardown while frame 0 is still drawing stops everything at once.
     a.building(() => undo.run());
-    // Frame 0 on screen before the figure counts as started: a first present that fails was reported, and torn down here.
+    // Frame 0 drawn before the figure counts as started: a first present that fails was reported, and torn down here.
+    // A device lost meanwhile leaves the figure on the lost path (notice shown, retried on wake or click), as a later loss does.
     await surface.settled();
-    if (!a.torn() && !start.failed && surface.state === "lost") report(new GpuRenderError({ detail: "the GPU device was lost before the figure's first frame was drawn" }));
     if (a.torn() || start.failed || surface.state === "failed" || surface.state === "destroyed") {
       undo.run();
       return undefined;

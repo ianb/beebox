@@ -10,7 +10,7 @@ import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import type { SketchHost } from "../../core/types.js";
 import { openGpu, openTextMeasurer } from "../../device/open.js";
 import type { GpuHandle } from "../../device/open.js";
-import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer, ITERATION_LIMIT } from "../../gpu/renderer.js";
 import type { Scene, SceneNode } from "../../scene/nodes.js";
 import { sceneOutline } from "../../scene/outline.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
@@ -113,6 +113,8 @@ export class SceneSurface implements FrameSurface {
   readonly #summary = new GpuSummary();
   #last: FrameRecord | undefined;
   #captures = 0;
+  /** Groups and shapes already warned for a shader loop that hit the limit. */
+  readonly #limited = new Set<string>();
   readonly text: UtilText;
   readonly adapter: string;
 
@@ -148,6 +150,12 @@ export class SceneSurface implements FrameSurface {
     return this.#last?.scene;
   }
 
+  async prepare(): Promise<void> {
+    const rec = this.#last;
+    if (rec === undefined) return;
+    for (const message of await this.#renderer.prepare(rec.scene)) this.#o.host.recordLog({ level: "warn", message });
+  }
+
   async capture(frame: number): Promise<Capture> {
     const rec = this.#last;
     if (rec === undefined) throw new GpuRenderError({ detail: "capture before a frame was drawn" });
@@ -156,6 +164,7 @@ export class SceneSurface implements FrameSurface {
     const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...overlay] }, this.#o.ratio);
     this.#captures++;
     this.#warnFaint();
+    this.#warnLimits();
     const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
     const block = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
@@ -196,6 +205,15 @@ export class SceneSurface implements FrameSurface {
       return site === undefined ? [] : [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
+  }
+
+  /** Shader loops that hit `ITERATION_LIMIT` this frame, once per group or shape. */
+  #warnLimits(): void {
+    for (const where of this.#renderer.shaderLimits) {
+      if (this.#limited.has(where)) continue;
+      this.#limited.add(where);
+      this.#o.host.recordLog({ level: "warn", message: `the shader in ${where} ran its loops past ${ITERATION_LIMIT} iterations at some pixels, so they stopped early and those pixels are wrong: bound the loops (each loop iteration counts, all loops in a pixel together)` });
+    }
   }
 
   /** `--outline`: each box, clip and placement as a stroke with a see-through label, as today's painter draws them. */
