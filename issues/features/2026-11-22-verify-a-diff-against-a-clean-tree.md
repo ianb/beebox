@@ -4,6 +4,7 @@ workstream: unattached
 area: bin
 labels: [parallel-agents, testing]
 filed-by: agent
+discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261122-015955
 ---
 
@@ -27,5 +28,6 @@ Evidence (coding-feedback entries):
 Root `AGENTS.md` now tells agents to give concurrent implementers disjoint
 files or separate worktrees. A helper such as `bin/clean-verify [--base
 main|HEAD] [--with-diff <paths>] -- <cmd>` would make the check one command;
-it must reuse the worktree's `node_modules` or install from the frozen
-lockfile.
+`bin/staged-snapshot.ts` already builds a copy of the commit index for
+pre-commit checks and may be the base. Reusing `node_modules` holds only when
+the install matches the chosen base and workspace links point into the copy.
