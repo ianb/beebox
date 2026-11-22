@@ -2,7 +2,7 @@
   kind: rule
   tier: core
   why: "inventory core: static art goes in v.picture (diagnostics-inventory.md:92); h2h judges scored rebuilt static art down."
-  evidence: ["diagnostic: same-drawing.ts:249"]
+  evidence: ["diagnostic: same-drawing/watch.ts:337", "diagnostic: stage A music box 2 of 2, rebuilt-nodes warning, then moved static art into v.picture", "not-seen: stage C music box 2 of 2 used v.picture from the first render; no rebuilt-nodes warning"]
   source: TEA.md#pictures
   text: |
     A picture records a drawing once and places it any number of times. Use one

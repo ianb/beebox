@@ -16,7 +16,7 @@
   kind: api
   tier: index
   why: "inventory unknown unknowns: judges named hand-rolled easing in physics, worksheet and dusk (diagnostics-inventory.md:113)."
-  evidence: ["seen: h2h physics, worksheet, dusk, hand-rolled easing"]
+  evidence: ["seen: h2h physics, worksheet, dusk, hand-rolled easing", "seen: stage A music box 2 of 2 and stage C worksheet 2 of 2 hand-wrote easing", "seen: stage A worksheet 2 of 2 and stage C music box run 1 read Motion helpers, then searched src for springStep or ease signatures", "not-seen: stage C music box 2 of 2 used ease from /motion"]
   source: TEA.md#motion-helpers
   text: |
     `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`

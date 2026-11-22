@@ -3,6 +3,7 @@
   tier: core
   why: "update switches on every Msg; the union is the input surface every sketch handles."
   needs: ["contract-exports"]
+  evidence: ["not-seen: stage C 4 of 4 built without reading the TEA.md Msg union section; stage A 3 of 4 read it"]
   source: TEA.md#the-msg-union
   text: |
     Time is a message; input, param edits, and triggers are the rest. Switch
@@ -26,7 +27,7 @@
   tier: core
   why: "seen in the physics builds (hand-written repeat guards); TEA.md does not state it, so at index tier it would be stated nowhere in stage C. Boxholder: no repeat field."
   needs: ["msg-union"]
-  evidence: ["seen: h2h physics, repeat guard written by hand"]
+  evidence: ["seen: h2h physics, repeat guard written by hand", "not-seen: stage C music box run 2 relied on it (one note per held key)"]
   source: new
   text: |
     In a browser, holding a key down sends one `keydown`: key repeats are dropped (`canvas-dom.ts`), so one press is one message. An events file sends exactly the `keydown` lines it lists.

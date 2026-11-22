@@ -3,7 +3,7 @@
   tier: core
   why: "inventory core: draw runs only on change (diagnostics-inventory.md:91); an idle sketch that ticks redraws every frame."
   needs: ["draw-runs-on-change"]
-  evidence: ["diagnostic: same-drawing.ts:222"]
+  evidence: ["diagnostic: same-drawing/watch.ts:308"]
   source: TEA.md#performance
   text: |
     - Return the same `model` from `tick` once nothing moves (snap an ease to its
