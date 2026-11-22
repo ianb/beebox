@@ -13692,6 +13692,14 @@ dev-checkout:
       peak: 22739
       added: 12102
       turns: 4
+  dev-cl-shader:
+    - date: 2026-11-22T14:28:22.412Z
+      boxCommit: be1b08205410f8f8628b96dfba0128683a04d8c6
+      repoCommit: be1b08205410f8f8628b96dfba0128683a04d8c6
+      initial: 10577
+      peak: 17202
+      added: 6625
+      turns: 6
 auditbox-legacy:
   views-render-test-command:
     - date: 2026-10-09T22:33:03.009Z

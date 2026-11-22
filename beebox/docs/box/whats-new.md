@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-11-22 **Agent**: Interactive figures can now use custom textures and colour effects, such as paper grain or a glow at dusk; ask the box for a painterly look.
 - 2026-11-22 **Agent**: Interactive figures can now show pictures and photos (PNG, JPEG, WebP or AVIF files) and animate more smoothly; ask the box to put an image in one.
 - 2026-11-19 **Changed**: Interactive figures in cards now fill the card's width (up to the window's height) and stay sharp at any size.
 - 2026-11-19 **Changed**: A text or code file, such as `.txt`, `.py`, or `.ts`, now opens on a card. Code is coloured by language, in a smaller font, with numbered lines.
