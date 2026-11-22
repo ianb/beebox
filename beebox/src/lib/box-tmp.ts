@@ -9,6 +9,12 @@
  * collide on a fixed path and where user content would land outside the box it
  * belongs to.
  *
+ * Where a box's implicit temp files (`os.tmpdir()`) go instead: in
+ * production each box unit has a private `/tmp` (systemd `PrivateTmp=yes`,
+ * `deploy/systemd/box-sandbox.conf`), removed when the unit stops; in
+ * development every process, dev boxes included, uses the swept dev temp root
+ * (`bin/lib/dev-tmp.ts`).
+ *
  * HTTP route handlers (and other box-request code) must use this instead of
  * `os.tmpdir()` — enforced by `no-restricted-properties` in `eslint.config.ts`
  * for `src/webapp/routes|trpc`. CLI/dev tooling that is genuinely host-scoped
