@@ -117,7 +117,8 @@ output did not change); evaluated only.
     kinds match.
   - Each warning is said once per watch.
 - **Vocabulary lock-ins:** the warning texts; `SAME_DRAWING_FRAMES`,
-  `STATIC_WEIGHT`, `STILL_EPSILON`.
+  `STATIC_WEIGHT`, `STILL_EPSILON`. Idle compares the scene's children and
+  its control placements; shader `inputs` compare exactly.
 - **Depends on:** `sameData` treats a kept picture version as equal and a new
   one as unequal (`pictures.ts:50–52`, read). Text nodes hold their laid-out
   glyphs (`src/scene/nodes.ts`, `TextLine.glyphs`), so glyph count is in the
@@ -215,6 +216,22 @@ console. Way out: said once per surface; a new mount makes a new watch.
 7. Positive case for warning 2: the worksheet fires it (its paragraphs during
    the ease); the physics build stays quiet (its settled blocks weigh under
    400). Index shifts by an inserted sibling are accepted as a false negative.
+
+## Diff review (codex gpt-6.2-sol, round 1) and adjudication
+
+1. Shader inputs within 1e-9 read as idle, though a shader can scale them:
+   accepted; `inputs` compare exactly.
+2. Static walk compared nested subtrees once per level: accepted; one
+   bottom-up pass compares each node's own fields once.
+3. A sibling that changes now and then hid a fixed part inside the same
+   group: accepted; a part inside a part kept so far stays kept, and a part
+   that matches again keeps only the parts kept inside it.
+4. A browser restart carried the run into frame 0: accepted; a frame number
+   that goes back starts a new run, warnings included.
+5. A control moving over still art read as idle: accepted; control
+   placements are part of the idle comparison.
+6. Params-only redraws were reported as model changes: accepted; the text
+   counts redraws "for a new model or params", and TEA.md says redraws.
 
 ## Open design questions
 

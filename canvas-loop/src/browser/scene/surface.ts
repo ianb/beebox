@@ -185,7 +185,7 @@ export class SceneSurface implements DrawSurface {
     this.#kept = rec;
     this.#keptFrame = this.#frameNow();
     const frame = this.#keptFrame;
-    for (const w of this.#same?.drew({ frame, scene: rec.scene, model, params }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
+    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: rec.controls, model, params }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
     this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
