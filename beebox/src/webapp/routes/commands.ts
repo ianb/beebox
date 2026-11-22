@@ -1,23 +1,15 @@
 /**
- * Command execution routes for the webapp.
- *
- * These routes provide a streaming interface to execute commands
- * that are shared between CLI and web.
+ * Streaming command execution: run a registered command and emit its output
+ * line by line. The HTTP routes that once served it are gone (the commands are
+ * on tRPC; the last route here, `POST /api/upload`, had no client and was
+ * removed 2026-11-22).
  */
 
-import type { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import * as fs from "node:fs/promises";
-import * as path from "node:path";
-import { randomUUID } from "node:crypto";
 import {
   runCommand,
   type CommandContext,
 } from "../../core/command-runner.js";
-import type { EventBus } from "../../core/event-bus/core.js";
-import { mimetypeToExtension } from "../../lib/mimetype.js";
 import { errorMessage } from "../../shared/error-guards.js";
-import { ensureBoxTmpDir } from "../../lib/box-tmp.js";
-import { normalizeIncomingImage } from "../../lib/heic/intake.js";
 
 /**
  * Output line for streaming command execution.
@@ -67,59 +59,3 @@ export async function executeCommandStreaming(options: {
     return errorLine;
   }
 }
-
-interface RegisterCommandRoutesOptions {
-  server: FastifyInstance;
-  boxRoot: string;
-  eventBus: EventBus;
-}
-
-/**
- * Register command routes on the Fastify server.
- */
-export async function registerCommandRoutes(
-  options: RegisterCommandRoutesOptions
-): Promise<void> {
-  const { server, boxRoot } = options;
-  // POST /api/upload - Upload a file to temp storage
-  server.post("/api/upload", async (request: FastifyRequest, reply: FastifyReply) => {
-    try {
-      const data = await request.file();
-      if (!data) {
-        return reply.status(400).send({ error: "No file uploaded" });
-      }
-
-      // A HEIC is stored as WebP, like every other upload path (plan:heic-intake-conversion).
-      const stored = await normalizeIncomingImage({ name: "upload", bytes: await data.toBuffer() });
-      const buffer = stored.bytes;
-      const mimetype = stored.mimeType ?? data.mimetype;
-
-      // Write into the box's swept temp dir — never shared host tmp, which
-      // would collide across boxes on one host and leak uploads outside the box.
-      const tempDir = await ensureBoxTmpDir(boxRoot);
-
-      // Determine file extension from mimetype
-      const ext = mimetypeToExtension(mimetype);
-
-      // Generate unique filename
-      const filename = `${randomUUID()}${ext}`;
-      const tempPath = path.join(tempDir, filename);
-
-      // Write file
-      await fs.writeFile(tempPath, buffer);
-
-      return {
-        success: true,
-        path: tempPath,
-        mimetype,
-        size: buffer.length,
-      };
-    } catch (error) {
-      return reply.status(500).send({
-        error: "Failed to upload file",
-        details: errorMessage(error),
-      });
-    }
-  });
-}
-
