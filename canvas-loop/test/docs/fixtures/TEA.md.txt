@@ -83,6 +83,9 @@ type Msg =
   | { type: "trigger"; name: string };
 ```
 
+A `keydown` is one per press: a held key does not repeat. For a held action,
+keep the key down from keydown to keyup and act on tick.
+
 In a browser, mouse, touch and pen all arrive as the `mouse*` messages, so
 one sketch serves a phone too. A drag that starts on the canvas does not scroll
 the page, and a press always ends with `mouseup`, even when the finger leaves
@@ -903,8 +906,9 @@ variants the name has.
   different data is an error. Dropping it from the list does not stop it.
 - `at` is the frame it starts on. A new voice may not start before the frame
   that first returns it, so a longer run never changes earlier audio. Events
-  for frame N run before its tick, so a sound from a click on frame N starts
-  at `model.frame + 1` when the model keeps the last tick's frame.
+  for frame N run before its tick, so a click can ask for a sound in the
+  model and frame N's `tick` stamps it with `msg.frame`: it starts on the
+  click's frame.
 - At most 32 new voices a frame.
 - A voice budget keeps busy moments from piling up: a new voice is dropped
   when 4 kept voices of the same sound, or 16 in all, start within 15 frames
@@ -912,10 +916,10 @@ variants the name has.
   that quarter second whatever its length, so a long tone repeated slowly is
   not limited. The same sound is a
   sample by name (any `variant` or `rate`), a note by instrument and note
-  name, or a `pluck` or `tone` by `freq`. So a sketch can return a sound for
-  every hit without counting them itself. A dropped voice stays dropped; the
-  transcript shows `sound dropped "hit-9" thud: …`. Both runtimes drop the
-  same voices.
+  name, or a `pluck` or `tone` by `freq`. The budget is a safety net: a run's
+  first dropped voice is a warning (a development page's too), so choose which
+  hits to sound. A dropped voice stays dropped; later ones show as
+  `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.
 - Headless runs write `sound.wav` and `sound.png` (the waveform, a red mark at
   each voice start, a grey line each second) beside the frames, and a
   transcript line per voice (`sound sample "hit-3" ding #3`). The same voice
@@ -1071,13 +1075,14 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 - Return the same `model` from `tick` once nothing moves (snap an ease to its
   target when it is close). Otherwise the browser draws the unchanged scene
   every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
-  A run warns after 60 redraws for new models or params with the same
-  drawing.
+  `cli run` warns after 10 redraws for new models or params with the same
+  drawing, naming the model fields that changed; a development page after 60.
 - Keep static art in a [picture](#pictures): otherwise it is rebuilt and
   redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
   `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a scene's
-  GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once. A run
-  warns when large parts stay the same for 60 redraws while the rest moves.
+  GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
+  `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
+  30 redraws while the rest moves; a development page at 400 for 60.
 - Clip only to a simple shape. A clip tests every edge of its outline at every
   pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
   of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
@@ -1104,6 +1109,8 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
 `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
+All are in the plugin's `configs.recommended`; the last needs a type-aware
+typescript-eslint setup, and a sketch must be in a tsconfig project.
 
 ## Worked example
 

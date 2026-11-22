@@ -25,12 +25,14 @@
 - id: keydown-one-per-press
   kind: rule
   tier: core
-  why: "seen in the physics builds (hand-written repeat guards); TEA.md does not state it, so at index tier it would be stated nowhere in stage C. Boxholder: no repeat field."
+  why: "seen in the physics builds (hand-written repeat guards); TEA.md at 5025fb690 did not state it; the diagnostics plan then added it to TEA.md, now its source. Boxholder: no repeat field."
   needs: ["msg-union"]
   evidence: ["seen: h2h physics, repeat guard written by hand", "not-seen: stage C music box run 2 relied on it (one note per held key)"]
-  source: new
+  source: TEA.md#the-msg-union
   text: |
-    In a browser, holding a key down sends one `keydown`: key repeats are dropped (`canvas-dom.ts`), so one press is one message. An events file sends exactly the `keydown` lines it lists.
+    A `keydown` is one per press: a held key does not repeat. For a held action,
+    keep the key down from keydown to keyup and act on tick.
+    An events file sends exactly the `keydown` lines it lists.
 
 - id: msg-union-mouse
   kind: rule

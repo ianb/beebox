@@ -65,7 +65,7 @@
 - id: names-hits-weight
   kind: feature
   tier: topic
-  source: TEA.md#names-and-hits/87
+  source: TEA.md#names-and-hits/88
   text: |
     - Build names from the model's ids (`weight-${w.id}`), and in `update` look
       the id up again: an item `update` has removed since the frame was drawn is

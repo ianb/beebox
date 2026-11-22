@@ -55,7 +55,7 @@
 - id: text-overflow
   kind: cost
   tier: topic
-  source: TEA.md#text/54
+  source: TEA.md#text/55
   text: |
     - The bounds are `{ x, y, w, h, lines, size, overflow }`. `overflow` is true
       when the text does not fit the box.

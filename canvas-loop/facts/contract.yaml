@@ -250,6 +250,8 @@
     Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
     `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
     `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
+    All are in the plugin's `configs.recommended`; the last needs a type-aware
+    typescript-eslint setup, and a sketch must be in a tsconfig project.
 
 - id: worked-example-src
   kind: feature
