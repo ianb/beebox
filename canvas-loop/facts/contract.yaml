@@ -9,6 +9,16 @@
     model. State changes only when `update` returns a new `Model`. Types, a
     runtime deep-freeze, a double-run byte-diff and lint enforce this.
 
+- id: writing-sketch-run-example
+  kind: api
+  tier: topic
+  source: TEA.md#writing-a-sketch-tea
+  text: |
+    ```sh
+    pnpm --dir canvas-loop run cli run src/examples/orbit-tea.ts \
+      --events src/examples/orbit-tea-events.json --out out
+    ```
+
 - id: sketch-file-name
   kind: rule
   tier: core
@@ -61,6 +71,23 @@
     export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing;
     ```
 
+- id: contract-params
+  kind: feature
+  tier: topic
+  source: TEA.md#contract
+  text: |
+    A sketch without `params` writes `Util` (no type argument) and leaves out `p`.
+
+- id: contract-cli
+  kind: pitfall
+  tier: topic
+  source: TEA.md#contract
+  text: |
+    `cli run` type-checks the sketch and the files it imports, and checks its
+    exports against this contract, before it runs: `update` and `draw` must take
+    the model `init` returns, and `draw` must return a drawing. A type error stops
+    the run and is listed in the transcript.
+
 - id: capabilities-injected
   kind: rule
   tier: core
@@ -71,6 +98,59 @@
     Capabilities are injected, not ambient — `update` gets `Util` (randomness,
     params, log, `handled`) and no drawing; `draw` gets `View` (drawing, log,
     snapshot) and no randomness. That withholding *is* the enforcement.
+
+- id: contract-src
+  kind: feature
+  tier: topic
+  source: TEA.md#contract
+  text: |
+    The lint preset caps functions at 2 parameters, except in `src/examples/`.
+    Elsewhere, put this exact comment on `update` and `draw`:
+    `// eslint-disable-next-line max-params -- TEA contract signature`.
+
+- id: contract-label
+  kind: feature
+  tier: topic
+  source: TEA.md#contract
+  text: |
+    Every param may also carry `label` (the words its control shows; default: the
+    param's name) and `hint` (a short line shown with it).
+
+- id: contract-util
+  kind: feature
+  tier: topic
+  source: TEA.md#contract
+  text: |
+    `Util` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
+    `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
+    tuples as tuples, so `Vec2` points can live in a `Model`.
+
+- id: frame-n-frame-runtime
+  kind: feature
+  tier: topic
+  source: TEA.md#frame-n-guarantee
+  text: |
+    For each frame N, the runtime:
+
+- id: frame-n-param
+  kind: feature
+  tier: topic
+  source: TEA.md#frame-n-guarantee
+  text: |
+    1. dispatches every scripted event for frame N, **in file order**, as msgs
+       (a `param` event updates the runtime's param store *and* becomes a `param`
+       msg; a `trigger` event becomes a `trigger` msg),
+    2. then dispatches `{ type: "tick", frame: N }`,
+    3. folding each through `update` in that order,
+    4. then calls `draw` **once** with the resulting model.
+
+- id: frame-n-draw
+  kind: feature
+  tier: topic
+  source: TEA.md#frame-n-guarantee
+  text: |
+    So the first event of frame N sees the state after frame **N−1**'s draw, and
+    each later event sees the folds before it. `draw` runs exactly once per frame headless. `init` runs once before frame 0.
 
 - id: draw-runs-on-change
   kind: rule
@@ -100,6 +180,21 @@
       mutation throws).
     - **`draw`** returns the drawing of the `Model`. View-only: no randomness, no
       state store beyond the `p` argument. It cannot change the world.
+
+- id: frame-n-pendulum
+  kind: feature
+  tier: topic
+  source: TEA.md#frame-n-guarantee
+  text: |
+    Example: [`pendulum`](./src/examples/pendulum-tea.ts) — physics stepped in `update` at a fixed time step.
+
+- id: events-file-x
+  kind: feature
+  tier: topic
+  source: TEA.md#events-file
+  text: |
+    The format is in the [README](./README.md#events-file). A mouse entry can aim
+    at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 - id: discipline
   kind: rule
@@ -146,3 +241,90 @@
   source: new
   text: |
     one example per technique, `src/examples/<name>-tea.ts`
+
+- id: discipline-tea
+  kind: feature
+  tier: topic
+  source: TEA.md#the-discipline-one-list
+  text: |
+    Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
+    `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
+    `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
+
+- id: worked-example-src
+  kind: feature
+  tier: topic
+  source: TEA.md#worked-example
+  text: |
+    [`src/examples/orbit-tea.ts`](./src/examples/orbit-tea.ts) +
+    [`src/examples/orbit-tea-events.json`](./src/examples/orbit-tea-events.json): a sun with
+    three orbiting planets. It declares every param type (`speed-scale` number,
+    `show-orbits` boolean, `focus` select, `reset` trigger), keeps a mode union
+    (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
+    a click on a *moving* planet selects it by name with no position math in
+    `update`; ArrowUp and ArrowDown change the selected planet's speed. The
+    events file aims its clicks with `"target": "planet-Venus"`.
+
+- id: worked-example-draw
+  kind: feature
+  tier: topic
+  source: TEA.md#worked-example
+  text: |
+    `draw` returns one list: a `.map` over the planets, `&&` for what a param or
+    the mode turns on, and a small component per planet:
+
+- id: worked-example-background-example
+  kind: api
+  tier: topic
+  source: TEA.md#worked-example
+  text: |
+    ```ts
+    return [
+      v.background("#0b1020"),
+      p["show-orbits"] && model.planets.map((pl) => v.circle(SUN.x, SUN.y, pl.orbit, { stroke: "#26324f", weight: 1 })),
+      v.circle(SUN.x, SUN.y, 20, { fill: "#fcd34d", effects: { glow: { blur: 18, color: "#f59e0b", strength: 2 } } }),
+      model.planets.map((pl) => drawPlanet(v, { planet: pl, at: position(pl), selected: pl.name === selected })),
+      v.column({ x: 12, y: 12, gap: 4 }, [ /* the readout */ ]),
+    ];
+    ```
+
+- id: worked-example-handled-example
+  kind: api
+  tier: topic
+  source: TEA.md#worked-example
+  text: |
+    ```ts
+    case "mousedown": {
+      const hit = model.planets.find((p) => msg.targets.includes(`planet-${p.name}`));
+      if (hit !== undefined) {
+        u.handled(`select ${hit.name}`);
+        return { ...model, mode: { type: "selected", name: hit.name } };
+      }
+      …
+    }
+    ```
+
+- id: worked-example-reset
+  kind: feature
+  tier: topic
+  source: TEA.md#worked-example
+  text: |
+    Note the boundary: `reset` restores the *model* (planets, selection) but leaves
+    the *params* (`speed-scale`, `show-orbits`) at their current values — params are
+    the runtime's store, model is the sketch's.
+
+- id: root-type-exports
+  kind: api
+  tier: omit
+  why: "held for the D comparison: stage D differs from C only by the topic files; publish in the tier follow-up. Pilot: stage C music box 2 spent 8 calls finding Vec2, Voice and Style; A music box 1 spent 1."
+  evidence: ["seen: stage C music box 2, 8 src calls for root type exports; stage A music box 1, 1 call", "audit: src/exports/core.ts:8 re-exports src/core/tea.ts; tea.ts:28-40 type exports"]
+  source: new
+  text: |
+    - `@ianbicking/canvas-loop` (types only, `import type`) exports the
+      contract types (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`,
+      `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
+      `PathCommand`, `ClipShape`, `Style`, `Paint`, `Effects`, `Material`,
+      `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`), sound
+      (`Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`) and
+      `EaseName`. Type a helper file's arguments with these rather than
+      redeclaring them.

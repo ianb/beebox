@@ -1,3 +1,12 @@
+- id: performance-run
+  kind: cost
+  tier: topic
+  source: TEA.md#performance
+  text: |
+    A sketch can hold 60 frames/s and still waste work on every frame. `run
+    --timing --ratio 2` shows draw, CPU and GPU time per frame;
+    [cost warnings](./BRUSHES.md#cost-warnings) name the worst drawings.
+
 - id: perf-idle-same-model
   kind: rule
   tier: core
@@ -12,6 +21,62 @@
       A run warns after 60 redraws for new models or params with the same
       drawing.
 
+- id: performance-draw
+  kind: cost
+  tier: topic
+  source: TEA.md#performance/155
+  text: |
+    - Keep static art in a [picture](#pictures): otherwise it is rebuilt and
+      redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
+      `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a scene's
+      GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once. A run
+      warns when large parts stay the same for 60 redraws while the rest moves.
+    - Clip only to a simple shape. A clip tests every edge of its outline at every
+      pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
+      of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
+    - Effects add passes every frame they are drawn:
+      [BRUSHES.md](./BRUSHES.md#effects) gives the cheaper forms.
+
+- id: faint-marks-mark-whose-strongest
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#faint-marks
+  text: |
+    A mark whose strongest pixel lands below about 8% opacity (after its paint,
+    brush and paper grain) is too faint to see. Headless runs warn with the
+    mark's line: `faint mark (curve): its paint, brush and paper grain reach only
+    5% opacity, so it will barely show`. For a mark that is meant to be that
+    faint, give its style `gesture: { faint: true }`. The `opacity` of the groups
+    and placements around a mark is not counted, so fading a stain or a banner
+    out with `place(…, { opacity })` does not warn.
+
+- id: faint-marks-shading-inside-shape
+  kind: feature
+  tier: topic
+  source: BRUSHES.md#faint-marks
+  text: |
+    Shading inside a shape: fill the shape, clip to it and draw marks, then draw
+    its outline last. The clip includes the inside half of the outline, so marks
+    drawn after the outline cover part of it.
+
+- id: faint-marks-ts
+  kind: api
+  tier: topic
+  source: BRUSHES.md#faint-marks
+  text: |
+    ```ts
+    const HATCH: Style = { stroke: "#3f7f3a", weight: 2.5, brush: "pencil" };
+    const OUTLINE: Style = { stroke: "#1f2a1f", weight: 3, brush: "ink" };
+    const ROWS = Array.from({ length: 20 }, (_, i) => i);
+
+    return [
+      v.curve(BODY, true, { fill: "#7ccf6a" }),                                   // 1. flat base colour
+      v.clip(v.curvePath(BODY, true),                                             // 2. marks, kept inside the shape
+        ROWS.map((i) => v.line(100 + i * 8, 300, 140 + i * 8, 200, HATCH))),
+      v.curve(BODY, true, OUTLINE),                                               // 3. the outline, last
+    ];
+    ```
+
 - id: perf-tools-index
   kind: feature
   tier: index
@@ -19,3 +84,112 @@
   source: BRUSHES.md#seeing-what-you-made
   text: |
     `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`
+
+- id: seeing-made-run
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#seeing-what-you-made
+  text: |
+    - `run --zoom x,y,w,h[@scale]` (repeatable) writes an enlarged crop of that
+      region beside each captured frame (`frame-0000-zoom1.png`, nearest-pixel,
+      scale 3 by default). At 1× a frame hides grain, bristle streaks and edges.
+      `cli zoom out/frame-0000.png x,y,w,h` crops a frame you already have.
+    - `run --ratio 2` renders at twice the pixel density, as a phone screen does.
+    - `run --scene` writes each captured frame's drawing into the transcript as an
+      indented outline, with picture versions and each light's peak;
+      `--scene first` writes only the first frame's. Use it to check what `draw`
+      returned: what is inside which group, and in what order.
+    - `run --outline` draws over every captured frame the box of each placed
+      picture (magenta, labelled with its key), each clip region (cyan), and each
+      `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
+      areas). Without the flag, `debugBox` draws nothing.
+    - `run --timing` renders every frame (not only the captured ones) and adds,
+      per captured frame, lines for its render passes, brushed strokes, work
+      counters, and CPU and GPU time; at the end, the average, 95th percentile and
+      worst `draw` and `update` times, the GPU and CPU percentiles over every
+      frame with the worst frame named, the first frame apart (it fills the
+      caches), how many frames had GPU timestamps, and the drawings that did the
+      most work. Times vary run to run; time with `--ratio 2`, the screen most
+      people see.
+
+- id: cost-warnings-every-run-judges
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#cost-warnings
+  text: |
+    Every run judges each frame it renders by the renderer's work counters:
+    texel reads and passes by effects, brushed strokes prepared afresh, brush dab
+    pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
+    simple shape tests every edge of its outline at every pixel of its box),
+    texel reads by lighting, and pixels composited from layers (groups and
+    picture placements laid over one another). A bristle stroke's dab pixels count
+    about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
+    different picture keys warns once: a key made new each frame defeats the
+    kept raster. A frame over budget writes a warning
+    to the transcript and to the terminal, once per counter and top drawing:
+
+- id: cost-warnings
+  kind: api
+  tier: topic
+  source: BRUSHES.md#cost-warnings
+  text: |
+    ```
+    slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
+    ```
+
+- id: cost-warnings-costwarnings
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#cost-warnings
+  text: |
+    In a browser only development figures warn (the playground, live pages, a
+    figure mounted with `costWarnings: true`); a published figure says nothing.
+    It names up to three drawings (by `name`, else by call and position) and the
+    change that fixes them, at most twice per counter in a run. Without `--timing`
+    only captured frames are judged; with it, every frame. Ratio 1 and ratio 2
+    have budgets of their own; other ratios use ratio 2's. A lit group is judged
+    by its own counter (its layer's pixels times its lights, and its bevels'
+    blurs). A frame that refills emptied caches (the first, a figure waking, or a
+    captured frame after frames a run did not render)
+    is not judged on brush preparations or picture tiles, and a picture's first
+    paint is not judged on the frame it is first drawn; a picture drawn again (a
+    new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
+    the frame's budget for turned layers) is named once, with its size. New
+    picture tiles a frame draws are capped too (the lesser of 256 MB and 64
+    backing stores, at least 64 MB): one past it waits for a later frame, named
+    once. `examples:check` fails
+    on these warnings like any other.
+
+- id: cost-warnings-draw
+  kind: rule
+  tier: topic
+  source: BRUSHES.md#cost-warnings
+  text: |
+    Two more warnings compare each drawing with earlier ones, on every frame of a
+    run and in the same development figures. A redraw counts only when the model
+    or params are new objects. One says when `draw` returned the same drawing for
+    60 redraws in a row (numbers within a billionth, so an ease that never quite
+    arrives counts): return the same model from `tick` instead. The other says
+    when parts of 400 or more nodes, glyphs and outline points stayed exactly the
+    same for 60 redraws while the rest changed, and names the largest: keep them
+    in a picture. A placed picture weighs nothing. Each is said once a run.
+
+- id: cost-warnings-effect-whose-blur
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#cost-warnings
+  text: |
+    An effect whose blur passes 256 device pixels, or a shadow whose offset and
+    blur together pass 1,024, is drawn cut to that and warns once (a scale-up can
+    widen a legal blur that far).
+
+- id: cost-warnings-cli
+  kind: rule
+  tier: topic
+  source: BRUSHES.md#cost-warnings
+  text: |
+    The counts are the same run to run only for the same lowered input: the same
+    ratio, canvas, frame sequence and cache history, and the same fonts, since
+    text drawn in a fallback font takes that font's widths. The budgets were set
+    with the repository's pinned fonts.
+    - `cli diff before.png after.png` shows what changed between two frames.
