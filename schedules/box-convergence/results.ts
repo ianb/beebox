@@ -95,7 +95,7 @@ export function connectorWarnings(output: string): string[] | null {
   const start = output.indexOf(RESULT_PREFIX);
   if (start === -1) return null;
   const framed = output.slice(start + RESULT_PREFIX.length);
-  const open = framed.search(/^\{$/mu);
+  const open = framed.indexOf("{");
   if (open === -1) return null;
   let json: unknown;
   // Invalid JSON is an unreadable box; the caller reports it with the output.
@@ -203,6 +203,10 @@ export function prodBoxCommand(root: string, run: { cliArgs: readonly string[]; 
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
 }
+/** The result goes out on one line: the schedule runner keeps only an output's
+ *  last 400 lines, and a production box's pretty-printed `health --json` is
+ *  longer than that, so a multi-line result lost its prefix line (2026-11-22).
+ *  Newlines in JSON output are whitespace, so joining them keeps it valid. */
 export function framedCommand(command: string): string {
-  return `result=$(${command}); code=$?\nprintf '%s%s\\n' ${shellQuote(RESULT_PREFIX)} "$result"\nexit "$code"`;
+  return `result=$(${command}); code=$?\nprintf '%s%s\\n' ${shellQuote(RESULT_PREFIX)} "\${result//$'\\n'/ }"\nexit "$code"`;
 }
