@@ -22,6 +22,8 @@ export interface FrameSurface {
   readonly adapter: string | undefined;
   /** Run one frame's `draw` against this surface's View; its logs, warnings and snapshots go to the host. Synchronous. */
   draw(paint: (v: unknown) => unknown): void;
+  /** The last `draw`, of frame `frame` from `model` and `params`, judged for a drawing rebuilt unchanged (scene/same-drawing.ts): its warnings. */
+  sameDrawing(drawn: { frame: number; model: unknown; params: unknown }): readonly string[];
   /** The scene the last `draw` recorded, which pointer messages are hit-tested against; undefined before the first. */
   hitScene(): Scene | undefined;
   /** Compile the shader effects the last drawn frame uses, on every recorded frame, captured or not; warnings go to the host. Throws on a compile error. */

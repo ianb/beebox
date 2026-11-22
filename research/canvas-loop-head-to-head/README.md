@@ -117,7 +117,7 @@ The first worksheet confound (below) was tested directly. A harness template put
 
 - **The HTML page closed the reflow gap** and cut the token gap from 1.5× to 1.3×. The judge called the diagram "clear equations and useful feedback, with a more understated visual response."
 - **The diagram still rebuilt static art every frame** (ground, pivot, plank), which kept its efficiency at 2 of 5. This is the idle-redraw issue again.
-- **The agent wrote its chime with Web Audio** instead of canvas-loop's `sound`: the Check button is outside the figure, and canvas-loop unlocks sound only on input to the figure. The page also had to drive the diagram through the figure's debugging handle. Both are [canvas-loop-mountsketch-host-params](../../issues/features/2026-11-22-canvas-loop-mountsketch-host-params.md).
+- **The agent wrote its chime with Web Audio** instead of canvas-loop's `sound`: the Check button is outside the figure, and canvas-loop unlocks sound only on input to the figure. The page also had to drive the diagram through the figure's debugging handle. Both are [canvas-loop-mountsketch-host-params](../../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md).
 - The judge guessed 0 of 5 libraries; it took the D3 and PixiJS builds for canvas-loop.
 
 ## Code (judge read the source, libraries named)
@@ -166,7 +166,7 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 | No reflow at narrow width | Adapt: HTML around the figure works today (rerun); document it with an example | [canvas-loop-reflow-at-narrow-width](../../issues/exploration/2026-11-22-canvas-loop-reflow-at-narrow-width.md) |
 | Tab order of `v.control` undocumented | Adopt (docs) | [canvas-loop-control-tab-order](../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) |
 | No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/features/2026-11-22-canvas-loop-fading-trail.md) |
-| `mountSketch` has no host param setter or sound unlock | Adopt | [canvas-loop-mountsketch-host-params](../../issues/features/2026-11-22-canvas-loop-mountsketch-host-params.md) |
+| `mountSketch` has no host param setter or sound unlock | Adopt | [canvas-loop-mountsketch-host-params](../../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md) |
 | 1.3–1.5× tokens per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
 | Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing dusk live, rated canvas-loop's look above p5.js and level with or above PixiJS | — |
 | Judging from small stills | Adapt for a next round: judge from full-size video or live pages | — |
