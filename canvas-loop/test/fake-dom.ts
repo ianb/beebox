@@ -195,6 +195,7 @@ export function fakeLease(): FakeLease {
 }
 
 const stubRenderer = (present?: () => Promise<void>) => (): SurfaceRenderer => ({
+  prepare: async () => [],
   present: async () => {
     await present?.();
   },

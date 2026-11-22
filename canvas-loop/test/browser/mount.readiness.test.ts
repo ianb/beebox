@@ -8,6 +8,7 @@ import type { GpuLease } from "../../src/browser/scene/shared-gpu.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, fakeLease, makeModule, rafState, runFrames, settle } from "../fake-dom.js";
 import type { FakeLease } from "../fake-dom.js";
+import type { SceneFigure } from "../../src/browser/scene/figure/start.js";
 
 function attach(options: { gpu?: ReturnType<typeof fakeGpu>; errors: unknown[]; module?: object; canvas?: FakeElement }): ReturnType<typeof attachSketch> {
   const canvas = options.canvas ?? new FakeElement("canvas");
@@ -219,19 +220,33 @@ test("a first frame that fails to draw is reported once, and ready never resolve
   assert.equal(lease.released, true);
 });
 
-test("a device lost before frame 0 is on screen is reported once, and ready never resolves", async () => {
+test("a device lost during frame 0 keeps the figure: ready waits, a retry draws it, and ready resolves", async () => {
   const errors: unknown[] = [];
-  const lease = fakeLease();
+  const notices: (string | undefined)[] = [];
+  const leases: FakeLease[] = [];
   let fail: () => void = () => {};
-  const held = (): Promise<void> => new Promise((_resolve, reject) => (fail = () => reject(new Error("device lost"))));
-  const attached = attach({ errors, gpu: fakeGpu(async () => lease, held) });
+  let presents = 0;
+  const present = (): Promise<void> => (presents++ === 0 ? new Promise((_resolve, reject) => (fail = () => reject(new Error("device lost")))) : Promise.resolve());
+  const gpu = fakeGpu(async () => {
+    const lease = fakeLease();
+    leases.push(lease);
+    return lease;
+  }, present);
+  let figure: SceneFigure | undefined;
+  const canvas = new FakeElement("canvas");
+  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(makeModule().module), seed: 1, paused: false, onFrame: () => {}, onError: (e) => errors.push(e), onNotice: (m) => notices.push(m), inspect: (f) => (figure = f), gpu });
   await settle();
-  lease.lose();
+  leases[0]?.lose();
   fail();
   assert.equal(await resolvesSoon(attached.ready), false);
-  assert.equal(errors.length, 1);
-  assert.match(String(errors[0]), /lost before the figure's first frame/);
-  assert.equal(lease.released, true);
+  assert.deepEqual(errors, [], "a loss is not a failure");
+  assert.match(notices.at(-1) ?? "", /device was lost/);
+  assert.equal(attached.runtime, undefined);
+  await figure?.setOnScreen(true);
+  assert.equal(await resolvesSoon(attached.ready), true, "the retry's frame resolves ready");
+  assert.equal(notices.at(-1), undefined, "the notice clears");
+  assert.equal(leases.length, 2);
+  attached.teardown();
 });
 
 test("teardown while frame 0 is still drawing stops the loop at once", async () => {

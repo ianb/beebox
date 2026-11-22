@@ -19,7 +19,7 @@ import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { Scene } from "../../scene/nodes.js";
 import type { GpuHandle } from "../../device/open.js";
 import type { GpuLease, LeaseGpu } from "./shared-gpu.js";
-import { leaseGpu } from "./shared-gpu.js";
+import { leaseGpu, noteShaderRan, shaderLoss, shadersOffOnPage } from "./shared-gpu.js";
 import { PictureCosts } from "../../scene/picture-costs.js";
 import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
@@ -61,7 +61,7 @@ export interface SceneSurfaceDeps {
 }
 
 /** What the surface uses of a renderer. */
-export type SurfaceRenderer = Pick<GpuRenderer, "present" | "release" | "destroy" | "held" | "stats">;
+export type SurfaceRenderer = Pick<GpuRenderer, "prepare" | "present" | "release" | "destroy" | "held" | "stats">;
 
 /**
  * The surface that configured each canvas last. A torn-down surface's queued
@@ -111,6 +111,11 @@ export class SceneSurface implements DrawSurface {
   keepCpuOnSleep = false;
   /** The device was lost; the figure shows `message` until it wakes. */
   onLost: (message: string) => void = () => {};
+  #markDrawn: () => void = () => {};
+  /** Resolves once a frame is on screen, or the surface ends first: a device lost during frame 0 waits for a wake. */
+  readonly drawn = new Promise<void>((resolve) => {
+    this.#markDrawn = resolve;
+  });
 
   constructor(d: SceneSurfaceDeps) {
     this.#d = d;
@@ -140,13 +145,15 @@ export class SceneSurface implements DrawSurface {
   #attach(): void {
     const { gpu } = this.#lease;
     this.#context.configure({ device: gpu.device, format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST, alphaMode: "premultiplied" });
-    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu);
+    // A shader that fails to compile here draws its group without it; after a loss where shaders ran, none draw (shared-gpu.ts).
+    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu, { shaders: { drop: true, off: shadersOffOnPage, ran: () => noteShaderRan(gpu.device) } });
     const lease = this.#lease;
     lease.onLost((info) => {
       if (this.#lease !== lease || this.#state === "destroyed" || this.#state === "failed") return;
       this.#state = "lost";
       this.#renderer = undefined;
-      this.onLost(`The GPU device was lost (${info.reason === "unknown" ? info.message : info.reason}). The figure redraws when it next comes into view.`);
+      const off = shaderLoss(gpu.device) ? " Shader effects are turned off on this page until it is reloaded." : "";
+      this.onLost(`The GPU device was lost (${info.reason === "unknown" ? info.message : info.reason}). The figure redraws when it next comes into view.${off}`);
     });
   }
 
@@ -239,6 +246,10 @@ export class SceneSurface implements DrawSurface {
     if (renderer === undefined) return;
     const t0 = performance.now();
     try {
+      // New shader effects compile before the canvas texture is taken: it is valid only until this task yields.
+      const prepared = await renderer.prepare(scene);
+      if (this.#renderer !== renderer) return;
+      for (const w of this.#watch === undefined ? [] : prepared) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
       // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
@@ -253,6 +264,7 @@ export class SceneSurface implements DrawSurface {
       return;
     }
     this.presents++;
+    this.#markDrawn();
     this.presented.push({ why, at: performance.now(), ms: performance.now() - t0 });
     if (this.presented.length > 600) this.presented.splice(0, 300);
   }
@@ -332,6 +344,7 @@ export class SceneSurface implements DrawSurface {
     if (this.#ended()) return this.#tail;
     this.#state = "failed";
     this.#want = undefined;
+    this.#markDrawn();
     return this.#enqueue(() => this.#freeGpu());
   }
 
@@ -340,6 +353,7 @@ export class SceneSurface implements DrawSurface {
     if (this.#state === "destroyed") return this.#tail;
     this.#state = "destroyed";
     this.#want = undefined;
+    this.#markDrawn();
     return this.#enqueue(() => {
       this.#freeGpu();
       if (OWNERS.get(this.#d.canvas) !== this) return;
