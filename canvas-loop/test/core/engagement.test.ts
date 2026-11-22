@@ -38,6 +38,6 @@ test("describeInput: details that differ from the defaults come before the targe
 test("UnhandledFold keys on type and target only: a shift-right press after a plain one on the same target is counted, not shown", () => {
   const fold = new UnhandledFold();
   const plain = { ...down(["knob"]), shift: false, button: "left", clicks: 1 } as const;
-  assert.deepEqual([plain, { ...plain, shift: true, button: "right" }].map((m) => fold.show(m, "(unhandled)")), [true, false]);
+  assert.deepEqual([plain, { ...plain, shift: true, button: "right" } as const].map((m) => fold.show(m, "(unhandled)")), [true, false]);
   assert.deepEqual(fold.summary(), ["mousedown on knob: 1 more unhandled (not listed)"]);
 });
