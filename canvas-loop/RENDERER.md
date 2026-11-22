@@ -67,7 +67,7 @@ smudges inside act on the target within the clip.
 **R5, group.** The children draw into a new transparent layer. Then, in order:
 1. lighting, if the group is lit (R8);
 2. effects, in their fixed order: colour adjustments, blur, wash, hatching,
-   paper; glow and shadow are drawn beneath the result, made from the layer
+   paper, shader (alpha kept; dropped from material layers); glow and shadow are drawn beneath the result, made from the layer
    as it was before these effects;
 3. the group's `clip` option;
 4. `opacity`;

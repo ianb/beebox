@@ -209,7 +209,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 | `erase` | `true` removes pixels instead of adding them | `false` |
 | `dash` | lengths on, off, on, … for a plain stroke (`[6, 4]`); a brushed stroke cannot be dashed | solid |
 | `cap`, `join` | line ends and corners of a plain stroke, as Canvas2D `lineCap` and `lineJoin` | `"butt"`, `"miter"` |
-| `effects` | effects on this shape alone (see [BRUSHES.md](./BRUSHES.md#effects)) | none |
+| `effects` | effects on this shape alone (see [BRUSHES.md](./BRUSHES.md#effects); your own WGSL per pixel: [Your own shader](./BRUSHES.md#your-own-shader)) | none |
 | `material` | how the shape takes light inside a lit group (see [BRUSHES.md](./BRUSHES.md#lighting)) | flat matte |
 
 A brush preset kept in a variable needs its type, or TypeScript widens

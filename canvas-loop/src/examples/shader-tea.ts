@@ -1,0 +1,59 @@
+// Your own shader: a paper-and-pigment pass written in WGSL over a washed dusk
+// scene. The dusk level comes from the model and the canvas size from the
+// sketch, both through `inputs`; the shader text never changes, so it compiles
+// once. Linked from BRUSHES.md "Your own shader".
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
+
+export const canvas = { width: 480, height: 320 };
+
+export interface Model {
+  dusk: number;
+}
+
+export function init(_u: Util): Model {
+  return { dusk: 0 };
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg, _u: Util): Model {
+  // Day to dusk over 120 frames.
+  return msg.type === "tick" ? { dusk: 0.5 - 0.5 * Math.cos((Math.min(msg.frame, 120) / 120) * Math.PI) } : model;
+}
+
+const PIGMENT = /* wgsl */ `
+fn hash(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
+fn noise(p: vec2f) -> f32 {
+  let i = floor(p); let f = fract(p); let u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2f(1.0, 0.0)), u.x), mix(hash(i + vec2f(0.0, 1.0)), hash(i + vec2f(1.0, 1.0)), u.x), u.y);
+}
+fn fbm(p: vec2f) -> f32 {
+  var s = 0.0; var a = 0.5; var q = p;
+  for (var i = 0; i < 5; i++) { s += a * noise(q); q *= 2.0; a *= 0.5; }
+  return s;
+}
+fn shade(px: Pixel) -> vec3f {
+  let load = 0.8 + 0.4 * fbm(px.pos / 45.0);          // uneven pigment
+  let grain = hash(floor(px.pos / 1.5));                // granulation
+  let uv = px.pos / inputs.size - 0.5;
+  let vignette = 1.0 - 0.6 * dot(uv, uv);
+  var c = px.color.rgb * load - 0.05 * grain;
+  c = mix(c, c * inputs.tint, inputs.dusk);             // the evening cools and darkens
+  return mix(vec3f(1.0, 0.96, 0.88), c, 0.9) * vignette; // warm paper shows through
+}
+`;
+
+const HILLS: Vec2[] = [[0, 210], [90, 170], [200, 195], [300, 150], [400, 185], [480, 165], [480, 320], [0, 320]];
+
+function scene(v: View, dusk: number): Drawing {
+  const sunY = 90 + 110 * dusk;
+  return [
+    v.rect(0, 0, 480, 320, { fill: v.linearGradient(0, 0, 0, 220, [[0, "#7fb3e0"], [1, "#f2c48a"]]) }),
+    v.circle(360, sunY, 30, { fill: "#f6a04d" }),
+    v.polygon(HILLS, { fill: "#5b7f4a" }),
+    v.rect(0, 260, 480, 60, { fill: "#3f6a8c" }),
+  ];
+}
+
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  const shader = { code: PIGMENT, inputs: { dusk: model.dusk, size: [canvas.width, canvas.height], tint: [0.55, 0.45, 0.8] } };
+  return v.group({ effects: { wash: { edges: 0.5, blotch: 0.3 }, shader } }, scene(v, model.dusk));
+}

@@ -263,7 +263,7 @@ Settled 2026-11-22 by the boxholder: "I don't have opinions on those really, but
 1. No neighbour reads in this plan; a later subplan if a sketch needs more than wash `bleed`.
 2. Picture versions key shader inputs through `deps`, with the existing stale-picture check as backstop.
 3. A device loss on a page where any shader ran turns shaders off for every figure on the page until reload.
-4. `ITERATION_LIMIT` starts at 256 per pixel, confirmed or adjusted with `cli run --timing --ratio 2` during implementation (the number settled on is recorded here).
+4. `ITERATION_LIMIT` starts at 256 per pixel, confirmed or adjusted with `cli run --timing --ratio 2` during implementation. **Settled at 256.** On this Mac (Dawn, Metal), a 480×320 canvas at ratio 2 (960×640 device px) under one full-canvas shader: every pixel's loop at the limit, each iteration one value-noise sample, took 2.4 ms of GPU `effect` time per frame (and warned); a bounded 15-iteration loop of the same body 0.39 ms; no shader 0 ms. Not measured on the server's lavapipe, which is not available here; a slow shader there is a slow child process, which `bbx figure run`'s timeout already stops.
 
 ## Open design questions (settled above)
 
