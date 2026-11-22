@@ -151,5 +151,7 @@ export function emit(config: Emitter, t: number): Particle[] {
       r: hash(i, 6, seed),
     });
   }
+  // The budget above is from rates and lives; a birth that rounding lets in at a stop is caught here.
+  if (out.length > MAX) throw fail(`${out.length} particles alive at t ${t}, over ${MAX}`);
   return out;
 }

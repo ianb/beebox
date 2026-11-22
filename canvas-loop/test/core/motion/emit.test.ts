@@ -104,3 +104,7 @@ test("a fixed from is checked before any particle is alive", () => {
   const short: readonly [number, number] = JSON.parse("[0]");
   assert.throws(() => emit({ seed: 1, from: short, burst: 1, start: 2, life: 1, speed: 0 }, 0), refused);
 });
+
+test("a birth that rounding lets in at a stop cannot take the live count past 10,000", () => {
+  assert.throws(() => emit({ seed: 1, from: [0, 0], rate: 10000, life: 2, start: -1, stop: 1e-16, speed: 0 }, 0), refused);
+});
