@@ -347,6 +347,8 @@ export interface PlaceOptions {
   readonly erase?: boolean;
   /** A colour the picture's colours move toward, by the colour's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the picture's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
   readonly tint?: string;
+  /** A colour each colour channel of the picture is multiplied by, by the colour's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
+  readonly multiply?: string;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
 }

@@ -172,6 +172,7 @@ export function checkColours(node: SceneNode, colors: ColorParser): void {
     }
     case "place":
       if (node.tint !== undefined) parse("place tint", node.tint);
+      if (node.multiply !== undefined) parse("place multiply", node.multiply);
       return;
     case "at":
     case "clip":
