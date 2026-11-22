@@ -1,0 +1,7 @@
+- id: shader-index
+  kind: api
+  tier: index
+  why: "the own-shader route the music box brief needs (plan, rollout shape); not named in TEA.md's index of calls."
+  source: BRUSHES.md#your-own-shader
+  text: |
+    `effects: { shader }`: your own WGSL per pixel

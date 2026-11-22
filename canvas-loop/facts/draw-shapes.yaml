@@ -1,0 +1,17 @@
+- id: shapes-index
+  kind: api
+  tier: index
+  why: "the drawing calls a sketch reaches for first; names only, the signatures are in the types."
+  source: TEA.md#shapes
+  text: |
+    `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient`
+
+- id: shape-corners-radii
+  kind: rule
+  tier: topic
+  why: "signature-evident (R2); held out of core."
+  source: TEA.md#shapes
+  text: |
+    - `rect` and `roundRect` take the top-left corner and a width and height.
+      `circle`, `ellipse` and `arc` take the centre and radii, as Canvas2D and SVG
+      do (not p5's diameter): `v.circle(50, 50, 10, …)` is 20 across.

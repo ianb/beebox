@@ -1,0 +1,7 @@
+- id: layout-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: v.bounds, v.row and v.column (diagnostics-inventory.md:116)."
+  source: TEA.md#scopes
+  text: |
+    scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column`

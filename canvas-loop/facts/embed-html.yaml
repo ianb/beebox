@@ -1,0 +1,7 @@
+- id: embed-controls-index
+  kind: api
+  tier: index
+  why: "inventory: embedding with mountSketch for reflow and HTML prose (diagnostics-inventory.md:104, 120). Planned core; held at index to keep start.md under 12,000 characters (the harness template already mounts with it)."
+  source: TEA.md#dual-export-entries-embedding-as-a-figure
+  text: |
+    `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`); the figure's `setParam(name, value)`, `trigger(name)`
