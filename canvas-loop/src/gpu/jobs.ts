@@ -12,6 +12,7 @@ import type { BevelPlan } from "./material.js";
 import type { GlyphCell } from "./glyphs.js";
 import type { PaintRec } from "./paint.js";
 import type { MarkPeak } from "./peaks.js";
+import type { Source } from "./work.js";
 
 export interface R {
   readonly x0: number;
@@ -189,6 +190,8 @@ export interface Job {
   keptPeaks?: readonly MarkPeak[] | undefined;
   /** A picture tile to keep once drawn (rasters.ts), in raster space. */
   keep?: { readonly version: PictureVersion; readonly key: string } | undefined;
+  /** The group or shape whose effects or lighting this layer draws, for the work counters (work.ts). */
+  src?: Source | undefined;
 }
 
 /** Every job below `j` (children first, each once: a picture tile may be placed twice), so a job's sources are encoded before it. */
@@ -207,4 +210,24 @@ function visit(j: Job, a: { out: Job[]; seen: Set<Job> }): void {
   }
   for (const m of j.light?.mats ?? []) if (!isEmpty(m.rect)) visit(m, a);
   a.out.push(j);
+}
+
+/** What a frame's items and clips need packed: coverage pieces, marks for the mark atlas, glyph cells, clips. */
+export function packablesOf(jobs: readonly Job[]): { pieces: Piece[]; marks: TexMark[]; cells: GlyphCell[]; clips: ClipMask[] } {
+  const pieces = new Set<Piece>();
+  const marks: TexMark[] = [];
+  const cells = new Set<GlyphCell>();
+  const clips: ClipMask[] = [];
+  for (const j of jobs) {
+    for (const c of j.clips) {
+      clips.push(c);
+      if (c.piece !== undefined) pieces.add(c.piece);
+    }
+    for (const it of j.items) {
+      if (it.k === "shape") pieces.add(it.piece);
+      else if (it.k === "mark") marks.push(it.mark);
+      else if (it.k === "glyphs") for (const q of it.quads) cells.add(q.cell);
+    }
+  }
+  return { pieces: [...pieces], marks, cells: [...cells], clips };
 }

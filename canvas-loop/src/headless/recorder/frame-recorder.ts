@@ -10,6 +10,7 @@ import { sketchFrames } from "../../scene/call-site.js";
 import { errorLine, renderTranscript } from "../transcript.js";
 import type { RunMeta, TranscriptEntry } from "../transcript.js";
 import type { LogLevel, SketchHost } from "../../core/types.js";
+import type { Capture } from "../frame-surface.js";
 
 /** The result of a run: where the transcript went and what happened. */
 export interface RunResult {
@@ -17,6 +18,8 @@ export interface RunResult {
   framesRun: number;
   imageCount: number;
   errors: string[];
+  /** Cost warnings (the renderer's work over budget), for the CLI to print; they are in the transcript too. */
+  warnings: string[];
 }
 
 /** What the recorder needs from the runner driving it. */
@@ -56,6 +59,7 @@ export class FrameRecorder implements SketchHost {
   #lastHash: string | undefined;
   #lastFile: string | undefined;
   #errors: string[] = [];
+  #costWarnings: string[] = [];
 
   constructor(deps: RecorderDeps) {
     this.#deps = deps;
@@ -123,6 +127,12 @@ export class FrameRecorder implements SketchHost {
     this.#errors.push(errorLine({ frame, step, text, at }));
   }
 
+  /** Cost warnings: framed `warn:` lines that do not make the frame captured, also returned in `RunResult.warnings`. */
+  recordCostWarnings(messages: readonly string[]): void {
+    for (const message of messages) this.recordLog({ level: "warn", message, quiet: true });
+    this.#costWarnings.push(...messages);
+  }
+
   /** Whether frame N is captured: the first, the last, every Nth, and frames with a log, an event or a snapshot. */
   shouldCapture(frame: number): boolean {
     const { frames, every } = this.#deps;
@@ -136,8 +146,16 @@ export class FrameRecorder implements SketchHost {
     );
   }
 
-  /** Record frame N's rendered pixels: a new PNG, or a reference to the last one when nothing changed. */
-  capture(frame: number, pixels: Pixels): void {
+  /** Record captured frame N: its pixels, then the lines under its image, its scene outline and its cost warnings. */
+  capture(...[frame, c]: [number, Capture]): void {
+    this.#image(frame, c.pixels);
+    for (const message of c.lines) this.recordLog({ level: "log", message });
+    if (c.block !== undefined) this.recordBlock(c.block);
+    this.recordCostWarnings(c.warnings);
+  }
+
+  /** Frame N's rendered pixels: a new PNG, or a reference to the last one when nothing changed. */
+  #image(frame: number, pixels: Pixels): void {
     const hash = hashPixels(pixels);
     const labels = this.#frameLabels.slice();
     if (hash === this.#lastHash && this.#lastFile !== undefined) {
@@ -187,6 +205,7 @@ export class FrameRecorder implements SketchHost {
       framesRun: this.#framesAttempted,
       imageCount: this.#toEncode.size,
       errors: [...this.#errors],
+      warnings: [...this.#costWarnings],
     };
   }
 }
