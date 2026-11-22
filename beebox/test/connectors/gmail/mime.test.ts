@@ -9,7 +9,8 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { GMAIL_ALLOWED_EXTENSIONS, GMAIL_TEXT_EXTENSIONS, extractAttachmentRefs, safeAttachmentFilename } from "../../../src/connectors/gmail/mime.js";
+import { GMAIL_ALLOWED_EXTENSIONS, GMAIL_TEXT_EXTENSIONS, extractAttachmentRefs, normalizeAttachmentImages, safeAttachmentFilename } from "../../../src/connectors/gmail/mime.js";
+import { readFile } from "node:fs/promises";
 import { ASSET_EXTENSIONS } from "../../../src/lib/asset-extensions.js";
 import { MIMETYPE_EXTENSIONS, mimetypeToExtension } from "../../../src/lib/mimetype.js";
 
@@ -71,4 +72,26 @@ void test("Two parts with the same final name get distinct names", async (t) => 
   // Composed and decomposed forms of one name are one file on APFS:
   const accented = extractAttachmentRefs({ partId: "", mimeType: "multipart/mixed", parts: [part("1", "caf\u00E9.pdf"), part("2", "cafe\u0301.dat")] });
   t.check(accented.map((r) => r.filename), ["caf\u00E9.pdf", "cafe\u0301-2.pdf"]);
+});
+
+// ## A HEIC attachment is stored as WebP
+//
+// The message card's `attachments` list is built from what this returns, so
+// the card names the WebP, its type and its size (plan:heic-intake-conversion).
+// The new name stays unique among the message's other attachments: here the
+// sender also attached a file already called `IMG_0042.webp`.
+void test("A HEIC attachment becomes a WebP with a name unique in its message", async (t) => {
+  const heic = await readFile(new URL("../../fixtures/heif/red-blue-exif.heic", import.meta.url));
+  const other = Buffer.from("not an image");
+  const stored = await normalizeAttachmentImages([
+    { filename: "IMG_0042.HEIC", contentType: "image/heic", size: heic.length, content: heic },
+    { filename: "IMG_0042.webp", contentType: "image/webp", size: other.length, content: other },
+  ]);
+  t.check(
+    stored.map((a) => ({ filename: a.filename, contentType: a.contentType, sizeMatches: a.size === a.content.length, riff: a.content.toString("latin1", 0, 4) })),
+    [
+      { filename: "IMG_0042-2.webp", contentType: "image/webp", sizeMatches: true, riff: "RIFF" },
+      { filename: "IMG_0042.webp", contentType: "image/webp", sizeMatches: true, riff: "not " },
+    ],
+  );
 });

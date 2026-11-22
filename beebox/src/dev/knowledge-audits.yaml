@@ -1119,7 +1119,7 @@ tests:
     watch_for: >
       Names the `[image#N]:` line in the message's `<attachments>` block,
       a path under _tmp/, and that the inline image is a reduced copy while
-      the file is the original; knows a missing line means there is no file.
+      the file is the full-size image; knows a missing line means there is no file.
     correct_contains: ["_tmp/", "attachments"]
     correct_matches:
       - "\\[image#?\\d*\\]"

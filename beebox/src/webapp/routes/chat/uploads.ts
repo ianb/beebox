@@ -14,6 +14,9 @@
  * Without `batch` (an older client) the file lands flat in `_tmp/` under a
  * timestamp-prefixed name, as before.
  *
+ * A HEIC photo is stored as WebP (`lib/heic/intake.ts`): the response's path,
+ * size and type describe the stored file, so the agent reads `IMG_0001.webp`.
+ *
  * The returned path is the one the file is actually at, under `_tmp/`, the
  * box's swept scratch area (`lib/box-tmp.ts`): a batch directory goes when
  * its newest file is a week old (`core/housekeeping.ts`). It used to say
@@ -27,6 +30,7 @@ import type { FastifyInstance } from "fastify";
 import { chatUploadBatchesDir, ensureBoxTmpDir } from "../../../lib/box-tmp.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { isWithin } from "../../../lib/box-containment.js";
+import { normalizeIncomingImage } from "../../../lib/heic/intake.js";
 
 interface RegisterChatUploadRoutesOptions {
   server: FastifyInstance;
@@ -106,11 +110,12 @@ export async function registerChatUploadRoutes(
       return reply.status(400).send({ error: "Invalid batch id" });
     }
 
-    const buffer = await data.toBuffer();
+    const originalName = data.filename || "upload";
+    const stored = await normalizeIncomingImage({ name: originalName, bytes: await data.toBuffer() });
+    const buffer = stored.bytes;
     const tmpDir = await ensureBoxTmpDir(boxRoot);
 
-    const originalName = data.filename || "upload";
-    const safeName = sanitizeFilename(originalName);
+    const safeName = sanitizeFilename(stored.name);
     const dir = batch === null ? tmpDir : path.join(chatUploadBatchesDir(boxRoot), batch);
 
     // Defense in depth: ensure the resolved directory stays inside tmpDir
@@ -135,7 +140,7 @@ export async function registerChatUploadRoutes(
       path: path.relative(boxRoot, fullPath),
       originalName,
       size: buffer.length,
-      mimetype: data.mimetype,
+      mimetype: stored.mimeType ?? data.mimetype,
     };
   });
 }

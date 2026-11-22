@@ -20,6 +20,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { stageAndCommitPaths } from "../../lib/git/core/operations.js";
+import { hasHeifHeader, normalizeIncomingImage, withExtension } from "../../lib/heic/intake.js";
 import { sanitizeFilename, dedupeName, summarizeBatch, failedItemsNotArrived } from "./batch-format.js";
 import { landmarkScanRelDir } from "../landmark/root-dir.js";
 import { attachDirFor } from "../../shared/attach-path.js";
@@ -221,15 +222,10 @@ async function buildBatchSummary(opts: {
   const arrivedKeys = new Set<string>();
 
   for (const file of session.files) {
-    const destName = dedupeName(sanitizeFilename(file.originalName || file.filename), usedNames);
-    const destAbs = path.join(attachAbsDir, destName);
-    await fs.copyFile(path.join(sessionDir, file.filename), destAbs);
-    // Size straight from the file: git-annex holds the bytes and records their
-    // hash itself, so nothing here needs to compute or store one.
-    const { size } = await fs.stat(destAbs);
-
-    const item: UploadBatchReceived = { name: destName, size };
-    if (file.mimeType !== "") item.mimetype = file.mimeType;
+    const stored = await storeBatchFile({ source: path.join(sessionDir, file.filename), name: sanitizeFilename(file.originalName || file.filename), attachAbsDir, usedNames });
+    const item: UploadBatchReceived = { name: stored.name, size: stored.size };
+    const mimetype = stored.mimeType ?? file.mimeType;
+    if (mimetype !== "") item.mimetype = mimetype;
     received.push(item);
 
     // Match arrival by itemId — every bulk upload carries the registry id, so
@@ -285,6 +281,34 @@ async function buildBatchSummary(opts: {
   await fs.writeFile(cardAbsPath, cardContent);
 
   return { received, missing, failed, totalBytes, summary, note: session.note };
+}
+
+/**
+ * Copy one staged file into the batch's attach scope. A HEIC is converted to
+ * WebP first (plan:heic-intake-conversion); only a file whose header is HEIF is
+ * read into memory, so a large video still streams.
+ */
+async function storeBatchFile(opts: { source: string; name: string; attachAbsDir: string; usedNames: Set<string> }): Promise<{ name: string; size: number; mimeType?: string }> {
+  const { source, attachAbsDir, usedNames } = opts;
+  if (await hasHeifHeader(source)) {
+    const image = await normalizeIncomingImage({ name: opts.name, bytes: await fs.readFile(source) });
+    const name = dedupeName(image.name, usedNames);
+    await fs.writeFile(path.join(attachAbsDir, name), image.bytes);
+    // A re-run after a crash before the card was written can differ in outcome
+    // from the first run (a HEIC kept as `.heic`, then converted to `.webp`).
+    // The commit stages the whole directory, so drop the other outcome's file
+    // unless this run wrote it for another upload.
+    const other = withExtension(name, path.extname(name) === ".webp" ? ".heic" : ".webp");
+    if (!usedNames.has(other)) await fs.rm(path.join(attachAbsDir, other), { force: true });
+    return { name, size: image.bytes.length, ...(image.mimeType === undefined ? {} : { mimeType: image.mimeType }) };
+  }
+  const name = dedupeName(opts.name, usedNames);
+  const destAbs = path.join(attachAbsDir, name);
+  await fs.copyFile(source, destAbs);
+  // Size straight from the file: git-annex holds the bytes and records their
+  // hash itself, so nothing here needs to compute or store one.
+  const { size } = await fs.stat(destAbs);
+  return { name, size };
 }
 
 /** Recover the summary from an already-written card (idempotent re-run). */
