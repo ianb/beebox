@@ -1,15 +1,15 @@
 ---
-title: "canvas-loop docs in stages: a small core, then topics on request"
+title: "canvas-loop docs in stages: a facts base, a small core, then topic files"
 status: draft
 workstream: canvas-brushes
 issues:
   - ../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md
 ---
-# canvas-loop docs in stages: a small core, then topics on request
+# canvas-loop docs in stages: a facts base, a small core, then topic files
 
-Agents that write canvas-loop sketches read far more library text than agents that use D3, p5.js or PixiJS. This plan tests, in stages, a small always-read core doc, a one-line-per-feature index, and topic text that an agent asks for by name with a reason. Each stage changes one thing and runs against fixed briefs. The plan then keeps what the measurements support.
+Agents that write canvas-loop sketches read far more library text than agents that use D3, p5.js or PixiJS. This plan moves the knowledge in `canvas-loop/TEA.md` and `canvas-loop/BRUSHES.md` into a structured base of facts. Each fact has a tier, a reason and evidence. An agent produces the docs from the base: a small core file that every sketch agent reads, an index of features inside it, and one small file per topic. Stages add one tier at a time and run against fixed briefs. After each stage the base's evidence and tiers are updated from what the builds show.
 
-**Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md). Searched `issues/` for "TEA.md", "token", "entry point", "docs index" and "canvas-loop docs". Related, not resolved here: [canvas-loop-control-tab-order](../../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) (a docs gap the topic files will carry, not fix). The sibling plan `beebox/docs/plans/canvas-loop-dev-diagnostics.md` (uncommitted when this plan was committed) owns the strict dev-run warnings (`cli run` exits 1 on any warning), the end-of-run idle summary, the keydown rule (its track 3: "document the existing one-per-press rule; no new field", `canvas-loop-dev-diagnostics.md:50`), the voice-drop warning, the lint change and the six idle gallery examples. Stage E depends on it.
+**Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md). Searched `issues/` for "TEA.md", "token", "entry point", "docs index" and "canvas-loop docs". Related, not resolved here: [canvas-loop-control-tab-order](../../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) (a docs gap: the base gets an entry for it, nothing more). The sibling plan `beebox/docs/plans/canvas-loop-dev-diagnostics.md` owns the dev-run warnings, the end-of-run idle summary, the keydown one-per-press doc rule (its track 3 at commit `4f582c267`: "`keydown`: document the existing one-per-press rule; no new field", `canvas-loop-dev-diagnostics.md:50`), the voice-drop warning, the lint change and the six idle gallery examples. That plan is being revised so that idle and static warnings are advisory: they print, and `cli run` does not fail on them. Stage E depends on it.
 
 ## Design
 
@@ -17,227 +17,282 @@ No design section: the readers are agents that write sketches, not people using 
 
 ## Smallest fix and budget
 
-**Smallest fix.** Write the core doc (about 2–3k tokens) with the index, and point `canvas-loop/AGENTS.md` at it. That is stage C. It needs no code. If stage C does as well as stage D, ship stage C and drop the `docs` command (see *Could this be simpler?*).
+**Smallest fix.** Seed the base with the core and index facts only (about 60 entries), produce `canvas-loop/docs/start.md` from them, and point `canvas-loop/AGENTS.md` at it. TEA.md and BRUSHES.md stay as the full reference. That is stage C, the pilot. It needs no runtime code. It is not the end state: the boxholder chose many files, so the topic files ship. The pilot decides what goes in the start file and when the topic files are built (*Open design questions* 1).
 
 **Tracks.**
 1. Measurement script and stage-A rerun (harness only, outside the repo).
-2. Core doc and index (stages B and C).
-3. `docs` command with a topic map (stage D).
-4. Stage E runs, after the diagnostics plan lands.
-5. Rollout: final doc places, pointers, box docs, knowledge audits.
+2. Facts base, first chunk; production procedure; checks; stages B and C.
+3. Facts base, second chunk (all of TEA.md and BRUSHES.md); topic files; stage D.
+4. Stage E, after the diagnostics plan lands.
+5. Rollout: retire TEA.md and BRUSHES.md, move every reference, box docs, knowledge audits.
 
 **Estimated changed lines (additions plus deletions), repo only:**
 
-| Kind | Lines | What |
-|---|---|---|
-| Source and tests | about 450 | `docs` command (about 150), topic map (about 80), tests (about 150), box-docs generator change (about 60), `view-members.test.ts` change (about 10) |
-| Authored docs | about 300 | core doc (about 150), `canvas-loop/AGENTS.md` (about 15), knowledge audits (about 60), error-message doc references (about 20), plan updates |
-| Generated output | 0 tracked | box docs are not tracked (`git ls-files beebox/box-docs` lists no `canvas-loop` file) |
+| Tracks | Source and tests | Authored docs | Generated output (tracked) |
+|---|---|---|---|
+| 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first chunk (about 600), `facts/PRODUCE.md` (about 50), `AGENTS.md` (about 10), plan updates | about 150: `docs/start.md` |
+| 3 (stage D) | about 100: checks for full coverage | about 3,000: base second chunk (text moved from TEA.md and BRUSHES.md, plus 5 metadata lines per entry) | about 1,700: 23 topic files |
+| 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60), box-docs generator (about 80), `view-members.test.ts`, `library.test.ts`, `package-docs.canvas-loop.test.ts`, `figure.test.ts`, `sketch-types.test.ts` (about 80) | about 1,900: delete TEA.md and BRUSHES.md (1,780), links in README.md, RENDERER.md, AGENTS.md, `figure.ts` (about 30), knowledge audits (about 60) | 0 |
+| Total | about 600 | about 5,600 | about 1,850 |
 
-Outside the repo, in the harness (`~/src/workstream-exhibits/canvas-brushes/head-to-head/`): the transcript script (about 300 lines), stage brief copies, two new briefs' interaction scripts, and the `REPO` path change in `tools/build.ts` and the template `tsconfig.json`. These do not count toward the repo figure.
+All tracked lines together: about 8,050. The "generated" column is Markdown an agent writes from the base, with its own edits and a fidelity pass, so it is reviewed like authored text even though the skill's figure leaves it out. Temporary churn not in the table: the coverage fixtures (copies of TEA.md and BRUSHES.md, about 1,780 lines added in track 3 and deleted in track 5).
 
-Not a BIG CHANGE.
+Outside the repo, in the harness (`~/src/workstream-exhibits/canvas-brushes/head-to-head/`): the transcript script (about 300 lines), stage brief copies, the music-box brief, and the `REPO` path change. These do not count.
 
-**Spread of changed signatures.** The topic map adds one new type, read by the `docs` command, its test, and the box-docs generator: 3 readers. `generateCanvasLoopDoc` (`beebox/src/core/docs-gen/package-docs/canvas-loop-doc.ts:43`) has one caller (`beebox/src/core/docs-gen/package-docs/core.ts:69`).
+**BIG CHANGE (tracks 3 and 5).** About 6,200 changed lines without generated output, about 8,050 with it. The size comes from moving text: about 1,800 lines leave TEA.md and BRUSHES.md and about 3,000 lines arrive in the base, with metadata. Little of it is new prose. Tracks 1 and 2 are about 950 lines of source and authored docs, about 1,100 with `start.md`, and are not a big change. The boxholder approves tracks 3 and 5 after the stage A and C results, together with the run budget for D and E.
 
-**Run budget.** See *Rollout shape*, "Run cost".
+**Spread of changed signatures.** No exported TypeScript signature changes before rollout. At rollout, `generateCanvasLoopDoc` (`beebox/src/core/docs-gen/package-docs/canvas-loop-doc.ts:43`) and its one caller (`beebox/src/core/docs-gen/package-docs/core.ts:69`) change to ship many files.
+
+**Run budget.** A and C first: 2 briefs × 2 runs × 2 stages = 8 builds. The rest is decided after them (see *Rollout shape*).
 
 ## Stated preferences this plan trades against
 
-- Boxholder, on the approach: "Instead of splitting the documents, we more start with very minimal documents and expand. But then we also have to get the corner cases (more obscure functionality) and the things the model doesn't know it doesn't know." The topic map serves sections of the existing files and does not split them.
-- Boxholder: "Maybe we grow it in chunks. We don't ultimately lose a lot of the documentation we have, but we learn the shape of it." All existing text stays reachable; a test enforces this.
-- Boxholder: "force them to say what they are looking for when opening a document." The `docs` command requires `--why`.
-- Boxholder: "of course if they read a doc but got nothing from it, then that's hard to detect." The script uses two proxies (*Tracks*, track 1), and the plan says what they cannot see.
-- Boxholder, on rules the signature already makes clear (for example `circle` taking a radius): no build got it wrong, so such rules are cut candidates. Decision rule R2 applies this.
-- Research ([agent-doc-compression](../../../research/agent-doc-compression/README.md)): skip mechanical token pruning; a passive always-read index works; measure from transcripts; judge cost per successful task. This plan follows all four. It does not rewrite reference text, so it needs no identifier diff guard.
+- Boxholder: "We should break the docs down into more files, not just a map; it's not that easy for an agent to follow toc or something." The plan produces one file per topic. There is no topic map and no topic command. The file names carry the grouping.
+- Boxholder: "I think we should maintain a set of information, including information we decide doesn't need to be shared, etc, and ranking, then produce the docs from that. The doc production won't be fully automatic! It will be done by an agent, but using the structured knowledge base." The base is the source of truth; an agent produces the docs by a written procedure; tests check the output.
+- Boxholder: diagnostics are advisory, not failing. Stage E records warnings an agent left in place; it does not count them as failures.
+- Boxholder: no `repeat` field on `keydown`. The base holds the one-per-press rule as a doc fact.
+- Boxholder: "Instead of splitting the documents, we more start with very minimal documents and expand. But then we also have to get the corner cases (more obscure functionality) and the things the model doesn't know it doesn't know." The core starts small; the index tier carries the unknown unknowns.
+- Boxholder: "Maybe we grow it in chunks. We don't ultimately lose a lot of the documentation we have, but we learn the shape of it." The base is seeded in two chunks. Every heading and every backticked identifier of TEA.md and BRUSHES.md must reach the base; a test enforces it. Omitted facts stay in the base with their reason.
+- Boxholder: "force them to say what they are looking for when opening a document." A file read cannot require an argument. The common brief, in every stage including A, requires a `Looking for: …` line before each doc read or doc search. The script matches each line to the read that follows it and counts a read without one as a protocol miss. See *Ontology*, "Stated need".
+- Boxholder, on rules the signature already makes clear (for example `circle` taking a radius): cut candidates. Rule R2 applies this.
+- Research ([agent-doc-compression](../../../research/agent-doc-compression/README.md)): skip mechanical token pruning; a passive always-read index works; split by task one level deep; measure from transcripts; judge cost per successful task; keep identifiers verbatim. The plan follows all six.
 - Root `AGENTS.md`, "How much to do": this is a **plan** ask. No code is written here.
-- Memory "Minimize invented concepts": the plan adds one new noun (topic). It drops the proposed run id (see *Ontology*).
+- Memory "Minimize invented concepts": the base is plain YAML files in the repo, the same primitive as `beebox/src/dev/knowledge-audits.yaml`. No database, no tool beyond a test file. The plan adds three nouns (fact, tier, topic file) and drops the earlier topic map, `docs` command, why log and run id.
 
 ## What already exists
 
-- **The CLI.** `canvas-loop/package.json:66`: `"cli": "../bin/with-gpu node --import tsx src/headless/cli/main.ts",`. Every `cli` command takes the machine-wide GPU lock first (`bin/with-gpu:5`: `exec node --import tsx "$(dirname "$0")/with-slot.ts" --gpu -- "$@"`). A docs lookup must not wait behind a render, so the `docs` command is a separate package script. **Rebuild** (new script); reuse nothing from `main.ts` except the `CliError` type.
-- **Command dispatch.** `canvas-loop/src/headless/cli/main.ts:142`: `const command = parsed.positionals[0];` and `:180`: `if (command !== "run") {` with the usage text. No `docs` command exists (searched `canvas-loop/src` for `"docs"`: no hit in `cli/`).
-- **An env-var precedent.** `canvas-loop/src/headless/checkpoint/save.ts:20`: `export const CHECKPOINT_ENV = "CANVAS_LOOP_CHECKPOINTS";`. The `docs` log follows the same form for its location override.
-- **Where agents are pointed today.** `canvas-loop/AGENTS.md:7`: "Reference, read before writing:" followed by a link to TEA.md and "(sketch contract;". This is the one line the stages change.
-- **The two reference files.** `canvas-loop/TEA.md` is 62,346 bytes with 31 `##`/`###` sections; `canvas-loop/BRUSHES.md` is 34,021 bytes with 21 (`wc -c`, `grep -n "^#"`). The largest section is TEA.md "Pictures" at 4,604 bytes (section sizes from an `awk` pass over headings).
-- **Runtime messages that cite doc sections.** `canvas-loop/src/scene/same-drawing.ts:249`: "Keep art that does not change in a \`v.picture\`: its body is recorded once and placed each frame (TEA.md, Pictures)." `canvas-loop/src/scene/errors.ts:22`: `export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")";`. Also `picture-calls.ts:114`, `:117`, `errors.ts:26`, `:29`, `same-drawing.ts:222`, `tea-load.ts:157` (searched `canvas-loop/src` for `TEA.md|BRUSHES.md` outside comments and examples: these 8 hits). **Reuse**: the section names stay valid because the files stay; rollout adds the topic name.
-- **A test that reads both files.** `canvas-loop/test/docs/view-members.test.ts:27`: ``const documented = new Set([...`${read("TEA.md")}\n${read("BRUSHES.md")}`.matchAll(/\bv\.(\w+)/gu)].map((m) => m[1]));``. **Reuse as the model** for the index test: every `View` member must also appear in the core index.
-- **Helper modules list.** `canvas-loop/src/core/helper-modules.ts:8`: `export const HELPERS = ["motion", "random", "geometry", "color", "creature"] as const;`. The index test reads it so each helper module has an index line.
-- **Box docs.** `beebox/src/core/docs-gen/package-docs/canvas-loop-doc.ts:43-44`: `export function generateCanvasLoopDoc(): string {` / `return shipped("TEA.md", "canvas-loop.md");`. Registered at `beebox/src/core/docs-gen/package-docs/core.ts:69` with `readWhen: "Writing a canvas-loop figure: the sketch contract, the drawing draw returns, styles, text, scopes, pictures, input, sound."`. Box agents read the whole of TEA.md under another name. Link rewriting precedent at `canvas-loop-doc.ts:27-33` (`boxLinks`). **Reuse** in rollout.
+- **Where agents are pointed today.** `canvas-loop/AGENTS.md:7`: "Reference, read before writing: TEA.md (sketch contract; `draw`". This is the line the stages change.
+- **The two reference files.** `canvas-loop/TEA.md` is 62,346 bytes and 1,145 lines with 31 `##`/`###` headings; `canvas-loop/BRUSHES.md` is 34,021 bytes and 635 lines with 21 (`wc -c`, `wc -l`, `grep -n "^#"`). Together they hold 272 blank-line-separated blocks (`awk 'BEGIN{RS=""}'`) and 814 distinct backticked strings (`grep -o`). The largest section is TEA.md "Pictures" at about 4,600 characters (per-heading `awk` pass).
+- **YAML is already a canvas-loop dependency.** `canvas-loop/package.json:78`: `"yaml": "^2.7.0"`. The checks can parse the base without a new package.
+- **A YAML list of entries edited by agents.** `beebox/src/dev/knowledge-audits.yaml:9855` starts `- id: dev-cl-contract`; each entry has `id`, fields, and status comments above it. The base copies this shape.
+- **Runtime messages that cite a doc section.** `canvas-loop/src/scene/errors.ts:22`: `export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")";`. Also `errors.ts:26` ("(TEA.md, \"Pictures\"; BRUSHES.md, \"Lighting\")"), `errors.ts:29` ("(BRUSHES.md, \"Paper\")"), `same-drawing.ts:222` ("(TEA.md, Performance)"), `same-drawing.ts:249` ("(TEA.md, Pictures)"), `picture-calls.ts:114` ("(TEA.md, \"Images\")"), `picture-calls.ts:117` ("…; TEA.md, \"Images\")"), `tea-load.ts:157` ("(see canvas-loop/TEA.md)"). A search for `(TEA.md` and `(BRUSHES.md` found 7; `:117` uses `; TEA.md,` and was found by the round-2 review. So the rollout re-scans string literals for `TEA.md` and `BRUSHES.md` in any form, not a fixed list. Two tests quote the `PICTURES` text: `canvas-loop/test/headless/sketch-types.test.ts:80` and `beebox/test/webapp/routes/figure.test.ts:417`.
+- **Other references.** `grep -rn "TEA\.md\|BRUSHES\.md" canvas-loop/src canvas-loop/test`: 63 lines, most of them comments such as `canvas-loop/src/exports/random.ts:2`: "// values by sketches (TEA.md, \"Helpers\")." Links in `canvas-loop/README.md:19`, `:21`, `:59`, `:62`, `:149`, `:297`, `canvas-loop/RENDERER.md:4`, `canvas-loop/BRUSHES.md:27` and `:478`. A comment at `bin/deployed-paths.ts:42`: "its TEA.md/BRUSHES.md become box docs."
+- **Tests that read the two files.** `canvas-loop/test/docs/view-members.test.ts:27`: ``const documented = new Set([...`${read("TEA.md")}\n${read("BRUSHES.md")}`.matchAll(/\bv\.(\w+)/gu)].map((m) => m[1]));``. It parses `View` members from `src/core/tea.ts` (`interfaceBody`, `memberNames`, `:12-23`). **Reuse** both helpers for the new checks. `canvas-loop/test/core/sound/library.test.ts:47`: `test("TEA.md lists every sample name and instrument", () => {`. `beebox/test/core/docs-gen/package-docs.canvas-loop.test.ts:36`: `void test("every example link in TEA.md, BRUSHES.md and README.md names an example that exists", async (t) => {`.
+- **Helper modules list.** `canvas-loop/src/core/helper-modules.ts:8`: `export const HELPERS = ["motion", "random", "geometry", "color", "creature"] as const;`.
+- **Key repeat.** `canvas-loop/src/browser/canvas-dom.ts:57`: `if (e.repeat) return;`. TEA.md shows `| { type: "keydown"; key: string }` (`TEA.md:80`) and does not say repeats are dropped (searched TEA.md for "repeat": no hit about keys).
+- **Box docs.** `beebox/src/core/docs-gen/package-docs/canvas-loop-doc.ts:43-44`: `export function generateCanvasLoopDoc(): string {` / `return shipped("TEA.md", "canvas-loop.md");`. Registered at `core.ts:69` with `readWhen: "Writing a canvas-loop figure: the sketch contract, the drawing draw returns, styles, text, scopes, pictures, input, sound."`. `boxLinks` (`canvas-loop-doc.ts:27-33`) rewrites `](./TEA.md` to `](canvas-loop.md`. `shipped` (`:36-41`) reads the built copy in `box-docs/` when the sibling `canvas-loop/` is absent (packed install). `EngineDocEntry` (`core.ts:154-157`) carries `readWhen: string`, "One line for an index: when an agent should open this doc." `engineDocEntries()` feeds the public export too: `beebox/src/scripts/export-box-docs.ts:18`: `docs: entries.map((e) => ({ filename: e.doc.filename, readWhen: e.readWhen, content: e.doc.content })),`.
 - **Box figure instructions.** `beebox/src/schemas/figure.ts:206-209`: "The drawing API … is in \`canvas-loop.md\`; brushes, paper, effects, glow, lighting and pictures in \`canvas-loop-brushes.md\` … Worked examples, one per technique, are in \`canvas-loop-examples.md\`."
-- **Dev knowledge audits.** `beebox/src/dev/knowledge-audits.yaml:9855-9966`: ten `dev-cl-*` entries. Each has `should_read_any` naming `canvas-loop/TEA.md` or `BRUSHES.md` (for example `:9881`: `should_read_any: ["canvas-loop/TEA.md"]`). **Reuse** as the "nothing was lost" check; rollout widens `should_read_any`.
-- **The harness.** `~/src/workstream-exhibits/canvas-brushes/head-to-head/` (outside the repo). `briefs/common.md:43`: "Read \`REPO/canvas-loop/AGENTS.md\` first; it points to the rest." `briefs/common.md:63` names TEA.md "Dual-export entries" and README.md "Size" for the canvas-loop-html build. `tools/env.ts:5`: `export const REPO = process.env.H2H_REPO ?? join(HOME, "src/beebox-worktrees/canvas-brushes");` but `tools/build.ts:25` hard-codes `const REPO = "<home>/src/beebox-worktrees/canvas-brushes";` (an absolute path; home directory elided here), and `templates/canvas-loop-html/tsconfig.json:10` hard-codes the canvas-loop source path. **Reuse**, with the `REPO` change in track 1.
-- **Build transcripts.** The head-to-head build agents' JSONL transcripts are in this workstream's Claude Code session folder, `subagents/agent-*.jsonl`, with a `.meta.json` per agent whose `description` names the build (for example "H2H build: worksheet in canvas-loop"). They are private (they hold file contents) and stay outside the repo.
+- **Dev knowledge audits.** `beebox/src/dev/knowledge-audits.yaml:9855-9966`: ten `dev-cl-*` entries, each with `should_read_any` naming TEA.md or BRUSHES.md (for example `:9881`: `should_read_any: ["canvas-loop/TEA.md"]`).
+- **The diagnostics inventory.** `research/agent-doc-compression/diagnostics-inventory.md` is a partial base already: a table of rules with source line, "Seen", "Surfaced now" (`:11-72`), a "Docs-only rules" list with **core** marks (`:86-105`), and "Unknown unknowns" (`:107-123`). It is a research doc, so each line is a lead; the seeding step checks each against TEA.md.
+- **The harness.** `~/src/workstream-exhibits/canvas-brushes/head-to-head/` (outside the repo). `briefs/common.md:43`: "Read \`REPO/canvas-loop/AGENTS.md\` first; it points to the rest." `briefs/common.md:63` names TEA.md "Dual-export entries" and README.md "Size". `tools/env.ts:5`: `export const REPO = process.env.H2H_REPO ?? join(HOME, "src/beebox-worktrees/canvas-brushes");`, but `tools/build.ts:25` hard-codes the repo path, and `templates/canvas-loop-html/tsconfig.json:7-12` hard-codes it in `typeRoots` and three `paths` aliases.
+- **Build transcripts.** The head-to-head build agents' JSONL transcripts are in this workstream's Claude Code session folder, `subagents/agent-*.jsonl`, with a `.meta.json` per agent whose `description` names the build. They hold file contents and stay private, outside the repo.
 
-### What the existing transcripts show (measured for this plan)
+### What the existing transcripts show
 
-A prototype script (`scratch/doc-staging/baseline.py`, not kept) read the canvas-loop build transcripts. Figures are tool-result text bytes ÷ 4.
+All 21 head-to-head transcripts were recomputed (`scratch/h2h-fix/`; table in `research/canvas-loop-head-to-head/README.md`, "Process"). Requests are distinct model requests; processed tokens are input, cache-write, cache-read and output summed over requests.
 
-| Build | Requests | Tool-result text | Docs read (TEA, BRUSHES, README, AGENTS, persisted copies) | `src/` reads | Images |
-|---|---|---|---|---|---|
-| worksheet canvas-loop | 34 | 24k | 11k | 4.3k + 3.4k examples | 16 |
-| worksheet canvas-loop-html | — | 20k | 11k | 0.4k | 25 |
-| physics run 1 | — | 32k | 15k | 5.7k | 36 |
-| physics run 2 | — | 22k | 16k | 0.2k | 27 |
-| fourier | — | 18k | 12k | 0.9k | 11 |
-| character | — | 31k | 22k | 1.9k + 1.8k examples | 5 |
-| dusk | — | 28k | 22k | 0.2k + 1.3k examples | 16 |
-| worksheet D3 / p5 / PixiJS | 20 (D3) | 4.4–6k | 0 | 0 | 11–15 |
+| Piece | canvas-loop | Other libraries | canvas-loop ÷ others (requests · processed) |
+|---|---|---|---|
+| Worksheet | 34 requests · 3.26M | 17–20 · 1.11–1.38M | 1.8 · 2.6 |
+| Fourier | 25 · 1.82M | 10–14 · 0.54–0.81M | 2.1 · 2.7 |
+| Physics run 1 | 74 · 9.01M | 16–26 · 1.06–1.89M | 3.8 · 6.5 (harness defects) |
+| Physics run 2 | 28 · 2.53M | 19 · 1.29M | 1.5 · 2.0 |
+| Character | 30 · 2.78M | 20–23 · 1.40–1.58M | 1.4 · 1.9 |
+| Dusk | 30 · 3.26M | 24–31 · 2.06–2.68M | 1.1 · 1.4 |
 
-Four findings change the plan:
+Excluding physics run 1, canvas-loop makes 1.1–2.1× the requests and processes 1.4–2.7× the tokens. Physics run 1 lost rounds to two harness defects (README footnote 1).
 
-1. **`cat TEA.md` did not put TEA.md in context.** Claude Code saved any Bash output over about 30,000 characters to a file and showed a 2 KB preview (`<persisted-output> Output too large (58.8KB). Full output saved to: …tool-results/bq5jvg32i.txt … Preview (first 2KB)`). The largest inline Bash result in all 434 subagent transcripts was 29,939 characters; the smallest saved one was 29.3 KB. The fourier, character and dusk agents then read the saved file with `Read` (8.9k, 20.6k and 18.9k tokens). The worksheet agent instead grepped headings and read sections with `sed`. So "every agent read TEA.md whole" (issue) is true for some builds in two steps and false for others. **Consequence:** a topic must print under about 24,000 characters, or it arrives as a 2 KB preview.
-2. **The issue's "turns" are transcript lines.** The worksheet build has 59 assistant lines and 34 distinct API requests (distinct `message.id`). The issue's 61 is close to the line count. The script counts requests.
-3. **The process "tokens" figure is the final context size.** The worksheet build's last request held 131,525 tokens; `results/process.tsv` reports 132,537. The tokens actually processed were 3,112,578 cache reads, 111,588 cache writes and 32,603 output tokens. Cache reads dominate, so a doc read early costs once per later request. The script reports all four figures.
-4. **The existing runs are not a clean baseline.** They ran at about 00:39 local time on 2026-11-22. The same-drawing warning landed later (`git log -1 9d169f51a`: `2026-11-22 08:56:05 -0600`). And `briefs/common.md:63` names TEA.md sections, which a stage brief must not do. Stage A is rerun.
+Four findings shape the plan:
+
+1. **`cat TEA.md` did not put TEA.md in context.** Claude Code saved any Bash output over about 30,000 characters to a file and showed a 2 KB preview (`<persisted-output> Output too large (58.8KB). Full output saved to: …`). The largest inline Bash result in the 434 subagent transcripts was 29,939 characters; the smallest saved one was 29.3 KB. Five of the seven canvas-loop builds then read the saved full copy (physics runs 1 and 2, fourier, character, dusk). Worksheet run 1 read TEA.md in sections. The HTML worksheet build was not examined. **Consequence:** each produced file stays under 24,000 characters.
+2. **Cache reads dominate.** Cache reads are 90–98% of processed tokens, so a doc read early is paid for again on every later request. Requests are the larger lever (research: "Token Reduction Is Not Cost Reduction"). The script reports requests and all four token kinds.
+3. **The issue's "turns" were transcript lines, and its "tokens" were final context size.** The script counts distinct requests and sums usage.
+4. **The existing runs are not a clean baseline.** They ran before the same-drawing warning landed (`git log -1 9d169f51a`: `2026-11-22 08:56:05 -0600`), and `briefs/common.md:63` names TEA.md sections. Stage A is rerun.
 
 ## Prior art (external)
 
 From [agent-doc-compression](../../../research/agent-doc-compression/README.md), not re-surveyed:
 
-- Vercel, passive docs index vs skills: 100% vs 79% pass with an always-loaded index ([blog](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)). **Adopted** as stage C. The `docs` command adds a step that the agent must decide to take, which is the failure Vercel saw; stage D tests whether a named topic in an always-read index avoids it.
-- Anthropic skill guide: references one level deep; watch which files are never read and which are read every time ([guide](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)). **Adopted** as decision rules R1 and R3.
-- "Token Reduction Is Not Cost Reduction" ([arXiv 2607.12161](https://arxiv.org/abs/2607.12161)): token cuts raised cost when agents made up the difference with turns. **Adopted** as rule R0 (cost per successful build, requests counted).
+- Anthropic skill guide: reference files one level deep, descriptive file names, watch which files are never read and which are read every time ([guide](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)). **Adopted**: topic files one level under `docs/`, named by group; rules R1 and R3.
+- Vercel, passive docs index vs skills: 100% vs 79% with an always-loaded index ([blog](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)). **Adopted** as the index tier (stage C). Their index named files, as stage D's does.
+- "Token Reduction Is Not Cost Reduction" ([arXiv 2607.12161](https://arxiv.org/abs/2607.12161)): token cuts raised cost when agents made up the difference with turns. **Adopted** as rule R0.
+- ShortenDoc ([paper](https://arxiv.org/html/2410.22793v3)): replacing names lowered pass rates. **Adopted** as the identifier checks: production keeps every identifier verbatim and adds none.
+- Research "Split files plus read logging": the files a build read are the usage measure. **Adopted**, with transcripts as the log.
 - Mintlify llms.txt benchmark: a link map beat inlining ([benchmark](https://mintlify.com/blog/llms-txt-agent-benchmark)). Evaluated only.
-- Claude Code saves large tool output to a file with a 2 KB preview. Observed in our transcripts (above); no vendor doc was searched. This is why topics have a size cap.
 
 No adopted item copies code, so no ACKNOWLEDGEMENTS.md entry.
 
 ## Ontology
 
-- **Core doc** (new). The one file a sketch-writing agent reads whole before writing. About 2–3k tokens. Holds the TEA loop, the docs-only rules where the model's default is wrong, and (from stage C) the capability index. Identified by its path. It is NOT a summary of TEA.md and NOT a replacement for it. Points at: topics (stage D) or TEA.md/BRUSHES.md sections (stage C).
-- **Capability index** (new). Lines in the core doc, one per feature: the names a sketch would call, and where to read more. Names only, no prose about use. It is NOT the topic list printed by `docs` with no topic; in stage D each index line ends with a topic name.
-- **Topic** (new). A named list of existing sections from TEA.md and BRUSHES.md, served together by the `docs` command. Identified by a lowercase name (`pictures`, `sound`). It is NOT a file: the text stays in TEA.md and BRUSHES.md. This differs from the requested shape ("topic files … moved"); see *Open design questions* 4. It is NOT a section: one topic holds one or more sections.
-- **Topic map** (new). The TypeScript constant that lists every topic: name, one-line description, sections. Source of truth for the `docs` command, its tests and (rollout) box docs.
-- **Section** (existing). A `##` or `###` heading line in TEA.md or BRUSHES.md and the text up to the next heading of any level. Sections never overlap: `## Drawing` is its 2,149 bytes of intro, not the 30,578 bytes up to `## Motion helpers`. A topic that wants a parent and its children lists each. Named by its heading text, as the runtime messages already do ("TEA.md, Pictures"). Each file's text before its first `##` is one more section, named `intro`.
-- **Why** (new). The free text an agent passes with `--why`. Stored in the docs log. It is NOT checked against the topic.
-- **Miss** (new). A `docs` call whose topic name matches no topic. Stored in the docs log with its why.
-- **Docs log** (new). Append-only JSONL file, one line per `docs` call: time, topic, why, hit or miss, working directory. Not tracked in git.
-- **Stage** (plan-only noun, not in code). One doc configuration under test, A–E. Lives as a commit in a stage checkout.
-- **Run id** (proposed, dropped). The transcript already holds each `docs` command, its `--why` and its output. In experiments the transcript is the record. Outside experiments a log line's time and directory are enough to group calls. A run id would be a second key for the same thing.
-- **Doc failure** (measurement term). In one build: a topic read, then a `src/` read or a TEA.md/BRUSHES.md grep on the same topic later in the build.
-- **Unused read** (measurement term). A topic read whose identifiers (backticked names in its sections) do not appear in the final sketch.
+- **Facts base** (new). The YAML files in `canvas-loop/facts/`. The source of truth for what the sketch docs say. One file per topic file; the file name is the topic file's name (`facts/draw-pictures.yaml` → `docs/draw-pictures.md`). It is NOT read by sketch agents. It is NOT generated.
+- **Fact** (new). One list entry in a facts file: one rule, feature, API shape, pitfall or cost note an agent could get wrong or not know. Seeded at about one entry per paragraph, table or code block of TEA.md or BRUSHES.md; a paragraph is split only when its parts need different tiers. Fields:
+  - `id`: kebab-case, unique across the base, stable. Renaming one is a rename in every `needs`.
+  - `kind`: `rule`, `feature`, `api`, `pitfall`, `cost`, `taste`.
+  - `tier`: `core`, `index`, `topic` or `omit` (below).
+  - `why`: required when `tier` is not `topic`. One sentence naming the evidence, for example "stage C: 3 of 4 builds hand-wrote an rng".
+  - `needs`: optional list of fact ids this fact assumes.
+  - `evidence`: optional list. Each item starts with `seen:`, `not-seen:`, `diagnostic:` or `audit:`, then a short reference (`seen: h2h dusk, own rng`; `diagnostic: same-drawing.ts:249`; `audit: dev-cl-random`; `not-seen: A, C`). No item means no evidence yet.
+  - `source`: the TEA.md or BRUSHES.md heading it came from (`TEA.md#pictures`), or `new` for a fact added later. Kept after the files are retired, as provenance.
+  - `audience`: optional; `[author]` for a fact that holds only in the dev checkout (a `pnpm` command). Default both sketch author and box agent. Read at the box rollout chunk only.
+  - `text`: Markdown. The statement, with any code block. Seeded verbatim.
+- **Tier** (new). Where a fact is published. `core`: stated in `docs/start.md`. `index`: its names appear in the start file's index line for its topic, and it is stated in its topic file. `topic`: stated in its topic file only. `omit`: published nowhere; stays in the base with its `why`. It is NOT a score: the four values are the whole scale.
+- **Start file** (new). `canvas-loop/docs/start.md`, produced. The one file a sketch agent reads whole before writing. At most 12,000 characters. Holds the loop, the core facts and, from stage C, the index.
+- **Index line** (new). One line in the start file per topic file: the names a sketch would call, then the pointer (a TEA.md or BRUSHES.md section in stage C; the topic file from stage D). Names only.
+- **Topic file** (new). `canvas-loop/docs/<group>-<name>.md`, produced from one facts file. Read whole. At most 24,000 characters; target under 8,000. The group prefix (`draw-`, `input-`, `sound-`, `brush-`, `effect-`) makes a directory listing read as a table of contents.
+- **Production** (new). One pass by an agent that turns the base, at a stage's tier threshold, into the start file and topic files, following `canvas-loop/facts/PRODUCE.md`. It is NOT a generator script: the agent writes the prose. Tests check the result.
+- **Fidelity pass** (new). Part of production. A fresh model gets one produced file and the facts assigned to it and lists each fact that is missing or stated differently.
+- **Stated need** (new). A line `Looking for: <what>` that the agent writes before each doc read or doc search, as the common brief requires in every stage. Read from the transcript: the line in the assistant text of the same message as the read. A read with no such line is a protocol miss; the build stays in the results. It is NOT enforced by a tool.
+- **Stage** (plan-only noun). One doc configuration under test, A–E. Lives as a commit in a stage checkout.
+- **Doc failure** (measurement term). In one build: a doc file or section read, then a `src/` read or a grep for the same topic later in the build.
+- **Unused read** (measurement term). A topic file read whose identifiers do not appear in the final sketch.
+- **Dropped:** topic map, `docs` command, `--why` flag, docs log, miss, run id. File reads are directly observable in transcripts, so a command adds no evidence a read lacks; the stated need takes the place of `--why`.
 
 ## Tracks / scope
 
 ### Track 1: measurement script and stage-A rerun
 
 - **What.** A TypeScript script in the harness, `tools/doc-use.ts`, that reads build transcripts and reports doc use. Then rerun stage A on a pinned commit with doc-neutral briefs, 2 runs per brief.
-- **Why.** The issue's figures were made by hand and mix units (see "What the existing transcripts show"). The existing runs predate the same-drawing warning and used a brief that names TEA.md sections.
+- **Why.** The issue's figures were made by hand. The existing runs predate the same-drawing warning and used a brief that names TEA.md sections.
 - **Direction.**
-  - Input: one or more `agent-*.jsonl` paths, or a session folder plus a `description` filter on `.meta.json`.
+  - Input: `agent-*.jsonl` paths, or a session folder plus a `description` filter on `.meta.json`.
   - Per build it reports:
     - requests (distinct `message.id`), tool calls, images;
     - input, cache-write, cache-read and output tokens summed over requests, and the final request's context size;
-    - tool-result text bytes, split by source: brief, core doc, `docs` command output by topic, TEA.md/BRUSHES.md/README.md by section (line ranges from `sed -n a,bp`, `grep -n`, `Read` offsets, mapped onto headings), `src/examples/`, other `src/` by topic, persisted-output files, other;
-    - every `--why` and every miss, verbatim;
-    - doc failures and unused reads (Ontology), as leads for manual reading, not as decisions. A source read after a topic read may be a check, not a gap; an identifier in the sketch may predate the read; a rule such as "return the same model when idle" leaves no identifier. The source-to-topic table starts with the paths seen in existing transcripts (`src/browser/`, `src/core/sound/`, `src/core/creature.ts`, `src/examples/`) and grows only when an unmapped read appears;
-    - direct reads of TEA.md or BRUSHES.md in stages that point elsewhere ("bypass").
-  - A source-to-topic table maps `src/` paths onto topics (for example `src/core/sound/` → `sound`, `src/browser/` → `embedding`). It lives beside the script.
-  - Output: one Markdown table per stage plus a JSON file. No private file content in the output; paths, counts and why texts only.
-  - Harness change: one stage root drives every path. `tools/build.ts:25` takes `REPO` from `H2H_REPO`, as `tools/env.ts:5` already does. `npm run new` writes the build's `tsconfig.json` from the template with `REPO` substituted (the template hard-codes it in `typeRoots` at `:7` and three `paths` aliases at `:10-12`). The stage brief names the stage root in every command it shows (headless `cli run`, `bin/browse`, `bin/with-gpu`).
-  - Stage preflight (fails closed): before a stage's builds, scaffold `builds/preflight/canvas-loop-html` against the stage root and check that the docs the brief names, `cli run`, `tsc` path resolution and the esbuild inputs (esbuild metafile) all resolve inside that root. Record the stage commit (`git -C <root> rev-parse HEAD`) with each build. The script also flags any canvas-loop path read outside the stage root.
-  - Stage brief copies: `briefs/stage/common.md` is `briefs/common.md` with the TEA.md/README.md section names at `:63` removed. Every stage, A included, uses it.
+    - tool-result text bytes by source: brief, start file, each topic file, TEA.md/BRUSHES.md/README.md by section (line ranges from `sed -n a,bp`, `grep -n`, `Read` offsets, mapped onto headings), `src/examples/`, other `src/` by topic file, persisted-output files, other;
+    - each doc read or doc search with its `Looking for:` line, or "protocol miss";
+    - every `src/` read, listed by path; the driving session classifies the ones that matter for a decision by hand (no source-to-topic table in the pilot);
+    - reads of TEA.md or BRUSHES.md whole in stages that tell the agent not to ("bypass").
+  - Doc failures and unused reads are judged by hand from these lists, for the builds a decision depends on.
+  - Output: one Markdown table per stage plus a JSON file. Paths, counts and stated needs only; no private file content.
+  - Harness change: one stage root drives every path. `tools/build.ts:25` takes `REPO` from `H2H_REPO`, as `tools/env.ts:5` already does. `npm run new` writes the build's `tsconfig.json` from the template with `REPO` substituted. The stage brief names the stage root in every command it shows.
+  - Stage preflight (fails closed): before a stage's builds, scaffold `builds/preflight/canvas-loop-html` against the stage root and check that the docs the brief names, `cli run`, `tsc` path resolution and the esbuild inputs (esbuild metafile) all resolve inside that root. Record the stage commit with each build. The script flags any canvas-loop path read outside the stage root.
+  - Stage brief copies: `briefs/stage/common.md` is `briefs/common.md` with the section names at `:63` removed and one added rule: "Before each read or search of documentation, write a line `Looking for: <what you need>`." Every stage, A included, uses it.
 - **Vocabulary lock-ins.** None in the repo.
 - **Depends on.**
-  - Transcript shape: `type`, `message.id`, `message.usage`, `tool_use` / `tool_result` blocks. Verified by running the prototype on 10 transcripts (output above).
-  - Persisted-output behaviour and its threshold: verified from all 434 subagent transcripts (largest inline Bash 29,939 characters; smallest persisted 29.3 KB).
-  - Stage checkouts work with the harness: UNVERIFIED. `briefs/common.md:43` and `:63`, `tools/build.ts:25` and the template `tsconfig.json:7-12` name the repo path; the change above removes each. The stage preflight proves it.
-- **First implementation chunk.** Write `tools/doc-use.ts` and its source-to-topic table. Run it on the 7 existing canvas-loop transcripts and the 3 worksheet D3/p5/PixiJS transcripts. Done when its doc-byte totals match the prototype's within 5% and it prints the requests figure for every build.
+  - Transcript shape (`type`, `message.id`, `message.usage`, `tool_use`/`tool_result` blocks): verified by the predecessor's prototype and by `scratch/h2h-fix/usage.py` on all 21 transcripts.
+  - Persisted-output threshold: verified from all 434 subagent transcripts (finding 1).
+  - Stated need is readable: assistant text blocks precede tool calls in the same message. UNVERIFIED for batched calls; where one message holds several reads and one `Looking for:` line, the script assigns the line to all of them and marks the set as batched.
+  - Stage checkouts work with the harness: UNVERIFIED until the stage preflight passes.
+- **First implementation chunk.** `tools/doc-use.ts`. Run it on the existing canvas-loop and worksheet D3/p5/PixiJS transcripts. Done when its request and processed-token figures match `scratch/h2h-fix/usage.tsv` exactly.
 
-### Track 2: core doc and index (stages B and C)
+### Track 2: facts base first chunk, production, checks (stages B and C)
 
-- **What.** Write `canvas-loop/START.md`, the core doc. Stage B: the loop and the docs-only rules, and one line saying the full reference is TEA.md and BRUSHES.md: list their headings with `grep -n "^#"` and read the sections you need. Stage C: B plus the capability index, each line naming a TEA.md or BRUSHES.md section.
+- **What.** Seed `canvas-loop/facts/` with the core and index facts. Write `canvas-loop/facts/PRODUCE.md`. Write the checks. Produce `docs/start.md` for stage B (core tier) and stage C (core and index tiers).
 - **Why.** Agents read 11–22k tokens of docs per build. The research recommends a passive index; the inventory names the rules no diagnostic can teach.
-- **Direction.** Contents of the core:
-  1. The TEA loop in under 20 lines: exports, `update` returns a new model, `draw` returns the drawing, file name `*-tea.ts`, `cli run` and reading `transcript.md`.
-  2. Docs-only rules where the default is wrong, from `research/agent-doc-compression/diagnostics-inventory.md` "Docs-only rules" (the items marked **core**): state only in the model; in a browser `draw` runs only when the model is a new object, a param changed or input arrived (`TEA.md:113-114`), so a clock in the model redraws every frame; static art in `v.picture`; `rect`/`roundRect`/`text` with `w` take a top-left; time in seconds; hits need a `name`, a ring needs `fill: "transparent"`; embed with `mountSketch` for HTML prose and reflow. The radius rule for `circle` is held back for rule R2 (stage B runs without it).
-  3. Stage C only: the index. One line per feature group, names only. Sources: the inventory's "Unknown unknowns" list, `HELPERS` (`helper-modules.ts:8`), and every `View` member. Example form: `sound: export function sound(model) returning voices (pluck, noise, tone), instruments, u.scaleNote, recorded sounds — TEA.md "Sound"`. Sound is an optional sketch export, not a `Util` member (`TEA.md:782-783`: "An optional `sound(model, p)` export returns the sounds the model holds, as voices.").
-  - Index correctness: the completeness test (track 3) proves only that names are present. Before stage C runs, check by hand that each index line's names exist (in `src/core/tea.ts` `View`/`Util`, a helper module, or a sketch export) and that the named section explains them. Spot-check the routes the two briefs need: sound, host params, `/random`, `/motion`, pictures, own shader.
-  - `canvas-loop/AGENTS.md:7-10` changes to: "Before writing a sketch, read START.md whole. Do not read TEA.md or BRUSHES.md whole; read the sections you need." (START.md linked.) Stage C adds "START.md's index names the section for each feature." The rest of AGENTS.md is for people changing the renderer and stays.
-  - Size cap: the core is at most 12,000 characters (about 3k tokens). A test enforces it.
-- **Vocabulary lock-ins.** The file name `START.md` (provisional; see *Open design questions*).
-- **Depends on.**
-  - `AGENTS.md` is the agent's first read: `briefs/common.md:43` says so, and every canvas-loop transcript reads it in its second or third tool call (verified in the 7 transcripts: call 2 in six, call 3 in the canvas-loop-html build).
-  - The inventory's rule list: it is a research doc (a lead). Each rule's TEA.md line was checked while writing the core; the inventory's line numbers (for example T:253 for radius) are the reference.
-- **First implementation chunk.** Stage-B commit: `START.md` with parts 1 and 2, the `AGENTS.md:7-10` change, and a test in `canvas-loop/test/docs/` that the core is under 12,000 characters. No open questions inside it.
-
-### Track 3: `docs` command and topic map (stage D)
-
-- **What.** A package script that prints one topic's sections, requires a reason, and logs each call. Stage D changes each index line's pointer from a TEA.md section to a topic name, and the AGENTS.md line to name the command.
-- **Why.** Sections are spread over two files and are reached today by `grep` and `sed -n` ranges that cost turns. A named topic is one call. The required why records what the agent wanted, which a transcript of `sed -n 780,930p TEA.md` does not.
 - **Direction.**
-  - `canvas-loop/package.json`: `"docs": "node --import tsx src/headless/cli/docs.ts"`. No `bin/with-gpu`.
-  - Usage, as the core doc prints it: `pnpm --dir canvas-loop -s run docs <topic> --why "<what you need>"`.
-  - `canvas-loop/src/headless/docs/topics.ts`: `export const TOPICS: readonly Topic[]`, where `interface Topic { name: string; line: string; sections: readonly { file: "TEA.md" | "BRUSHES.md"; heading: string }[] }`. `heading` is the full heading line, for example `"### Pictures"`, or `"intro"`. A section is the heading line to the next heading of any level (Ontology).
-  - Behaviour:
-    - `docs <topic> --why "<text>"`: print `# <topic>` and the source line (`from TEA.md "Pictures"; BRUSHES.md "Animation and pictures"`), then each section verbatim. Relative links to a section that belongs to a topic are rewritten to `(docs <topic>)`, as `boxLinks` does at `canvas-loop-doc.ts:27-33`. Text is not changed.
-    - `docs` with no topic: print each topic's name and line. No why needed. Logged as a list call.
-    - `docs <topic>` without `--why`: exit 1 with `docs needs --why "<what you need>"` and the usage line. Not logged.
-    - Unknown topic: exit 1. Print `no topic "<x>"`, the topic list, and up to 10 headings or index lines that contain any word of `<x>` or of the why, each with its topic. Logged as a miss.
-  - Log: one JSON line per call to `canvas-loop/.docs-log.jsonl` (added to `canvas-loop/.gitignore`), or to the file named by `CANVAS_LOOP_DOCS_LOG`. Fields: `time`, `topic`, `why`, `result` (`hit`, `miss`, `list`), `cwd`. The experiment does not read it: the transcript holds each call. It is for ordinary sessions after rollout. Concurrent appends from parallel builds may interleave; nothing in the experiment depends on the file. Whether the log is on by default is *Open design questions* 5.
-  - Invocation: `cli docs` (the requested form) runs under the GPU lock, because `package.json:66` wraps all of `cli` in `bin/with-gpu` before Node starts; a branch in `main.ts` cannot dispatch before the lock. So the plan uses a separate `docs` script. See *Open design questions* 5.
-  - First topic map (sizes from the heading `awk` pass; each well under 24,000 characters):
+  - **Format.** One YAML file per topic file. The file is a list of facts in reading order (fields in *Ontology*). Example:
 
-    | Topic | Sections | Bytes |
-    |---|---|---|
-    | contract | TEA intro, Contract, The `Msg` union, Frame-N guarantee, Events file, The discipline, Worked example | about 9.3k |
-    | drawing | Drawing, Mistakes and what you see, Styles, Shapes, Other `View` members | about 10.4k |
-    | text | Text | 4.5k |
-    | layout | Scopes, Layout | 4.3k |
-    | pictures | Pictures; BRUSHES Animation and pictures, Recipes | 9.2k |
-    | images | Images | 4.2k |
-    | input | Names and hits, Params reference, Inputs over the canvas, Activity | 6.0k |
-    | motion | Motion helpers, Helpers | 6.5k |
-    | sound | Sound and its 5 subsections | 8.3k |
-    | embedding | Dual-export entries, Engagement verdicts | 3.6k |
-    | performance | Performance; BRUSHES Seeing what you made, Cost warnings | 6.0k |
-    | brushes | BRUSHES intro, Shapes, Shape helpers, Brushes, Colour variation, Smudge and wet paint, Gestures | about 9.5k |
-    | effects | Paper, Groups, blend, erase, Effects, Your own shader, Making something glow | about 9.9k |
-    | light | Lighting, Gradients, Colour tips, Faint marks, Transforms, Determinism | 5.3k |
-
-  - README.md (running, events file, capture) is not in the map. It is 18,432 bytes and serves running, not writing. Agents read it in every build today (0.4–2.5k tokens). Left as is; a later topic if R3 shows it.
-  - Tests (`canvas-loop/test/docs/topics.test.ts`):
-    - every line of TEA.md and BRUSHES.md is printed by exactly one topic (the spans tile each file with no gap and no overlap);
-    - every topic's printed output, header included, is under 24,000 characters;
-    - every topic name appears in the core index (stage D on);
-    - every `View` member (as `view-members.test.ts` reads them) and every `HELPERS` entry appears in the core index;
-    - the command: hit, list, missing why, miss (log line written to a temp `CANVAS_LOOP_DOCS_LOG`).
-- **Vocabulary lock-ins.** The command name `docs`, the flag `--why`, the topic names above, the log fields.
+    ```yaml
+    - id: picture-static-art
+      kind: rule
+      tier: core
+      why: "h2h: 7 of 8 builds rebuilt static art each frame; judges scored them down for it."
+      needs: [picture-call]
+      evidence: ["seen: h2h 7 of 8", "diagnostic: same-drawing.ts:249"]
+      source: TEA.md#pictures
+      text: |
+        Art that does not change goes in `v.picture({ key, width, height, deps }, body)` …
+    ```
+  - **First chunk.** Every fact a core or index line needs, and nothing else:
+    - core: the inventory's **core** docs-only rules (`diagnostics-inventory.md:90-96`), each checked against its TEA.md line; the loop (exports, `update` returns a new model, `draw` returns the drawing, `*-tea.ts`, `cli run`, `transcript.md`); in a browser `draw` runs only when the model is a new object, a param changed or input arrived (`TEA.md:115-116`); embed with `mountSketch` for HTML prose and reflow (`diagnostics-inventory.md:104`); the stated-need instruction. The radius rule is seeded as `tier: topic` with `why: "signature-evident (R2); held out of core"`.
+    - index: one fact per feature group from "Unknown unknowns" (`diagnostics-inventory.md:111-123`), each `HELPERS` module, sound as an optional sketch export (`TEA.md:782-783`: "An optional `sound(model, p)` export returns the sounds the model holds, as voices."), and the keydown one-per-press rule (seen in the physics builds; no field, boxholder). Task-oriented: the names a sketch would reach for, not every `View` member. Full member coverage waits for track 3.
+    - Each fact gets the facts file of the topic it will belong to (seed list under Track 3), so the second chunk adds to the same files.
+  - **Production procedure** (`canvas-loop/facts/PRODUCE.md`, about 40 lines). The agent:
+    1. Takes a threshold: `core`, `index` or `topic`.
+    2. Reads every facts file.
+    3. Writes `docs/start.md`: the loop, then the core facts in an order that respects `needs`, then (threshold `index` or `topic`) one index line per facts file holding index facts, with its pointer.
+    4. Threshold `topic`: writes one `docs/<name>.md` per facts file from its `index` and `topic` facts, in base order, under headings it chooses.
+    5. Uses each fact's `text` verbatim where it reads well in place. Where it edits a fact, it keeps every backticked identifier, number, default and bound, and lists the fact id for the fidelity pass. May drop repeats between facts. May not add a fact: a missing fact goes into the base first.
+    6. Runs the checks (`node --import tsx --test test/docs/facts.test.ts` from `canvas-loop/`; not `pnpm test`, which also runs the GPU suite) with `FACTS_THRESHOLD` set to the threshold, and fixes failures.
+    7. Runs the fidelity pass on every edited fact, one fact at a time: the fact text and the produced passage; the answer is "same", "missing" or "changed: <how>". Fixes each non-"same".
+    8. Commits the base and the produced files together. The commit message names the threshold.
+  - **Checks** (`canvas-loop/test/docs/facts.test.ts`, node test runner). These are structural checks. They prove shape, sizes and identifier presence; they do not prove a rule's meaning survived, which is the fidelity pass's job. Per threshold:
+    - all thresholds: every fact has the required fields; `id` is unique; each `needs` id exists and `needs` has no cycle; `why` is present when `tier` is not `topic`; each `evidence` item starts with one of the four words; `docs/start.md` is at most 12,000 characters;
+    - `core`: every core fact's `needs` are core; every core fact's backticked identifiers appear in `start.md`;
+    - `index`: as `core`, but a core fact's `needs` may be index; each index line's names (the backticked names of its index facts) appear in `start.md`; each index line's TEA.md or BRUSHES.md section exists (`grep -n "^#"`); every `v.<name>` and `u.<name>` on an index line is a member of `View` or `Util` (parsed as `view-members.test.ts:12-23` does). The member check covers index lines only: prose elsewhere legitimately mentions non-members (`v.size` on a params callback at `TEA.md:1055`, removed calls);
+    - `topic`: as `index`, and every topic file is at most 24,000 characters; every index and topic fact's backticked identifiers appear in its topic file; every backticked token in a produced file appears in the base; every `View` member and `HELPERS` entry appears in some fact; every relative link resolves from the produced file's own path to an existing file and heading (topic files, README.md, examples); no produced file names a topic file that does not exist.
+  - **Stage B and C commits.** `canvas-loop/AGENTS.md:7-10` changes to: "Before writing a sketch, read docs/start.md whole. Do not read TEA.md or BRUSHES.md whole; read the sections you need." The rest of AGENTS.md is for people changing the renderer and stays. Stage C produces at threshold `index` and is frozen before its builds: its facts and `start.md` are a fixed snapshot (commit on branch `doc-stage-c`). Stage B, if run, is that snapshot with the index lines removed by hand; it is not a new production. Stage D keeps C's core text unchanged.
+- **Vocabulary lock-ins.** Directory names `canvas-loop/facts/` and `canvas-loop/docs/`, the field names, the four tier values, the four evidence prefixes, `start.md`.
 - **Depends on.**
-  - The GPU lock wraps `cli`: `canvas-loop/package.json:66` (quoted above).
-  - The 30,000-character inline limit: measured (Track 1, Depends on).
-  - Headings are unique within each file: verified by `grep -n "^#" TEA.md BRUSHES.md` (31 and 21 headings; no duplicate text within a file; "Shapes" appears in both files, so `file` is part of the key).
-  - `yaml` is not needed: the map is a TS constant.
-- **First implementation chunk.** `topics.ts`, `docs.ts`, the package script, `.gitignore` line, and `topics.test.ts`. Then the stage-D commit changes the index pointers and the AGENTS.md line.
+  - `AGENTS.md` is the agent's first read: `briefs/common.md:43` says so, and every canvas-loop transcript reads it in its second or third tool call (predecessor's count over the 7 transcripts).
+  - The inventory's rules: a lead. Each seeded fact quotes its TEA.md or BRUSHES.md text, so seeding re-reads the source.
+  - `canvas-loop/docs/` does not exist today (`ls canvas-loop`: no `docs`). Whether `pnpm --dir beebox layout-check` or `doc-check` apply to Markdown and YAML under `canvas-loop/`: UNVERIFIED; run both on the first commit.
+- **First implementation chunk.** The first-chunk facts, `PRODUCE.md`, `facts.test.ts`, and a stage-C production. Done when the checks pass and a hand check confirms that each index line's names exist and the named section explains them, for the routes the two briefs need (sound, host params, `/random`, `/motion`, pictures, own shader).
+
+### Track 3: facts base second chunk and topic files (stage D)
+
+- **What.** Seed every remaining block of TEA.md and BRUSHES.md into the base. Produce at threshold `topic`. Stage D's commit points the index lines at topic files and removes TEA.md and BRUSHES.md from the stage checkout.
+- **Why.** The boxholder wants many small files that an agent reads whole. Stage D tests them against stage C's index-to-section path.
+- **Direction.**
+  - Seeding rule: one fact per block, `text` verbatim, `tier: topic`, `source` its heading. Merge a block that TEA.md and BRUSHES.md both state into one fact. Set `tier: omit` only for text that states history (a removed call already reported by `RemovedCallError`) or duplicates another fact, with that reason in `why`.
+  - Block reconciliation, the gate for deleting TEA.md and BRUSHES.md. Copies of both files at the stage-C commit are kept as fixtures under `canvas-loop/test/docs/fixtures/` until rollout. A check in `facts.test.ts` splits each fixture into blank-line-separated blocks (272 today) and requires each block, whitespace-normalized, to appear verbatim inside some fact's `text`. Seeding is verbatim, so this is mechanical. A block reworded or merged at seeding is listed by number in that fact's `source` (`TEA.md#pictures/12`), and the check accepts it only with that listing. Also checked: every heading is the `source` of at least one fact; every backticked string of both files appears in some fact's `text`.
+  - Seed topic files (sizes from the per-heading `awk` pass; adjusted later through the base):
+
+    | Topic file | Sources | About |
+    |---|---|---|
+    | `contract.md` | TEA intro, Contract, Frame-N guarantee, Events file, The discipline, Worked example | 7.2k |
+    | `draw-basics.md` | Drawing, Mistakes and what you see, Other `View` members | 5.8k |
+    | `draw-styles.md` | Styles; BRUSHES Gradients, Colour tips, Transforms | 4.0k |
+    | `draw-shapes.md` | Shapes; BRUSHES Shapes, Shape helpers | 3.3k |
+    | `draw-text.md` | Text | 4.5k |
+    | `draw-layout.md` | Scopes, Layout | 4.3k |
+    | `draw-pictures.md` | Pictures; BRUSHES Animation and pictures, Recipes | 9.2k |
+    | `draw-images.md` | Images | 4.2k |
+    | `input-messages.md` | The `Msg` union, Activity, Engagement verdicts | 3.8k |
+    | `input-hits.md` | Names and hits | 2.7k |
+    | `input-params.md` | Params reference, Inputs over the canvas | 2.3k |
+    | `motion.md` | Motion helpers | 3.8k |
+    | `helpers.md` | Helpers | 2.8k |
+    | `sound-voices.md` | Sound, Choosing sounds, Voice kinds, Instruments | 3.9k |
+    | `sound-samples.md` | Recorded sounds, The rules of voices | 4.4k |
+    | `embed-html.md` | Dual-export entries | 2.4k |
+    | `perf.md` | Performance; BRUSHES Seeing what you made, Cost warnings, Faint marks | 7.4k |
+    | `brush-strokes.md` | BRUSHES intro, Brushes, Colour variation, Smudge and wet paint | 6.2k |
+    | `brush-gestures.md` | Gestures, Paper, Determinism | 2.6k |
+    | `effects.md` | Groups, blend, erase; Effects | 4.7k |
+    | `effect-shader.md` | Your own shader | 1.8k |
+    | `effect-glow.md` | Making something glow | 2.3k |
+    | `light.md` | Lighting | 2.9k |
+
+    `draw-pictures.md` is over the 8,000 target; production may split it into two files through the base.
+  - Stage-D commit (on its stage branch): produce at threshold `topic`; index pointers name topic files; delete TEA.md and BRUSHES.md; rewrite the 8 runtime-message citations to topic file names (for example `(canvas-loop docs, draw-pictures)`), as rollout will. `facts.test.ts` runs at threshold `topic` on the D commit itself; other tests that read the deleted files are not migrated on the stage branch.
+  - README.md (running, events, capture; 18,432 bytes) stays hand-written and outside the base. Its links into TEA.md and BRUSHES.md are rewritten in the stage-D commit.
+- **Vocabulary lock-ins.** The topic file names.
+- **Depends on.**
+  - Boxholder approval of the BIG CHANGE and the run budget, after stages A and C.
+  - The 30,000-character inline limit: measured (finding 1).
+  - Headings are unique within each file: `grep -n "^#" TEA.md BRUSHES.md`; "Shapes" appears in both files, so `source` includes the file name.
+- **First implementation chunk.** Seed one facts file (`draw-pictures.yaml`), produce its topic file, and run the checks and the fidelity pass. Done when both pass and a hand read confirms the picture lifetime rule (`TEA.md:469-471`, a new version "is drawn again at every scale it is placed at") survived; then seed the rest.
 
 ### Track 4: stage E
 
-- **What.** Stage D's docs on a checkout where the diagnostics plan has landed. No doc change.
-- **Why.** Tests whether runtime warnings cut check rounds and doc reads after D.
-- **Direction.** Apply the diagnostics plan's runtime commits (tracks 1, 2 and 4: strict headless warnings, end-of-run summary, voice-drop warning) as a pinned diff onto the stage-D checkout. Leave out its doc, example and lint changes, so E changes runtime feedback only. Record which E builds saw a diagnostic and acted on it. Run 2 builds per brief.
-- **Depends on.** The diagnostics plan's track list, `canvas-loop-dev-diagnostics.md:47-52` (read). Whether its runtime commits apply cleanly without its doc commits: UNVERIFIED until it lands.
+- **What.** Stage D's docs on a checkout with the diagnostics plan's runtime commits applied as a pinned diff. No doc change.
+- **Why.** Tests whether advisory warnings cut check rounds and doc reads after D, and which core rules a warning can teach instead.
+- **Direction.** Apply the diagnostics plan's runtime commits only; leave out its doc, example and lint changes. Warnings are advisory: they print to the terminal and `transcript.md`, and `cli run` exits 0. Record for each build: the warnings each run printed, whether the agent changed the sketch after a warning, and the warnings left at its last run. A warning left in place is recorded, not counted as a failed build. Run 2 builds per brief.
+  - E is the diagnostics package as one increment: changed thresholds and reporting of the same-drawing warnings, plus the voice-drop warning. D's docs stay fixed, so where D's text states the old behaviour (for example the 60-redraw window, `TEA.md:1074`: "A run warns after 60 redraws for new models or params", carried into `perf.md`), the mismatch is listed in E's report as part of the comparison.
+  - E preflight on the pinned delta over D: one warning-only run (exit 0, warning printed) and one error run (exit 1). Every doc citation in an emitted message must name a topic file that exists on D; a message that cites TEA.md (the sibling plan's voice-drop text may) is rewritten in the pinned delta and noted.
+- **Depends on.** The revised diagnostics plan's track list and its exit-code behaviour: being revised now; UNVERIFIED until it lands. Whether its runtime commits apply cleanly without its doc commits: UNVERIFIED.
 - **First implementation chunk.** None until the diagnostics plan lands.
 
 ### Track 5: rollout
 
-- **What.** Make the winning stage the normal docs for dev agents and box agents, and check that nothing was lost.
+- **What.** Make the produced docs the normal docs for dev and box agents. Retire TEA.md and BRUSHES.md.
 - **Direction.**
-  - **Dev agents.** `canvas-loop/AGENTS.md` keeps the stage's pointer line. TEA.md and BRUSHES.md stay where they are as the source text.
-  - **Runtime messages.** The 8 messages that cite `(TEA.md, Pictures)` and similar keep the fix they name and the section name. They do not name the `docs` command: the same messages reach box authors, who cannot run it. A test reads the cited heading from each message and checks that it exists in TEA.md or BRUSHES.md.
-  - **`view-members.test.ts:27`** is unchanged: the files still exist.
-  - **Box agents, first step (either winner).** A box-specific core as `canvas-loop.md`, with its index naming sections of the existing full references, which ship under a new name (`canvas-loop-reference.md` for TEA.md; `canvas-loop-brushes.md` unchanged). Box agents read files; they cannot run `pnpm --dir canvas-loop`. Link rewriting must follow the move: `boxLinks` (`canvas-loop-doc.ts:27-33`) today sends `./TEA.md#styles` to `canvas-loop.md#styles`, which would then miss; it must point at `canvas-loop-reference.md`. Plain-text section names in `figure.ts:206-209` and the examples preamble (`EXAMPLES_NOTE`, `canvas-loop-doc.ts:53-58`) are updated by hand. A test checks every generated link target and anchor. The packed-install fallback (`shipped`, `canvas-loop-doc.ts:36-41`) needs the new file name in `box-docs/`.
-  - **Box topic files (later, only if stage D wins).** One generated file per topic. `engineDocEntries()` (`core.ts:165`) feeds both the box-docs index and the public docs export, so files outside the index need a change to how those lists are built. Deferred: *Open design questions* 2.
-  - **Knowledge audits.** Keep each `dev-cl-*` entry's answer checks. Do not add START.md to `should_read_any`: a read of the core would then pass an audit whose answer lives in a topic. Where the winning path is the `docs` command, use `bash_contains` (`test-suite-schema.ts:68`). Update stale expectations. Add entries for the new path (see *Knowledge audits*). Run all `dev-cl-*` entries; each must still answer right.
-- **Depends on.** `EngineDocEntry` carries `readWhen: string` (`core.ts:154-157`: "One line for an index: when an agent should open this doc."), so every entry today is indexed. The same function feeds the public export: `beebox/src/scripts/export-box-docs.ts:13` imports `engineDocEntries` (read); how the export uses it is UNVERIFIED.
-- **First implementation chunk.** After the stage decision. Not part of the experiment.
+  - **Dev agents.** `canvas-loop/AGENTS.md` keeps the winning stage's pointer line. TEA.md and BRUSHES.md are deleted; the coverage fixtures from track 3 are deleted with them once the base has passed coverage.
+  - **Runtime messages.** The 8 messages (and any others the literal re-scan finds) cite topic names. The same text reaches box authors, so the citation names a topic, not a dev path. Box topic files are named `canvas-loop-<topic>.md`, so "canvas-loop docs, draw-pictures" reads correctly in both places. A test reads each cited topic and checks that a produced file of that name exists. `sketch-types.test.ts:80` and `figure.test.ts:417` change with the `PICTURES` text.
+  - **Tests.** `view-members.test.ts:27` reads `docs/*.md`. `library.test.ts:47` reads `docs/sound-samples.md`. `package-docs.canvas-loop.test.ts:36` checks example links in `docs/*.md` and README.md.
+  - **Source comments.** The comments that cite "TEA.md, \"Helpers\"" and similar (of the 63 lines) are rewritten to the topic file name.
+  - **Box agents.** The generator ships `start.md` as `canvas-loop.md` with `BOX_NOTE`, and each topic file as `canvas-loop-<topic>.md`. `BOX_NOTE` only prepends a caveat; it cannot filter. So production keeps the boundary in the files: facts with `audience: [author]` go only into the start file's run section (which `BOX_NOTE` translates) or into dev-only topic files that the generator does not ship; facts with `audience: [box]` only, if any, likewise. `embed-html.md` (`mountSketch` from `@ianbicking/canvas-loop/browser`, `TEA.md:1034`) is dev-only; the box figure factory receives its runtime through `cl` (`figure.ts:129-130`: `export default (cl, { mount, figure }) =>` / `cl.mountSketch(mount, …)`), which stays in `figure.ts`. A check: no shipped file contains the identifiers of an `[author]`-only fact. `boxLinks` maps `](./<topic>.md` to `](canvas-loop-<topic>.md`. `figure.ts:206-209` and `EXAMPLES_NOTE` (`canvas-loop-doc.ts:53-58`) are updated by hand. A test checks every generated link target and anchor, and that the number of links in each shipped file equals its source's, so a link stripped by the last `boxLinks` rule fails the test. Example links move one level down (`../src/examples/…`); `boxLinks` matches that form. The topic file list is a constant in the generator, so a packed install (no sibling tree, `shipped` at `:36-41`) knows every name. Verified through the release path with the sibling checkout absent. Index rows: *Open design questions* 2.
+  - **Knowledge audits.** Keep each `dev-cl-*` entry's answer checks. Point `should_read_any` at the topic file that holds the answer, not at `start.md`. `should_read_any` cannot check read order, whole-file bypass or the stated need, so the two lookup audits are also read by hand. Fix stale expectations (below). Add the new entries. Each audit run adds `audit:` evidence to the facts it tests.
+- **Depends on.** `engineDocEntries()` feeds both the box-docs index and the public export (`export-box-docs.ts:18`, quoted above), so 23 more entries add 23 index rows and 23 public docs unless the list is built differently. The public site requires a non-empty `readWhen` per doc (`site/docs-generated.ts:21`, per the round-2 review; UNVERIFIED here), so exported topic files need one even if the box index leaves them out.
+- **First implementation chunk.** After the stage decision.
+
+### The feedback loop (all stages)
+
+- **Who.** The driving session that runs the stage: it holds the transcripts, the script output and the scorecards.
+- **During the comparison (A to D).** Evidence only. After each stage, the session adds `evidence` items to the facts the stage touched: `seen:` for a mistake or a discovery, `not-seen:` for a fact a brief exercised with no mistake, `diagnostic:` when a warning fired and the agent acted on it. Evidence edits do not change produced docs, and nothing is re-produced. The C snapshot stays frozen, so B, C and D compare the treatments the plan names.
+- **After the comparison: the tier follow-up.** One named round, "Facts: tier follow-up after A–D". The session applies R1–R3: each tier change rewrites `why` with the stages and evidence. Then it re-produces the docs. The next batch of builds (E, or a confirmation batch) runs on that production and is labelled as carrying those changes.
+- **How it is recorded.** Evidence: one commit per stage, "Facts: stage <X> evidence". Tiers: the follow-up commit. The old `why` is in git history (`git log -p canvas-loop/facts/`). No separate history field.
+- **Omit.** A fact moves to `omit` only with removal-run evidence (R3) or as a history or duplicate fact at seeding. It stays in the base.
 
 ## Could this be simpler?
 
-- **Simplest version: stage C only.** A core doc with the index pointing at TEA.md sections, and no command. It needs no code. It fails if agents still grep and `sed` across TEA.md and BRUSHES.md to find what a section line names, at a cost in requests. That is what stage D tests, and the command is built only if stage-C transcripts show that hunting (rule R5).
-- **Cruder still: tell agents not to read TEA.md whole.** One line in AGENTS.md. The worksheet transcript shows the agent already read sections, not the whole file, and still read 11k tokens. A line alone changes little; it is part of stage B.
-- **Split files instead of a topic map.** Splitting moves text, breaks the 8 runtime message references, the box-docs generator and `view-members.test.ts`, and makes regrouping a topic a file move. The map regroups by editing one constant and keeps one source. The map costs one command and a coverage test.
-- **What the stages buy.** One change per stage lets the result name its cause. Fewer stages would merge the core's effect with the index's effect, which the research says can move in opposite directions (Vercel's index helped; Anthropic's nested links hurt).
+- **Hand-split TEA.md into files, no base.** Research trial 1. Less text to write. It has no place to record "decided not to share, because", no tiers, no evidence, and the core and index would be hand-kept copies of the split files. The boxholder chose the base. Rejected.
+- **A generator script in place of an agent.** Concatenating fact texts per file is mechanical and exact. The boxholder said production is done by an agent. The checks give the agent's output the same guarantees a script would give for identifiers and coverage; only facts with no identifier depend on the fidelity pass.
+- **One file per fact (card-style frontmatter).** About 300 files; production of one topic would open dozens of files. One YAML file per topic needs one read per topic. Rejected.
+- **Fact ids as HTML comments in the produced docs,** so a check can prove every fact appears. Every agent read pays for them (about 10 tokens per fact). Rejected; identifier checks plus the fidelity pass instead.
+- **Keep the `docs` command for its `--why` log.** A file read is already in the transcript. The command adds a non-file path the boxholder retired, a GPU-lock workaround, and a log that duplicates the transcript. Rejected; the stated need keeps the boxholder's ask without it.
+- **Stage C only.** Still a possible outcome (R5). It leaves TEA.md and BRUSHES.md as hand-written sources beside the base, which the base was meant to replace.
 
 ## Subplans
 
@@ -247,138 +302,145 @@ None. The briefs are part of track 1's harness work, outside the repo.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| A section is left out of every topic after TEA.md gains a heading | Planned: coverage test | Test fails at commit | Clear |
-| A topic grows over 30,000 characters and arrives as a 2 KB preview | Planned: size test (24,000 cap) | Test fails | Clear |
-| Agent runs `docs` without `--why` | Planned: command test | Exit 1 with the form | Clear, costs one request |
-| Agent asks for a topic name that does not exist | Planned: command test | Miss output lists topics and matching headings; logged | Clear |
-| Agent ignores START.md and reads TEA.md whole (bypass) | Script counts bypass reads | None in code; decision rule R4 | Visible in measurement only |
-| Agent reads a topic and gets nothing from it | Script: doc failures and unused reads | None | Partly silent (see below) |
-| A stage checkout builds against the wrong canvas-loop source | Stage preflight checks docs, `cli run`, `tsc` paths and esbuild inputs | One stage root; commit recorded per build | Clear (preflight fails closed) |
-| Docs log write fails (read-only dir) | Planned: command test | Print a one-line warning to stderr and still print the topic | Clear |
-| An index line names a call that does not exist (as an early draft did with `u.sound`) | Hand check before stage C | Fix the line | Silent until an agent fails to find it |
+| A TEA.md or BRUSHES.md heading or identifier never reaches the base | Planned: coverage checks (track 3) | Test fails | Clear |
+| Production drops a fact that has identifiers | Planned: per-tier identifier check | Test fails | Clear |
+| Production drops or changes a rule whose identifiers appear elsewhere in the file (for example the picture lifetime rule keeps `v.picture` and `draw` elsewhere) | Fidelity pass on every edited fact; verbatim use where possible | Agent fixes the file | Silent if the pass misses it |
+| Seeding loses a block of TEA.md or BRUSHES.md | Planned: block reconciliation against pinned fixtures | Test fails; deletion is gated on it | Clear |
+| Production invents an identifier | Planned: produced tokens must appear in the base; `v.`/`u.` members checked | Test fails | Clear |
+| A produced file grows over 24,000 characters and arrives as a 2 KB preview | Planned: size check | Test fails | Clear |
+| A core fact needs a fact the core does not state or index | Planned: `needs` tier check | Test fails | Clear |
+| Someone edits a produced doc by hand and the base drifts | None | `PRODUCE.md` and a header line in each produced file: "Produced from canvas-loop/facts/; edit the base." | Silent until the next production overwrites the edit |
+| An index line names a call that does not exist (an early draft named `u.sound`) | Planned: `v.`/`u.` member check | Test fails | Clear |
+| An agent skips the stated need | Script reports a protocol miss per read | None; measured only | Visible in measurement |
+| Agent ignores `start.md` and reads TEA.md whole (stages B, C) | Script counts bypass reads | Rule R4 | Visible in measurement only |
+| Agent reads a topic file and gets nothing from it | Script lists reads and source reads; doc failures and unused reads judged by hand | None | Partly silent (below) |
+| A stage checkout builds against the wrong canvas-loop source | Stage preflight | One stage root; commit recorded per build | Clear |
 | A build passes the checklist with hand-written helpers in place of the library's | Scorecard capability columns | Counted as not discovered | Clear in the scorecard |
-| A rule moved out of the core is then broken in builds | Script cannot see this; judge or code review | Rule R2 restores it | Silent until a build is read |
+| A fact moved out of the core is then broken in builds | Judge or code reading only | Rule R1 restores it | Silent until a build is read |
+| A runtime message cites a topic that was renamed | Planned: rollout message test | Test fails | Clear |
 
-> **Critical gap:** a topic read that changed nothing. The two proxies see a read followed by a source read, and a read whose names never reach the sketch. They do not see a read that confirmed what the agent already planned, or a read that misled it into a valid but worse sketch. Accepted as a risk: the plan does not cut a section on this signal alone. A cut needs a removal run (rule R3).
+> **Critical gap:** a topic read that changed nothing. The proxies see a read followed by a source read, and a read whose names never reach the sketch. They do not see a read that confirmed a plan, or one that misled the agent into a valid but worse sketch. Accepted: no fact moves to `omit` on this signal alone; it needs a removal run (R3).
 
-> **Critical gap:** a stage checkout that silently resolves canvas-loop from the main worktree. Then all stages measure the same docs. Fixed in the plan: one stage root drives every path, the stage preflight fails closed, each build records its commit, and the script flags any canvas-loop read outside the stage root.
+> **Critical gap:** a rule lost or changed in production. The identifier checks prove names, not meaning. Mitigated: seeding is verbatim and reconciled block by block; production uses fact text verbatim where it can and sends every edited fact through the fidelity pass; the first stage-D builds are read by hand for the core rules.
 
 ## Agent-flow / user-flow edge cases
 
 **Walk 1: a stage-D build agent, way in.**
 1. The driving session starts a subagent with the stage brief: build directory, stage checkout path as `REPO`, `briefs/stage/common.md`.
-2. The agent reads `REPO/canvas-loop/AGENTS.md` (as `briefs/common.md:43` tells it). The changed line points to `START.md`.
-3. The agent reads `START.md` (under 12,000 characters, inline).
-4. It needs sound. The index line reads `sound: … — docs sound`. It runs `pnpm --dir <REPO>/canvas-loop -s run docs sound --why "landing chime on each block"`. `docs.ts` reads TEA.md, cuts the sound sections, prints them, and appends a log line to `<REPO>/canvas-loop/.docs-log.jsonl`.
-5. It writes `sketch.ts`, runs `cli run` (which takes the GPU lock), reads `transcript.md` and frames.
+2. The agent reads `REPO/canvas-loop/AGENTS.md`. The changed line points to `docs/start.md`.
+3. The agent reads `start.md` (under 12,000 characters, inline).
+4. It needs sound. The index line reads `sound: export sound(model, p) returning voices (pluck, noise, tone), instruments, u.scaleNote, recorded sounds → docs/sound-voices.md, docs/sound-samples.md`. It writes "Looking for: how to play a note from a scale on each key" and reads `docs/sound-voices.md` whole.
+5. It writes the sketch, runs `cli run`, reads `transcript.md` and frames.
 6. It runs the acceptance check and writes `REPORT.md`.
 
-**Way out.** The script reads the transcript. Step 4's command, why and output are in it. The log file stays in the stage checkout and is deleted with it. The build directory stays in the harness.
+**Way out.** The script reads the transcript: the read, its stated need and the file size are there. Nothing is written into the stage checkout. The checkout is removed with `git worktree remove` after the stage.
 
-**Walk 2: an ordinary dev session after rollout.** The session reads `canvas-loop/AGENTS.md`, then START.md, then calls `docs`. The log grows in `canvas-loop/.docs-log.jsonl`. Nothing reads it automatically. A person or agent reviewing doc gaps reads it and clears it by deleting the file. No other event clears it.
+**Walk 2: the driving session after stage C, way in and out.** It runs `tools/doc-use.ts` and fills the scorecards. Dusk-like hand-written rng appears in 3 of 4 builds while `/random` is index tier. R1 does not apply (index already pushes it); the session adds `seen:` evidence to `random-helpers` and leaves the tier. A build broke the redraw rule although it is core: the session adds evidence and files nothing (core is the highest tier); the report lists it for reading. It commits "Facts: stage C evidence". Nothing is re-produced; stage D's start file is C's frozen text with its pointers changed to topic files.
 
-**Walk 3: a box agent after rollout (stage D wins).** `bbx docs refresh` regenerates `canvas-loop.md` (the core) and `canvas-loop-<topic>.md`. The figure schema text (`figure.ts:206-209`) points at `canvas-loop.md`. The agent reads the core, then the topic file the index names. No why is recorded: box agents read files. Way out: the next refresh rewrites the files.
+**Walk 3: a maintainer adds a `View` call after rollout.** They add `v.foo` to `tea.ts`. `view-members.test.ts` fails: no produced doc names `v.foo`. They add a fact to the right facts file with `tier: topic`, and add `v.foo` to the group's index fact. They run production for that file and the start file. The checks pass. Way out: removing the call fails the member check until its facts are removed or set to `omit` with a reason.
+
+**Walk 4: a box agent after rollout.** `bbx docs refresh` regenerates `canvas-loop.md` (the start file) and `canvas-loop-<topic>.md`. `figure.ts` points at `canvas-loop.md`. The agent reads it, then the topic file the index names. Way out: the next refresh rewrites the files.
 
 **Checklist.**
-- Wrong tag / wrong field: an agent picks `drawing` when it needs `layout`. ADDRESSED: each index line names its calls, so the name the agent searches for leads to one topic; the miss output searches headings.
-- Stale ref: a runtime message names a section that was renamed. ADDRESSED in rollout: the message test.
-- Two agents touching the same card: four build agents of one stage append to one docs log. ADDRESSED: lines may interleave; the experiment reads transcripts, not the log.
-- Hand-edit drift: someone adds a `###` to TEA.md and forgets the map. ADDRESSED: coverage test.
-- Fabricated free-form value: the why is free text and may be vague ("need info"). ADDRESSED as a measurement note: the script lists whys; nothing depends on their content.
-- Validation error UX: missing `--why` and unknown topic print the exact form and the list. ADDRESSED (track 3).
-- Partial migration / transition state: during the experiment, main keeps today's docs; only stage checkouts change. Mid-rollout, dev agents may get START.md while box docs still ship TEA.md whole. ADDRESSED: both paths keep all text reachable.
-- Stored state that never clears: the docs log. Cleared only by deleting the file. It must not be cleared by `cli run`'s `--out` emptying, so it does not live in `out/`.
+- Wrong tag / wrong field: a fact in the wrong facts file lands in the wrong topic file. ADDRESSED: index lines name calls, so a missing call shows in the member check; the fidelity pass reads each file against its facts.
+- Stale ref: a runtime message names a renamed topic. ADDRESSED in rollout: the message test.
+- Two agents touching the same card: two productions at once rewrite the same produced files. ADDRESSED: production commits base and docs together; only the driving session produces during the experiment.
+- Hand-edit drift: someone edits `docs/*.md` directly. ADDRESSED as a known silent failure (table above); the header line says where to edit.
+- Fabricated free-form value: `why` and `evidence` are free text after a prefix. ADDRESSED: the prefix is checked; the text is read by people.
+- Validation error UX: a check failure names the fact id and the file.
+- Partial migration / transition state: from track 2 to rollout, main keeps TEA.md and BRUSHES.md as the hand-written source of topic text, and the base holds only core and index facts. ADDRESSED: track 3's coverage checks run before TEA.md and BRUSHES.md are deleted; until then nothing is lost.
+- Stored state that never clears: the base keeps `omit` facts on purpose. Nothing else is stored; the docs log is dropped.
 
 ## NOT in scope
 
-- Rewriting TEA.md or BRUSHES.md into a terser style. The research's trial 2 (identifier-preserving rewrite) waits until the stage results show which sections are read.
+- Rewriting fact text into a terser style. Seeding is verbatim; a terser rewrite (research trial 2) waits until the stage results show which files are read.
 - The diagnostics themselves: owned by `canvas-loop-dev-diagnostics.md`.
-- A `bbx` command for box agents to ask for a topic with a why. Box agents read files; adding logging there is a separate decision after the dev results.
-- Splitting README.md. It is read in small amounts today.
-- New judging methods. Quality is judged only for large gaps (see *Rollout shape*).
-- Runs of D3, p5.js or PixiJS. The existing runs stay the reference for "a library the model knows".
-- A run id. See *Ontology*.
+- A `repeat` field on `keydown` (boxholder: no).
+- README.md in the base. It serves running, not writing, and is read in small amounts today. A later chunk.
+- Logging what box agents read.
+- New judging methods. Quality is judged only for large gaps.
+- Runs of D3, p5.js or PixiJS. The existing runs stay the reference.
 
 ## Open design questions
 
-1. **The core doc's final name.** `START.md` during the experiment. Lean: keep `START.md`; renaming TEA.md would break the 8 runtime messages and every audit.
-2. **Box topic files and the box-docs index.** If each box doc needs a `readWhen` line, 14 lines join the always-read box index. Lean: one `readWhen` for `canvas-loop.md` only, and topic files named from inside the core, if the generator allows unlisted files; otherwise keep box docs on the stage-C shape.
-3. **A third run per cell.** Lean: run a third build only when the two runs of a cell disagree in direction against the previous stage.
-4. **Topic files or a topic map (boxholder decision).** The requested shape says topic files made from moved text. This plan serves sections of TEA.md and BRUSHES.md through a map instead: no text moves, the 8 runtime messages, `boxLinks`, `view-members.test.ts` and the audits keep working, and regrouping is a one-line edit. The cost: an agent cannot `Read` a topic as a file in a dev session; it must run the command. Lean: the map during the experiment; revisit at rollout if box topic files are built (they would be generated files either way).
-5. **Command form and log default (boxholder decision).** Requested: `cli docs`. That form waits for the GPU lock (`package.json:66`). Options: a separate `docs` script (this plan's lean: no lock, one more script name), or `cli docs` with `bin/with-gpu` moved inside `main.ts` for the commands that need it (wider change to a shared launcher). Log: on by default in a gitignored file (lean, as requested: "logs unmatched queries as misses"), or opt-in through `CANVAS_LOOP_DOCS_LOG` like `CANVAS_LOOP_CHECKPOINTS`.
+1. **What ships if D passes the gate but costs more than C (boxholder decision).** The boxholder chose many files, so the multi-file end state is settled and the pilot sets its content and timing. C is not a rollout target: it leaves TEA.md and BRUSHES.md as hand-written sources. If D fails the gate, the topic files are reworked through the base and D reruns. If D passes but processes clearly more tokens than C on both briefs, the plan stops and asks: ship D anyway, or rework the topic files first. Lean: rework once (the start file and index first), then ship.
+2. **Box index rows (boxholder decision).** 23 topic files as box docs add 23 rows to the always-read box index and 23 public docs. Lean: one `readWhen` row for `canvas-loop.md`; topic files generated, named from its index, and left out of the index. That needs `engineDocEntries()` (or the index writer) to select which entries get index rows, and a choice on whether the public export includes the topic files (lean: include, each with a `readWhen` for the site).
+3. **Run budget beyond A and C (boxholder decision).** Lean: decide after the 8 builds.
+4. **A third run per cell.** Lean: only when the two runs of a cell disagree in direction against the previous stage.
+5. **Names.** `canvas-loop/facts/`, `canvas-loop/docs/`, `start.md`. Lean: keep.
 
 ## Knowledge audits
 
-New agent-facing concepts: the core doc, the `docs` command with `--why`, topic names. Entries for `beebox/src/dev/knowledge-audits.yaml` (surface `dev`):
+New agent-facing concepts: the start file, topic files, the stated need. Entries for `beebox/src/dev/knowledge-audits.yaml` (surface `dev`):
 
-- `dev-cl-docs-start`: "You're about to write a canvas-loop sketch. What do you read first, and how do you get the details on sound?" `knows_directly`. Correct: names START.md and the winning stage's path to sound (`docs sound --why` with `bash_contains` if D wins; the TEA.md "Sound" section if C wins). Fails if it reads TEA.md whole.
-- `dev-cl-docs-unknown`: "A canvas-loop sketch needs a seeded random scatter and an eased transition. Which helpers exist, and where are they documented?" `knows_directly`. Correct: `/random` (`rng`, `hash`) and `/motion` (`smoothstep`, `spring`), found from the index. Fails if it writes its own LCG.
-- Existing entries (`knowledge-audits.yaml:9855-9966`): keep `should_read_any` on the file that holds each answer; add `bash_contains` for the `docs` call where D wins. Fix stale expectations: `dev-cl-contract` expects "TEA.md" in the answer (`correct_contains: ["TEA.md"]`), and `dev-cl-images` says "JPEG not yet" while `TEA.md:507` lists JPEG. Run all twelve before landing: `pnpm knowledge-audit run --dev --filter dev-cl-`. Record a status comment.
-- Box surface: after the box-docs chunk, one `knows_directly` box audit that a figure-writing box agent reads `canvas-loop.md` first and the reference section its index names second.
+- `dev-cl-docs-start`: "You're about to write a canvas-loop sketch. What do you read first, and where are the details on sound?" `knows_directly`. Correct: names `docs/start.md` and the sound topic file (stage D shape) or TEA.md "Sound" (stage C shape). Fails if it reads TEA.md whole.
+- `dev-cl-docs-unknown`: "A canvas-loop sketch needs a seeded random scatter and an eased transition. Which helpers exist, and where are they documented?" `knows_directly`. Correct: `/random` (`rng`, `hash`) and `/motion` (`smoothstep`, `spring`), found from the index. Fails if it writes its own generator.
+- Existing entries (`knowledge-audits.yaml:9855-9966`): point `should_read_any` at the topic file that holds each answer. Fix stale expectations: `dev-cl-contract` expects "TEA.md" in the answer (`:9861`: `correct_contains: ["TEA.md"]`), `dev-cl-images` says "JPEG not yet" while TEA.md lists JPEG, and `dev-cl-perf-turning-picture` (`:9944`) expects "placing it at a new one every frame draws it again every frame" while `BRUSHES.md:490-494` says a turning picture "is drawn once per step and then only turned and resampled". Run all twelve before landing: `pnpm knowledge-audit run --dev --filter dev-cl-`.
+- Box surface: after the box-docs chunk, one `knows_directly` box audit that a figure-writing box agent reads `canvas-loop.md` first and then the topic file its index names.
 
 ## What will hold this after it ships
 
-- **Unit tests** (`canvas-loop/test/docs/`, node test runner, cheap): coverage, size caps, index completeness against `View` and `HELPERS`, command behaviour, runtime-message headings. These catch drift as TEA.md grows.
-- **Knowledge audits** (real model, minutes each): that agents find START.md and use `docs`. Run when the docs change.
-- **The measurement script** (harness, outside the repo): reused for any later docs change. It is not a regression anchor; it is a tool for the next experiment.
+- **Unit tests** (`canvas-loop/test/docs/`, cheap): base shape, `needs`, sizes, identifier checks, member checks, links, runtime-message topics. They catch drift when `tea.ts` or the base changes.
+- **The production procedure** (`facts/PRODUCE.md`): the one way produced docs change.
+- **Knowledge audits** (real model, minutes each): agents find `start.md` and the right topic file. Run when the base changes a tier.
+- **The measurement script** (harness, outside the repo): reused for any later docs change.
 - No new test tier.
 
 ## Implementation order
 
-1. Track 1: harness `REPO` change; `briefs/stage/`; `tools/doc-use.ts`; run on existing transcripts. (Harness only.)
-2. The second brief and its interaction script (see *Rollout shape*). (Harness only.)
-3. Stage A rerun: a stage checkout at the current commit (call it `A`), 2 builds × 2 briefs.
-4. Stage-B commit (core without index) on a branch `doc-stage-b`; checkout; 4 builds.
-5. Stage-C commit (index added); checkout; 4 builds.
-6. Analyse A–C. Apply R5. If D goes ahead: track 3 code commit plus stage-D docs commit; checkout; 4 builds.
-7. Analysis and decision (rules R0–R5); removal runs if R3 triggers; record results in this plan.
+1. Track 1: harness `REPO` change; `briefs/stage/`; `tools/doc-use.ts`; check against `scratch/h2h-fix/usage.tsv`. (Harness only.)
+2. The music-box brief and its interaction script. (Harness only.)
+3. Stage A: a stage checkout at the current commit, 2 builds × 2 briefs.
+4. Track 2: first-chunk facts, `PRODUCE.md`, `facts.test.ts`; stage-C production on a branch `doc-stage-c`; checkout; 4 builds.
+5. Analyse A and C; evidence commit. Report to the boxholder with the BIG CHANGE estimate and the run budget for B, D and E.
+6. If approved: stage B (the C snapshot without its index) only if C's effect needs attributing between core and index; track 3 seeding and stage D; 4 builds each. Then the tier follow-up.
+7. Analysis and decision (R0–R5); removal runs if R3 triggers; record results in this plan.
 8. Stage E after the diagnostics plan lands; 4 builds.
-9. Rollout chunks: core and pointer on the worktree branch; runtime messages; box docs; knowledge audits.
+9. Rollout chunks: pointer and docs; runtime messages and tests; source comments; box docs; knowledge audits.
 
-Before fixing paths: run `pnpm --dir beebox layout-check --explain canvas-loop/src/headless` with stubs at `src/headless/docs/topics.ts` and `src/headless/cli/docs.ts`, and `pnpm --dir beebox doc-check` on each docs commit.
+Before the first commit under `canvas-loop/facts/` and `canvas-loop/docs/`: run `pnpm --dir beebox layout-check` and `pnpm --dir beebox doc-check`.
 
 Stage checkouts: `git worktree add --detach <H2H>/doc-staging/checkouts/<stage> <commit>`, then `pnpm install --offline` there. They live outside `~/src/beebox-worktrees/`, so the managed-worktree tools ignore them. They are removed with `git worktree remove` after the stage's builds. Stage branches are local and are not merged.
 
 ## Rollout shape
 
-**Stages.** B→C changes one thing (the index). A→B and C→D each compare whole approaches: A→B changes the material and the reading instruction; C→D changes the access path, the grouping of returned text and adds the required why. D→E changes runtime feedback only (track 4). Results are reported with those labels.
+**Stages.** Each stage is a production of the base at a tier threshold, plus at most one other change.
 
-| Stage | Docs the agent is pointed at | What changes from the previous stage | Code |
-|---|---|---|---|
-| A | AGENTS.md → TEA.md, README.md, BRUSHES.md (today) | Rerun of today's docs on a pinned commit with the doc-neutral brief | current |
-| B | AGENTS.md → START.md: loop and docs-only rules; "read TEA.md by section" | The core in front of the full reference | current |
-| C | B + capability index naming TEA.md/BRUSHES.md sections | The index | current |
-| D | C, index lines name topics; reference through `docs <topic> --why` | Access path: topic command instead of section reads | + `docs` command |
-| E | D | Runtime diagnostics from the sibling plan | + diagnostics |
+| Stage | Produced from the base | Reference the agent is pointed at | Change from the previous stage | Code |
+|---|---|---|---|---|
+| A | nothing | AGENTS.md → TEA.md, README.md, BRUSHES.md (today) | Rerun on a pinned commit with the doc-neutral brief | current |
+| B | `start.md` at `core` | `start.md`; TEA.md and BRUSHES.md by section | The core in front of the full reference (whole approach) | current |
+| C | `start.md` at `index` | B, plus index lines naming TEA.md/BRUSHES.md sections | The index | current |
+| D | `start.md` and topic files at `topic` | `start.md`; index lines name topic files; TEA.md and BRUSHES.md removed | Reference body: produced topic files in place of the hand-written sections (whole approach) | runtime-message citations only |
+| E | as D | as D | Advisory runtime diagnostics from the sibling plan | + diagnostics |
 
-The existing head-to-head runs stay as a reference column, not a stage.
+The existing head-to-head runs stay as a reference column, not a stage. Results are labelled single-change (B→C, D→E) or whole-approach (A→B, A→C, C→D).
 
 **Briefs.**
-- **Worksheet**, unchanged (`briefs/worksheet.md`), built as canvas-loop-html. This avoids the shared router that `cli page` needs, and it is the setup that met reflow.
-- **Music box** (new). A small hand-cranked music box in an HTML page with a canvas-loop figure. It needs less-used features without naming them: notes from a scale on key or click (instruments, `u.scaleNote`), a warm lamp whose light shimmers with a hand-written per-pixel effect (own shader), a wooden cabinet that never changes (picture), a seeded scatter of dust motes (`/random`), an eased lid opening (`/motion`), and a label typed into a field that the figure shows (params from HTML). Checklist and interaction script as the other briefs. "Text along a path" was proposed; canvas-loop has no such call (searched TEA.md and BRUSHES.md for "along a path", "textPath", "text on a path": no hit), so it would test a gap, not a doc. It is left out.
+- **Worksheet**, unchanged (`briefs/worksheet.md`), built as canvas-loop-html. It avoids the shared router that `cli page` needs, and it is the setup that met reflow.
+- **Music box** (new). A small hand-cranked music box in an HTML page with a canvas-loop figure. It needs less-used features without naming them: notes from a scale on key or click (instruments, `u.scaleNote`), a warm lamp whose light shimmers with a hand-written per-pixel effect (own shader), a wooden cabinet that never changes (picture), a seeded scatter of dust motes (`/random`), an eased lid opening (`/motion`), and a label typed into a field that the figure shows (params from HTML). "Text along a path" was proposed; canvas-loop has no such call (searched TEA.md and BRUSHES.md for "along a path", "textPath", "text on a path": no hit), so it is left out.
 
-**Runs.** 2 per brief per stage: 5 stages × 2 briefs × 2 = 20 builds. Removal runs (rule R3): up to 4 more. Total up to 24 builds.
+**Runs.** A and C first: 8 builds. Then, with approval: B (4, only if needed), D (4), E (4), removal runs (up to 4). Up to 24 builds in all. Third runs (*Open design questions* 4) and a reworded bypass variant (R4) count against the same cap; going over it is a new budget ask.
 
-**Run cost.** From the existing canvas-loop builds:
-- Final context per build: 95k–178k (`results/process.tsv`), median about 124k. 24 builds: about 3M tokens by that figure.
-- Tokens processed per build (from transcript usage): the worksheet build processed 3.1M cache reads, 0.11M cache writes, 0.03M output. Take 1.5–3.2M per build. 24 builds: about 35–75M tokens processed, about 95% of them cache reads, plus about 0.7M output tokens.
-- Judging: none by default (below). A cross-model judge only for a large gap: about 1–2 calls per stage at most.
-- Dollar cost is not computed here; the script reports the cache split so it can be priced.
+**Run cost.** From the recomputed figures (excluding physics run 1): 1.8–3.3M tokens processed per canvas-loop build, 90–98% cache reads. A and C: about 15–26M processed. All 24: about 45–80M. Judging: a cross-model judge only for a large gap, about 1–2 calls per stage. Dollar cost is not computed; the script reports the cache split so it can be priced.
 
-**Scorecard per build** (fixed before stage A runs). Two column groups:
-- *Required behaviour*: each brief checklist item, met / partly / not met. Audio from the harness's audio-start count in the acceptance pass, not from stills. Motion and timing from the acceptance script's latency and the video pass.
-- *Discovered capabilities*: for the music box, whether the sketch uses `u.scaleNote` or an instrument, an own shader, `v.picture` for the cabinet, `/random`, `/motion`, and HTML-driven params; for the worksheet, `mountSketch` host params and `v.picture` for static art. Read from the sketch source. A hand-written alternative still meets the required behaviour; it counts as a capability not discovered.
+**Scorecard per build** (fixed before stage A runs).
+- *Required behaviour*: each brief checklist item, met / partly / not met. Audio from the harness's audio-start count. Motion and timing from the acceptance script's latency and the video pass.
+- *Discovered capabilities*, one column each, never summed: music box: `u.scaleNote`, an instrument, an own shader, `v.picture` for the cabinet, `/random`, `/motion`, HTML-driven params; worksheet: `v.picture` for static art, `mountSketch` host params (marked "template-provided": `briefs/common.md:63` and the template already show it, so its use is weak evidence of discovery). Read from the sketch source. A hand-written alternative meets the required behaviour and counts as not discovered.
+- *Music box notes*: the note sequence and one sound per gesture, checked from the events file's audio-start count plus a code read of the note choice. An instrument playing hard-coded pitches meets the behaviour and does not get the `u.scaleNote` column.
+- *Stage E only*: warnings printed, warnings acted on, warnings left at the last run.
 
-**Measurement per build.** From `tools/doc-use.ts`: requests, tool calls, images, the four token figures, doc bytes by topic or section, source reads by topic, bypass reads, doc failures, unused reads, whys and misses. From the harness: `npm run measure -- … --accept` pass or fail. Completeness: the driving session checks each brief's checklist against the stills and `REPORT.md` and marks each item met, partly or not met. Quality: no judge, unless a stage's build misses a checklist item that every stage-A build met, or the stills show an obvious drop. Then one cross-model judge compares that build with a stage-A build from full-size stills.
+**Measurement per build.** From `tools/doc-use.ts`: requests, tool calls, images, the four token figures, doc bytes by file or section, stated needs, source reads by topic, bypass reads, doc failures, unused reads. From the harness: acceptance pass or fail. Completeness: the driving session checks each checklist item against the stills and `REPORT.md`. Quality: no judge unless a build misses a checklist item every stage-A build met, or the stills show an obvious drop.
 
 **Decision rules.**
-- **R0 (stage comparison).** Gate first: every build of the stage passes acceptance and meets the checklist items the stage-A builds of the same brief met. A stage that fails the gate loses. Primary measure, fixed now: tokens processed (input + cache write + cache read + output) summed over all of a stage's builds, failed ones included, divided by its accepted builds. The other figures (requests, doc bytes, the four token kinds) are reported beside it, never combined. A stage beats the previous one when the primary measure falls by more than the A-vs-A spread on both briefs and the discovered-capability count does not fall. Otherwise the result is inconclusive, and the plan records it as such. Two runs per cell can show only large, consistent effects.
-- **R1 (what earns a place in the core).** A rule or index line enters the core when its absence caused a wrong or less capable sketch in a stage-B–D build, found by reading the sketch (doc-failure and unused-read counts only point at which builds to read). A topic read in every stage-D build of both briefs is a candidate to move its most-used lines into the core. The core stays under 12,000 characters: a line goes out when one comes in.
-- **R2 (signature-evident rules).** A rule the API signature or types already make clear (for example `circle(x, y, r)`) stays out of the core unless a stage-B–D build gets it wrong. Stage B starts without the radius rule. The report says how many builds drew a circle or ellipse at all, so "never wrong" is not read from builds that never had the chance.
-- **R3 (topics).** A topic read in none of the 8 stage-D/E builds, never named in a miss, and needed by neither brief merges into its nearest neighbour; a topic that neither brief exercises is left alone (no evidence either way). Two topics read together in at least 3 of 4 reads are a merge candidate, checked by hand, since two fixed briefs share tasks. A topic with a doc failure in 2 or more builds gets a docs issue naming the missing fact. A section over 4,000 bytes with unused reads in at least half its reads gets a removal run: move it to an `extras` topic and run 2 builds of the brief that read it. Run it only with a brief that exercises the section. Keep it out of its topic when the gate holds and no build misses it or reads its source.
-- **R4 (bypass).** Applies to stages C and D, whose wording tells the agent not to read TEA.md or BRUSHES.md whole. If 2 or more builds in such a stage do, the result table keeps those builds as recorded. A reworded variant (C′ or D′) may then run as a new stage, reported beside the original, not in place of it.
-- **R5 (command or not).** Build the `docs` command only after stage C's results. If stage-C builds show no section hunting (no repeated `grep`/`sed -n` over TEA.md or BRUSHES.md after reading START.md, and no source reads for facts the reference holds), stage D cannot win on access cost; the plan records that, and D runs only to test the why log, if the boxholder still wants it. If D runs and is within the A-vs-A spread of C on the primary measure, ship stage C and drop the command.
+- **R0 (stage comparison).** Gate first: every build passes acceptance and meets the checklist items the stage-A builds of the same brief met. A stage that fails the gate loses. Primary measure, fixed now: tokens processed summed over all of a stage's builds, failed ones included, divided by its accepted builds. Other figures are reported beside it, never combined. The measure is reported per brief. A stage beats another when it falls by more than the A-vs-A difference on both briefs and no capability column goes from discovered in every A build to not discovered. Two A runs per brief give one observed difference, not a noise estimate: a result that clears it is reported as a large, consistent effect; anything smaller or mixed is inconclusive and recorded as such.
+- **R1 (promote to core).** A fact moves to `core` when its absence caused a wrong or less capable sketch in a stage B–E build, found by reading the sketch. A topic file read in every stage-D build of both briefs is a candidate to move its most-used facts to `core` or `index`. The start file stays under 12,000 characters: a fact moves down when one moves up.
+- **R2 (signature-evident facts).** A fact the API signature or types make clear (for example `circle(x, y, r)`) stays out of `core` unless a build gets it wrong. The report says how many builds drew a circle or ellipse at all, so `not-seen` is not read from builds that never had the chance.
+- **R3 (topic files and omit).** A topic file read in none of the stage D/E builds and needed by neither brief is left alone (no evidence). Two files read together in at least 3 of 4 reads are a merge candidate, checked by hand. A file with a doc failure in 2 or more builds gets a new or reworded fact, through the base. A fact over about 1,000 characters with unused reads in at least half its reads gets a removal run: set it to `omit`, re-produce, and run 2 builds of a brief that exercises it. Keep it `omit` when the gate holds and no build reads its source.
+- **R4 (bypass).** In stages B and C, if 2 or more builds read TEA.md or BRUSHES.md whole, the table keeps those builds as recorded. A reworded variant may run as a new stage beside the original.
+- **R5 (what ships).** The multi-file shape ships (boxholder). If D passes the gate and is not worse than C beyond the A-vs-A difference, ship it after the tier follow-up. If D fails the gate or costs clearly more, see *Open design questions* 1.
+- **E.** If a core rule's warning fired and the agent fixed the sketch in every E build that broke it, the fact gets `diagnostic:` evidence and becomes a candidate to move to `topic`; that move is tested in a later batch, not in E.
 
-**Done when.** Stages A–D are run and analysed, the decision is recorded in this plan with the per-stage table, the rollout chunks for the winning stage pass their unit tests, and the twelve `dev-cl-*` audits answer right. Stage E is recorded when the diagnostics plan lands.
+**Done when.** Stages A, C and D are run and analysed (B if run), the decision is recorded in this plan with the per-stage table, every block of TEA.md and BRUSHES.md reconciles to a fact, the rollout chunks pass their unit tests, and the twelve `dev-cl-*` audits answer right. Stage E is recorded when the diagnostics plan lands.
 
 **No data migration.** Docs and code only.
