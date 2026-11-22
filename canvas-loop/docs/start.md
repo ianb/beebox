@@ -158,7 +158,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
   fill it. Text hits in its `textBounds` box.
 - Only named drawings take a hit. An unnamed label drawn over a named pan
   does not block it. To give a small control the 40-pixel area a fingertip
-  needs, draw a larger `fill: "transparent"` shape under the same name.
+  needs, add `hitPad: 14`: canvas pixels around it that take near misses.
 
 ## Index
 
@@ -178,7 +178,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **helpers**: the four value modules with their signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
 - **sound-voices**: the sound export, which sound to choose for an event, every voice kind with its fields, and the instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: the recorded sound names, and the rules of voices: ids, start frames, the voice budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
-- **perf**: open it when a run is slow or prints a cost warning: per-frame CPU and GPU timing, work counters and their budgets, the same-drawing warnings, effect cost, faint marks, and flags that show what you drew. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff` → [perf.md](perf.md)
+- **perf**: open it when a run is slow or prints a cost warning: per-frame CPU and GPU timing, work counters and their budgets, same-drawing warnings, effect cost, faint marks, and flags that show what you drew. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff` → [perf.md](perf.md)
 - **brush-strokes**: each brush and what it looks like, colour variation, smudge and wet paint. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: pressure, wobble and seed on a mark, paper grain, and what keeps marks the same between runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
 - **effects**: group opacity, blend and erase; each effect with its options, and what effects cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
