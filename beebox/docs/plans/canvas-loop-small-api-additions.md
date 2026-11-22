@@ -6,6 +6,14 @@ issues: []
 ---
 # canvas-loop: small API additions from the PixiJS survey
 
+**Implemented** on `worktree-canvas-brushes`, tracks A to H in order, each a
+code commit and a docs commit, then the cross-model review fixes. The
+boxholder settled the open questions: the context menu stays (option 1), a
+two-radius blur in a picture body is refused, and track A fixes the `checkAt`
+tuple gap for every list key. Changed lines, generated docs left out: about
+2,080 new or changed and 70 moved; the count passed 2,000 during track H,
+after the stop line.
+
 This plan adds eight small features to the canvas-loop sketch API. They come
 from the ranked list in `research/pixijs-features/README.md`. Each track lands
 on its own: code, tests, then facts and the docs produced from them.
@@ -1053,8 +1061,10 @@ returns the same model, so the figure goes idle (start.md, "Performance").
 - **Circular `roundRect` corners.** Corners stay quadratic curves, as today;
   switching to arcs would move the pixels of every existing `roundRect`.
 - **The same tuple gap in `translate`, `skew` and `scale` lists.**
-  `checkAt` lets `translate: [10]` through, as it would `pivot: [10]` (see
-  track A). Track A fixes it for `pivot` only; file an issue for the others.
+  `checkAt` let `translate: [10]` through, as it would `pivot: [10]` (see
+  track A). Superseded by the boxholder's decision: track A fixed it for every
+  list key (`translate`, `skew`, `scale`, `matrix`, `pivot`), with a test through
+  `v.at` and `v.toCanvas`. No issue.
 - **A batched particle node** for tens of thousands: the survey says it can
   wait; `emit` caps at 10,000.
 - **Pen pressure and tilt, multi-touch `pointerId`.** Pressure needs events
@@ -1063,6 +1073,8 @@ returns the same model, so the figure goes idle (start.md, "Performance").
   decision; these go to issues.
 
 ## Open design questions
+
+Both are decided: the boxholder kept the menu (option 1) and the refusal.
 
 - **Context menu on right press (boxholder decision).** Today a right press
   sends a `mousedown` and the browser opens its menu. Option 1, keep the menu:
