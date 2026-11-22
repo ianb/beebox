@@ -78,6 +78,8 @@ export class SoundPlayer {
    * it, since iOS counts only a touch's end as the gesture that unlocks audio.
    */
   enable(): void {
+    // A closed player (a stopped figure) stays closed: a later gesture opens no new context.
+    if (this.#closed) return;
     playThroughSilentSwitch();
     if (this.#context === undefined) this.#context = new AudioContext();
     const context = this.#context;

@@ -22,6 +22,7 @@ import type { CanvasSize, ControlBox } from "../core/tea.js";
 import { toTeaModule } from "../headless/tea-load.js";
 import { SketchMountError } from "../scene/errors.js";
 import { buildControls, ControlOverlay } from "./controls.js";
+import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
@@ -262,8 +263,9 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
   let figure: SceneFigure | undefined;
   // Host calls made before the figure runs, applied once it does.
   let waiting: (() => void)[] | undefined = [];
-  // A host `setParam` was queued: once it applies, the panel is rebuilt to show it.
-  let hostChanged = false;
+  // Accepted host `setParam` names not applied yet; once one applies, a panel showing it is rebuilt.
+  const hostPending = new Set<string>();
+  let panelStale = false;
   // A control's change is a user gesture: it may unlock sound (iOS needs one).
   const onParam = (name: string, value: number | boolean | string): void => {
     attached.runtime?.enableSound();
@@ -311,10 +313,13 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
       const rt = attached.runtime;
       if (entry.type !== "param" || rt === undefined) return;
       opts.onParamsChange?.(rt.paramValues());
-      if (hostChanged) {
-        hostChanged = false;
+      if (!hostPending.delete(entry.name) || decl[entry.name]?.panel === false || excluded.has(entry.name) || panelStale) return;
+      // After the frame's whole input batch, so several host writes in one frame show the last.
+      panelStale = true;
+      queueMicrotask(() => {
+        panelStale = false;
         renderPanel();
-      }
+      });
     },
   });
   const panelHost = document.createElement("div");
@@ -325,7 +330,12 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
       renderPanel = (): void => {
         panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "cl-", exclude: excluded }));
       };
-      if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, frameLabel: shell.frameLabel, renderPanel }));
+      // A restart resets the params: the host hears the reset values, as it hears any change.
+      const restarted = (): void => {
+        renderPanel();
+        opts.onParamsChange?.(rt.paramValues());
+      };
+      if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, frameLabel: shell.frameLabel, renderPanel: restarted }));
       if (opts.panel ?? Object.keys(decl).length > 0) {
         renderPanel();
         shell.container.append(panelHost);
@@ -350,24 +360,26 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     overlay.remove();
     shell.container.remove();
   };
-  // Host calls: once running, straight through the panel's own path; before that, queued.
-  const whenRunning = (call: () => void): void => {
-    if (torn) return;
+  // Host calls go through the panel's own path. Sound unlocks now, inside the caller's gesture,
+  // once the runtime exists (`inspect` hands it over before the first frame); the input waits until the figure runs.
+  const host = (call: () => void): void => {
+    (attached.runtime ?? figure?.runtime)?.enableSound();
     if (waiting === undefined) call();
     else waiting.push(call);
   };
   const setParam = (name: string, value: number | boolean | string): void => {
-    whenRunning(() => {
-      hostChanged = true;
-      onParam(name, value);
-    });
+    if (torn) return;
+    const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
+    if (param !== undefined && checkParam(param, value).ok) hostPending.add(name);
+    host(() => attached.runtime?.setParam(name, value));
   };
   const trigger = (name: string): void => {
-    if (decl[name]?.type !== "trigger") {
+    if (torn) return;
+    if (!Object.hasOwn(decl, name) || decl[name]?.type !== "trigger") {
       console.warn(`canvas-loop: ignoring trigger "${name}" — the sketch declares no such trigger param`);
       return;
     }
-    whenRunning(() => onTrigger(name));
+    host(() => attached.runtime?.trigger(name));
   };
   return Object.assign(() => dispose(), { setParam, trigger, dispose });
 }
