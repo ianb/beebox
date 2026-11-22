@@ -11,6 +11,9 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is rejected. `bbx trick <name> --help` prints it without running. See `tricks.md`.
+- 2026-11-22 (de51ea288): HEIC photos from chat, capture, upload, share, and email arrive as WebP, so skip `sips`. A `.heic` file means conversion failed.
+- 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`, `/creature`, and image files (`import photo from "./photo.png"`). The bare package stays type-only. See `canvas-loop-motion.md`.
 - 2026-11-22 (5f8beaa7a): canvas-loop docs are split: read `canvas-loop.md` whole, then the `canvas-loop-<topic>.md` its index names. `canvas-loop-brushes.md` is gone. See `canvas-loop.md`.
 - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and `\ce{}` chemistry. A note saying otherwise is out of date. See `markdown.md`.
 - 2026-11-16 (75b9ce200): canvas-loop `draw` returns its drawing; `v.ctx`, `v.cache`, `v.sprite`, `v.image`, `v.paperTexture` are gone. A figure showing "being updated" needs a rewrite until `bbx figure run` is clean. See `canvas-loop.md`.
