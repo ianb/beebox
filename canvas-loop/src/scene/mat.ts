@@ -50,10 +50,12 @@ export function maxScale(m: Mat): number {
   return Math.sqrt((p + q) / 2 + Math.hypot((p - q) / 2, r));
 }
 
-/** An `at` scope as one matrix: matrix, then translate, rotate, skew, scale (draft 2.2 `AtOptions`). */
+/** An `at` scope as one matrix: matrix, then translate, rotate, skew, scale (draft 2.2 `AtOptions`), the last three about `pivot`. */
 export function matrixOf(at: AtOptions): Mat {
   let m: Mat = at.matrix === undefined ? IDENTITY : [...at.matrix];
   if (at.translate !== undefined) m = mul(m, [1, 0, 0, 1, at.translate[0], at.translate[1]]);
+  const pivot = at.pivot;
+  if (pivot !== undefined) m = mul(m, [1, 0, 0, 1, pivot[0], pivot[1]]);
   if (at.rotate !== undefined) {
     const c = Math.cos(at.rotate);
     const s = Math.sin(at.rotate);
@@ -64,6 +66,7 @@ export function matrixOf(at: AtOptions): Mat {
     const [sx, sy] = typeof at.scale === "number" ? [at.scale, at.scale] : at.scale;
     m = mul(m, [sx, 0, 0, sy, 0, 0]);
   }
+  if (pivot !== undefined) m = mul(m, [1, 0, 0, 1, -pivot[0], -pivot[1]]);
   return m;
 }
 

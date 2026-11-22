@@ -136,9 +136,11 @@ export interface Style {
 /** A brush preset with some fields changed, as plain data. */
 export type BrushPreset = { readonly preset: BrushName } & BrushOverrides;
 
-/** A transform scope for `at`: applied as matrix, then translate, rotate, skew, scale. */
+/** A transform scope for `at`: applied as matrix, then translate, rotate, skew, scale; `pivot` is the point rotate, skew and scale keep in place. */
 export interface AtOptions {
   readonly translate?: readonly [number, number];
+  /** The point, in this scope's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
+  readonly pivot?: readonly [number, number];
   readonly rotate?: number;
   readonly scale?: number | readonly [number, number];
   /** Shear angles in radians, `[x, y]`, as CSS `skew()`. */
