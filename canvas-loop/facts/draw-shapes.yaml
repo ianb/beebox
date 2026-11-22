@@ -54,6 +54,25 @@
       stops)` and `v.ellipseGradient(x, y, rx, ry, stops)` return gradient handles.
       Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
 
+- id: shapes-path-holes
+  kind: feature
+  tier: topic
+  why: "docs gap from the PixiJS survey (research/pixijs-features/README.md, Docs gaps): no doc said how to cut a hole."
+  evidence: ["audit: src/gpu/shader-draw.ts nonzero coverage; src/scene/hit.ts 'a fill by nonzero winding'", "diagnostic: headless cli run, a square with an inner square drawn the other way round showed a hole and a press in it hit nothing; with both squares drawn the same way the inner square filled and a press in it hit the path"]
+  source: new
+  text: |
+    - A fill uses the nonzero winding rule, and so does its hit. In a `path`,
+      an inner subpath drawn the other way round cuts a hole; drawn the same
+      way round, it fills in. A press in the hole does not hit the path.
+
+    ```ts
+    // A square frame: the outer square clockwise, the inner one counter-clockwise.
+    v.path([
+      ["move", 20, 20], ["line", 140, 20], ["line", 140, 140], ["line", 20, 140], ["close"],
+      ["move", 50, 50], ["line", 50, 110], ["line", 110, 110], ["line", 110, 50], ["close"],
+    ], { fill: "#1d4ed8", name: "frame" })
+    ```
+
 - id: gradient-stops
   kind: api
   tier: topic

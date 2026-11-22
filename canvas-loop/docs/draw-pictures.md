@@ -102,7 +102,8 @@ each frame:
   every step, and a frame that meets several new versions drops. Grow in a
   few steps (8 levels, not 100), let things share levels, and fade from one
   kept level to the next with `place(…, { opacity })`.
-- Each drawing call is a draw of its own, even a three-pixel leaf. A crown
+- Each drawing call costs CPU time of its own, even a three-pixel leaf: it
+  is recorded, lowered and encoded on its own. A crown
   of a thousand leaves in a few colours is cheaper as one `v.path` per
   colour, each leaf a closed subpath (`move`, `line`s, `close`): in a
   55-tree scene that took a frame's draws from 103,000 to 6,000 and its new
@@ -111,6 +112,16 @@ each frame:
   versions by key with their milliseconds; in a browser,
   `figure.surface.pictureCosts()` (the figure from `mountSketch`'s `inspect`
   option) gives the same since its last call.
+- On the GPU, consecutive drawing calls with the same blend and the same
+  textures go out as one instanced draw. Many placements of one picture
+  are cheap there, each with its own `opacity` or `tint`: 3000 placements
+  of a 6 px picture made 2 GPU draws a frame headless. Each placement still
+  costs about 3 µs on the CPU, so a 60 fps frame holds a few thousand.
+- A `blend` that changes between placements breaks the batch. So does a
+  picture drawn across x = 0 or y = 0 of its own coordinates: it is kept as
+  up to four tiles, and its placements alternate between them. Draw a
+  picture you place hundreds of times on one side of its origin
+  (`v.circle(3, 3, 3, …)`, not `v.circle(0, 0, 3, …)`).
 
 ```ts
 const boat = v.picture({ key: "boat" }, () => paintBoat(v));             // drawn around its waterline's middle

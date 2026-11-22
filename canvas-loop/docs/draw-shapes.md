@@ -28,6 +28,18 @@ v.path(commands, style)                 v.curve(points, closed, style)
 - `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, radius,
   stops)` and `v.ellipseGradient(x, y, rx, ry, stops)` return gradient handles.
   Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
+- A fill uses the nonzero winding rule, and so does its hit. In a `path`,
+  an inner subpath drawn the other way round cuts a hole; drawn the same
+  way round, it fills in. A press in the hole does not hit the path.
+
+```ts
+// A square frame: the outer square clockwise, the inner one counter-clockwise.
+v.path([
+  ["move", 20, 20], ["line", 140, 20], ["line", 140, 140], ["line", 20, 140], ["close"],
+  ["move", 50, 50], ["line", 50, 110], ["line", 110, 110], ["line", 110, 50], ["close"],
+], { fill: "#1d4ed8", name: "frame" })
+```
+
 - A gradient's `stops` is a list of `ColorStop` pairs, `[offset, color]`:
   `offset` runs 0..1 along the gradient and `color` is a CSS colour string.
   `v.linearGradient(0, 0, 0, 200, [[0, "#9ec3e6"], [1, "#f3e2c4"]])` fades
