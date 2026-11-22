@@ -8,7 +8,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { unpackedExtensionId, frontTargetScript } from "../src/clerk-popup.js";
+import { unpackedExtensionId, frontTargetScript } from "../src/clerk-popup.ts";
 
 void test("line 13", async (t) => {
   t.check(unpackedExtensionId("/srv/beebox/beebox-clerk/dist-browse/chrome-mv3"), "aefhjangknhldlihokiojaajoegnlaoh");

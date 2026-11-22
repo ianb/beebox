@@ -9,7 +9,7 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BrowseConfigError } from "./worktree.js";
+import { BrowseConfigError } from "./worktree.ts";
 
 type LaunchOption =
   | { env: string; kind: "value" }

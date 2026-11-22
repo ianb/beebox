@@ -5,9 +5,12 @@
 // profile's first visit to a `/<worktree>/dev/…` page is signed in rather than
 // landing on the login page.
 
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { authCookieArgs, isOwnOrigin, seedsBrowseKey, type WorktreeContext } from "../src/worktree.js";
+import { authCookieArgs, isOwnOrigin, seedsBrowseKey, type WorktreeContext } from "../src/worktree.ts";
 
 const router: WorktreeContext = { repoDir: "/r", worktree: "wt", box: "test1", port: 3210, routerBase: "http://localhost:3210/wt/test1" };
 
@@ -85,5 +88,35 @@ void test("With BROWSE_BASE_URL pointing at a server that is not the router, the
     },
     { box: true, dev: false, workstreams: false },
   );
+  t.end();
+});
+
+// ## Where the key comes from
+//
+// A non-empty exported `BBX_BROWSE_API_KEY` wins, so a one-off override works;
+// an empty export falls back to `beebox/.env`, as `bin/browse`'s `-z` check did.
+// The file is parsed with `util.parseEnv`, the router's parser, so a quoted
+// value keeps exactly what the router reads.
+void test("A non-empty exported key wins; an empty export falls back to beebox/.env", (t) => {
+  const repoDir = mkdtempSync(join(tmpdir(), "browse-key-"));
+  const prior = process.env["BBX_BROWSE_API_KEY"];
+  t.teardown(() => {
+    rmSync(repoDir, { recursive: true, force: true });
+    if (prior === undefined) delete process.env["BBX_BROWSE_API_KEY"];
+    else process.env["BBX_BROWSE_API_KEY"] = prior;
+  });
+  const ctx: WorktreeContext = { ...router, repoDir };
+  const value = (): string | undefined => authCookieArgs("http://localhost:3210/wt/test1/", ctx)[3];
+  const seen: Record<string, string | undefined> = {};
+  delete process.env["BBX_BROWSE_API_KEY"];
+  seen["noFile"] = value();
+  mkdirSync(join(repoDir, "beebox"));
+  writeFileSync(join(repoDir, "beebox", ".env"), 'OTHER=1\nBBX_BROWSE_API_KEY="file key"\n');
+  seen["unsetUsesFile"] = value();
+  process.env["BBX_BROWSE_API_KEY"] = "";
+  seen["emptyUsesFile"] = value();
+  process.env["BBX_BROWSE_API_KEY"] = "exported";
+  seen["exportedWins"] = value();
+  t.check(seen, { noFile: "", unsetUsesFile: "file key", emptyUsesFile: "file key", exportedWins: "exported" });
   t.end();
 });

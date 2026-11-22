@@ -11,7 +11,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import {
   annotateSnapshot, applyLiveIds, boxCenter, judgeBox, parseCheckResult, parseTarget, refRenumbered, TARGET_COMMANDS, upstreamSelector,
-} from "../src/controls.js";
+} from "../src/controls.ts";
 
 const SNAPSHOT = [
   '- navigation "Primary" [ref=e1]',

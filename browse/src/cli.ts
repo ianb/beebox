@@ -2,18 +2,18 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { AgentBrowserError, getUrl, run, runPassthrough } from "agent-browser-typed";
-import { reclaimWorktreeBrowsers } from "../../bin/process-cleanup.js";
-import { annotatedSnapshot, checkedAction, getWithTarget, noteAction } from "./act.js";
-import { scrollWithSelector } from "./scroll-target.js";
-import { TARGET_COMMANDS } from "./controls.js";
-import { CaptureNoAnswerError, runEnhancedScreenshot } from "./screenshot.js";
-import { drainPlan, drainRuntimeLint, noteWedged } from "./runtime-lint-drain.js";
-import { openClerkPopup } from "./clerk-popup.js";
-import type { ScreenshotInvocation } from "./screenshot.js";
-import { daemonRunning, hoistLaunchOptions, knownSessions, waitForDaemonExit, withMutedAudio } from "./launch-options.js";
-import { isStuck, PROBE_TIMEOUT_MS, stuckCaptureMessage, wedgedMessage } from "./stuck.js";
-import { authCookieArgs, BrowseConfigError, detectWorktreeContext, isOwnOrigin, rewriteOpenUrl, seedsBrowseKey, sessionProfileDir } from "./worktree.js";
-import type { WorktreeContext } from "./worktree.js";
+import { annotatedSnapshot, checkedAction, getWithTarget, noteAction } from "./act.ts";
+import { scrollWithSelector } from "./scroll-target.ts";
+import { TARGET_COMMANDS } from "./controls.ts";
+import { CaptureNoAnswerError, runEnhancedScreenshot } from "./screenshot.ts";
+import { drainPlan, drainRuntimeLint, noteWedged } from "./runtime-lint-drain.ts";
+import { openClerkPopup } from "./clerk-popup.ts";
+import { daemonPid, reapIfNewDaemon } from "./reap.ts";
+import type { ScreenshotInvocation } from "./screenshot.ts";
+import { daemonRunning, hoistLaunchOptions, knownSessions, waitForDaemonExit, withMutedAudio } from "./launch-options.ts";
+import { isStuck, PROBE_TIMEOUT_MS, stuckCaptureMessage, wedgedMessage } from "./stuck.ts";
+import { authCookieArgs, BrowseConfigError, detectWorktreeContext, isOwnOrigin, rewriteOpenUrl, seedsBrowseKey, sessionProfileDir } from "./worktree.ts";
+import type { WorktreeContext } from "./worktree.ts";
 
 // JS expression evaluated in the page. The beebox frontend exposes
 // `<body data-bbx-loading="true|false">` driven by React Query's
@@ -122,22 +122,6 @@ async function waitForReady(ctx: WorktreeContext): Promise<void> {
   }
 }
 
-/**
- * Reap this worktree's superseded agent-browser daemons before running.
- * Upstream's daemon stops serving its socket on idle but never exits, so
- * without this they accumulate one per generation.
- *
- * Best-effort by construction: a cleanup that cannot run must never fail the
- * command the user actually asked for.
- */
-async function reapSupersededDaemons(): Promise<void> {
-  const worktree = process.env["BROWSE_WORKTREE"];
-  if (worktree === undefined || worktree === "") return;
-  try {
-    await reclaimWorktreeBrowsers({ worktree });
-  } catch { /* best-effort */ }
-}
-
 async function main(): Promise<number> {
   if (process.env["AGENT_BROWSER_DEFAULT_TIMEOUT"] !== undefined) {
     // On 0.41.0 a command whose value differs from the daemon's restarts its
@@ -145,7 +129,6 @@ async function main(): Promise<number> {
     // (vercel-labs/agent-browser#2280).
     throw new BrowseConfigError("unset AGENT_BROWSER_DEFAULT_TIMEOUT: a value that differs between commands makes later snapshots stale; bound a wait with `wait --timeout <ms>`");
   }
-  await reapSupersededDaemons();
   let args = process.argv.slice(2);
   // `--session <name>` is agent-browser's global session selector, and callers
   // put it before the subcommand (`bin/browse --session s open /`). Left in
@@ -208,6 +191,26 @@ async function main(): Promise<number> {
     throw new BrowseConfigError(`${launch.flags.join(", ")} apply when the browser starts, and it is running: run bin/browse close first`);
   }
 
+  // Read before the first upstream call: the health probe below can itself
+  // replace an idle daemon. Compared after everything, on every return path.
+  const before = daemonPid(socketDir, session);
+  try {
+    return await runInSession({ args, sub, ctx, skipWait, socketDir, session });
+  } finally {
+    await reapIfNewDaemon({ socketDir, session, before, closed: sub === "close" });
+  }
+}
+
+interface SessionInput {
+  args: string[];
+  sub: string;
+  ctx: WorktreeContext;
+  skipWait: boolean;
+  socketDir: string;
+  session: string;
+}
+
+async function runInSession({ args, sub, ctx, skipWait, socketDir, session }: SessionInput): Promise<number> {
   // `close` is the recovery for a wedged session, so it is never refused;
   // help needs no browser.
   // Screenshot arguments are this wrapper's own, so their usage errors and

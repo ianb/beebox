@@ -8,7 +8,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { AgentBrowserError } from "agent-browser-typed";
-import { noAnswer } from "../src/stuck.js";
+import { noAnswer } from "../src/stuck.ts";
 
 const failure = (stderr: string, timedOut: boolean) => new AgentBrowserError({ code: 1, stderr, stdout: "", args: ["screenshot"], timedOut });
 

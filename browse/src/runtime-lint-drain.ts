@@ -11,8 +11,8 @@
  * beebox/docs/client-debug-log.md.
  */
 import { run } from "agent-browser-typed";
-import { TARGET_COMMANDS } from "./controls.js";
-import type { WorktreeContext } from "./worktree.js";
+import { TARGET_COMMANDS } from "./controls.ts";
+import type { WorktreeContext } from "./worktree.ts";
 
 export const DRAIN_TIMEOUT_MS = 2_000;
 

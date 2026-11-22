@@ -8,7 +8,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { AgentBrowserError, chooseLaunch, run, traceLabel } from "../src/runner.js";
+import { AgentBrowserError, chooseLaunch, run, traceLabel } from "../src/runner.ts";
 
 async function refused(fn: () => Promise<unknown>): Promise<string> {
   try {
