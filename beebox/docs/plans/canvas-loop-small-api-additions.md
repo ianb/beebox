@@ -11,8 +11,8 @@ code commit and a docs commit, then the cross-model review fixes. The
 boxholder settled the open questions: the context menu stays (option 1), a
 two-radius blur in a picture body is refused, and track A fixes the `checkAt`
 tuple gap for every list key. Changed lines, generated docs left out: about
-2,080 new or changed and 70 moved; the count passed 2,000 during track H,
-after the stop line.
+2,250 new or changed and 70 moved, review fixes included; the count passed
+2,000 during track H, after the stop line.
 
 This plan adds eight small features to the canvas-loop sketch API. They come
 from the ranked list in `research/pixijs-features/README.md`. Each track lands
