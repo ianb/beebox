@@ -77,7 +77,7 @@ test("a removed View member gets what replaces it, as the recorder's RemovedCall
   const path = sketch("cache-tea.ts", { draw: "export function draw(v: View): RootDrawing {\n  return v.cache(\"k\", 10, 10, () => null);\n}" });
   const errors = errorsIn(await checkSketchTypes([path]), path);
   assert.deepEqual(errors.map((e) => [e.line, e.code, e.message]), [
-    [6, 2339, "Property 'cache' does not exist on type 'View'.\n  v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")"],
+    [6, 2339, "Property 'cache' does not exist on type 'View'.\n  v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)"],
   ]);
 });
 

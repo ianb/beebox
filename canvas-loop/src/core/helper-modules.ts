@@ -4,7 +4,7 @@
 // Bee Box's figure check and bundler all read this one list, so they cannot
 // disagree about what a sketch may import.
 
-/** The helper subpaths: `@ianbicking/canvas-loop/<name>`. Each is pure (TEA.md, "Helpers"). */
+/** The helper subpaths: `@ianbicking/canvas-loop/<name>`. Each is pure (docs/helpers.md). */
 export const HELPERS = ["motion", "random", "geometry", "color", "creature"] as const;
 export type HelperName = (typeof HELPERS)[number];
 
@@ -20,7 +20,7 @@ export const SKETCH_IMPORT_PATHS: Readonly<Record<string, string>> = {
 /** A regular expression source matching exactly the names a sketch may import. Go-regexp compatible (esbuild filters), so no lookbehind and no flags. */
 export const SKETCH_IMPORT_PATTERN = `^@ianbicking/canvas-loop(/(${HELPERS.join("|")}))?$`;
 
-/** The image file extensions a sketch may import, as the file's bytes (TEA.md, "Images"), each in lower or upper case (`.jpg`, `.JPG`; not `.Jpg`). */
+/** The image file extensions a sketch may import, as the file's bytes (docs/draw-images.md), each in lower or upper case (`.jpg`, `.JPG`; not `.Jpg`). */
 export const IMAGE_EXTENSIONS = ["png", "webp", "avif", "jpg", "jpeg"] as const;
 
 /**

@@ -55,7 +55,7 @@ export function copyPaint(paint: Paint, where: string): Paint {
 
 /**
  * The widest blur, glow or shadow blur, in the coordinates of the call: a layer grows by three times its blur on each
- * side, so a wider one costs a canvas-sized pass or more for a haze too thin to see (BRUSHES.md "Making something glow").
+ * side, so a wider one costs a canvas-sized pass or more for a haze too thin to see (docs/effect-glow.md).
  */
 export const MAX_BLUR = 100;
 const TOO_WIDE = "; for a wide soft haze, fill a shape with a radial gradient";

@@ -187,7 +187,7 @@ export const teaImportRestriction: { patterns: Array<{ regex: string; message: s
       // The pure helper subpaths are allowed too (boxholder-approved 2026-11-21): functions
       // with no capability, which sketches need at module level and in helper code that gets
       // no View or Util. The list is helper-modules.ts's.
-      // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (TEA.md, "Images").
+      // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (docs/draw-images.md).
       regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$|\\./[\\w.-]+${IMAGE_FILE_PATTERN}).+`,
       message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}, in lower or upper case).`,
     },

@@ -1,5 +1,5 @@
-// attachSketch decodes a module's images before the figure starts (TEA.md,
-// "Images"): each bitmap closes once read or on failure, a failure is
+// attachSketch decodes a module's images before the figure starts (docs/draw-images.md):
+// each bitmap closes once read or on failure, a failure is
 // reported once, and a teardown during decoding drops the result and starts
 // nothing. `createImageBitmap` and `OffscreenCanvas` are stand-ins here; the
 // real decode is checked in a browser (decode-contract gate).

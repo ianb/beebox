@@ -4,7 +4,7 @@
 // the swing from the release angle. Because every run gives the same frames,
 // a snapshot 60·T ticks after a release, with T the small-angle period
 // 2π√(L/g), checks the swing: the bob is back within a hair of where it
-// started. Linked from TEA.md "Frame-N guarantee".
+// started. Linked from docs/contract.md.
 import type { DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianbicking/canvas-loop";
 
 export const params = {

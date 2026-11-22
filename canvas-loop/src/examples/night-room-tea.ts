@@ -5,7 +5,7 @@
 // the caster heights and the tone curve off, to compare, and move the lamp.
 // The room and its furniture do not flicker, so they are one picture placed
 // in the lit group: lit and shadowed each frame, recorded once.
-// Linked from BRUSHES.md "Lighting" and "Making something glow".
+// Linked from docs/light.md and docs/effect-glow.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
 
 export const params = {
