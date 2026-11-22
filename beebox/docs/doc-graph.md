@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-22T18:04:11Z
-Total documents: 724
+Generated: 2026-11-22T18:32:23Z
+Total documents: 725
 
 ## Issues
 
@@ -12,6 +12,7 @@ These documents are not referenced by any other document.
 - **deploy/launchd/README.md** — "Local box backup with launchd" (36 lines)
 - **docs/implemented-plans/acknowledgements-backfill.md** — "Acknowledgements backfill: credit adopted external ideas" (319 lines) · shipped history · implemented
 - **docs/implemented-plans/architectural-review.review.md** — "Plan Engineering Review — architectural-review (codex cross-model pass)" (99 lines) · implementation review
+- **docs/implemented-plans/attach-guard-bin-text.md** — "Attach-scope guard: annex unknown binaries, keep large text in git, name HEIC mail attachments" (181 lines) · shipped history · implemented
 - **docs/implemented-plans/authored-view-history-state.md** — "Browser-like history state for authored views" (211 lines) · shipped history · implemented
 - **docs/implemented-plans/bbx-remind.md** — "bbx remind: one command for check-ins and reminders" (290 lines) · shipped history · implemented
 - **docs/implemented-plans/bloom-theme.md** — "Bloom system and card theme" (213 lines) · shipped history · implemented
@@ -3198,6 +3199,7 @@ Referenced by:
 - docs/design/representation.md:89 (link) — controlled migration ([`../cards/migrations.md`](../cards/migrations.md)), not silent
 - docs/development/maintenance.md:67 (mention) — | Box data migrations | `bbx migrate` (per box) | After adding a migrator to `src/core/migrations.ts`. Author guide and
 - docs/implemented-plans/agent-applied-migrations.md:39 (mention) — `docs/cards/migrations.md` ("Writing an agent-applied (procedure) migration").
+- docs/implemented-plans/attach-guard-bin-text.md:39 (mention) — - Precedent for converging annex config: the retired `annex-config-2026-08` / `annex-config-2026-10` migrations (`src/co
 - docs/implemented-plans/box-agents-md.md:70 (mention) — - **Migration conventions** (`docs/cards/migrations.md` "Writing a new
 - docs/implemented-plans/box-migration.subplan.md:54 (mention) — - **`docs/cards/migrations.md`** — the established migration framework: `bbx migrate`
 - docs/implemented-plans/boxes-as-packages-v2.md:70 (mention) — | `bbx migrate`: ordered registry, agent-procedure migrations with abort gates | `src/core/migrations.ts`, `docs/cards/m
@@ -4235,6 +4237,14 @@ References:
 - → docs/implemented-plans/asset-manifests.md (mention)
 - → docs/media/assets.md (link)
 - → docs/box-layout.md (mention)
+
+#### docs/implemented-plans/attach-guard-bin-text.md **[ORPHAN]**
+
+Title: "Attach-scope guard: annex unknown binaries, keep large text in git, name HEIC mail attachments" | 181 lines | shipped history | implemented
+
+References:
+- → docs/cards/migrations.md (mention)
+- → docs/plans/migration-reliability.md (mention)
 
 #### docs/implemented-plans/authored-view-history-state.md **[ORPHAN]**
 
@@ -10866,6 +10876,7 @@ References:
 Title: "Reliable box maintenance and migration with Git recovery" | 796 lines | proposal | partial
 
 Referenced by:
+- docs/implemented-plans/attach-guard-bin-text.md:85 (mention) — - **Index touch:** this changes index entries of unrelated staged work, against the runner's "unrelated staging remains
 - docs/implemented-plans/box-maintenance-no-wedge.md:14 (link) — [migration-reliability.md](../plans/migration-reliability.md), which chose to keep a box
 - docs/implemented-plans/migration-admission-cost.md:112 (mention) — (`docs/plans/migration-reliability.md:244`: *"On drain timeout, abort
 - docs/implemented-plans/procedure-migration-convergence.md:15 (link) — [migration-reliability.md](../plans/migration-reliability.md), which chose to report
