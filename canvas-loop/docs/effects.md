@@ -45,7 +45,7 @@ v.group({ effects: { hatching: { amount: 0.8 } } }, drawStatue(v)),
 
 | Effect | Value |
 | --- | --- |
-| `blur` | radius in pixels |
+| `blur` | radius in pixels, or `[x, y]`: a radius along the group's x and one along its y (`[8, 0]` streaks sideways) |
 | `glow` | `{ blur, color, strength? }`: a halo in `color` around what the group drew; `strength` 1–6 (default 2, fractions too) builds it brighter |
 | `shadow` | `{ x?, y?, blur?, color }`: a drop shadow, offset and softened |
 | `hue` | rotate hues, degrees |
@@ -72,6 +72,9 @@ hold its blur, glow and shadow, and a picture keeps what spills past its box
 (one without a size takes all of it into its box).
 Effects work under scales along the axes and under rotation with a uniform
 scale; under `skew`, or a rotated non-uniform scale, an effect is an error.
+A `blur: [x, y]` with two different radii works only under scales along the
+axes and quarter turns, and not inside a picture's body (a placement may turn
+it): blur the placed picture in a group instead.
 A `blur`, glow or shadow blur is at most 100 pixels. A large blur (above 4
 device pixels) is drawn at half resolution, and above 16 at a quarter, so a
 wide soft shadow costs about what a small one does.
