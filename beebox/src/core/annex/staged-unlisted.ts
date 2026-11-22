@@ -65,11 +65,18 @@ export interface StagedUnlistedBinary extends UnlistedBinary {
 }
 
 /**
- * Staged files inside attach scopes whose staged blob exceeds
- * {@link UNLISTED_BINARY_LIMIT_BYTES}. Read-only; returns findings rather than
- * throwing so the caller picks the severity.
+ * Staged files inside attach scopes whose staged blob exceeds `limitBytes`
+ * (default {@link UNLISTED_BINARY_LIMIT_BYTES}). Read-only; returns findings
+ * rather than throwing so the caller picks the severity.
+ *
+ * `annex-config` passes a limit just above an annex pointer's size to find raw
+ * asset blobs of any real size; the commit guard uses the default.
  */
-export async function findStagedUnlistedBinaries(boxRoot: string): Promise<StagedUnlistedBinary[]> {
+export async function findStagedUnlistedBinaries(
+  boxRoot: string,
+  options?: { limitBytes?: number },
+): Promise<StagedUnlistedBinary[]> {
+  const limitBytes = options?.limitBytes ?? UNLISTED_BINARY_LIMIT_BYTES;
   // `T` (typechange) included alongside ACMR: replacing a symlink with a real
   // >1MB file stages a blob whose bytes would enter history exactly like an
   // addition, but git reports it as a type change, not an A or M.
@@ -82,7 +89,7 @@ export async function findStagedUnlistedBinaries(boxRoot: string): Promise<Stage
   const found: StagedUnlistedBinary[] = [];
   for (const [index, relPath] of candidates.entries()) {
     const blob = blobs[index];
-    if (blob === undefined || blob.size <= UNLISTED_BINARY_LIMIT_BYTES) continue;
+    if (blob === undefined || blob.size <= limitBytes) continue;
     const allowlisted = isAssetExtension(relPath);
     if (!allowlisted && looksLikeText(await blobHead(boxRoot, blob.oid))) continue;
     const dot = path.basename(relPath).lastIndexOf(".");

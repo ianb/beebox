@@ -23,9 +23,12 @@ import { parseAnnexPointer } from "../../lib/annex-pointer.js";
 import { withBoxGitLock } from "../../lib/git-lock.js";
 import { gitEnvironment } from "../../lib/git/env.js";
 import { errnoCode } from "../../shared/error-guards.js";
-import { findStagedUnlistedBinaries } from "./staged-unlisted.js";
+import { findStagedUnlistedBinaries, type StagedUnlistedBinary } from "./staged-unlisted.js";
 
 const execFileP = promisify(execFile);
+
+/** Larger than any annex pointer (a key line of ~100 bytes). */
+const POINTER_MAX_BYTES = 1024;
 
 /** What happened to one staged raw asset blob. */
 export type RestageOutcome =
@@ -87,7 +90,7 @@ async function restageOne(boxRoot: string, relPath: string): Promise<RestageOutc
     if (after === null) return { relPath, status: "not-annexed", detail: "the re-add staged nothing" };
     // A pointer is a short line; anything larger is the raw bytes staged again.
     const size = Number((await temp(["cat-file", "-s", after.oid])).trim());
-    const pointer = size > 1024 ? null : parseAnnexPointer(new Uint8Array(Buffer.from(await temp(["cat-file", "blob", after.oid]), "utf8")));
+    const pointer = size > POINTER_MAX_BYTES ? null : parseAnnexPointer(new Uint8Array(Buffer.from(await temp(["cat-file", "blob", after.oid]), "utf8")));
     if (pointer === null) return { relPath, status: "not-annexed", detail: "the re-add staged raw bytes again; is annex.largefiles current?" };
     const location = (await live(["annex", "contentlocation", pointer.key])).trim();
     if ((await workingHash(live, { boxRoot, relPath: location })) !== before.oid) {
@@ -106,11 +109,20 @@ async function restageOne(boxRoot: string, relPath: string): Promise<RestageOutc
 }
 
 /**
+ * Staged blobs in attach scopes with an asset extension that hold raw bytes, at
+ * any size above a pointer's: under the commit guard's 1 MB limit they would
+ * commit raw rather than be refused.
+ */
+export async function findStagedRawAssets(boxRoot: string): Promise<StagedUnlistedBinary[]> {
+  return (await findStagedUnlistedBinaries(boxRoot, { limitBytes: POINTER_MAX_BYTES })).filter((f) => f.allowlisted);
+}
+
+/**
  * Restage every staged blob that has an asset extension but holds raw bytes
  * (`allowlisted` findings of the commit guard). Returns one outcome per path.
  */
 export async function restageRawAssets(boxRoot: string): Promise<RestageOutcome[]> {
-  const raw = (await findStagedUnlistedBinaries(boxRoot)).filter((f) => f.allowlisted);
+  const raw = await findStagedRawAssets(boxRoot);
   const outcomes: RestageOutcome[] = [];
   for (const finding of raw) outcomes.push(await restageOne(boxRoot, finding.relPath));
   return outcomes;

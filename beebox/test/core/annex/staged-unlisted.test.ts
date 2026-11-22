@@ -92,12 +92,12 @@ caught 41 MB .frozen pages before they entered history.`);
 
 // ## Large text and unknown binaries
 //
-// A large staged text file passes and commits as a git blob. Text means git's own
+// A large staged text file passes the guard and commits as a git blob. Text means git's own
 // rule, no NUL byte in the first 8000 bytes (`src/core/annex/text-sniff.ts`), so a
 // binary staged under a text name is still refused. A `.bin` (Gmail's name for an
 // attachment of unknown type) is an asset extension, so it stages as an annex
 // pointer and passes (plan:attach-guard-bin-text):
-void test("A large staged text file passes and commits as a git blob", async (t) => {
+void test("A large staged text file passes the guard", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();
