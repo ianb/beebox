@@ -184,16 +184,18 @@ interface AttachmentRef {
 
 /**
  * `name`, or `name` with `-2`, `-3`… before its extension when the message
- * already has an attachment by that name. Compared case-insensitively, as the
- * box may live on a case-insensitive filesystem. Every attachment is written
- * into one directory, so a repeat would overwrite the earlier file.
+ * already has an attachment by that name. Compared ignoring case and Unicode
+ * normalization form, as APFS does: `café` composed and decomposed name one file.
+ * Every attachment is written into one directory, so a repeat would overwrite
+ * the earlier file.
  */
 function uniqueFilename(name: string, used: Set<string>): string {
   const ext = path.extname(name);
   const stem = name.slice(0, name.length - ext.length);
+  const key = (candidate: string): string => candidate.normalize("NFC").toLowerCase();
   let candidate = name;
-  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${stem}-${String(n)}${ext}`;
-  used.add(candidate.toLowerCase());
+  for (let n = 2; used.has(key(candidate)); n++) candidate = `${stem}-${String(n)}${ext}`;
+  used.add(key(candidate));
   return candidate;
 }
 

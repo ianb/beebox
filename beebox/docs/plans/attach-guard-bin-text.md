@@ -78,7 +78,7 @@ No new nouns. Existing names used: *asset extension* (`ASSET_EXTENSIONS`), *atta
 - **What:** a script migration that
   1. runs `runAnnexDoctor` in repair mode and fails only on the checks it owns: `binary`, `initialized`, `largefiles`, `annexed-coverage`, `attributes`. Other failed checks (`content-present`, `journal`, `smudge-hooks`, `gitignore-assets`) are printed and do not fail it: the registry runs in order, so an unrelated pre-existing fault would otherwise block every later migration (plan review finding);
   2. fails if local git config sets `annex.largefiles` (`git config --get annex.largefiles`), because that overrides the git-annex branch value the doctor repairs;
-  3. finds staged blobs flagged `allowlisted: true` by `findStagedUnlistedBinaries`. For each whose working file's unfiltered hash equals the staged blob id (`git hash-object --no-filters -- p`), it builds the pointer in a temporary index (copy of the live index, `git rm --cached`, `git add`), checks the pointer's annex object has the same unfiltered hash as the raw blob, then sets the live entry in one `git update-index --cacheinfo <mode>,<pointer-oid>,<p>`. The live entry is never absent, so an interruption leaves either the raw blob or the pointer staged (plan review finding);
+  3. finds staged raw asset blobs larger than a pointer (`findStagedRawAssets`, 1024-byte limit: a raw `.bin` under the guard's 1 MB limit would otherwise commit raw, diff review round 1). For each whose working file's unfiltered hash equals the staged blob id (`git hash-object --no-filters -- p`), it builds the pointer in a temporary index (copy of the live index, `git rm --cached`, `git add`), checks the pointer's annex object has the same unfiltered hash as the raw blob, then sets the live entry in one `git update-index --cacheinfo <mode>,<pointer-oid>,<p>`. The live entry is never absent, so an interruption leaves either the raw blob or the pointer staged (plan review finding);
   4. re-runs the guard and exits 1 if any allowlisted raw blob remains.
 - **Why:** step 1 alone leaves the blocked box blocked: the staged `.bin` blobs stay raw on re-add (measured). The guard would then report them as "annexed extension staged as RAW BYTES" and still refuse every whole-index commit.
 - **Why the hash check:** restaging from the working file must not change staged content. If the working file differs from what was staged, restaging would stage edits nobody staged. Such a path is left as is and reported; exit 1 keeps the migration pending. Both versions survive (staged raw blob, working file).
@@ -90,6 +90,8 @@ No new nouns. Existing names used: *asset extension* (`ASSET_EXTENSIONS`), *atta
 
 - **What:** `safeAttachmentFilename` accepts an original filename whose lowercased extension is an asset extension or in a Gmail text list; otherwise, and when there is no filename, it uses `mimetypeToExtension(contentType)` before falling back to `.bin`.
 - **Why:** `ALLOWED_EXTENSIONS` (`mime.ts:50`) lacks `.heic`, so `IMG_1.HEIC` became `IMG_1.bin`; `CONTENT_TYPE_EXTENSIONS` (`mime.ts:65`) lacks `image/heic`. Two lists drifted from the asset list.
+- **Name collisions:** two parts of one message that end with the same name (`report.pdf` and a `report.dat` sent as `application/pdf`) would overwrite each other in the shared `attachments/` directory. `extractAttachmentRefs` numbers repeats (`report-2.pdf`), comparing names case-insensitively and in NFC, as APFS does (diff review rounds 1-2).
+- **Sender paths:** the sender's filename is cut to its last path segment, so `../../x.pdf` cannot write outside the attach scope. This hole predates the plan; `threads.ts` joins the name onto the directory unchecked.
 - **Direction:** `GMAIL_TEXT_EXTENSIONS` holds only the non-asset types (`txt`, `csv`, `rtf`, `svg`, `html`, `htm`, `xml`, `json`, `ics`, `eml`, `vcf`). Allowed = `ASSET_EXTENSIONS ∪ GMAIL_TEXT_EXTENSIONS`, minus `frozen` (a beebox-internal type that a mail attachment must not claim) and `bin` (the generic suffix: `photo.bin` sent as `image/heic` must become `photo.heic`, plan review finding). `CONTENT_TYPE_EXTENSIONS` is deleted; its entries missing from `src/lib/mimetype.ts` move there. A filename with an unknown extension but a known content type keeps its stem and takes the content type's extension (`photo.xyz` + `image/heic` → `photo.heic`).
 - **Rejected:** keeping a Gmail-local extension list with a test asserting agreement. Deriving removes the drift instead of detecting it.
 - **Test:** every extension `mimetypeToExtension` can return is either allowed by Gmail or `.bin`, and every Gmail-allowed extension is an asset or a text extension.
@@ -148,6 +150,11 @@ Checklist:
 - An upper size bound for text in git: no case seen; add one if a large dump appears.
 - HEIC preview/decoding (`issues/bugs/2026-11-16-capture-gallery-stores-heic-as-jpg.md` covers the sharp limit).
 - Converting existing raw blobs already committed in history: none known; the guard blocked them.
+- A staged raw asset whose working file was edited or deleted after staging: the migration exits 1 naming the path and keeps both versions. Unreachable on the Gmail path, which writes each attachment once (diff review round 1, rejected).
+- Raw asset blobs of 1024 bytes or less: the restage scan skips them; that many raw bytes cost git no more than a pointer (diff review round 2, rejected).
+- An `image/heic` part whose sender name ends in an allowed suffix such as `.jpg`: the sender's suffix wins and the file is still annexed (diff review round 1, rejected).
+- UTF-16 text: holds NUL bytes, so it counts as binary (diff review round 1, rejected as an exotic encoding).
+- Attachment names near 255 bytes: numbering a duplicate can exceed the filesystem limit; a 256-byte sender name already fails the same way (diff review round 2, rejected).
 
 ## Open design questions
 
