@@ -7,7 +7,7 @@ This file covers `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse
 
 ```ts
 v.background(paint)
-v.rect(x, y, w, h, style)               v.roundRect(x, y, w, h, radius, style)
+v.rect(x, y, w, h, style)               v.roundRect(x, y, w, h, radius | radii, style)
 v.circle(x, y, radius, style)           v.ellipse(x, y, rx, ry, style)
 v.line(x1, y1, x2, y2, style)           v.triangle(x1, y1, x2, y2, x3, y3, style)
 v.arc(x, y, radius, start, end, style)  v.polygon(points, style)
@@ -18,6 +18,13 @@ v.path(commands, style)                 v.curve(points, closed, style)
 - `rect` and `roundRect` take the top-left corner and a width and height.
   `circle`, `ellipse` and `arc` take the centre and radii, as Canvas2D and SVG
   do (not p5's diameter): `v.circle(50, 50, 10, …)` is 20 across.
+- `roundRect` takes one radius, or a list of 1 to 4 in Canvas2D order: `[a]`
+  every corner; `[a, b]` top-left and bottom-right `a`, the others `b`;
+  `[a, b, c]` top-left `a`, top-right and bottom-left `b`, bottom-right `c`;
+  `[a, b, c, d]` clockwise from the top left (`[0, 12, 0, 12]` for a tab).
+  When two radii on one side add to more than the side, every radius shrinks
+  by the same factor. Corners are quadratic curves, a little flatter than
+  Canvas2D's arcs.
 - `path` takes data-encoded commands: `["move", x, y]`, `["line", x, y]`,
   `["quad", cx, cy, x, y]`, `["bezier", c1x, c1y, c2x, c2y, x, y]`,
   `["close"]`.
