@@ -44,11 +44,15 @@ async function colorsAt(webp: Buffer, points: Array<[number, number]>): Promise<
 // ## The bytes decide what is a HEIC
 //
 // A HEIC is a HEIF container with HEVC pixels. An AVIF is also HEIF, but sharp
-// reads it, so it is left alone. A JPEG is not HEIF at all.
+// reads it, so it is left alone, even under the generic major brand `mif1`
+// (sharp then reports `hevc`; the `avif` compatible brand decides). A JPEG is
+// not HEIF at all.
 void test("The bytes decide what is a HEIC", async (t) => {
   const avif = await Sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).avif().toBuffer();
+  const genericAvif = Buffer.from(avif);
+  genericAvif.write("mif1", 8, "latin1");
   const jpeg = await Sharp({ create: { width: 8, height: 8, channels: 3, background: "red" } }).jpeg().toBuffer();
-  t.check(await Promise.all([fixture("red-blue-exif.heic"), avif, jpeg].map(classifyHeif)), ["heic-candidate", "other", "other"]);
+  t.check(await Promise.all([fixture("red-blue-exif.heic"), avif, genericAvif, jpeg].map(classifyHeif)), ["heic-candidate", "other", "other", "other"]);
 });
 
 // ## A HEIC becomes a WebP with its EXIF intact

@@ -17,8 +17,10 @@ import { withUprightTiffOrientation } from "../../shared/image-orientation.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { withWebpMetadata } from "./webp-container.js";
 
-/** Header bytes read to classify: enough for an `ftyp` box with its compatible-brand list. */
-export const HEIF_SNIFF_BYTES = 64;
+/** Header bytes read to classify: enough for an `ftyp` box with a long compatible-brand list. */
+export const HEIF_SNIFF_BYTES = 256;
+/** Brands that name AV1-coded HEIF: an AVIF, which sharp reads, is never a HEIC. */
+const AVIF_BRANDS: ReadonlySet<string> = new Set(["avif", "avis"]);
 /** Brands that name HEVC-coded HEIF. The generic `mif1`/`msf1`/`miaf` also cover AVIF. */
 const HEVC_BRANDS: ReadonlySet<string> = new Set(["heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"]);
 /** WebP's largest side, in pixels. A larger image is scaled down to fit. */
@@ -85,8 +87,11 @@ export async function classifyHeif(bytes: Uint8Array): Promise<HeifClass> {
  */
 export async function classifyHeifSource({ head, source }: { head: Uint8Array; source: Uint8Array | string }): Promise<HeifClass> {
   if (!hasFtypBox(head)) return "other";
+  // sharp has reported an AV1 image under a generic major brand as `hevc`; the brand is unambiguous.
+  const brands = ftypBrands(head);
+  if (brands.some((brand) => AVIF_BRANDS.has(brand))) return "other";
   const metadata = await heifMetadata(source);
-  if (metadata === null) return isHeifHeader(head) || ftypBrands(head).some((brand) => HEVC_BRANDS.has(brand)) ? "heic-candidate" : "other";
+  if (metadata === null) return isHeifHeader(head) || brands.some((brand) => HEVC_BRANDS.has(brand)) ? "heic-candidate" : "other";
   return metadata.format === "heif" && metadata.compression === "hevc" ? "heic-candidate" : "other";
 }
 
@@ -102,10 +107,16 @@ export function hasFtypBox(head: Uint8Array): boolean {
 /** The major and compatible brands of the `ftyp` box at the start of `head`, as far as `head` holds them. */
 function ftypBrands(head: Uint8Array): string[] {
   if (!hasFtypBox(head)) return [];
-  const boxEnd = Math.min(new DataView(head.buffer, head.byteOffset, head.byteLength).getUint32(0), head.length);
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  // A box size of 1 means a 64-bit size follows the type, so the payload starts 8 bytes later.
+  const extended = view.getUint32(0) === 1;
+  if (extended && head.length < 16) return [];
+  const payload = extended ? 16 : 8;
+  const declared = extended ? Number(view.getBigUint64(8)) : view.getUint32(0);
+  const boxEnd = Math.min(declared, head.length);
   const brands: string[] = [];
-  // Major brand at 8, minor version at 12, compatible brands from 16.
-  for (let at = 8; at + 4 <= boxEnd; at += at === 8 ? 8 : 4) brands.push(String.fromCodePoint(...head.subarray(at, at + 4)));
+  // Major brand, then the minor version, then the compatible brands.
+  for (let at = payload; at + 4 <= boxEnd; at += at === payload ? 8 : 4) brands.push(String.fromCodePoint(...head.subarray(at, at + 4)));
   return brands;
 }
 

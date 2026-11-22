@@ -208,7 +208,9 @@ No card field, tag or schema is added.
      reports `format: "heif"` with `compression: "hevc"` (whatever the major
      brand) → `heic-candidate`; sharp reports anything else (AVIF, MP4) →
      `other`; sharp cannot read the header → `heic-candidate` when the major
-     or a compatible brand names HEVC HEIF, else `other`.
+     or a compatible brand names HEVC HEIF, else `other`. An `avif` or
+     `avis` brand anywhere in the `ftyp` box means `other` before sharp is
+     asked (sharp reported `hevc` for an AVIF under major brand `mif1`).
   2. Conversion requires sharp's reading of the header: without it the EXIF
      could be dropped silently and the pixel ceiling could not be checked
      before the decode allocates. A candidate sharp cannot read takes the
@@ -433,6 +435,11 @@ Walk 5 — quick capture share of a HEIC from Photos: `image.webp`, image card
   (only when a conversion fails for a transient reason such as memory) can
   leave the other outcome's file in a capture scope, or a deduped `-2` name
   in a bulk scope.
+- **Accepted after round 2 of the diff review:** the pixel ceiling reads
+  sharp's dimensions, which are after a HEIF clean-aperture crop; a crafted
+  file with a small crop over a huge coded image would be decoded at full
+  size. Phone photos do not crop that way, and the box's uploader is its
+  owner.
 - **HDR gain maps, depth maps, Live Photo pairing.** Dropped by conversion.
 
 ## Open design questions
