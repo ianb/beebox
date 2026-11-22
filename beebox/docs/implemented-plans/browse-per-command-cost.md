@@ -1,6 +1,6 @@
 ---
 title: "bin/browse per-command cost"
-status: active
+status: implemented
 workstream: opencode-browse-research
 issues:
   - ../../../issues/code-quality/2026-11-17-theme-check-all-saturates-the-dev-machine.md
