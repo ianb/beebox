@@ -66,3 +66,18 @@ test("a run with no sound writes no sound files", async () => {
 test("a sound export that is not a function is a loader error", () => {
   assert.throws(() => toTeaModule({ init: () => ({}), update: (m: unknown) => m, draw: () => null, sound: 42 }), /"sound" export must be a function/u);
 });
+
+test("the run's first voice the budget drops is a warning; later drops are log lines, and the run ends with their count", async () => {
+  // Six knocks start on frame 5: the fifth and sixth of one sound are dropped.
+  const knocks: LoadedTeaModule = {
+    ...module,
+    update: (model) => model,
+    sound: (): readonly Voice[] => Array.from({ length: 6 }, (_, n): Voice => ({ id: `knock-${n}`, at: 5, kind: "sample", name: "knock" })),
+  };
+  const dir = tmpDir();
+  const result = await teaRun(teaRunOptions(knocks, { outDir: dir, frames: 10 }));
+  assert.deepEqual(result.warnLines, ['frame 0: sound "knock-4" knock (starts frame 5) dropped: 4 voices of the same sound already start within 15 frames of it. Return fewer voices of one sound close together (TEA.md, Sound).']);
+  const transcript = readTranscript(dir);
+  assert.match(transcript, /log: sound dropped "knock-5" knock: 4 of the same sound/u);
+  assert.match(transcript, /log: 2 voices dropped by the voice budget/u);
+});

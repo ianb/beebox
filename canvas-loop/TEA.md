@@ -916,10 +916,10 @@ variants the name has.
   that quarter second whatever its length, so a long tone repeated slowly is
   not limited. The same sound is a
   sample by name (any `variant` or `rate`), a note by instrument and note
-  name, or a `pluck` or `tone` by `freq`. So a sketch can return a sound for
-  every hit without counting them itself. A dropped voice stays dropped; the
-  transcript shows `sound dropped "hit-9" thud: …`. Both runtimes drop the
-  same voices.
+  name, or a `pluck` or `tone` by `freq`. The budget is a safety net: a run's
+  first dropped voice is a warning (a development page's too), so choose which
+  hits to sound. A dropped voice stays dropped; later ones show as
+  `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.
 - Headless runs write `sound.wav` and `sound.png` (the waveform, a red mark at
   each voice start, a grey line each second) beside the frames, and a
   transcript line per voice (`sound sample "hit-3" ding #3`). The same voice
