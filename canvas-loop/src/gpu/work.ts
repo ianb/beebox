@@ -20,8 +20,9 @@ export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "bru
 export interface Source {
   readonly key: string;
   readonly label: string;
-  /** The picture whose tile the work draws, if any: a picture's first paint is judged apart (budget.ts). */
+  /** The picture whose tile the work draws, if any (the innermost), and every picture it is drawn inside: a picture's first paint is judged apart (budget.ts). */
   readonly picture?: string | undefined;
+  readonly pictures?: readonly string[] | undefined;
   /** Its effects were cut to the device-space ceiling (effects.ts): reported when its layer is drawn. */
   readonly clamped?: true;
 }

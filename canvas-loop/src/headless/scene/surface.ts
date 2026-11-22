@@ -101,6 +101,8 @@ export class SceneSurface implements FrameSurface {
   readonly #faint = faintState();
   readonly #costs = new PictureCosts();
   readonly #watch: CostWatch;
+  /** The frame rendered last, to tell a frame that follows unrendered ones. */
+  #lastRendered = -1;
   readonly #summary = new GpuSummary();
   #last: FrameRecord | undefined;
   #captures = 0;
@@ -164,7 +166,11 @@ export class SceneSurface implements FrameSurface {
   /** After a frame is rendered: its times for the summary, and its cost warnings. */
   #rendered(frame: number): string[] {
     if (this.#o.timing) this.#summary.add(frame, this.#renderer.stats, this.#renderer.gpuTimes);
-    return this.#watch.check(this.#renderer.stats.work, { frame, ratio: this.#o.ratio });
+    // A frame after frames that were not rendered (sparse captures) prepares strokes and draws tiles for all of them:
+    // that is not one frame's cost, so those counters are not judged on it.
+    const cold = this.#lastRendered !== frame - 1;
+    this.#lastRendered = frame;
+    return this.#watch.check(this.#renderer.stats.work, { frame, ratio: this.#o.ratio, cold });
   }
 
   finish(): void {

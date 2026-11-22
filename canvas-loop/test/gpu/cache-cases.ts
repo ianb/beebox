@@ -142,3 +142,19 @@ export async function haloMovedOnePixel(handle: GpuHandle): Promise<void> {
   const used = await sameWarmColdOff(handle, { scenes: [at(50), at(51), at(53)], ratio: 1, what: "a σ 20 halo moved by whole device pixels" });
   assert.ok(used.tiles > 0, `the moved picture's tiles are reused (${used.tiles})`);
 }
+
+/**
+ * A picture that reads its surroundings (a wash) draws its whole extent once, keyed by its transform: moved 2 px
+ * either way across its own origin, it is reused, not drawn again; warm, caches-off and cold renders agree.
+ */
+export async function washMovedAcrossOrigin(handle: GpuHandle): Promise<void> {
+  const recorder = new SceneRecorder({ width: 400, height: 300 });
+  const at = (dx: number): Scene => recorder.record((v) => {
+    const pic = v.picture({ key: "wash" }, () => v.group({ effects: { wash: { bleed: 2 } } }, [v.rect(40, 60, 320, 180, { fill: "#48c" })]));
+    return [v.background("#fff"), v.at({ translate: [dx, 0] }, v.place(pic, 0, 0))];
+  }).scene;
+  for (const ratio of [1, 2]) {
+    const used = await sameWarmColdOff(handle, { scenes: [at(0), at(2), at(-2), at(0)], ratio, what: `a washed picture moved 2 px at ratio ${ratio}` });
+    assert.equal(used.tiles, 3, `the layer drawn once is reused by the three moves (ratio ${ratio})`);
+  }
+}

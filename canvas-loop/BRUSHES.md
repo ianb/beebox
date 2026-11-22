@@ -542,7 +542,8 @@ texel reads and passes by effects, brushed strokes prepared afresh, brush dab
 pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
 simple shape tests every edge of its outline at every pixel of its box),
 texel reads by lighting, and pixels composited from layers (groups and
-picture placements laid over one another). A run that draws more than 400
+picture placements laid over one another). A bristle stroke's dab pixels count
+about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
 different picture keys warns once: a key made new each frame defeats the
 kept raster. A frame over budget writes a warning
 to the transcript and to the terminal, once per counter and top drawing:
@@ -551,12 +552,15 @@ to the transcript and to the terminal, once per counter and top drawing:
 slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
 ```
 
+In a browser only development figures warn (the playground, live pages, a
+figure mounted with `costWarnings: true`); a published figure says nothing.
 It names up to three drawings (by `name`, else by call and position) and the
 change that fixes them, at most twice per counter in a run. Without `--timing`
 only captured frames are judged; with it, every frame. Ratio 1 and ratio 2
 have budgets of their own; other ratios use ratio 2's. A lit group is judged
 by its own counter (its layer's pixels times its lights, and its bevels'
-blurs). A frame that refills emptied caches (the first, or a figure waking)
+blurs). A frame that refills emptied caches (the first, a figure waking, or a
+captured frame after frames a run did not render)
 is not judged on brush preparations or picture tiles, and a picture's first
 paint is not judged on the frame it is first drawn; a picture drawn again (a
 new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past

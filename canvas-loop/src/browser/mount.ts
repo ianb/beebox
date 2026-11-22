@@ -80,6 +80,8 @@ export interface AttachSketchOptions {
   inspect?: (figure: SceneFigure) => void;
   /** Where the figure gets its device (tests and dev tools); default the page's shared WebGPU device. */
   gpu?: FigureGpu;
+  /** Development (the playground, live pages, dev figures): log a warning when a frame's work passes its budget. Default off: a published figure says nothing. */
+  costWarnings?: boolean;
 }
 
 export interface AttachedSketch {
@@ -190,6 +192,8 @@ export interface MountSketchOptions {
   seed?: number;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
+  /** Development: log cost warnings (`AttachSketchOptions.costWarnings`). Default off. */
+  costWarnings?: boolean;
   /** Show the declaration-generated param panel. Default: true iff the module declares params. */
   panel?: boolean;
   /** Show the play/pause + restart toolbar. Default false — embeds are frameless. */
@@ -305,6 +309,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): () =>
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
+    ...(opts.costWarnings === true ? { costWarnings: true } : {}),
     onNotice: notice,
     inspect: (f) => {
       figure = f;

@@ -175,7 +175,8 @@ test("one large picture placed fifty times over itself warns by the pixels compo
   const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
   const over = result.warnings.find((w) => w.includes("pixels composited"));
   assert.ok(over !== undefined, result.warnings.join("\n"));
-  assert.match(over, /Most from picture "card" \(\d+ M pixels composited from layers\)/u);
+  // Judged on the frame the picture is first drawn too: laying it down fifty times is not part of drawing it.
+  assert.match(over, /^slow frame 0: .* Most from picture "card" placed \(\d+ M pixels composited from layers\)/u);
 });
 
 test("with --timing a warning between captures is written without capturing that frame", async () => {

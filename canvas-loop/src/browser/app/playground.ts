@@ -146,6 +146,7 @@ class Playground {
       module: entry.module,
       seed: this.#readSeed(),
       paused: false,
+      costWarnings: true,
       onFrame: (frame) => this.#onFrame(frame),
       onLog: (line) => this.#onLog(line),
       onError: (error) => this.#onLog({ frame: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),

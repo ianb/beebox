@@ -134,6 +134,22 @@ export class CostWatch {
     this.#inspected = inspected;
   }
 
+  /** Said once each: effects cut to the device-space ceiling, and turned pictures refused one layer. */
+  #notices(...[work, frame]: [Work, number]): string[] {
+    const out: string[] = [];
+    for (const s of work.clamped) {
+      if (this.#clamped.has(s.key)) continue;
+      this.#clamped.add(s.key);
+      out.push(`frame ${frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it.`);
+    }
+    for (const r of work.refusedTurns) {
+      if (this.#refused.has(r.picture)) continue;
+      this.#refused.add(r.picture);
+      out.push(`frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
+    }
+    return out;
+  }
+
   /**
    * Warnings for frame `frame`'s `work` at `ratio`; empty when within budget or already said. `cold`: the host
    * emptied the caches (a wake after sleep, a released renderer), so this frame refills them: its brush preparations
@@ -141,25 +157,23 @@ export class CostWatch {
    */
   check(...[work, at]: [Work, { frame: number; ratio: number; cold?: boolean }]): string[] {
     const budget = budgetFor(at.ratio);
-    const out: string[] = [];
-    for (const s of work.clamped) {
-      if (this.#clamped.has(s.key)) continue;
-      this.#clamped.add(s.key);
-      out.push(`frame ${at.frame}: the effects of ${s.label} reach past what the renderer draws (a blur's σ up to ${MAX_DEVICE_SIGMA} device pixels, a shadow's offset and blur together up to ${MAX_DEVICE_REACH}); they are drawn cut to it. A scale-up widens a blur in device pixels: blur less inside it.`);
-    }
-    for (const r of work.refusedTurns) {
-      if (this.#refused.has(r.picture)) continue;
-      this.#refused.add(r.picture);
-      out.push(`frame ${at.frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
-    }
+    const out = this.#notices(work, at.frame);
     // The first frame prepares every stroke and draws every picture tile: those counters are judged from the next frame on.
     const cold = this.#first || at.cold === true;
     this.#first = false;
     // A picture's first paint (the frame that first draws one of its tiles) is a one-off: that frame's work in it is
     // not judged. A picture drawn again (a new version, turn or scale), or replayed inline in a lit group, is.
+    // Only keys the watch can still remember are exempt: past MAX_PICTURE_KEYS a new key is judged like any other.
     const first = new Set<string>();
-    for (const s of work.by.tileArea) if (s.source.picture !== undefined && !this.#painted.has(s.source.picture)) first.add(s.source.picture);
-    const fresh = (s: Share): boolean => s.source.picture !== undefined && first.has(s.source.picture);
+    let unkept: string | undefined;
+    for (const s of work.by.tileArea) {
+      const p = s.source.picture;
+      if (p === undefined || this.#painted.has(p) || first.has(p)) continue;
+      if (this.#painted.size + first.size < MAX_PICTURE_KEYS) first.add(p);
+      else unkept ??= p;
+    }
+    // Work inside a newly painted picture at any depth (a lamp in a town drawn for the first time) is that paint's.
+    const fresh = (s: Share): boolean => (s.source.pictures ?? (s.source.picture === undefined ? [] : [s.source.picture])).some((p) => first.has(p));
     const judged = (c: Counter): Share[] => work.by[c].filter((s) => !fresh(s));
     for (const counter of COUNTERS) {
       if (cold && (counter === "brushMisses" || counter === "tileArea")) continue;
@@ -177,12 +191,10 @@ export class CostWatch {
       const last = said + 1 === PER_COUNTER ? " Later frames over this budget are not reported." : "";
       out.push(`slow frame ${at.frame}: ${words.amount(total)}, over the budget of ${words.amount(limit)} for ratio ${budget.ratio}${at.ratio === budget.ratio ? "" : ` (judging ratio ${at.ratio})`}. Most from ${drawings(by, counter)}. ${words.fix}. Inspected: ${this.#inspected}.${last}`);
     }
-    for (const p of first) {
-      if (this.#painted.size < MAX_PICTURE_KEYS) this.#painted.add(p);
-      else if (!this.#tooMany) {
-        this.#tooMany = true;
-        out.push(`frame ${at.frame}: this run has drawn ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(p)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`.`);
-      }
+    for (const p of first) this.#painted.add(p);
+    if (unkept !== undefined && !this.#tooMany) {
+      this.#tooMany = true;
+      out.push(`frame ${at.frame}: this run has drawn more than ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(unkept)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`.`);
     }
     return out;
   }

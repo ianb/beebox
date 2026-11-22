@@ -35,7 +35,12 @@ type Plan = "exact" | "none" | { readonly key: string; readonly window: R; reado
 
 /** The fixed region (canonical raster space, device px) a layer of `v` at scale `s` is drawn over; undefined when it paints nothing. */
 function windowOf(...[v, s]: [PictureVersion, number]): R | undefined {
-  const b = versionReach(v, [s, 0, 0, s, 0, 0]);
+  return reachWindow(v, [s, 0, 0, s, 0, 0]);
+}
+
+/** Everything `v` draws or reads under linear part `lin` (raster space, device px), padded; undefined when it paints nothing. */
+function reachWindow(...[v, lin]: [PictureVersion, Mat]): R | undefined {
+  const b = versionReach(v, lin);
   if (!(b.x0 <= b.x1 && b.y0 <= b.y1)) return undefined;
   return { x0: Math.floor(b.x0) - PAD, y0: Math.floor(b.y0) - PAD, x1: Math.ceil(b.x1) + PAD, y1: Math.ceil(b.y1) + PAD };
 }
@@ -70,6 +75,19 @@ function nodeSmears(...[n, count]: [SceneNode, (nodes: readonly SceneNode[]) => 
     case "light":
       return 0;
   }
+}
+
+/**
+ * A picture that reads its surroundings (wash, smudge, hatching), placed at its exact transform: its whole extent
+ * under raster transform `rm` (linear part only), drawn as one layer with that extent as its fixed read domain, so
+ * its pixels depend on the version, `rm` and the ratio alone, not on what can be seen. "none" when it paints nothing;
+ * undefined when the extent is past the turned layers' size limits (the caller draws what can be seen, as before).
+ */
+export function fixedWindow(...[v, rm]: [PictureVersion, Mat]): R | "none" | undefined {
+  const window = reachWindow(v, rm);
+  if (window === undefined) return "none";
+  const [w, h] = [widthOf(window), heightOf(window)];
+  return w > TURN_SIDE || h > TURN_SIDE || w * h > TURN_AREA ? undefined : window;
 }
 
 /**

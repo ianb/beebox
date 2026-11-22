@@ -110,7 +110,8 @@ function releaseSources(job: Job, f: Frame): void {
 function layerSource(job: Job): Source | undefined {
   if (job.src !== undefined) return job.src;
   const picture = job.picture ?? job.keep?.version.key;
-  return picture === undefined ? undefined : { key: `picture ${JSON.stringify(picture)}`, label: `picture ${JSON.stringify(picture)}` };
+  // Its own key, apart from the picture's drawing: laying a picture down is judged even on the frame it is first drawn.
+  return picture === undefined ? undefined : { key: JSON.stringify(["placed", picture]), label: `picture ${JSON.stringify(picture)} placed` };
 }
 
 /** Encode `job` (its sources already encoded) and leave its finished layer in `job.tex`. */

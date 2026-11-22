@@ -21,7 +21,7 @@ import { readsSurroundings } from "./picture-reads.js";
 import type { RasterCache } from "./rasters.js";
 import { TILE, tilesOver, wholeLayer } from "./rasters.js";
 import { clipBox, fillRings } from "./rings.js";
-import { TurnedLayers } from "./turns.js";
+import { TurnedLayers, fixedWindow } from "./turns.js";
 import type { WorkTally } from "./work.js";
 
 export const modeOf = (b: BlendMode): number => BLEND_MODES.indexOf(b);
@@ -92,6 +92,15 @@ export class PicturePlacer<H extends PlaceTarget> {
     if (isEmpty(vis)) return;
     const raster = `${linearKey(rm)}|${this.#ratio}`;
     const ground = fillRings(rectOf(v), rm);
+    // A picture that reads its surroundings draws its whole extent once, keyed by its transform alone: a move or a
+    // change in what can be seen reuses it (one over the size limits draws what can be seen, below).
+    const fixed = readsSurroundings(v) && here.top ? fixedWindow(v, rm) : undefined;
+    if (fixed === "none") return;
+    if (fixed !== undefined) {
+      const job = this.#tileJob(v, { key: `${raster}|fixed`, region: { visible: fixed, seen: fixed }, rm, ground, here });
+      if (!isEmpty(job.rect)) this.#item(n, { job, here, shift: [ix, iy], box: { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy } });
+      return;
+    }
     const grid = tilesOver(vis);
     const tiles = readsSurroundings(v) ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0 / TILE},${t.y0 / TILE}`, tile: t }));
     for (const { key, tile } of tiles) {
