@@ -60,8 +60,11 @@ function `normalizeIncomingImage` has five callers, one per writer.
   covers every upload path, including paths not listed here." This plan keeps
   the goal and changes the place. The incoming processing (wakeup pre-actions
   and `bbx intake`) sees inbox cards only, and four of the five photo paths
-  never write to the inbox. See *What already exists*. This is reported to the
-  boxholder as a changed decision.
+  never write to the inbox. See *Could this be simpler?*. The cross-model
+  review (codex gpt-6.2-sol, 2026-11-22) marked this a human decision; it is
+  reported to the boxholder as a changed decision, and the implementation
+  goes ahead because the boxholder's stated goal ("one step covers every
+  upload path") is what the named place cannot meet.
 - The handoff: "Prefer one decoder that works the same in dev, tests and
   prod." libheif-js (WebAssembly) is the only decoder. No ImageMagick and no
   `sips`.
@@ -201,24 +204,35 @@ No card field, tag or schema is added.
 - **What:** `convertHeicToWebp(bytes: Uint8Array): Promise<Buffer>`, plus
   `isHeic(bytes): Promise<boolean>`.
 - **Direction:**
-  1. `isHeic`: `isHeifHeader(first 12 bytes)`, then
-     `sharp(bytes).metadata()` and `compression === "hevc"`. A sharp error
-     means not HEIC (the writer stores the bytes as before).
-  2. Decode: `loadLibheif` once per process (lazy dynamic import of
-     `libheif-js/libheif-wasm/libheif.js`), then `decodeHeifPrimary`.
-     Conversions run one at a time through a module-level promise chain, so
-     two uploads do not hold two decoded 48 MP images (about 190 MB each).
-  3. Encode: `sharp(pixels, { raw: { width, height, channels: 4 } })`,
+  1. Classify (`classifyHeif`), three outcomes: not a HEIF header →
+     `other`; HEIF header and sharp reports `compression: "av1"` (AVIF, which
+     sharp reads) → `other`; HEIF header and sharp reports `hevc`, or sharp
+     cannot read the header → `heic-candidate`. A candidate goes to the
+     decoder, and libheif decides; a file it cannot read takes the failure
+     path below.
+  2. Pixel ceiling: when sharp reports a size over 100 megapixels, do not
+     decode; take the failure path.
+  3. Decode: load a fresh libheif module for each conversion (dynamic import
+     of `libheif-js/libheif-wasm/libheif.js`), then `decodeHeifPrimary`, then
+     drop the module. Emscripten memory grows and never shrinks; the browser
+     worker is terminated after each file for the same reason
+     (`src/frontend/src/lib/heif/decode.ts:62`, `worker.terminate()`). A
+     dropped module's memory is garbage-collected. Conversions run one at a
+     time through a module-level promise chain, so two uploads do not hold two
+     decoded 48 MP images (about 190 MB each).
+  4. Encode: `sharp(pixels, { raw: { width, height, channels: 4 } })`,
      `.resize` to fit 16383×16383 when larger, `.webp({ quality: 90 })`.
-  4. Metadata: rebuild the RIFF container with a `VP8X` header and the
+  5. Metadata: rebuild the RIFF container with a `VP8X` header and the
      `ICCP` (sharp's `icc`), image, `EXIF` (sharp's `exif` without its
      `Exif\0\0` prefix, orientation set to 1), and `XMP ` (sharp's `xmp`)
      chunks. Prototype run 2026-11-22: the output read back through sharp
      with `exif` 376 bytes and `xmp` 361 bytes, and `sips` showed the
      source's camera make and model.
-  5. Verify: `sharp(out).metadata()` must report `webp` at the decoded
-     width and height; otherwise throw.
-- **Vocabulary lock-ins:** `convertHeicToWebp`, `isHeic`,
+  6. Verify before the writer stores it: sharp decodes the output's pixels
+     (`raw().toBuffer()`), the format is `webp`, and the dimensions are the
+     output dimensions (after any resize); the `EXIF` chunk is present when
+     the source had EXIF. Otherwise throw.
+- **Vocabulary lock-ins:** `convertHeicToWebp`, `classifyHeif`,
   `normalizeIncomingImage`, `HeicConversionError`.
 - **Depends on:** sharp returns HEIC `exif`/`xmp` (run above). libheif
   applies `irot` (the existing rotated-fixture test, `heif.test.ts`, "The
@@ -232,7 +246,7 @@ No card field, tag or schema is added.
 ### Track 3 — Writers
 
 `normalizeIncomingImage({ name, bytes })` in `src/lib/heic/intake.ts`: when
-`isHeic(bytes)`, convert and return the name with its extension replaced by
+`classifyHeif(bytes)` is `heic-candidate`, convert and return the name with its extension replaced by
 `.webp` and `mimeType: "image/webp"`. When conversion throws, log
 `HEIC conversion failed for <name>: <reason>; stored as HEIC` and return the
 bytes unchanged under a `.heic` name. Otherwise return the input unchanged.
@@ -253,16 +267,29 @@ bytes unchanged under a `.heic` name. Otherwise return the input unchanged.
 4. **Bulk upload** (`prepare.ts`): read the staged file's first 12 bytes; only
    a HEIF header reads the whole file and converts. `received[].name` is the
    `.webp` name (deduped after conversion) and `mimetype` is `image/webp`.
-   Other files are copied as now (videos stay streamed).
-5. **Gmail** (`mime.ts` `parseGmailMessage`): normalize each attachment's
-   content after download; set `filename`, `contentType: "image/webp"` and
-   `size` from the result. Name uniqueness among the message's attachments is
-   re-checked after the rename.
+   Other files are copied as now (videos stay streamed). The card-absent
+   path (a first run, or a re-run after a crash before the card was written)
+   empties the batch's attach directory before it copies, so a file from an
+   earlier attempt under another name (`a.heic` after a failed conversion,
+   then `a.webp`) is not staged by the directory-wide commit
+   (`prepare.ts:116-131`). Nothing in that directory is committed before the
+   card exists.
+5. **Gmail** (`threads.ts` `writeMessage`): normalize each attachment at the
+   start of `writeMessage`, which runs only for messages not yet written, so
+   a re-fetched thread does not re-convert old attachments. Set `filename`,
+   `contentType: "image/webp"` and `size` from the result before the card is
+   rendered. Name uniqueness among the message's attachments is re-checked
+   after the rename.
 
 - **Depends on:** each writer chooses the stored name before it writes the
   card (lines quoted in *What already exists*), so no card is rewritten
-  later. Annex: each writer already stages its attach directory and `.webp`
-  is in `ASSET_EXTENSIONS`.
+  later. Annex: `.webp` is in `ASSET_EXTENSIONS`, so the file is annexed when
+  it is committed, by the same rule as the `.jpg` it replaces. When that
+  happens differs by path and does not change: bulk upload, Gmail and
+  quick capture without words commit at once; capture (`tmp-capture/` is
+  ignored until filing) and quick capture with words (`_content/incoming/`)
+  commit when a chat files them; chat uploads in `_tmp/` are never
+  committed.
 - **First chunk:** the helper and the chat-composer writer, with its route
   test.
 
@@ -288,9 +315,10 @@ bytes unchanged under a `.heic` name. Otherwise return the input unchanged.
   values would not round-trip byte for byte. Writing the original block into
   the WebP container is about 60 lines and keeps every tag.
 - **Run the decode in a worker thread.** Keeps the event loop free during the
-  ~1 s decode, but the CLI is a single-file esbuild bundle
-  (`src/scripts/build-cli/build/bundle.ts:45`) and a worker entry needs its
-  own bundle entry and a dev/prod loader split. Not now: see *Failure modes*.
+  ~1 s decode. The CLI is an esbuild bundle with code splitting
+  (`src/scripts/build-cli/build/bundle.ts:44-60`); a worker needs its own
+  entry point there and a separate loader for dev (`tsx`). Not now: see
+  *Failure modes*.
 
 ## Subplans
 
@@ -306,7 +334,10 @@ None. The format choice and the keep-or-discard choice are decided under
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| A HEIC that libheif cannot decode (truncated, unsupported codec option) | planned: truncated fixture | stored unchanged as `.heic`, warning logged | clear (log), photo still visible as a file |
+| A HEIC that libheif cannot decode (truncated, unsupported codec option) | planned: truncated fixture, at the writer | stored unchanged as `.heic`, warning logged | clear (log), photo still visible as a file |
+| sharp cannot read a HEIF header (capture gallery bytes under `photo-NNN.jpg`) | planned | classified `heic-candidate`; libheif decides; failure stores `.heic` | clear (log) |
+| HEIC over 100 MP | planned (ceiling as a parameter) | not decoded, stored as `.heic`, warning | clear (log) |
+| Bulk re-run after a crash, conversion outcome differs | planned | attach dir emptied on the card-absent path | n/a |
 | An AVIF with `mif1` major brand reaches `isHeic` | planned | `compression: "av1"` → not converted | n/a |
 | HEIC larger than 16383 px on a side (panorama) | planned (unit, small synthetic via a stub limit) | resized to fit | silent by design (pixel count reduced) |
 | HEIC with no EXIF | planned | WebP without `EXIF` chunk | n/a |
@@ -314,7 +345,8 @@ None. The format choice and the keep-or-discard choice are decided under
 | HEIC with ICC only as `nclx` (no `prof`) | none | no `ICCP` chunk; colours read as sRGB | silent; accepted (sharp exposes no nclx) |
 | Converted name collides (`a.heic` and `a.webp` in one Gmail message, one chat batch, one bulk batch) | planned for Gmail and bulk | existing dedupe/`wx` loop runs on the new name | n/a |
 | Memory: two conversions at once | none (serialization is one line) | promise chain | n/a |
-| libheif-js missing from the server install | typecheck/import at test time | dynamic import throws → treated as conversion failure, HEIC stored, warning | clear (log) |
+| Server memory stays at the high-water mark of the largest decode | planned: RSS before/after a 48 MP conversion, measured once and written in the commit | fresh module per conversion | n/a |
+| libheif-js missing or its `.wasm` not found in the installed engine | a conversion run from the built CLI bundle (`dist/`), once, before landing | dynamic import throws → treated as conversion failure, HEIC stored, warning | clear (log) |
 
 ## Agent-flow / user-flow edge cases
 
@@ -374,8 +406,13 @@ Walk 5 — quick capture share of a HEIC from Photos: `image.webp`, image card
 - **Keeping the original HEIC.** See *Open design questions*.
 - **Read-time fallbacks** (thumbnail route, Gemini scan path). Once intake
   converts, new material does not reach them as HEIC.
-- **`bbx create --attachment`.** The agent chooses the file; the chat prompt
-  no longer tells it to expect HEIC.
+- **`bbx create --attachment`.** The agent chooses the file.
+- **`POST /api/upload`** (`src/webapp/routes/commands.ts:83`) has no client
+  (searched `src/frontend` and `ios-app`), and **card submissions**
+  (`src/core/cards/accept-submission.ts`) are declared only by
+  `browser-task`, whose files are browser screenshots. Neither receives
+  phone photos today; adding one later means calling
+  `normalizeIncomingImage` there.
 - **HDR gain maps, depth maps, Live Photo pairing.** Dropped by conversion.
 
 ## Open design questions
@@ -389,8 +426,11 @@ Decided here, reviewed by the cross-model plan review:
   property editing. A 12 MP encode took 1.5 s.
 - **Discard the original HEIC.** The writer stores only the WebP. The
   boxholder asked that "the rest of the box should only see the converted
-  file". Every source keeps its own original (the phone's library, the Gmail
-  message). A failed conversion keeps the HEIC.
+  file". The common sources keep their own original (the phone's photo
+  library, the Gmail message); a file uploaded from elsewhere may not, and
+  then the box holds only the WebP at quality 90. The WebP is stored only
+  after it decodes and carries the source's EXIF (Track 2, step 6). A failed
+  conversion keeps the HEIC.
 
 ## Knowledge audits
 
@@ -401,14 +441,21 @@ instruction; nothing replaces it.
 
 - Unit tests (`test/lib/heic/*.test.ts`) on synthetic fixtures in
   `test/fixtures/heif/`: a HEIC with EXIF (date, GPS, camera), the same with
-  `irot` 90° and EXIF orientation 8, and a truncated HEIC. Fixtures are made
+  `irot` 90° and EXIF orientation 8, and a truncated HEIC. The converted
+  output is checked for: its EXIF block equal to the source's except the
+  orientation value, which reads 1 (read from the WebP's `EXIF` chunk; the
+  existing `readJpegOrientation` returns 1 for any non-JPEG and cannot check
+  this); the date and GPS values read from that block; and the red and blue
+  halves in their rotated places. `imir` (mirroring) has no fixture: no tool
+  here writes one, and libheif applies it on the same path as `irot`. Fixtures are made
   once with `sips` from a sharp-generated JPEG and committed; the generator is
   a script beside them (`make-fixtures.ts`), run only on macOS.
 - Writer tests extend each writer's existing test file:
   `test/webapp/routes/chat/uploads.test.ts`, `test/core/capture/prepare.test.ts`,
   `test/webapp/routes/quick-capture.test.ts`,
   `test/core/bulk-upload/prepare.test.ts`, `test/connectors/gmail/mime.test.ts`
-  (or `gmail.pull.test.ts` for the card).
+  (or `gmail.pull.test.ts` for the card). The converted bulk file is also
+  asserted in the real-annex test `test/core/bulk-upload/prepare.annex.test.ts`.
 - No new test tier.
 
 ## Implementation order
@@ -426,5 +473,6 @@ instruction; nothing replaces it.
 
 No data-shape change and no migration. Ships as one merge; the new code runs
 on the next upload. Done when the converter tests and the five writer tests
-pass, `pnpm typecheck`, `pnpm layout-check` and lint pass, and a manual paste
-of a synthetic HEIC in the dev chat composer yields a `.webp` path.
+pass, `pnpm typecheck`, `pnpm layout-check` and lint pass, a conversion runs
+from the built CLI bundle, and an upload of a synthetic HEIC to the dev
+server's chat upload route returns a `.webp` path whose bytes are WebP.
