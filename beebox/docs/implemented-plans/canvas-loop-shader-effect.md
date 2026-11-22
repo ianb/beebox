@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop shader effect"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
