@@ -3,7 +3,7 @@
 // then lifted and swung to its next spot, knees bent with `twoBone`, settling
 // when they stop; faces that `blink` and `breath`e on
 // their own seeds; a smith whose hammer `strike`s with wind-up and recoil;
-// and a kite whose tail `trail`s its path. Linked from TEA.md "Helpers".
+// and a kite whose tail `trail`s its path. Linked from docs/helpers.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Vec2, View } from "@ianbicking/canvas-loop";
 import { blink, breath, strike, sway, trail, walkGait } from "@ianbicking/canvas-loop/creature";
 import { oklch } from "@ianbicking/canvas-loop/color";

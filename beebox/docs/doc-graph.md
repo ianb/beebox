@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-22T18:46:37Z
+Generated: 2026-11-22T20:05:21Z
 Total documents: 728
 
 ## Issues
@@ -98,7 +98,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
-- **docs/plans/canvas-loop-doc-staging.md** — "canvas-loop docs in stages: a facts base, a small core, then topic files" (541 lines) · proposal · draft
+- **docs/plans/canvas-loop-doc-staging.md** — "canvas-loop docs in stages: a facts base, a small core, then topic files" (590 lines) · proposal · draft
 - **docs/plans/canvas-loop-examples.review.md** — "Plan review — canvas-loop examples" (40 lines) · plan review
 - **docs/plans/canvas-loop-layout-text-hits.review.md** — "Cross-model review — canvas-loop layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/canvas-loop-scene/README.md** — "canvas-loop scene: Stage 0 notes" (79 lines) · proposal
@@ -4713,7 +4713,7 @@ Referenced by:
 - docs/plans/canvas-loop-doc-staging.md:12 (mention) — **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-
 
 References:
-- → ../issues/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md (frontmatter)
+- → ../issues/closed/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md (frontmatter)
 - → docs/implemented-plans/canvas-loop-idle-redraw-warning.md (mention)
 
 #### docs/implemented-plans/canvas-loop-figure.md
@@ -9947,7 +9947,7 @@ References:
 
 #### docs/plans/canvas-loop-doc-staging.md **[ORPHAN]**
 
-Title: "canvas-loop docs in stages: a facts base, a small core, then topic files" | 541 lines | proposal | draft
+Title: "canvas-loop docs in stages: a facts base, a small core, then topic files" | 590 lines | proposal | draft
 
 References:
 - → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (frontmatter)

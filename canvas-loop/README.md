@@ -16,10 +16,12 @@ reproduction, and a demo.
 A sketch has one form: The Elm Architecture (TEA). `init` builds a model,
 `update` folds each message into a new model, and `draw` returns the drawing
 of the model, built from calls that each return a node and take their style as
-an argument. [TEA.md](./TEA.md) is the sketch reference: the contract, the
-drawing API, pictures, params and events. Brushes, effects and lighting are in
-[BRUSHES.md](./BRUSHES.md). [RENDERER.md](./RENDERER.md) is the renderer's
-contract, for work on canvas-loop itself.
+an argument. [docs/start.md](./docs/start.md) is the sketch reference: the
+contract and core rules, and an index of the topic files in `docs/` (drawing,
+pictures, params, events, sound, brushes, effects, lighting). They are
+produced from the facts base in [facts/](./facts/PRODUCE.md).
+[RENDERER.md](./RENDERER.md) is the renderer's contract, for work on
+canvas-loop itself.
 
 ## What draws
 
@@ -56,10 +58,10 @@ first). `--outline` draws picture, clip and `debugBox` outlines over each
 captured frame; `--timing` renders every frame and adds render counts, work
 counters, CPU and GPU times and the new picture versions by key, with their
 cost, to the transcript (see
-[BRUSHES.md](./BRUSHES.md#seeing-what-you-made)). A frame that does too much
+[docs/perf.md](./docs/perf.md#seeing-what-you-made)). A frame that does too much
 work (many effect layers, brushed strokes prepared every frame, a large
 picture redrawn every frame) warns on stderr and in the transcript
-([cost warnings](./BRUSHES.md#cost-warnings)).
+([cost warnings](./docs/perf.md#cost-warnings)).
 
 `--zoom` (repeatable) also writes an enlarged crop of that region beside every
 captured frame (`frame-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
@@ -149,7 +151,7 @@ events see the folds before them), and hit-testing a moving target is a calculat
 
 Each input line in the transcript gets an engagement verdict
 (`mousedown (200,150) → grab`); see
-[TEA.md](./TEA.md#engagement-verdicts).
+[docs/input-messages.md](./docs/input-messages.md#engagement-verdicts).
 
 ## Capture policy
 
@@ -297,7 +299,7 @@ than throwing uncaught every animation frame.
   message path (`runtime.setParam`) — never by poking model state. Host-injected
   changes (not just widget edits) flow the same way.
 - **Imperative** (`mountSketch`): the returned handle's `setParam`/`trigger`
-  push values in and `onParamsChange` reports them out ([TEA.md](TEA.md#dual-export-entries-embedding-as-a-figure)).
+  push values in and `onParamsChange` reports them out ([docs/embed-html.md](./docs/embed-html.md#controls-from-the-page)).
 
 `onEvent` generalizes watching past params: every input — pointer, key, param,
 trigger — is already a logged `{frame, type, …}` msg, so `onEvent` is the same

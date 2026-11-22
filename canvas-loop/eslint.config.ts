@@ -15,7 +15,7 @@ const base = vibeCheck({
   ignores: ["**/*.mjs", "out/**"],
 });
 
-// The TEA discipline (see TEA.md) applies to TEA sketches only: it keys off
+// The TEA discipline (see docs/contract.md) applies to TEA sketches only: it keys off
 // the `*-tea.ts` filename convention. `configs.recommended` bundles the tea/* rules,
 // the no-restricted-imports framework restriction and type-aware Msg-switch
 // exhaustiveness (src/ and test/ are in the tsconfig include); it only ADDS rules

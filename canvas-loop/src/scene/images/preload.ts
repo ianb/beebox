@@ -1,5 +1,5 @@
 // A sketch's `images` export, checked and decoded once before `init`, in
-// both runtimes (TEA.md, "Images"). Every check lives here, so a direct
+// both runtimes (docs/draw-images.md). Every check lives here, so a direct
 // `attachSketch` or `teaRun` caller gets them too: the export's shape, the
 // per-sketch limits (read from each header before anything decodes), and a
 // decode that must give the header's size. Images decode one at a time.

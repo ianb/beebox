@@ -39,7 +39,7 @@ export const DEPLOYED_PATHS_PATTERN =
  * Tests never run on the server: `beebox/test/` (tours included),
  * `beebox/src/frontend/test/`, `canvas-loop/test/`, and any `*.test.ts(x)`
  * file in a shipped package. (`canvas-loop/` ships: bbx and the frontend
- * figure runtime bundle it, and its TEA.md/BRUSHES.md become box docs.) A test-only commit used to deploy, with a restart and about a
+ * figure runtime bundle it, and its docs/*.md become box docs.) A test-only commit used to deploy, with a restart and about a
  * minute of downtime, for nothing (2026-11-11). Nothing shipped imports
  * from these paths.
  *

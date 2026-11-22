@@ -78,7 +78,7 @@ export interface Hatching {
 }
 
 /**
- * An author-written WGSL effect (BRUSHES.md "Your own shader"): `code` defines
+ * An author-written WGSL effect (docs/effect-shader.md): `code` defines
  * `fn shade(px: Pixel) -> vec3f`, which recolours each pixel the group drew;
  * `inputs` are named numbers (or 2–4 of them) it reads as `inputs.<name>`.
  */

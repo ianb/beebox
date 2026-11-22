@@ -17,6 +17,7 @@ import { cardSchema } from "../../../src/exports/cards.js";
 import { z } from "zod";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { CANVAS_LOOP_TOPICS, canvasLoopBoxDoc } from "../../../src/core/docs-gen/package-docs/canvas-loop-doc.js";
 import { engineDocs, ensurePackageDocs, engineDocFilenames, replaceDirContents } from "../../../src/core/docs-gen/package-docs/core.js";
 import { BOX_PACKAGE_DOCS } from "../../../src/core/docs-gen/shared.js";
 import { cardSchemas } from "../../../src/schemas.js";
@@ -30,8 +31,10 @@ void test("Every built-in schema with instructions has a doc, and the index list
   t.check(withInstructions.map((s) => `card-${s.type}.md`).filter((name) => !byName.has(name)), []);
 
   const index = byName.get("README.md") ?? "";
-  // One index row per doc (every doc but the index itself): the list is the docs missing a row.
-  t.check(docs.filter((d) => d.filename !== "README.md" && !index.includes(`| \`${d.filename}\` |`)).map((d) => d.filename), []);
+  // One index row per doc (every doc but the index itself), except canvas-loop's topic files: canvas-loop.md
+  // indexes them (plan:canvas-loop-doc-staging). The list is the docs missing a row.
+  const topics = new Set(CANVAS_LOOP_TOPICS.map((topic) => canvasLoopBoxDoc(topic)));
+  t.check(docs.filter((d) => d.filename !== "README.md" && !topics.has(d.filename) && !index.includes(`| \`${d.filename}\` |`)).map((d) => d.filename), []);
 
   // The index tells the agent where it is from a box. The index is a large generated text, so the check is narrow.
   t.check(index, any(String).includes(BOX_PACKAGE_DOCS));
