@@ -17,7 +17,7 @@ import type { LightOut } from "./light.js";
 import { lightPlanOf } from "./light.js";
 import type { MatMode, MaterialLayer } from "./material.js";
 import { LIT_RESULT, bevelOf, casterHeight, materialColor, materialOf, materialPlan } from "./material.js";
-import { fxPlanOf } from "./effects.js";
+import { fxPlanOf, withoutShader } from "./effects.js";
 import type { GlyphCache } from "./glyphs.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { EMPTY, cutOf, inter, isEmpty, pad, union } from "./jobs.js";
@@ -72,8 +72,11 @@ export class Lowering {
   readonly #path = new NodePath();
   readonly #sources: WorkSources;
   readonly #pictures: PicturePlacer<Here>;
+  /** Whether a shader effect with this source draws (compiled here, shaders not off); one that does not is planned as absent. */
+  readonly #shaderOk: (source: string) => boolean;
 
-  constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally }) {
+  constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
+    this.#shaderOk = options.shaderOk;
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#pictures = new PicturePlacer<Here>({
@@ -113,7 +116,9 @@ export class Lowering {
 
   /** A layer job; `src` names the group or shape it draws, for the work counters. */
   #job(name: string, a: { effects: Effects | undefined; paper?: PaperSettings | undefined; here: Here; body: (inner: Here) => void; src?: { name: string | undefined; call: string } }): Job {
-    const { plan, reach, clamped } = fxPlanOf(a.effects, { matrix: a.here.matrix, colors: this.#colors, where: name, ratio: this.#brush.ratio, paper: a.paper });
+    const planned = fxPlanOf(a.effects, { matrix: a.here.matrix, colors: this.#colors, where: name, ratio: this.#brush.ratio, paper: a.paper });
+    const { reach, clamped } = planned;
+    const plan = planned.plan?.shader === undefined || this.#shaderOk(planned.plan.shader.source) ? planned.plan : withoutShader(planned.plan, true);
     const job: Job = { name, rect: EMPTY, items: [], clips: [], fx: a.here.mat === undefined ? plan : materialPlan(plan, a.here.mat.layer), seen: a.here.seen };
     const visible = pad(a.here.visible, reach);
     a.body({ ...a.here, job, clip: null, visible });
