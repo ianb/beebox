@@ -86,10 +86,10 @@ export function loadFacts(): Fact[] {
 
 export const squash = (s: string): string => s.replaceAll(/\s+/gu, " ").trim();
 
-/** Backticked spans outside code fences, whitespace-normalized. */
+/** Backticked spans outside code fences, whitespace-normalized. A span never crosses a blank line, so each paragraph pairs its own backticks; a double-backtick span may hold single backticks. */
 export function identifiers(markdown: string): string[] {
   const prose = markdown.replaceAll(/^\s*```[\s\S]*?^\s*```/gmu, "");
-  return [...prose.matchAll(/``\s?([^`]+?)\s?``|`([^`]+)`/gu)].map((m) => squash(m[1] ?? m[2] ?? ""));
+  return prose.split(/\n\s*\n/u).flatMap((para) => [...para.matchAll(/``\s?([\s\S]+?)\s?``|`([^`]+)`/gu)].map((m) => squash(m[1] ?? m[2] ?? "")));
 }
 
 /** GitHub-style anchor of a heading's text. */
