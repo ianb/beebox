@@ -182,7 +182,7 @@ test("removed calls: v.ctx, v.cache, v.sprite and v.paperTexture fail with Remov
           const got: unknown = Reflect.get(v, member);
           if (typeof got === "function") Reflect.apply(got, v, []);
         }),
-      (e: unknown) => e instanceof RemovedCallError && e instanceof SketchUsageError && e.call === call && e.replacement.length > 0 && e.message.includes(`${call} was removed: `) && /\(canvas-loop docs, [a-z-]+(?: and [a-z-]+)?\)$/u.test(e.message),
+      (e: unknown) => e instanceof RemovedCallError && e instanceof SketchUsageError && e.call === call && e.replacement.length > 0 && e.message.includes(`${call} was removed: `) && /\(canvas-loop docs, [a-z-]+(?:(?:, | and )[a-z-]+)*\)$/u.test(e.message),
       call,
     );
   }

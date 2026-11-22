@@ -13,6 +13,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
+import { invariant } from "../../../shared/invariant.js";
 import { PACKAGE_DOCS_DIR_NAME } from "../shared.js";
 
 const CANVAS_LOOP_DIR = join(PACKAGE_ROOT, "..", "canvas-loop");
@@ -25,13 +26,22 @@ export const CANVAS_LOOP_TOPICS = [
   "brush-strokes", "brush-gestures", "effects", "effect-shader", "effect-glow", "light",
 ] as const;
 
+/**
+ * Topics a box does not get. `embed-html` mounts a sketch in an HTML page the author writes; a box figure is
+ * mounted by its default-export factory through `cl` (`card-figure.md`), which drops `inspect`, so the page-key
+ * and page-control recipes would not work. Its index line is left out of `canvas-loop.md` too.
+ */
+const DEV_ONLY_TOPICS = new Set<string>(["embed-html"]);
+
 /** The box-docs file name of a canvas-loop doc (`start` or a topic). */
 export const canvasLoopBoxDoc = (name: string): string => (name === "start" ? "canvas-loop.md" : `canvas-loop-${name}.md`);
 
 const BOX_NOTE = `> **In a box:** this is part of canvas-loop's own reference, written for its
 > development checkout; \`canvas-loop.md\` is its start and index. In a box,
 > \`bbx figure run <card>\` replaces the \`pnpm … cli run\` commands
-> (\`card-figure.md\`, "Checking a canvas-loop figure"). The import rule is the
+> (\`card-figure.md\`, "Checking a canvas-loop figure"). Of their flags it
+> takes \`--events\`, \`--frames\` and \`--scene\`; \`--timing\`, \`--ratio\`,
+> \`--outline\`, \`--zoom\` and \`cli diff\` exist only in the checkout. The import rule is the
 > checkout's lint: a box figure may also import shared box code and JSON
 > (\`card-figure.md\`, "Sharing code and data between figures and views").
 `;
@@ -54,8 +64,8 @@ function shipped(name: string): string {
   const boxDoc = canvasLoopBoxDoc(name);
   if (!existsSync(CANVAS_LOOP_DIR)) return readFileSync(join(PACKAGE_ROOT, PACKAGE_DOCS_DIR_NAME, boxDoc), "utf8");
   const text = readFileSync(join(CANVAS_LOOP_DIR, "docs", `${name}.md`), "utf8");
-  // The produced files' second line is a comment saying where to edit them; a box cannot.
-  const [title, ...rest] = text.split("\n").filter((line) => !line.startsWith("<!-- Produced from"));
+  // The produced files' second line says where to edit them, which a box cannot; a dev-only topic's index line goes too.
+  const [title, ...rest] = text.split("\n").filter((line) => !line.startsWith("<!-- Produced from") && !DEV_ONLY_TOPICS.has(/^- \*\*([a-z-]+)\*\*: /u.exec(line)?.[1] ?? ""));
   return `${title ?? ""}\n\n${BOX_NOTE}${boxLinks(rest.join("\n"))}`;
 }
 
@@ -64,13 +74,13 @@ export function generateCanvasLoopDoc(): string {
   return shipped("start");
 }
 
-/** One topic file per entry, with its index line's description as `readWhen`. */
+/** One box doc per topic a box gets, with its index line's description as `readWhen`. */
 export function generateCanvasLoopTopicDocs(): { filename: string; readWhen: string; content: string }[] {
   const holdsByTopic = new Map([...generateCanvasLoopDoc().matchAll(/^- \*\*([a-z-]+)\*\*: (.+?)\. Names: /gmu)].map((m) => [m[1], m[2]]));
-  return CANVAS_LOOP_TOPICS.map((topic) => {
+  return CANVAS_LOOP_TOPICS.filter((topic) => !DEV_ONLY_TOPICS.has(topic)).map((topic) => {
     const content = shipped(topic);
-    // A topic with no index line (all its facts are in the start file) is named by its title.
-    const holds = holdsByTopic.get(topic) ?? (content.split("\n")[0] ?? topic).replace(/^# /u, "").toLowerCase();
+    const holds = holdsByTopic.get(topic);
+    invariant(holds !== undefined, `canvas-loop.md has no index line for ${topic}`);
     return { filename: canvasLoopBoxDoc(topic), readWhen: `canvas-loop topic file, indexed in canvas-loop.md: ${holds}.`, content };
   });
 }

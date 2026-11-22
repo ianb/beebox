@@ -144,7 +144,7 @@ export default (cl, { mount, figure }) =>
   \`/geometry\` (\`wobble\`, \`ring\`, \`polar\`, \`dist\`), \`/color\` (\`oklch\`,
   \`mix\`, \`shift\`) and \`/creature\` (\`walkGait\`, \`blink\`, \`breath\`,
   \`sway\`, \`strike\`, \`trail\`), in the entry or in shared box code it
-  imports. The canvas-loop docs' "Motion helpers" and "Helpers" sections
+  imports. \`canvas-loop-motion.md\` and \`canvas-loop-helpers.md\`
   describe each.
 - **Image files (PNG, WebP, AVIF, JPEG)**: \`import photo from "./photo.png"\` (beside the
   entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's
@@ -152,7 +152,7 @@ export default (cl, { mount, figure }) =>
   \`images\` to the factory's module literal
   (\`module: { params, images, init, update, draw }\`), and draw with
   \`v.place(v.image("photo"), x, y)\`. At most 4 MB a file and in all, 2048
-  px a side; the canvas-loop docs' "Images" section has the rest. Editing
+  px a side; \`canvas-loop-draw-images.md\` has the rest. Editing
   only the image needs the figure reloaded.
 - **Interactive controls come from the module's \`export const params\`**
   (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
@@ -203,7 +203,8 @@ export default (cl, { mount, figure }) =>
   phone about 360, so design at about 400 to 560 wide or keep text large enough
   to survive the shrink. To size labels and hit areas to their text, measure in
   \`update\` with \`u.textBounds\` / \`u.textWidth\`.
-- **Read \`canvas-loop.md\` whole before writing** (beside this file): the
+- **Read \`canvas-loop.md\` whole before writing** (in the engine's reference
+  docs, \`node_modules/beebox/box-docs/\`): the
   contract, the core rules and an index naming the topic file
   (\`canvas-loop-<topic>.md\`) for each feature: styles, text, layout, pictures,
   input, sound, motion, brushes, effects, lighting. Worked examples, one per

@@ -49,7 +49,7 @@
   tier: topic
   source: TEA.md#params-reference
   text: |
-    Example: [`orbit`](./src/examples/orbit-tea.ts) — every param kind; a trigger resets the model and leaves the params.
+    Example: [`orbit`](./src/examples/orbit-tea.ts) — every param kind but `text`; a trigger resets the model and leaves the params.
 
 - id: inputs-over-control
   kind: rule

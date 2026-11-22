@@ -1,14 +1,15 @@
 - id: time-in-seconds
   kind: rule
   tier: core
-  why: "inventory core: time in seconds, per-step physics stays per step (diagnostics-inventory.md:95)."
+  why: "inventory core: time in seconds, per-step physics stays per step (diagnostics-inventory.md:95). Rollout review: storing t on every tick contradicted perf-idle-same-model, so the text now says while something moves."
   needs: ["msg-union"]
   source: TEA.md#motion-helpers
   text: |
     Time comes on every `tick` twice: `frame` counts steps, and `t` is seconds
     since the run began (`frame / 60` in a browser; `frame / fps` headless, so a
     `--fps 30` run plays motion at real speed). Write durations, periods and
-    speeds in seconds and px per second, and store `t` in the model on each tick.
+    speeds in seconds and px per second, and store `t` in the model on each tick
+    while something moves (once nothing moves, return the same model).
     Per-step simulation (`vy += GRAVITY` each tick) stays per step;
     `TICKS_PER_SECOND` converts.
 

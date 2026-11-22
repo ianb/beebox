@@ -85,7 +85,7 @@ typescript-eslint setup, and a sketch must be in a tsconfig project.
 
 [`src/examples/orbit-tea.ts`](../src/examples/orbit-tea.ts) +
 [`src/examples/orbit-tea-events.json`](../src/examples/orbit-tea-events.json): a sun with
-three orbiting planets. It declares every param type (`speed-scale` number,
+three orbiting planets. It declares every param type but `text` (`speed-scale` number,
 `show-orbits` boolean, `focus` select, `reset` trigger), keeps a mode union
 (`{ type: "idle" } | { type: "selected"; name }`), and names each planet, so
 a click on a *moving* planet selects it by name with no position math in
