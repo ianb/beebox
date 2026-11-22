@@ -101,3 +101,25 @@ loose; CPU is the firmer one. Not measured: `--all`, and Chrome's own CPU, which
 this change does not touch. The session-count direction above is still open.
 Running theme-check in this worktree needed a workaround:
 [theme-check session socket path too long](../closed/bugs/2026-11-22-theme-check-session-socket-path-too-long.md).
+
+## Two directions from OpenCode Browse (2026-11-22)
+
+From [research/opencode-browse-review.md](../../research/opencode-browse-review.md);
+the developer marked both worth pursuing.
+
+- **Workers as tabs in one Chrome, not one Chrome per worker.** Browse runs one
+  relay and one browser; each agent works in its own tabs. theme-check starts a
+  daemon and a whole Chrome per session (84 Chrome processes for ~5 sessions in
+  the observation above), and the per-command fix did not touch Chrome's share.
+  Constraint: an agent-browser session has one active tab, and commands cannot
+  name a tab per call (`agent-browser --help`: `tab [new|list|close|<n>]`,
+  `--pin-tab` binds a session to its tab). So workers cannot share one session.
+  Untested route: one Chrome with a remote-debugging port, N sessions attached
+  with `--cdp`, each on its own `tab new` with `--pin-tab`. Check that emulation
+  (viewport, colour scheme) stays per tab, since theme-check sets the viewport.
+- **One call per step, not one process per command.** Browse gives non-OpenCode
+  clients an `execute` tool that runs a script of many actions inside the relay.
+  The agent-browser analogue is `batch` (JSON on stdin, `--bail`, `--json`
+  results in order). `BrowseSession` could send a step's commands as one
+  `bin/browse batch`; bin/browse's own pre/post work (URL check, cookie, settle
+  wait, drain) would then run once per batch, not per command.
