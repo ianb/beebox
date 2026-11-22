@@ -163,9 +163,16 @@ module (callers: `core/browser/paths.ts`; searched `boxRootKey` — that file on
   - hub user `beebox`: home `/home/beebox` (`beebox-hub.service:15,19`
     `EnvironmentFile=/home/beebox/.env`); the unit sets no `ProtectHome`.
   - root (deploy): `/root`.
-  - scheduler user `beebox-sched`: UNVERIFIED — no `useradd` for it in the repo
-    (`deploy.sh:336` only checks it exists). Needs a read-only
-    `getent passwd beebox-sched` on the server, with the boxholder's yes.
+  - scheduler user `beebox-sched`: home `/var/lib/beebox-sched`, owned by that
+    user, no `.cache` yet (read-only check on the server, 2026-11-22, with the
+    boxholder's yes). `withFileLock` creates the lock's parent directories
+    (`lib/file-lock.ts:378-381`).
+  - neither `beebox-scheduler` nor `beebox-hub` sets `ProtectHome`,
+    `ProtectSystem`, or `PrivateTmp` (`systemctl show`, same check).
+  - The server's host `/tmp` holds `bbx-state-migration-locks-<uid>` for uids 0,
+    999, 1001 and 2000–2007: box users also run `bbx` outside their units (which
+    have `PrivateTmp`), so today an in-unit and an out-of-unit run never share this
+    lock. A home-directory lock is shared by both: a fix, not only a move.
 - **First chunk:** the lock move with a test that two different TMPDIRs give one
   lock path; the `CLAUDE_CODE_TMPDIR` default with a `buildEnv` test.
 
@@ -313,10 +320,6 @@ box temp dir under `/var/lib/beebox/<slug>/.local/share/beebox/tmp/<key>` (insid
 
 - Checkout-key shortening threshold (40 bytes): lean as stated; the alternative is
   refusing worktree names over 40 bytes at creation.
-- If `beebox-sched` has no writable home: put the migration lock under
-  `BBX_STATE_DIR` instead, or keep it in the system temp dir by recording the
-  pre-override temp dir (`BBX_SYSTEM_TMPDIR`) wherever TMPDIR is replaced. Lean:
-  homedir, if the check passes.
 
 ## Knowledge audits
 
