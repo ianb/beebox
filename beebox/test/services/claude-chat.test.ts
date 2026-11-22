@@ -34,6 +34,12 @@ void test("The real Claude adapter forwards the exact BBX environment supplied b
   });
 });
 
+// A person waits on every chat turn, so chat asks the model for low effort.
+void test("A person waits on every chat turn, so chat asks the model for low effort", async (t) => {
+  const built = buildQueryOptions({ cwd: "/tmp/box", systemPrompt: "system", env: {} });
+  t.check(built.queryOptions.effort, "low");
+});
+
 // A chat session loads the box's project settings (`AGENTS.md`, rules, skills,
 // hooks) and nothing from the host user's `~/.claude` or any directory above the
 // box. It also turns off the
