@@ -27,3 +27,17 @@ test("UnhandledFold: two target paths that print alike still each show once", ()
   const fold = new UnhandledFold();
   assert.deepEqual([down(["a in b"]), down(["a", "b"])].map((m) => fold.show(m, "(unhandled)")), [true, true]);
 });
+
+test("describeInput: details that differ from the defaults come before the target; a default press reads as before", () => {
+  const plain = { ...down(["knob"]), shift: false, alt: false, ctrl: false, meta: false, pointerType: "mouse", button: "left", clicks: 1 } as const;
+  assert.equal(describeInput(plain), "mousedown (297,288) on knob");
+  assert.equal(describeInput({ ...plain, shift: true, button: "right", clicks: 2 }), "mousedown (297,288) shift right ×2 on knob");
+  assert.equal(describeInput({ ...plain, type: "mouseup", pointerType: "pen", clicks: 3 }), "mouseup (297,288) pen ×3 on knob");
+});
+
+test("UnhandledFold keys on type and target only: a shift-right press after a plain one on the same target is counted, not shown", () => {
+  const fold = new UnhandledFold();
+  const plain = { ...down(["knob"]), shift: false, button: "left", clicks: 1 } as const;
+  assert.deepEqual([plain, { ...plain, shift: true, button: "right" }].map((m) => fold.show(m, "(unhandled)")), [true, false]);
+  assert.deepEqual(fold.summary(), ["mousedown on knob: 1 more unhandled (not listed)"]);
+});
