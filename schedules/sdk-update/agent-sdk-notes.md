@@ -33,20 +33,20 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.327`, Codex `0.169.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.329`, Codex `0.170.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.329` (SDK), `2.1.329` (Claude Code), `0.170.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.330` (SDK), `2.1.330` (Claude Code), `0.171.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
-- **Current recommendation:** Agent SDK moved to `0.3.327` on 2026-11-19;
-  next `0.3.328` (settles 2026-11-20T23:13Z), `0.3.329` (2026-11-21T18:42Z,
-  **changelog unpublished at review**, re-read owed). **Codex hold ended:** the
-  boxholder moved Codex to `0.169.0` on 2026-11-19 (`8c83495c6`, for gpt-6.2)
-  with no memory key, so box Codex chats now run with memory v2 on; the decision
-  issue now asks whether to turn it off. Codex returns to the settled path:
-  next `0.170.0` (settles 2026-11-20T03:40Z). Before that, it moved to `0.3.325` on 2026-11-14 on
+- **Current recommendation:** Both families moved on 2026-11-21 — Agent SDK
+  to `0.3.329` (taking `0.3.328`), Codex to `0.170.0`. The 2026-11-20 run
+  reverted the same Codex bump unverified: another session's process held the
+  laptop at load ~580 and every long step timed out. Next: `0.3.330` (settles
+  2026-11-22T19:18Z), Codex `0.171.0` (2026-11-22T00:44Z). Codex memory v2 is on
+  for box chats since the boxholder's 0.169.0 bump; whether to turn it off is
+  open in `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
   issue in zstd response decoding, which every beebox Claude session uses.
   The 0.3.323 GLM hold is lifted: 2.1.325 also fixes third-party gateway
@@ -80,9 +80,41 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### 0.3.328 / 0.3.329 / Claude Code 2.1.328 / 2.1.329 — pending (published 2026-11-18T23:13Z and 2026-11-19T18:42Z); 0.3.329 changelog UNPUBLISHED
+### Codex 0.171.0 — pending (published 2026-11-20T00:44Z)
 
-0.3.329 / 2.1.329 had no changelog section at review; re-read owed.
+GPT-6.2 Sol and Astra join the model catalogs, with Sol as the default
+selection (beebox's `sol` alias decides what box chats ask for). Drafts and
+queued follow-ups keep their thread when switching or resuming; permission
+profiles survive a working-directory change; a late completion event no longer
+cancels a newer turn's approval; earlier edits survive in aggregate diffs while
+steering. TUI workspace on by default; `codex exec --remote`.
+- **Action:** Settled path; takeable 2026-11-22T00:44Z.
+- **Sources:** [rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
+
+### 0.3.330 / Claude Code 2.1.330 — pending (published 2026-11-20T19:18Z)
+
+- **SDK:** `query()` now fails when `settings` is a JSON string that doesn't
+  parse (beebox passes objects); a `settings_not_in_effect` warning when a
+  settings file fails validation; SDK MCP results no longer lost or swapped on
+  a reconnect (the 0.3.326 fix, redone).
+- **RUNTIME:** no freeze for minutes right after compacting a very long
+  conversation; WebFetch no longer freezes or returns empty on some pages;
+  `--resume` no longer opens empty when the last message's timestamp is bad;
+  an MCP server declared by subagents is no longer shut down while others use it.
+- **HARNESS:** `ExitWorktree` and the worktree exit dialog no longer delete a
+  worktree another running session is working in; concurrent saves of user
+  settings no longer lose changes.
+- **Action:** Settled path; takeable 2026-11-22T19:18Z.
+- **Sources:** [SDK 0.3.330](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03330), [Claude Code 2.1.330](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21330)
+
+### 0.3.328 / 0.3.329 / Claude Code 2.1.328 / 2.1.329 — APPLIED 2026-11-21 (published 2026-11-18T23:13Z and 2026-11-19T18:42Z); re-read 2026-11-20
+
+0.3.329 (re-read 2026-11-20): memory fixes for long SDK sessions (idle
+sessions release large tool results after 30 s; no growth from
+`--replay-user-messages`; an in-process MCP server that never answers no
+longer retains memory); a `managed_hooks_not_loaded` warning. 2.1.329:
+`~/.claude.json` no longer reset on a stalled save; status-line scripts that
+print forever no longer freeze the prompt.
 - **SDK 0.3.328:** inline `agents` definitions win over same-named file agents;
   `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` stops resume from running a
   hook-deferred tool call; `mcp_tool` hooks gain `onFailure`; the model no
@@ -93,10 +125,12 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
   limit on gateways (GLM); third-party providers no longer drop MCP tools whose
   schema starts with `anyOf`. HARNESS: zsh Bash commands with a word starting
   `=` no longer fail; a scheduled-tasks file typo no longer deletes the task.
-- **Action:** Settled path; takeable 2026-11-20T23:13Z (0.3.328) and
-  2026-11-21T18:42Z (0.3.329, after the re-read).
+- **Action:** Applied 2026-11-21 with Codex 0.170.0. Verified: typecheck
+  (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.329,
+  Codex deploy gate on `codex-cli 0.170.0`, `pnpm -C beebox test` (15,866
+  pass, 5 skip).
 
-### Codex 0.169.1 / 0.170.0 — pending; 0.165.0–0.169.0 APPLIED 2026-11-19 by the boxholder (published 2026-11-17T22:21Z and 2026-11-18T03:40Z)
+### Codex 0.169.1 / 0.170.0 — APPLIED 2026-11-21; 0.165.0–0.169.0 APPLIED 2026-11-19 by the boxholder (published 2026-11-17T22:21Z and 2026-11-18T03:40Z)
 
 0.169.1 has no release notes. 0.170.0: oversized WebSocket requests fall back to
 HTTP without needless retries; MCP OAuth credential races fixed; permission
