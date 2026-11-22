@@ -83,12 +83,13 @@ void test("a figure imports PNG, WebP, AVIF and JPEG files as bytes; other views
   await put(box.root, ["files/photo.avif", "AVIF-BYTES-3"]);
   await put(box.root, ["_content/f/A.figure.attach/snap.jpg", "JPG-BYTES-4"]);
   await put(box.root, ["files/scan.jpeg", "JPEG-BYTES-5"]);
+  await put(box.root, ["files/IMG_1.JPG", "UPPER-BYTES-6"]);
   const figure = await put(box.root, [
     "_content/f/A.figure.attach/sketch.ts",
-    "import dot from \"./dot.png\";\nimport shared from \"@/files/shared.webp\";\nimport photo from \"@/files/photo.avif\";\nimport snap from \"./snap.jpg\";\nimport scan from \"@/files/scan.jpeg\";\nexport const images = { dot, shared, photo, snap, scan };\n",
+    "import dot from \"./dot.png\";\nimport shared from \"@/files/shared.webp\";\nimport photo from \"@/files/photo.avif\";\nimport snap from \"./snap.jpg\";\nimport scan from \"@/files/scan.jpeg\";\nimport camera from \"@/files/IMG_1.JPG\";\nexport const images = { dot, shared, photo, snap, scan, camera };\n",
   ]);
   const { output } = await bundleView(figure, { cache: false, images: true });
-  for (const text of ["PNG-BYTES-1", "WEBP-BYTES-2", "AVIF-BYTES-3", "JPG-BYTES-4", "JPEG-BYTES-5"]) t.check(output, any(String).includes(Buffer.from(text).toString("base64")));
+  for (const text of ["PNG-BYTES-1", "WEBP-BYTES-2", "AVIF-BYTES-3", "JPG-BYTES-4", "JPEG-BYTES-5", "UPPER-BYTES-6"]) t.check(output, any(String).includes(Buffer.from(text).toString("base64")));
   await t.checkThrows(() => bundleView(figure, { cache: false }), "Error: «*»No loader is configured for \".png\" files«*»");
 
   const outside = await mkdtemp(join(tmpdir(), "outside-image-"));

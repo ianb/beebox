@@ -25,8 +25,8 @@ function chunk(type: string, data: Uint8Array): Buffer {
   return out;
 }
 
-/** A PNG of `width × height` straight-alpha RGBA pixels, with `icc` as its iCCP profile when given. */
-export function writePng(image: { width: number; height: number; rgba: Uint8Array; icc?: Uint8Array }): Buffer {
+/** A PNG of `width × height` straight-alpha RGBA pixels, with `icc` as its iCCP profile and `exif` as its eXIf chunk when given. */
+export function writePng(image: { width: number; height: number; rgba: Uint8Array; icc?: Uint8Array; exif?: Uint8Array }): Buffer {
   const { width, height, rgba } = image;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
@@ -35,7 +35,7 @@ export function writePng(image: { width: number; height: number; rgba: Uint8Arra
   const raw = Buffer.alloc(height * (width * 4 + 1));
   for (let y = 0; y < height; y++) raw.set(rgba.subarray(y * width * 4, (y + 1) * width * 4), y * (width * 4 + 1) + 1);
   const iccp = image.icc === undefined ? [] : [chunk("iCCP", Buffer.concat([Buffer.from("fixture\0\0", "latin1"), deflateSync(image.icc)]))];
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), ...iccp, chunk("IDAT", deflateSync(raw)), chunk("IEND", new Uint8Array())]);
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", ihdr), ...iccp, ...(image.exif === undefined ? [] : [chunk("eXIf", image.exif)]), chunk("IDAT", deflateSync(raw)), chunk("IEND", new Uint8Array())]);
 }
 
 type Xyz = readonly [number, number, number];

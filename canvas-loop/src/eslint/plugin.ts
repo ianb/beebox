@@ -190,7 +190,7 @@ export const teaImportRestriction: { patterns: Array<{ regex: string; message: s
       // no View or Util. The list is helper-modules.ts's.
       // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (TEA.md, "Images").
       regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$|\\./[\\w.-]+${IMAGE_FILE_PATTERN}).+`,
-      message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}).`,
+      message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}, in lower or upper case).`,
     },
   ],
 };

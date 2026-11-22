@@ -5,7 +5,7 @@ import { SketchUsageError } from "../../../src/core/errors.js";
 import { readImageHeader } from "../../../src/scene/images/header.js";
 import { IMAGE_LIMITS, preloadImages, readImagesExport } from "../../../src/scene/images/preload.js";
 import type { DecodedPixels, ImageDecoder } from "../../../src/scene/images/preload.js";
-import { exifOrientation, withSegments } from "../../images/jpeg-write.js";
+import { QUAD, exifOrientation, exifSegment, exifTiff, orientationEntry, withSegments, withWebpExif } from "../../images/jpeg-write.js";
 import { writePng } from "../../images/png-write.js";
 
 /** A PNG's signature and IHDR only: enough for its header, nothing to decode. */
@@ -106,6 +106,56 @@ test("a JPEG header gives its size after its EXIF orientation, from a bounded sc
   assert.match(why(withSegments(quad, comments)), /more than 4096 segments before its image data/);
 });
 
+test("a JPEG's EXIF orientation is refused where decoders could choose between two, or find one this check does not", () => {
+  const quad = fixture("quad.jpg");
+  const exif = (a: Parameters<typeof exifTiff>[0]): string => String(JSON.stringify(readImageHeader(withSegments(quad, [exifSegment(exifTiff(a))]))));
+  // An invalid Orientation (a LONG) before a valid one: both decoders skip the first and turn the image.
+  assert.match(exif({ ifd0: [[0x01_12, 4, 6], orientationEntry(6)] }), /more than one EXIF orientation/);
+  assert.match(exif({ ifd0: [orientationEntry(6), orientationEntry(3)] }), /more than one EXIF orientation/);
+  // An Orientation in the Exif sub-IFD: both decoders apply it when IFD0 has none.
+  assert.match(exif({ ifd0: [], exif: [orientationEntry(2)] }), /EXIF orientation in its Exif sub-IFD/);
+  assert.match(exif({ ifd0: [orientationEntry(1)], exif: [orientationEntry(6)] }), /EXIF orientation in its Exif sub-IFD/);
+  // Other sub-IFD entries, and an Orientation in IFD1 (the thumbnail's, which both ignore), pass.
+  assert.match(exif({ ifd0: [orientationEntry(6)], exif: [[0x90_00, 4, 0x30_32_33_30]] }), /"width":16,"height":24/);
+  assert.match(exif({ ifd0: [], ifd1: [orientationEntry(6)] }), /"width":24,"height":16/);
+  // A single invalid Orientation is none.
+  assert.match(exif({ ifd0: [[0x01_12, 4, 6]] }), /"width":24,"height":16/);
+});
+
+test("a JPEG's scan headers must hold, hierarchical markers are refused, and EXIF must come before the image data", () => {
+  const quad = fixture("quad.jpg");
+  const sos = Buffer.from(quad).indexOf(Buffer.from([0xff, 0xda]));
+  const why = (bytes: Uint8Array): string => String(readImageHeader(bytes));
+  // Components 0, more than the frame's (3), and a length that does not fit the count.
+  assert.match(why(patched(quad, sos + 4, [0])), /a scan header \(SOS\) for 0 components in a frame of 3/);
+  assert.match(why(patched(quad, sos + 4, [4])), /a scan header \(SOS\) for 4 components in a frame of 3/);
+  assert.match(why(patched(quad, sos + 4, [2])), /a scan header \(SOS\) of 10 bytes for 2 components/);
+  assert.match(why(withSegments(quad, [Uint8Array.from([0xff, 0xde, 0, 2])])), /hierarchical-mode marker \(DE\)/);
+  assert.match(why(withSegments(quad, [Uint8Array.from([0xff, 0xdf, 0, 3, 0x11])])), /hierarchical-mode marker \(DF\)/);
+  const eoi = quad.length - 2;
+  const late = Uint8Array.from([...quad.subarray(0, eoi), ...exifOrientation(6), ...quad.subarray(eoi)]);
+  assert.match(why(late), /an EXIF segment after its image data starts/);
+});
+
+test("a PNG or WebP with an EXIF orientation other than 1 is refused: one runtime turns it, the other does not", () => {
+  const tiff = (o: number): Buffer => exifTiff({ ifd0: [orientationEntry(o)] });
+  const png = (o: number): Uint8Array => new Uint8Array(writePng({ ...QUAD, exif: tiff(o) }));
+  assert.deepEqual(readImageHeader(png(1)), { format: "PNG", mime: "image/png", width: 24, height: 16 });
+  assert.match(String(readImageHeader(png(2))), /the PNG file has EXIF orientation 2, .* turn the pixels themselves/);
+  assert.match(String(readImageHeader(png(6))), /the PNG file has EXIF orientation 6, .* turn the pixels themselves/);
+  const plain = fixture("display-p3.webp");
+  const webp = (exif: Uint8Array): ReturnType<typeof readImageHeader> => readImageHeader(withWebpExif(plain, { width: 4, height: 2, exif }));
+  assert.deepEqual(webp(tiff(1)), { format: "WebP", mime: "image/webp", width: 4, height: 2 });
+  assert.match(String(webp(tiff(2))), /the WebP file has EXIF orientation 2, .* turn the pixels themselves/);
+  assert.match(String(webp(Buffer.concat([Buffer.from("Exif\0\0", "latin1"), tiff(6)]))), /the WebP file has EXIF orientation 6/);
+});
+
+test("an AVIF's size is after its rotation (irot): a quarter turn swaps the sides", () => {
+  const size = (name: string): string => JSON.stringify(readImageHeader(fixture(`quad-${name}.avif`)));
+  for (const name of ["irot1", "irot3", "irot1-imir0", "irot1-imir1"]) assert.match(size(name), /"width":16,"height":24/, name);
+  for (const name of ["irot2", "imir0", "imir1"]) assert.match(size(name), /"width":24,"height":16/, name);
+});
+
 test("the images export must be a plain object of names to Uint8Arrays", () => {
   assert.deepEqual(readImagesExport(undefined), { images: undefined });
   const bytes = new Uint8Array(1);
@@ -152,6 +202,21 @@ test("a declared name __proto__ is an own key that preload decodes, directly and
     const images = await preloadImages(raw, { decode: solid({ n: 0 }) });
     assert.deepEqual([...(images?.keys() ?? [])], ["__proto__"]);
   }
+});
+
+test("preload reads and decodes a copy of each array: a change to the sketch's array while an earlier image decodes reaches neither", async () => {
+  const [a, b] = [headerOnly(2, 2), headerOnly(3, 1)];
+  const original = new Uint8Array(b);
+  const seen: Uint8Array[] = [];
+  const decode: ImageDecoder = async (bytes, header) => {
+    seen.push(new Uint8Array(bytes));
+    // During the first decode, the sketch's second array changes to claim a far larger image.
+    new DataView(b.buffer).setUint32(16, 100_000);
+    return solid({ n: 0 })(bytes, header);
+  };
+  const images = await preloadImages({ a, b }, { decode });
+  assert.deepEqual(seen[1], original);
+  assert.equal(images?.get("b")?.width, 3);
 });
 
 test("once stopped, preload starts no further decode and resolves undefined", async () => {

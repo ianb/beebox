@@ -10,7 +10,8 @@
 //     Display P3 ICC profile, made by avifenc (libavif 1.4.2, aom) from a PNG carrying the profile;
 //   test/fixtures/images/quad.jpg — QUAD (jpeg-write.ts), baseline, quality 100, no chroma subsampling, no
 //     metadata (the tests add EXIF orientations); quad-progressive.jpg — the same, progressive (jpegtran);
-//   test/fixtures/images/blocks.jpg — P3_BLOCKS' values the same way (the tests add an ICC profile).
+//   test/fixtures/images/blocks.jpg — P3_BLOCKS' values the same way (the tests add an ICC profile);
+//   test/fixtures/images/quad-<transform>.avif — QUAD with the irot and imir properties of AVIF_TURNS (avifenc, 4:4:4).
 // The WebP, AVIF and JPEG files need cwebp, img2webp, ffmpeg (libsvtav1), avifenc, magick and jpegtran on PATH; their bytes depend on
 // those encoders' versions, so the tests read the values back, not the bytes.
 // Run from canvas-loop/: node --import tsx test/images/make-fixtures.ts
@@ -19,7 +20,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { QUAD } from "./jpeg-write.js";
+import { AVIF_TURNS, QUAD } from "./jpeg-write.js";
 import { DISPLAY_P3_FIXTURE, P3_BLOCKS, P3_BLOCKS_ALPHA, P3_COLORANTS, matrixProfile, srgbProfile, writePng } from "./png-write.js";
 
 const ROOT = new URL("../../", import.meta.url);
@@ -85,3 +86,9 @@ function jpeg(a: { image: { width: number; height: number; rgba: Uint8Array }; t
 jpeg({ image: QUAD, to: out("test/fixtures/images/quad.jpg") });
 execFileSync("jpegtran", ["-progressive", "-outfile", out("test/fixtures/images/quad-progressive.jpg"), out("test/fixtures/images/quad.jpg")], { stdio: "pipe" });
 jpeg({ image: P3_BLOCKS, to: out("test/fixtures/images/blocks.jpg") });
+const quadPng = join(tmp, "quad.png");
+writeFileSync(quadPng, writePng(QUAD));
+for (const name of Object.keys(AVIF_TURNS)) {
+  const args = name.split("-").flatMap((t) => [`--${t.slice(0, 4)}`, t.slice(4)]);
+  execFileSync("avifenc", ["-q", "100", "--yuv", "444", "-s", "6", ...args, quadPng, out(`test/fixtures/images/quad-${name}.avif`)], { stdio: "pipe" });
+}

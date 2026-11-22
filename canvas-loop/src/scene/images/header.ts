@@ -6,6 +6,7 @@
 // size reader may also refuse a file both runtimes cannot draw alike (an HDR
 // AVIF, an arithmetic-coded or CMYK JPEG).
 import { avifSize } from "./avif.js";
+import { unturnedProblem } from "./exif.js";
 import { jpegSize } from "./jpeg.js";
 
 /** What an image file's header says. */
@@ -28,6 +29,26 @@ const view = (bytes: Uint8Array): DataView => new DataView(bytes.buffer, bytes.b
 const text = (bytes: Uint8Array, at: number): string => String.fromCodePoint(...bytes.subarray(at, at + 4));
 const sized = (width: number, height: number): { width: number; height: number } | string => (width > 0 && height > 0 ? { width, height } : `gives a size of ${width}×${height}`);
 
+/**
+ * A PNG's eXIf chunks, by a walk of its chunk lengths to IEND (the CRCs are checked by png-check.ts):
+ * an orientation other than 1 is refused, as Chrome applies one before IDAT and headless never does.
+ */
+function pngExifProblem(bytes: Uint8Array): string | undefined {
+  const d = view(bytes);
+  for (let at = 8; at + 8 <= bytes.length; ) {
+    const length = d.getUint32(at);
+    if (length > bytes.length - at - 12) return undefined;
+    const type = text(bytes, at + 4);
+    if (type === "eXIf") {
+      const problem = unturnedProblem(bytes, { start: at + 8, end: at + 8 + length });
+      if (problem !== undefined) return problem;
+    }
+    if (type === "IEND") return undefined;
+    at += 12 + length;
+  }
+  return undefined;
+}
+
 /** PNG: the 8-byte signature, then IHDR first, 13 bytes long, holding width and height (each 1..2^31-1). */
 const PNG: ImageFormat = {
   name: "PNG",
@@ -37,7 +58,8 @@ const PNG: ImageFormat = {
     if (bytes.length < 33) return "ends inside its header";
     if (view(bytes).getUint32(8) !== 13 || text(bytes, 12) !== "IHDR") return "does not begin with a 13-byte IHDR chunk";
     const [width, height] = [view(bytes).getUint32(16), view(bytes).getUint32(20)];
-    return width > 0x7f_ff_ff_ff || height > 0x7f_ff_ff_ff ? `gives a size of ${width}×${height}` : sized(width, height);
+    if (width > 0x7f_ff_ff_ff || height > 0x7f_ff_ff_ff) return `gives a size of ${width}×${height}`;
+    return pngExifProblem(bytes) ?? sized(width, height);
   },
 };
 
@@ -56,6 +78,11 @@ function extendedSize(bytes: Uint8Array, a: { end: number }): { width: number; h
     if (at + 8 > a.end) break;
     const size = d.getUint32(at + 4, true);
     if (at + 8 + size > a.end) return "has a chunk that runs past its RIFF length";
+    if (text(bytes, at) === "EXIF") {
+      // Headless applies an orientation from a raw TIFF EXIF chunk; Chrome does not.
+      const problem = unturnedProblem(bytes, { start: at + 8, end: at + 8 + size });
+      if (problem !== undefined) return problem;
+    }
     if (text(bytes, at) === "ANMF") {
       if (size < 16) return "has an animation frame chunk too short for its header";
       const [x, y, w, h] = [u24(bytes, at + 8) * 2, u24(bytes, at + 11) * 2, u24(bytes, at + 14) + 1, u24(bytes, at + 17) + 1];

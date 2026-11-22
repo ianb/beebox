@@ -20,11 +20,14 @@ export const SKETCH_IMPORT_PATHS: Readonly<Record<string, string>> = {
 /** A regular expression source matching exactly the names a sketch may import. Go-regexp compatible (esbuild filters), so no lookbehind and no flags. */
 export const SKETCH_IMPORT_PATTERN = `^@ianbicking/canvas-loop(/(${HELPERS.join("|")}))?$`;
 
-/** The image file extensions a sketch may import, as the file's bytes (TEA.md, "Images"). */
+/** The image file extensions a sketch may import, as the file's bytes (TEA.md, "Images"), each in lower or upper case (`.jpg`, `.JPG`; not `.Jpg`). */
 export const IMAGE_EXTENSIONS = ["png", "webp", "avif", "jpg", "jpeg"] as const;
 
-/** A regular expression source matching a path that ends in an image extension. Go-regexp compatible, as `SKETCH_IMPORT_PATTERN`. */
-export const IMAGE_FILE_PATTERN = `\\.(${IMAGE_EXTENSIONS.join("|")})$`;
+/**
+ * A regular expression source matching a path that ends in an image extension, all lower or all upper case.
+ * Go-regexp compatible, as `SKETCH_IMPORT_PATTERN`: esbuild's filters, the Node import hook, the import lint and checkpoints share it.
+ */
+export const IMAGE_FILE_PATTERN = `\\.(${[...IMAGE_EXTENSIONS, ...IMAGE_EXTENSIONS.map((e) => e.toUpperCase())].join("|")})$`;
 
 /** The largest image file a resolver inlines: 4 MB. */
 export const MAX_IMAGE_FILE_BYTES = 4_000_000;
