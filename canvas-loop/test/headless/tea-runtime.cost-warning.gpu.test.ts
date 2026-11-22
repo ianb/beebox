@@ -49,11 +49,11 @@ test("brushed strokes prepared afresh every frame warn from the second frame", a
     canvas: { width: 400, height: 300 },
     ...ticks,
     // Each stroke's points move every frame, so each frame prepares every stroke again.
-    draw: (v: View, model: Model) => Array.from({ length: 70 }, (_, i) => v.curve([[20, 10 + i * 4], [200, 14 + i * 4 + model.frame], [380, 10 + i * 4]], false, { brush: "pencil", stroke: "#333", weight: 2, name: `line-${i}` })),
+    draw: (v: View, model: Model) => Array.from({ length: 130 }, (_, i) => v.curve([[20, 10 + i * 2], [200, 14 + i * 2 + model.frame], [380, 10 + i * 2]], false, { brush: "pencil", stroke: "#333", weight: 2, name: `line-${i}` })),
   });
   const result = await teaRun(teaRunOptions(boiling, { outDir: tmpDir(), frames: 3, every: 1 }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
-  assert.match(result.warnings[0] ?? "", /^slow frame 1: 70 brushed strokes prepared afresh, over the budget of 60 .* for ratio 1\. Most from curve "line-\d+"/u);
+  assert.match(result.warnings[0] ?? "", /^slow frame 1: 130 brushed strokes prepared afresh, over the budget of 120 .* for ratio 1\. Most from curve "line-\d+"/u);
 });
 
 test("one large picture turned every frame warns by the tile pixels it redraws", async () => {

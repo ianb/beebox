@@ -23,7 +23,13 @@
 // counts of healthy and slow sketches were too close (73 and 80) to separate,
 // and the spring tiles before their fix now draw in 5.6 ms (GPU, p50) at ratio
 // 2 on the reduced-resolution blurs. Brush preparations afresh: the diorama
-// 163-187 a frame, every example 4 or fewer after its first frame. Clip edge
+// 163-187 a frame, every example 4 or fewer after its first frame. The budget
+// was 60 until 2026-11-22: every frame of 61-119 preparations in the diorama,
+// mochi and thimble quay pieces (16 at ratio 2, every frame) ran in at most 11
+// ms GPU and 17 ms CPU, and the slow diorama's were its fixed copy's (its cost
+// was its clip and effects). Strokes changed every frame, timed: 150 of them
+// across the canvas take 14 ms CPU a frame (p50), 300 take 28 ms; 120 keeps
+// that margin under 16 ms. Clip edge
 // tests at ratio 1: the diorama 381 M, nothing else. Lighting at ratio 1:
 // night-room 11 M; thirty large bevels under four lights 668 M at ratio 2.
 // Pixels composited from layers (2026-11-22, after turned pictures): at most
@@ -47,8 +53,8 @@ export interface Budget {
 }
 
 const BUDGETS: Readonly<Record<1 | 2, Budget>> = {
-  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 100, brushMisses: 60, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightReads: 75e6, composited: 15e6 } },
-  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 100, brushMisses: 60, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightReads: 300e6, composited: 60e6 } },
+  1: { ratio: 1, limits: { effectReads: 30e6, effectPasses: 100, brushMisses: 120, brushArea: 10e6, tileArea: 0.5e6, clipEdges: 150e6, lightReads: 75e6, composited: 15e6 } },
+  2: { ratio: 2, limits: { effectReads: 120e6, effectPasses: 100, brushMisses: 120, brushArea: 40e6, tileArea: 1.5e6, clipEdges: 600e6, lightReads: 300e6, composited: 60e6 } },
 };
 
 /** The budget a frame at `ratio` device pixels per logical pixel is judged against. */
