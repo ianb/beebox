@@ -1,7 +1,7 @@
 # Pictures
 <!-- Produced from canvas-loop/facts/draw-pictures.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `tint` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`.
+Covers `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`.
 
 ## Placing a picture
 
@@ -37,6 +37,13 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   the colour's alpha: `tint: "oklch(0.85 0.04 240 / 0.4)"` takes a far tree
   40% of the way to haze. It is applied as the kept image is laid down, so
   it makes no new version.
+- **Tint or multiply.** `multiply` on `v.place` multiplies each colour
+  channel of the picture by a colour, by the colour's alpha: darks stay
+  dark and lights take the colour (`multiply: "#ffb070"` at dusk). `tint`
+  moves every colour toward a colour, which flattens contrast: haze, fog.
+  With both, `multiply` applies first. Neither makes a new version. A group
+  with `blend: "multiply"` is another thing: it multiplies by what is drawn
+  below it.
 
 - Inside a sized picture's `body`, `v.width` and `v.height` are the
   picture's size, and `keepInside` text keeps inside its box.
@@ -140,6 +147,9 @@ Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of pictures, one s
   haze, stronger with distance:
   ``v.place(tree, x, y, { tint: `oklch(0.86 0.03 230 / ${0.5 * depth})` })``.
   One picture serves every depth.
+- **Time of day.** Place the scene's pictures with a `multiply` toward the
+  hour's light (`"#ffb070"` at dusk) and a `tint` toward haze on the far
+  ones: the multiply recolours, then the tint fogs.
 - **Light under a night shade.** Darken the page with a multiply rect, then
   draw lit windows and lamps after it with `blend: "screen"` in their style,
   or as a picture placed with `{ blend: "screen" }`. For real light and

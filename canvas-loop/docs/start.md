@@ -109,8 +109,8 @@ a still part costs nothing to keep.
 - `v.picture({ key, width?, height?, deps?, paper? }, body)` returns a
   `Picture`. `body` returns the picture's drawing in the picture's own
   coordinates. `v.place(picture, x, y, { opacity?, blend?, erase?,
-  material?, tint? }?)` puts the body's (0, 0) at (x, y), under the scopes
-  around it.
+  material?, tint?, multiply? }?)` puts the body's (0, 0) at (x, y), under
+  the scopes around it.
 - A **version** is the key, the size (or that it has none), the `paper` and the values of `deps`. `body` runs
   only when the version is new, and a new version is drawn again at every
   scale it is placed at: changing `deps` costs a full draw (see
@@ -172,13 +172,13 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, and the outline helpers `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
 - **draw-text**: the options table with defaults, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: `v.at` transforms; groups, masks, clips and the `ClipShape` argument; layout boxes, rows and columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
-- **draw-pictures**: open it before animating with pictures or when a warning names one: picture size, what a new version costs and when it is drawn again, raw pixels, moving, turning and scaling a kept picture, which pictures cost, and recipes. Names: `tint` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
+- **draw-pictures**: open it before animating with pictures or when a warning names one: picture size, what a new version costs and when it is drawn again, raw pixels, moving, turning and scaling a kept picture, which pictures cost, and recipes. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
 - **draw-images**: image files beside the sketch: import, declare, draw, formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
 - **motion**: closed-form motion in seconds, springs with `springStep` and `TICKS_PER_SECOND`, easing names, starting an animation from a click. Names: `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease` → [motion.md](motion.md)
 - **helpers**: the four value modules with their signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
 - **sound-voices**: the sound export, which sound to choose for an event, every voice kind with its fields, and the instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: the recorded sound names, and the rules of voices: ids, start frames, the voice budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
-- **perf**: open it when a run is slow or prints a cost warning: per-frame CPU and GPU timing, the work counters and their budgets, the same-drawing warnings, effect cost, faint marks, and flags that show what you drew (`--scene` outline, `--outline` boxes, `--zoom` crops). Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff` → [perf.md](perf.md)
+- **perf**: open it when a run is slow or prints a cost warning: per-frame CPU and GPU timing, the work counters and their budgets, the same-drawing warnings, effect cost, faint marks, and flags that show what you drew. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff` → [perf.md](perf.md)
 - **brush-strokes**: each brush and what it looks like, colour variation, smudge and wet paint. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: pressure, wobble and seed on a mark, paper grain, and what keeps marks the same between runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
 - **effects**: group opacity, blend and erase; each effect with its options, and what effects cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
