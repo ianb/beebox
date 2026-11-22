@@ -1,9 +1,9 @@
 ---
 title: "One swept temp dir for development"
-status: active
+status: implemented
 workstream: opencode-browse-research
 issues:
-  - ../../../issues/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md
+  - ../../../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md
 ---
 # One swept temp dir for development
 
@@ -11,7 +11,7 @@ Developer agent sessions, scheduled runs, and dev boxes write temp files to the
 macOS per-user temp dir (`/var/folders/<id>/T`). Nothing removes what a script
 leaves there, and Spotlight indexes it. This plan points `TMPDIR` for all
 development processes at one short, private directory under `~/.cache`, and a
-daily job trashes entries idle for 7 days. Production boxes already have a
+daily job deletes entries idle for 7 days. Production boxes already have a
 private, self-clearing `/tmp`; the plan records that and changes nothing there.
 
 **Issues addressed:** `issues/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md`.
@@ -182,7 +182,7 @@ owner and clear them. This plan does the same for development. Evaluated-only.
 ### Track 2 — daily sweep
 
 - **Direction:** `schedules/disk-hygiene/run.ts`, every day (not behind the 7-day
-  prune gate): trash each top-level entry of the dev temp root whose newest mtime is
+  prune gate): delete each top-level entry of the dev temp root whose newest mtime is
   older than 7 days. "Newest" covers the entry itself and, for a directory, every
   descendant, walked with `lstat` (a symlink is a leaf, never followed). The root
   itself is never removed. Exempt: chat session-ID handoff files
@@ -241,7 +241,7 @@ The migration lock does not split: it keys on `BBX_OS_TMPDIR`, the same
 Walk — the observed leak: a launched session's script calls
 `mkdtempSync(join(tmpdir(), "calib-"))` 555 times. The launcher exported the dev
 root; each folder lands in `~/.cache/beebox/tmp/` (outside git and Spotlight); the
-daily sweep trashes each folder 7 days after its last write.
+daily sweep deletes each folder 7 days after its last write.
 
 Walk — dev box: router `childEnv` → hub → `engine serve` → agent child → `mktemp` in
 the dev root.
@@ -296,5 +296,5 @@ absent, does the same through the hook; (3) a script-only scheduled run reports 
 dev root from `os.tmpdir()`; (4) `pnpm bbx engine serve` from a terminal, and a dev
 box agent under the router, each report it; (5) Spotlight: `mdfind` finds a uniquely
 named control file in an indexed folder, and, after the control file shows up (so
-indexing has caught up), finds a uniquely named file in the dev root zero times; (6) the walker's tests pass and one manual run trashes an aged
+indexing has caught up), finds a uniquely named file in the dev root zero times; (6) the walker's tests pass and one manual run deletes an aged
 entry and keeps a fresh one.

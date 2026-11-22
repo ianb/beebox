@@ -1,6 +1,6 @@
 ---
 title: "theme-check: workers as tabs in one Chrome, and batched steps"
-status: active
+status: implemented
 workstream: opencode-browse-research
 issues:
   - ../../../issues/code-quality/2026-11-17-theme-check-all-saturates-the-dev-machine.md

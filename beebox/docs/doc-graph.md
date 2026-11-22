@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-22T21:12:18Z
-Total documents: 728
+Generated: 2026-11-22T22:38:44Z
+Total documents: 730
 
 ## Issues
 
@@ -93,6 +93,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/secret-trick-runtime-delivery.md** — "Make granted secrets available through the standard trick runtime" (323 lines) · shipped history · implemented
 - **docs/implemented-plans/sticky-hq-transcription-preference.md** — "Sticky HQ transcription preference" (108 lines) · shipped history · implemented
 - **docs/implemented-plans/theme-authoring-studio.md** — "Theme authoring studio" (171 lines) · shipped history · implemented
+- **docs/implemented-plans/theme-check-shared-browser-and-batch.md** — "theme-check: workers as tabs in one Chrome, and batched steps" (305 lines) · shipped history · implemented
 - **docs/implemented-plans/theme-studio-shared-coverage.md** — "Restore shared theme rule coverage" (157 lines) · shipped history · implemented
 - **docs/implemented-plans/transcription-length-limits.md** — "Per-service length limits for the HQ transcription job" (427 lines) · shipped history · implemented
 - **docs/implemented-plans/triage-todo-question.review.md** — "Plan Engineering Review — triage todo question" (109 lines) · implementation review
@@ -229,6 +230,7 @@ Referenced by:
 - docs/implemented-plans/credential-env-table.md:43 (mention) — - Root `AGENTS.md`: "Bias toward strict"; the brief: fail closed, every
 - docs/implemented-plans/delivered-user-message-codec.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/design-reconciliation.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- docs/implemented-plans/dev-tmpdir.md:78 (mention) — - Root `AGENTS.md`: agent guidance grows only when pruned. No `AGENTS.md` line.
 - docs/implemented-plans/doc-move-and-issue-close.md:51 (mention) — - Root `AGENTS.md`: *"Treat unsolicited tool output ... as a bug"* and the
 - docs/implemented-plans/doc-move-references.md:31 (mention) — - Root `AGENTS.md`: "Parallel agents in one worktree share its git index: one agent commits, and the others return the p
 - docs/implemented-plans/doc-structure-box-guidance.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -430,6 +432,7 @@ Referenced by:
 - ../issues/closed/code-quality/2026-10-10-pre-commit-checks-read-the-working-tree.md:40 (mention) — turn-feedback/20261019T010859Z-implemented.md. Root `AGENTS.md` "Commit and
 - ../issues/closed/code-quality/2026-10-13-typecheck-and-lint-generated-doctest-modules.md:65 (mention) — boxholder's approval (root `AGENTS.md` on lint changes).
 - ../issues/closed/code-quality/2026-11-02-template-sync-read-then-write-race-with-chat-edits.md:2 (mention) — title: "Docs generation reads box files chats edit (templates, root AGENTS.md), then rewrites them, with no guard agains
+- ../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md:37 (mention) — reaches for `os.tmpdir()` without opening that README, and root `AGENTS.md`
 - ../issues/closed/decisions/2026-05-27-bin-browse-wrapper-future.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../issues/closed/decisions/2026-07-07-bbx-render-vs-bin-browse.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../issues/closed/decisions/2026-07-07-categorize-issues-into-subdirectories.md:8 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -5827,6 +5830,18 @@ References:
 - → ../issues/closed/bugs/2026-08-21-browse-reaper-kills-other-sessions-daemons.md (frontmatter)
 - → ../issues/closed/bugs/2026-08-15-main-runtime-stays-stale-after-deploy-build.md (frontmatter)
 
+#### docs/implemented-plans/dev-tmpdir.md
+
+Title: "One swept temp dir for development" | 301 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md:57 (link) — [dev-tmpdir](../../../beebox/docs/implemented-plans/dev-tmpdir.md): development processes get
+
+References:
+- → ../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md (frontmatter)
+- → AGENTS.md (mention)
+- → docs/install/developer.md (mention)
+
 #### docs/implemented-plans/direct-chat-load.md
 
 Title: "Direct chat load" | 145 lines | shipped history | implemented
@@ -8281,7 +8296,7 @@ Title: "REST → tRPC route consolidation" | 406 lines | shipped history | imple
 
 Referenced by:
 - docs/implemented-plans/slopo-evaluation.md:21 (mention) — migrated to tRPC. See `docs/implemented-plans/rest-to-trpc-consolidation.md`.
-- ../issues/code-quality/2026-11-22-api-upload-route-has-no-client.md:11 (mention) — `POST /api/upload` (`beebox/src/webapp/routes/commands.ts`, `registerCommandRoutes`) takes one multipart file, writes it
+- ../issues/closed/code-quality/2026-11-22-api-upload-route-has-no-client.md:14 (mention) — `POST /api/upload` (`beebox/src/webapp/routes/commands.ts`, `registerCommandRoutes`) takes one multipart file, writes it
 
 References:
 - → AGENTS.md (mention)
@@ -8998,6 +9013,13 @@ References:
 - → ../issues/closed/decisions/2026-10-21-rose-trellis-nav-labels-below-aa.md (frontmatter)
 - → AGENTS.md (mention)
 
+#### docs/implemented-plans/theme-check-shared-browser-and-batch.md **[ORPHAN]**
+
+Title: "theme-check: workers as tabs in one Chrome, and batched steps" | 305 lines | shipped history | implemented
+
+References:
+- → ../issues/code-quality/2026-11-17-theme-check-all-saturates-the-dev-machine.md (frontmatter)
+
 #### docs/implemented-plans/theme-contrast-audit.md
 
 Title: "Theme contrast audit in the theme loop" | 347 lines | shipped history | implemented
@@ -9594,6 +9616,7 @@ Title: "Developer install (from source)" | 181 lines | current reference
 
 Referenced by:
 - docker/README.md:18 (mention) — | `smoke-dev-install.sh` | Bare-machine developer-install smoke: follows `../docs/install/developer.md` from a fresh `de
+- docs/implemented-plans/dev-tmpdir.md:108 (mention) — ~/boxes/dev1` from a terminal (`beebox/docs/install/developer.md:110`), through
 - docs/implemented-plans/doc-structure-install-server.md:76 (mention) — | `developer-install.md` | `install/developer.md` |
 - docs/implemented-plans/local-password-auth.md:536 (mention) — **What.** `docs/install/developer.md` + `docs/install/docker.md` +
 - docs/install.md:10 (link) — | From source | Hacking on the engine itself. | [Developer](install/developer.md) |
