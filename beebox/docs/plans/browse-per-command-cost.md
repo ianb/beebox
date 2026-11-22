@@ -1,6 +1,6 @@
 ---
 title: "bin/browse per-command cost"
-status: draft
+status: active
 workstream: opencode-browse-research
 issues:
   - ../../../issues/code-quality/2026-11-17-theme-check-all-saturates-the-dev-machine.md
@@ -157,8 +157,11 @@ No other new nouns.
   - The shim only selects, repairs, and execs the binary: read `agent-browser.js` 0.41.0
     `main()` — resolves the name, `chmod`s it when not executable, spawns it with
     `stdio: 'inherit'`, forwards the exit code.
-  - `killTree` still works: with no shim, the client is the direct child; `pgrep -P`
-    finds no children and the pid is killed (`runner.ts:91-105`).
+  - `killTree` on a timeout: with no shim, the client is the direct child, and its own
+    child may be the browser daemon it just launched (detached into its own session,
+    still its child until the client exits). So the native path kills only the client;
+    the shim path still kills the shim's children, the pipe-holding client
+    (`killsChildren`, found in cross-model code review round 1).
   - Callers of `resolveBinary`: searched `browse/` — only `runner.ts:110,140`.
 - **First chunk:** the `resolveBinary` switch + a test of its choice (darwin executable →
   native; non-executable or linux → shim), the trace. Run the 20-command benchmark.
