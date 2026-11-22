@@ -10,7 +10,15 @@ import { DecodedSizeError, pngStreamProblem } from "../../scene/images/preload.j
 import type { DecodedPixels, ImageDecoder, Inflate } from "../../scene/images/preload.js";
 
 /** zlib, stopping one byte past `cap` so an over-long stream is known without inflating all of it. */
-const inflateNode: Inflate = async (data, cap) => inflateSync(data, { maxOutputLength: cap + 1 }).length;
+const inflateNode: Inflate = async (data, cap) => {
+  try {
+    return new Uint8Array(inflateSync(data, { maxOutputLength: cap + 1 }));
+  } catch (error) {
+    // Past the cap: report a length over it, as the browser's inflater does.
+    if (error instanceof RangeError) return new Uint8Array(cap + 1);
+    throw error;
+  }
+};
 
 /** A PNG whose chunks or image data do not hold. */
 class CorruptPngError extends Error {

@@ -535,13 +535,15 @@ export function draw(v: View): RootDrawing {
   profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
   The browser and headless runs decode with different libraries, so a
   colour can differ by a level or two between them; each run is the same
-  every time. An animated PNG or WebP, or an AVIF sequence, draws its
-  default image when present, otherwise the first frame. An AVIF may
-  carry an ICC profile, or state BT.709, BT.2020 or Display P3 primaries
-  with the sRGB transfer, at any bit depth; an HDR AVIF (PQ or HLG
-  transfer) is refused before `init`, since the headless decoder does not
-  tone-map it as a browser does. A PNG whose chunks or image data are
-  corrupt is refused before `init` in both runtimes.
+  every time. An animated PNG or WebP draws its default image when
+  present, otherwise the first frame; an animated AVIF (an image
+  sequence) is refused before `init`, as its frames cannot be sized before
+  decoding: use a still AVIF, a WebP or a PNG. An AVIF may carry an ICC
+  profile, or state BT.709, BT.2020 or Display P3 primaries with the sRGB
+  or BT.709 transfer, at any bit depth; an HDR AVIF (PQ or HLG transfer)
+  is refused before `init`, since the headless decoder does not tone-map
+  it as a browser does. A PNG whose chunks, image data or scanline filters
+  are corrupt is refused before `init` in both runtimes.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
   a sketch's declared files at most 4 MB in all; at most 2048 px a side;
   at most 32 MiB of decoded pixels in all (width × height × 4 bytes per

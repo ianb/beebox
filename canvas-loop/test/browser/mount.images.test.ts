@@ -124,3 +124,12 @@ test("a PNG whose image data does not inflate is refused before createImageBitma
   await assert.rejects(preloadImages({ corrupt }, { decode: decodeInBrowser }), (e: unknown) => e instanceof SketchUsageError && /image "corrupt": the PNG file does not decode \(the file has image data that does not inflate/.test(e.message));
   assert.equal(stand.decodes, 0);
 });
+
+test("a teardown while a PNG's stream is checked decodes nothing", async () => {
+  const stand = standIns();
+  let torn = false;
+  const decoding = decodeInBrowser(DOT, { header: { format: "PNG", mime: "image/png", width: 2, height: 1 }, stopped: () => torn });
+  torn = true;
+  assert.equal(await decoding, undefined);
+  assert.equal(stand.decodes, 0, "createImageBitmap was not called");
+});
