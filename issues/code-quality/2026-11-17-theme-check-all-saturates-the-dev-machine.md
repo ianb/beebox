@@ -81,3 +81,23 @@ Each spawn goes through `node agent-browser.js` before the native binary
 (`browse/packages/agent-browser-typed/src/runner.ts`). Candidate cuts, cheapest first:
 spawn the native binary directly; seed the cookie only on `open` or when it is near
 expiry; fold the `get url` calls into one; send a step's commands as one `batch`.
+
+## Per-command cost cut 2026-11-22 (plan:browse-per-command-cost)
+
+Branch `worktree-opencode-browse-research`, not yet merged. `bin/browse` now runs
+under plain `node` with a compile cache, spawns agent-browser's native client
+directly on macOS, and reaps superseded daemons only when a command started a
+new one.
+
+| Run | Before | After |
+|---|---|---|
+| 20-command warm benchmark, client CPU | 11.2 s | ~1.9 s |
+| `bin/theme-check --jobs 3` (default case, every screen), wall | 170 s | 93 s |
+| same, client CPU (user+sys of the run and its children) | 208 s | 41 s |
+
+Both theme-check runs reported the same 5 rule-coverage misses. Load average was
+higher during the "before" run (15–25 against 7–15), so the wall-time figure is
+loose; CPU is the firmer one. Not measured: `--all`, and Chrome's own CPU, which
+this change does not touch. The session-count direction above is still open.
+Running theme-check in this worktree needed a workaround:
+[theme-check session socket path too long](../bugs/2026-11-22-theme-check-session-socket-path-too-long.md).
