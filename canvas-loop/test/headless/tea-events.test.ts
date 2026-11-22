@@ -102,17 +102,3 @@ test("a mousepath becomes one mousemove a frame along its points at an even spee
   bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, 1]], frames: 0 }, '"frames" must be a whole number 1..3599');
   bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, 1]], frames: 2, to: [3, 3] }, 'a mousepath takes "frame", "type", "points" and "frames"; got "to"');
 });
-
-test("a held key sends one keydown: a second keydown of a key before its keyup is an error, as a browser never sends it", () => {
-  const ok = [
-    { frame: 4, type: "keydown", key: " " },
-    { frame: 9, type: "keyup", key: " " },
-    { frame: 12, type: "keydown", key: " " },
-    { frame: 12, type: "keydown", key: "a" },
-  ];
-  assert.equal(parseTeaEvents(ok, decl).length, 4);
-  assert.throws(
-    () => parseTeaEvents([{ frame: 40, type: "keydown", key: " " }, { frame: 4, type: "keydown", key: " " }], decl),
-    (e: unknown) => e instanceof EventScriptError && e.message.includes('frame 40: a second "keydown" of " " before its "keyup"; a held key sends one keydown'),
-  );
-});

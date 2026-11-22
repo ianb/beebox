@@ -276,8 +276,10 @@ export class SameDrawingWatch {
     if (nearData(idle.shown, shown)) {
       // The whole drawing repeating is the idle warning's: static parts start again after it.
       this.#static = newStatic(a.frame, shown.children);
-      // A redraw that started a sound had an effect a person hears.
-      return a.sounded ? [] : this.#idleRedraw(idle, { frame: a.frame, before: last.model, after: a.model });
+      // A redraw that started a sound had an effect a person hears: it is not idle, and it ends a run of idle ones.
+      if (!a.sounded) return this.#idleRedraw(idle, { frame: a.frame, before: last.model, after: a.model });
+      this.#idle = newIdle(a.frame, shown);
+      return [];
     }
     this.#idle = newIdle(a.frame, shown);
     return this.#saidStatic ? [] : this.#staticParts({ frame: a.frame, children: shown.children });
@@ -288,9 +290,12 @@ export class SameDrawingWatch {
     this.#run.idle++;
     if (a.before !== a.after) {
       idle.models++;
-      const diff = modelDiff(a.before, a.after);
-      idle.tally.add(diff);
-      this.#run.tally.add(diff);
+      // Fields feed the warning, then the summary; a page (no summary) stops diffing once it has warned.
+      if (this.#summary || !this.#saidIdle) {
+        const diff = modelDiff(a.before, a.after);
+        idle.tally.add(diff);
+        if (this.#summary) this.#run.tally.add(diff);
+      }
     }
     if (idle.count > (this.#run.longest?.count ?? 0)) this.#run.longest = { count: idle.count, from: idle.from, to: a.frame };
     if (this.#saidIdle || idle.count < this.#limits.idleRedraws) return [];
