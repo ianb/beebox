@@ -15,7 +15,7 @@ fit. For work on the renderer: [RENDERER.md](RENDERER.md).
 1. Write the sketch.
 2. Render it from the repo root: `pnpm --dir canvas-loop run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
    `--dir` runs the command in `canvas-loop/`, so the paths are relative to it. Each run empties `--out` first.
-   `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
+   `run` type-checks the sketch first. A type or run error exits 1, listed in the transcript; warnings exit 0 with a closing count: read them, each names a fix.
 3. `Read out/transcript.md`; its inline frame images render in `Read`.
 4. Fix and re-run. A re-run reproduces the exact pixels.
 
