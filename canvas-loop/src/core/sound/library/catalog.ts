@@ -9,7 +9,7 @@
 // can use it without loading the data.
 
 export interface SampleEntry {
-  /** What it sounds like and what it suits; shown in TEA.md. */
+  /** What it sounds like and what it suits; shown in docs/sound-samples.md. */
   readonly description: string;
   /** Source files, relative to `canvas-loop/sounds/kenney/`; one per variant. */
   readonly sources: readonly string[];

@@ -1,4 +1,4 @@
-// The headless image decoder (TEA.md, "Images"): a PNG's stream is checked
+// The headless image decoder (docs/draw-images.md): a PNG's stream is checked
 // first (png-check.ts, with node:zlib), then @napi-rs/canvas decodes the file,
 // its size is checked against the header before anything is allocated to read
 // it back, and drawing it to an sRGB canvas converts a profiled image to sRGB;

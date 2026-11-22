@@ -1,6 +1,6 @@
 // The transcript lines for a run's sound: each voice the score kept, and each
 // one the voice budget dropped. The run's first drop is a warning (the sketch
-// sounds faster than TEA.md's spacing rule); later ones are log lines, and the
+// sounds faster than the voice budget in docs/sound-samples.md); later ones are log lines, and the
 // run ends with their count.
 import { MAX_SAME_SOUND, MAX_SOUNDING, dropWarning, voiceDetail } from "../../core/sound/voice.js";
 import type { Dropped, Voice } from "../../core/sound/voice.js";

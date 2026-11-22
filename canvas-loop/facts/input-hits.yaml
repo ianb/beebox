@@ -10,6 +10,41 @@
     goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
     `v.place`, `v.row` and `v.column`; it adds no layer.
 
+- id: hits-index
+  kind: feature
+  tier: index
+  why: "rollout review: input-hits had no index fact, so start.md never named input-hits.md; the hit frame, names from model ids and naming a clip are stated only there."
+  source: TEA.md#names-and-hits
+  text: |
+    `msg.targets` with names built from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names
+
+- id: names-hits-at-example
+  kind: api
+  tier: topic
+  source: TEA.md#names-and-hits
+  text: |
+    ```ts
+    v.at({ translate: [150, 200], name: "pan-left" }, [
+      v.arc(0, 0, 60, 0, Math.PI, { fill: "transparent", stroke: INK, weight: 3 }),
+      model.left.map((w, i) => v.circle(-30 + 20 * i, 12, 9, { fill: GOLD, name: `weight-${w.id}` })),
+    ]),
+    v.text("Left", { x: 150, y: 290 }, LABEL),        // unnamed: does not block the pan
+    ```
+
+- id: names-hits-handled-example
+  kind: api
+  tier: topic
+  source: TEA.md#names-and-hits
+  text: |
+    ```ts
+    case "mousedown": {
+      const weight = msg.targets.find((t) => t.startsWith("weight-"));
+      if (weight !== undefined) { u.handled("remove-weight"); return removeWeight(model, weight); }
+      if (msg.targets.includes("pan-left")) { u.handled("add-weight"); return addWeight(model, "left"); }
+      return model;
+    }
+    ```
+
 - id: hits-targets
   kind: api
   tier: core
@@ -34,3 +69,32 @@
     - Only named drawings take a hit. An unnamed label drawn over a named pan
       does not block it. To give a small control the 40-pixel area a fingertip
       needs, draw a larger `fill: "transparent"` shape under the same name.
+
+- id: names-hits-weight
+  kind: feature
+  tier: topic
+  source: TEA.md#names-and-hits/88
+  text: |
+    - Build names from the model's ids (`weight-${w.id}`), and in `update` look
+      the id up again: an item `update` has removed since the frame was drawn is
+      not found, so ignore it.
+    - `v.clip` and `v.mask` take no options: wrap them in `v.at({ name }, …)`.
+    - The hit scene is the last frame drawn before the message: the first event
+      of frame N hits frame N−1's drawing, as an events file sees it. At frame 0
+      nothing is drawn, so `targets` is empty. A replay gives the same targets.
+    - `--scene` outlines print each node's name, so you can read the names a
+      frame holds; the transcript prints `on weight-3 in pan-left` after the
+      position.
+    - Known gaps. A headless run and a browser can measure text slightly
+      differently, so a click a pixel inside a text's edge can miss in one of
+      them. While the playground is paused, clicks hit the last running frame,
+      not what the paused redraw shows. When the GPU is behind, a click hits the
+      newest recorded frame, which can be one display frame ahead of the image
+      on screen.
+
+- id: names-hits-scale
+  kind: feature
+  tier: topic
+  source: TEA.md#names-and-hits
+  text: |
+    Example: [`scale`](./src/examples/scale-tea.ts) — clicks on named pans and on the weights inside them.

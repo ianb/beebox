@@ -1,5 +1,5 @@
 // Every brush preset under every pressure, chosen with params, on three
-// strokes and a ring. Linked from BRUSHES.md "Brushes".
+// strokes and a ring. Linked from docs/brush-strokes.md.
 import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, Util, View } from "@ianbicking/canvas-loop";
 
 export const params = {

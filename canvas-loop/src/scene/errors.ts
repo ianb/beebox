@@ -19,14 +19,14 @@ export class UnsupportedCallError extends Error {
 }
 
 /** The migration hint for the removed picture calls (and for `v.image` given the old arguments). */
-export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")";
+export const PICTURES = "use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)";
 
 /** Each removed View member and what replaces it: the recorder's `RemovedCallError` and the sketch type check both say it. */
 export const REPLACEMENTS = {
-  "v.ctx": "draw with the View's calls; a transform with at({ matrix }) or at({ skew }), pixel fields with v.pixels, hand-built lighting with group({ lighting }) (TEA.md, \"Pictures\"; BRUSHES.md, \"Lighting\")",
+  "v.ctx": "draw with the View's calls; a transform with at({ matrix }) or at({ skew }), pixel fields with v.pixels, hand-built lighting with group({ lighting }) (canvas-loop docs, draw-layout, draw-pictures and light)",
   "v.cache": PICTURES,
   "v.sprite": PICTURES,
-  "v.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (BRUSHES.md, \"Paper\")",
+  "v.paperTexture": "use group({ effects: { paper: amount } }, children), an effect scoped to the group (canvas-loop docs, brush-gestures)",
 } as const;
 
 /** A `draw` that makes drawing calls as statements and returns nothing: the recorder's `RemovedCallError` and the sketch type check both say it. */

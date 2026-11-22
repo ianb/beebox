@@ -1,4 +1,4 @@
-// The browser's image decoder (TEA.md, "Images"): a PNG's stream is checked
+// The browser's image decoder (docs/draw-images.md): a PNG's stream is checked
 // first (png-check.ts, with DecompressionStream), then `createImageBitmap`
 // decodes with the orientation from the file, straight alpha and the
 // browser's colour conversion; the bitmap's size is checked against the

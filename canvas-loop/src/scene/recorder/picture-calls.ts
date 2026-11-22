@@ -111,9 +111,9 @@ export function recordPixels(s: PictureScope, a: { options: PictureOptions; fill
  */
 export function recordImage(images: DecodedImages, a: { name: unknown; frame: object }): PictureHandle {
   const { name } = a;
-  if (typeof name !== "string") throw new RemovedCallError({ call: "v.image(image, x, y)", replacement: `v.image(name) now takes the name of an image the sketch declares in \`export const images\` (TEA.md, "Images"); for a drawing kept as an image, ${PICTURES}` });
+  if (typeof name !== "string") throw new RemovedCallError({ call: "v.image(image, x, y)", replacement: `v.image(name) now takes the name of an image the sketch declares in \`export const images\` (canvas-loop docs, draw-images); for a drawing kept as an image, ${PICTURES}` });
   const version = images.get(name);
   if (version !== undefined) return new PictureHandle(version, a.frame);
-  const declared = images.size === 0 ? 'the sketch declares none (export const images = { photo } with import photo from "./photo.png"; TEA.md, "Images")' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;
+  const declared = images.size === 0 ? 'the sketch declares none (export const images = { photo } with import photo from "./photo.png"; canvas-loop docs, draw-images)' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;
   throw new SketchUsageError({ detail: `v.image("${name}"): no image is declared with that name; ${declared}` });
 }

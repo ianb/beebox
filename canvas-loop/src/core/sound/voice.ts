@@ -272,8 +272,8 @@ export function dropWarning(drop: Dropped): string {
   const { voice, cap } = drop;
   const head = `sound "${voice.id}"${voiceDetail(voice)} (starts frame ${voice.at}) dropped: `;
   return cap === "same"
-    ? `${head}${MAX_SAME_SOUND} voices of the same sound already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices of one sound close together (TEA.md, Sound).`
-    : `${head}${MAX_SOUNDING} voices already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices close together (TEA.md, Sound).`;
+    ? `${head}${MAX_SAME_SOUND} voices of the same sound already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices of one sound close together (canvas-loop docs, sound-samples).`
+    : `${head}${MAX_SOUNDING} voices already start within ${SOUNDING_FRAMES} frames of it. Return fewer voices close together (canvas-loop docs, sound-samples).`;
 }
 
 /**

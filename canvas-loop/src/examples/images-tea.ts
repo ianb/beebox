@@ -1,4 +1,4 @@
-// An image file beside the sketch, drawn (TEA.md, "Images"):
+// An image file beside the sketch, drawn (docs/draw-images.md):
 //
 //   - `import badge from "./images-badge.png"` is the file's bytes, and
 //     `export const images = { badge }` declares it; the runtime decodes it

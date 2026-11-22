@@ -11,6 +11,7 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-11-22 (5f8beaa7a): canvas-loop docs are split: read `canvas-loop.md` whole, then the `canvas-loop-<topic>.md` its index names. `canvas-loop-brushes.md` is gone. See `canvas-loop.md`.
 - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`, and `\ce{}` chemistry. A note saying otherwise is out of date. See `markdown.md`.
 - 2026-11-16 (75b9ce200): canvas-loop `draw` returns its drawing; `v.ctx`, `v.cache`, `v.sprite`, `v.image`, `v.paperTexture` are gone. A figure showing "being updated" needs a rewrite until `bbx figure run` is clean. See `canvas-loop.md`.
 - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx chat trigger arm` arms it. Its notice is the watcher's voice, not yours. See `triggers.md`.

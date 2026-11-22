@@ -4,11 +4,12 @@ Use canvas-loop to see what a program draws (sketches, simulations, generative
 figures, interactive canvas toys, `SketchFigure` embeds) without a live
 browser. Real DOM or CSS app UI stays with the browse skill.
 
-Reference, read before writing: [TEA.md](TEA.md) (sketch contract; `draw`
-returns its drawing; name files `*-tea.ts`), [README.md](README.md) (run,
-events, capture, `<SketchFigure>`), [BRUSHES.md](BRUSHES.md) (brushes,
-effects, lighting). The [examples](README.md#examples) show how the pieces
-fit. For work on the renderer: [RENDERER.md](RENDERER.md).
+Before writing a sketch, read [docs/start.md](docs/start.md) whole; its index
+names the topic file in `docs/` for each feature. [README.md](README.md) covers
+running, events, capture and `<SketchFigure>`; the
+[examples](README.md#examples) show how the pieces fit. The docs are produced
+from [facts/](facts/PRODUCE.md): edit the facts, not `docs/`. For work on the
+renderer: [RENDERER.md](RENDERER.md).
 
 ## The loop
 

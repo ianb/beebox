@@ -2,13 +2,36 @@
   kind: rule
   tier: core
   why: "inventory core: static art goes in v.picture (diagnostics-inventory.md:92); h2h judges scored rebuilt static art down."
-  evidence: ["diagnostic: same-drawing/watch.ts:337", "diagnostic: stage A music box 2 of 2, rebuilt-nodes warning, then moved static art into v.picture", "not-seen: stage C music box 2 of 2 used v.picture from the first render; no rebuilt-nodes warning"]
+  evidence: ["diagnostic: same-drawing/watch.ts:337", "diagnostic: stage A music box 2 of 2, rebuilt-nodes warning, then moved static art into v.picture", "not-seen: stage C music box 2 of 2 used v.picture from the first render; no rebuilt-nodes warning", "seen: stages D and E, 4 of 4 music boxes used v.picture from the first sketch and still rebuilt other static art (interior, lid faces, plate text)", "diagnostic: stage D music box 2 of 2, rebuilt-nodes warning (60 redraws), then moved the art into pictures", "diagnostic: stage E rebuilt-nodes warning (30 redraws) in 3 builds: music box 2 fixed it (last run clean), music box 1 moved the plate text into a picture and did not run again, worksheet 1 left it; a core rule the warning does not yet replace (plan, rule E)"]
   source: TEA.md#pictures
   text: |
     A picture records a drawing once and places it any number of times. Use one
     for anything that does not change every frame: a background, a character
     drawn in a few poses, a sign. A picture's drawing is reused across frames, so
     a still part costs nothing to keep.
+
+- id: pictures-ts
+  kind: api
+  tier: topic
+  source: TEA.md#pictures
+  text: |
+    ```ts
+    // Drawn around the middle of its floor; it sizes itself.
+    const STALL = (v: View, colour: string): Picture =>
+      v.picture({ key: "stall", deps: [colour] }, () => [
+        v.rect(-60, -60, 120, 60, { fill: colour }),
+        v.polygon([[-60, -60], [0, -90], [60, -60]], { fill: "#7c2d12" }),
+      ]);
+
+    export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+      const red = STALL(v, "#b91c1c");
+      return [
+        v.place(red, 80, 290),                           // floor's middle at (80, 290)
+        v.place(STALL(v, "#1d4ed8"), 220, 290),          // a second version
+        v.at({ translate: [360, 290], scale: 0.5 }, v.place(red, 0, 0)),
+      ];
+    }
+    ```
 
 - id: picture-call
   kind: api
@@ -23,11 +46,32 @@
       material?, tint? }?)` puts the body's (0, 0) at (x, y), under the scopes
       around it.
 
+- id: pictures-width
+  kind: feature
+  tier: topic
+  source: TEA.md#pictures/74
+  text: |
+    - **Size.** Leave `width` and `height` out and the picture sizes itself:
+      its box is the box around everything its drawing paints, strokes, brush
+      marks, blur, glow and shadow included. Draw it around a point that is
+      convenient to place by (a tree's base at (0, 0), placed at the base), not
+      inside a box you compute. `picture.x`, `picture.y`, `picture.width` and
+      `picture.height` give its box in its own coordinates (`x`, `y` are often
+      negative). Its body has no size to read: `v.width`, `v.height`,
+      `v.background` and `keepInside` text are errors there. Give a size when the
+      body needs one (a background, a full-canvas layer) or the picture should
+      take a fixed room in a layout: the box is then 0..width × 0..height.
+      Either way the size clips nothing: drawing outside the box is kept. `tint` is a colour the picture's colours move toward, by
+      the colour's alpha: `tint: "oklch(0.85 0.04 240 / 0.4)"` takes a far tree
+      40% of the way to haze. It is applied as the kept image is laid down, so
+      it makes no new version.
+
 - id: picture-versions
   kind: rule
   tier: core
   why: "deps decide when the body runs again; a wrong deps list is the picture mistake no type catches."
   needs: ["picture-call"]
+  evidence: ["diagnostic: stage E music box 2, a picture with a new version each frame and a picture stale against its deps; fixed in the next run. The only E build that broke it, so a candidate for topic under rule E, to test in a later batch"]
   source: TEA.md#pictures
   text: |
     - A **version** is the key, the size (or that it has none), the `paper` and the values of `deps`. `body` runs
@@ -57,3 +101,151 @@
   source: TEA.md#pictures
   text: |
     `tint` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`
+
+- id: pictures-body
+  kind: cost
+  tier: topic
+  source: TEA.md#pictures/74
+  text: |
+    - Inside a sized picture's `body`, `v.width` and `v.height` are the
+      picture's size, and `keepInside` text keeps inside its box.
+    - `log`, `snapshot`, `cursor` and `control` are errors inside `body`.
+    - A placed picture draws as if its drawing were drawn there: brush widths,
+      effect lengths and text follow the scale of the scopes around it. Turned,
+      or scaled between steps of 2^¼, it is drawn at the step's scale and
+      resampled, slightly softer; turning it costs no new draw (see
+      [BRUSHES.md](./BRUSHES.md#animation-and-pictures)).
+    - Headless runs record a kept version again and compare: in the frame that
+      made it, in the next two frames, and then whenever it is asked for 30 or
+      more frames after its last comparison. A body that
+      reads a value not in `deps` warns, naming the picture and the first
+      difference; a value that changes and comes back within half a second can
+      go unseen. A picture whose `deps` change in every frame warns too: it gains
+      nothing.
+    - `paper` sets the paper the picture's brushes use. A picture never takes
+      the paper of the scope it is placed in.
+
+- id: pictures-pixels
+  kind: feature
+  tier: topic
+  source: TEA.md#pictures
+  text: |
+    `v.pixels({ key, width, height, deps? }, fill)` makes a fixed-resolution
+    image: `fill({ data, width, height })` writes straight RGBA bytes (alpha is
+    every fourth byte; 255 is opaque) into a zeroed array when the version is
+    new. Place it like a picture; scaled up, it blurs as an image does.
+
+- id: pictures-paint
+  kind: feature
+  tier: topic
+  source: TEA.md#pictures
+  text: |
+    Example: [`paint`](./src/examples/paint-tea.ts) — finished strokes drawn through a chain of pictures.
+
+- id: animation-pictures-brushed-marks-effects
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#animation-and-pictures
+  text: |
+    Brushed marks, effects and lighting cost the most per frame. Keep what does
+    not change in a [picture](./TEA.md#pictures) and draw only the moving parts
+    each frame:
+
+- id: animation-pictures-deps
+  kind: cost
+  tier: topic
+  source: BRUSHES.md#animation-and-pictures
+  text: |
+    - A still background goes in one picture with no `deps`. A static part that
+      changes with a param puts the param in `deps`:
+      `v.picture({ key: "sky", deps: [p.dusk] }, () => drawSky(v, p.dusk))`.
+    - A thing that moves but keeps its look (a character, a boat, a cloud) is a
+      picture placed at a new position each frame. Draw each pose as its own
+      version (`deps: [pose]`) and switch between them. A pose not shown for a
+      while stays kept, so a walk cycle draws each pose once:
+      `v.picture({ key: "walker", deps: [kind, pose] }, () => paintWalker(v, kind, pose))`.
+      Do not pack poses into one sheet picture and clip to one.
+    - The renderer keeps a placed picture's pixels while its version and scale
+      stay the same; a move reuses them, since placements snap to whole device
+      pixels. A picture placed outside other pictures that turns, or scales
+      within one step of about 19% (steps of 2^¼), is drawn once per step and
+      then only turned and resampled: a dragged card, a spinning logo or a
+      breathing figure costs one draw per step it passes. Turned or between
+      steps, it looks slightly softer (resampled once, by under a device pixel);
+      unturned at a step's scale (scale 1 included) it is exact. Effects inside
+      it (wash, hatching, smudges) work on the whole picture before it turns. A
+      picture whose turned layer would pass 4096 device pixels a side or 8 M in
+      all, a squash past 2:1, or a frame whose turned layers pass its budget (the
+      lesser of 128 MB and 16 canvas backing stores, working storage counted), is drawn
+      again at each new turn and scale instead, and the cost warning names it.
+      A scale that keeps crossing steps draws each time, and headless runs give
+      a hint: hold the scale, or draw that part as a group.
+    - A new version costs what the first draw did: its body runs, and its marks
+      are drawn again at every scale it is placed at. A tree of a few hundred
+      brushed marks takes about 5–20 ms to record and as much again to draw. A
+      picture that grows, wilts or changes shape through `deps` pays this at
+      every step, and a frame that meets several new versions drops. Grow in a
+      few steps (8 levels, not 100), let things share levels, and fade from one
+      kept level to the next with `place(…, { opacity })`.
+    - Each drawing call is a draw of its own, even a three-pixel leaf. A crown
+      of a thousand leaves in a few colours is cheaper as one `v.path` per
+      colour, each leaf a closed subpath (`move`, `line`s, `close`): in a
+      55-tree scene that took a frame's draws from 103,000 to 6,000 and its new
+      leaf versions from about 100 ms to 8 ms each to record.
+    - To see which pictures cost: `--timing` lists, per captured frame, the new
+      versions by key with their milliseconds; in a browser,
+      `figure.surface.pictureCosts()` (the figure from `mountSketch`'s `inspect`
+      option) gives the same since its last call.
+
+- id: animation-pictures-picture-example
+  kind: api
+  tier: topic
+  source: BRUSHES.md#animation-and-pictures
+  text: |
+    ```ts
+    const boat = v.picture({ key: "boat" }, () => paintBoat(v));             // drawn around its waterline's middle
+    return v.place(boat, x, y + Math.round(Math.sin(model.frame / 30) * 3));  // bob
+    ```
+
+- id: animation-pictures-gesture
+  kind: feature
+  tier: topic
+  source: BRUSHES.md#animation-and-pictures
+  text: |
+    - A mark's randomness comes from its points, so a mark whose points move
+      re-rolls its wobble every frame: the line "boils", as in hand-drawn
+      animation. To keep it still, give its style `gesture: { seed }`.
+
+- id: animation-pictures-paint
+  kind: feature
+  tier: topic
+  source: BRUSHES.md#animation-and-pictures
+  text: |
+    Examples: [`paint`](./src/examples/paint-tea.ts) — a chain of pictures, one stroke each; [`lamps`](./src/examples/lamps-tea.ts) — tweens of the frames since a click.
+
+- id: recipes-tint
+  kind: feature
+  tier: topic
+  source: BRUSHES.md#recipes
+  text: |
+    - **Distance.** Place far copies of a picture with a `tint` toward the sky's
+      haze, stronger with distance:
+      ``v.place(tree, x, y, { tint: `oklch(0.86 0.03 230 / ${0.5 * depth})` })``.
+      One picture serves every depth.
+
+- id: recipes-blend
+  kind: rule
+  tier: topic
+  source: BRUSHES.md#recipes
+  text: |
+    - **Light under a night shade.** Darken the page with a multiply rect, then
+      draw lit windows and lamps after it with `blend: "screen"` in their style,
+      or as a picture placed with `{ blend: "screen" }`. For real light and
+      shadows, use a [lit group](#lighting).
+    - **Someone behind a window frame.** Draw the person, then the window's frame
+      and glazing bars on top; or clip the person to the window opening
+      (`v.clip(openingRect, drawPerson(v))`).
+    - **Randomness on the draw side.** `draw` gets no `random`. `v.noise(x, y?,
+      z?)` gives smooth seeded noise for flicker. Scatter that never changes
+      (stars, grass) can be computed once into module `const` arrays from a small
+      seeded generator; a mark's own jitter comes from its `seed`.
