@@ -129,20 +129,31 @@ export interface RunOptions {
 }
 
 /**
- * SIGKILL the child and anything it spawned. On macOS the child is the native
- * client itself and has no children. Through the shim, `agent-browser.js`
- * spawns the client with inherited stdio, so killing only the shim left the
- * client holding our pipes: `close` waited out its 152 s of re-sends and the
- * ceiling never fired early. The client stays in our process group, so a
- * Ctrl-C still reaches it.
+ * Pure: whether a timed-out child's own children die with it. Through the
+ * shim, `agent-browser.js` spawns the client with inherited stdio, so killing
+ * only the shim left the client holding our pipes: `close` waited out its
+ * 152 s of re-sends and the ceiling never fired early. When the child IS the
+ * native client, its child is the browser daemon it just launched (detached
+ * into its own session, but still its child until the client exits), and
+ * killing that would take the browser down with a timed-out probe.
  */
-function killTree(pid: number | undefined): void {
+export function killsChildren(launch: Launch): boolean {
+  return launch.prefix.length > 0;
+}
+
+/**
+ * SIGKILL a timed-out child, and its children when it is the shim. The client
+ * stays in our process group, so a Ctrl-C still reaches it.
+ */
+function killTree(pid: number | undefined, launch: Launch): void {
   if (pid === undefined) return;
   let children: number[] = [];
-  try {
-    children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).split("\n").filter((l) => l !== "").map(Number);
-  } catch {
-    // pgrep exits 1 when there are no children.
+  if (killsChildren(launch)) {
+    try {
+      children = execFileSync("pgrep", ["-P", String(pid)], { encoding: "utf8" }).split("\n").filter((l) => l !== "").map(Number);
+    } catch {
+      // pgrep exits 1 when there are no children.
+    }
   }
   for (const target of [...children, pid]) {
     try {
@@ -165,7 +176,7 @@ export async function run(args: readonly string[], options?: RunOptions): Promis
     const started = Date.now();
     const timer = opts.timeoutMs === undefined ? null : setTimeout(() => {
       timedOut = true;
-      killTree(child.pid);
+      killTree(child.pid, launch);
     }, opts.timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => { stdout += chunk.toString("utf8"); });
     child.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString("utf8"); });
