@@ -39,8 +39,8 @@ export const canvasLoopBoxDoc = (name: string): string => (name === "start" ? "c
 const BOX_NOTE = `> **In a box:** this is part of canvas-loop's own reference, written for its
 > development checkout; \`canvas-loop.md\` is its start and index. In a box,
 > check a figure with \`bbx figure run <card>\` (\`card-figure.md\`, "Checking a
-> canvas-loop figure"); it takes \`--events\`, \`--frames\`, \`--every\`,
-> \`--params\`, \`--scene\` and \`--timeout\`. The \`pnpm … cli run\` recipes, their
+> canvas-loop figure"; \`bbx figure run --help\` lists its flags, among them
+> \`--events\`, \`--frames\`, \`--params\` and \`--scene\`). The \`pnpm … cli run\` recipes, their
 > other flags (\`--out\`, \`--seed\`, \`--fps\`, \`--timing\`, \`--ratio\`,
 > \`--outline\`, \`--zoom\`) and \`cli diff\` exist only in the checkout. So does
 > \`mountSketch\` with \`inspect\` (\`figure.surface\`, \`figure.runtime\`): a box
