@@ -10,7 +10,7 @@ import { drainPlan, drainRuntimeLint, noteWedged } from "./runtime-lint-drain.ts
 import { openClerkPopup } from "./clerk-popup.ts";
 import { daemonPid, reapIfNewDaemon } from "./reap.ts";
 import type { ScreenshotInvocation } from "./screenshot.ts";
-import { daemonRunning, hoistLaunchOptions, knownSessions, waitForDaemonExit, withMutedAudio } from "./launch-options.ts";
+import { daemonRunning, fitSessionName, hoistLaunchOptions, knownSessions, waitForDaemonExit, withMutedAudio } from "./launch-options.ts";
 import { isStuck, PROBE_TIMEOUT_MS, stuckCaptureMessage, wedgedMessage } from "./stuck.ts";
 import { authCookieArgs, BrowseConfigError, detectWorktreeContext, isOwnOrigin, rewriteOpenUrl, seedsBrowseKey, sessionProfileDir } from "./worktree.ts";
 import type { WorktreeContext } from "./worktree.ts";
@@ -148,7 +148,9 @@ async function main(): Promise<number> {
     if (name === undefined || name === "" || name.startsWith("-")) {
       throw new BrowseConfigError("--session requires a session name");
     }
-    process.env["AGENT_BROWSER_SESSION"] = name;
+    // A name too long for this worktree's socket path is shortened the same
+    // way on every call (`fitSessionName`); the profile keeps the full name.
+    process.env["AGENT_BROWSER_SESSION"] = fitSessionName(name, process.env["AGENT_BROWSER_SOCKET_DIR"] ?? "");
     // …and point the session at its own Chrome profile. Chrome refuses to
     // start a second instance on a profile another instance holds (it aborts
     // on the existing `SingletonLock` rather than risk corruption), so with

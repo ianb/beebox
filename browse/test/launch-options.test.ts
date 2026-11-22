@@ -6,7 +6,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { hoistLaunchOptions, withMutedAudio } from "../src/launch-options.ts";
+import { fitSessionName, hoistLaunchOptions, withMutedAudio } from "../src/launch-options.ts";
 
 // Flags come out wherever they sit, before or after the subcommand; the rest
 // keeps its order.
@@ -78,4 +78,45 @@ void test("withMutedAudio adds --mute-audio once, in the value's own format", as
     "--a\n--b\n--mute-audio",
     "--a,--mute-audio",
   ]);
+});
+
+// ## A session name too long for this worktree's socket path is shortened, the same way every time
+//
+// The socket is `<socket dir>/<name>.sock`, at most 103 bytes. theme-check's
+// `theme-check-<pid>-<run>-<n>` failed in the `opencode-browse-research`
+// worktree at 104 bytes (2026-11-22).
+void test("A session name too long for this worktree's socket path is shortened, the same way every time", async (t) => {
+  const socketDir = "/srv/example-home/.cache/beebox/browse/opencode-browse-research/socket"; // A 17-byte home, as on the dev Mac.
+  const long = "theme-check-74505-01c171d5-1";
+  const fitted = fitSessionName(long, socketDir);
+  const sibling = fitSessionName("theme-check-74505-01c171d5-2", socketDir);
+  t.check(
+    {
+      short: fitSessionName("default", socketDir),
+      fitted,
+      socketBytes: Buffer.byteLength(`${socketDir}/${fitted}.sock`),
+      stable: fitSessionName(long, socketDir) === fitted,
+      siblingsApart: sibling !== fitted,
+      roomyDir: fitSessionName(long, "/s"),
+    },
+    {
+      short: "default",
+      fitted: "theme-check-74505-21fef9bb",
+      socketBytes: 102,
+      stable: true,
+      siblingsApart: true,
+      roomyDir: long,
+    },
+  );
+});
+
+// ## A socket directory with no room for any session name is an error, not a silent truncation
+void test("A socket directory with no room for any session name is an error, not a silent truncation", async (t) => {
+  let message = "(no error)";
+  try {
+    fitSessionName("tour-x", `/${"d".repeat(9)}/${"d".repeat(82)}`);
+  } catch (e) {
+    message = e instanceof Error ? e.message : String(e);
+  }
+  t.check(message, `the browser socket directory leaves no room for a session name (4 bytes): /${"d".repeat(9)}/${"d".repeat(82)}`);
 });
