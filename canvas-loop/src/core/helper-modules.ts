@@ -21,7 +21,7 @@ export const SKETCH_IMPORT_PATHS: Readonly<Record<string, string>> = {
 export const SKETCH_IMPORT_PATTERN = `^@ianbicking/canvas-loop(/(${HELPERS.join("|")}))?$`;
 
 /** The image file extensions a sketch may import, as the file's bytes (TEA.md, "Images"). JPEG joins in a later chunk. */
-export const IMAGE_EXTENSIONS = ["png"] as const;
+export const IMAGE_EXTENSIONS = ["png", "webp", "avif"] as const;
 
 /** A regular expression source matching a path that ends in an image extension. Go-regexp compatible, as `SKETCH_IMPORT_PATTERN`. */
 export const IMAGE_FILE_PATTERN = `\\.(${IMAGE_EXTENSIONS.join("|")})$`;

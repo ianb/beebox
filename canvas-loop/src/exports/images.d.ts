@@ -7,3 +7,11 @@ declare module "*.png" {
   const bytes: Uint8Array;
   export default bytes;
 }
+declare module "*.webp" {
+  const bytes: Uint8Array;
+  export default bytes;
+}
+declare module "*.avif" {
+  const bytes: Uint8Array;
+  export default bytes;
+}

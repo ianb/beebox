@@ -1,7 +1,11 @@
 // An image file's format and size, read from its header without decoding it,
 // so the limits apply before any decoder runs. Each format is one entry in
-// `FORMATS`: its signature, its MIME type, and how to read its size (PNG: the
-// IHDR chunk). JPEG joins as a second entry that scans its markers to the SOF.
+// `FORMATS`: how to know it, its MIME type, and how to read its size (PNG:
+// the IHDR chunk; WebP: its VP8, VP8L or VP8X chunk; AVIF: a bounded box scan,
+// avif.ts). A size reader may also refuse a file both runtimes cannot draw
+// alike (an AVIF that is not sRGB). JPEG joins as another entry that scans its
+// markers to the SOF.
+import { avifSize } from "./avif.js";
 
 /** What an image file's header says. */
 export interface ImageHeader {
@@ -14,34 +18,75 @@ export interface ImageHeader {
 interface ImageFormat {
   readonly name: string;
   readonly mime: string;
-  readonly signature: readonly number[];
-  /** The width and height the header gives, or why it does not parse. */
+  readonly matches: (bytes: Uint8Array) => boolean;
+  /** The width and height the header gives, or why the file is not read, as a phrase following "the <format> file". */
   readonly size: (bytes: Uint8Array) => { width: number; height: number } | string;
 }
 
-const u32 = (bytes: Uint8Array, at: number): number => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(at);
+const view = (bytes: Uint8Array): DataView => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+const text = (bytes: Uint8Array, at: number): string => String.fromCodePoint(...bytes.subarray(at, at + 4));
+const sized = (width: number, height: number): { width: number; height: number } | string => (width > 0 && height > 0 ? { width, height } : `gives a size of ${width}×${height}`);
 
 /** PNG: the 8-byte signature, then IHDR first, 13 bytes long, holding width and height (each 1..2^31-1). */
 const PNG: ImageFormat = {
   name: "PNG",
   mime: "image/png",
-  signature: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  matches: (bytes) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((b, i) => bytes[i] === b),
   size: (bytes) => {
-    if (bytes.length < 33) return "the file ends inside its header";
-    const type = String.fromCodePoint(...bytes.subarray(12, 16));
-    if (u32(bytes, 8) !== 13 || type !== "IHDR") return "its first chunk is not a 13-byte IHDR";
-    const [width, height] = [u32(bytes, 16), u32(bytes, 20)];
-    if (width === 0 || height === 0 || width > 0x7f_ff_ff_ff || height > 0x7f_ff_ff_ff) return `its header gives a size of ${width}×${height}`;
-    return { width, height };
+    if (bytes.length < 33) return "ends inside its header";
+    if (view(bytes).getUint32(8) !== 13 || text(bytes, 12) !== "IHDR") return "does not begin with a 13-byte IHDR chunk";
+    const [width, height] = [view(bytes).getUint32(16), view(bytes).getUint32(20)];
+    return width > 0x7f_ff_ff_ff || height > 0x7f_ff_ff_ff ? `gives a size of ${width}×${height}` : sized(width, height);
   },
 };
 
-const FORMATS: readonly ImageFormat[] = [PNG];
+/** WebP: `RIFF` … `WEBP`, then a lossy `VP8 `, lossless `VP8L` or extended `VP8X` chunk, each holding the size its own way. */
+const WEBP: ImageFormat = {
+  name: "WebP",
+  mime: "image/webp",
+  matches: (bytes) => bytes.length >= 12 && text(bytes, 0) === "RIFF" && text(bytes, 8) === "WEBP",
+  size: (bytes) => {
+    if (bytes.length < 31) return "ends inside its header";
+    const d = view(bytes);
+    switch (text(bytes, 12)) {
+      case "VP8 ":
+        if (d.getUint8(23) !== 0x9d || d.getUint8(24) !== 0x01 || d.getUint8(25) !== 0x2a) return "has a VP8 chunk without its start code";
+        return sized(d.getUint16(26, true) & 0x3f_ff, d.getUint16(28, true) & 0x3f_ff);
+      case "VP8L": {
+        if (d.getUint8(20) !== 0x2f) return "has a VP8L chunk without its signature";
+        const bits = d.getUint32(21, true);
+        return sized((bits & 0x3f_ff) + 1, ((bits >>> 14) & 0x3f_ff) + 1);
+      }
+      case "VP8X":
+        return sized((d.getUint32(24, true) & 0xff_ff_ff) + 1, (d.getUint32(27, true) & 0xff_ff_ff) + 1);
+      default:
+        return `has no VP8, VP8L or VP8X chunk first (found "${text(bytes, 12)}")`;
+    }
+  },
+};
+
+/** AVIF: an ISOBMFF `ftyp` box first; avif.ts reads the brand, the primary item's size and its colour. */
+const AVIF: ImageFormat = {
+  name: "AVIF",
+  mime: "image/avif",
+  matches: (bytes) => bytes.length >= 12 && text(bytes, 4) === "ftyp",
+  size: avifSize,
+};
+
+const FORMATS: readonly ImageFormat[] = [PNG, WEBP, AVIF];
 
 /** The header of `bytes`, or why it is not an image file this runtime reads. */
 export function readImageHeader(bytes: Uint8Array): ImageHeader | string {
-  const format = FORMATS.find((f) => f.signature.every((b, i) => bytes[i] === b));
-  if (format === undefined) return `it is not a ${FORMATS.map((f) => f.name).join(" or ")} file (its first bytes are not a known signature)`;
-  const size = format.size(bytes);
-  return typeof size === "string" ? `the ${format.name} header does not parse: ${size}` : { format: format.name, mime: format.mime, ...size };
+  const format = FORMATS.find((f) => f.matches(bytes));
+  const names = FORMATS.map((f) => f.name);
+  if (format === undefined) return `it is not a ${names.slice(0, -1).join(", ")} or ${names.at(-1) ?? ""} file (its first bytes are not a known signature)`;
+  let size: ReturnType<ImageFormat["size"]>;
+  try {
+    size = format.size(bytes);
+  } catch (error) {
+    // A field read past the end of the bytes.
+    if (error instanceof RangeError) size = "ends inside its header";
+    else throw error;
+  }
+  return typeof size === "string" ? `the ${format.name} file ${size}` : { format: format.name, mime: format.mime, ...size };
 }

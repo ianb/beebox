@@ -151,3 +151,22 @@ export const DISPLAY_P3_AS_SRGB = [
   [129, 129, 129],
   [255, 255, 255],
 ] as const;
+
+/** The AVIF fixtures' pixels, 32×16: the `P3_COLOURS` as four 8×8 blocks a row, both rows opaque (the AVIF encoder here writes no alpha). Block centres are at x 4, 12, 20, 28. */
+export const P3_BLOCKS = {
+  width: 32,
+  height: 16,
+  rgba: Uint8Array.from(Array.from({ length: 32 * 16 }, (_, i) => [...(P3_COLOURS[Math.floor((i % 32) / 8)] ?? [0, 0, 0]), 255]).flat()),
+};
+
+/**
+ * The `P3_COLOURS` as Display P3 with the sRGB transfer (as the P3 AVIF states it), in sRGB: linearised
+ * with the sRGB curve, through the P3 colorants and back through sRGB's. The first two differ from the
+ * P3 values by 15 or more in a channel.
+ */
+export const DISPLAY_P3_SRGB_TRANSFER_AS_SRGB = [
+  [215, 93, 31],
+  [72, 172, 138],
+  [128, 128, 128],
+  [255, 255, 255],
+] as const;

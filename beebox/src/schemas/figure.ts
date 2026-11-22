@@ -146,7 +146,7 @@ export default (cl, { mount, figure }) =>
   \`sway\`, \`strike\`, \`trail\`), in the entry or in shared box code it
   imports. The canvas-loop docs' "Motion helpers" and "Helpers" sections
   describe each.
-- **Image files (PNG)**: \`import photo from "./photo.png"\` (beside the
+- **Image files (PNG, WebP, AVIF)**: \`import photo from "./photo.png"\` (beside the
   entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's
   bytes. Declare them in \`export const images = { photo }\`, add
   \`images\` to the factory's module literal
