@@ -25,20 +25,27 @@ function isPlain(x: unknown): x is object {
   return proto === Object.prototype || proto === null;
 }
 
-/** A property's value, or for an accessor its getter (compared by identity; never called). */
+/** Stands for a property that is not there, so it differs from one that holds `undefined`. */
+const ABSENT = Symbol("absent");
+
+/** A property's value, or for an accessor its getter (compared by identity; never called); `ABSENT` when there is none. */
 function own(x: object, key: string): unknown {
   const d = Object.getOwnPropertyDescriptor(x, key);
-  if (d === undefined) return undefined;
+  if (d === undefined) return ABSENT;
   return "value" in d ? d.value : d.get;
 }
 
+/** `path` and `key` as one path: `a.b`, `a[2]`, or `a["b.c"]` for a key that is not a plain name. */
 function childPath(...[path, key, array]: [string, string, boolean]): string {
   if (array) return `${path}[${key}]`;
+  if (!/^[A-Za-z_$][\w$]*$/u.test(key)) return `${path}[${JSON.stringify(key)}]`;
   return path === "" ? key : `${path}.${key}`;
 }
 
+const stop = (w: Walk): boolean => w.paths.length >= MAX_PATHS || w.capped;
+
 function walk(...[a, b, at, w]: [unknown, unknown, { path: string; depth: number }, Walk]): void {
-  if (w.paths.length >= MAX_PATHS || w.capped) return;
+  if (stop(w)) return;
   w.visits++;
   if (w.visits > MAX_VISITS) {
     w.capped = true;
@@ -51,8 +58,12 @@ function walk(...[a, b, at, w]: [unknown, unknown, { path: string; depth: number
     return;
   }
   const keys = new Set([...Object.getOwnPropertyNames(a), ...Object.getOwnPropertyNames(b)]);
-  if (array) keys.delete("length");
-  for (const key of keys) walk(own(a, key), own(b, key), { path: childPath(at.path, key, array), depth: at.depth + 1 }, w);
+  // An array's `length` is compared as a field: `[]` and `new Array(2)` differ only there.
+  if (array && own(a, "length") === own(b, "length")) keys.delete("length");
+  for (const key of keys) {
+    if (stop(w)) return;
+    walk(own(a, key), own(b, key), { path: array && key === "length" ? `${at.path}.length` : childPath(at.path, key, array), depth: at.depth + 1 }, w);
+  }
 }
 
 /** The fields that differ between `before` and `after`. */

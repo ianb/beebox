@@ -228,28 +228,12 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   });
 }
 
-/** A browser sends one `keydown` per press (it drops the OS repeats), so a script may not send a second before the key's `keyup`. */
-function checkHeldKeys(events: readonly TeaScriptEvent[]): void {
-  const held = new Set<string>();
-  for (const frameEvents of bucketTeaByFrame(events.toSorted((a, b) => a.frame - b.frame)).values()) {
-    for (const e of frameEvents) {
-      if (e.type !== "keydown" && e.type !== "keyup") continue;
-      const key = e.key ?? "";
-      if (e.type === "keyup") held.delete(key);
-      else if (held.has(key)) throw new EventScriptError({ detail: `frame ${e.frame}: a second "keydown" of ${JSON.stringify(key)} before its "keyup"; a held key sends one keydown` });
-      else held.add(key);
-    }
-  }
-}
-
 /** Validate and normalize a TEA events JSON array against the sketch's param declaration; a `mousepath` becomes its moves, in its place in file order. */
 export function parseTeaEvents(raw: unknown, decl: ParamsDecl): TeaScriptEvent[] {
   if (!Array.isArray(raw)) {
     throw new EventScriptError({ detail: "top level must be a JSON array of events" });
   }
-  const events = raw.flatMap((entry, index) => parseOne({ raw: entry, index, decl }));
-  checkHeldKeys(events);
-  return events;
+  return raw.flatMap((entry, index) => parseOne({ raw: entry, index, decl }));
 }
 
 /** Group events by frame, preserving file order within each frame. */

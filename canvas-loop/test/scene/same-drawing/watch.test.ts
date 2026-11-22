@@ -146,8 +146,10 @@ test("page limits stay quiet at 59 idle redraws where run limits warn at 10", ()
 
 test("idle redraws whose model started a sound do not count", () => {
   assert.deepEqual(run({ frames: 200, draw: still, sounded: () => true }), []);
-  // Sounding every other frame: the quiet ones still count, so the warning comes, later.
-  assert.equal(run({ frames: 200, draw: still, sounded: (f) => f % 2 === 0 })[0]?.frame, 2 * IDLE - 1);
+  // A step sequencer sounding every other frame: each sounding redraw ends the run of idle ones.
+  assert.deepEqual(run({ frames: 200, draw: still, sounded: (f) => f % 2 === 0 }), []);
+  // Sounding once, then quiet: the quiet redraws after it count from there.
+  assert.equal(run({ frames: 200, draw: still, sounded: (f) => f === 5 })[0]?.frame, 5 + IDLE);
 });
 
 /** The one idle warning `model(frame)` gives over a still drawing. */
@@ -167,6 +169,13 @@ test("a new model equal to the last one is named as such", () => {
 
 test("values that are not plain data are compared by identity and named", () => {
   assert.match(warning((f) => ({ m: new Map([["a", 1]]), n: f > 1000 })), /Changing: `m` /u);
+});
+
+test("an array that only grew holes, and a field set to undefined, are changes", () => {
+  // `[]` and a one-hole array (length 1, no element) differ only in `length`.
+  assert.match(warning((f) => ({ xs: Object.assign([], { length: f % 2 }) })), /Changing: `xs\.length` /u);
+  assert.match(warning((f) => (f % 2 === 0 ? {} : { x: undefined })), /Changing: `x` /u);
+  assert.match(warning((f) => ({ "a.b": f, a: { b: f } })), /`\["a\.b"\]` \(10 of 10 idle redraws\), `a\.b` \(10 of 10 idle redraws\)/u);
 });
 
 test("a model too large to walk is not compared, and gets no field text", () => {

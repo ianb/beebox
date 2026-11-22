@@ -213,7 +213,7 @@ function finishRun(result: RunResult, made: { sketchPath: string; eventsPath: st
   const dir = process.env[CHECKPOINT_ENV];
   if (dir === undefined || dir === "") return;
   const events = made.eventsPath === undefined ? undefined : resolve(made.eventsPath);
-  const saved = saveCheckpoint(resolve(dir), { ...made, eventsPath: events, args: process.argv.slice(2), errors: result.errors });
+  const saved = saveCheckpoint(resolve(dir), { ...made, eventsPath: events, args: process.argv.slice(2), errors: [...result.errors, ...result.errorLines] });
   console.log(`checkpoint ${saved}`);
 }
 
