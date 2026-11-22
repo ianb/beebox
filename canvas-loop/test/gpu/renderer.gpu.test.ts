@@ -31,7 +31,7 @@ import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigme
 import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
-import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff } from "./cache-cases.js";
+import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
 import { everyPlacementSnaps, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
@@ -260,6 +260,7 @@ onGpu("cached, uncached and cold renders give the same bytes: the walker sheet, 
   }
 });
 onGpu("a quarter-resolution halo in a kept picture moved by one device pixel: tile reused, warm, cold and uncached the same", haloMovedOnePixel);
+onGpu("a washed picture is drawn once over its whole extent: a 2 px move across its origin reuses it, warm, cold and uncached the same", washMovedAcrossOrigin);
 onGpu("kept rasters stay inside the budget: dropped versions' textures are destroyed", rasterMemory);
 onGpu("a walk cycle's poses are each drawn once and reused when they come back", poseCycleReuse);
 onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);

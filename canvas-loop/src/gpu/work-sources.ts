@@ -39,7 +39,7 @@ export class WorkSources {
     const r = this.#ratio;
     const at = isEmpty(a.box) ? "" : ` at (${Math.round((a.box.x0 + a.box.x1) / 2 / r)}, ${Math.round((a.box.y0 + a.box.y1) / 2 / r)})`;
     const label = a.name !== undefined ? `${a.call} ${JSON.stringify(a.name)}${inside}` : `unnamed ${a.call}${at}${inside}`;
-    return { key, label, picture, ...(a.clamped === true ? { clamped: true } : {}) };
+    return { key, label, picture, pictures: this.#path.pictures, ...(a.clamped === true ? { clamped: true } : {}) };
   }
 
   /** A clip, with the drawing its edge tests are charged to when it is drawn from its rings (`chargeDrawn`). */
@@ -60,11 +60,19 @@ export class WorkSources {
   }
 }
 
-/** A mark's or smear's dabs: each sample lays one about the stroke's width across, in device pixels. */
+/**
+ * A bristle stroke lays a strip per bristle at each sample: per pixel of its width it costs about this many dabs per
+ * bristle. Fitted 2026-11-22 at ratio 2: 150 changing strokes of weight 10 took 8 ms as chalk (36 M dab pixels) and
+ * 76 ms as the 14-bristle default (43 M), about 8× per pixel, so 8/14.
+ */
+const PER_BRISTLE = 0.55;
+
+/** A mark's or smear's dabs: each sample lays one about the stroke's width across, in device pixels (a bristle stroke, one per bristle, `PER_BRISTLE`). */
 function dabArea(it: Item & { k: "mark" | "smear" }): number {
   if (it.k === "smear") return samplesOf(it.smear.prepared) * Math.max(1, it.smear.size) ** 2;
   const g = it.mark.gpu;
-  return samplesOf(g.prepared) * Math.max(1, g.prepared.width * Math.sqrt(Math.abs(g.lin[0] * g.lin[3] - g.lin[1] * g.lin[2]))) ** 2;
+  const area = samplesOf(g.prepared) * Math.max(1, g.prepared.width * Math.sqrt(Math.abs(g.lin[0] * g.lin[3] - g.lin[1] * g.lin[2]))) ** 2;
+  return g.brush.kind === "bristle" ? area * Math.max(1, g.brush.bristles * PER_BRISTLE) : area;
 }
 
 /**

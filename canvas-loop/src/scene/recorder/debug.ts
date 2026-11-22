@@ -15,25 +15,45 @@ export interface DebugBox {
 /** Boxes gathered at most: a box in a picture placed many times over, nested, would otherwise multiply without end. */
 const MOST = 10_000;
 
-/** A picture version's boxes in its own coordinates, found once: a version placed many times, or placed inside itself's ancestors over and over, is walked once. */
-const own = new WeakMap<PictureVersion, readonly DebugBox[]>();
+/** Whether a picture version holds a debug box anywhere, found once per version: a version without one is not walked. */
+const holds = new WeakMap<PictureVersion, boolean>();
 
-function boxesOf(v: PictureVersion): readonly DebugBox[] {
-  let boxes = own.get(v);
-  if (boxes === undefined) {
-    const out: DebugBox[] = [];
-    walk(v.children, { m: IDENTITY, out });
-    boxes = out;
-    own.set(v, boxes);
+function anyIn(nodes: readonly SceneNode[]): boolean {
+  return nodes.some((n) => {
+    switch (n.kind) {
+      case "debug":
+        return true;
+      case "at":
+      case "group":
+      case "clip":
+        return anyIn(n.children);
+      case "mask":
+        return anyIn(n.mask) || anyIn(n.body);
+      case "place":
+        return n.picture.kind === "picture" && versionHolds(n.picture);
+      case "shape":
+      case "background":
+      case "text":
+      case "light":
+        return false;
+    }
+  });
+}
+
+function versionHolds(v: PictureVersion): boolean {
+  let hit = holds.get(v);
+  if (hit === undefined) {
+    hit = anyIn(v.children);
+    holds.set(v, hit);
   }
-  return boxes;
+  return hit;
 }
 
 function walk(nodes: readonly SceneNode[], a: { m: Mat; out: DebugBox[] }): void {
   for (const n of nodes) {
+    if (a.out.length >= MOST) return;
     switch (n.kind) {
       case "debug": {
-        if (a.out.length >= MOST) return;
         const { x, y, w, h } = n;
         a.out.push({ label: n.label, corners: [apply(a.m, [x, y]), apply(a.m, [x + w, y]), apply(a.m, [x + w, y + h]), apply(a.m, [x, y + h])] });
         break;
@@ -50,13 +70,7 @@ function walk(nodes: readonly SceneNode[], a: { m: Mat; out: DebugBox[] }): void
         walk(n.body, a);
         break;
       case "place":
-        if (n.picture.kind === "picture") {
-          const m = mul(a.m, [1, 0, 0, 1, n.x, n.y]);
-          for (const b of boxesOf(n.picture)) {
-            if (a.out.length >= MOST) return;
-            a.out.push({ label: b.label, corners: b.corners.map((c) => apply(m, c)) });
-          }
-        }
+        if (n.picture.kind === "picture" && versionHolds(n.picture)) walk(n.picture.children, { ...a, m: mul(a.m, [1, 0, 0, 1, n.x, n.y]) });
         break;
       case "shape":
       case "background":

@@ -62,6 +62,8 @@ export interface FigureOptions {
   /** The device was lost (`message`), or drawing again failed; `undefined` once the figure draws again. */
   readonly onNotice?: (message: string | undefined) => void;
   readonly gpu?: FigureGpu;
+  /** Development: log cost warnings. */
+  readonly costWarnings?: boolean;
 }
 
 export interface StartedFigure {
@@ -106,6 +108,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     colors: gpu.colors ?? colorsFrom(browser2d()),
     lease: a.lease,
     onError: a.report,
+    costWarnings: opts.costWarnings === true,
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),

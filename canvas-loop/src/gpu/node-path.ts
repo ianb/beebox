@@ -26,6 +26,11 @@ export class NodePath {
     return this.#open.map((o) => o.index).join(".");
   }
 
+  /** Every open placed picture's key, outermost first. */
+  get pictures(): string[] {
+    return this.#open.flatMap((o) => (o.n?.kind === "place" ? [o.n.picture.key] : []));
+  }
+
   /** The innermost open placed picture's key, if any. */
   get picture(): string | undefined {
     for (let i = this.#open.length - 1; i >= 0; i--) {

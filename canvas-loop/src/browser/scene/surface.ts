@@ -52,6 +52,8 @@ export interface SceneSurfaceDeps {
   readonly lease: GpuLease;
   /** A frame failed to draw on the GPU: the figure stops and reports it. */
   readonly onError: (error: unknown) => void;
+  /** Development: warn when a presented frame's work passes its budget (gpu/budget.ts). Off for a published figure. */
+  readonly costWarnings?: boolean;
   /** Opens a new lease after a lost device (default: the page's shared device). */
   readonly openLease?: LeaseGpu;
   /** Makes the renderer for a device (default: `GpuRenderer`); tests pass a stand-in. */
@@ -95,7 +97,7 @@ export class SceneSurface implements DrawSurface {
   #log: SurfaceLog = () => {};
   readonly #costs = new PictureCosts();
   /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
-  readonly #watch = new CostWatch("every presented frame");
+  readonly #watch: CostWatch | undefined;
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
   presents = 0;
@@ -113,6 +115,7 @@ export class SceneSurface implements DrawSurface {
   constructor(d: SceneSurfaceDeps) {
     this.#d = d;
     this.#lease = d.lease;
+    this.#watch = d.costWarnings === true ? new CostWatch("every presented frame") : undefined;
     this.#ratio = d.ratio;
     this.#wanted = d.ratio;
     const ctx = d.canvas.getContext("webgpu");
@@ -241,7 +244,7 @@ export class SceneSurface implements DrawSurface {
       // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
       const cold = this.#cold || why !== "frame";
       this.#cold = false;
-      for (const w of this.#watch.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold })) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
+      for (const w of this.#watch?.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold }) ?? []) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
     } catch (error) {

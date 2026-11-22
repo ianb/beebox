@@ -75,6 +75,9 @@ test("a run that paints too many picture keys warns once, and stops remembering 
     const share = { source: { key: `poster-${i}`, label: `picture "poster-${i}"`, picture: `poster-${i}` }, amount: 5e6 };
     said.push(...watch.check({ ...w, totals: { ...w.totals, tileArea: 5e6 }, by: { ...w.by, tileArea: [share] } }, { frame: i, ratio: 2 }));
   }
-  assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0] ?? "", /^frame 400: this run has drawn 400 different picture keys \(the latest "poster-400"\)/u);
+  // Keys past the cap are judged: each 5 M tile paint is over budget (two warnings at most for the counter).
+  const keys = said.filter((m) => m.includes("different picture keys"));
+  assert.equal(keys.length, 1, said.join("\n"));
+  assert.ok(said.some((m) => m.startsWith("slow frame 400: 5.0 M device pixels of picture tiles redrawn")), said.join("\n"));
+  assert.match(keys[0] ?? "", /^frame 400: this run has drawn more than 400 different picture keys \(the latest "poster-400"\)/u);
 });
