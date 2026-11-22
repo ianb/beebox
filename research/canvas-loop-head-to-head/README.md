@@ -136,6 +136,7 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 - The audio hook missed canvas-loop's buffer sources, and Space arrived as repeated keydowns, during physics run 1 (fixed).
 - The first refresh-rate detection picked 120 Hz and counted most physics frames as dropped (fixed to 60 Hz).
 - Videos have no sound; sound starts were counted and given to the judge.
+- **The worksheet setup steered canvas-loop to an all-canvas page.** The brief allowed HTML in every system, but the D3, p5.js and PixiJS agents started from an HTML page template, and the canvas-loop agent was pointed at `cli page`, which generates the whole page around one sketch. canvas-loop can be embedded in a page of your own (`mountSketch` from `@ianbicking/canvas-loop/browser`, `canvas-loop/TEA.md` "Dual-export entries"), and controlled params let HTML inputs drive it (`canvas-loop/README.md` "Uncontrolled vs controlled"). The figure fills its host's width and redraws at the new size, so HTML prose around a canvas-loop diagram would have rewrapped at 600 px. The harness had no such template, so the worksheet's last place partly measures the setup, not the library.
 - Subagents could not use the Write tool outside the repo, so every agent wrote its report through the shell.
 
 ## Recommendations and issues
