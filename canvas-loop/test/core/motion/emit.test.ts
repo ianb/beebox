@@ -94,3 +94,13 @@ test("bad configs are refused at the call", () => {
   for (const c of bad) assert.throws(() => emit(Object.assign({}, base, c), 1), refused, JSON.stringify(c));
   assert.throws(() => emit(base, Number.NaN), refused);
 });
+
+test("a stop bounds the budget and keeps a birth that rounding would lose", () => {
+  assert.equal(emit({ seed: 1, from: [0, 0], rate: 2000, life: 10, stop: 0.01, speed: 0 }, 0.005).length, 11, "births 0 to 10");
+  assert.deepEqual(emit({ seed: 1, from: [0, 0], rate: 1, life: 1, start: -1, stop: 1e-16, speed: 0 }, 0).map((p) => p.id), [1]);
+});
+
+test("a fixed from is checked before any particle is alive", () => {
+  const short: readonly [number, number] = JSON.parse("[0]");
+  assert.throws(() => emit({ seed: 1, from: short, burst: 1, start: 2, life: 1, speed: 0 }, 0), refused);
+});

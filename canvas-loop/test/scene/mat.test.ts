@@ -38,3 +38,7 @@ test("axisMap: axis-aligned and quarter turns map, judged relative to the transf
   const flat = matrixOf({ scale: 0.00005 });
   for (const m of [flat, mul([2, 0, 0, 2, 0, 0], flat)]) assert.equal(axisMap(m, "group").swapped, false);
 });
+
+test("axisMap: a skewed y column is not hidden by a long x column", () => {
+  assert.throws(() => axisMap([100000, 0, 3, 1, 0, 0], "group"), UnsupportedCallError);
+});

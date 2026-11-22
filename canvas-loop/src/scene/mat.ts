@@ -100,8 +100,10 @@ export const roundBlur = (blur: number | readonly [number, number]): number | un
  */
 export function axisMap(m: Mat, where: string): { readonly x: number; readonly y: number; readonly swapped: boolean } {
   const [a, b, c, d] = m;
-  const eps = 1e-9 * Math.max(a * a + b * b, c * c + d * d);
-  if (b * b <= eps && c * c <= eps) return { x: Math.abs(a), y: Math.abs(d), swapped: false };
-  if (a * a <= eps && d * d <= eps) return { x: Math.abs(c), y: Math.abs(b), swapped: true };
+  // Each column against its own length: a long x column must not hide a skewed y column.
+  const p = 1e-9 * (a * a + b * b);
+  const q = 1e-9 * (c * c + d * d);
+  if (b * b <= p && c * c <= q) return { x: Math.abs(a), y: Math.abs(d), swapped: false };
+  if (a * a <= p && d * d <= q) return { x: Math.abs(c), y: Math.abs(b), swapped: true };
   throw new UnsupportedCallError({ call: `${where} blur: [x, y] with two radii under a turn or skew`, detail: "a blur with two radii follows axis-aligned transforms and quarter turns only" });
 }

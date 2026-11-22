@@ -41,6 +41,17 @@ test("another button or pointer type starts a new series", () => {
   assert.deepEqual(counts([{ frame: 0 }, { frame: 10, pointerType: "touch" }]), [1, 1]);
 });
 
+test("a stray release after a drag does not turn the drag into a click", () => {
+  const input = (...[type, frame, x]: ["mousedown" | "mouseup", number, number]): PressInput => ({ type, frame, x, y: 0, button: "left", pointerType: "mouse" });
+  let state = NO_CLICKS;
+  for (const step of [input("mousedown", 1, 0), input("mouseup", 2, 20), input("mouseup", 3, 0)]) {
+    const next = nextClicks(state, step);
+    state = next.state;
+    if (step.frame === 3) assert.equal(next.clicks, 1);
+  }
+  assert.equal(nextClicks(state, input("mousedown", 4, 0)).clicks, 1);
+});
+
 test("a press still down does not continue a series; a release with no press is one click", () => {
   const down = nextClicks(NO_CLICKS, { type: "mousedown", frame: 0, x: 10, y: 10, button: "left", pointerType: "mouse" });
   assert.equal(nextClicks(down.state, { type: "mousedown", frame: 5, x: 10, y: 10, button: "left", pointerType: "mouse" }).clicks, 1);

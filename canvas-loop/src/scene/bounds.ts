@@ -78,13 +78,20 @@ export function effectsReach(e: Effects | undefined): number {
   return Math.max(3 * blur, 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
 }
 
-/** Whether a stroke along `g` turns a corner, where a miter join can reach past it; a stroked ellipse is flattened and joined like a polygon, so its tips are corners. */
-const hasCorners = (g: Geom): boolean => !(g.kind === "poly" && !g.closed && g.points.length <= 2);
+/**
+ * Whether a stroke along `g` turns a corner, where a miter join can reach past it. A stroked ellipse is flattened and
+ * joined like a polygon: where its tip curves more tightly than a stroke weight (radius of curvature b² / a), the tip's
+ * joins are sharp corners; a rounder ellipse's joins turn by little and reach about half a weight.
+ */
+function hasCorners(g: Geom, weight: number): boolean {
+  if (g.kind === "ellipse") return Math.min(g.rx, g.ry) ** 2 < weight * Math.max(g.rx, g.ry);
+  return !(g.kind === "poly" && !g.closed && g.points.length <= 2);
+}
 
 /** How far a plain stroke reaches past the outline: up to a weight (a square cap), a miter at a corner up to `miterLimit / 2` weights. */
 function plainReach(g: Geom, s: ShapeStyle): number {
   if (s.stroke === undefined || s.brush !== undefined) return 0;
-  return s.join === "miter" && hasCorners(g) ? Math.max(1, s.miterLimit / 2) * s.weight : s.weight;
+  return s.join === "miter" && hasCorners(g, s.weight) ? Math.max(1, s.miterLimit / 2) * s.weight : s.weight;
 }
 
 /**

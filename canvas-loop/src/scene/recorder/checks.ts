@@ -8,7 +8,7 @@ import type { Paint, PathCommand, Vec2 } from "../../core/paint.js";
 import type { AtOptions, Effects } from "../../core/tea.js";
 import type { ColorParser } from "../colors.js";
 import type { Geom, SceneNode } from "../nodes.js";
-import { checkKeys } from "./options.js";
+import { checkHitPad, checkKeys } from "./options.js";
 
 const NAN_HINT = " (NaN usually comes from undefined in arithmetic: a model field or param that is not there)";
 const NEGATIVE_HINT = " (a size computed from time or input can go below 0, as a shrinking ring does; clamp it with Math.max(0, …), or skip the drawing)";
@@ -105,6 +105,7 @@ const AT_LISTS = [["translate", 2, "[x, y], two"], ["skew", 2, "[x, y], two"], [
 /** `at` options: known keys, each list exactly its length, and every number finite (a NaN transform hides everything inside it). */
 export function checkAt(at: AtOptions): void {
   checkKeys("at", { options: at, keys: AT_KEYS, what: "option" });
+  checkHitPad(at.hitPad, "at");
   const values: Record<string, number> = {};
   if (at.rotate !== undefined) values.rotate = at.rotate;
   for (const [key, n, want] of AT_LISTS) {

@@ -30,7 +30,11 @@ export interface PressInput {
 /** The count this press or release carries, and the state after it; a release carries its press's count. */
 export function nextClicks(state: ClickState, input: PressInput): { clicks: number; state: ClickState } {
   const last = state.press;
-  if (input.type === "mouseup") return { clicks: last?.clicks ?? 1, state: { press: last, up: [input.x, input.y] } };
+  if (input.type === "mouseup") {
+    // A release with no press down (a stray scripted one) counts 1 and leaves the series as it was.
+    if (last === undefined || state.up !== undefined) return { clicks: 1, state };
+    return { clicks: last.clicks, state: { press: last, up: [input.x, input.y] } };
+  }
   const near = (a: readonly [number, number], b: readonly [number, number]): boolean => Math.hypot(a[0] - b[0], a[1] - b[1]) <= SLOP;
   const continues = last !== undefined && state.up !== undefined && input.frame - last.frame <= FRAMES && near(state.up, [last.x, last.y])
     && near([input.x, input.y], [last.x, last.y]) && input.button === last.button && input.pointerType === last.pointerType;

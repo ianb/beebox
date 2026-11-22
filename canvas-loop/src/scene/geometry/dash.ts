@@ -33,6 +33,21 @@ function startOf(pat: readonly number[], offset: number): { index: number; left:
   return { index: 0, left: pat[0] ?? 0 };
 }
 
+/** Whether the pattern starts inside, or at the start of, an on entry of non-zero length: only then does a dash run through a closed subpath's seam. */
+const startsInDash = (pat: readonly number[], index: number): boolean => index % 2 === 0 && (pat[index] ?? 0) > 0;
+
+/**
+ * Add the last dash of a subpath. A closed subpath whose last dash runs on through (or ends at) the seam, as Skia's
+ * dash effect does: one dash over the whole loop is the closed outline (joined all round); otherwise the last dash
+ * continues into the first, so the seam takes a join, not two caps.
+ */
+function addLast(last: number[], a: { pieces: Poly[]; dots: readonly Dot[]; seam: boolean }): void {
+  const first = a.pieces[0];
+  if (a.seam && first === undefined && a.dots.length === 0) a.pieces.push({ pts: last, closed: true });
+  else if (a.seam && first !== undefined) a.pieces[0] = { pts: [...last, ...first.pts.slice(2)], closed: false };
+  else a.pieces.push({ pts: last, closed: false });
+}
+
 /** One subpath split into dashes, the pattern starting `offset` along it (Canvas2D `lineDashOffset`). */
 export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: number }): { pieces: Poly[]; dots: Dot[] } {
   const pat = pattern(along.dash);
@@ -44,6 +59,8 @@ export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: 
   const dots: Dot[] = [];
   let { index, left } = start;
   let cur: number[] | undefined = index % 2 === 0 ? [...at(0)] : undefined;
+  // A closed subpath's last dash that ends exactly at the seam: held, to join the first dash as one that runs on would.
+  let held: number[] | undefined;
   const segs = poly.closed ? n : n - 1;
   for (let s = 0; s < segs; s++) {
     const a = at(s);
@@ -62,7 +79,9 @@ export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: 
       // The current entry is used up: an on entry ends its dash here, an off entry starts one.
       const here = point(t);
       if (index % 2 === 0) {
-        if (cur !== undefined && cur.length >= 4) pieces.push({ pts: cur, closed: false });
+        const atSeam = poly.closed && s === segs - 1 && t >= len;
+        if (cur !== undefined && cur.length >= 4 && atSeam) held = cur;
+        else if (cur !== undefined && cur.length >= 4) pieces.push({ pts: cur, closed: false });
         else dots.push({ p: here, d });
         cur = undefined;
       } else {
@@ -73,16 +92,7 @@ export function dashPolys(poly: Poly, along: { dash: readonly number[]; offset: 
       if (t >= len && left > 0) break;
     }
   }
-  if (cur !== undefined && cur.length >= 4) {
-    // A closed subpath whose last dash runs on through the seam, as Skia's dash effect does: one dash
-    // over the whole loop is the closed outline (joined all round); otherwise the last dash continues
-    // into the first, so the seam takes a join, not two caps.
-    // Only when the path starts inside, or at the start of, an on entry of non-zero length does a dash run through it.
-    const seam = poly.closed && start.index % 2 === 0 && (pat[start.index] ?? 0) > 0;
-    const first = pieces[0];
-    if (seam && first === undefined && dots.length === 0) pieces.push({ pts: cur, closed: true });
-    else if (seam && first !== undefined) pieces[0] = { pts: [...cur, ...first.pts.slice(2)], closed: false };
-    else pieces.push({ pts: cur, closed: false });
-  }
+  const last = cur !== undefined && cur.length >= 4 ? cur : held;
+  if (last !== undefined) addLast(last, { pieces, dots, seam: poly.closed && startsInDash(pat, start.index) });
   return { pieces, dots };
 }
