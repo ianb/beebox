@@ -267,13 +267,14 @@ bytes unchanged under a `.heic` name. Otherwise return the input unchanged.
 4. **Bulk upload** (`prepare.ts`): read the staged file's first 12 bytes; only
    a HEIF header reads the whole file and converts. `received[].name` is the
    `.webp` name (deduped after conversion) and `mimetype` is `image/webp`.
-   Other files are copied as now (videos stay streamed). The card-absent
-   path (a first run, or a re-run after a crash before the card was written)
-   empties the batch's attach directory before it copies, so a file from an
-   earlier attempt under another name (`a.heic` after a failed conversion,
-   then `a.webp`) is not staged by the directory-wide commit
-   (`prepare.ts:116-131`). Nothing in that directory is committed before the
-   card exists.
+   Other files are copied as now (videos stay streamed). A re-run after a
+   crash before the card was written can reach a different outcome than the
+   first run (`a.heic` after a failed conversion, then `a.webp`); the
+   directory-wide commit (`prepare.ts:116-131`) would stage both. After
+   writing a converted or kept HEIC, the writer removes the other outcome's
+   file of the same stem unless this run wrote that name for another upload.
+   (Emptying the whole directory was considered and rejected: if the card
+   was moved away after a commit, the directory could hold committed files.)
 5. **Gmail** (`threads.ts` `writeMessage`): normalize each attachment at the
    start of `writeMessage`, which runs only for messages not yet written, so
    a re-fetched thread does not re-convert old attachments. Set `filename`,
@@ -337,7 +338,7 @@ None. The format choice and the keep-or-discard choice are decided under
 | A HEIC that libheif cannot decode (truncated, unsupported codec option) | planned: truncated fixture, at the writer | stored unchanged as `.heic`, warning logged | clear (log), photo still visible as a file |
 | sharp cannot read a HEIF header (capture gallery bytes under `photo-NNN.jpg`) | planned | classified `heic-candidate`; libheif decides; failure stores `.heic` | clear (log) |
 | HEIC over 100 MP | planned (ceiling as a parameter) | not decoded, stored as `.heic`, warning | clear (log) |
-| Bulk re-run after a crash, conversion outcome differs | planned | attach dir emptied on the card-absent path | n/a |
+| Bulk re-run after a crash, conversion outcome differs | yes (`prepare.annex.test.ts`) | the other outcome's file is removed | n/a |
 | An AVIF with `mif1` major brand reaches `isHeic` | planned | `compression: "av1"` → not converted | n/a |
 | HEIC larger than 16383 px on a side (panorama) | planned (unit, small synthetic via a stub limit) | resized to fit | silent by design (pixel count reduced) |
 | HEIC with no EXIF | planned | WebP without `EXIF` chunk | n/a |
@@ -439,23 +440,26 @@ instruction; nothing replaces it.
 
 ## What will hold this after it ships
 
-- Unit tests (`test/lib/heic/*.test.ts`) on synthetic fixtures in
+- Unit tests (`test/lib/heic/convert.test.ts`) on synthetic fixtures in
   `test/fixtures/heif/`: a HEIC with EXIF (date, GPS, camera), the same with
-  `irot` 90° and EXIF orientation 8, and a truncated HEIC. The converted
+  `irot` 90° and EXIF orientation 8; the truncated HEIC is a slice of the
+  first, made in the test. The converted
   output is checked for: its EXIF block equal to the source's except the
   orientation value, which reads 1 (read from the WebP's `EXIF` chunk; the
   existing `readJpegOrientation` returns 1 for any non-JPEG and cannot check
   this); the date and GPS values read from that block; and the red and blue
   halves in their rotated places. `imir` (mirroring) has no fixture: no tool
-  here writes one, and libheif applies it on the same path as `irot`. Fixtures are made
-  once with `sips` from a sharp-generated JPEG and committed; the generator is
-  a script beside them (`make-fixtures.ts`), run only on macOS.
+  here writes one, and libheif applies it on the same path as `irot`.
+  The fixtures are made once on macOS (`sips -s format heic` from a
+  sharp-written JPEG with EXIF; the rotated one by patching the `irot` byte
+  and the EXIF orientation value) and committed; the test file's header
+  records how.
 - Writer tests extend each writer's existing test file:
   `test/webapp/routes/chat/uploads.test.ts`, `test/core/capture/prepare.test.ts`,
   `test/webapp/routes/quick-capture.test.ts`,
-  `test/core/bulk-upload/prepare.test.ts`, `test/connectors/gmail/mime.test.ts`
-  (or `gmail.pull.test.ts` for the card). The converted bulk file is also
-  asserted in the real-annex test `test/core/bulk-upload/prepare.annex.test.ts`.
+  `test/core/bulk-upload/prepare.annex.test.ts` (a real git-annex
+  repository, so it proves the WebP is annexed), and
+  `test/connectors/gmail/mime.test.ts`.
 - No new test tier.
 
 ## Implementation order
