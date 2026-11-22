@@ -504,7 +504,7 @@ Example: [`paint`](./src/examples/paint-tea.ts) — finished strokes drawn throu
 
 ### Images
 
-A sketch draws a PNG, WebP or AVIF file that sits beside it: a photo
+A sketch draws a PNG, WebP, AVIF or JPEG file that sits beside it: a photo
 background, a sprite, a texture. The import is the file's bytes; the runtime decodes each
 declared image once, before `init`, and `v.image(name)` hands it back as a
 `Picture`.
@@ -523,7 +523,8 @@ export function draw(v: View): RootDrawing {
 ```
 
 - **Import** a file beside the sketch: `import photo from "./photo.png"`
-  (a `Uint8Array`; `.webp` and `.avif` alike). In a Bee Box figure, a file elsewhere in the box works
+  (a `Uint8Array`; `.webp`, `.avif`, `.jpg` and `.jpeg` alike, in lower
+  case: rename a camera's `IMG_1.JPG`). In a Bee Box figure, a file elsewhere in the box works
   too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
   time.
 - **Declare** each image in `export const images = { name: bytes }`. Only
@@ -547,6 +548,16 @@ export function draw(v: View): RootDrawing {
   is refused before `init`, since the headless decoder does not tone-map
   it as a browser does. A PNG whose chunks, image data or scanline filters
   are corrupt is refused before `init` in both runtimes.
+- **JPEG.** A JPEG is drawn turned by its EXIF orientation, in both
+  runtimes, and its `width` and `height` are after turning (a photo
+  taken upright is upright). An ICC profile is converted to sRGB. A JPEG
+  has no alpha. Baseline and progressive, grey or colour, 8-bit JPEGs are
+  drawn; refused before `init`: arithmetic coding, 12-bit samples,
+  lossless and hierarchical JPEGs (not every browser decodes them), CMYK
+  (the two runtimes convert it differently), a deferred height, two EXIF
+  segments, and a file cut short (no end marker). A file whose image data
+  is damaged but whole is not detected: both runtimes draw the same wrong
+  pixels, or grey for rows that are missing.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
   a sketch's declared files at most 4 MB in all; at most 2048 px a side;
   at most 32 MiB of decoded pixels in all (width × height × 4 bytes per

@@ -45,7 +45,7 @@
       "@ianbicking/canvas-loop/creature": ["../canvas-loop/src/exports/creature", "./dist/canvas-loop/src/exports/creature"]
     }
   },
-  // An image import (PNG, WebP, AVIF) is its bytes in box code, so shared
+  // An image import (PNG, WebP, AVIF, JPEG) is its bytes in box code, so shared
   // code a figure imports may import one. A box's own `include` keeps this:
   // `files` and `include` are inherited separately. The file is tracked
   // beside this one, so a fresh linked checkout has it as a packed install does.

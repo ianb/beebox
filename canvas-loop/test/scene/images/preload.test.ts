@@ -5,6 +5,7 @@ import { SketchUsageError } from "../../../src/core/errors.js";
 import { readImageHeader } from "../../../src/scene/images/header.js";
 import { IMAGE_LIMITS, preloadImages, readImagesExport } from "../../../src/scene/images/preload.js";
 import type { DecodedPixels, ImageDecoder } from "../../../src/scene/images/preload.js";
+import { exifOrientation, withSegments } from "../../images/jpeg-write.js";
 import { writePng } from "../../images/png-write.js";
 
 /** A PNG's signature and IHDR only: enough for its header, nothing to decode. */
@@ -30,7 +31,7 @@ const rejected = async (p: Promise<unknown>, pattern: RegExp): Promise<void> => 
 
 test("a PNG header gives its format and size; other bytes say why they are not read", () => {
   assert.deepEqual(readImageHeader(headerOnly(300, 20)), { format: "PNG", mime: "image/png", width: 300, height: 20 });
-  assert.match(String(readImageHeader(new Uint8Array([1, 2, 3]))), /not a PNG, WebP or AVIF file/);
+  assert.match(String(readImageHeader(new Uint8Array([1, 2, 3]))), /not a PNG, WebP, AVIF or JPEG file/);
   assert.match(String(readImageHeader(headerOnly(3, 3).subarray(0, 20))), /the PNG file ends inside its header/);
   assert.match(String(readImageHeader(headerOnly(0, 3))), /size of 0×3/);
 });
@@ -60,6 +61,51 @@ test("WebP headers (lossless, extended, animated) and AVIF headers (still, seque
   assert.match(String(readImageHeader(fixture("hdr-pq.avif"))), /the AVIF file has transfer 16 \(HDR\)/);
 });
 
+/** `bytes` with `values` written at `at`. */
+const patched = (...[bytes, at, values]: [Uint8Array, number, readonly number[]]): Uint8Array => {
+  const out = new Uint8Array(bytes);
+  out.set(values, at);
+  return out;
+};
+
+test("a JPEG header gives its size after its EXIF orientation, from a bounded scan to its frame header and EOI", () => {
+  const quad = fixture("quad.jpg");
+  const jpeg = (width: number, height: number): ReturnType<typeof readImageHeader> => ({ format: "JPEG", mime: "image/jpeg", width, height });
+  assert.deepEqual(readImageHeader(quad), jpeg(24, 16));
+  assert.deepEqual(readImageHeader(fixture("quad-progressive.jpg")), jpeg(24, 16));
+  for (const o of [1, 2, 3, 4]) assert.deepEqual(readImageHeader(withSegments(quad, [exifOrientation(o)])), jpeg(24, 16), `orientation ${o}`);
+  for (const o of [5, 6, 7, 8]) assert.deepEqual(readImageHeader(withSegments(quad, [exifOrientation(o)])), jpeg(16, 24), `orientation ${o}`);
+  // An orientation outside 1–8 is none, as both decoders take it; a second EXIF segment is refused.
+  assert.deepEqual(readImageHeader(withSegments(quad, [exifOrientation(9)])), jpeg(24, 16));
+  assert.match(String(readImageHeader(withSegments(quad, [exifOrientation(6), exifOrientation(3)]))), /two EXIF segments/);
+  // Bytes after EOI are not read.
+  assert.deepEqual(readImageHeader(Uint8Array.from([...quad, 1, 2, 3])), jpeg(24, 16));
+
+  const sof = Buffer.from(quad).indexOf(Buffer.from([0xff, 0xc0]));
+  assert.ok(sof > 0);
+  const why = (bytes: Uint8Array): string => String(readImageHeader(bytes));
+  assert.match(why(patched(quad, sof + 1, [0xc9])), /the JPEG file is arithmetic-coded \(SOF9\), which a browser does not decode/);
+  assert.match(why(patched(quad, sof + 1, [0xc3])), /is lossless \(SOF3\), which not every browser decodes/);
+  assert.match(why(patched(quad, sof + 1, [0xc5])), /is hierarchical \(SOF5\)/);
+  assert.match(why(patched(quad, sof + 4, [12])), /has 12-bit samples/);
+  assert.match(why(patched(quad, sof + 5, [0, 0])), /defers its height \(0 in the frame header/);
+  assert.match(why(patched(quad, sof + 7, [0, 0])), /size of 0×16/);
+  assert.match(why(patched(quad, sof + 2, [0, 20, 8, 0, 16, 0, 24, 4])), /is CMYK \(four components\)/);
+  assert.match(why(patched(quad, sof + 2, [0xff, 0xff])), /has a segment \(marker C0\) that runs past the end of the file/);
+  // Image data (SOS) with no frame header before it: the SOF made a comment segment.
+  assert.match(why(patched(quad, sof + 1, [0xfe])), /has image data \(SOS\) before its frame header \(SOF\)/);
+  // Cut: before SOS, inside the data, and just the EOI.
+  assert.match(why(quad.subarray(0, sof + 4)), /the file is cut short|runs past the end of the file/);
+  assert.match(why(quad.subarray(0, quad.length - 2)), /ends without its end marker \(EOI\): the file is cut short/);
+  assert.match(why(quad.subarray(0, 2)), /^it is not a PNG/);
+  assert.match(why(quad.subarray(0, 3)), /the file is cut short/);
+  assert.match(why(quad.subarray(0, sof)), /ends before its image data \(SOS\)/);
+  // A stray restart marker before the image data, and a scan of more empty segments than it reads.
+  assert.match(why(withSegments(quad, [Uint8Array.from([0xff, 0xd0])])), /a stray marker D0 before its image data/);
+  const comments = Array.from({ length: 4097 }, () => Uint8Array.from([0xff, 0xfe, 0, 2]));
+  assert.match(why(withSegments(quad, comments)), /more than 4096 segments before its image data/);
+});
+
 test("the images export must be a plain object of names to Uint8Arrays", () => {
   assert.deepEqual(readImagesExport(undefined), { images: undefined });
   const bytes = new Uint8Array(1);
@@ -86,7 +132,7 @@ test("preload refuses the limits before decoding anything, naming the image", as
   await rejected(preloadImages({ big: new Uint8Array(IMAGE_LIMITS.totalBytes + 1) }, { decode: solid(calls) }), /4\.0 MB in all, over the 4\.0 MB/);
   await rejected(preloadImages({ wide: headerOnly(IMAGE_LIMITS.side + 1, 4) }, { decode: solid(calls) }), /image "wide" is 2049×4 px, over the 2048 px a side/);
   await rejected(preloadImages({ a: headerOnly(2048, 2048), b: headerOnly(2048, 2048), c: headerOnly(1, 1) }, { decode: solid(calls) }), /more than 32\.0 MiB .* image "c"/);
-  await rejected(preloadImages({ junk: new Uint8Array([1, 2, 3, 4]) }, { decode: solid(calls) }), /image "junk" cannot be read: it is not a PNG, WebP or AVIF file/);
+  await rejected(preloadImages({ junk: new Uint8Array([1, 2, 3, 4]) }, { decode: solid(calls) }), /image "junk" cannot be read: it is not a PNG, WebP, AVIF or JPEG file/);
   assert.equal(calls.n, 0, "no limit failure reaches a decoder");
 });
 

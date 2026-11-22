@@ -75,18 +75,20 @@ void test("view metadata follows an edit to an imported file", async (t) => {
 // A figure (the route and `bbx figure run` pass `images`) may import an image
 // file as its bytes, beside it or by `@/`; the file must be inside the box.
 // Other views get no image loader.
-void test("a figure imports PNG, WebP and AVIF files as bytes; other views and files outside the box are refused", async (t) => {
+void test("a figure imports PNG, WebP, AVIF and JPEG files as bytes; other views and files outside the box are refused", async (t) => {
   const box = await makeTmpBox({});
   // The bytes only need to be distinct: the bundler inlines them unread.
   await put(box.root, ["_content/f/A.figure.attach/dot.png", "PNG-BYTES-1"]);
   await put(box.root, ["files/shared.webp", "WEBP-BYTES-2"]);
   await put(box.root, ["files/photo.avif", "AVIF-BYTES-3"]);
+  await put(box.root, ["_content/f/A.figure.attach/snap.jpg", "JPG-BYTES-4"]);
+  await put(box.root, ["files/scan.jpeg", "JPEG-BYTES-5"]);
   const figure = await put(box.root, [
     "_content/f/A.figure.attach/sketch.ts",
-    "import dot from \"./dot.png\";\nimport shared from \"@/files/shared.webp\";\nimport photo from \"@/files/photo.avif\";\nexport const images = { dot, shared, photo };\n",
+    "import dot from \"./dot.png\";\nimport shared from \"@/files/shared.webp\";\nimport photo from \"@/files/photo.avif\";\nimport snap from \"./snap.jpg\";\nimport scan from \"@/files/scan.jpeg\";\nexport const images = { dot, shared, photo, snap, scan };\n",
   ]);
   const { output } = await bundleView(figure, { cache: false, images: true });
-  for (const text of ["PNG-BYTES-1", "WEBP-BYTES-2", "AVIF-BYTES-3"]) t.check(output, any(String).includes(Buffer.from(text).toString("base64")));
+  for (const text of ["PNG-BYTES-1", "WEBP-BYTES-2", "AVIF-BYTES-3", "JPG-BYTES-4", "JPEG-BYTES-5"]) t.check(output, any(String).includes(Buffer.from(text).toString("base64")));
   await t.checkThrows(() => bundleView(figure, { cache: false }), "Error: «*»No loader is configured for \".png\" files«*»");
 
   const outside = await mkdtemp(join(tmpdir(), "outside-image-"));

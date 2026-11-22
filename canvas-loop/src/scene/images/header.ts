@@ -2,10 +2,11 @@
 // so the limits apply before any decoder runs. Each format is one entry in
 // `FORMATS`: how to know it, its MIME type, and how to read its size (PNG:
 // the IHDR chunk; WebP: its VP8, VP8L or VP8X chunk; AVIF: a bounded box scan,
-// avif.ts). A size reader may also refuse a file both runtimes cannot draw
-// alike (an AVIF that is not sRGB). JPEG joins as another entry that scans its
-// markers to the SOF.
+// avif.ts; JPEG: a bounded marker scan to its SOF and on to EOI, jpeg.ts). A
+// size reader may also refuse a file both runtimes cannot draw alike (an HDR
+// AVIF, an arithmetic-coded or CMYK JPEG).
 import { avifSize } from "./avif.js";
+import { jpegSize } from "./jpeg.js";
 
 /** What an image file's header says. */
 export interface ImageHeader {
@@ -102,7 +103,15 @@ const AVIF: ImageFormat = {
   size: avifSize,
 };
 
-const FORMATS: readonly ImageFormat[] = [PNG, WEBP, AVIF];
+/** JPEG: SOI and a marker; jpeg.ts reads the frame header, the EXIF orientation and the markers to EOI. */
+const JPEG: ImageFormat = {
+  name: "JPEG",
+  mime: "image/jpeg",
+  matches: (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+  size: jpegSize,
+};
+
+const FORMATS: readonly ImageFormat[] = [PNG, WEBP, AVIF, JPEG];
 
 /** The header of `bytes`, or why it is not an image file this runtime reads. */
 export function readImageHeader(bytes: Uint8Array): ImageHeader | string {
