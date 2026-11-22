@@ -3,7 +3,7 @@
  * upright `ImageBitmap` the canvas can draw.
  *
  * `image-paste.ts` calls it only after the browser's own decoder has refused
- * a file whose header is HEIF (`sniff.ts`). The worker and its WebAssembly
+ * a file whose header is HEIF (`shared/heif/sniff.ts`). The worker and its WebAssembly
  * load then, not with the page: Safari decodes HEIC natively and never loads
  * them; Chrome and Firefox load them on the first HEIC they meet.
  */

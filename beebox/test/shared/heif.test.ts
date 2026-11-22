@@ -13,11 +13,11 @@
 import { readFileSync } from "node:fs";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import libheifFactory from "libheif-js/libheif-wasm/libheif.js";
-import { isHeifHeader } from "../../src/lib/heif/sniff.js";
-import { decodeHeifPrimary, loadLibheif, type DecodedPixels } from "../../src/lib/heif/decoder/libheif.js";
+import { isHeifHeader } from "../../src/shared/heif/sniff.js";
+import { decodeHeifPrimary, loadLibheif, type DecodedPixels } from "../../src/shared/heif/libheif.js";
+import { loadNodeLibheif } from "../../src/lib/heic/convert.js";
 
-const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`../../../../test/fixtures/heif/${name}`, import.meta.url)));
+const fixture = (name: string) => new Uint8Array(readFileSync(new URL(`../fixtures/heif/${name}`, import.meta.url)));
 /** An ISO-BMFF header: 4-byte size, `ftyp`, then `rest` (the brand, when long enough). */
 const ftyp = (rest: string) => new Uint8Array([0, 0, 0, 0x18, ...new TextEncoder().encode(`ftyp${rest}`)]);
 
@@ -44,8 +44,8 @@ void test("The header decides", async (t) => {
   t.check(isHeifHeader(ftyp("")), false);
 });
 
-// In Node the glue finds `libheif.wasm` beside itself; no URL is needed.
-const libheif = await loadLibheif(libheifFactory, {});
+// The server's loader (`lib/heic/convert.ts`): in Node the glue finds `libheif.wasm` beside itself.
+const libheif = await loadNodeLibheif();
 
 // ## A HEIC decodes to its pixels
 void test("A HEIC decodes to its pixels", async (t) => {

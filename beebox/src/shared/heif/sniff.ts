@@ -1,7 +1,8 @@
 /**
  * Recognize HEIF-family image bytes (HEIC off an iPhone, HEIF) by their
- * container header, so the composer loads the WebAssembly decoder only for a
- * file that can use it.
+ * container header. The composer loads the WebAssembly decoder only for a
+ * file that can use it; the server's upload writers convert such a file to
+ * WebP (`lib/heic/`).
  *
  * The bytes decide, not the MIME type or the name: a pasted image often
  * arrives with an empty `type`, and a renamed file keeps its old extension.
@@ -13,7 +14,8 @@
  * Major brands libheif reads as HEIF still images or sequences. `mif1`/`msf1`
  * are generic and also open AVIF files; a browser that reaches the HEIF path
  * has already failed its native decode, so an AVIF there is unreadable either
- * way and libheif's own error decides.
+ * way and libheif's own error decides. The server asks sharp, which reads AVIF,
+ * before it treats a match as HEIC (`lib/heic/convert.ts`, `classifyHeif`).
  */
 const HEIF_BRANDS: ReadonlySet<string> = new Set([
   "heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs", "mif1", "msf1",
