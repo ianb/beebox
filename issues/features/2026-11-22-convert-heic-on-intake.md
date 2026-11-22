@@ -1,6 +1,6 @@
 ---
 title: "Convert HEIC images to AVIF or WebP when they enter a box"
-workstream: unattached
+workstream: heic-intake-conversion
 area: beebox
 labels: [images, upload, capture, gmail]
 filed-by: agent
