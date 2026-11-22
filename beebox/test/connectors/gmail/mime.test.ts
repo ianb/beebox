@@ -67,4 +67,8 @@ void test("Two parts with the same final name get distinct names", async (t) => 
   const part = (partId: string, filename: string) => ({ partId, filename, mimeType: "application/pdf", body: { attachmentId: `att-${partId}`, size: 10 } });
   const refs = extractAttachmentRefs({ partId: "", mimeType: "multipart/mixed", parts: [part("1", "report.pdf"), part("2", "report.dat"), part("3", "Report.PDF")] });
   t.check(refs.map((r) => r.filename), ["report.pdf", "report-2.pdf", "Report-3.PDF"]);
+
+  // Composed and decomposed forms of one name are one file on APFS:
+  const accented = extractAttachmentRefs({ partId: "", mimeType: "multipart/mixed", parts: [part("1", "caf\u00E9.pdf"), part("2", "cafe\u0301.dat")] });
+  t.check(accented.map((r) => r.filename), ["caf\u00E9.pdf", "cafe\u0301-2.pdf"]);
 });
