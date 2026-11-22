@@ -1,11 +1,14 @@
 ---
 title: "canvas-loop: mountSketch gives the host no way to set params, so HTML inputs reach into the runtime"
-workstream: unattached
+workstream: canvas-brushes
 area: canvas-loop
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — canvas-loop head-to-head, HTML worksheet template (2026-11-22)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-22):** mountSketch returns its teardown with setParam/trigger/dispose; host calls unlock sound and are checked like panel edits; onParamsChange reports host and restart changes
 
 `mountSketch` (`canvas-loop/src/browser/mount.ts:274`) returns only a dispose function. Its options have `initialParams` and `onParamsChange` but no way for the host page to change a param later. `canvas-loop/README.md` "Uncontrolled vs controlled" describes host-owned params, but that is the React `<SketchFigure>`'s `params` prop.
 
