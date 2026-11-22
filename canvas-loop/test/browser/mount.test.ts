@@ -370,17 +370,26 @@ test("the mountSketch handle drives params from the host: validated like a panel
     },
     onParamsChange: (values) => reported.push(values["speed"]),
   });
-  // Before the figure runs: the call waits.
+  // Before the figure runs: the call waits; there is no runtime yet whose sound it could unlock.
   handle.setParam("speed", 2);
   await settle();
   runFrames(2);
+  await settle();
   assert.deepEqual(reported, [2], "a call made before the figure ran applies once it does, and onParamsChange reports it");
-  assert.equal(unlocks, 1, "a host setParam unlocks sound, as a panel edit does");
-  const panel = mount.children[0]?.find((el) => el.className === "cl-params");
-  assert.equal(panel?.find((el) => el.type === "range")?.value, "2", "the panel shows the host's value");
+  const slider = (): string | undefined => mount.children[0]?.find((el) => el.className === "cl-params")?.find((el) => el.type === "range")?.value;
+  assert.equal(slider(), "2", "the panel shows the host's value");
 
+  handle.setParam("speed", 3);
+  handle.setParam("speed", 4);
+  runFrames(1);
+  await settle();
+  assert.equal(slider(), "4", "two host writes in one frame: the panel shows the last");
+  assert.equal(unlocks, 2, "each host setParam unlocks sound at once, as a panel edit does");
+
+  reported.length = 0;
   const warnings = captureWarnings(() => {
     handle.setParam("nope", 1);
+    handle.setParam("toString", 1);
     handle.setParam("glow", 3);
     handle.setParam("speed", 99);
     handle.trigger("speed");
@@ -388,16 +397,34 @@ test("the mountSketch handle drives params from the host: validated like a panel
   });
   runFrames(2);
   assert.ok(warnings.some((w) => w.includes("\"nope\"") && w.includes("declares no such param")), "an unknown name warns, as a panel edit would");
+  assert.ok(warnings.some((w) => w.includes("\"toString\"") && w.includes("declares no such param")), "an inherited property name is unknown too");
   assert.ok(warnings.some((w) => w.includes("\"glow\"") && w.includes("not a boolean")), "a mismatched value warns");
   assert.ok(warnings.some((w) => w.includes("\"speed\"") && w.includes("clamped 99")), "an out-of-range number is clamped");
   assert.ok(warnings.some((w) => w.includes("trigger \"speed\"")), "triggering a non-trigger param warns");
-  assert.deepEqual(reported.slice(1), [5], "only the clamped speed applied");
-  assert.equal(unlocks, 5, "each host call that reaches the runtime unlocks sound; a refused trigger does not");
+  assert.deepEqual(reported, [5], "only the clamped speed applied");
+  assert.equal(unlocks, 7, "each host call unlocks sound; a refused trigger does not");
 
   assert.equal(typeof handle, "function", "the handle is still the teardown function");
   handle.dispose();
   assert.equal(mount.children.length, 0, "dispose removes the figure");
-  handle();
-  handle.setParam("speed", 1);
-  assert.deepEqual(reported.slice(1), [5], "calls after dispose do nothing");
+  const late = captureWarnings(() => {
+    handle();
+    handle.setParam("speed", 1);
+    handle.trigger("nope");
+  });
+  assert.deepEqual(reported, [5], "calls after dispose do nothing");
+  assert.deepEqual(late, [], "and say nothing");
+});
+
+test("a restart from the transport reports the reset params to the host", async () => {
+  const mount = new FakeElement("div");
+  const { module } = makeModule();
+  const reported: (number | boolean | string | undefined)[] = [];
+  const handle = mountSketch(asHTMLElement(mount), { module, transport: true, gpu: fakeGpu(), onParamsChange: (values) => reported.push(values["speed"]) });
+  await settle();
+  handle.setParam("speed", 3);
+  runFrames(2);
+  mount.children[0]?.find((el) => el.tagName === "button" && el.textContent === "Restart")?.click();
+  assert.deepEqual(reported, [3, 1], "the host hears the change, then the declared default the restart restored");
+  handle.dispose();
 });

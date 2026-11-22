@@ -1045,11 +1045,12 @@ adapter `NoGpuAdapterError`. It injects no styles — hosts import
 
 It returns the figure's teardown, which also carries the host's controls:
 `setParam(name, value)`, `trigger(name)` and `dispose()`. Each call counts as
-a user gesture (it unlocks sound) and is checked like a panel edit: an
-unknown name or a mismatched value warns and is ignored, an out-of-range
-number is clamped. A call before the figure runs applies when it starts.
-`onParamsChange` reports every applied change, the host's included, so a
-page can push values in and hear them out:
+a user gesture (it unlocks sound) and is checked as every param change is:
+an unknown name or a mismatched value warns and is ignored, an out-of-range
+number is clamped. A call before the figure runs applies when it starts, but
+cannot unlock sound. `onParamsChange` reports every applied change, the
+host's and a restart's included, so a page can push values in and hear them
+out:
 
 ```ts
 const figure = mountSketch(el, { module: sketch, panel: false, onParamsChange: (v) => (slider.value = String(v.size)) });
