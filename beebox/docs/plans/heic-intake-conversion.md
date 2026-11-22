@@ -328,10 +328,16 @@ None. The format choice and the keep-or-discard choice are decided under
 
 ## Failure modes
 
-> **Accepted risk:** the WebAssembly decode blocks the server's event loop for
-> about 1 s per 12 MP photo. Chat streaming and other requests pause during a
-> HEIC upload or a bulk batch of HEICs. One user per box server; conversions
-> are serialized. If it is noticeable, move the decode into a worker thread.
+> **Accepted risk:** the WebAssembly decode blocks the server's event loop:
+> 1.0 s for a 12 MP photo and 3.8 s for 48 MP (measured 2026-11-22 on an
+> M-series Mac, synthetic noise images). Chat streaming and other requests
+> pause during a HEIC upload or a bulk batch of HEICs. One user per box
+> server; conversions are serialized. If it is noticeable, move the decode
+> into a worker thread. Whole conversions (decode, encode at libwebp effort
+> 2, verify) took 3.1 s at 12 MP; at effort 4 a 48 MP encode alone took
+> 17 s, which is why the effort is 2. RSS rose to about 650 MB during three
+> back-to-back 48 MP conversions and fell back to about 310 MB; it did not
+> keep growing.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
