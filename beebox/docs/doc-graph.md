@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-22T14:30:15Z
-Total documents: 723
+Generated: 2026-11-22T15:15:14Z
+Total documents: 724
 
 ## Issues
 
@@ -4686,7 +4686,7 @@ Title: "canvas-loop figure runtime" | 300 lines | shipped history | implemented
 
 Referenced by:
 - docs/implemented-plans/figure-card-type.md:20 (mention) — > `docs/implemented-plans/canvas-loop-figure.md`; the `p5js|three|d3` enumerations below
-- ../issues/features/2026-11-22-canvas-loop-mountsketch-host-params.md:16 (mention) — **Earlier discussion.** `beebox/docs/implemented-plans/canvas-loop-figure.md` "NOT in scope" and "Open design questions"
+- ../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md:19 (mention) — **Earlier discussion.** `beebox/docs/implemented-plans/canvas-loop-figure.md` "NOT in scope" and "Open design questions"
 
 References:
 - → docs/engineering-principles.md (mention)
@@ -4743,6 +4743,16 @@ Referenced by:
 
 References:
 - → ../issues/closed/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md (frontmatter)
+
+#### docs/implemented-plans/canvas-loop-idle-redraw-warning.md
+
+Title: "canvas-loop: warn when draw rebuilds the same drawing" | 281 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md:14 (mention) — The first two proposals are done (plan `beebox/docs/implemented-plans/canvas-loop-idle-redraw-warning.md`): runs and dev
+
+References:
+- → ../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md (frontmatter)
 
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
 
