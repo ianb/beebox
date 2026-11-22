@@ -4,8 +4,10 @@ Dated snapshot, 2026-11-22. Fresh agents (Claude Opus 5.5) built the same five s
 
 ## Summary
 
+**Correction (2026-11-22, same day).** The first version of this page mislabelled its process figures. The "tokens" column was the size of the final context window, taken from `results/process.tsv`, not tokens processed. The issue on agent token overhead also called the transcripts' assistant lines "turns"; the lines are about 1.8 times the model requests. The Process table below now counts requests and tokens processed from the build transcripts (distinct `message.id`, usage summed per request). Final context is kept as its own column. The old "1.3–1.5×" figure is a final-context ratio and still holds as one; tokens processed and requests show a larger gap.
+
 - **Every build finished and passed the same browser acceptance check.** 20 builds, no abandoned runs.
-- **canvas-loop costs 1.3–1.5× the tokens on every piece**, including its home ground. On the simple pieces it also took longer. On the painterly scene it finished fastest, because p5.js and PixiJS had to invent watercolor.
+- **canvas-loop costs more on every piece**, including its home ground: 1.3–1.5× the final context (physics run 1: 2.1×), 1.4–2.7× the tokens processed and 1.1–2.1× the model requests (physics run 1: 6.5× and 3.8×; run 1 lost rounds to harness defects). On the simple pieces it also took longer. On the painterly scene it finished fastest, because p5.js and PixiJS had to invent watercolor.
 - **Runtime does not separate the libraries.** Every build holds 60 fps at device ratio 2 on an M2 Pro.
 - **Quality: the blind judge and the boxholder disagree.** The judge (from stills and motion sheets) ranked canvas-loop first on no piece and last on the worksheet and the dusk scene. On the dusk scene the boxholder, viewing the live pages, judged canvas-loop considerably better than p5.js and tied with or better than PixiJS. The judge's rankings are kept below as recorded; on dusk the boxholder's view is the one to act on.
 - **Code reading: canvas-loop made three of five pieces easiest to build well** (physics, character, dusk): its input, clock, sound, gait and paint helpers replaced code the others wrote. D3 was easiest for the worksheet and Fourier.
@@ -25,20 +27,24 @@ All pieces are 900×600 CSS px. HTML and CSS were allowed for the worksheet in e
 
 ## Process
 
-Tokens and wall time per build, from the subagent results.
+Per build, from the subagent transcripts. Requests are distinct model requests. Processed is input, cache-write, cache-read and output tokens summed over requests (cache reads are 90–98% of it, so a doc read early is paid for again on each later request). Context is the size of the final request, which is what `results/process.tsv` reported as "tokens". Wall time is from `process.tsv`.
 
-| Piece | canvas-loop | D3 | p5.js | PixiJS | canvas-loop ÷ others (tokens) |
+The agents ran `cat TEA.md`, which Claude Code cut to a 2 KB preview, so no agent saw the whole file in one read; five of the seven canvas-loop builds then read the saved copy, and the worksheet builds read sections.
+
+| Piece | canvas-loop | D3 | p5.js | PixiJS | canvas-loop ÷ others (requests · processed · context) |
 |---|---|---|---|---|---|
-| Worksheet | 133k · 7.7 min · 37 tools | 88k · 4.8 min · 22 | 88k · 4.4 min · 20 | 82k · 4.2 min · 21 | 1.54 |
-| Fourier | 94k · 5.4 min · 27 | 67k · 3.9 min · 12 | 64k · 2.4 min · 10 | 71k · 4.3 min · 15 | 1.40 |
-| Physics, run 1 | 178k · 13.7 min · 82 ¹ | 87k · 5.3 min · 20 | 82k · 5.7 min · 18 | 91k · 7.0 min · 27 | 2.05 |
-| Physics, run 2 | 121k · 5.1 min · 36 | 86k · 4.2 min · 22 | — | — | 1.40 |
-| Character | 124k · 7.3 min · 30 | — | 87k · 6.5 min · 21 | 87k · 5.4 min · 26 | 1.43 |
-| Dusk | 144k · 7.8 min · 33 | — | 112k · 9.2 min · 33 | 111k · 11.0 min · 37 | 1.29 |
+| Worksheet | 34 req · 3.26M · 131k · 7.7 min | 20 · 1.38M · 87k · 4.8 min | 17 · 1.11M · 87k · 4.4 min | 20 · 1.31M · 81k · 4.2 min | 1.8 · 2.6 · 1.5 |
+| Fourier | 25 req · 1.82M · 93k · 5.4 min | 12 · 0.67M · 67k · 3.9 min | 10 · 0.54M · 63k · 2.4 min | 14 · 0.81M · 70k · 4.3 min | 2.1 · 2.7 · 1.4 |
+| Physics, run 1 | 74 req · 9.01M · 176k · 13.7 min ¹ | 17 · 1.17M · 86k · 5.3 min | 16 · 1.06M · 80k · 5.7 min | 26 · 1.89M · 90k · 7.0 min | 3.8 · 6.5 · 2.1 |
+| Physics, run 2 | 28 req · 2.53M · 120k · 5.1 min | 19 · 1.29M · 84k · 4.2 min | — | — | 1.5 · 2.0 · 1.4 |
+| Character | 30 req · 2.78M · 123k · 7.3 min | — | 20 · 1.40M · 85k · 6.5 min | 23 · 1.58M · 86k · 5.4 min | 1.4 · 1.9 · 1.4 |
+| Dusk | 30 req · 3.26M · 142k · 7.8 min | — | 24 · 2.06M · 110k · 9.2 min | 31 · 2.68M · 109k · 11.0 min | 1.1 · 1.4 · 1.3 |
+
+The ratio divides canvas-loop by the mean of the other libraries' builds of the same piece. The context column reproduces the page's earlier ratios (1.54, 1.40, 2.05, 1.40, 1.43, 1.29), which confirms what they measured.
 
 ¹ Physics run 1 lost rounds to two harness defects (an audio hook that missed canvas-loop's sound and a Space key sent as repeated keydowns). The repeat run is the fairer figure.
 
-The gap is mostly reading: the models already know D3, p5.js and PixiJS, and canvas-loop's docs must be read each time. Which docs the agents read, and how much of the gap that explains, is not yet measured ([issue](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md)).
+The gap is not only reading. The models already know D3, p5.js and PixiJS, and canvas-loop's docs must be read each time, but canvas-loop builds also made more requests, and each request pays again for everything read before it. Which docs the agents read, and how much of the gap each part explains, is not yet fully measured ([issue](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md)).
 
 ## Completeness
 
@@ -108,14 +114,14 @@ The first worksheet confound (below) was tested directly. A harness template put
 
 | | canvas-loop (all canvas) | canvas-loop in HTML | D3 | p5.js | PixiJS |
 |---|---|---|---|---|---|
-| Tokens · time | 133k · 7.7 min | 111k · 5.1 min | 88k · 4.8 min | 88k · 4.4 min | 82k · 4.2 min |
+| Requests · processed · time | 34 · 3.26M · 7.7 min | 28 · 2.24M · 5.1 min | 20 · 1.38M · 4.8 min | 17 · 1.11M · 4.4 min | 20 · 1.31M · 4.2 min |
 | Reflow at 600 px | partly (scales down) | met | met | met | met |
 | Input-to-screen p50 | 51 ms | 56 ms | 61 ms | 62 ms | 62 ms |
 | Lines | 403 | 312 | 372 | 437 | 464 |
 | Blind rank (of 5) | 5 | 4 | 2 | 3 | 1 |
 | Code efficiency | 1 | 2 | 4 | 2 | 3 |
 
-- **The HTML page closed the reflow gap** and cut the token gap from 1.5× to 1.3×. The judge called the diagram "clear equations and useful feedback, with a more understated visual response."
+- **The HTML page closed the reflow gap** and cut the gap to the other three builds from 1.5× to 1.3× in final context, from 2.6× to 1.8× in tokens processed and from 1.8× to 1.5× in requests. The judge called the diagram "clear equations and useful feedback, with a more understated visual response."
 - **The diagram still rebuilt static art every frame** (ground, pivot, plank), which kept its efficiency at 2 of 5. This is the idle-redraw issue again.
 - **The agent wrote its chime with Web Audio** instead of canvas-loop's `sound`: the Check button is outside the figure, and canvas-loop unlocks sound only on input to the figure. The page also had to drive the diagram through the figure's debugging handle. Both are [canvas-loop-mountsketch-host-params](../../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md).
 - The judge guessed 0 of 5 libraries; it took the D3 and PixiJS builds for canvas-loop.
@@ -167,7 +173,7 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 | Tab order of `v.control` undocumented | Adopt (docs) | [canvas-loop-control-tab-order](../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) |
 | No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/features/2026-11-22-canvas-loop-fading-trail.md) |
 | `mountSketch` has no host param setter or sound unlock | Adopt | [canvas-loop-mountsketch-host-params](../../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md) |
-| 1.3–1.5× tokens per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
+| 1.3–1.5× final context, 1.4–2.7× tokens processed, 1.1–2.1× requests per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
 | Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing dusk live, rated canvas-loop's look above p5.js and level with or above PixiJS | — |
 | Judging from small stills | Adapt for a next round: judge from full-size video or live pages | — |
 | Repeat runs, pieces 2 and 4 | Later: one run per cell cannot rank libraries on quality | — |
