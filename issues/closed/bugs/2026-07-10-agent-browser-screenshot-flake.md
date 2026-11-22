@@ -178,3 +178,13 @@ sat at memory-pressure level 2 (load under 12). The card-shot code changed the
 day before (`e7f843274`). Seen by the sdk-update schedule; not reopened, since
 the 2026-09-15 close attributes this to contention. Reopen if it repeats on a
 quiet host.
+
+## Re-encountered 2026-11-22 on a quiet host: reopen recommended
+
+`beebox/test/core/browser/card-shot/run.e2e.test.ts` failed again with
+`screenshot … failed: ✗ Failed to read: Resource temporarily unavailable (os
+error 35)`, in the full suite and alone, with load under 11 and memory
+pressure at level 1 (normal). The 2026-09-15 close blamed contention, and the
+2026-11-12 note said to reopen if it repeated on a quiet host; it now has. Left in `closed/` by the sdk-update schedule only because moving
+it repoints links in docs that schedule does not edit.
+The failing call is the card screenshot of `#bbx-workspace-panel-… > article`.
