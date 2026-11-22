@@ -233,6 +233,24 @@ console. Way out: said once per surface; a new mount makes a new watch.
 6. Params-only redraws were reported as model changes: accepted; the text
    counts redraws "for a new model or params", and TEA.md says redraws.
 
+## Diff review (codex gpt-6.2-sol, round 2) and adjudication
+
+Round-1 fixes 1–3 and 5 held; 4 and 6 held in part.
+1. Headless control stand-ins showing a changing value read as idle:
+   accepted; headless runs compare the stand-ins they draw.
+2. `persisted` was quadratic when many groups matched again: accepted;
+   both directions walk ancestors only.
+3. Weights and map entries were redone at each nesting level: accepted;
+   weights sum bottom up and a matching node replaces its children's
+   entries in one list.
+4. A restart while paused at frame 0 keeps the run: accepted as a risk. It
+   needs a pause at frame 0, 59 param edits and a restart; the cost is one
+   early or missing development warning.
+5. In the playground, a moving control box hides an idle warning (its input
+   sits in the panel): accepted as a risk; a missed warning, not a wrong one.
+6. Params-only redraws still got `tick` advice: accepted; the advice now
+   appears only when the model changed, and TEA.md says models or params.
+
 ## Open design questions
 
 None.

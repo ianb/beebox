@@ -120,3 +120,17 @@ test("a frame number that goes back (a restart) starts a new run, and the warnin
   assert.equal(again.length, 1);
   assert.equal(again[0]?.frame, SAME_DRAWING_FRAMES);
 });
+
+test("redraws only for new params warn without the advice about tick", () => {
+  const rec = new SceneRecorder({ width: 400, height: 300 });
+  const watch = new SameDrawingWatch();
+  const model = {};
+  const out: string[] = [];
+  for (let frame = 0; frame <= SAME_DRAWING_FRAMES; frame++) {
+    const { scene, controls } = rec.record((v) => v.circle(100, 100, 20, { fill: "#c33" }));
+    out.push(...watch.drew({ frame, scene, controls, model, params: { unused: frame } }));
+  }
+  assert.equal(out.length, 1);
+  assert.doesNotMatch(out[0] ?? "", /tick/u);
+  assert.match(out[0] ?? "", /Keep the drawing in a `v\.picture`/u);
+});
