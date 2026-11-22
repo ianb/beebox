@@ -24,3 +24,9 @@ Evidence (coding-feedback entries):
 A rule in the style of `mergeLedger` would do it: when both sides kept every
 base line and only added `- YYYY-MM-DD **Kind**: …` lines, emit the union sorted
 newest first. An edited or removed line stays a person's call.
+
+## 2026-11-22 re-encounter
+
+Two more landings stopped on the same conflict and resolved it by keeping both
+lines: `code-file-card/20261119T174018Z-landed.md` (it also suggests one file
+per entry or a merge driver) and `canvas-brushes/20261120T013255Z-landed.md`.

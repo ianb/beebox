@@ -50,6 +50,16 @@ The pre-commit layout check refuses a test or helper in the wrong directory,
 and a module imported from outside its directory becomes an entry. Check a
 destination first: `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>`.
 
+## Changing what a sketch exports or imports
+
+What a sketch may import is one list, `src/core/helper-modules.ts`; its header
+names every reader, Bee Box's figure check and figure bundler included. The
+module's fields are picked in `toTeaModule` (`src/headless/tea-load.ts`: CLI,
+`examples:check`, `bbx figure run`), `coerceModule` (`src/browser/mount.ts`)
+and `src/react/SketchFigure/figure/view.tsx`. Bee Box checks box figures
+against shipped declarations, so only a packed install proves that side:
+`pnpm --dir beebox release && pnpm --dir beebox smoke`.
+
 ## GPU
 
 - One heavy GPU process at a time on a machine: several at once have crashed

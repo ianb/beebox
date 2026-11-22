@@ -26,6 +26,7 @@ bin/browse snapshot -i
   action time. Use `@eN` only when no id is shown: refs are not in document
   order, and after a re-render upstream moves a ref to another element with
   the same role and name. Re-snapshot after page changes; check `get url` if navigation looks wrong.
+  The workspace keeps earlier tabs mounted, so scope an `eval` probe to the visible panel.
 - **App actions have checks.** Missing, hidden, zero-size, off-screen, disabled, pointer-events-none, or covered targets are refused. A ref that changed hands between the last two snapshots gets a warning; a `@eN` ref is refused (`stale-ref`) once a click, fill, press, open, or other page-changing command has run since the latest snapshot, so snapshot again first; refs on controls
   without a `bbx-` id get geometry checks only. Other origins pass through to upstream, which checks only visibility, enabled state, and what covers the click point. Verify the resulting state. Report refused/covered controls as evidence rather than bypassing the obstruction.
 - **Scrolling a pane:** `scroll --selector` uses the first visible match and refuses when all are hidden. `mouse wheel` ignores an earlier `mouse move` (upstream sends it to 0,0); use `scroll --selector`. `scroll` is programmatic, so it does not fire wheel-based reader-scroll detection; scrollbars are overlay (width 0), so scrollbar drags cannot be tested here.
@@ -47,9 +48,8 @@ Each worktree has isolated daemons/profiles under
 
 ## Does it need the dev router?
 
-Browser actions work without the router. Navigating or reloading a local
-`localhost:3210` page needs it, like any HTTP destination. Do not start/restart
-or `panic` the shared router from a worktree without asking the boxholder.
+Browser actions work without the router; navigating to or reloading a
+`localhost:3210` page needs it. Never restart it without asking (root AGENTS.md).
 
 ## Auth — why a navigation lands on the login page
 
