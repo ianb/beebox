@@ -1,6 +1,6 @@
 ---
 title: "theme-check: workers as tabs in one Chrome, and batched steps"
-status: draft
+status: active
 workstream: opencode-browse-research
 issues:
   - ../../../issues/code-quality/2026-11-17-theme-check-all-saturates-the-dev-machine.md
@@ -17,6 +17,30 @@ theme-check's fixed command sequences as one `bin/browse batch` each.
 call per step"). The third direction there, session count from machine load, is
 not in this plan (see *NOT in scope*). Searched `bin/issues search --all` for
 "shared chrome", "cdp", "batch", "tab per worker": no other match.
+
+## Outcome (2026-11-22)
+
+Track 3 shipped. Tracks 1 and 2 were built, measured, and reverted
+(commits 799d3d05c and bcf8b699b, reverted in dd9a48f47 and 912fc2ca1).
+
+- Workers sharing one Chrome saved no CPU on theme-check. Default case,
+  `--jobs 3`, alternating runs: Chrome CPU 62–64 s shared against 62–70 s
+  separate; wall 68–70 s against 68–69 s. The spike's 39% saving was Chrome
+  start-up on short work; theme-check's Chrome CPU is page rendering, which
+  sharing does not reduce. What it did save: Chrome processes 20 against 40, and
+  peak Chrome memory 2.9 GB against 4.2 GB.
+- It also needed a window per worker (a background tab is hidden and throttled:
+  a 50 ms timer took 388 ms, runs were ~34% slower), the host's own profile on
+  the URL query (agent-browser relaunched the host's Chrome otherwise), and a
+  `close` fallback. Cross-model code review then found more: the host daemon's
+  5-minute idle timeout ended the shared Chrome mid-`--all` (seen: the run failed
+  after 12 jobs), a worker whose daemon idled out re-attached without its
+  viewport, any launch-setting difference relaunched the host, and the `close`
+  fallback could signal another process. Each fix added machinery for a
+  memory-only gain, so the tracks were reverted.
+- Track 3: 251 → 209 `bin/browse` calls in the default run. The `--all`
+  before/after in *Rollout shape* was not run for Track 3 alone: it saves ~5 calls
+  of ~25 per job, about 1% of a job's CPU, below run-to-run noise.
 
 ## Design
 
