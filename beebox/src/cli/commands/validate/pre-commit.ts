@@ -37,6 +37,7 @@ import { listStagedCards, listStagedRelPaths } from "../../../lib/staged-files.j
 import { getBoxShape, findLegacySchemaFiles, describeLegacySchemaFiles } from "../../../lib/box-shape.js";
 import { checkBoxRoot } from "../../../lib/box-root-check.js";
 import { checkReservedSegmentErrors } from "./box-checks.js";
+import { checkStagedTrickHelp } from "./trick-help.js";
 import {
   boxWideLinkWarnings,
   formatMarkdownResults,
@@ -64,7 +65,7 @@ export interface PreCommitOutcome {
 export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutcome> {
   // The reads below are independent, and most are git processes; started
   // together they overlap instead of queueing (the hook runs on every commit).
-  const [ignore, stagedCards, stagedMarkdown, systemCardErrors, unlisted, shape, strays, reservedSegmentErrors, removals] = await Promise.all([
+  const [ignore, stagedCards, stagedMarkdown, systemCardErrors, unlisted, shape, strays, reservedSegmentErrors, removals, trickHelpErrors] = await Promise.all([
     loadValidationIgnore(boxRoot),
     listStagedCards(boxRoot),
     listStagedMarkdown(boxRoot),
@@ -74,6 +75,7 @@ export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutc
     checkBoxRoot(boxRoot),
     checkReservedSegmentErrors(boxRoot),
     listStagedRelPaths(boxRoot, { diffFilter: "DR" }),
+    checkStagedTrickHelp(boxRoot),
   ]);
   const cards = stagedCards.filter((p) => !ignore.isIgnored(p) && !isSystemCardType(typeFromFilename(p) ?? ""));
   const mdFiles = stagedMarkdown.filter((p) => !ignore.isIgnored(p));
@@ -134,6 +136,13 @@ export async function runPreCommitChecks(boxRoot: string): Promise<PreCommitOutc
   if (reservedSegmentErrors.length > 0) {
     errorCount += reservedSegmentErrors.length;
     sections.push(reservedSegmentErrors.join("\n"));
+  }
+
+  // A new or edited trick must declare its help text; an untouched one does
+  // not block an unrelated commit.
+  if (trickHelpErrors.length > 0) {
+    errorCount += trickHelpErrors.length;
+    sections.push(trickHelpErrors.join("\n"));
   }
 
   const linkWarnings = removals.length > 0 ? await boxWideLinkWarnings(boxRoot) : null;

@@ -39,6 +39,15 @@ export async function listStagedRelPaths(
 }
 
 /**
+ * The staged content of `relPath` (relative to `dir`): the blob the commit
+ * will record, which can differ from the working copy.
+ */
+export async function readStagedFile(dir: string, relPath: string): Promise<string> {
+  const { stdout } = await execFileP("git", ["show", `:./${relPath}`], { cwd: dir, maxBuffer: 10 * 1024 * 1024, env: gitEnvironment() });
+  return stdout;
+}
+
+/**
  * Absolute paths of the git-staged `.card` files in `boxRoot`, skipping trashed
  * cards (an implicit scan never lints the trash — see `isTrashedCard`).
  */
