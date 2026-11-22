@@ -315,15 +315,15 @@
 
 - id: root-type-exports
   kind: api
-  tier: omit
-  why: "held for the D comparison: stage D differs from C only by the topic files; publish in the tier follow-up. Pilot: stage C music box 2 spent 8 calls finding Vec2, Voice and Style; A music box 1 spent 1."
-  evidence: ["seen: stage C music box 2, 8 src calls for root type exports; stage A music box 1, 1 call", "audit: src/exports/core.ts:8 re-exports src/core/tea.ts; tea.ts:28-40 type exports"]
+  tier: topic
+  why: "tier follow-up after A–E: published. 4 builds searched src for these types (C music box 2, E music box 1 and 2, E worksheet 1); no D or E build opened contract.md, so the target is index (the names on start.md's contract line, the one file every build reads). Topic until start.md is produced again; the facts checks tie an index fact to the produced start.md."
+  evidence: ["seen: stage C music box 2, 8 src calls for root type exports; stage A music box 1, 1 call", "audit: src/exports/core.ts:8 re-exports src/core/tea.ts; tea.ts:28-40 type exports", "seen: stage E music box 1 (ColorStop), music box 2 (Vec2, ColorStop, Voice, EaseName; 5 calls), worksheet 1 (Vec2, Style) searched src for root type exports", "not-seen: stages D and E, contract.md opened in 0 of 8 builds"]
   source: new
   text: |
     - `@ianbicking/canvas-loop` (types only, `import type`) exports the
       contract types (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`,
       `ParamValues`, `RootDrawing`, `Drawing`), the drawing data types (`Vec2`,
-      `PathCommand`, `ClipShape`, `Style`, `Paint`, `Effects`, `Material`,
+      `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`,
       `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`), sound
       (`Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`) and
       `EaseName`. Type a helper file's arguments with these rather than

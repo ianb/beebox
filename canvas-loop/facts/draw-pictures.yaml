@@ -2,7 +2,7 @@
   kind: rule
   tier: core
   why: "inventory core: static art goes in v.picture (diagnostics-inventory.md:92); h2h judges scored rebuilt static art down."
-  evidence: ["diagnostic: same-drawing/watch.ts:337", "diagnostic: stage A music box 2 of 2, rebuilt-nodes warning, then moved static art into v.picture", "not-seen: stage C music box 2 of 2 used v.picture from the first render; no rebuilt-nodes warning"]
+  evidence: ["diagnostic: same-drawing/watch.ts:337", "diagnostic: stage A music box 2 of 2, rebuilt-nodes warning, then moved static art into v.picture", "not-seen: stage C music box 2 of 2 used v.picture from the first render; no rebuilt-nodes warning", "seen: stages D and E, 4 of 4 music boxes used v.picture from the first sketch and still rebuilt other static art (interior, lid faces, plate text)", "diagnostic: stage D music box 2 of 2, rebuilt-nodes warning (60 redraws), then moved the art into pictures", "diagnostic: stage E rebuilt-nodes warning (30 redraws) in 3 builds: music box 2 fixed it (last run clean), music box 1 moved the plate text into a picture and did not run again, worksheet 1 left it; a core rule the warning does not yet replace (plan, rule E)"]
   source: TEA.md#pictures
   text: |
     A picture records a drawing once and places it any number of times. Use one
@@ -71,6 +71,7 @@
   tier: core
   why: "deps decide when the body runs again; a wrong deps list is the picture mistake no type catches."
   needs: ["picture-call"]
+  evidence: ["diagnostic: stage E music box 2, a picture with a new version each frame and a picture stale against its deps; fixed in the next run. The only E build that broke it, so a candidate for topic under rule E, to test in a later batch"]
   source: TEA.md#pictures
   text: |
     - A **version** is the key, the size (or that it has none), the `paper` and the values of `deps`. `body` runs

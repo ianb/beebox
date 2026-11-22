@@ -363,10 +363,10 @@ None. The briefs are part of track 1's harness work, outside the repo.
 
 ## Open design questions
 
-1. **What ships if D passes the gate but costs more than C (boxholder decision).** The boxholder chose many files, so the multi-file end state is settled and the pilot sets its content and timing. C is not a rollout target: it leaves TEA.md and BRUSHES.md as hand-written sources. If D fails the gate, the topic files are reworked through the base and D reruns. If D passes but processes clearly more tokens than C on both briefs, the plan stops and asks: ship D anyway, or rework the topic files first. Lean: rework once (the start file and index first), then ship.
+1. **What ships if D passes the gate but costs more than C (boxholder decision).** The boxholder chose many files, so the multi-file end state is settled and the pilot sets its content and timing. C is not a rollout target: it leaves TEA.md and BRUSHES.md as hand-written sources. If D fails the gate, the topic files are reworked through the base and D reruns. If D passes but processes clearly more tokens than C on both briefs, the plan stops and asks: ship D anyway, or rework the topic files first. Lean: rework once (the start file and index first), then ship. **Settled by the results:** D passes the gate and is not clearly worse than C on either brief, so it ships (*Results (A–E)*, R5).
 2. **Box index rows (boxholder decision).** 23 topic files as box docs add 23 rows to the always-read box index and 23 public docs. Lean: one `readWhen` row for `canvas-loop.md`; topic files generated, named from its index, and left out of the index. That needs `engineDocEntries()` (or the index writer) to select which entries get index rows, and a choice on whether the public export includes the topic files (lean: include, each with a `readWhen` for the site).
-3. **Run budget beyond A and C (boxholder decision).** Lean: decide after the 8 builds.
-4. **A third run per cell.** Lean: only when the two runs of a cell disagree in direction against the previous stage.
+3. **Run budget beyond A and C (boxholder decision).** Settled: 9 more builds approved and run (D 4, E 4, a third C music box). 17 of the 24-build cap used; stage R (2 removal-run builds) is written and not run.
+4. **A third run per cell.** Lean: only when the two runs of a cell disagree in direction against the previous stage. Used once (C music box 3).
 5. **Names.** `canvas-loop/facts/`, `canvas-loop/docs/`, `start.md`. Lean: keep.
 
 ## Knowledge audits
@@ -421,7 +421,7 @@ Steps 6 and 8 up to the builds (2026-11-22; D, E, the third C music-box run). Wh
 - **Harness fixes.** `measure.ts` `findNode` queries by role and matches the name case-insensitively. Rerun on `builds/c/musicbox-run{1,2}`: both pass (7 audio starts each; `ACCEPT-RERUN.md`). `doc-use.ts` reads `awk '/a/,/b/'` ranges and the `/re/{f=1} … f` flag form as sections. A results unchanged; C totals unchanged, the C music box 1 bypass flag is gone and its section split is right. The 21 head-to-head transcripts still match `scratch/h2h-fix/usage.tsv`.
 - **Seeding** was a script (`scratch/doc-staging/seed2/`): 193 seeded facts, verbatim, in reading order; existing entries kept byte for byte. Ids and kinds are generated from the heading and the first identifier. No block was set `omit`: the `RemovedCallError` lines are in the "Mistakes" table, which is current advice. Six blocks partly stated by core facts are split at their list items, and the remainder lists the block number (`TEA.md#pictures/73`). 272 blocks, 54 heading-only.
 - **Fixtures** are `test/docs/fixtures/{TEA,BRUSHES}.md.txt`: with a `.md` name, doc-check would read their relative links. `source` headings are checked against them.
-- **Held facts.** The four pilot gaps (`clip-shape-arg`, `motion-signatures`, `embed-key-focus`, `root-type-exports`) are `tier: omit` with a `why` starting "held for the D comparison:"; a check keeps them `omit`. The tier follow-up sets their tier.
+- **Held facts.** The four pilot gaps (`clip-shape-arg`, `motion-signatures`, `embed-key-focus`, `root-type-exports`) are `tier: omit` with a `why` starting "held for the D comparison:"; a check keeps them `omit`. The tier follow-up published them (*Results (A–E)*, "Tier follow-up").
 - **Checks.** `facts-coverage.test.ts` holds the block, heading and identifier coverage and the `View`-member and `HELPERS` checks; it runs at every threshold. Backticks are paired per paragraph, and a double-backtick span may hold single backticks.
 - **Production** by three agents, demand-ordered files first. Five facts edited (a "below" or a prose TEA.md/BRUSHES.md mention became a topic-file link). Fidelity pass per whole file by a model that did not produce it: 224 facts, all same. Topic files total 95,620 characters; the largest, `draw-pictures.md`, is 8,028, just over the 8,000 target, and is not split. `input-hits` has no index facts, so it has no index line, as in C.
 - **Produced docs live only on `doc-stage-d`.** The worktree branch carries the base and checks; its `start.md` stays at threshold `index`.
@@ -431,85 +431,119 @@ Steps 6 and 8 up to the builds (2026-11-22; D, E, the third C music-box run). Wh
 - **Rollout:** main's TEA.md and BRUSHES.md changed after `5025fb690` (the diagnostics plan's doc edits). The base is pinned to `5025fb690`, so rollout reconciles those edits into the base before the files are deleted.
 - **Size** (worktree branch): 1,317 lines of fact text moved verbatim from TEA.md and BRUSHES.md, and 1,780 lines of fixture copies (removed at rollout). New: 993 lines of fact metadata, 34 lines of held-fact text, about 250 lines of checks (about 90 more moved from `facts.test.ts`). Stage branches only: 1,781 lines of topic files; E's runtime delta is +602/−137.
 
-## Pilot results (A vs C)
+## Results (A–E)
 
-Step 5, 2026-11-22. Figures from `tools/doc-use.ts` (harness `doc-staging/results/{a,c}.md` and `{a,c}-until-accept.md`). **Fair cut**: `--until-first-accept` counts up to and including the first `npm run measure … --accept` call. It removes the stage-C music-box acceptance retries, which timed out while the display slept, and every build's report-writing tail. Without the flag the script's output is unchanged; the 21 head-to-head transcripts still match `scratch/h2h-fix/usage.tsv`. Src calls are tool calls that read or searched `canvas-loop/src` outside `src/examples/`. Doc bytes include `AGENTS.md` and, in C, `start.md` (12.1k).
+Steps 5 and 7, 2026-11-22. Figures from `tools/doc-use.ts` (harness `doc-staging/results/{a,c,d,e}.md` and `{a,c,d,e}-until-accept.md`). **Fair cut**: `--until-first-accept` counts up to and including the first `npm run measure … --accept` call. It removes the C music box 1 and 2 acceptance retries, which timed out while the display slept, and every build's polish and report tail. Doc bytes include `AGENTS.md` and `start.md`. Doc reads are reads and searches of a doc other than `AGENTS.md`. Src calls are tool calls that read or searched `canvas-loop/src` outside `src/examples/`. All 17 builds passed acceptance (C music box 1 and 2 on the rerun after the name-match fix).
 
-| Build | Requests | Processed | Doc bytes | Src calls | Full: requests · processed | Acceptance |
+| Build | Requests | Processed | Doc bytes | Doc reads | Src calls | Full: requests · processed |
 |---|---|---|---|---|---|---|
-| A worksheet 1 | 19 | 1.33M | 30.9k | 2 | 24 · 1.80M | pass |
-| A worksheet 2 | 18 | 1.22M | 28.2k | 1 | 26 · 1.95M | pass |
-| C worksheet 1 | 15 | 0.95M | 24.6k | 0 | 21 · 1.46M | pass |
-| C worksheet 2 | 18 | 1.21M | 29.1k | 0 | 23 · 1.67M | pass |
-| A music box 1 | 27 | 2.36M | 58.9k | 6 | 33 · 3.11M | pass |
-| A music box 2 | 28 | 2.68M | 66.6k | 3 | 33 · 3.35M | pass |
-| C music box 1 | 20 | 1.64M | 48.2k | 5 | 44 · 4.53M | fail (rerun) |
-| C music box 2 | 35 | 3.16M | 55.4k | 12 | 48 · 4.82M | fail (rerun) |
+| A worksheet 1, 2 | 19, 18 | 1.33M, 1.22M | 30.9k, 28.2k | 5, 5 | 2, 1 | 24 · 1.80M, 26 · 1.95M |
+| C worksheet 1, 2 | 15, 18 | 0.95M, 1.21M | 24.6k, 29.1k | 5, 6 | 0, 0 | 21 · 1.46M, 23 · 1.67M |
+| D worksheet 1, 2 | 18, 10 | 1.23M, 0.57M | 31.9k, 20.7k | 10, 4 | 0, 0 | 28 · 2.22M, 16 · 1.07M |
+| E worksheet 1, 2 | 18, 19 | 1.22M, 1.25M | 28.8k, 25.7k | 5, 5 | 2, 4 | 27 · 2.10M, 23 · 1.60M |
+| A music box 1, 2 | 27, 28 | 2.36M, 2.68M | 58.9k, 66.6k | 11, 9 | 6, 3 | 33 · 3.11M, 33 · 3.35M |
+| C music box 1, 2, 3 | 20, 35, 20 | 1.64M, 3.16M, 1.82M | 48.2k, 55.4k, 49.8k | 8, 10, 10 | 5, 12, 3 | 44 · 4.53M, 48 · 4.82M, 24 · 2.32M |
+| D music box 1, 2 | 26, 34 | 2.46M, 2.82M | 48.7k, 41.0k | 14, 16 | 2, 5 | 33 · 3.39M, 38 · 3.29M |
+| E music box 1, 2 | 23, 23 | 1.76M, 1.75M | 33.8k, 32.4k | 10, 10 | 4, 11 | 29 · 2.43M, 40 · 3.78M |
 
-**Acceptance rerun** (display awake, code unchanged; `builds/c/musicbox-run{1,2}/ACCEPT-RERUN.md`). Both fail steps 13–14 only: "no textbox named \"Label\"". Both pages style the label `text-transform: uppercase`, so Chrome names the field "LABEL". `measure.ts` `findNode` matches the name case-sensitively; its `roleMatches` does not. Lid, crank (3 notes) and keys (7 notes in all) pass. Typing into the field by hand engraves the plate in both builds.
+Processed tokens per accepted build, mean (range):
 
-**Scorecards.** Required behaviour: all 10 checklist items met in all 8 builds, from stills, code and `REPORT.md`. For C music box, item 9 is from a hand check, because acceptance stopped at the field. Capabilities, read from the sketch source:
+| Stage | Worksheet, fair cut | Music box, fair cut | Worksheet, full | Music box, full |
+|---|---|---|---|---|
+| A | 1.27M (1.22–1.33) | 2.52M (2.36–2.68) | 1.87M | 3.23M |
+| C | 1.08M (0.95–1.21) | 2.21M (1.64–3.16) | 1.56M | 3.89M |
+| D | 0.90M (0.57–1.23) | 2.64M (2.46–2.82) | 1.64M | 3.34M |
+| E | 1.23M (1.22–1.25) | 1.75M (1.75–1.76) | 1.85M | 3.11M |
+
+The A-vs-A difference is 0.11M on the worksheet and 0.32M on the music box. C's three music boxes span 1.52M, and D's two worksheets span 0.66M: two runs per cell is thin, and most differences below are inside the spread between runs of one stage. E music box 2 spent 17 requests and 2.0M after its first passing acceptance on a visual rework and the warnings it raised, so E's music-box figure depends on where the cut falls; on the full figures E is not lower than A or D.
+
+**Scorecards.** Every `REPORT.md` claims all 10 checklist items; acceptance confirms the scripted ones, and stills were spot-checked for D music box 2 and E worksheet 2. Music-box capabilities, read from the sketch source:
 
 | Music box | `u.scaleNote` | instrument | own shader | `v.picture` cabinet | `/random` | `/motion` | HTML params |
 |---|---|---|---|---|---|---|---|
-| A 1 | yes | kalimba | yes | yes, after the warning | own hash | own ease | yes |
-| A 2 | yes | kalimba | yes | yes, after the warning | yes | own ease | yes |
-| C 1 | yes | kalimba | yes | yes | yes | yes | yes |
-| C 2 | yes | kalimba | yes | yes | yes | yes | yes |
+| A 1, 2 | yes, yes | kalimba | yes | yes, after the warning | own hash, yes | own ease | yes |
+| C 1, 2, 3 | yes, yes, no (hard-coded names) | kalimba | yes | yes | yes | yes, yes, own ease | yes |
+| D 1, 2 | yes | kalimba | yes | yes | yes | own ease, `v.ease` | yes |
+| E 1, 2 | yes | kalimba | yes | yes | yes | own ease, yes | yes |
 
-Worksheet: `mountSketch` host params in 4 of 4 (template-provided); `v.picture` in 0 of 4. Both A worksheets used `/motion` springs; both C worksheets hand-eased the tilt.
+Worksheet: `mountSketch` host params in 8 of 8 (template-provided); `v.picture` in 0 of 8; easing from `/motion` in A 2 of 2, C 0, D 0, E 1 of 2. All D and E music boxes used `v.picture` in their first sketch; the rebuilt-nodes warning still fired in all four on other static art (interior, lid faces, plate text).
 
-**R0.** Primary measure, fair cut, processed tokens per accepted build:
-- Worksheet: A 1.27M, C 1.08M. The A-vs-A difference is 0.11M; C is 0.19M lower (−15%), and both C runs are below both A runs. This is a large, consistent effect.
-- Music box, with the harness's case mismatch set aside: A 2.52M, C 2.40M. The A-vs-A difference is 0.32M and C is 0.12M lower, so the result is inconclusive. The C runs fall on both sides of A (1.64M, 3.16M).
-- Music box, by the letter of the gate: neither C build passes acceptance, so C fails the gate on this brief.
-- No capability column goes from discovered in every A build to not discovered. `/random` (1 → 2 of 2) and `/motion` (0 → 2 of 2) went up on the music box.
-- **Outcome: C does not beat A.** It wins on the worksheet and is inconclusive on the music box, or fails the gate there under a strict reading. Full figures, given for reference only: music box C 4.68M vs A 3.23M; most of the difference is the timed-out retries.
+**Stage E warnings** (D's runtime already had the 60-redraw rebuilt-nodes warning; E lowers it to 30 and adds picture-version and voice-drop warnings):
 
-**Other rules.** R4: one bypass flag (C music box 1). It is a false positive: an `awk '/re/,/re/'` range read of one BRUSHES.md section, which the script counts as a whole-file read. No action. The same awk form makes the script's per-section byte split wrong for C (shown as lines 1–80 or 1–260), but per-call totals are right. R1–R3 apply from stage D. Per open design question 4, the C music-box runs disagree in direction against A, so a third C run is warranted once the harness name match is fixed.
+| Build | Printed | What the agent did | Left at its last headless run |
+|---|---|---|---|
+| E music box 1 | rebuilt nodes (crank group, plate text), on 2 runs | moved the plate text into the cabinet picture, keyed by the label | not rerun after the fix |
+| E music box 2 | after its first acceptance: rebuilt nodes; then picture "lid" with a new version each frame, picture "crank" stale against its deps, 9 nodes not returned (from its own refactor) | moved the interior into a picture, then fixed deps and the dropped nodes over 2 more runs | none |
+| E worksheet 1 | rebuilt nodes (labels during the tilt ease) | nothing | 1 |
+| E worksheet 2 | no headless run; nothing printed | — | — |
 
-**What the core changed.**
-- Both A music-box builds hit the rebuilt-nodes warning and then moved static art into `v.picture`. No C build hit it.
-- No C build read TEA.md "Contract" or "The `Msg` union"; 3 of 4 A builds did.
-- The `Looking for:` rule changed stage A as well. No A build read a saved full copy of TEA.md; all read sections. In the original head-to-head, 5 of 7 did read the saved copy. A worksheet here is 24–26 requests vs 28 in the head-to-head HTML worksheet build. So A is not the original baseline.
-- Protocol misses: 5 in 3 builds, all heading searches.
+The voice-drop warning never fired. For comparison, both D music boxes hit the 60-redraw warning and moved art into pictures. `start.md` (C's core, kept in D and E) still says a run warns after 60 redraws; no E build noticed the mismatch.
 
-**Src reads and doc failures** (by hand, all 8 builds):
-- Key focus and page-level keys: all 4 music-box builds searched src for `keydown`/`tabindex`/focus. A 1 and C 1 forwarded keys with `figure.runtime.key`, which no doc states. C 2 read "Dual-export entries" first, so for C 2 this is a doc failure.
-- `v.clip` shape argument: A music box 2 and C music box 1 and 2 read Scopes, then searched src for `ClipShape`. Doc failure in 3 builds.
-- Motion signatures: A worksheet 1 and 2 read "Motion helpers", then searched src for `springStep`/`TICKS_PER_SECOND`. C music box 1 did the same for `ease`. Doc failure in 3 builds.
-- Root type exports (`Vec2`, `Voice`, `Style`): C music box 2 spent 8 calls on them; A music box 1 spent 1. No fact covers them.
-- Tick time units, and `param`/`setParam`: A music box 1 and 2, and A worksheet 1. C builds had them from `start.md`.
+**Topic-file use, D and E (8 builds).** `start.md` was read whole by 8 of 8.
 
-**Demand (the `Looking for:` lines, by topic file; builds out of 8).**
-
-| Topic | Builds | Main need |
+| Topic file | Builds | Main need (`Looking for:`) |
 |---|---|---|
-| `draw-layout` | 8 | `v.at` rotate and translate, `v.clip`, `v.group` |
-| `draw-shapes` + `draw-styles` | 8 | shape signatures, style keys; always read together |
-| `draw-text` | 7 | `v.text` options, `fit` |
-| `input-params` | 6 | boolean and text params |
-| `motion` | 5 | ease and spring signatures, time units |
-| `sound-voices` | 4 (every music box) | `sound` export, `u.scaleNote`, instruments |
-| `effect-shader` + `effects` | 4 (every music box) | WGSL inputs |
-| `embed-html` | 4 by src search, 1 by doc read | key focus, `runtime.key` |
-| contract, Msg union, hits, pictures | A only | covered by `start.md` in C |
+| `draw-text` | 8 | `v.text` options: `size`, `font`, weight, `align`, `fit` |
+| `draw-layout` | 8 (3 reads, 5 searches) | `v.at` translate, rotate, matrix; `v.clip` |
+| `embed-html` | 7 | `mountSketch`, `setParam` for text and number params; key focus |
+| `input-params` | 6 | `text` param declaration, `select`, number `step` |
+| `draw-shapes` | 5 | `polygon`, `path`, `curve` and gradient signatures |
+| `sound-voices` | 5 | note voices, `u.scaleNote`, instruments |
+| `effect-shader` | 4 (every music box) | WGSL per-pixel lamp shimmer |
+| `draw-styles` | 3 | default stroke, `blend` |
+| `draw-basics`, `input-messages`, `helpers`, `motion` | 2 each | `v.ease`/`v.noise`; text params; `rng`; `ease`, `springStep` |
+| `effects`, `sound-samples` | 1 each | blur on a group; a `ding` |
 
-Stage D serves these first: `draw-layout`, `draw-shapes`/`draw-styles` (a merge candidate under R3: read together every time), `draw-text`, `input-params`, `motion`, `sound-voices`, `effect-shader`, and `embed-html`. Track 3 adds the missing facts through the base: the `v.clip` shape form, `runtime.key` and canvas focus for page keys, the root type exports, and a `springStep` and `ease` signature line.
+Never opened: `contract`, `draw-pictures`, `draw-images`, `input-hits`, `perf`, `brush-strokes`, `brush-gestures`, `effect-glow`, `light`. `draw-pictures` was not opened even by the builds whose warnings cite it; the core picture facts in `start.md` served them. Protocol misses: 17 in 6 builds, most in D music box 1 (7, one batched `cat` of four files).
 
-**Evidence commit.** Evidence only, no tier change: `picture-static-art`, `random-helpers`, `motion-index`, `sound-export`, `sound-notes-index`, `shader-index`, `params-index`, `embed-controls-index`, `layout-index`, `msg-union`, `keydown-one-per-press`, `contract-exports`, `stated-need`. Two `diagnostic:` citations now name `same-drawing/watch.ts`.
+**Doc failures and the held facts** (by hand, every src call in D and E). The four held facts match the src searches:
+- Key focus (`embed-key-focus`): 4 of 4 D and E music boxes read `embed-html.md`, then searched src for `keydown` or focus; C music box 3 too. Every one wrote its own page key listener.
+- `v.clip` shape (`clip-shape-arg`): D music box 2 and E music box 2 searched src for `ClipShape` after opening `draw-layout.md`; C music box 3 too; D music box 1 rewrote its first clip argument.
+- Motion signatures (`motion-signatures`): E worksheet 2 read `motion.md`, then searched src for `springStep` and `TICKS_PER_SECOND`; E music box 2 for `ease` and `EaseName`.
+- Root type exports (`root-type-exports`): E music box 1 (`ColorStop`), music box 2 (`Vec2`, `ColorStop`, `Voice`, `EaseName`; 5 calls) and worksheet 1 (`Vec2`, `Style`). Not a doc failure by definition: none had opened `contract.md`, and no D or E build did.
 
-**For approval.**
-- **BIG CHANGE, tracks 3 and 5.** About 6,600 changed lines without generated output, about 8,450 with it. The first chunk took 533 base lines for 52 facts, about 10 per fact. On that rate the second chunk is about 3,400 lines, not 3,000. Tracks 1 and 2 as landed: about 1,000 lines.
-- **Runs** (of the 24-build cap, 8 used):
-  - D: 4 builds.
-  - E: 4 builds, after the diagnostics plan lands.
-  - A third C music-box run: 1 build.
-  - Removal runs: up to 4, only if R3 triggers.
-  - B: 0. D keeps C's core, and R5 ships the multi-file shape either way, so splitting C's effect between core and index decides nothing.
-  - In all: 9–13 builds.
-- **Tokens.** About 2.8M processed per build (mean of the 8 full figures; 1.5–2.0M worksheet, 3.1–4.8M music box). D, E and the third run: about 25M. With removal runs: about 36M. Track 3 production and the fidelity pass in the driving session: about 5–10M (estimate). Total about 30–46M processed.
-- **Before D.** Make `measure.ts` `findNode` match accessible names case-insensitively, as `roleMatches` already does. Teach `doc-use.ts` to read `awk '/re/,/re/'` section ranges.
+One gap no fact covered: the shape of gradient `stops`. D music box 1 searched the examples for a `linearGradient` call, and E music box 1 and 2 searched src for the stop type after reading `draw-shapes.md`. Other src calls: `rng` and `noise1` signatures (D music box 1, E music box 1 and 2, C music box 3; only E music box 1 had opened `helpers.md`) and shape signatures in `tea.ts` without opening `draw-shapes.md` (E worksheet 1). The D worksheets made no src call.
+
+**From the pilot (A vs C), still relevant.** Both A music boxes hit the rebuilt-nodes warning and then moved static art into `v.picture`; no C build hit it. No C build read TEA.md "Contract" or "The `Msg` union", and no D or E build opened `contract.md`; 3 of 4 A builds read those sections. The `Looking for:` rule changed stage A as well (no A build read a saved full copy of TEA.md), so A is not the original head-to-head baseline.
+
+### Decision rules
+
+- **R0.** Gate: every build in every stage passes acceptance and meets the checklist. No capability column goes from discovered in every A build to not discovered in a stage; C music box 3 lacks `u.scaleNote` (C 2 of 3). Primary measure, fair cut, against the A-vs-A difference (0.11M, 0.32M):
+  - C vs A: worksheet −0.19M, both C runs below both A runs: a large, consistent effect. Music box −0.31M: inconclusive. C does not beat A.
+  - D vs A: worksheet −0.37M, but D's runs fall on both sides of A's: inconclusive. Music box +0.12M: inconclusive.
+  - D vs C (the R5 comparison): worksheet −0.18M, mixed; music box +0.43M, more than the A-vs-A difference, but both D runs lie inside C's range (1.64–3.16M): mixed. Inconclusive on both briefs.
+  - E vs D (single change, the diagnostics): worksheet +0.33M, mixed: inconclusive. Music box −0.89M, both E runs below both D runs: a large, consistent effect on the fair cut, not attributable to the warnings (E music box 2's warnings all came after the cut; E music box 1 acted on one). On the full figures it is −0.24M and mixed.
+  - E vs C: worksheet +0.15M with both E runs above both C runs (1.22M vs 1.21M at the closest): by the letter a consistent effect against E, resting on one C run. Music box −0.45M, mixed.
+  - **Outcome:** no stage beats another on both briefs. Every whole-approach and single-change comparison is inconclusive on at least one brief.
+- **R1.** No fact moves to `core`. No D or E sketch was wrong for lack of a fact; the less capable choice was hand-written easing in 5 of 8 D and E builds, which the `motion` index line already covers (evidence only). Topic files read in every D build: `draw-text`, `draw-layout`, `embed-html`. They are candidates; not moved, because `start.md` is at 11,999 of 12,000 characters and each read is one call, mostly batched with others. `root-type-exports` goes to `index` (below).
+- **R2.** All 8 D and E builds drew circles, ellipses or arcs (3 to 22 calls each); none made a radius mistake. `shape-corners-radii` stays `topic` with `not-seen:` evidence.
+- **R3.**
+  - Never opened and needed by neither brief: `draw-images`, `brush-strokes`, `brush-gestures`, `effect-glow`, `light`, `perf`: left alone. `contract`, `draw-pictures` and `input-hits` were needed, and their core facts in `start.md` served.
+  - Merge: no pair of files is read together in 3 of 4 reads; `draw-shapes` with `draw-styles` is 2 of 4. The pilot's merge candidate is not confirmed.
+  - Doc failure in 2 or more builds: `embed-html` (4), `draw-layout` (2), `motion` (2) get the held facts; `draw-shapes` (3) gets a new fact, `gradient-stops`.
+  - Removal run: `other-view-width` (1,795 characters) was read by 2 builds and unused in 1 (D music box 1; D music box 2 read it for `v.ease` and `v.noise` and used both). By the rule this calls for a removal run. Prompts written, not run: harness `doc-staging/prompts/r-musicbox-{1,2}.md`, stage R in `RUN.md`. The trigger rests on two reads. Every other fact over 1,000 characters that was read was used in more than half its reads.
+- **R4.** No bypass read in C's 5 builds. Not triggered.
+- **R5.** D passes the gate and is not clearly worse than C: lower on the worksheet, and on the music box its runs sit inside C's range. Open design question 1 does not trigger. **The multi-file shape ships**, after the tier follow-up.
+- **E rule.** `picture-static-art`: the warning fired in 3 E builds and the sketch was fixed in 1, so it stays `core`. `picture-versions` and `drawing-returns-nodes`: each broken in one E build (music box 2, during its own picture refactor) and fixed: candidates for `topic` under the rule, to test in a later batch. Lean: keep `drawing-returns-nodes` in core; it is the contract.
+
+### Tier follow-up (applied in `canvas-loop/facts/`)
+
+| Fact | Tier | Reason |
+|---|---|---|
+| `embed-key-focus` | omit (held) → topic | R3: doc failure in 4 D/E builds; `embed-html.md` is opened by 7 of 8 |
+| `clip-shape-arg` | omit (held) → topic | R3: doc failure in 2 D/E builds; `draw-layout.md` is opened by 8 of 8 |
+| `motion-signatures` | omit (held) → topic | R3: doc failure in 2 E builds |
+| `root-type-exports` | omit (held) → topic now; index at the next production | src searches in 4 builds; `contract.md` opened by none, `start.md` by all. The checks tie index facts to the produced `start.md`, so the move lands with the production. Adds `ColorStop` |
+| `gradient-stops` | new, topic | R3: doc failure in 3 D/E builds |
+
+Evidence only, no tier change: `picture-static-art`, `picture-versions`, `drawing-returns-nodes`, `other-view-width`, `motion-index`, `random-helpers`, `sound-notes-index`, `shape-corners-radii`.
+
+### What the rollout (track 5) ships
+
+The stage-D shape, `start.md` plus 23 topic files, on main's runtime, which carries the diagnostics (E). In this order:
+1. Reconcile main's TEA.md and BRUSHES.md edits since `5025fb690` into the base (the diagnostics plan's text, including 60 → 30 redraws, which `start.md` states).
+2. Produce at threshold `topic` from the follow-up base: the four published gap facts and `gradient-stops` in their topic files; `root-type-exports` moved to `index` on the contract line, with a fact moved down to keep `start.md` under 12,000 characters; the producers' notes under *Implementation notes*.
+3. Then the pointer line, runtime messages, tests, source comments, box docs and knowledge audits, as track 5 lists. Stage R can run on the step-2 production, before or after the pointer chunk.
 
 ## Rollout shape
 

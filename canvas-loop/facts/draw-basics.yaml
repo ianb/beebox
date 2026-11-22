@@ -3,6 +3,7 @@
   tier: core
   why: "inventory core: draw returns the drawing (diagnostics-inventory.md:90); canvas-style statements are the model's default."
   needs: ["contract-exports"]
+  evidence: ["diagnostic: stage D music box 1 and E music box 2, node made and not returned (a helper's result dropped while moving art into pictures); each fixed it in the next run"]
   source: TEA.md#drawing
   text: |
     Each drawing call on `v` returns a node and draws nothing by itself. `draw`
@@ -106,6 +107,7 @@
 - id: other-view-width
   kind: cost
   tier: topic
+  evidence: ["seen: stage D music box 2 read it for v.ease and v.noise and used both; D music box 1 read it and used none of its calls (1 of 2 reads unused; removal run under R3)"]
   source: TEA.md#other-view-members
   text: |
     - `v.width`, `v.height`: the canvas size, or the picture's size inside a
