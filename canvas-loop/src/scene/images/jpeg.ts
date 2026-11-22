@@ -9,9 +9,8 @@
 // @napi-rs/canvas 1.1.0, 2026-11-21) on the same files, which shaped what is
 // refused here:
 // - Alike, so accepted: baseline and progressive Huffman coding; grey and
-//   YCbCr (or Adobe RGB) files; EXIF orientations 1–8, read from the first
-//   EXIF segment wherever it sits before SOS, in either byte order, and taken
-//   as 1 when its value is not 1–8 or not a SHORT; ICC profiles (sRGB,
+//   YCbCr (or Adobe RGB) files; EXIF orientations 1–8 from an EXIF segment
+//   anywhere before SOS, in either byte order (exif.ts reads it); ICC profiles (sRGB,
 //   Display P3, Adobe RGB, a broken one ignored); entropy data that is wrong
 //   but whole (both draw the same wrong pixels); a cut file whose EOI was put
 //   back (both draw the missing rows grey).
@@ -24,8 +23,12 @@
 // - Also refused: lossless (SOF3) and hierarchical files, which are not
 //   checked in every browser a figure runs in (Chrome 150 and headless decode
 //   lossless alike; Safari is not checked); a deferred height (0 in the SOF,
-//   given later by DNL), which no check before decoding can bound; and two
-//   EXIF segments, whose orientations a decoder could choose between.
+//   given later by DNL), which no check before decoding can bound; the
+//   hierarchical markers DHP and EXP; a scan header (SOS) whose component
+//   count or length does not hold; and two EXIF segments, or one after the
+//   image data starts, whose orientations a decoder could choose between.
+
+import { tiffOrientation } from "./exif.js";
 
 /** At most this many marker segments are read: a file of empty segments does not make the scan long. */
 const MAX_SEGMENTS = 4096;
@@ -54,6 +57,8 @@ const SOI = 0xd8;
 const EOI = 0xd9;
 const SOS = 0xda;
 const APP1 = 0xe1;
+/** DHP and EXP: hierarchical-mode markers, refused with the hierarchical frames. */
+const HIERARCHICAL = new Set([0xde, 0xdf]);
 
 /** A segment's payload: after its marker and two-byte length, inside the file. */
 interface Segment {
@@ -67,6 +72,7 @@ interface Frame {
   marker?: number;
   width?: number;
   height?: number;
+  components?: number;
   orientation: number;
   exif: number;
 }
@@ -93,27 +99,6 @@ function segmentAt(bytes: Uint8Array, at: number): Segment | string {
   return { marker, start: m + 3, end: m + 1 + length };
 }
 
-/** The orientation in an EXIF segment's IFD0 (1 when it holds none both runtimes read), every read inside the segment. */
-function exifOrientation(bytes: Uint8Array, s: Segment): number {
-  const tiff = s.start + 6;
-  const inside = (offset: number, size: number): boolean => offset >= 0 && tiff + offset + size <= s.end;
-  const little = ascii(bytes, { at: tiff, text: "II" });
-  if (!inside(0, 8) || (!little && !ascii(bytes, { at: tiff, text: "MM" }))) return 1;
-  const d = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (d.getUint16(tiff + 2, little) !== 42) return 1;
-  const ifd = d.getUint32(tiff + 4, little);
-  if (!inside(ifd, 2)) return 1;
-  const count = d.getUint16(tiff + ifd, little);
-  for (let i = 0; i < count && inside(ifd + 2 + i * 12, 12); i++) {
-    const entry = tiff + ifd + 2 + i * 12;
-    if (d.getUint16(entry, little) !== 0x01_12) continue;
-    if (d.getUint16(entry + 2, little) !== 3 || d.getUint32(entry + 4, little) !== 1) return 1;
-    const value = d.getUint16(entry + 8, little);
-    return value >= 1 && value <= 8 ? value : 1;
-  }
-  return 1;
-}
-
 /** The frame header's size, or why it is refused. */
 function readFrame(...[bytes, s, frame]: [Uint8Array, Segment, Frame]): string | undefined {
   const kind = FRAMES[s.marker] ?? "unknown";
@@ -132,13 +117,28 @@ function readFrame(...[bytes, s, frame]: [Uint8Array, Segment, Frame]): string |
   frame.marker = s.marker;
   frame.width = width;
   frame.height = height;
+  frame.components = components;
   return undefined;
 }
 
+/** Why a scan header (SOS) does not hold: 1 to 4 components, at most the frame's, and a length of exactly their fields. */
+function scanHeaderProblem(...[bytes, s, frame]: [Uint8Array, Segment, Frame]): string | undefined {
+  const count = s.end > s.start ? (bytes[s.start] ?? 0) : 0;
+  if (count < 1 || count > 4 || count > (frame.components ?? 0)) return `has a scan header (SOS) for ${count} components in a frame of ${frame.components ?? 0}`;
+  if (s.end - s.start !== 4 + 2 * count) return `has a scan header (SOS) of ${s.end - s.start} bytes for ${count} components`;
+  return undefined;
+}
+
+/** A marker refused wherever it is: a hierarchical-mode one (DHP, EXP). */
+const refusedMarker = (marker: number): string | undefined => (HIERARCHICAL.has(marker) ? `has a hierarchical-mode marker (${marker.toString(16).toUpperCase()}), which not every browser decodes` : undefined);
+
+/** An APP1 segment that holds EXIF. */
+const isExif = (...[bytes, s]: [Uint8Array, Segment]): boolean => s.marker === APP1 && s.end - s.start >= 6 && ascii(bytes, { at: s.start, text: "Exif\0\0" });
+
 /** After the first SOS: through the entropy-coded data and any later scans' segments, to EOI. */
-function scanToEnd(...[bytes, from, segments]: [Uint8Array, number, number]): string | undefined {
+function scanToEnd(...[bytes, from, frame]: [Uint8Array, number, Frame & { segments: number }]): string | undefined {
   let at = from;
-  for (let n = segments; ; ) {
+  for (let n = frame.segments; ; ) {
     const ff = bytes.indexOf(0xff, at);
     if (ff === -1) return "ends without its end marker (EOI): the file is cut short";
     const s = segmentAt(bytes, ff);
@@ -150,6 +150,9 @@ function scanToEnd(...[bytes, from, segments]: [Uint8Array, number, number]): st
     }
     if (s.marker === EOI) return undefined;
     if (s.marker === SOI || FRAMES[s.marker] !== undefined) return "has a second image or frame header after its image data";
+    if (isExif(bytes, s)) return "has an EXIF segment after its image data starts";
+    const problem = refusedMarker(s.marker) ?? (s.marker === SOS ? scanHeaderProblem(bytes, s, frame) : undefined);
+    if (problem !== undefined) return problem;
     if (++n > MAX_SEGMENTS) return `has more than ${MAX_SEGMENTS} segments`;
     at = s.end;
   }
@@ -167,15 +170,19 @@ export function jpegSize(bytes: Uint8Array): { width: number; height: number } |
     if (s.marker === EOI) return "ends (EOI) before its image data (SOS)";
     if (s.marker === SOI) return "has a second start marker (SOI)";
     if (bare(s.marker)) return `has a stray marker ${s.marker.toString(16).toUpperCase()} before its image data`;
+    const refused = refusedMarker(s.marker);
+    if (refused !== undefined) return refused;
     if (FRAMES[s.marker] !== undefined) {
       const problem = readFrame(bytes, s, frame);
       if (problem !== undefined) return problem;
-    } else if (s.marker === APP1 && s.end - s.start >= 6 && ascii(bytes, { at: s.start, text: "Exif\0\0" })) {
+    } else if (isExif(bytes, s)) {
       if (++frame.exif > 1) return "has two EXIF segments, so its orientation is not certain";
-      frame.orientation = exifOrientation(bytes, s);
+      const orientation = tiffOrientation(bytes, { start: s.start + 6, end: s.end });
+      if (typeof orientation === "string") return orientation;
+      frame.orientation = orientation;
     } else if (s.marker === SOS) {
       if (frame.width === undefined || frame.height === undefined) return "has image data (SOS) before its frame header (SOF)";
-      const problem = scanToEnd(bytes, s.end, n);
+      const problem = scanHeaderProblem(bytes, s, frame) ?? scanToEnd(bytes, s.end, { ...frame, segments: n });
       if (problem !== undefined) return problem;
       const turned = frame.orientation >= 5;
       return { width: turned ? frame.height : frame.width, height: turned ? frame.width : frame.height };

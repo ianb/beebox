@@ -524,7 +524,8 @@ export function draw(v: View): RootDrawing {
 
 - **Import** a file beside the sketch: `import photo from "./photo.png"`
   (a `Uint8Array`; `.webp`, `.avif`, `.jpg` and `.jpeg` alike, in lower
-  case: rename a camera's `IMG_1.JPG`). In a Bee Box figure, a file elsewhere in the box works
+  or upper case, so a camera's `IMG_1.JPG` works; mixed case such as
+  `.Jpg` does not). In a Bee Box figure, a file elsewhere in the box works
   too: `import photo from "@/files/photo.png"`. Nothing is fetched at run
   time.
 - **Declare** each image in `export const images = { name: bytes }`. Only
@@ -546,8 +547,12 @@ export function draw(v: View): RootDrawing {
   profile, or state BT.709, BT.2020 or Display P3 primaries with the sRGB
   or BT.709 transfer, at any bit depth; an HDR AVIF (PQ or HLG transfer)
   is refused before `init`, since the headless decoder does not tone-map
-  it as a browser does. A PNG whose chunks, image data or scanline filters
-  are corrupt is refused before `init` in both runtimes.
+  it as a browser does. An AVIF's rotation and mirroring (`irot`,
+  `imir`) are applied in both runtimes, its size after turning. A PNG
+  whose chunks, image data or scanline filters are corrupt is refused
+  before `init` in both runtimes. A PNG or WebP with an EXIF orientation
+  other than 1 is refused before `init` (one runtime turns it, the other
+  does not): turn the pixels themselves and save it without one.
 - **JPEG.** A JPEG is drawn turned by its EXIF orientation, in both
   runtimes, and its `width` and `height` are after turning (a photo
   taken upright is upright). An ICC profile is converted to sRGB. A JPEG
@@ -555,7 +560,9 @@ export function draw(v: View): RootDrawing {
   drawn; refused before `init`: arithmetic coding, 12-bit samples,
   lossless and hierarchical JPEGs (not every browser decodes them), CMYK
   (the two runtimes convert it differently), a deferred height, two EXIF
-  segments, and a file cut short (no end marker). A file whose image data
+  segments or one after the image data starts, more than one EXIF
+  orientation or one in the Exif sub-IFD, and a file cut short (no end
+  marker). A file whose image data
   is damaged but whole is not detected: both runtimes draw the same wrong
   pixels, or grey for rows that are missing.
 - **Limits**, checked before anything decodes: each file at most 4 MB;

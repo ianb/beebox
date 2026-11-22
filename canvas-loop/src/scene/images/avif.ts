@@ -11,6 +11,9 @@
 // the same sRGB within 2 levels. An HDR transfer (PQ, HLG) does not: headless draws the
 // coded values, a browser tone-maps them. So an nclx `colr` must state the sRGB
 // transfer (or none) and one of those primaries; others are refused here.
+// A rotation (`irot`) and mirroring (`imir`) of the primary item are drawn
+// alike in both (corners checked for every turn, both mirrors and turns with
+// mirrors); a quarter turn swaps the size the limits and the decode check use.
 // An image sequence (major brand `avis`, or a `moov` track) is refused too:
 // the decoder may draw a sequence frame larger than the primary item's
 // `ispe`, which no header check can bound before decoding (TEA.md, "Images").
@@ -166,7 +169,14 @@ function scan(d: DataView): { width: number; height: number } | string {
   if (ispe === undefined) return "gives its primary item no size (ispe)";
   const f = new Fields(d, ispe);
   const [width, height] = [f.u32(4), f.u32(8)];
-  return width > 0 && height > 0 ? { width, height } : `gives a size of ${width}×${height}`;
+  if (width === 0 || height === 0) return `gives a size of ${width}×${height}`;
+  // Both decoders draw the item turned (irot, quarter turns anticlockwise) and mirrored (imir): a quarter or three-quarter turn swaps the sides.
+  const [irot, imir] = [mine.filter((b) => b.type === "irot"), mine.filter((b) => b.type === "imir")];
+  if (irot.length > 1 || imir.length > 1) return "has more than one rotation (irot) or mirroring (imir) for its primary item";
+  // Each holds its one byte inside the box (a short one is refused).
+  const quarter = irot.some((b) => (new Fields(d, b).u8(0) & 1) === 1);
+  for (const b of imir) new Fields(d, b).u8(0);
+  return quarter ? { width: height, height: width } : { width, height };
 }
 
 /** The size of an AVIF's primary item, or why the file is not read (a phrase following "the AVIF file"). */

@@ -13,7 +13,7 @@ import { SketchUsageError } from "../../../src/core/errors.js";
 import { preloadImages } from "../../../src/scene/images/preload.js";
 import type { DecodedImages } from "../../../src/scene/images/preload.js";
 import { decodeHeadless } from "../../../src/headless/tea-runtime/image-decode.js";
-import { ORIENTED, QUAD_CORNERS, exifOrientation, iccSegment, withSegments } from "../../images/jpeg-write.js";
+import { AVIF_TURNS, ORIENTED, QUAD_CORNERS, exifOrientation, iccSegment, withSegments } from "../../images/jpeg-write.js";
 import { DISPLAY_P3_AS_SRGB, DISPLAY_P3_FIXTURE, DISPLAY_P3_SRGB_TRANSFER_AS_SRGB, P3_COLORANTS, matrixProfile, pngWithIdat, srgbProfile, writePng } from "../../images/png-write.js";
 
 const fixture = (name: string): Uint8Array => new Uint8Array(readFileSync(new URL(`../../fixtures/images/${name}`, import.meta.url)));
@@ -136,4 +136,14 @@ test("headless: a JPEG cut short (no EOI) is refused at preload", async () => {
   const whole = fixture("quad.jpg");
   await assert.rejects(preloadImages({ cut: whole.subarray(0, whole.length - 40) }, { decode: decodeHeadless }), (e: unknown) => e instanceof SketchUsageError && /image "cut" cannot be read: the JPEG file ends .*: the file is cut short/.test(e.message));
   await assert.rejects(preloadImages({ cut: whole.subarray(0, whole.length - 2) }, { decode: decodeHeadless }), /the JPEG file ends without its end marker \(EOI\): the file is cut short/);
+});
+
+// An AVIF's irot and imir: drawn alike in HeadlessChrome 150 (the gate), the size after turning.
+test("headless: an AVIF turned and mirrored by irot and imir is drawn so, its size after turning", async () => {
+  for (const [name, corners] of Object.entries(AVIF_TURNS)) {
+    const image = await decoded(`quad-${name}.avif`);
+    assert.deepEqual([image.width, image.height], name.startsWith("irot1") || name === "irot3" ? [16, 24] : [24, 16], `${name} size`);
+    const at = [image.at(1, 1), image.at(image.width - 2, 1), image.at(1, image.height - 2), image.at(image.width - 2, image.height - 2)];
+    for (const [i, corner] of corners.entries()) near(at[i] ?? [], QUAD_CORNERS[corner], { tolerance: 6, what: `${name}, drawn corner ${i} shows the stored ${corner}` });
+  }
 });

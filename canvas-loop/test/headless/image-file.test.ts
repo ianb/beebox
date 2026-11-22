@@ -45,6 +45,19 @@ test("a sibling image import type-checks, loads as its bytes in Node, and bundle
   assert.ok(js.includes(Buffer.from(PNG).toString("base64")), "the page bundler inlines the bytes");
 });
 
+test("an upper-case extension is an image import in the type check, the Node loader and the bundler; mixed case is not", async () => {
+  const { dir, file } = sketchDir('import dot from "./IMG_1.JPG";');
+  writeFileSync(join(dir, "IMG_1.JPG"), PNG);
+  assert.deepEqual(await checkSketchTypes([file]), []);
+  registerSketchImports();
+  const loaded: Record<string, unknown> = await import(pathToFileURL(file).href);
+  assert.deepEqual(loaded.images, { dot: PNG });
+  assert.ok((await bundleEntry(file)).includes(Buffer.from(PNG).toString("base64")));
+  const mixed = sketchDir('import dot from "./IMG_2.Jpg";');
+  writeFileSync(join(mixed.dir, "IMG_2.Jpg"), PNG);
+  await assert.rejects(bundleEntry(mixed.file), /No loader is configured for "\.Jpg" files/);
+});
+
 test("an image outside the importer's directory is refused by the loader and the bundler", async () => {
   const { dir } = sketchDir('import dot from "./dot.png";');
   const inner = join(dir, "inner");

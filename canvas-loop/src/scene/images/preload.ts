@@ -58,13 +58,15 @@ export function readImagesExport(raw: unknown): { images: Readonly<Record<string
 const mb = (bytes: number): string => `${(bytes / 1_000_000).toFixed(1)} MB`;
 const mib = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
-/** Each declared image's header, once the export and every limit are checked. */
+/** Each declared image's bytes (a copy) and header, once the export and every limit are checked. */
 function checkedHeaders(images: Readonly<Record<string, Uint8Array>>): [string, Uint8Array, ImageHeader][] {
   const entries = Object.entries(images);
   const total = entries.reduce((n, [, bytes]) => n + bytes.length, 0);
   if (total > IMAGE_LIMITS.totalBytes) throw new SketchUsageError({ detail: `the declared images are ${mb(total)} in all, over the ${mb(IMAGE_LIMITS.totalBytes)} a sketch may declare` });
   let decoded = 0;
-  return entries.map(([name, bytes]) => {
+  // A copy of each array, read for its header and then decoded: the sketch's own array could change while an earlier image decodes.
+  return entries.map(([name, declared]) => {
+    const bytes = declared.slice();
     const header = readImageHeader(bytes);
     if (typeof header === "string") throw new SketchUsageError({ detail: `image "${name}" cannot be read: ${header}` });
     const { width, height } = header;
