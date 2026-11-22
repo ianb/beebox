@@ -196,6 +196,8 @@ class TeaRunner {
     const draw = (): void => this.#surface.draw((v) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [v, model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(frame, draw);
+    // Judged every frame, as a browser would call `draw`; outside the draw timing.
+    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ frame, model, params }));
     // Every recorded frame's shaders compile, so an error between captures still stops the run.
     this.#step = { frame, name: "render" };
     await this.#surface.prepare();

@@ -1043,6 +1043,21 @@ without it reports `NoWebGpuError` through `onError`, and one with no GPU
 adapter `NoGpuAdapterError`. It injects no styles — hosts import
 `@ianbicking/canvas-loop/browser/figure.css` (CSP-clean by construction).
 
+It returns the figure's teardown, which also carries the host's controls:
+`setParam(name, value)`, `trigger(name)` and `dispose()`. Each call counts as
+a user gesture (it unlocks sound) and is checked like a panel edit: an
+unknown name, a mismatched value or a number off a whole-number `step` warns
+and is ignored, an out-of-range number is clamped. A call before the figure runs applies when it starts, but
+cannot unlock sound. `onParamsChange` reports every applied change, the
+host's and a restart's included, so a page can push values in and hear them
+out:
+
+```ts
+const figure = mountSketch(el, { module: sketch, panel: false, onParamsChange: (v) => (slider.value = String(v.size)) });
+slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNumber));
+chime.addEventListener("click", () => figure.trigger("ring")); // a button outside the figure plays the sketch's sound
+```
+
 A figure's log (`v.log` and warnings) goes to the browser
 console as `[canvas-loop] frame N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
@@ -1056,10 +1071,13 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 - Return the same `model` from `tick` once nothing moves (snap an ease to its
   target when it is close). Otherwise the browser draws the unchanged scene
   every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
+  A run warns after 60 redraws for new models or params with the same
+  drawing.
 - Keep static art in a [picture](#pictures): otherwise it is rebuilt and
   redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
   `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a scene's
-  GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
+  GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once. A run
+  warns when large parts stay the same for 60 redraws while the rest moves.
 - Clip only to a simple shape. A clip tests every edge of its outline at every
   pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
   of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.

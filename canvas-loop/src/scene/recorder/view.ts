@@ -50,6 +50,9 @@ import { layoutBox } from "../layout-box.js";
 import { flowChildren } from "./flow.js";
 import { checkName } from "./options.js";
 
+/** Deep equality of recorded nodes, picture versions by identity: what the same-drawing watch compares frames with. */
+export { sameData } from "./pictures.js";
+
 export class SceneRecorder extends PureHelpers implements View {
   readonly #canvas: { width: number; height: number };
   readonly #text: TextMeasurer | undefined;

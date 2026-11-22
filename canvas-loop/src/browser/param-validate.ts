@@ -60,7 +60,7 @@ export function sanitizeInitialParams(deps: { decl: ParamsDecl; overrides: Param
   if (overrides === undefined) return undefined;
   const out: Record<string, number | boolean | string> = {};
   for (const [name, value] of Object.entries(overrides)) {
-    const param = decl[name];
+    const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
     if (param === undefined) {
       console.warn(`canvas-loop: ignoring initial param "${name}" — the sketch declares no such param`);
       continue;
@@ -88,7 +88,7 @@ export function sanitizeParamChange(deps: {
   value: number | boolean | string;
 }): number | boolean | string | undefined {
   const { decl, name, value } = deps;
-  const param = decl[name];
+  const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
   if (param === undefined) {
     console.warn(`canvas-loop: ignoring param "${name}" — the sketch declares no such param`);
     return undefined;

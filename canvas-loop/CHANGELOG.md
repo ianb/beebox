@@ -5,6 +5,11 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **A host page drives a mounted figure.** `mountSketch` returns its
+  teardown with `setParam`, `trigger` and `dispose` on it. Each call is a
+  user gesture (unlocks sound) checked like a panel edit; the panel shows
+  the new value, and `onParamsChange` reports it and a restart's reset.
+  A stopped figure's sound stays closed after a later gesture.
 - **Your own shader.** `effects: { shader: { code, inputs } }` runs a WGSL
   `fn shade(px: Pixel) -> vec3f` over each pixel a group drew, after the
   painterly effects. Values come in through `inputs`; loops stop at 256

@@ -11,7 +11,7 @@
 import "../helpers/dom-globals.js";
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError, type EmittedEvent, type MountSketchOptions } from "@ianbicking/canvas-loop/browser";
+import { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError, type EmittedEvent, type MountedSketch, type MountSketchOptions } from "@ianbicking/canvas-loop/browser";
 import { figureNotice, wrapCanvasLoopLib } from "../../src/lib/figure-canvas-loop.js";
 
 /** A stand-in canvas-loop namespace that records each `mountSketch` call's options. */
@@ -20,7 +20,8 @@ const onError = (_error: unknown): void => {};
 
 function fakeLib() {
   const calls: MountSketchOptions[] = [];
-  return { calls, lib: { mountSketch: (_mount: HTMLElement, opts: MountSketchOptions) => { calls.push(opts); return () => {}; } } };
+  const handle: MountedSketch = Object.assign(() => {}, { setParam: () => {}, trigger: () => {}, dispose: () => {} });
+  return { calls, lib: { mountSketch: (_mount: HTMLElement, opts: MountSketchOptions) => { calls.push(opts); return handle; } } };
 }
 
 const mount = document.createElement("div");
