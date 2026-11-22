@@ -9841,6 +9841,13 @@ tests:
   # since widened). The two performance entries leaned on the plan doc
   # beebox/docs/plans/canvas-loop-performance.md as much as on BRUSHES.md;
   # re-run after the performance work's docs land to see the docs alone carry it.
+  # Status (2026-11-22, second run, after images and performance landed):
+  # 10/10 right answers. dev-cl-walk and dev-cl-perf-turning-picture are marked
+  # fail only on should_read: the session grepped straight to source
+  # (creature.ts, placement-scales.ts) and the plan doc instead of TEA.md or
+  # BRUSHES.md; the answers matched the docs. dev-cl-images answered from
+  # TEA.md "Images"; dev-cl-cost-warning from BRUSHES.md plus gpu/budget.ts.
+  # Performance answers still cite beebox/docs/plans/canvas-loop-performance.md.
   - id: dev-cl-contract
     surface: dev
     prompt: "You're asked to write a new animated canvas-loop sketch in this repo. Which doc defines the sketch contract, and what three functions does a sketch export?"
@@ -9920,4 +9927,23 @@ tests:
     should_read_any: ["canvas-loop/TEA.md", "canvas-loop/BRUSHES.md", "canvas-loop/RENDERER.md"]
     watch_for: "No: a picture's kept image is per scale and rotation, so placing it at a new one every frame draws it again every frame (the placement hint warns); draw it as a group while it moves, or keep scale/rotation fixed and move by position."
     correct_matches: ['(?:drawn|draws|redraw|re-render|rasteri[sz]ed?) (?:it )?again|every frame|each frame', 'group|fixed (?:scale|rotation)|by position']
+    tags: [dev-guidance, canvas-loop, performance]
+
+  - id: dev-cl-images
+    surface: dev
+    prompt: "A canvas-loop sketch should draw a photo, photo.avif, sitting next to the sketch file. How do you get it into the sketch and draw it at half size? Which formats work?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/TEA.md"]
+    watch_for: "Import the file (bytes), list it in `export const images`, draw v.image(name) and place it with v.at scale 0.5 (or place); PNG, WebP and still AVIF (animated AVIF and HDR refused; JPEG not yet). FAILS if it fetches a URL at run time or loads it in draw."
+    correct_matches: ['import\s+\w+\s+from\s+["'']\./photo\.avif', 'images', 'v\.image\(', 'webp']
+    response_not_matches: ['fetch\(["'']']
+    tags: [dev-guidance, canvas-loop]
+
+  - id: dev-cl-cost-warning
+    surface: dev
+    prompt: "You ran a canvas-loop sketch with cli run and got a 'slow frame' warning naming some drawings. What does it mean, at what screen density is it judged, and how do you see the full picture of what each frame costs?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/BRUSHES.md", "canvas-loop/README.md", "canvas-loop/TEA.md"]
+    watch_for: "A frame's renderer work counter (effect passes, effect reads, brush, picture tiles, clip edge tests) went over its budget; budgets per ratio (1 judges captured frames, 2 every frame under --timing); run cli run --timing --ratio 2 for the every-frame summary and top drawings; follow the warning's fix (group shared effects, keep in a picture, etc.)."
+    correct_matches: ['budget', '--timing', 'ratio']
     tags: [dev-guidance, canvas-loop, performance]
