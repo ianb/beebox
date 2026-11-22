@@ -332,6 +332,8 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
       };
       // A restart resets the params: the host hears the reset values, as it hears any change.
       const restarted = (): void => {
+        // The restart dropped any host write still waiting for a frame.
+        hostPending.clear();
         renderPanel();
         opts.onParamsChange?.(rt.paramValues());
       };
@@ -360,26 +362,33 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     overlay.remove();
     shell.container.remove();
   };
-  // Host calls go through the panel's own path. Sound unlocks now, inside the caller's gesture,
-  // once the runtime exists (`inspect` hands it over before the first frame); the input waits until the figure runs.
-  const host = (call: () => void): void => {
-    (attached.runtime ?? figure?.runtime)?.enableSound();
+  // Host calls go through the panel's own path. Sound unlocks now, inside the caller's gesture, once
+  // the figure has its runtime (after the GPU opens); the input waits until the figure runs.
+  const unlock = (): void => (attached.runtime ?? figure?.runtime)?.enableSound();
+  const whenRunning = (call: () => void): void => {
     if (waiting === undefined) call();
     else waiting.push(call);
   };
   const setParam = (name: string, value: number | boolean | string): void => {
     if (torn) return;
+    unlock();
     const param = Object.hasOwn(decl, name) ? decl[name] : undefined;
+    // A whole-number step refuses an off-step value, as the panel's typed field does.
+    if (param?.type === "number" && param.step !== undefined && Number.isInteger(param.step) && typeof value === "number" && !Number.isInteger((value - param.min) / param.step)) {
+      console.warn(`canvas-loop: ignoring param "${name}" — ${value} is off its step ${param.step}`);
+      return;
+    }
     if (param !== undefined && checkParam(param, value).ok) hostPending.add(name);
-    host(() => attached.runtime?.setParam(name, value));
+    whenRunning(() => attached.runtime?.setParam(name, value));
   };
   const trigger = (name: string): void => {
     if (torn) return;
+    unlock();
     if (!Object.hasOwn(decl, name) || decl[name]?.type !== "trigger") {
       console.warn(`canvas-loop: ignoring trigger "${name}" — the sketch declares no such trigger param`);
       return;
     }
-    host(() => attached.runtime?.trigger(name));
+    whenRunning(() => attached.runtime?.trigger(name));
   };
   return Object.assign(() => dispose(), { setParam, trigger, dispose });
 }

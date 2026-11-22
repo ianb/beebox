@@ -357,7 +357,8 @@ test("a handled event carries the sketch's activity(model) after the fold; a thr
 
 test("the mountSketch handle drives params from the host: validated like a panel edit, a user gesture, queued before the figure runs", async () => {
   const mount = new FakeElement("div");
-  const { module } = makeModule();
+  const base = makeModule().module;
+  const module = { ...base, params: { ...decl, steps: { type: "number", min: 0, max: 10, default: 0, step: 2 } } };
   const reported: (number | boolean | string | undefined)[] = [];
   let unlocks = 0;
   const handle = mountSketch(asHTMLElement(mount), {
@@ -392,6 +393,7 @@ test("the mountSketch handle drives params from the host: validated like a panel
     handle.setParam("toString", 1);
     handle.setParam("glow", 3);
     handle.setParam("speed", 99);
+    handle.setParam("steps", 3);
     handle.trigger("speed");
     handle.trigger("reset");
   });
@@ -401,8 +403,9 @@ test("the mountSketch handle drives params from the host: validated like a panel
   assert.ok(warnings.some((w) => w.includes("\"glow\"") && w.includes("not a boolean")), "a mismatched value warns");
   assert.ok(warnings.some((w) => w.includes("\"speed\"") && w.includes("clamped 99")), "an out-of-range number is clamped");
   assert.ok(warnings.some((w) => w.includes("trigger \"speed\"")), "triggering a non-trigger param warns");
+  assert.ok(warnings.some((w) => w.includes("\"steps\"") && w.includes("off its step 2")), "an off-step value for a whole-number step is refused, as the panel's field does");
   assert.deepEqual(reported, [5], "only the clamped speed applied");
-  assert.equal(unlocks, 7, "each host call unlocks sound; a refused trigger does not");
+  assert.equal(unlocks, 9, "each host call unlocks sound, a refused one included");
 
   assert.equal(typeof handle, "function", "the handle is still the teardown function");
   handle.dispose();
