@@ -65,7 +65,12 @@ const MIGRATION_WAIT_MS = 15_000;
 export function migrationLockPath(identity: string): string {
   const digest = createHash("sha256").update(path.resolve(identity)).digest("hex").slice(0, 32);
   const user = process.getuid === undefined ? os.userInfo().username : String(process.getuid());
-  return path.join(os.tmpdir(), `bbx-state-migration-locks-${user}`, `${digest}.lock`);
+  // `BBX_OS_TMPDIR` is the temp dir a development process had before the dev
+  // temp root replaced it (bin/lib/dev-tmp.ts): keying on it keeps one lock for
+  // an updated checkout and an older one still on the OS default. Production
+  // never sets it.
+  const base = process.env.BBX_OS_TMPDIR ?? os.tmpdir();
+  return path.join(base, `bbx-state-migration-locks-${user}`, `${digest}.lock`);
 }
 
 async function withMigrationLock<T>(identity: string, fn: () => Promise<T>): Promise<T> {
