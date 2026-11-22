@@ -132,15 +132,56 @@ export function inkBox(nodes: readonly SceneNode[]): Box | null {
   return box.x0 > box.x1 || box.y0 > box.y1 ? null : box;
 }
 
-const owned = new WeakMap<PictureVersion, Box>();
+const reached = new WeakMap<PictureVersion, Map<string, Box>>();
 
-/** Everything a version's body paints itself, in its own coordinates (lights and casters by their own ink; empty: x0 > x1): what its canonical layer holds (gpu/turns.ts). */
-export function versionInk(v: PictureVersion): Box {
-  const hit = owned.get(v);
+/**
+ * Everything a version's body draws or reads under linear part `lin` (its translation ignored), for a turned
+ * picture's canonical layer (gpu/turns.ts): each nested picture's body under its composed transform (a brush keeps
+ * its √|det| width there), a mask's artwork as well as its body (an effect or smudge in the artwork reads it), lights
+ * and casters by their own ink. Each version is walked once per linear part. Empty: x0 > x1.
+ */
+export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box {
+  const m: Mat = [lin[0], lin[1], lin[2], lin[3], 0, 0];
+  const key = m.join(",");
+  const memo = reached.get(v) ?? new Map<string, Box>();
+  reached.set(v, memo);
+  const hit = memo.get(key);
   if (hit !== undefined) return hit;
-  const box = ownBox(v);
-  owned.set(v, box);
+  const box = reachOf(v.children, { m, ground: versionRect(v) });
+  memo.set(key, box);
   return box;
+}
+
+function reachOf(...[nodes, a]: [readonly SceneNode[], { m: Mat; ground: Box }]): Box {
+  let box = EMPTY;
+  for (const n of nodes) box = union(box, nodeReach(n, a));
+  return box;
+}
+
+function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
+  switch (n.kind) {
+    case "group":
+      return pad(reachOf(n.children, a), effectsReach(n.effects) * maxScale(a.m));
+    case "at":
+      return reachOf(n.children, { ...a, m: mul(a.m, n.matrix) });
+    case "clip":
+      return reachOf(n.children, a);
+    case "mask":
+      return union(reachOf(n.body, a), reachOf(n.mask, a));
+    case "place": {
+      const t = mul(a.m, matrixOf({ translate: [n.x, n.y] }));
+      if (n.picture.kind === "pixels") return transformed(t, versionRect(n.picture));
+      const b = versionReach(n.picture, t);
+      return { x0: b.x0 + t[4], y0: b.y0 + t[5], x1: b.x1 + t[4], y1: b.y1 + t[5] };
+    }
+    case "light":
+      return EMPTY;
+    case "shape":
+    case "text":
+    case "background":
+    case "debug":
+      return nodeBox(n, { m: a.m, ground: a.ground, own: true }) ?? EMPTY;
+  }
 }
 
 /** A placed version's own ink, for `inkBox`: a background fills its box. */

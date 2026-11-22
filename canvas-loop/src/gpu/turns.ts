@@ -10,8 +10,8 @@
 // past the size limit, or one that would take a frame past its memory budget,
 // is not made: that placement draws at its own transform, as before, and the
 // cost warning names it.
-import type { Mat, PictureVersion } from "../scene/nodes.js";
-import { versionInk } from "../scene/bounds.js";
+import type { Mat, PictureVersion, SceneNode } from "../scene/nodes.js";
+import { versionReach } from "../scene/bounds.js";
 import { apply, invert } from "../scene/mat.js";
 import { turnOf } from "../scene/turns.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
@@ -35,9 +35,41 @@ type Plan = "exact" | "none" | { readonly key: string; readonly window: R; reado
 
 /** The fixed region (canonical raster space, device px) a layer of `v` at scale `s` is drawn over; undefined when it paints nothing. */
 function windowOf(...[v, s]: [PictureVersion, number]): R | undefined {
-  const b = versionInk(v);
+  const b = versionReach(v, [s, 0, 0, s, 0, 0]);
   if (!(b.x0 <= b.x1 && b.y0 <= b.y1)) return undefined;
-  return { x0: Math.floor(b.x0 * s) - PAD, y0: Math.floor(b.y0 * s) - PAD, x1: Math.ceil(b.x1 * s) + PAD, y1: Math.ceil(b.y1 * s) + PAD };
+  return { x0: Math.floor(b.x0) - PAD, y0: Math.floor(b.y0) - PAD, x1: Math.ceil(b.x1) + PAD, y1: Math.ceil(b.y1) + PAD };
+}
+
+const smearCounts = new WeakMap<PictureVersion, number>();
+
+/** Smudge and wet strokes a version draws, nested pictures' included once per placement. */
+function smearsIn(v: PictureVersion): number {
+  const hit = smearCounts.get(v);
+  if (hit !== undefined) return hit;
+  const count = (nodes: readonly SceneNode[]): number => nodes.reduce((sum, n) => sum + nodeSmears(n, count), 0);
+  const total = count(v.children);
+  smearCounts.set(v, total);
+  return total;
+}
+
+function nodeSmears(...[n, count]: [SceneNode, (nodes: readonly SceneNode[]) => number]): number {
+  switch (n.kind) {
+    case "shape":
+      return n.style.brush?.brush.kind === "smear" ? 1 : 0;
+    case "group":
+    case "at":
+    case "clip":
+      return count(n.children);
+    case "mask":
+      return count(n.body) + count(n.mask);
+    case "place":
+      return n.picture.kind === "picture" ? smearsIn(n.picture) : 0;
+    case "background":
+    case "text":
+    case "debug":
+    case "light":
+      return 0;
+  }
 }
 
 /**
@@ -58,15 +90,19 @@ function compositeOf(...[rect, at]: [R, { m: Mat; scale: number }]): { box: R; w
 
 /**
  * One frame's turned placements. Each new canonical layer is admitted while its side and area are within the limits
- * and the frame's layers plus the largest one's working storage fit `TURN_FRAME_BYTES`. Every layer placed counts,
- * kept or drawn, in the order lowering meets them, so what is refused depends on the frame alone, never on a cache.
+ * and the frame's storage fits `TURN_FRAME_BYTES`: every layer's kept texture; its drawing texture and a wash's or
+ * hatching's four intermediates, from the texture pool, which reuses a texture of one size across layers (so the
+ * largest per size counts); and each smudge or wet stroke's buffers (36 bytes a pixel of the layer at most), held
+ * until the frame ends. Every layer placed counts as if drawn, kept or not, in the order lowering meets them, so what
+ * is refused depends on the frame alone, never on a cache.
  */
 export class TurnedLayers {
   readonly #ratio: number;
   readonly #work: WorkTally;
   readonly #used = new Map<PictureVersion, Set<string>>();
-  #bytes = 0;
-  #working = 0;
+  /** Kept textures and smear buffers, summed; pooled working storage, the largest per pool size. */
+  #summed = 0;
+  readonly #pooled = new Map<string, number>();
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one. */
   readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0 };
 
@@ -76,14 +112,14 @@ export class TurnedLayers {
   }
 
   /** How placement `m` (device transform, translation snapped) of `v` draws, judged before anything is drawn. */
-  plan(...[v, a]: [PictureVersion, { m: Mat; visible: R }]): Plan {
+  plan(...[v, a]: [PictureVersion, { m: Mat; visible: R; clip: ClipMask | null }]): Plan {
     const turn = turnOf(a.m, this.#ratio);
     if (turn.kind !== "canonical") return "exact";
     const s = turn.scale;
     const window = windowOf(v, s);
     if (window === undefined) return "none";
     const reach = compositeOf(window, { m: a.m, scale: s });
-    if (reach === undefined || isEmpty(inter(reach.box, a.visible))) return "none";
+    if (reach === undefined || isEmpty(inter(clipBox(a.clip, reach.box), a.visible))) return "none";
     const key = `canon|${turn.step}|${this.#ratio}`;
     const refused = this.#admit(v, { key, window });
     if (refused === undefined) return { key, window, canon: [s, 0, 0, s, 0, 0], scale: s };
@@ -111,12 +147,14 @@ export class TurnedLayers {
     const [w, h] = [widthOf(a.window), heightOf(a.window)];
     if (w > TURN_SIDE || h > TURN_SIDE || w * h > TURN_AREA) return `its turned layer would be ${w}×${h} device px, over the limit of ${TURN_SIDE} px a side and ${TURN_AREA / 1024 / 1024} M px`;
     const bytes = w * h * 4;
-    // A picture that reads its surroundings (a wash: its blur and two wide passes) needs about four layers' more while it draws.
-    const working = Math.max(this.#working, bytes * (readsSurroundings(v) ? 4 : 1));
-    const total = this.#bytes + bytes + working;
+    const size = `${Math.ceil(w / 64)}x${Math.ceil(h / 64)}`;
+    const pooled = Math.max(this.#pooled.get(size) ?? 0, bytes * (readsSurroundings(v) ? 5 : 1));
+    const summed = this.#summed + bytes + smearsIn(v) * w * h * 36;
+    let total = summed + pooled;
+    for (const [k, b] of this.#pooled) if (k !== size) total += b;
     if (total > TURN_FRAME_BYTES) return `this frame's turned layers would take ${Math.ceil(total / 1024 / 1024)} MB, over the ${TURN_FRAME_BYTES / 1024 / 1024} MB a frame may use`;
-    this.#bytes += bytes;
-    this.#working = working;
+    this.#summed = summed;
+    this.#pooled.set(size, pooled);
     used.add(a.key);
     this.#used.set(v, used);
     return undefined;

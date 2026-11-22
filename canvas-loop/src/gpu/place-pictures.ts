@@ -104,7 +104,7 @@ export class PicturePlacer<H extends PlaceTarget> {
   /** R7 through a turned picture's canonical layer (turns.ts); false when the placement keeps its exact transform. */
   #placeTurned(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): boolean {
     const { version: v, m, here } = a;
-    const plan = this.#turned.plan(v, { m, visible: here.visible });
+    const plan = this.#turned.plan(v, { m, visible: here.visible, clip: here.clip });
     if (plan === "exact" || plan === "none") return plan === "none";
     const job = this.#tileJob(v, { key: plan.key, region: { visible: plan.window, seen: undefined }, rm: plan.canon, ground: fillRings(rectOf(v), plan.canon), here });
     const placed = this.#turned.composite(job, { m, scale: plan.scale, clip: here.clip, visible: here.visible });

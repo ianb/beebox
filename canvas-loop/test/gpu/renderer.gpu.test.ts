@@ -347,7 +347,7 @@ onGpu("section 10: a key with a new version each frame, placed at two fixed scal
   });
   const said = scaled.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0] ?? "", /hint: picture "stone" was placed at a scale it has no kept image for/);
+  assert.match(said[0] ?? "", /hint: picture "stone" was placed at a scale or turn it has no kept image for/);
   // An old version at a new scale each frame, beside a new version of the same key placed once each frame: still the scale.
   const beside = await runCase({
     id: "old-version-new-scales",
@@ -362,7 +362,7 @@ onGpu("section 10: a key with a new version each frame, placed at two fixed scal
   });
   const besideSaid = beside.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(besideSaid.length, 1, besideSaid.join("\n"));
-  assert.match(besideSaid[0] ?? "", /hint: picture "moss" was placed at a scale it has no kept image for/);
+  assert.match(besideSaid[0] ?? "", /hint: picture "moss" was placed at a scale or turn it has no kept image for/);
 });
 
 onGpu("section 10: a picture scaled past a ladder step every frame gets one performance hint; turning ones and fixed scales get none", async () => {
@@ -387,7 +387,7 @@ onGpu("section 10: a picture scaled past a ladder step every frame gets one perf
   });
   const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /^\*\*\[frame 3]\*\* hint: picture "badge" was placed at a scale it has no kept image for in each of the last 3 frames .*\(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
+  assert.match(hints[0] ?? "", /^\*\*\[frame 3]\*\* hint: picture "badge" was placed at a scale or turn it has no kept image for in each of the last 3 frames .*\(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
   assert.deepEqual(out.warnings, []);
   // As the raster cache keys them: fixed scales placed in turn reuse their images (kept two frames); a scale that
   // creeps within one ladder step keeps one image, and one that grows a step a frame does not.
