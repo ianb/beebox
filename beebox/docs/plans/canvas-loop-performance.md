@@ -24,7 +24,7 @@ No design section: developer tooling and renderer internals for a sandbox and bo
 
 **Budget:** about 600 lines of source, 350 of tests, 80 of docs; about 1,030 changed lines.
 
-**Deferred to its own plan:** picture raster reuse under changing rotation and scale (the card-stack cost). Review found it would make pixels depend on cache history, contradicting the warm/cold/caches-disabled byte-equivalence contract (`test/gpu/cache-cases.ts:20`), and it lacks a tile-coverage and allocation contract. Until then the existing placement hint and the new warning name the cost.
+**Deferred to its own plan** (done: [canvas-loop-picture-turns](canvas-loop-picture-turns.md)): picture raster reuse under changing rotation and scale (the card-stack cost). Review found it would make pixels depend on cache history, contradicting the warm/cold/caches-disabled byte-equivalence contract (`test/gpu/cache-cases.ts:20`), and it lacks a tile-coverage and allocation contract. Until then the existing placement hint and the new warning name the cost.
 
 ## Stated preferences this plan trades against
 
@@ -88,7 +88,7 @@ No design section: developer tooling and renderer internals for a sandbox and bo
 | Card stack | 26.9 / 52.1 / 72.1 → 7.7 / 9.6 / 17.2 | 14 → 59 | cards below the top square to the page; their shadows one layer; a turned card drawn as a group |
 | Watercolour diorama | 82.1 / 101 / 118 → 4.7 / 9.9 / 66.7 | 8 → 60 | finished reveal strokes kept in a picture; the torn edge a kept mask, not a clip |
 
-The diorama's steady cost was its torn-paper clip (a self-crossing outline of about a thousand edges, tested at every pixel), so a sixth counter, clip edge tests, joined the warning. **Remaining exception:** the card stack still passes the ratio-2 budget on effect texel reads and picture tile pixels while its top card turns (its postcards' wash and glows are drawn again at each new rotation), though Chrome holds about 60 frames/s. It stays a recorded exception to "no foot-guns" pending the raster-reuse plan. The fixed diorama still warns on the frames that first paint its large pictures (one-off, not every frame).
+The diorama's steady cost was its torn-paper clip (a self-crossing outline of about a thousand edges, tested at every pixel), so a sixth counter, clip edge tests, joined the warning. The card stack, the remaining exception here, left the list with [canvas-loop-picture-turns](canvas-loop-picture-turns.md) (2026-11-22): a turned picture now draws once per scale step, and the pinned drag and fling at ratio 2 stays under both budgets (later-frame effect reads 209 M → 83 M, tile pixels 2.4 M → 0.70 M; GPU p50 8.1 → 3.7 ms), with Chrome at 60 frames/s. The fixed diorama still warns on the frames that first paint its large pictures (one-off, not every frame).
 
 ## Could this be simpler?
 
