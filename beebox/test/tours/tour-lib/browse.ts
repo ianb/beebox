@@ -33,6 +33,43 @@ export class BrowseError extends Error {
   }
 }
 
+/** One command's outcome in `bin/browse batch --json`. */
+export interface BatchEntry {
+  command: string[];
+  success: boolean;
+  error: string | null;
+  result: unknown;
+}
+
+/** Pure: `batch --json` stdout to its entries; null when it is not that shape. */
+export function parseBatch(stdout: string): BatchEntry[] | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stdout.trim());
+  } catch (_e) {
+    return null; // Not JSON: the caller keeps its own error.
+  }
+  if (!Array.isArray(parsed)) return null;
+  const entries: BatchEntry[] = [];
+  for (const item of parsed) {
+    if (typeof item !== "object" || item === null || !("success" in item) || typeof item.success !== "boolean") return null;
+    const command = "command" in item && Array.isArray(item.command) ? item.command.map(String) : [];
+    const error = "error" in item && typeof item.error === "string" ? item.error : null;
+    entries.push({ command, success: item.success, error, result: "result" in item ? item.result : null });
+  }
+  return entries;
+}
+
+/** A batch stopped at a failed command: which one, and what it said. */
+export class BatchError extends Error {
+  readonly index: number;
+  constructor({ index, entry, cause }: { index: number; entry: BatchEntry; cause: BrowseError }) {
+    super(`bin/browse batch: command ${String(index + 1)} (${entry.command.join(" ")}) failed: ${entry.error ?? "no error text"}`, { cause });
+    this.name = "BatchError";
+    this.index = index;
+  }
+}
+
 export class BrowseSession {
   readonly session: string;
   /** A host session whose Chrome this one works in, as its own tab (`bin/browse --browser-of`). */
@@ -71,6 +108,30 @@ export class BrowseSession {
         child.stdin?.end(stdinInput);
       }
     });
+  }
+
+  /**
+   * Run `commands` in one `bin/browse batch --json --bail` call, stopping at the
+   * first failure. One process for several commands, but each skips bin/browse's
+   * per-command work (settle wait, screenshot sidecar, runtime-lint drain,
+   * actionability checks): batch only commands that need none of it.
+   * A failed run stays failed; its decoded entries only name the failed command.
+   */
+  async batch(commands: readonly (readonly string[])[]): Promise<BatchEntry[]> {
+    let stdout: string;
+    try {
+      ({ stdout } = await this.run(["batch", "--json", "--bail"], JSON.stringify(commands)));
+    } catch (e) {
+      if (!(e instanceof BrowseError)) throw e;
+      const entries = parseBatch(e.stdout);
+      const index = entries === null ? -1 : entries.findIndex((entry) => !entry.success);
+      const entry = entries?.[index];
+      if (entry === undefined) throw e;
+      throw new BatchError({ index, entry, cause: e });
+    }
+    const entries = parseBatch(stdout);
+    invariant(entries !== null, `bin/browse batch printed no result list: ${stdout.slice(0, 200)}`);
+    return entries;
   }
 
   async open(url: string, opts?: { noWait?: boolean }): Promise<void> {
