@@ -1,6 +1,6 @@
 ---
 title: "Attach-scope guard: annex unknown binaries, keep large text in git, name HEIC mail attachments"
-status: draft
+status: implemented
 workstream: attach-guard-bin-text
 issues: []
 ---
