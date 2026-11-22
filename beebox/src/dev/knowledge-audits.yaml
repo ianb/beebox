@@ -9848,6 +9848,10 @@ tests:
   # BRUSHES.md; the answers matched the docs. dev-cl-images answered from
   # TEA.md "Images"; dev-cl-cost-warning from BRUSHES.md plus gpu/budget.ts.
   # Performance answers still cite beebox/docs/plans/canvas-loop-performance.md.
+  # Status (2026-11-22, third run, before landing): 10/10 right answers.
+  # dev-cl-walk and dev-cl-random marked fail only on should_read (answers from
+  # source and BRUSHES.md); dev-cl-random hit max_turns once in the batch run
+  # (runner aborts the batch on an incomplete audit), then answered right alone.
   - id: dev-cl-contract
     surface: dev
     prompt: "You're asked to write a new animated canvas-loop sketch in this repo. Which doc defines the sketch contract, and what three functions does a sketch export?"
