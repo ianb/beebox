@@ -1071,7 +1071,8 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 - Return the same `model` from `tick` once nothing moves (snap an ease to its
   target when it is close). Otherwise the browser draws the unchanged scene
   every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
-  A run warns after 60 redraws of new models with the same drawing.
+  A run warns after 60 redraws for new models or params with the same
+  drawing.
 - Keep static art in a [picture](#pictures): otherwise it is rebuilt and
   redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
   `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a scene's

@@ -150,7 +150,7 @@ export class SceneSurface implements FrameSurface {
 
   sameDrawing(drawn: { frame: number; model: unknown; params: unknown }): readonly string[] {
     const rec = this.#last;
-    return rec === undefined ? [] : this.#same.drew({ ...drawn, scene: rec.scene, controls: rec.controls });
+    return rec === undefined ? [] : this.#same.drew({ ...drawn, scene: rec.scene, controls: rec.standIns });
   }
 
   hitScene(): Scene | undefined {
