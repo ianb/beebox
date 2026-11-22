@@ -61,3 +61,10 @@ void test("A successful batch returns every entry", async (t) => {
   t.check(await outcome(new CannedSession({ code: 0, stdout: JSON.stringify([ok, { ...ok, command: ["wait", "b"] }]) })), { entries: 2 });
   t.check(parseBatch('[{"success":"yes"}]'), null);
 });
+
+// ## A failed entry without its command or error keeps the original diagnostic
+void test("A failed entry without its command or error keeps the original diagnostic", async (t) => {
+  t.check(await outcome(new CannedSession({ code: 1, stdout: '[{"success":false}]' })), {
+    error: "BrowseError: bin/browse batch --json --bail exited 1: upstream stderr",
+  });
+});

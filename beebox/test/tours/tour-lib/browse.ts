@@ -114,6 +114,9 @@ export class BrowseSession {
    * A failed run stays failed; its decoded entries only name the failed command.
    */
   async batch(commands: readonly (readonly string[])[]): Promise<BatchEntry[]> {
+    // Upstream skips an empty command, which would shift every later entry's
+    // index off its input position.
+    invariant(commands.every((command) => command.length > 0), "bin/browse batch: an empty command shifts the result indexes");
     let stdout: string;
     try {
       ({ stdout } = await this.run(["batch", "--json", "--bail"], JSON.stringify(commands)));
@@ -122,7 +125,9 @@ export class BrowseSession {
       const entries = parseBatch(e.stdout);
       const index = entries === null ? -1 : entries.findIndex((entry) => !entry.success);
       const entry = entries?.[index];
-      if (entry === undefined) throw e;
+      // A failed entry without its command or error text is not upstream's
+      // shape: keep the original diagnostic.
+      if (entry === undefined || entry.command.length === 0 || entry.error === null) throw e;
       throw new BatchError({ index, entry, cause: e });
     }
     const entries = parseBatch(stdout);

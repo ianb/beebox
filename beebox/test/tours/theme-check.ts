@@ -206,13 +206,15 @@ async function runJobs(jobs: readonly ThemeJob[], { workers, id, fingerprint, ru
     let viewport = "";
     try {
       while (!stopped) {
-        const job = jobs[next++];
+        const index = next++;
+        const job = jobs[index];
         if (job === undefined) break;
         await assertSourceUnchanged(fingerprint);
         const size = `${String(job.screen.width)}×${String(job.screen.height)}`;
         if (size !== viewport) await session.setViewport(job.screen.width, job.screen.height);
         viewport = size;
-        const marker = `${id}-${String(next)}`;
+        // From this job's own index: `next` moves while this worker awaits.
+        const marker = `${id}-${String(index + 1)}`;
         try { await openStudio(session, { c: job.c, marker }); }
         catch (error) { await assertSourceUnchanged(fingerprint); throw error; }
         try {
