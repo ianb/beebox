@@ -58,10 +58,17 @@ function partsUnder(start: Job, slots: ReadonlyMap<Item, number>): PeakPart[] {
   return parts;
 }
 
-/** Plan the slots for `jobs` (the jobs encoded this frame, children first, as `postOrder` gives them; the canvas last). */
-export function planPeaks(jobs: readonly Job[]): PeakPlan {
+/**
+ * Plan the slots for `jobs` (the jobs encoded this frame, children first, as `postOrder` gives them; the canvas
+ * last). With `tilesOnly` (a frame rendered and not read back), only the picture tiles drawn this frame are measured,
+ * for a later frame that reuses them; the canvas's own marks are not.
+ */
+export function planPeaks(...[jobs, options]: [readonly Job[], { tilesOnly?: boolean }?]): PeakPlan {
   const slots = new Map<Item, number>();
+  const tiles = jobs.filter((j) => j.keep !== undefined);
+  const under = options?.tilesOnly === true ? new Set(tiles.flatMap((t) => [...layersFrom(t)])) : undefined;
   for (const job of jobs) {
+    if (under !== undefined && !under.has(job)) continue;
     for (const it of job.items) {
       // Only what encoding draws (encodeJob drops an item outside its job's layer): a mark with no draw would read 0.
       if (it.k === "mark" && it.node !== undefined && !it.erase && !isEmpty(inter(it.box, job.rect))) slots.set(it, slots.size + 1);
@@ -70,8 +77,8 @@ export function planPeaks(jobs: readonly Job[]): PeakPlan {
   const root = jobs.at(-1);
   return {
     slots,
-    frame: root === undefined ? [] : partsUnder(root, slots),
-    tiles: jobs.filter((j) => j.keep !== undefined).map((job) => ({ job, parts: partsUnder(job, slots) })),
+    frame: root === undefined || under !== undefined ? [] : partsUnder(root, slots),
+    tiles: tiles.map((job) => ({ job, parts: partsUnder(job, slots) })),
   };
 }
 

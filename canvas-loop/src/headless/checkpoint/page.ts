@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import type { CheckpointMeta } from "./save.js";
+import { IMAGE_FILE_PATTERN } from "../../core/helper-modules.js";
 
 interface Step {
   readonly seq: number;
@@ -30,10 +31,14 @@ export function lineChanges(before: string, after: string): { added: number; rem
   return { added: b.length - common, removed: a.length - common };
 }
 
+// eslint-disable-next-line security/detect-non-literal-regexp -- built from helper-modules.ts's fixed list, not from input
+const IMAGE_FILE = new RegExp(IMAGE_FILE_PATTERN);
+
 function readSources(dir: string): Record<string, string> {
   const out: Record<string, string> = {};
   if (!existsSync(dir)) return out;
-  for (const name of readdirSync(dir).toSorted()) out[name] = readFileSync(join(dir, name), "utf8");
+  // Image files are kept so the checkpoint runs again; the page shows text sources only.
+  for (const name of readdirSync(dir).toSorted().filter((n) => !IMAGE_FILE.test(n))) out[name] = readFileSync(join(dir, name), "utf8");
   return out;
 }
 

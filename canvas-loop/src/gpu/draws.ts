@@ -7,7 +7,9 @@
 import { blur2, encodeFx } from "./fx.js";
 import type { Frame } from "./frame.js";
 import { beginPass, storage } from "./frame.js";
+import { GpuRenderError } from "../scene/errors.js";
 import type { Item, Job } from "./jobs.js";
+import type { Source } from "./work.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
 import type { ItemPipe } from "./pipelines.js";
 import type { Rec } from "./records.js";
@@ -104,11 +106,21 @@ function releaseSources(job: Job, f: Frame): void {
   }
 }
 
+/** Who a composited layer is charged to: the group or shape it draws, else the picture whose tile or turned layer it is. */
+function layerSource(job: Job): Source | undefined {
+  if (job.src !== undefined) return job.src;
+  const picture = job.picture ?? job.keep?.version.key;
+  // Its own key, apart from the picture's drawing: laying a picture down is judged even on the frame it is first drawn.
+  return picture === undefined ? undefined : { key: JSON.stringify(["placed", picture]), label: `picture ${JSON.stringify(picture)} placed` };
+}
+
 /** Encode `job` (its sources already encoded) and leave its finished layer in `job.tex`. */
 export function encodeJob(job: Job, f: Frame): void {
   f.stats.jobs++;
   const w = widthOf(job.rect);
   const h = heightOf(job.rect);
+  const most = f.device.limits.maxTextureDimension2D;
+  if (w > most || h > most) throw new GpuRenderError({ detail: `the layer for ${job.name} is ${w}×${h} device px, larger than this GPU's largest texture (${most} px a side)` });
   const tex = f.pool.acquire({ w, h, format: "rgba8unorm" });
   const peakOf = (it: Item): number | undefined => f.peaks?.slots.get(it);
   const items = job.items.map((it) => ({ it, recs: withPeak(itemRecs(it, job.rect), peakOf(it)), box: inter(it.box, job.rect) })).filter((x) => !isEmpty(x.box));
@@ -146,6 +158,7 @@ export function encodeJob(job: Job, f: Frame): void {
       continue;
     }
     const pipe = pipeOf(it);
+    if (it.k === "layer") f.work.charge("composited", widthOf(box) * heightOf(box) * (pipe === "backdrop" ? 2 : 1), layerSource(it.job));
     const groups = itemTextures(it, f);
     const only = groups.length === 1 ? groups[0] : undefined;
     if (pipe !== "backdrop" && only !== undefined) {
@@ -182,9 +195,14 @@ export function encodeJob(job: Job, f: Frame): void {
   for (const t of held) f.pool.release(t);
   releaseSources(job, f);
   const size = { f, w, h };
+  // Effect passes from here on are this drawing's work.
+  f.work.current = job.src;
   let out = tex;
+  f.work.lighting = true;
   if (job.bevel !== undefined) out = f.light.bevel(job, { f, tex: out, plan: job.bevel, blur: (t, sigma) => blur2(t, { ...size, sigma }) });
   // R5: lighting first, then the group's effects.
   if (job.light !== undefined) out = f.light.light(job, { f, tex: out, plan: job.light.plan, mats: job.light.mats, blur: (t, a) => blur2(t, { f, ...a }) });
+  f.work.lighting = false;
   job.tex = job.fx === undefined ? out : encodeFx(job, { tex: out, f });
+  f.work.current = undefined;
 }

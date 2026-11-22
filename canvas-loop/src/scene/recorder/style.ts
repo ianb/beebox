@@ -52,10 +52,17 @@ export function copyPaint(paint: Paint, where: string): Paint {
   return structuredClone(paint);
 }
 
-// The group effect ranges (the Canvas2D painter's, kept): [key, min, max].
+/**
+ * The widest blur, glow or shadow blur, in the coordinates of the call: a layer grows by three times its blur on each
+ * side, so a wider one costs a canvas-sized pass or more for a haze too thin to see (BRUSHES.md "Making something glow").
+ */
+export const MAX_BLUR = 100;
+const TOO_WIDE = "; for a wide soft haze, fill a shape with a radial gradient";
+
+// The group effect ranges (the Canvas2D painter's, kept; blurs capped): [key, min, max].
 const RANGES: readonly (readonly [string, number, number])[] = [
   ["hue", -Infinity, Infinity], ["saturation", 0, Infinity], ["brightness", 0, Infinity], ["contrast", 0, Infinity],
-  ["grayscale", 0, 1], ["sepia", 0, 1], ["invert", 0, 1], ["blur", 0, Infinity],
+  ["grayscale", 0, 1], ["sepia", 0, 1], ["invert", 0, 1], ["blur", 0, MAX_BLUR],
 ];
 const EFFECT_KEYS = new Set([...RANGES.map(([k]) => k), "glow", "shadow", "wash", "hatching", "paper"]);
 
@@ -67,7 +74,7 @@ function checkNumber(value: unknown, range: readonly [string, number, number]): 
   const [name, min, max] = range;
   if (typeof value === "number" && Number.isFinite(value) && value >= min && value <= max) return;
   const want = max === Infinity ? (min === -Infinity ? "a finite number" : `a number ≥ ${min}`) : `a number in ${min}..${max}`;
-  throw effectError(`${name} must be ${want}, got ${String(value)}`);
+  throw effectError(`${name} must be ${want}, got ${String(value)}${max === MAX_BLUR && typeof value === "number" && value > max ? TOO_WIDE : ""}`);
 }
 
 function checkPart(part: object, a: { name: string; keys: readonly string[] }): void {
@@ -85,14 +92,14 @@ function checkEffects(effects: Effects): void {
   const { glow, shadow } = effects;
   if (glow !== undefined) {
     checkPart(glow, { name: "glow", keys: ["blur", "color", "strength"] });
-    checkNumber(glow.blur, ["glow.blur", 0, Infinity]);
+    checkNumber(glow.blur, ["glow.blur", 0, MAX_BLUR]);
     checkNumber(glow.strength ?? 2, ["glow.strength", 1, 6]);
   }
   if (shadow !== undefined) {
     checkPart(shadow, { name: "shadow", keys: ["x", "y", "blur", "color"] });
     checkNumber(shadow.x ?? 0, ["shadow.x", -Infinity, Infinity]);
     checkNumber(shadow.y ?? 0, ["shadow.y", -Infinity, Infinity]);
-    checkNumber(shadow.blur ?? 0, ["shadow.blur", 0, Infinity]);
+    checkNumber(shadow.blur ?? 0, ["shadow.blur", 0, MAX_BLUR]);
   }
 }
 

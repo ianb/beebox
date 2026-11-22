@@ -196,7 +196,7 @@ test("pixels fill once per version; a fully transparent fill warns in testing mo
 
 test("place checks its picture and options; the outline lists each placed version once", () => {
   const rec = new SceneRecorder({ width: 100, height: 80 });
-  assert.throws(() => rec.record((v) => v.place({ x: 0, y: 0, width: 1, height: 1, get pictureBrand(): never { throw new Error("brand"); } }, 0, 0)), usage(/must come from v.picture or v.pixels/));
+  assert.throws(() => rec.record((v) => v.place({ x: 0, y: 0, width: 1, height: 1, get pictureBrand(): never { throw new Error("brand"); } }, 0, 0)), usage(/must come from v\.picture, v\.pixels or v\.image/));
   assert.throws(() => rec.record((v) => v.place(v.picture({ key: "k", width: 1, height: 1 }, () => {}), 0, 0, { opacity: 2 })), /place opacity must be a number in 0..1/);
   const scene = rec.record((v) => {
     const p = v.picture({ key: "dot", width: 4, height: 4, deps: ["a"] }, () => v.circle(2, 2, 2, { fill: "#000" }));

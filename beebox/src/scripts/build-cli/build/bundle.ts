@@ -26,6 +26,7 @@ import { buildPluginBundles } from "./plugins.ts";
 import { CLI_CHUNK_PATTERN, prunableChunks, recordBuild, stagingOrder } from "./cli-chunks.ts";
 import { copyFile, mkdir, readdir, rename, rm, stat, unlink } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = join(import.meta.dirname, "..", "..", "..", "..");
 const distDir = join(root, "dist");
@@ -103,6 +104,21 @@ await build({
   logLevel: "warning",
 });
 
+// The `beebox/triggers` export is types only (src/exports/triggers.ts), but
+// the export map names dist/exports/triggers.js, so a runtime import of it
+// (the release smoke test imports every public export) needs the empty
+// module that the types compile to.
+await build({
+  entryPoints: [join(root, "src/exports/triggers.ts")],
+  outfile: join(tmpDir, "exports", "triggers.js"),
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  packages: "external",
+  logLevel: "warning",
+});
+
 // Also build the public server layer (the `beebox/server` export): the
 // programmatic createServer/startServer entry for the hub and embedders. The
 // graph is large (whole webapp) but it's the same graph already inside
@@ -168,6 +184,25 @@ await buildPluginBundles({ root, outDir: tmpDir });
 
 // Package the exact module Worker uploaded by server-managed publications.
 await buildPublicationWorker(join(tmpDir, "pub-worker.js"));
+
+// canvas-loop's pure helper subpaths, one self-contained ES module each, for
+// box figures in a packed install, where no canvas-loop source ships
+// (webapp/views/compiler/canvas-loop-helpers.ts maps the names to these).
+// helper-modules.ts imports nothing, so plain Node (no tsx) can load it by path.
+const helperModules = join(dirname(requireFromRoot.resolve("@ianbicking/canvas-loop")), "..", "core", "helper-modules.ts");
+const { HELPERS }: { HELPERS: readonly string[] } = await import(pathToFileURL(helperModules).href);
+for (const name of HELPERS) {
+  await build({
+    entryPoints: [requireFromRoot.resolve(`@ianbicking/canvas-loop/${name}`)],
+    outfile: join(tmpDir, "canvas-loop", "helpers", `${name}.js`),
+    bundle: true,
+    platform: "neutral",
+    format: "esm",
+    target: "es2022",
+    plugins: [inlineCanvasLoop],
+    logLevel: "warning",
+  });
+}
 
 // Move every staged file into dist/, maps first, so a file never references a
 // not-yet-present map. rename() is atomic within the same filesystem.

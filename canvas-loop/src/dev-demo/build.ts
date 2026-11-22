@@ -9,6 +9,7 @@ import { build } from "esbuild";
 import type { OnResolveArgs, Plugin } from "esbuild";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { imageBytesPlugin } from "../headless/image-file.js";
 
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "main.tsx");
@@ -90,7 +91,8 @@ async function main(): Promise<void> {
     jsx: "automatic",
     minify: true,
     write: false,
-    plugins: [tsResolve],
+    // A demo sketch's image import (`./photo.png`) is inlined as its bytes, checked to lie beside it.
+    plugins: [tsResolve, imageBytesPlugin(undefined)],
     logLevel: "warning",
   });
   const output = result.outputFiles[0];

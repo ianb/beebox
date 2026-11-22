@@ -10,10 +10,10 @@ import type { TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import { SketchMountError } from "../../scene/errors.js";
 import type { TextMeasure } from "../../core/text/measure.js";
-import type { DrawSurface, Drawn } from "../runtime/engine.js";
+import type { DrawSurface, Drawn, SurfaceLog } from "../runtime/engine.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import type { ColorParser } from "../../scene/colors.js";
-import { GpuRenderer } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
 import type { Pixels } from "../../gpu/renderer.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { Scene } from "../../scene/nodes.js";
@@ -23,6 +23,7 @@ import { leaseGpu } from "./shared-gpu.js";
 import { PictureCosts } from "../../scene/picture-costs.js";
 import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
+import type { DecodedImages } from "../../scene/images/preload.js";
 
 /** Everything one `draw` produced (draft section 8). */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -46,9 +47,13 @@ export interface SceneSurfaceDeps {
   readonly text: TextMeasurer;
   /** Parses colours at the call (`colorsFrom(browser2d())`, made at mount), so a bad colour fails there, naming the call. */
   readonly colors: ColorParser;
+  /** The sketch's decoded images, which `v.image` draws. */
+  readonly images?: DecodedImages;
   readonly lease: GpuLease;
   /** A frame failed to draw on the GPU: the figure stops and reports it. */
   readonly onError: (error: unknown) => void;
+  /** Development: warn when a presented frame's work passes its budget (gpu/budget.ts). Off for a published figure. */
+  readonly costWarnings?: boolean;
   /** Opens a new lease after a lost device (default: the page's shared device). */
   readonly openLease?: LeaseGpu;
   /** Makes the renderer for a device (default: `GpuRenderer`); tests pass a stand-in. */
@@ -81,11 +86,18 @@ export class SceneSurface implements DrawSurface {
   #state: State = "awake";
   #params: ParamValues<ParamsDecl> = {};
   #kept: FrameRecord | undefined;
-  #want: Scene | undefined;
+  /** The simulation frame the kept record was drawn for. */
+  #keptFrame = 0;
+  #want: { readonly scene: Scene; readonly frame: number } | undefined;
+  /** The host emptied the renderer's caches (sleep, a released renderer, a new device): the next frame drawn refills them. */
+  #cold = false;
+  #frameNow: () => number = () => 0;
   #frameQueued = false;
   #tail: Promise<void> = Promise.resolve();
-  #log: (args: readonly unknown[]) => void = () => {};
+  #log: SurfaceLog = () => {};
   readonly #costs = new PictureCosts();
+  /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
+  readonly #watch: CostWatch | undefined;
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
   presents = 0;
@@ -103,13 +115,14 @@ export class SceneSurface implements DrawSurface {
   constructor(d: SceneSurfaceDeps) {
     this.#d = d;
     this.#lease = d.lease;
+    this.#watch = d.costWarnings === true ? new CostWatch("every presented frame") : undefined;
     this.#ratio = d.ratio;
     this.#wanted = d.ratio;
     const ctx = d.canvas.getContext("webgpu");
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params } });
+    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }) });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,
@@ -117,9 +130,10 @@ export class SceneSurface implements DrawSurface {
     this.#attach();
   }
 
-  /** The runtime's log sink; set once the runtime exists. */
-  bind(log: (args: readonly unknown[]) => void): this {
+  /** The runtime's log sink and its frame now; set once the runtime exists. */
+  bind(...[log, frame]: [SurfaceLog, (() => number)?]): this {
     this.#log = log;
+    if (frame !== undefined) this.#frameNow = frame;
     return this;
   }
 
@@ -144,7 +158,10 @@ export class SceneSurface implements DrawSurface {
   forgetTextWidths(): void {
     this.#d.text.clear();
     this.#recorder.forgetPictures();
-    void this.#enqueue(() => this.#renderer?.release());
+    void this.#enqueue(() => {
+      this.#renderer?.release();
+      this.#cold = true;
+    });
   }
 
   draw(model: unknown, params: ParamValues<ParamsDecl>): Drawn {
@@ -155,7 +172,8 @@ export class SceneSurface implements DrawSurface {
     for (const w of rec.warnings) this.#log([`warning: ${w}`]);
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    this.#show(rec.scene);
+    this.#keptFrame = this.#frameNow();
+    this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 
@@ -203,25 +221,30 @@ export class SceneSurface implements DrawSurface {
     return run;
   }
 
-  #show(scene: Scene): void {
-    this.#want = scene;
+  #show(want: { scene: Scene; frame: number }): void {
+    this.#want = want;
     if (this.#frameQueued) return;
     this.#frameQueued = true;
     void this.#enqueue(async () => {
       this.#frameQueued = false;
       const s = this.#want;
       this.#want = undefined;
-      if (s !== undefined && this.#state === "awake") await this.#present(s, "frame");
+      if (s !== undefined && this.#state === "awake") await this.#present(s.scene, { why: "frame", frame: s.frame });
     });
   }
 
-  async #present(scene: Scene, why: Presented["why"]): Promise<void> {
+  async #present(...[scene, at]: [Scene, { why: Presented["why"]; frame: number }]): Promise<void> {
+    const { why } = at;
     const renderer = this.#renderer;
     if (renderer === undefined) return;
     const t0 = performance.now();
     try {
       const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
+      // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
+      const cold = this.#cold || why !== "frame";
+      this.#cold = false;
+      for (const w of this.#watch?.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold }) ?? []) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
     } catch (error) {
@@ -243,6 +266,7 @@ export class SceneSurface implements DrawSurface {
     return this.#enqueue(() => {
       if (this.#state === "awake") this.#state = "asleep";
       this.#renderer?.release({ keepCpu: this.keepCpuOnSleep });
+      this.#cold = true;
     });
   }
 
@@ -255,7 +279,7 @@ export class SceneSurface implements DrawSurface {
       if (this.#ended()) return;
       this.#state = "awake";
       this.#applySize();
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, "wake");
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "wake", frame: this.#keptFrame });
     });
   }
 
@@ -271,7 +295,7 @@ export class SceneSurface implements DrawSurface {
     this.#wanted = ratio;
     return this.#enqueue(async () => {
       if (this.#state !== "awake" || !this.#applySize()) return;
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, "resize");
+      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "resize", frame: this.#keptFrame });
     });
   }
 

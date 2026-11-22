@@ -132,9 +132,78 @@ export function inkBox(nodes: readonly SceneNode[]): Box | null {
   return box.x0 > box.x1 || box.y0 > box.y1 ? null : box;
 }
 
-/** A placed version's own ink, for `inkBox`: a background fills its box. */
+const reached = new WeakMap<PictureVersion, Map<string, Box>>();
+/** Linear parts whose reach a version keeps (the ladder's steps and a few exact transforms). */
+export const REACH_MEMO = 16;
+
+/** Test hook: how many reach boxes `v` keeps. */
+export const reachMemoSize = (v: PictureVersion): number => reached.get(v)?.size ?? 0;
+
+/**
+ * Everything a version's body draws or reads under linear part `lin` (its translation ignored), for a turned
+ * picture's canonical layer (gpu/turns.ts): each nested picture's body under its composed transform (a brush keeps
+ * its √|det| width there), a mask's artwork as well as its body (an effect or smudge in the artwork reads it), lights
+ * and casters by their own ink. Each version is walked once per linear part. Empty: x0 > x1.
+ */
+export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box {
+  const m: Mat = [lin[0], lin[1], lin[2], lin[3], 0, 0];
+  const key = m.join(",");
+  const memo = reached.get(v) ?? new Map<string, Box>();
+  reached.set(v, memo);
+  const hit = memo.get(key);
+  if (hit !== undefined) return hit;
+  const box = reachOf(v.children, { m, ground: versionRect(v) });
+  // Bounded: a picture animated through ever-new transforms keeps only its latest few boxes.
+  if (memo.size >= REACH_MEMO) memo.delete(memo.keys().next().value ?? key);
+  memo.set(key, box);
+  return box;
+}
+
+function reachOf(...[nodes, a]: [readonly SceneNode[], { m: Mat; ground: Box }]): Box {
+  let box = EMPTY;
+  for (const n of nodes) box = union(box, nodeReach(n, a));
+  return box;
+}
+
+function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
+  switch (n.kind) {
+    case "group":
+      return pad(reachOf(n.children, a), effectsReach(n.effects) * maxScale(a.m));
+    case "at":
+      return reachOf(n.children, { ...a, m: mul(a.m, n.matrix) });
+    case "clip":
+      return reachOf(n.children, a);
+    case "mask":
+      return union(reachOf(n.body, a), reachOf(n.mask, a));
+    case "place": {
+      // As the renderer lowers it: each placement's device translation snaps to whole device pixels (draft 2.6), so a
+      // deep chain of fractional offsets does not drift the box off the ink.
+      const u = mul(a.m, matrixOf({ translate: [n.x, n.y] }));
+      const t: Mat = [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
+      if (n.picture.kind === "pixels") return transformed(t, versionRect(n.picture));
+      const b = versionReach(n.picture, t);
+      return { x0: b.x0 + t[4], y0: b.y0 + t[5], x1: b.x1 + t[4], y1: b.y1 + t[5] };
+    }
+    case "light":
+      return EMPTY;
+    case "shape":
+    case "text":
+    case "background":
+    case "debug":
+      return nodeBox(n, { m: a.m, ground: a.ground, own: true }) ?? EMPTY;
+  }
+}
+
+const owned = new WeakMap<PictureVersion, Box>();
+
+/** A placed version's own ink, for `inkBox`: a background fills its box. Found once per version, so a version placed many times over, nested, is walked once. */
 function ownBox(v: PictureVersion | PixelsVersion): Box {
-  return v.kind === "pixels" ? versionRect(v) : (nodesBox(v.children, { m: [1, 0, 0, 1, 0, 0], ground: versionRect(v), own: true }) ?? EMPTY);
+  if (v.kind === "pixels") return versionRect(v);
+  const hit = owned.get(v);
+  if (hit !== undefined) return hit;
+  const box = nodesBox(v.children, { m: [1, 0, 0, 1, 0, 0], ground: versionRect(v), own: true }) ?? EMPTY;
+  owned.set(v, box);
+  return box;
 }
 
 /** `ground`: the box a background fills; `own`: lights and shadow casters count by their own ink instead of reaching anywhere. */

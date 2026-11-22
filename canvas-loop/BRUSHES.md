@@ -274,6 +274,16 @@ hold its blur, glow and shadow, and a picture keeps what spills past its box
 (one without a size takes all of it into its box).
 Effects work under scales along the axes and under rotation with a uniform
 scale; under `skew`, or a rotated non-uniform scale, an effect is an error.
+A `blur`, glow or shadow blur is at most 100 pixels. A large blur (above 4
+device pixels) is drawn at half resolution, and above 16 at a quarter, so a
+wide soft shadow costs about what a small one does.
+
+Each shape or group with effects is a layer of its own, with two to six passes
+over it, every frame it is drawn. Twenty glowing shapes are twenty layers:
+put shapes that share an effect in one group with the effect, draw a soft glow
+as a radial gradient, or keep the drawing in a picture (drawn once, then
+reused). A run warns when a frame does too much of this (see
+[Cost warnings](#cost-warnings)).
 
 Examples: [`looks`](./src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](./src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and colour adjustment.
 
@@ -440,12 +450,21 @@ each frame:
   while stays kept, so a walk cycle draws each pose once:
   `v.picture({ key: "walker", deps: [kind, pose] }, () => paintWalker(v, kind, pose))`.
   Do not pack poses into one sheet picture and clip to one.
-- The renderer keeps a placed picture's pixels while its version, scale and
-  rotation stay the same; a move reuses them, since placements snap to whole
-  device pixels. So bob a picture by moving it, and flip it with a fixed
-  `scale: [-1, 1]`. A picture that turns or scales by a new amount in every
-  frame (rocking, breathing) is drawn again each time, and headless runs give
-  a hint: draw that part as a group, or as a few poses.
+- The renderer keeps a placed picture's pixels while its version and scale
+  stay the same; a move reuses them, since placements snap to whole device
+  pixels. A picture placed outside other pictures that turns, or scales
+  within one step of about 19% (steps of 2^¼), is drawn once per step and
+  then only turned and resampled: a dragged card, a spinning logo or a
+  breathing figure costs one draw per step it passes. Turned or between
+  steps, it looks slightly softer (resampled once, by under a device pixel);
+  unturned at a step's scale (scale 1 included) it is exact. Effects inside
+  it (wash, hatching, smudges) work on the whole picture before it turns. A
+  picture whose turned layer would pass 4096 device pixels a side or 8 M in
+  all, a squash past 2:1, or a frame whose turned layers pass its budget (the
+  lesser of 128 MB and 16 canvas backing stores, working storage counted), is drawn
+  again at each new turn and scale instead, and the cost warning names it.
+  A scale that keeps crossing steps draws each time, and headless runs give
+  a hint: hold the scale, or draw that part as a group.
 - A new version costs what the first draw did: its body runs, and its marks
   are drawn again at every scale it is placed at. A tree of a few hundred
   brushed marks takes about 5–20 ms to record and as much again to draw. A
@@ -508,9 +527,58 @@ Examples: [`paint`](./src/examples/paint-tea.ts) — a chain of pictures, one st
   picture (magenta, labelled with its key), each clip region (cyan), and each
   `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
   areas). Without the flag, `debugBox` draws nothing.
-- `run --timing` adds per-frame lines (render passes, brushed strokes, CPU and
-  GPU time) and, at the end, the average, 95th percentile and worst `draw`
-  and `update` times, with frame 0 reported apart.
+- `run --timing` renders every frame (not only the captured ones) and adds,
+  per captured frame, lines for its render passes, brushed strokes, work
+  counters, and CPU and GPU time; at the end, the average, 95th percentile and
+  worst `draw` and `update` times, the GPU and CPU percentiles over every
+  frame with the worst frame named, the first frame apart (it fills the
+  caches), how many frames had GPU timestamps, and the drawings that did the
+  most work. Times vary run to run; time with `--ratio 2`, the screen most
+  people see.
+
+### Cost warnings
+
+Every run judges each frame it renders by the renderer's work counters:
+texel reads and passes by effects, brushed strokes prepared afresh, brush dab
+pixels, picture tile pixels redrawn, clip edge tests (a clip that is not one
+simple shape tests every edge of its outline at every pixel of its box),
+texel reads by lighting, and pixels composited from layers (groups and
+picture placements laid over one another). A bristle stroke's dab pixels count
+about half a dab per bristle, since each bristle lays its own strip. A run that draws more than 400
+different picture keys warns once: a key made new each frame defeats the
+kept raster. A frame over budget writes a warning
+to the transcript and to the terminal, once per counter and top drawing:
+
+```
+slow frame 0: 120 effect passes, over the budget of 100 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
+```
+
+In a browser only development figures warn (the playground, live pages, a
+figure mounted with `costWarnings: true`); a published figure says nothing.
+It names up to three drawings (by `name`, else by call and position) and the
+change that fixes them, at most twice per counter in a run. Without `--timing`
+only captured frames are judged; with it, every frame. Ratio 1 and ratio 2
+have budgets of their own; other ratios use ratio 2's. A lit group is judged
+by its own counter (its layer's pixels times its lights, and its bevels'
+blurs). A frame that refills emptied caches (the first, a figure waking, or a
+captured frame after frames a run did not render)
+is not judged on brush preparations or picture tiles, and a picture's first
+paint is not judged on the frame it is first drawn; a picture drawn again (a
+new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
+the frame's budget for turned layers) is named once, with its size. New
+picture tiles a frame draws are capped too (the lesser of 256 MB and 64
+backing stores, at least 64 MB): one past it waits for a later frame, named
+once. `examples:check` fails
+on these warnings like any other.
+
+An effect whose blur passes 256 device pixels, or a shadow whose offset and
+blur together pass 1,024, is drawn cut to that and warns once (a scale-up can
+widen a legal blur that far).
+
+The counts are the same run to run only for the same lowered input: the same
+ratio, canvas, frame sequence and cache history, and the same fonts, since
+text drawn in a fallback font takes that font's widths. The budgets were set
+with the repository's pinned fonts.
 - `cli diff before.png after.png` shows what changed between two frames.
 
 ## Determinism

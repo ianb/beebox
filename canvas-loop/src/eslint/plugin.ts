@@ -26,6 +26,7 @@
  * would replace (not extend) the vibe-check preset's own selectors there,
  * silently weakening the shared config. A standalone rule composes cleanly.
  */
+import { HELPERS, IMAGE_EXTENSIONS, IMAGE_FILE_PATTERN, SKETCH_IMPORT_PATTERN } from "../core/helper-modules.js";
 import type { ESLint, Linter, Rule } from "eslint";
 import type * as ESTree from "estree";
 
@@ -172,10 +173,10 @@ const noClasses: Rule.RuleModule = {
 export { noModuleState, noModelMutation, noAsyncSketch, noClasses };
 
 /**
- * Sketches may import ONLY the canvas-loop framework — the bare package name.
- * Bans npm packages, node builtins, relative reaches into framework internals,
- * and subpath imports: the sketch's whole world arrives through Msg/Util/View,
- * type-only. Shared here so `configs.recommended` and any hand-rolled block use
+ * Sketches may import ONLY the canvas-loop framework — the bare package name —
+ * and its pure `/motion` helpers. Bans npm packages, node builtins, relative
+ * reaches into framework internals, and other subpaths: the sketch's
+ * capabilities arrive through Msg/Util/View. Shared here so `configs.recommended` and any hand-rolled block use
  * the identical pattern.
  */
 export const teaImportRestriction: { patterns: Array<{ regex: string; message: string }> } = {
@@ -184,8 +185,12 @@ export const teaImportRestriction: { patterns: Array<{ regex: string; message: s
       // Sibling `*-tea.ts` helpers are allowed (boxholder-approved 2026-11-11: animated
       // sketches were forced into single 1,500-line files); the helpers carry the same
       // TEA discipline because the lint applies to them by name.
-      regex: "^(?!@ianbicking/canvas-loop$|\\./[\\w.-]+-tea\\.js$).+",
-      message: "Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop) and sibling ./<name>-tea.js helpers.",
+      // The pure helper subpaths are allowed too (boxholder-approved 2026-11-21): functions
+      // with no capability, which sketches need at module level and in helper code that gets
+      // no View or Util. The list is helper-modules.ts's.
+      // A sibling image file is allowed too (boxholder-approved 2026-11-21): its import is its bytes (TEA.md, "Images").
+      regex: `^(?!${SKETCH_IMPORT_PATTERN.slice(1, -1)}$|\\./[\\w.-]+-tea\\.js$|\\./[\\w.-]+${IMAGE_FILE_PATTERN}).+`,
+      message: `Sketches may import only the canvas-loop framework types (@ianbicking/canvas-loop), its pure helpers (@ianbicking/canvas-loop/${HELPERS.join(", /")}), sibling ./<name>-tea.js helpers and sibling image files (./<name>.${IMAGE_EXTENSIONS.join(", .")}, in lower or upper case).`,
     },
   ],
 };

@@ -7,6 +7,9 @@
   // (workstreams-app).
   "extends": "./tsconfig.json",
   "compilerOptions": { "noEmit": true, "rootDir": ".." },
-  // `exclude` is inherited from tsconfig.json.
-  "include": ["src/**/*", "test/**/*.ts"]
+  "include": ["src/**/*", "test/**/*.ts"],
+  // tsconfig.json's excludes, plus the release smoke test's fixture box
+  // (test/fixtures/smoke-figure-helpers/): box code that imports `@/…` from
+  // its box root, which only a box's own config and the figure check resolve.
+  "exclude": ["node_modules", "dist", "src/frontend", "src/schemas/*/list-entry.tsx", "src/plugins/*/view.tsx", "test/fixtures/smoke-figure-helpers"]
 }

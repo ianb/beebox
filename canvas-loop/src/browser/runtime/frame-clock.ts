@@ -1,8 +1,10 @@
 // The browser runtime's step clock input: how much time an animation frame
 // advances the fixed 1/60 s steps (engine.ts).
 
+import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
+
 /** One step: the runtime folds a `tick` per 1/60 s. */
-export const STEP_MS = 1000 / 60;
+export const STEP_MS = 1000 / TICKS_PER_SECOND;
 /** A frame interval this close to a whole number of steps is that number: a 60 Hz display's timestamps wander by a millisecond or two. */
 const SNAP_MS = 2;
 /** A longer gap (a background tab, a debugger) counts as one step. */

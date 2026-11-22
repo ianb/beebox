@@ -13521,6 +13521,177 @@ dev-checkout:
       peak: 18369
       added: 7605
       turns: 4
+  dev-cl-contract:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11793
+      peak: 13692
+      added: 1899
+      turns: 3
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10652
+      peak: 17512
+      added: 6860
+      turns: 4
+  dev-cl-time:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11756
+      peak: 16009
+      added: 4253
+      turns: 3
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10615
+      peak: 20004
+      added: 9389
+      turns: 7
+  dev-cl-spring-follow:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11767
+      peak: 18801
+      added: 7034
+      turns: 6
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10626
+      peak: 18824
+      added: 8198
+      turns: 4
+  dev-cl-walk:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11740
+      peak: 20115
+      added: 8375
+      turns: 5
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10599
+      peak: 27272
+      added: 16673
+      turns: 5
+  dev-cl-check-headless:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11740
+      peak: 17457
+      added: 5717
+      turns: 3
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10599
+      peak: 18586
+      added: 7987
+      turns: 4
+  dev-cl-random:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11750
+      peak: 19572
+      added: 7822
+      turns: 6
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10609
+      peak: 19599
+      added: 8990
+      turns: 7
+    - date: 2026-11-22T05:09:02.909Z
+      boxCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      repoCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      initial: 10614
+      peak: 19137
+      added: 8523
+      turns: 7
+  dev-cl-perf-many-glows:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11777
+      peak: 32189
+      added: 20412
+      turns: 7
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10636
+      peak: 32142
+      added: 21506
+      turns: 5
+    - date: 2026-11-22T05:10:09.046Z
+      boxCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      repoCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      initial: 10641
+      peak: 25015
+      added: 14374
+      turns: 5
+  dev-cl-perf-turning-picture:
+    - date: 2026-11-22T00:14:24.828Z
+      boxCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      repoCommit: 3be610eb7204df2c549947231e17c3c2eb419450
+      initial: 11762
+      peak: 26914
+      added: 15152
+      turns: 6
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10621
+      peak: 24483
+      added: 13862
+      turns: 6
+    - date: 2026-11-22T05:10:40.433Z
+      boxCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      repoCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      initial: 10666
+      peak: 21511
+      added: 10845
+      turns: 6
+  dev-cl-images:
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10621
+      peak: 26999
+      added: 16378
+      turns: 7
+    - date: 2026-11-22T05:09:21.059Z
+      boxCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      repoCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      initial: 10626
+      peak: 15456
+      added: 4830
+      turns: 5
+  dev-cl-cost-warning:
+    - date: 2026-11-22T01:20:41.891Z
+      boxCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      repoCommit: dc5b248c6153c6d35681d04b6fd415cfe2586980
+      initial: 10632
+      peak: 19567
+      added: 8935
+      turns: 5
+    - date: 2026-11-22T05:09:41.378Z
+      boxCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      repoCommit: fec8695d1d950af8ee1cb4f4d3f90d90dc18bb5c
+      initial: 10637
+      peak: 22739
+      added: 12102
+      turns: 4
 auditbox-legacy:
   views-render-test-command:
     - date: 2026-10-09T22:33:03.009Z
