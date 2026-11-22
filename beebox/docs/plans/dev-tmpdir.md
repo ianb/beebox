@@ -19,7 +19,9 @@ Related: `issues/closed/docs-and-chores/2026-08-03-one-temp-file-convention-for-
 Searched `bin/issues search --all` for "temp directories left behind tmpdir",
 "spotlight indexing".
 
-**Revision history.** R1 (per-box temp dirs under the state dir) leaked a
+**Revision history.** R3 was checked in cross-model round 3; its four findings
+(fixed root, migration lock across a mixed rollout, handoff files, Spotlight timing)
+are folded in. R1 (per-box temp dirs under the state dir) leaked a
 disposable box's dir and risked a root-owned migration-lock dir on the server.
 R2 (one dir per checkout, marker-based cleanup) let the age sweep delete the
 marker and then the orphan sweep delete a live checkout's files; a worktree named
@@ -107,9 +109,12 @@ owner and clear them. This plan does the same for development. Evaluated-only.
 
 ## Ontology
 
-- **Dev temp root** — `${BBX_DEV_TMPDIR:-$HOME/.cache/beebox/tmp}`, mode 0700, one per
-  user. Set as `TMPDIR`/`TMP`/`TEMP` for development processes when their TMPDIR is
-  the OS default. Not `scratch/` (kept output), not a box's `_tmp/`.
+- **Dev temp root** — `$HOME/.cache/beebox/tmp`, fixed (no override: a pointed-elsewhere
+  root would aim the sweep at files Bee Box never created), a real directory owned by
+  the user with mode 0700. Set as `TMPDIR`/`TMP`/`TEMP` for development processes when
+  their TMPDIR is the OS default. Not `scratch/` (kept output), not a box's `_tmp/`.
+- **`BBX_OS_TMPDIR`** — the TMPDIR a process had before the dev temp root replaced it.
+  Set alongside the three variables. Read only by the migration lock.
 - **OS default temp** — TMPDIR unset, or a path under `/var/folders/`. A TMPDIR
   anywhere else is a caller's deliberate choice and is kept.
 
@@ -121,8 +126,15 @@ owner and clear them. This plan does the same for development. Evaluated-only.
   - `bin/lib/dev-tmp.ts`: `devTempRoot()`, `isOsDefaultTemp(tmpdir)`,
     `devTempEnv(env): Record<string, string>` (the three variables when
     `isOsDefaultTemp(env.TMPDIR)`, else `{}`), and `ensureDevTempRoot()` (`mkdir -p`,
-    mode 0700; throws `DevTempRootTooLongError` when the root exceeds 51 bytes, which
-    keeps the 87-byte nesting above under 103).
+    mode 0700; refuses an existing root that is a symlink, owned by another user, or not
+    0700; throws `DevTempRootTooLongError` when the root exceeds 51 bytes, which keeps
+    the nesting above at most 103 bytes — 87 for this machine's 35-byte root).
+    `devTempEnv` also sets `BBX_OS_TMPDIR` to the replaced value (or `os.tmpdir()`'s
+    platform default when TMPDIR was unset).
+  - `beebox/src/lib/state-migration.ts:65-69` `migrationLockPath` uses
+    `process.env.BBX_OS_TMPDIR ?? os.tmpdir()`, so a process under the dev root and an
+    older checkout still under `/var/folders` take the same lock (review round 3: a
+    mixed rollout otherwise split it). Production never sets it.
   - `bin/lib/dev-tmp.sh`: `dev_tmp_export` — the same rule in shell for shell entry
     points (an `ensure` + `export` with no Node start).
   - Entry points:
@@ -150,13 +162,17 @@ owner and clear them. This plan does the same for development. Evaluated-only.
   prune gate): trash each top-level entry of the dev temp root whose newest mtime is
   older than 7 days. "Newest" covers the entry itself and, for a directory, every
   descendant, walked with `lstat` (a symlink is a leaf, never followed). The root
-  itself is never removed. Not the box `_tmp/` sweeper
+  itself is never removed. Exempt: chat session-ID handoff files
+  (`bbx-chat-session-*.id`, `beebox/src/core/chat/session/id-file.ts:60`), written
+  once and read for the life of a chat subprocess, which can exceed 7 days; their
+  owner removes them on subprocess exit. Not the box `_tmp/` sweeper
   (`beebox/src/core/housekeeping.ts:143-169`): it follows links and ignores a
   directory's own mtime.
 - **First chunk:** the walker as a pure function over an injected `lstat`, tests for:
   a symlink into a fresh tree (stays stale; link not followed), a directory created
   today holding old-mtime files (kept), a stale flat file (removed), a fresh file next
-  to stale ones (only the stale go).
+  to stale ones (only the stale go), an aged handoff file next to an aged ordinary
+  file (only the ordinary one goes).
 
 ### Track 3 — docs
 
@@ -187,14 +203,15 @@ None.
 |---|---|---|---|
 | Root path too long for nested sockets | Planned | `DevTempRootTooLongError` | Clear |
 | An in-use entry whose newest file is 7 days old is swept | No | No | Silent |
-| Two checkouts migrate the same per-user state at once (`state-migration.ts:65-69` lock now shared by all dev work, as before) | — | Unchanged | — |
+| An older checkout (OS-default TMPDIR) and an updated one migrate the same state at once | Planned (two TMPDIRs, one lock path) | `BBX_OS_TMPDIR` keeps one lock path | — |
+| The root is a symlink or not private | Planned | `ensureDevTempRoot` refuses | Clear |
 | A hand-started Claude session's subagent writes to the OS default | Verify in chunk | Launched sessions covered | Silent |
 | The two rule copies drift | Planned (shared case table) | No | Silent |
 
 > **Accepted risk:** the 7-day idle rule matches macOS's own temp cleanup.
 
-The migration lock does not split: every development process shares the one dev
-root, as they shared `/var/folders` before.
+The migration lock does not split: it keys on `BBX_OS_TMPDIR`, the same
+`/var/folders` path every process used before.
 
 ## Agent-flow / user-flow edge cases
 
@@ -210,7 +227,8 @@ Walk — `pnpm bbx engine serve ~/boxes/dev1` in a terminal: `bin/bbx` dev mode 
 the dev root before `exec node`.
 
 Walk — publication build under a dev box: `project.ts` sets its own TMPDIR (not the
-OS default), so nothing replaces it; its tsx socket is at most 87 bytes.
+OS default), so nothing replaces it; its tsx socket is at most 103 bytes at the
+51-byte root cap, 87 on this machine.
 
 Walk — production: unchanged.
 
@@ -221,7 +239,7 @@ Walk — production: unchanged.
 
 - Per-box or per-checkout temp dirs (R1, R2): see *Could this be simpler?*.
 - Production TMPDIR: already unit-private and cleared on stop.
-- The migration lock: unchanged and still shared.
+- Moving the migration lock elsewhere: `BBX_OS_TMPDIR` keeps its existing path.
 
 ## Open design questions
 
@@ -254,6 +272,6 @@ session started by hand from a shell whose TMPDIR is `/var/folders/…`, with th
 absent, does the same through the hook; (3) a script-only scheduled run reports the
 dev root from `os.tmpdir()`; (4) `pnpm bbx engine serve` from a terminal, and a dev
 box agent under the router, each report it; (5) Spotlight: `mdfind` finds a uniquely
-named control file in an indexed folder, and finds a uniquely named file in the dev
-root zero times; (6) the walker's tests pass and one manual run trashes an aged
+named control file in an indexed folder, and, after the control file shows up (so
+indexing has caught up), finds a uniquely named file in the dev root zero times; (6) the walker's tests pass and one manual run trashes an aged
 entry and keeps a fresh one.
