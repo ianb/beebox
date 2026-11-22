@@ -1047,6 +1047,25 @@ A figure's log (`v.log` and warnings) goes to the browser
 console as `[canvas-loop] frame N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
 
+## Performance
+
+A sketch can hold 60 frames/s and still waste work on every frame. `run
+--timing --ratio 2` shows draw, CPU and GPU time per frame;
+[cost warnings](./BRUSHES.md#cost-warnings) name the worst drawings.
+
+- Return the same `model` from `tick` once nothing moves (snap an ease to its
+  target when it is close). Otherwise the browser draws the unchanged scene
+  every frame: an idle worksheet spent 13 ms a frame in `draw` (headless).
+- Keep static art in a [picture](#pictures): otherwise it is rebuilt and
+  redrawn every frame. Two fixed paragraphs in one picture cut a worksheet's
+  `draw` from 13 to 8 ms a frame; a glowing sun in a picture cut a scene's
+  GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
+- Clip only to a simple shape. A clip tests every edge of its outline at every
+  pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
+  of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
+- Effects add passes every frame they are drawn:
+  [BRUSHES.md](./BRUSHES.md#effects) gives the cheaper forms.
+
 ## The discipline (one list)
 
 - **All state in `Model`.** No module-level `let`/`var`; `const` for fixed
