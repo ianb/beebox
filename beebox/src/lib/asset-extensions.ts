@@ -38,6 +38,37 @@ export const ASSET_EXTENSIONS = [
   "mov",
   // Frozen web-page snapshots captured by beebox-clerk.
   "frozen",
+  // An attachment of unknown type: Gmail names anything it does not recognise
+  // `.bin`. Unknown bytes are annexed, never refused (plan:attach-guard-bin-text).
+  "bin",
+  // Binary containers an email or upload can carry. Git cannot delta them, and
+  // an unlisted one over 1 MB blocks the commit. This list is unscoped, so a
+  // git-tracked file of these types anywhere in the box becomes annexed at its
+  // next change.
+  "heif",
+  "bmp",
+  "ogg",
+  "flac",
+  "aac",
+  "avi",
+  "mkv",
+  "m4v",
+  "zip",
+  "gz",
+  "tgz",
+  "tar",
+  "7z",
+  "rar",
+  "doc",
+  "docx",
+  "xls",
+  "xlsx",
+  "ppt",
+  "pptx",
+  "odt",
+  "ods",
+  "odp",
+  "epub",
 ];
 
 /** The `.gitignore` lines for {@link ASSET_EXTENSIONS}. */

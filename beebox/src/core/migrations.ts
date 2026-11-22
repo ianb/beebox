@@ -187,6 +187,12 @@ export const MIGRATIONS: ReadonlyArray<Migration> = [
   // Writes a journal first; the calendar connector refuses to sync while it
   // exists, and a rerun finishes it. Plan: plan:calendar-cards.
   { name: "calendar-folders-2026-10", script: "src/scripts/migrate/calendar-folders/run.ts" },
+  // Re-applies the git-annex configuration after ASSET_EXTENSIONS gained
+  // `.bin`, office, and archive types, then restages files staged as raw bytes
+  // before their extension was an asset, so a box blocked by the commit guard
+  // commits again. Writes no tracked file; no legacy code tolerates the old
+  // shape. Plan: plan:attach-guard-bin-text.
+  { name: "annex-config-2026-11", script: "src/scripts/migrate/annex-config/run.ts" },
 ];
 
 export const MANIFEST_PATH = "_config/migrations.jsonl";
