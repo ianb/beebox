@@ -1,0 +1,22 @@
+- id: time-in-seconds
+  kind: rule
+  tier: core
+  why: "inventory core: time in seconds, per-step physics stays per step (diagnostics-inventory.md:95)."
+  needs: ["msg-union"]
+  source: TEA.md#motion-helpers
+  text: |
+    Time comes on every `tick` twice: `frame` counts steps, and `t` is seconds
+    since the run began (`frame / 60` in a browser; `frame / fps` headless, so a
+    `--fps 30` run plays motion at real speed). Write durations, periods and
+    speeds in seconds and px per second, and store `t` in the model on each tick.
+    Per-step simulation (`vy += GRAVITY` each tick) stays per step;
+    `TICKS_PER_SECOND` converts.
+
+- id: motion-index
+  kind: api
+  tier: index
+  why: "inventory unknown unknowns: judges named hand-rolled easing in physics, worksheet and dusk (diagnostics-inventory.md:113)."
+  evidence: ["seen: h2h physics, worksheet, dusk, hand-rolled easing"]
+  source: TEA.md#motion-helpers
+  text: |
+    `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`

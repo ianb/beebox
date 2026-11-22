@@ -1,0 +1,7 @@
+- id: samples-index
+  kind: api
+  tier: index
+  why: "recorded sounds are the first choice for events (TEA.md, Choosing sounds)."
+  source: TEA.md#recorded-sounds
+  text: |
+    `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at`
