@@ -23,7 +23,10 @@ import {
 async function put({ root, relPath, size }: { root: string; relPath: string; size: number }): Promise<void> {
   const abs = path.join(root, relPath);
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(abs, Buffer.alloc(size, 7));
+  // A NUL byte in the first 8000 makes it binary to git and to the guard's text sniff.
+  const bytes = Buffer.alloc(size, 7);
+  bytes[100] = 0;
+  await fs.writeFile(abs, bytes);
 }
 
 const BIG = UNLISTED_BINARY_LIMIT_BYTES + 1;
@@ -92,6 +95,26 @@ caught 41 MB .frozen pages before they entered history.`,
       { relPath: "notes.attach/export.parquet", size: BIG, extension: "parquet" },
     ]),
   );
+});
+
+// Large text is not reported: it stays in git, where it deltas, compresses, and
+// stays readable to `git grep`. Text means git's own rule, no NUL byte in the
+// first 8000 bytes (`src/core/annex/text-sniff.ts`), so a binary file with a
+// text name is still reported (plan:attach-guard-bin-text):
+void test("Large text is not reported: it stays in git", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox();
+  await fs.mkdir(box.path("scan.attach"), { recursive: true });
+  await fs.writeFile(box.path("scan.attach/text-layer.txt"), "line of recognised text\n".repeat(50_000));
+  await fs.writeFile(box.path("scan.attach/transcript"), "no extension at all\n".repeat(60_000));
+  await put({ root: box.root, relPath: "scan.attach/mislabeled.txt", size: BIG });
+  t.check(await findUnlistedBinaries(box.root), [{ relPath: "scan.attach/mislabeled.txt", size: BIG, extension: "txt" }]);
 });
 
 // An unreadable scope is an **error**, not an empty result. This guard blocks
