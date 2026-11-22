@@ -28,6 +28,6 @@ Evidence (coding-feedback entries):
 Root `AGENTS.md` now tells agents to give concurrent implementers disjoint
 files or separate worktrees. A helper such as `bin/clean-verify [--base
 main|HEAD] [--with-diff <paths>] -- <cmd>` would make the check one command;
-`bin/staged-snapshot.ts` already builds a copy of the commit index for
+`bin/staged-snapshot.ts:7` already builds a copy of the commit index for
 pre-commit checks and may be the base. Reusing `node_modules` holds only when
 the install matches the chosen base and workspace links point into the copy.

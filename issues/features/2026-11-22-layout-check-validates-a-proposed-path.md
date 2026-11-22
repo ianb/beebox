@@ -9,7 +9,7 @@ discovered-in: worktree-retrospective — retrospective 20261122-015955
 ---
 
 `pnpm layout-check` validates files already on disk, and `pnpm lint:changed`
-runs it before a commit. `--explain <dir>` prints a directory's existing unit
+can run it before a commit. `--explain <dir>` prints a directory's existing unit
 graph and returns before validation (`beebox/src/dev/layout/check/cli/main.ts:103`);
 its "N entries" line is informational. Nothing validates a proposed file and
 its imports before the file exists, so a planner cannot tell whether a new
