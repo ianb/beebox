@@ -1,8 +1,6 @@
 ---
 title: "Retire the sweep's rewrite of machine paths in old migration questions"
 workstream: unattached
-activate-on: 2026-11-22
-category: code-quality
 area: beebox
 labels: [migrations]
 filed-by: agent
