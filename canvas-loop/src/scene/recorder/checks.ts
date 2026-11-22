@@ -97,7 +97,7 @@ export function checkGeom(call: string, g: Geom): void {
   }
 }
 
-const AT_KEYS = ["name", "translate", "rotate", "scale", "skew", "matrix", "pivot"];
+const AT_KEYS = ["name", "hitPad", "translate", "rotate", "scale", "skew", "matrix", "pivot"];
 
 /** The `at` keys that take a list: its length, and the form a message names. */
 const AT_LISTS = [["translate", 2, "[x, y], two"], ["skew", 2, "[x, y], two"], ["pivot", 2, "[x, y], two"], ["scale", 2, "a number or [x, y], two"], ["matrix", 6, "[a, b, c, d, e, f], six"]] as const;

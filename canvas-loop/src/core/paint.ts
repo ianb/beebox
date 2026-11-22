@@ -57,6 +57,8 @@ export interface TextOptions {
   erase?: boolean;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  hitPad?: number;
 }
 
 /** What `text` drew: the ink box in logical pixels, the line count, and the size used. */
@@ -100,6 +102,8 @@ export interface FlowOptions {
   readonly valign?: "top" | "middle" | "bottom" | "baseline";
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /**
@@ -135,6 +139,8 @@ export interface Style {
   readonly effects?: Effects;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /** A brush preset with some fields changed, as plain data. */
@@ -153,6 +159,8 @@ export interface AtOptions {
   readonly matrix?: readonly [number, number, number, number, number, number];
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /** A single point, `[x, y]`. The vertex form used by `polygon` and `clip`. */
@@ -230,6 +238,8 @@ export function ellipseGradient(...args: [number, number, number, number, readon
 export interface GroupOptions {
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly effects?: Effects;
@@ -355,6 +365,8 @@ export interface PlaceOptions {
   readonly multiply?: string;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /** Any gradient handle. */

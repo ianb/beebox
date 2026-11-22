@@ -17,6 +17,7 @@ import { UnsupportedCallError } from "../errors.js";
 import { axisMap, axisScales, mul, roundBlur } from "../mat.js";
 import type { Effects } from "../../core/tea.js";
 import type { Mat, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
+import { holdsName, nameOf } from "../hit.js";
 import { nodeName, versionName } from "../outline.js";
 import type { Audit } from "./audit.js";
 import { hasOpenLight, lightWarning, noLightWarning } from "./light.js";
@@ -166,6 +167,13 @@ export class Resolver {
     }
   }
 
+  /** A `hitPad` with no name on, around or inside its drawing takes no hits: warn once per call site. A picture body is skipped, since a placement may name it. */
+  #unusedPad(n: SceneNode, ctx: ResolveContext): void {
+    if (!("hitPad" in n) || n.hitPad === 0 || ctx.picture !== undefined || holdsName(n) || this.#open.some((o) => nameOf(o.n) !== undefined)) return;
+    const line = this.#site(n)?.line;
+    this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a scope around it a name", line });
+  }
+
   /** Where a light here does nothing (R8): mask artwork, or outside any lit group outside a picture body (a body may be placed lit). */
   #unlit(ctx: ResolveContext): "mask" | "unlit" | undefined {
     return ctx.inMask ? "mask" : ctx.lit === 0 && ctx.picture === undefined ? "unlit" : undefined;
@@ -173,6 +181,7 @@ export class Resolver {
 
   #node(n: SceneNode, a: { index: number; ctx: ResolveContext }): SceneNode {
     const { index, ctx } = a;
+    this.#unusedPad(n, ctx);
     const audit = this.#d.audit;
     switch (n.kind) {
       case "shape": {

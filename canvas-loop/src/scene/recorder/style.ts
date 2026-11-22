@@ -10,12 +10,12 @@ import { UnsupportedCallError } from "../errors.js";
 import type { Geom, LightingRec, PaperSettings, ShapeStyle } from "../nodes.js";
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
-import { checkKeys, checkName } from "./options.js";
+import { checkHitPad, checkKeys, checkName } from "./options.js";
 import { checkShaderEffect } from "../shader-source.js";
 
-const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name"];
-const GROUP_KEYS = ["name", "opacity", "blend", "effects", "lighting", "clip"];
-const PLACE_KEYS = ["name", "material", "opacity", "blend", "erase", "tint", "multiply"];
+const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name", "hitPad"];
+const GROUP_KEYS = ["name", "hitPad", "opacity", "blend", "effects", "lighting", "clip"];
+const PLACE_KEYS = ["name", "hitPad", "material", "opacity", "blend", "erase", "tint", "multiply"];
 
 export function copyPoints(points: readonly Vec2[]): Vec2[] {
   return points.map((p): Vec2 => [p[0], p[1]]);
@@ -173,17 +173,17 @@ export function clipGeoms(shape: ClipShape | readonly ClipShape[]): Geom[] {
 }
 
 /** Group options, checked and copied. */
-export function resolveGroup(options: GroupOptions): { name: string | undefined; opacity: number; blend: BlendMode; effects: Effects | undefined; lighting: LightingRec | undefined; clip: Geom[] | undefined } {
+export function resolveGroup(options: GroupOptions): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; effects: Effects | undefined; lighting: LightingRec | undefined; clip: Geom[] | undefined } {
   checkKeys("group", { options, keys: GROUP_KEYS, what: "option" });
   const opacity = options.opacity ?? 1;
   assertUnit(opacity, "group opacity");
   const blend = options.blend ?? "normal";
   compositeOp(blend);
-  return { name: checkName(options.name, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip) };
+  return { name: checkName(options.name, "group"), hitPad: checkHitPad(options.hitPad, "group"), opacity, blend, effects: copyEffects(options.effects, "group"), lighting: resolveLighting(options.lighting), clip: options.clip === undefined ? undefined : clipGeoms(options.clip) };
 }
 
 /** Placement options (R7), checked and copied. */
-export function resolvePlace(options: PlaceOptions | undefined): { name: string | undefined; opacity: number; blend: BlendMode; erase: boolean; material: Material | undefined; tint: string | undefined; multiply: string | undefined } {
+export function resolvePlace(options: PlaceOptions | undefined): { name: string | undefined; hitPad: number; opacity: number; blend: BlendMode; erase: boolean; material: Material | undefined; tint: string | undefined; multiply: string | undefined } {
   const o = options ?? {};
   checkKeys("place", { options: o, keys: PLACE_KEYS, what: "option" });
   const opacity = o.opacity ?? 1;
@@ -193,7 +193,7 @@ export function resolvePlace(options: PlaceOptions | undefined): { name: string 
   for (const key of ["tint", "multiply"] as const) {
     if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `place ${key} must be a CSS colour string, got ${typeof o[key]}` });
   }
-  return { name: checkName(o.name, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
+  return { name: checkName(o.name, "place"), hitPad: checkHitPad(o.hitPad, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
 }
 
 /** A rounded rectangle as path commands (corner arcs as quadratic curves), as today's `roundRect`: one radius, or one per corner clockwise from the top left. */
