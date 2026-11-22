@@ -152,7 +152,8 @@ void test("The unlisted-binary guard reads the index (core/annex/staged-unlisted
     }
   });
   const box = await makeTmpBox({ git: true });
-  await box.write("_content/notes/Trip.attach/export.parquet", "x".repeat(1024 * 1024 + 1));
+  // A NUL byte makes it binary; large text passes the guard and stays in git.
+  await box.write("_content/notes/Trip.attach/export.parquet", "\0" + "x".repeat(1024 * 1024 + 1));
 
   const unstaged = await runPreCommitChecks(box.root);
   t.check(unstaged.errorCount, 0);
