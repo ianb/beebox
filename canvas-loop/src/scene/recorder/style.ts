@@ -11,6 +11,7 @@ import type { Geom, LightingRec, PaperSettings, ShapeStyle } from "../nodes.js";
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkKeys, checkName } from "./options.js";
+import { checkShaderEffect } from "../shader-source.js";
 
 const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "cap", "join", "material", "effects", "name"];
 const GROUP_KEYS = ["name", "opacity", "blend", "effects", "lighting", "clip"];
@@ -64,7 +65,7 @@ const RANGES: readonly (readonly [string, number, number])[] = [
   ["hue", -Infinity, Infinity], ["saturation", 0, Infinity], ["brightness", 0, Infinity], ["contrast", 0, Infinity],
   ["grayscale", 0, 1], ["sepia", 0, 1], ["invert", 0, 1], ["blur", 0, MAX_BLUR],
 ];
-const EFFECT_KEYS = new Set([...RANGES.map(([k]) => k), "glow", "shadow", "wash", "hatching", "paper"]);
+const EFFECT_KEYS = new Set([...RANGES.map(([k]) => k), "glow", "shadow", "wash", "hatching", "paper", "shader"]);
 
 function effectError(detail: string): SketchUsageError {
   return new SketchUsageError({ detail: `group effects: ${detail}` });
@@ -109,6 +110,7 @@ export function copyEffects(effects: Effects | undefined, where: string): Effect
   if (typeof effects !== "object") throw effectError(`${where}: effects must be an object`);
   checkEffects(effects);
   checkPainterly(effects);
+  if (effects.shader !== undefined) checkShaderEffect(effects.shader);
   return structuredClone(effects);
 }
 

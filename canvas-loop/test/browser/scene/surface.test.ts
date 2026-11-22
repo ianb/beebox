@@ -48,6 +48,7 @@ function fakeLease(): FakeLease {
 }
 
 const renderer = (): SurfaceRenderer => ({
+  prepare: async () => [],
   present: async () => {},
   release: () => {},
   destroy: () => {},

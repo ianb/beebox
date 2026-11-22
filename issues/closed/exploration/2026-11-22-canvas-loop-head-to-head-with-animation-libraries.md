@@ -1,11 +1,14 @@
 ---
 title: "Head-to-head: agents build the same pieces in canvas-loop and in other animation libraries"
-workstream: unattached
+workstream: canvas-brushes
 area: canvas-loop
 filed-by: agent
 discovered-by: human
 discovered-in: worktree-canvas-brushes — after agents built seven demos modeled on Motion, Revideo and anime.js examples in canvas-loop
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-22):** Run 2026-11-22: 20 builds in canvas-loop, D3, p5.js and PixiJS; report in research/canvas-loop-head-to-head/README.md; canvas-loop gaps filed as six issues.
 
 The boxholder (2026-11-21): "take a couple of these open source libraries, and have agents do tests making the same kind of thing with them and canvas-loop, and compare the speed, effectiveness, and quality of the result."
 

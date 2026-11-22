@@ -12,6 +12,8 @@ import type { Mat, PaperSettings } from "../scene/nodes.js";
 import { premultiply } from "./paint.js";
 import type { PainterlyPlan } from "./painterly.js";
 import { painterlyPlanOf } from "./painterly.js";
+import type { ShaderPlan } from "./shader-user.js";
+import { shaderUnit } from "./shader-user.js";
 
 const ADJUSTMENTS = ["hue", "saturation", "brightness", "contrast", "grayscale", "sepia", "invert"] as const;
 
@@ -30,6 +32,8 @@ export interface FxPlan {
   readonly shadow: { readonly dx: number; readonly dy: number; readonly sigma: Sigma; readonly color: Rgba } | undefined;
   /** Wash, hatching and paper, after the blur. */
   readonly painterly: PainterlyPlan | undefined;
+  /** An author's shader, after the painterly effects. */
+  readonly shader: ShaderPlan | undefined;
 }
 
 /**
@@ -96,8 +100,16 @@ function uncappedPlan(effects: Effects, a: { matrix: Mat; colors: ColorParser; w
   // A bleed displaces reads by up to `bleed` along each local axis.
   const bleed = (effects.wash?.bleed ?? 0) * Math.SQRT2 * maxScale(a.matrix);
   reach = Math.max(reach, bleed);
-  const empty = adjust.length === 0 && widest(blur) === 0 && glow === undefined && shadow === undefined && painterly === undefined;
-  return { plan: empty ? undefined : { adjust, blur, glow, shadow, painterly }, reach: Math.ceil(reach) + 1, bleed };
+  const shader = effects.shader === undefined || toLocal === undefined ? undefined : { ...shaderUnit(effects.shader), toLocal };
+  const plan = withoutShader({ adjust, blur, glow, shadow, painterly, shader }, shader === undefined);
+  return { plan, reach: Math.ceil(reach) + 1, bleed };
+}
+
+/** `plan` with its shader dropped when `drop` (not compiled here, or shaders off), or undefined when nothing is left. */
+export function withoutShader(plan: FxPlan, drop: boolean): FxPlan | undefined {
+  const p = drop ? { ...plan, shader: undefined } : plan;
+  const empty = p.adjust.length === 0 && widest(p.blur) === 0 && p.glow === undefined && p.shadow === undefined && p.painterly === undefined && p.shader === undefined;
+  return empty ? undefined : p;
 }
 
 function boxOf(lo: number, hi: number): Map<number, number> {

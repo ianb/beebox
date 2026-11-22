@@ -24,6 +24,8 @@ export interface FrameSurface {
   draw(paint: (v: unknown) => unknown): void;
   /** The scene the last `draw` recorded, which pointer messages are hit-tested against; undefined before the first. */
   hitScene(): Scene | undefined;
+  /** Compile the shader effects the last drawn frame uses, on every recorded frame, captured or not; warnings go to the host. Throws on a compile error. */
+  prepare(): Promise<void>;
   /** The last drawn frame (frame `frame`), rendered. */
   capture(frame: number): Promise<Capture>;
   /** `--timing`: the last drawn frame rendered without reading it back, for its times and work; its cost warnings. */

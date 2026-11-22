@@ -79,7 +79,7 @@ export function bevelOf(m: Material | undefined, scale: Sigma): BevelPlan | unde
 
 /**
  * A group's effects as they act on a material layer: colour adjustments,
- * blur and the painterly effects change colour only, so they go; a glow adds
+ * blur, the painterly effects and a shader change colour only, so they go; a glow adds
  * emissive pixels and a shadow adds flat matte ones (R8).
  */
 export function materialPlan(plan: FxPlan | undefined, layer: MaterialLayer): FxPlan | undefined {
@@ -93,6 +93,7 @@ export function materialPlan(plan: FxPlan | undefined, layer: MaterialLayer): Fx
     adjust: [],
     blur: { x: 0, y: 0 },
     painterly: undefined,
+    shader: undefined,
     glow: plan.glow === undefined ? undefined : { ...plan.glow, color: as(plan.glow.color, { emissive: 1 }) },
     shadow: plan.shadow === undefined ? undefined : { ...plan.shadow, color: as(plan.shadow.color, {}) },
   };

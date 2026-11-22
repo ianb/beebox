@@ -196,10 +196,12 @@ class TeaRunner {
     const draw = (): void => this.#surface.draw((v) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [v, model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(frame, draw);
+    // Every recorded frame's shaders compile, so an error between captures still stops the run.
+    this.#step = { frame, name: "render" };
+    await this.#surface.prepare();
     // Only captured frames are rendered; `--timing` renders the others too, reading nothing back.
     const captured = this.#recorder.shouldCapture(frame);
     if (!captured && this.#options.timing !== true) return;
-    this.#step = { frame, name: "render" };
     if (!captured) return this.#recorder.recordCostWarnings(await this.#surface.measure(frame));
     this.#recorder.capture(frame, await this.#surface.capture(frame));
   }
