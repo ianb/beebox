@@ -1,6 +1,6 @@
 ---
 title: "One swept temp dir for development"
-status: draft
+status: active
 workstream: opencode-browse-research
 issues:
   - ../../../issues/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md
@@ -28,6 +28,29 @@ marker and then the orphan sweep delete a live checkout's files; a worktree name
 `main` collided with the real main checkout; and a nested publish build pushed
 tsx's socket to 112 bytes. Cross-model review rounds 1–2 found these. R3 keeps
 one dev root: no keys, no markers, one deletion path.
+
+## Implementation notes (2026-11-22)
+
+Implemented in a6d0efae0, 442b8b830, 899231f24. Departures from the text below:
+
+- The root comes from the account's home (`os.userInfo().homedir`, `~$(id -un)`),
+  not `$HOME`: test isolation (`beebox/test/helpers/isolate-user-home.ts`) swaps
+  `HOME` for a long temp path that broke the 51-byte cap in every launcher test.
+  There is no `BBX_DEV_TMPDIR` override.
+- "OS default" is no temp variable set, or exactly macOS's
+  `/var/folders/<x>/<y>/T`; the effective temp dir follows Node (`TMPDIR`, else
+  `TMP`, else `TEMP`). A subdirectory of the default is a deliberate choice.
+- The sweep deletes (no Trash): trashed temp files would still fill the disk.
+  Each entry is walked and removed in turn; an unreadable entry is kept; the
+  root must resolve to itself (no symlinked parent).
+- `BBX_OS_TMPDIR` passes the hub-child and box-subprocess allowlists and is
+  excluded from production `box.env`.
+- A scheduled run reports an unusable root and runs on its incoming temp dir.
+- Docs: `scratch/README.md` and `beebox/src/lib/box-tmp.ts`; `bin/AGENTS.md`
+  unchanged (agent-file budget).
+- Not verified: Spotlight's exclusion of the root (on this Mac Spotlight did not
+  index even a control file in `/var/folders` within 90 s); the live router path,
+  which applies after the shared router restarts.
 
 ## Design
 

@@ -48,3 +48,11 @@ Two separate sources:
    `node-compile-cache` (`bin/browse` uses `~/.cache/beebox/browse/node-compile-cache`)
    and whether tsx's cache location can move. Alternatively the developer adds the
    temp dir to Spotlight's Search Privacy list, which covers both.
+
+## Fix (2026-11-22)
+
+[dev-tmpdir](../../beebox/docs/plans/dev-tmpdir.md): development processes get
+`TMPDIR` = `~/.cache/beebox/tmp` (launcher, schedules, a SessionStart hook, the
+dev router, dev-mode `bbx`), and `schedules/disk-hygiene` deletes entries idle
+for 7 days. Production boxes keep their unit-private `/tmp`. The leaked
+`calib-*`/`probe-*` folders were deleted by hand on 2026-11-22.
