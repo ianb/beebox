@@ -8,8 +8,8 @@
 // replays byte-for-byte through the CLI.
 import { SeededRandom } from "../../core/prng.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
-import type { Voice, ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
-import { Score } from "../../core/sound/voice.js";
+import type { ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
 import type { TeaScriptEvent } from "../../headless/tea-events.js";
 import { BrowserUtil } from "./browser-util.js";
@@ -18,11 +18,12 @@ import { ActivityReporter, streamWithActivity } from "../../core/activity.js";
 import { initialParams, sanitizeParamChange } from "../param-validate.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
-import type { EmittedEvent, RuntimeLog } from "./engine-types.js";
+import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
 import { HitScenes } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
+import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 
-export type { DrawSurface, Drawn, EmittedEvent, ParamOverrides, RuntimeDeps, RuntimeLog } from "./engine-types.js";
+export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
 const MAX_STEPS_PER_FRAME = 5;
 
@@ -72,12 +73,9 @@ export class Runtime {
   readonly #clock = new FrameClock();
   #last: number | undefined;
   #onFrame: (frame: number) => void;
-  #onVoice: ((voice: Voice) => void) | undefined;
   // Plays the sketch's voices, when it has a `sound` export.
   #player: SoundPlayer | undefined;
-  #score = new Score();
-  // Voices declared ahead of their `at` frame, waiting for it.
-  #waiting: Voice[] = [];
+  #voices: SessionVoices;
   #onLog: (entry: RuntimeLog) => void;
   #onEvent: ((entry: EmittedEvent) => void) | undefined;
   #onError: ((error: unknown) => void) | undefined;
@@ -99,14 +97,17 @@ export class Runtime {
     this.#params = initialParams(this.#decl, this.#overrides);
     this.#onFrame = deps.onFrame;
     this.#player = deps.module.sound === undefined ? undefined : new SoundPlayer((message) => console.info(message));
-    this.#onVoice = deps.onVoice ?? ((voice) => this.#player?.play(voice));
     this.#onLog = deps.onLog;
     this.#onEvent = streamWithActivity({ onEvent: deps.onEvent, reporter: new ActivityReporter(deps.module.activity, (m) => console.warn(m)), model: () => this.#model });
     this.#onError = deps.onError;
     this.#onPlace = deps.onPlace;
+    this.#voices = new SessionVoices({
+      play: deps.onVoice ?? ((voice) => this.#player?.play(voice)),
+      // A development page warns of the session's first dropped voice.
+      warn: deps.costWarnings === true ? (message) => this.#recordLog([message], { level: "warn" }) : undefined,
+    });
     this.#util = this.#makeUtil();
-    const log = (args: readonly unknown[]): void => this.#recordLog(args);
-    this.#surface = deps.surface(log);
+    this.#surface = deps.surface((...[args, at]) => this.#recordLog(args, at), () => this.#frame);
     this.#model = frozen(this.#module.init(this.#util));
     this.#draw();
   }
@@ -189,8 +190,7 @@ export class Runtime {
     this.#acc = 0;
     this.#clock.reset();
     this.#last = undefined;
-    this.#score.clear();
-    this.#waiting = [];
+    this.#voices.clear();
     this.#player?.stopAll();
     this.#model = frozen(this.#module.init(this.#util));
     this.#onFrame(this.#frame);
@@ -284,23 +284,18 @@ export class Runtime {
 
   #doFrame(): void {
     this.#flushPending();
-    this.#fold({ type: "tick", frame: this.#frame });
+    this.#fold({ type: "tick", frame: this.#frame, t: this.#frame / TICKS_PER_SECOND });
     this.#collectSound();
     this.#frame += 1;
     this.#hits.frameEnded({ model: this.#model, params: this.#params });
   }
 
-  // After a fold, as headless does: new voices join the score; any whose frame
-  // has come start now, the rest wait for it.
+  // After a fold: the voices the model holds join the session's.
   #collectSound(): void {
     const sound = this.#module.sound;
     if (sound === undefined) return;
     const frame = this.#frame;
-    this.#waiting.push(...this.#score.add(sound(this.#model, this.#params), frame).added);
-    const due = this.#waiting.filter((voice) => voice.at <= frame);
-    if (due.length === 0) return;
-    this.#waiting = this.#waiting.filter((voice) => voice.at > frame);
-    for (const voice of due) this.#onVoice?.(voice);
+    this.#voices.add(sound(this.#model, this.#params), frame);
   }
 
   #flushPending(): void {
@@ -380,12 +375,13 @@ export class Runtime {
     this.#dirty = false;
     const model = this.#model;
     const params = this.#params;
-    const { placements, scene } = this.#surface.draw(model, params);
+    const { placements, scene } = this.#surface.draw(model, params, this.#voices.takeSounded());
     this.#hits.drew({ model, params, scene });
     this.#onPlace?.(placements);
   }
 
-  #recordLog(args: readonly unknown[]): void {
-    this.#onLog({ frame: this.#frame, message: args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ") });
+  #recordLog(...[args, at]: [readonly unknown[], LogAt?]): void {
+    const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
+    this.#onLog({ frame: at?.frame ?? this.#frame, message, ...(at?.level === undefined ? {} : { level: at.level }) });
   }
 }

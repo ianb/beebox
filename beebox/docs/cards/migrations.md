@@ -9,7 +9,7 @@ How box data migrations work, how to apply them, and how to write new ones.
 
 A migration is a one-shot transformation of card data on disk — schema renames, field strips, layout flips, refactors. The system tracks which migrations a box has had applied so future runs only do the missing work.
 
-**Box configuration counts too.** A migration can converge configuration written once at `bbx init` (annex settings, `.gitignore`, managed hooks) that went stale when the code's idea of it changed; it transforms no cards, and the manifest records per box whether the convergence happened. The catch is in the name: a manifest key runs once, so **the next rendering change needs a new dated entry** (`annex-config-2026-08`, then `annex-config-2026-10`) — forgetting to add one is silent. Whether something should re-apply box configuration without being asked is open (`issues/closed/bugs/2026-08-18-stale-annex-largefiles-never-reapplies.md`).
+**Box configuration counts too.** A migration can converge configuration written once at `bbx init` (annex settings, `.gitignore`, managed hooks) that went stale when the code's idea of it changed; it transforms no cards, and the manifest records per box whether the convergence happened. The catch is in the name: a manifest key runs once, so **the next rendering change needs a new dated entry** (`annex-config-2026-08`, `annex-config-2026-10`, then `annex-config-2026-11`) — forgetting to add one is silent. Whether something should re-apply box configuration without being asked is open (`issues/closed/bugs/2026-08-18-stale-annex-largefiles-never-reapplies.md`).
 
 ## Applying and inspecting migrations
 

@@ -6,7 +6,7 @@ import { apply, applyLinear, det } from "../scene/mat.js";
 import type { LightRec, LightingRec, Mat } from "../scene/nodes.js";
 import type { Sigma } from "./effects.js";
 import type { Frame } from "./frame.js";
-import { beginPass } from "./frame.js";
+import { beginPass, effectPass } from "./frame.js";
 import type { Job, Mats } from "./jobs.js";
 import { heightOf, isEmpty, widthOf } from "./jobs.js";
 import type { BevelPlan } from "./material.js";
@@ -88,7 +88,8 @@ export class LightPass {
     return buf;
   }
 
-  #run(pipe: GPURenderPipeline, a: { f: Frame; job: Job; entries: (GPUBuffer | GPUTexture)[] }): GPUTexture {
+  /** One pass over `job`'s layer; each output pixel reads `taps` texels (a bevel its layer and blur; shading, each light). */
+  #run(pipe: GPURenderPipeline, a: { f: Frame; job: Job; entries: (GPUBuffer | GPUTexture)[]; taps: number }): GPUTexture {
     const { f, job } = a;
     const out = f.pool.acquire({ w: widthOf(job.rect), h: heightOf(job.rect), format: "rgba8unorm" });
     const entries = a.entries.map((r, binding): GPUBindGroupEntry => ({ binding, resource: "createView" in r ? r.createView() : { buffer: r } }));
@@ -97,7 +98,7 @@ export class LightPass {
     pass.setBindGroup(0, this.#device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries }));
     pass.draw(6);
     pass.end();
-    f.stats.effectPasses++;
+    effectPass(f, { w: widthOf(job.rect), h: heightOf(job.rect), taps: a.taps });
     return out;
   }
 
@@ -105,7 +106,7 @@ export class LightPass {
   bevel(job: Job, a: { f: Frame; tex: GPUTexture; plan: BevelPlan; blur: (tex: GPUTexture, sigma: Sigma) => GPUTexture }): GPUTexture {
     const blurred = a.blur(a.tex, a.plan.sigma);
     const u = new Float32Array([a.tex.width, a.tex.height, 0, 0, 0, 0, widthOf(job.rect), heightOf(job.rect), a.plan.height, a.plan.shine, 0, 0]);
-    const out = this.#run(this.#bevel, { f: a.f, job, entries: [this.#buffer(a.f, { usage: GPUBufferUsage.UNIFORM, data: u.buffer }), a.tex, blurred] });
+    const out = this.#run(this.#bevel, { f: a.f, job, entries: [this.#buffer(a.f, { usage: GPUBufferUsage.UNIFORM, data: u.buffer }), a.tex, blurred], taps: 2 });
     a.f.pool.release(blurred);
     a.f.pool.release(a.tex);
     return out;
@@ -140,7 +141,7 @@ export class LightPass {
       this.#buffer(f, { usage: GPUBufferUsage.STORAGE, data: lights.buffer }),
       a.tex, tex(a.mats[0]), tex(a.mats[1]), soft ?? tex(a.mats[1]),
       a.mats[2] === undefined ? f.pipes.dummy : tex(a.mats[2]),
-    ] });
+    ], taps: Math.max(1, plan.lights.length) });
     if (soft !== undefined) f.pool.release(soft);
     for (const m of [...a.mats, { tex: a.tex }]) {
       if (m.tex !== undefined) f.pool.release(m.tex);

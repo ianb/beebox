@@ -119,7 +119,7 @@ export async function initBox(boxRoot: string, options?: InitOptions): Promise<I
     // before the block — a deploy rollback, or the main checkout's `bbx` run
     // by this box's git hooks — still sees a box. This engine never reads it
     // once the block exists. Removed with the marker fallback:
-    // issues/deferred/2026-10-20-drop-box-marker-fallback.md.
+    // issues/code-quality/2026-10-20-drop-box-marker-fallback.md.
     await fs.mkdir(path.join(resolvedRoot, path.dirname(BOX_MARKER)), { recursive: true });
     await fs.writeFile(path.join(resolvedRoot, BOX_MARKER), JSON.stringify({ version: "1.0.0", shapeVersion: 3, created }, null, 2) + "\n");
   }

@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { parseEnv } from "node:util";
 
 /**
  * Must match `BROWSE_KEY_COOKIE` in `beebox/src/core/browse-key.ts`.
@@ -102,7 +104,9 @@ export function rewriteOpenUrl(url: string, ctx: WorktreeContext): string {
 /**
  * The local-dev browser key, when the operator set `BBX_BROWSE_API_KEY` (the
  * checkout's `beebox/.env` is the usual home; the router loads it for
- * the processes it spawns, and `bin/browse` reads it for this one). Auth is on
+ * the processes it spawns, and `keyFromEnvFile` reads it for this one). A
+ * non-empty exported value wins over the file, so `BBX_BROWSE_API_KEY=… bin/browse`
+ * works for a one-off; an empty one falls back to the file. Auth is on
  * by default in dev, so without it a navigation lands on the login page.
  *
  * This deliberately does NOT fall back to the box's agent loopback token. That
@@ -110,9 +114,35 @@ export function rewriteOpenUrl(url: string, ctx: WorktreeContext): string {
  * putting it in browser request headers would make it a network credential —
  * see `beebox/src/core/browse-key.ts` for why this key exists instead.
  */
-function browseKey(): string | undefined {
-  const key = process.env["BBX_BROWSE_API_KEY"];
-  return key !== undefined && key !== "" ? key : undefined;
+function browseKey(ctx: WorktreeContext): string | undefined {
+  const exported = process.env["BBX_BROWSE_API_KEY"];
+  if (exported !== undefined && exported !== "") return exported;
+  return keyFromEnvFile(ctx.repoDir);
+}
+
+/**
+ * `BBX_BROWSE_API_KEY` from `<repoDir>/beebox/.env`, parsed with Node's
+ * `util.parseEnv` — the parser the router uses
+ * (workstreams-app/src/router/core/engine.ts readEnvFile), so the credential
+ * is byte-identical everywhere it is compared. Reads one named key; never
+ * sources the file. A missing or unparseable file, or an empty value, is no
+ * key: browse proceeds unauthenticated and lands on the login page, the
+ * honest signal that the key is not set.
+ */
+export function keyFromEnvFile(repoDir: string): string | undefined {
+  let text: string;
+  try {
+    text = readFileSync(join(repoDir, "beebox", ".env"), "utf8");
+  } catch (_e) {
+    return undefined; // No .env in this checkout: no key.
+  }
+  let value: string | undefined;
+  try {
+    value = parseEnv(text)["BBX_BROWSE_API_KEY"];
+  } catch (_e) {
+    return undefined; // Unparseable .env: no key, as the bash reader did.
+  }
+  return value !== undefined && value !== "" ? value : undefined;
 }
 
 /**
@@ -182,7 +212,7 @@ export function authCookieArgs(url: string, ctx: WorktreeContext): string[] {
   if (!seedsBrowseKey(url, ctx)) {
     throw new BrowseConfigError(`Refusing to seed browse auth for another origin: ${url}`);
   }
-  const key = browseKey();
+  const key = browseKey(ctx);
   const base = new URL(ctx.routerBase);
   // An absent key must revoke a previously seeded jar entry. Otherwise deleting
   // the key from .env would leave this profile authenticated until expiry.

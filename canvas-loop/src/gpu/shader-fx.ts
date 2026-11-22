@@ -5,6 +5,9 @@
 // - fxBlur: one direction of a separable blur with Skia's kernel (three boxes),
 //   optionally holding reads inside a rectangle (the wash's canvas edge).
 // - fxCombine: the effected layer over its shadow over its glow (R5).
+// - fxDown, fxUp: a large blur's reduced-resolution grid (fx.ts `blurFx`):
+//   each coarse texel the mean of its factor × factor layer texels, and back
+//   to the layer bilinearly from coarse texel centres.
 
 export const FX_WGSL = /* wgsl */ `
 struct Fx { v: array<vec4f, 10> };
@@ -75,6 +78,24 @@ fn adjust(kind: u32, v: f32, c: vec3f) -> vec3f {
   let n = u32(f.v[1].x);
   for (var j = 0u; j < n; j++) { c = clamp(adjust(u32(f.v[2 + j].x), f.v[2 + j].y, c), vec3f(0), vec3f(1)); }
   return vec4f(c * s.a, s.a);
+}
+// v[1] = (factor x, factor y, layer origin in the grid x, y); v[2].xy = the input's size. Reads past it are transparent.
+@fragment fn fxDown(i: FOut) -> @location(0) vec4f {
+  let f = fx[i.id]; let p = vec2i(floor(i.pos.xy)); let k = vec2i(f.v[1].xy); let o = vec2i(f.v[1].zw);
+  let slot = vec4f(0, 0, f.v[2].xy);
+  var acc = vec4f(0);
+  for (var y = 0; y < k.y; y++) { for (var x = 0; x < k.x; x++) { acc += tl(t0, p * k + vec2i(x, y) - o, slot); } }
+  return acc / f32(k.x * k.y);
+}
+// v[1] as fxDown's; v[2].xy = the coarse layer's size. Coarse texel j's centre is at (j + 0.5)·factor in the grid.
+@fragment fn fxUp(i: FOut) -> @location(0) vec4f {
+  let f = fx[i.id]; let k = f.v[1].xy;
+  let slot = vec4f(0, 0, f.v[2].xy);
+  let u = (floor(i.pos.xy) + 0.5 + f.v[1].zw) / k - 0.5;
+  let j = vec2i(floor(u)); let t = u - floor(u);
+  let a = mix(tl(t0, j, slot), tl(t0, j + vec2i(1, 0), slot), t.x);
+  let b = mix(tl(t0, j + vec2i(0, 1), slot), tl(t0, j + vec2i(1, 1), slot), t.x);
+  return mix(a, b, t.y);
 }
 // t0 = the effected layer, t1 = the blurred shadow source, t2 = the blurred glow source.
 // v[1] = (has shadow, has glow, shadow dx, shadow dy), v[2] = shadow colour, v[3] = glow colour, v[4].x = glow strength (any value, not only whole).

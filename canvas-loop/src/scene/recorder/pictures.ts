@@ -211,7 +211,7 @@ export class PictureTable {
   }
 }
 
-/** What `v.picture` and `v.pixels` hand back: the version, behind the draft's opaque `Picture`. */
+/** What `v.picture`, `v.pixels` and `v.image` hand back: the version, behind the draft's opaque `Picture`. */
 export class PictureHandle {
   readonly version: Version;
   /** The recorder's frame it was handed out in; `place` refuses it in another frame. */
@@ -238,9 +238,9 @@ export class PictureHandle {
   }
 }
 
-/** The version behind a Picture `place` was given: one from `v.picture` or `v.pixels`, this frame (`frame`). */
+/** The version behind a Picture `place` was given: one from `v.picture`, `v.pixels` or `v.image`, this frame (`frame`). */
 export function placedVersion(picture: unknown, frame: object): Version {
-  if (!(picture instanceof PictureHandle)) throw new SketchUsageError({ detail: "place: the picture must come from v.picture or v.pixels" });
+  if (!(picture instanceof PictureHandle)) throw new SketchUsageError({ detail: "place: the picture must come from v.picture, v.pixels or v.image" });
   if (picture.frame !== frame) throw new SketchUsageError({ detail: `place(${picture.version.kind} "${picture.version.key}"): this Picture came from an earlier frame; call v.picture in each draw (it hands back the kept version without recording again) and place what it returns` });
   return picture.version;
 }

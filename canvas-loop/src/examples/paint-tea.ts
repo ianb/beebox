@@ -2,8 +2,8 @@
 // Each finished stroke is a list of pointer points. Picture `layer-N` places
 // `layer-(N-1)` and adds stroke N, so finishing a stroke costs one stroke,
 // not the whole page, and each frame draws one picture plus the stroke in
-// progress. Linked from BRUSHES.md "Gestures" and "Animation and pictures",
-// and TEA.md "Pictures".
+// progress. Linked from docs/brush-gestures.md and
+// docs/draw-pictures.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 const COLOURS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;

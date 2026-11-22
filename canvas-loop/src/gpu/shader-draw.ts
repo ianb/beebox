@@ -10,7 +10,8 @@
 //   target layer; layers are premultiplied rgba8unorm. A draw's source (`src`)
 //   is a coverage piece (0), a layer (1, with a mask 2; its colour holds a
 //   placement's tint), a brushed mark in the
-//   mark atlas painted (3) or carrying its own colours (4), or a glyph cell (5).
+//   mark atlas painted (3) or carrying its own colours (4), a glyph cell (5),
+//   or a turned picture's layer sampled bilinearly through an affine map (6).
 //   Brushed marks lose grain to the paper and take their opacity here, once.
 //   In a lit group's material layers (R8) a draw's colour is replaced by its
 //   material (`mat`), keeping the paint's alpha, so material composites by
@@ -164,6 +165,14 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
       // A placement's tint: the colours move toward it by its alpha, the layer's alpha kept (zero: no tint).
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
       if (d.src == 2u) { s = s * ld(maskT, pix, d.maskO).a; }
+    }
+    case 6u: {
+      *cov = 1.0;
+      // Whole-pixel offsets first, exactly: the inverse map then sees the same input wherever the placement moves.
+      let q = pix + 0.5 - d.srcO.xy;
+      let u = vec2f(d.pap0.x * q.x + d.pap0.z * q.y, d.pap0.y * q.x + d.pap0.w * q.y) - d.pap1.xy;
+      s = bilinear(srcT, u, vec4f(vec2f(0.0), d.srcO.zw), false) * d.opacity;
+      s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
     }
     case 3u: { *cov = markAt(d, pix).a; s = paint(d, pix); }
     case 4u: { *cov = 1.0; s = markAt(d, pix); }

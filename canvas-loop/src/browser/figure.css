@@ -7,9 +7,9 @@
  * runtime) still renders the controls styled — bundlers extract this into
  * their normal CSS pipeline.
  */
-.cl-figure { display: inline-flex; flex-direction: column; max-width: 100%; gap: 10px; font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1e293b; }
+.cl-figure { display: flex; flex-direction: column; width: 100%; max-width: 100%; gap: 10px; font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1e293b; }
 .cl-figure * { box-sizing: border-box; }
-.cl-canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; outline: none; cursor: default; border-radius: 6px; background: #05070d; }
+.cl-canvas { display: block; width: 100%; max-width: 100%; height: auto; outline: none; cursor: default; border-radius: 6px; background: #05070d; }
 .cl-canvas:focus { box-shadow: 0 0 0 2px #2563eb; }
 .cl-placeholder { border-radius: 6px; background: #0b0e17; }
 .cl-toolbar { display: flex; align-items: center; gap: 8px; }
@@ -42,7 +42,7 @@
 textarea.cl-text { min-height: 3.5em; resize: vertical; }
 .cl-overlay-input.cl-text { min-width: 0; min-height: 0; resize: none; }
 .cl-param-hint { grid-column: 2; color: #64748b; font-size: 12px; }
-.cl-stage { position: relative; width: fit-content; max-width: 100%; }
+.cl-stage { position: relative; max-width: 100%; margin-inline: auto; }
 .cl-overlay-input { font: 14px ui-sans-serif, system-ui, sans-serif; }
 .cl-overlay-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .cl-overlay-input[type="number"]::-webkit-inner-spin-button,

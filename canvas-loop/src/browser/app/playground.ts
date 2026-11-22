@@ -4,7 +4,7 @@
 // goes through the Runtime's input methods, so hand interaction and scripted
 // replay converge on one representation.
 import { attachSketch } from "../mount.js";
-import { pixelRatioOf, sizeCanvas } from "../canvas-dom.js";
+import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
 import type { AttachedSketch } from "../mount.js";
 import type { CanvasSize } from "../../core/tea.js";
 import { buildControls } from "../controls.js";
@@ -146,6 +146,7 @@ class Playground {
       module: entry.module,
       seed: this.#readSeed(),
       paused: false,
+      costWarnings: true,
       onFrame: (frame) => this.#onFrame(frame),
       onLog: (line) => this.#onLog(line),
       onError: (error) => this.#onLog({ frame: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
@@ -204,9 +205,9 @@ class Playground {
   }
 
   #applyScale(canvas: HTMLCanvasElement): void {
-    const ratio = pixelRatioOf(canvas);
-    canvas.style.width = `${(canvas.width / ratio) * this.#scale}px`;
-    canvas.style.height = `${(canvas.height / ratio) * this.#scale}px`;
+    const size = logicalSizeOf(canvas);
+    canvas.style.width = `${size.width * this.#scale}px`;
+    canvas.style.height = `${size.height * this.#scale}px`;
   }
 
   #readSeed(): number {

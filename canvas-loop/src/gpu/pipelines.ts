@@ -5,7 +5,7 @@ import { FX_WGSL } from "./shader-fx.js";
 export type DrawPipe = "normal" | "add" | "screen" | "erase" | "backdrop" | "clipPage";
 /** The pipelines an item's draws use (every one but the clip page's). */
 export type ItemPipe = Exclude<DrawPipe, "clipPage">;
-export type FxPipe = "fxBlur" | "fxMatrix" | "fxCombine";
+export type FxPipe = "fxBlur" | "fxMatrix" | "fxCombine" | "fxDown" | "fxUp";
 
 /** Testing mode's draw pipelines, which also write each marked draw's peak alpha (shader-draw.ts), and the peak buffer's layout. */
 export interface PeakPipelines {
@@ -73,7 +73,7 @@ export function makePipelines(device: GPUDevice): Pipelines {
   };
   const fxPipe = (entryPoint: FxPipe): GPURenderPipeline =>
     device.createRenderPipeline({ layout: fxLayout, vertex: { module: fxModule, entryPoint: "fxVs" }, fragment: { module: fxModule, entryPoint, targets: [{ format: "rgba8unorm" }] } });
-  const fx: Record<FxPipe, GPURenderPipeline> = { fxBlur: fxPipe("fxBlur"), fxMatrix: fxPipe("fxMatrix"), fxCombine: fxPipe("fxCombine") };
+  const fx: Record<FxPipe, GPURenderPipeline> = { fxBlur: fxPipe("fxBlur"), fxMatrix: fxPipe("fxMatrix"), fxCombine: fxPipe("fxCombine"), fxDown: fxPipe("fxDown"), fxUp: fxPipe("fxUp") };
   const dummy = device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING });
   return { draw, fx, g0, g1, f0, f1, dummy, peak: peakPipes };
 }

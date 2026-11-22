@@ -41,3 +41,11 @@ The sdk-update schedule will hold Codex at 0.164.0 until this is decided, and
 take 0.165.0 after.
 
 Re-reviewed 2026-10-30: the pin is held at 0.164.0 pending this call; the issue lacks `needs: [decision]` in frontmatter.
+
+**2026-11-19: the pin moved without a memory setting.** `8c83495c6` bumped
+`@openai/codex` and `@openai/codex-sdk` to 0.169.0 for the gpt-6.2 models, and
+`CODEX_FIXED_CONFIG` still sets no memory key. Box Codex chats on fresh
+profiles now run with memory v2 on, Codex's default. The question is now
+whether to turn it off (one key in `CODEX_FIXED_CONFIG`,
+`beebox/src/services/codex-binary.ts:18`); the sdk-update schedule no longer
+holds the Codex pin for it.

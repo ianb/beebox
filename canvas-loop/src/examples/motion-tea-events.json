@@ -1,0 +1,9 @@
+[
+  {"frame": 60, "type": "snapshot", "label": "dawn ends at 1 s in"},
+  {"frame": 210, "type": "snapshot", "label": "ducks set off, waddling"},
+  {"frame": 300, "type": "mousedown", "target": "bell"},
+  {"frame": 312, "type": "snapshot", "label": "the bell swings out"},
+  {"frame": 327, "type": "snapshot", "label": "and back"},
+  {"frame": 420, "type": "snapshot", "label": "ducks rest at the pond"},
+  {"frame": 690, "type": "snapshot", "label": "rest"}
+]

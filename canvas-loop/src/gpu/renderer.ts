@@ -13,11 +13,10 @@ import { encodeJob } from "./draws.js";
 import type { Frame, FrameStats } from "./frame.js";
 import { emptyStats } from "./frame.js";
 import { GlyphCache, GlyphWatch } from "./glyphs.js";
-import type { GlyphCell } from "./glyphs.js";
 import { ImageCache } from "./images.js";
-import type { ClipMask, Job, Piece, TexMark } from "./jobs.js";
 import { buildClipPages } from "./clip-pages.js";
-import { heightOf, postOrder, widthOf } from "./jobs.js";
+import { drawnItems, heightOf, packablesOf, postOrder, widthOf } from "./jobs.js";
+import { chargeDrawn } from "./work-sources.js";
 import { Lowering } from "./lower.js";
 import { MarkAtlas } from "./mark-atlas.js";
 import type { Pipelines } from "./pipelines.js";
@@ -39,67 +38,27 @@ import type { R } from "./jobs.js";
 import { ErrorScopes } from "./error-scopes.js";
 import type { MarkPeak, PeakPlan } from "./peaks.js";
 import { bindPeaks, copyPeaks, peaksOf, planPeaks, readPeaks } from "./peaks.js";
+import { WorkTally } from "./work.js";
+import { ShaderPasses } from "./shader-user.js";
+import { sceneShaders } from "./shader-scan.js";
+import type { Encoded, Pixels, ShaderSite } from "./readback.js";
+import { limitsOf, readPixels } from "./readback.js";
 
 
 export type { MarkPeak } from "./peaks.js";
+export type { Budget, Counter, Share, Source, Work } from "./budget.js";
+export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "./budget.js";
+export type { FrameStats } from "./frame.js";
+export type { Pixels } from "./readback.js";
+export { ShaderCompileError } from "./shader-user.js";
+export { ITERATION_LIMIT } from "./shader-user-wgsl.js";
+export type { GpuTimes } from "./timing.js";
 /** A picture tile drawn this frame, kept once the frame has succeeded. */
 interface NewTile {
   readonly version: PictureVersion;
   readonly key: string;
   readonly rect: R;
   readonly tex: GPUTexture;
-}
-
-/** Pixels read back: premultiplied RGBA bytes, row by row. */
-export interface Pixels {
-  readonly width: number;
-  readonly height: number;
-  readonly data: Uint8Array;
-}
-
-/** What a frame's items and clips need packed: coverage pieces, marks for the mark atlas, glyph cells, clips. */
-function packablesOf(jobs: readonly Job[]): { pieces: Piece[]; marks: TexMark[]; cells: GlyphCell[]; clips: ClipMask[] } {
-  const pieces = new Set<Piece>();
-  const marks: TexMark[] = [];
-  const cells = new Set<GlyphCell>();
-  const clips: ClipMask[] = [];
-  for (const j of jobs) {
-    for (const c of j.clips) {
-      clips.push(c);
-      if (c.piece !== undefined) pieces.add(c.piece);
-    }
-    for (const it of j.items) {
-      if (it.k === "shape") pieces.add(it.piece);
-      else if (it.k === "mark") marks.push(it.mark);
-      else if (it.k === "glyphs") for (const q of it.quads) cells.add(q.cell);
-    }
-  }
-  return { pieces: [...pieces], marks, cells: [...cells], clips };
-}
-
-/** A submitted frame: its readback buffer (none when drawn into a target), size, and counts. */
-interface Encoded {
-  readonly read: GPUBuffer | undefined;
-  readonly width: number;
-  readonly height: number;
-  readonly bytesPerRow: number;
-  readonly stats: FrameStats;
-  /** The pass timestamps to read once the frame is done, when timing. */
-  readonly times: GPUBuffer | undefined;
-  /** Testing mode: the marks' peak slots to read once the frame is done, when measuring them. */
-  readonly peaks: { readonly read: GPUBuffer | undefined; readonly plan: PeakPlan } | undefined;
-}
-
-/** Map a frame's readback buffer and copy out its rows. */
-async function readPixels(out: Encoded): Promise<Pixels> {
-  const { read, width, height, bytesPerRow } = out;
-  if (read === undefined) throw new GpuRenderError({ detail: "no readback buffer" });
-  await read.mapAsync(GPUMapMode.READ);
-  const src = new Uint8Array(read.getMappedRange());
-  const data = new Uint8Array(width * height * 4);
-  for (let y = 0; y < height; y++) data.set(src.subarray(y * bytesPerRow, y * bytesPerRow + width * 4), y * width * 4);
-  read.unmap();
-  return { width, height, data };
 }
 
 export class GpuRenderer {
@@ -111,6 +70,7 @@ export class GpuRenderer {
   readonly #smear: SmearPass;
   readonly #painterly: PainterlyPasses;
   readonly #light: LightPass;
+  readonly #shaders: ShaderPasses;
   readonly #expander: BrushExpander;
   readonly #kept: KeptValues;
   readonly #rasters: RasterCache;
@@ -118,10 +78,13 @@ export class GpuRenderer {
   readonly #images: ImageCache;
   readonly #timer: PassTimer | undefined;
   readonly #measurePeaks: boolean;
+  readonly #fullBlur: boolean;
   /** Headless testing mode: whether a font has no glyph for a character, asked of the glyph atlas's rasteriser. */
   readonly glyphMissing: GlyphWatch["missing"];
   /** Testing mode (`peaks`): each brushed mark's strength in the last frame `render` drew. */
   peaks: readonly MarkPeak[] = [];
+  /** Testing mode: the groups and shapes whose shader loops hit `ITERATION_LIMIT` in the last frame `render` drew. */
+  shaderLimits: readonly ShaderSite[] = [];
   /** Counts from the last frame. */
   stats: FrameStats = emptyStats();
   /** GPU time per pass kind in the last frame, when timing. */
@@ -135,10 +98,15 @@ export class GpuRenderer {
    * measures each brushed mark's peak alpha in every frame `render` draws, for
    * the faint-mark check; its colour output is the same. `brushLimit` (tests)
    * forces the brush pass's buffer limit below the device's, in bytes, so its
-   * inputs and batches split; the pixels are the same.
+   * inputs and batches split; the pixels are the same. `fullBlur` (tests)
+   * draws every glow, shadow and blur at full resolution (fx.ts `blurFx`).
+   * `shaders` (the browser): `drop` draws a group without a shader that fails
+   * to compile instead of throwing, `off` turns every shader effect off, and
+   * `ran` hears each one drawn.
    */
-  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined }) {
+  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void } }) {
     const caches = options?.caches ?? true;
+    this.#fullBlur = options?.fullBlur ?? false;
     this.#measurePeaks = options?.peaks ?? false;
     this.#expander = new BrushExpander({ enabled: caches });
     this.#kept = new KeptValues(caches);
@@ -152,6 +120,8 @@ export class GpuRenderer {
     this.#smear = new SmearPass(gpu.device, this.#marks.brushes);
     this.#painterly = new PainterlyPasses(gpu.device);
     this.#light = new LightPass(gpu.device);
+    const sh = options?.shaders;
+    this.#shaders = new ShaderPasses(gpu.device, { f0: this.#pipes.f0, f1: this.#pipes.f1, testing: this.#measurePeaks, drop: sh?.drop ?? false, ...(sh?.off === undefined ? {} : { off: sh.off }), ...(sh?.ran === undefined ? {} : { ran: sh.ran }) });
     this.#glyphs = new GlyphCache(gpu.raster);
     this.glyphMissing = new GlyphWatch(gpu.raster).missing;
     this.#images = new ImageCache(gpu.device);
@@ -163,7 +133,7 @@ export class GpuRenderer {
     return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes };
   }
 
-  /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` without a target or when `read` is asked for. Throws before submitting on a bad scene. */
+  /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
   #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean }): Encoded {
     const device = this.#gpu.device;
     const t0 = performance.now();
@@ -171,25 +141,29 @@ export class GpuRenderer {
     this.#expander.beginFrame();
     this.#kept.beginFrame();
     this.#rasters.beginFrame();
-    const lowering = new Lowering({ colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit });
+    const work = new WorkTally();
+    const lowering = new Lowering({ colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
+    chargeDrawn(jobs, work);
     const { pieces, marks, cells, clips } = packablesOf(jobs);
     const enc = device.createCommandEncoder();
     const stats = { ...emptyStats(), strokes: this.#expander.stats.strokes, expanded: this.#expander.stats.expanded, cacheHits: this.#expander.stats.hits, glyphs: cells.length };
     const t1 = performance.now();
     const timer = this.#timer;
     const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, temp: a.temp, minWidth: widthOf(root.rect), timer });
-    stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => j.items.flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
+    stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
     const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, timer, stats });
     const glyphPages = this.#glyphs.build(cells, { device, pool: this.#pool });
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
     stats.markPages = markPages.length;
-    const plan = this.#measurePeaks ? planPeaks(jobs) : undefined;
+    const plan = this.#measurePeaks ? planPeaks(jobs, { tilesOnly: a.read === false }) : undefined;
     const peaks = plan === undefined || plan.slots.size === 0 ? undefined : bindPeaks(plan, { device, pipes: this.#pipes.peak(), temp: a.temp });
-    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding };
+    const flags = this.#shaders.flagsFor(jobs, { temp: a.temp });
+    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur };
     buildClipPages(clips, f);
+    work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
     for (const j of jobs) {
       encodeJob(j, f);
@@ -200,17 +174,21 @@ export class GpuRenderer {
         f.pool.release(j.tex);
         j.tex = tex;
         a.tiles.push({ version: j.keep.version, key: j.keep.key, rect: j.rect, tex });
+        const picture = `picture ${JSON.stringify(j.keep.version.key)}`;
+        work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture, picture: j.keep.version.key });
       }
     }
     const t3 = performance.now();
     stats.tileHits = this.#rasters.hits;
     stats.tilesDrawn = a.tiles.length;
-    stats.keptHits = this.#kept.hits;
-    stats.keptMisses = this.#kept.misses;
+    [stats.keptHits, stats.keptMisses] = [this.#kept.hits, this.#kept.misses];
     stats.cpu = { lower: t1 - t0, atlas: t2 - t1, encode: t3 - t2, submit: 0, brush: lowering.brushMs + stats.cpu.brush };
     stats.pictures = lowering.pictureTiles;
+    stats.turns = { ...lowering.turns };
+    stats.work = work.work;
     const times = timer?.resolve(enc, a.temp);
     const peakRead = plan === undefined ? undefined : { read: peaks === undefined ? undefined : copyPeaks(peaks.buffer, { enc, device, temp: a.temp }), plan };
+    const limits = flags === undefined ? undefined : { read: copyPeaks(flags.buffer, { enc, device, temp: a.temp }), where: flags.where };
     const submit = (): void => {
       device.queue.submit([enc.finish()]);
       stats.cpu.submit = performance.now() - t3;
@@ -224,16 +202,16 @@ export class GpuRenderer {
       // A WebGPU canvas must be configured with format rgba8unorm and COPY_DST usage to receive the frame.
       if (a.target.format !== "rgba8unorm" || (a.target.usage & GPUTextureUsage.COPY_DST) === 0) throw new GpuRenderError({ detail: `present needs a canvas configured with format "rgba8unorm" and COPY_DST usage; got ${a.target.format}` });
       enc.copyTextureToTexture({ texture: out }, { texture: a.target }, [Math.min(width, a.target.width), Math.min(height, a.target.height)]);
-      if (a.read !== true) {
-        submit();
-        return { read: undefined, width, height, bytesPerRow, stats, times, peaks: peakRead };
-      }
+    }
+    if (a.read === false || (a.target !== undefined && a.read !== true)) {
+      submit();
+      return { read: undefined, width, height, bytesPerRow, stats, times, peaks: peakRead, limits };
     }
     const read = device.createBuffer({ size: bytesPerRow * height, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
     a.temp.push(read);
     enc.copyTextureToBuffer({ texture: out }, { buffer: read, bytesPerRow }, [width, height]);
     submit();
-    return { read, width, height, bytesPerRow, stats, times, peaks: peakRead };
+    return { read, width, height, bytesPerRow, stats, times, peaks: peakRead, limits };
   }
 
   /**
@@ -242,10 +220,36 @@ export class GpuRenderer {
    * error), its error scopes are popped and its buffers and textures freed.
    */
   async render(scene: Scene, ratio: number): Promise<Pixels> {
+    await this.#shaders.prepare(sceneShaders(scene), { by: "frame" });
     return this.#frame(scene, { ratio }, async (out) => {
       const pixels = await readPixels(out);
       if (out.peaks !== undefined) this.peaks = await this.#peaksOf(out.peaks);
+      this.shaderLimits = await limitsOf(out);
       return pixels;
+    });
+  }
+
+  /**
+   * Compile the shader effects `scene` uses that are not compiled yet, before its frame: a browser surface awaits
+   * this before it takes the canvas texture. Starts a new frame for the shader cache. Returns warnings (shader text
+   * that keeps changing). Throws `ShaderCompileError` unless the renderer drops failed shaders.
+   */
+  prepare(scene: Scene): Promise<string[]> {
+    return this.#shaders.prepare(sceneShaders(scene), { by: "prepare" });
+  }
+
+  /**
+   * Render `scene` and read nothing back (`--timing`'s frames between
+   * captures): its counts, work and pass times are kept as `render`'s are. In
+   * testing mode, a picture tile drawn this frame still keeps its marks'
+   * strengths, which a later capture that reuses the tile reads.
+   */
+  async measure(scene: Scene, ratio: number): Promise<void> {
+    await this.#shaders.prepare(sceneShaders(scene), { by: "frame" });
+    await this.#frame(scene, { ratio, read: false }, async (out) => {
+      // A picture tile first drawn here is reused later without running its shader again: report its flags now.
+      this.shaderLimits = await limitsOf(out);
+      if (out.peaks !== undefined && out.peaks.plan.tiles.some((t) => t.job.keep !== undefined)) await this.#peaksOf(out.peaks);
     });
   }
 
@@ -304,6 +308,10 @@ export class GpuRenderer {
       this.stats = out.stats;
       this.gpuTimes = out.times === undefined || this.#timer === undefined ? undefined : await this.#timer.read(out.times);
       return result;
+    } catch (error) {
+      // A readback the device abandons (lost, or out of memory) rejects with a bare AbortError: name what was drawn.
+      if (error instanceof Error && error.name === "AbortError") throw new GpuRenderError({ detail: `the GPU stopped during a ${w}×${h} device px frame (its device was lost or ran out of memory), with ${Math.round(this.held.bytes / 1048576) + Math.round(this.held.tileBytes / 1048576)} MB of pooled textures and kept rasters held`, cause: error });
+      throw error;
     } finally {
       await scopes.popAll();
       for (const b of temp) b.destroy();

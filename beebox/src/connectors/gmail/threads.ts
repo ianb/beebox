@@ -10,7 +10,7 @@ import { withCardLock } from "../../lib/card-lock.js";
 import { getBoxDir } from "../../lib/paths/core.js";
 import { invariant } from "../../shared/invariant.js";
 import { isRecord } from "../../shared/is-record.js";
-import { safeDirectoryName, makeSnippet, type FetchedMessage } from "./mime.js";
+import { safeDirectoryName, makeSnippet, normalizeAttachmentImages, type FetchedMessage } from "./mime.js";
 import { preserveAgentFields } from "../../preserve-agent-fields.js";
 import { findTrackedGmailThreads, type TrackedGmailThread } from "./tracking.js";
 import type { ThreadNote } from "./commit.js";
@@ -121,6 +121,7 @@ async function writeMessage(opts: {
   attachDir: string;
   boxRoot: string;
 }): Promise<{ paths: string[]; ref: string }> {
+  const message = { ...opts.message, attachments: await normalizeAttachmentImages(opts.message.attachments) };
   const number = String(opts.messageNumber).padStart(3, "0");
   const basename = `msg-${number}`;
   const ref = `${basename}.email-message.card`;
@@ -130,15 +131,15 @@ async function writeMessage(opts: {
   const cardPath = path.join(opts.attachDir, ref);
   await fs.writeFile(
     cardPath,
-    createEmailMessageTemplate(messageTemplateOptions(opts.message, bodyFilename)),
+    createEmailMessageTemplate(messageTemplateOptions(message, bodyFilename)),
   );
   const bodyPath = path.join(messageAttachDir, bodyFilename);
-  await fs.writeFile(bodyPath, opts.message.textBody);
+  await fs.writeFile(bodyPath, message.textBody);
   const paths = [path.relative(opts.boxRoot, cardPath), path.relative(opts.boxRoot, bodyPath)];
-  if (opts.message.attachments.length > 0) {
+  if (message.attachments.length > 0) {
     const attachmentDir = path.join(messageAttachDir, "attachments");
     await fs.mkdir(attachmentDir, { recursive: true });
-    for (const attachment of opts.message.attachments) {
+    for (const attachment of message.attachments) {
       const attachmentPath = path.join(attachmentDir, attachment.filename);
       await fs.writeFile(attachmentPath, attachment.content);
       paths.push(path.relative(opts.boxRoot, attachmentPath));

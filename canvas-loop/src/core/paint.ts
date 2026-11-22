@@ -8,7 +8,7 @@ import type { BlendMode, Effects } from "./compose.js";
 import type { Brush, BrushOverrides, Gesture, Paper } from "./brush/types.js";
 
 export { BLEND_MODES, compositeOp } from "./compose.js";
-export type { BlendMode, Effects, Hatching, Shadow, Wash } from "./compose.js";
+export type { BlendMode, Effects, Hatching, Shadow, ShaderEffect, Wash } from "./compose.js";
 
 /** Text weight and slant, as p5's `textStyle`. */
 export type TextStyle = "normal" | "italic" | "bold" | "bold italic";

@@ -144,6 +144,17 @@ test("framing preserves exit failures and treats shell metacharacters as data", 
   assert.equal(result.stdout, RESULT_PREFIX + value);
 });
 
+// Replays 2026-11-22: production health printed ~460 pretty lines, the runner
+// kept the last 400, and every big box read as "health unreadable".
+test("a long multi-line result survives the runner's 400-line tail", async () => {
+  const checks = Array.from({ length: 120 }, (_, i) => ({ name: `check-${String(i)}`, ok: true, message: "fine", severity: "warning" }));
+  checks.push({ name: "connector-activity:gmail", ok: false, message: "gmail is quiet", severity: "warning" });
+  const health = JSON.stringify({ boxChecks: checks }, null, 2);
+  const result = await execa("bash", ["-c", framedCommand(`printf '%s\\n' ${shellQuote(health)}`)], { reject: false });
+  const tail = result.stdout.split("\n").slice(-400).join("\n");
+  assert.deepEqual(connectorWarnings(tail), ["gmail is quiet"]);
+});
+
 test("configured targets use BOXES and production registry relative paths", () => {
   assert.deepEqual(configuredBoxes("OTHER=x\nBOXES=~/boxes/one /boxes/two\n", "/srv/user"), ["/srv/user/boxes/one", "/boxes/two"]);
   assert.deepEqual(configuredBoxes("OTHER=x", "/srv/user"), []);

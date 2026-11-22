@@ -24,6 +24,18 @@ import { M4ASegmentFileCountError } from "../audio-format.js";
 import { CardIOError, parseCardText, serializeCardText } from "../../card-io.js";
 import { createCardSchemaMap } from "../../../schemas.js";
 import { withCardLock } from "../../../lib/card-lock.js";
+import { normalizeIncomingImage } from "../../../lib/heic/intake.js";
+
+/**
+ * A photo's extension, from its bytes: the browser's camera encodes WebP when
+ * it can, and a gallery pick arrives as whatever the phone stored. Anything
+ * unrecognized keeps the historical `.jpg`.
+ */
+function photoExtension(bytes: Buffer): ".png" | ".webp" | ".jpg" {
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return ".png";
+  if (bytes.toString("latin1", 0, 4) === "RIFF" && bytes.toString("latin1", 8, 12) === "WEBP") return ".webp";
+  return ".jpg";
+}
 
 /**
  * Accumulates the media + cards written for one session, tracking which paths
@@ -127,8 +139,11 @@ async function writeImageCards(opts: {
   for (const [i, photo] of photos.entries()) {
     const idx = String(i + 1).padStart(3, "0");
     const photoBasename = `photo-${idx}`;
-    const ext = photo.filename.endsWith(".png") ? ".png" : ".jpg";
-    const mediaFilename = `${photoBasename}${ext}`;
+    // The bytes name the file: a HEIC becomes WebP (plan:heic-intake-conversion).
+    const staged = await fs.readFile(path.join(sessionDir, photo.filename));
+    const image = await normalizeIncomingImage({ name: photoBasename, bytes: staged });
+    const mediaContent = image.bytes;
+    const mediaFilename = image.outcome === "unchanged" ? `${photoBasename}${photoExtension(mediaContent)}` : image.name;
 
     const channel: ImageChannel =
       photo.source === "camera-environment"
@@ -137,7 +152,6 @@ async function writeImageCards(opts: {
           ? "gallery"
           : "camera-user";
 
-    const mediaContent = await fs.readFile(path.join(sessionDir, photo.filename));
     const cardContent = createImageTemplate({
       via: { channel, at: photo.capturedAt },
       filename: mediaFilename,
@@ -162,15 +176,17 @@ async function writeFileCards(opts: {
 }): Promise<void> {
   const { builder, sessionDir, files } = opts;
   for (const file of files) {
-    const mediaFilename = file.filename; // stored as client-provided (file-NNN-<sanitized>.ext)
+    // Stored as client-provided (file-NNN-<sanitized>.ext), except that a HEIC becomes WebP.
+    const stored = await normalizeIncomingImage({ name: file.filename, bytes: await fs.readFile(path.join(sessionDir, file.filename)) });
+    const mediaFilename = stored.name;
     const baseWithoutExt = mediaFilename.replace(/\.[^./]+$/, "");
-    const mediaContent = await fs.readFile(path.join(sessionDir, file.filename));
+    const mediaContent = stored.bytes;
 
     const cardContent = createFileTemplate({
       via: { channel: "disk", at: file.uploadedAt },
       filename: mediaFilename,
       originalName: file.originalName,
-      mimeType: file.mimeType,
+      mimeType: stored.mimeType ?? file.mimeType,
     });
 
     await builder.writeChildCard({

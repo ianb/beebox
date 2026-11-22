@@ -352,16 +352,16 @@ void test("stageAll skips oversized blobs (housekeeping guard)", async (t) => {
   const box = await makeTmpBox({ git: true });
   await writeFileFs(joinPath(box.root, "small.txt"), "ok");
   // 11MB regular file — over the 10MB housekeeping limit.
-  await writeFileFs(joinPath(box.root, "big.bin"), Buffer.alloc(11 * 1024 * 1024, 1));
+  await writeFileFs(joinPath(box.root, "big.parquet"), Buffer.alloc(11 * 1024 * 1024, 1));
 
   // Silence the documented console.warn about the skipped file.
   const _warn = console.warn; console.warn = () => {};
   await stageAll(box.root);
   console.warn = _warn;
 
-  // small.txt is staged (added); big.bin is NOT staged (left as untracked).
+  // small.txt is staged (added); big.parquet is NOT staged (left as untracked).
   // getStatus reports repo-root-relative paths; the box root IS the repo root.
-  t.check(await getStatus(box.root), { staged: ["small.txt"], modified: [], untracked: ["big.bin"], clean: false });
+  t.check(await getStatus(box.root), { staged: ["small.txt"], modified: [], untracked: ["big.parquet"], clean: false });
 });
 
 // ## stageAll stages deletions, and still catches an oversized file alongside one
@@ -387,7 +387,7 @@ void test("The size check asks git for each staged path's blob.", async (t) => {
 
   // Now delete it, and add an oversized file in the same sweep.
   await rmFs(joinPath(dbox.root, "doomed.txt"));
-  await writeFileFs(joinPath(dbox.root, "huge.bin"), Buffer.alloc(11 * 1024 * 1024, 1));
+  await writeFileFs(joinPath(dbox.root, "huge.parquet"), Buffer.alloc(11 * 1024 * 1024, 1));
 
   const _warn2 = console.warn; console.warn = () => {};
   await stageAll(dbox.root);
@@ -395,7 +395,7 @@ void test("The size check asks git for each staged path's blob.", async (t) => {
 
   // The deletion staged normally, and the oversized file was still caught, which
   // is what would break if a missing blob aborted the check.
-  t.check(await getStatus(dbox.root), { staged: ["doomed.txt"], modified: [], untracked: ["huge.bin"], clean: false });
+  t.check(await getStatus(dbox.root), { staged: ["doomed.txt"], modified: [], untracked: ["huge.parquet"], clean: false });
 });
 
 // ## isNothingToCommitError recognizes git's empty-commit message

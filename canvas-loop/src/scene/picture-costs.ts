@@ -1,7 +1,8 @@
 // What new picture versions cost, by key: versions recorded (their bodies
 // run) and picture tiles lowered for the GPU (their marks expanded and
 // placed), with CPU milliseconds for each. A version is recorded once, and
-// lowered once for each scale or rotation it is placed at, then reused; a
+// lowered once for each scale it is placed at (a ladder step when turned,
+// scene/turns.ts), then reused; a
 // key that keeps making versions pays both each time. Headless `--timing`
 // lists it per captured frame; a browser figure's surface hands it out
 // (`pictureCosts()`).
@@ -12,7 +13,7 @@ export interface PictureCost {
   /** New versions recorded, and the milliseconds their bodies and checks took. */
   readonly versions: number;
   readonly recordMs: number;
-  /** Picture tiles lowered (each new version, at each new scale or rotation, a tile at a time), and the CPU milliseconds that took. */
+  /** Picture tiles lowered (each new version, at each new scale, a tile or turned layer at a time), and the CPU milliseconds that took. */
   readonly tiles: number;
   readonly rasterMs: number;
 }

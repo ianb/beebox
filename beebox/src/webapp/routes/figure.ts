@@ -198,7 +198,7 @@ export function registerFigureRoutes(options: RegisterFigureRoutesOptions): void
         // an edited *imported* helper (it keys on the entry's stat only); a
         // single-file sketch recompiles in milliseconds, and FigureView only
         // fetches on mount + file-change (not polled), so freshness beats reuse.
-        const { output } = await bundleView(realResolved, { external: FIGURE_EXTERNALS, cache: false });
+        const { output } = await bundleView(realResolved, { external: FIGURE_EXTERNALS, cache: false, images: true });
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")

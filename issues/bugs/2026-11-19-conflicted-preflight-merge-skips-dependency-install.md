@@ -27,3 +27,10 @@ Evidence:
 Possible fix: finish-preflight runs the frozen install itself whenever the
 merge it starts changes the lockfile, conflicted or not. A post-commit sync
 would not help: the pre-commit typecheck fails first, so post-commit never runs.
+
+## 2026-11-22 re-encounter
+
+`canvas-brushes/20261120T013255Z-landed.md` — the merge of main conflicted on
+whats-new.md, and the merge commit failed the pre-commit typecheck because
+main's new highlight.js dependency was not installed;
+`pnpm install --frozen-lockfile` fixed it.

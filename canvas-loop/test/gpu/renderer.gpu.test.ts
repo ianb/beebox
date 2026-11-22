@@ -31,9 +31,10 @@ import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigme
 import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
-import { cacheEquivalence, portFrames, sameWarmColdOff } from "./cache-cases.js";
+import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
 import { everyPlacementSnaps, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingPicture } from "./raster-cases.js";
-import { keptPictureFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
+import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
+import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
 import { runCase } from "./dev-loop/run-case.js";
 import * as sceneSketchModule from "./scene-sketch.js";
@@ -258,6 +259,8 @@ onGpu("cached, uncached and cold renders give the same bytes: the walker sheet, 
     t.diagnostic(`${p.name}: warm renderer reused ${used.kept} geometry entries, ${used.tiles} picture tiles, ${used.strokes} brush expansions`);
   }
 });
+onGpu("a quarter-resolution halo in a kept picture moved by one device pixel: tile reused, warm, cold and uncached the same", haloMovedOnePixel);
+onGpu("a washed picture is drawn once over its whole extent: a 2 px move across its origin reuses it, warm, cold and uncached the same", washMovedAcrossOrigin);
 onGpu("kept rasters stay inside the budget: dropped versions' textures are destroyed", rasterMemory);
 onGpu("a walk cycle's poses are each drawn once and reused when they come back", poseCycleReuse);
 onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
@@ -265,10 +268,20 @@ onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTw
 onGpu("a clip to a path whose contours overlap keeps winding coverage", overlappingContourClip);
 onGpu("a wide picture that reads its surroundings is one layer over what can be seen of it", wideReadingPicture);
 onGpu("pixels images and pictures in a lit group snap to whole device pixels (draft 2.6)", everyPlacementSnaps);
+onGpu("a turned picture's target frame is the same after any history, caches off included; each frame draws what its history implies", turnHistories);
+onGpu("a picture turning and scaling for 60 frames draws one layer per ladder step", turningOncePerStep);
+onGpu("a turned washed picture's layer does not depend on what can be seen", washReadDomain);
+onGpu("a turn through zero while panning: warm, cold and uncached agree; turned frames share one layer", turnThroughZero);
+onGpu("an uneven placement keeps its exact transform; an oversized turned picture is refused, named with its size", unevenAndOversized);
+onGpu("turned layers past the frame's memory budget keep their exact transforms, the same ones whatever is kept", frameBudget);
+onGpu("mask artwork and a multiply blend through turned pictures", turnedMaskAndBlend);
+onGpu("a thin line in a nested picture snaps in the turned layer's space, within 1.5 device px", nestedThinFeature);
+onGpu("a blurred picture under a mild skew draws (its effect unskewed in the layer)", mildSkewDraws);
 
 onGpu("testing mode's faint-mark readback leaves the colour output byte-identical", peakVariantSameBytes);
 onGpu("a mark's measured peak is its resolved alpha, before its groups' opacities; erasing marks are not measured", peaksMeasured);
 onGpu("a picture tile reused from an earlier frame keeps its marks' peaks, whatever opacity it is placed at now", keptPictureFaint);
+onGpu("a tile drawn on a measured frame keeps its marks' peaks for the capture that reuses it", measuredTileFaint);
 
 // The dev-loop checklist (beebox/docs/plans/canvas-loop-scene/stage4/dev-loop.md): each deliberately bad
 // sketch runs through the headless runner, and its message must come out on the expected channel naming
@@ -320,7 +333,7 @@ onGpu("section 10: a key with a new version each frame, placed at two fixed scal
   });
   const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /hint: picture "sapling" got new versions in each of the last 3 frames \(now deps \[\d+]\), each placed at more than one scale or rotation \(now \[1, 0, 0, 1]\)/);
+  assert.match(hints[0] ?? "", /hint: picture "sapling" got new versions in each of the last 3 frames \(now deps \[\d+]\), each placed at more than one scale \(now \[1, 0, 0, 1]\)/);
   // One version, placed at two scales in its first frame and at a new scale in each of the next two: the scale is the cause.
   const scaled = await runCase({
     id: "one-version-new-scales",
@@ -335,7 +348,7 @@ onGpu("section 10: a key with a new version each frame, placed at two fixed scal
   });
   const said = scaled.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(said.length, 1, said.join("\n"));
-  assert.match(said[0] ?? "", /hint: picture "stone" was placed at a scale or rotation it has no kept image for/);
+  assert.match(said[0] ?? "", /hint: picture "stone" was placed at a scale or turn it has no kept image for/);
   // An old version at a new scale each frame, beside a new version of the same key placed once each frame: still the scale.
   const beside = await runCase({
     id: "old-version-new-scales",
@@ -350,20 +363,23 @@ onGpu("section 10: a key with a new version each frame, placed at two fixed scal
   });
   const besideSaid = beside.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(besideSaid.length, 1, besideSaid.join("\n"));
-  assert.match(besideSaid[0] ?? "", /hint: picture "moss" was placed at a scale or rotation it has no kept image for/);
+  assert.match(besideSaid[0] ?? "", /hint: picture "moss" was placed at a scale or turn it has no kept image for/);
 });
 
-onGpu("section 10: a picture placed at a new rotation every frame gets one performance hint; fixed scales get none", async () => {
+onGpu("section 10: a picture scaled past a ladder step every frame gets one performance hint; turning ones and fixed scales get none", async () => {
   const out = await runCase({
-    id: "turning-picture",
-    mistake: "a picture placed under a rotation that changes every frame",
+    id: "growing-turning-picture",
+    mistake: "a picture placed under a scale that grows a step every frame",
     channel: "none",
     names: [],
     frames: 6,
     draw: (v, m) => {
       const drawn: Drawing[] = [];
       const badge = v.picture({ key: "badge", width: 20, height: 20 }, () => v.rect(0, 0, 20, 20, { fill: "#2a9d8f" }));
-      drawn.push(v.at({ translate: [30, 30], rotate: m.t * 0.1 }, v.place(badge, -10, -10)));
+      drawn.push(v.at({ translate: [30, 30], rotate: m.t * 0.1, scale: 0.5 * 1.2 ** m.t }, v.place(badge, -10, -10)));
+      // Turning every frame at one scale reuses its image.
+      const spinner = v.picture({ key: "spinner", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#264653" }));
+      drawn.push(v.at({ translate: [60, 30], rotate: m.t * 0.3, scale: 0.9 }, v.place(spinner, -5, -5)));
       // Two fixed scales of one key, every frame: two kept versions, nothing to hint.
       const dot = v.picture({ key: "dot", width: 6, height: 6 }, () => v.circle(3, 3, 3, { fill: "#e63946" }));
       for (const s of [1, 2]) drawn.push(v.at({ scale: s }, v.place(dot, 2, 2)));
@@ -372,10 +388,10 @@ onGpu("section 10: a picture placed at a new rotation every frame gets one perfo
   });
   const hints = out.transcript.split("\n").filter((l) => l.includes("hint:"));
   assert.equal(hints.length, 1, hints.join("\n"));
-  assert.match(hints[0] ?? "", /^\*\*\[frame 3]\*\* hint: picture "badge" was placed at a scale or rotation it has no kept image for in each of the last 3 frames .*\(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
+  assert.match(hints[0] ?? "", /^\*\*\[frame 3]\*\* hint: picture "badge" was placed at a scale or turn it has no kept image for in each of the last 3 frames .*\(at test\/gpu\/renderer\.gpu\.test\.ts:\d+:\d+\)$/);
   assert.deepEqual(out.warnings, []);
-  // As the raster cache keys them: fixed scales placed in turn reuse their images (kept two frames); a change
-  // too small to see in six decimals is still a new key every frame.
+  // As the raster cache keys them: fixed scales placed in turn reuse their images (kept two frames); a scale that
+  // creeps within one ladder step keeps one image, and one that grows a step a frame does not.
   const hintsFor = async (draw: (v: View, m: Model) => Drawing): Promise<string[]> => (await runCase({ id: "scales", mistake: "", channel: "none", names: [], frames: 8, draw })).transcript.split("\n").filter((l) => l.includes("hint:"));
   const tile = (v: View): Picture => v.picture({ key: "tile", width: 6, height: 6 }, () => v.rect(0, 0, 6, 6, { fill: "#2a9d8f" }));
   assert.deepEqual(await hintsFor((v, m) => {
@@ -387,7 +403,11 @@ onGpu("section 10: a picture placed at a new rotation every frame gets one perfo
   assert.equal((await hintsFor((v, m) => {
     const p = tile(v);
     return v.at({ scale: 1 + m.t * 1e-9 }, v.place(p, 2, 2));
-  })).length, 1, "a scale growing by 1e-9 a frame");
+  })).length, 0, "a scale growing by 1e-9 a frame");
+  assert.equal((await hintsFor((v, m) => {
+    const p = tile(v);
+    return v.at({ scale: 1.2 ** m.t }, v.place(p, 2, 2));
+  })).length, 1, "a scale growing 20% a frame");
 });
 
 onGpu("off the canvas: only what is off on every frame warns, once; unboxed text crossing the edge warns; a glow reaching in does not", async () => {

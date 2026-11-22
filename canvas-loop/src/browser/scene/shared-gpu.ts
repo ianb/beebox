@@ -29,6 +29,25 @@ interface Shared {
 
 let shared: Shared | undefined;
 
+/** The page's shader state (plan decision 3): a loss cannot be traced to one figure, so once a shader ran on the page, any lost device turns them all off. */
+let shaders: "unused" | "ran" | "off" = "unused";
+
+/** A shader effect was drawn on this page. */
+export function noteShaderRan(): void {
+  if (shaders === "unused") shaders = "ran";
+}
+
+/** A device was lost (not destroyed by the page): after a shader ran on the page, shader effects stay off until it is reloaded. Returns whether they are off. */
+export function shaderLoss(): boolean {
+  if (shaders === "ran") shaders = "off";
+  return shaders === "off";
+}
+
+/** Whether a lost device turned shader effects off on this page. */
+export function shadersOffOnPage(): boolean {
+  return shaders === "off";
+}
+
 /** Whether the browser offers WebGPU at all (the scene renderer has no Canvas2D fallback). */
 export function hasWebGpu(): boolean {
   const nav: unknown = Reflect.get(globalThis, "navigator");
@@ -47,6 +66,8 @@ function open(): Shared {
       const ours = entry.gone;
       entry.gone = true;
       if (ours) return;
+      // Before the figures hear it, so the page turns shaders off even when no figure is listening.
+      shaderLoss();
       console.warn(`canvas-loop: the GPU device was lost (${info.reason}: ${info.message}); scene figures redraw when they next come into view`);
       const listeners = [...entry.listeners];
       entry.listeners.clear();

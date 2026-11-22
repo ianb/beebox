@@ -24,7 +24,8 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { assetAnnexAttributes, assetLargefilesExpression } from "../../../src/lib/asset-extensions.js";
 import { createStagingSession, addFile } from "../../../src/core/capture/staging-store/core.js";
-import { prepareBulkBatch } from "../../../src/core/bulk-upload/prepare.js";
+import { prepareBulkBatch, resolveBulkBatchPaths } from "../../../src/core/bulk-upload/prepare.js";
+import { parseUploadBatch } from "../../../src/schemas/upload-batch.js";
 
 function hasAnnex(): boolean {
   try {
@@ -117,4 +118,36 @@ Mixed.Jpg ANNEXED
 archive.zip ANNEXED
 noext ANNEXED
 plain.jpg ANNEXED`);
+});
+
+// ## A HEIC photo lands as an annexed WebP, and nothing else
+//
+// iOS bulk upload sends an iPhone photo as HEIC. The batch stores it as WebP
+// (plan:heic-intake-conversion) and the card lists the WebP. A crash before
+// the card was written can leave the other outcome's file behind (here a
+// `.heic` from a run whose conversion failed); the commit stages the whole
+// scope, so that file is removed rather than committed beside the WebP.
+void test("A HEIC photo lands as an annexed WebP, and a stale earlier-run file is not committed", async (t) => {
+  t.teardown(async () => {
+    try {
+      await cleanup(repo);
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const { repo, box } = await makeAnnexBox();
+  const heic = await fs.readFile(new URL("../../fixtures/heif/red-blue-exif.heic", import.meta.url));
+  const staged = await createStagingSession({
+    boxRoot: box, targetSessionId: null, createdBy: null, kind: "bulk", expectedItems: [{ id: "i0", name: "IMG_0001.HEIC" }],
+  });
+  await addFile({ boxRoot: box, id: staged.id, filename: "staged-0.bin", uploadedAt: "2026-11-22T12:00:00.000Z", originalName: "IMG_0001.HEIC", mimeType: "image/heic", itemId: "i0", buffer: heic });
+  const { attachRelDir } = await resolveBulkBatchPaths({ boxRoot: box, startedAt: staged.createdAt, id: staged.id, contextDir: "" });
+  await fs.mkdir(path.join(box, attachRelDir), { recursive: true });
+  await fs.writeFile(path.join(box, attachRelDir, "IMG_0001.heic"), heic);
+  const batch = await prepareBulkBatch({ boxRoot: box, id: staged.id, contextDir: "" });
+  assert.ok(batch);
+  const card = parseUploadBatch(await fs.readFile(path.join(box, batch.cardRelPath), "utf8"));
+  t.check(card?.frontmatter.received?.map((r) => ({ name: r.name, mimetype: r.mimetype })), [{ name: "IMG_0001.webp", mimetype: "image/webp" }]);
+  await t.checkText(ANNEX ? classify(repo, batch.attachRelDir) : "skipped: git-annex not installed", `.gitattributes in-git
+IMG_0001.webp ANNEXED`);
 });

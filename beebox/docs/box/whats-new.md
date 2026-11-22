@@ -6,7 +6,11 @@ see or use), **Changed** (something that works differently), or **Agent**
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
 - 2026-11-22 **Agent**: When you ask in chat for something bigger, such as a new view, the agent builds it in the background and you can keep talking meanwhile.
-- 2026-11-19 **Changed**: A text or code file, such as a `.txt`, `.py`, or `.ts` file, now opens on a card like other files, and code is coloured by language.
+- 2026-11-22 **Changed**: iPhone photos (HEIC) sent by chat, capture, sharing, upload or email are now saved as WebP, so previews show and the agent can read them, keeping date and location.
+- 2026-11-22 **Agent**: Interactive figures can now use custom textures and colour effects, such as paper grain or a glow at dusk; ask the box for a painterly look.
+- 2026-11-22 **Agent**: Interactive figures can now show pictures and photos (PNG, JPEG, WebP or AVIF files) and animate more smoothly; ask the box to put an image in one.
+- 2026-11-19 **Changed**: Interactive figures in cards now fill the card's width (up to the window's height) and stay sharp at any size.
+- 2026-11-19 **Changed**: A text or code file, such as `.txt`, `.py`, or `.ts`, now opens on a card. Code is coloured by language, in a smaller font, with numbered lines.
 - 2026-11-19 **New**: In desktop Chrome, Voice settings → While you speak has "This device": live text made in the browser, no key needed. First use downloads about 220 MB.
 - 2026-11-18 **Changed**: The rows above the message box for other conversations are gone. When another conversation replies with a callout while you are elsewhere, only that callout shows there; × clears it.
 - 2026-11-18 **Changed**: On a recipe, a source that is a scan or another card in your box is now a link that opens it, and its note shows beside it.

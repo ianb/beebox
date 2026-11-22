@@ -450,7 +450,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "removed-call",
     mistake: "an old figure calls v.cache, which the scene API removed",
     channel: "error",
-    names: [/RemovedCallError/, /v\.cache was removed/, /v\.picture/, /v\.place/, /TEA\.md, "Pictures"/],
+    names: [/RemovedCallError/, /v\.cache was removed/, /v\.picture/, /v\.place/, /canvas-loop docs, draw-pictures/],
     draw: (v) => Reflect.apply(Reflect.get(v, "cache"), v, ["key", () => v.rect(0, 0, 10, 10, fill)]),
   },
   {
@@ -467,13 +467,13 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "render-node-path",
-    mistake: "a picture with a blurred group placed under a skew (fails at render)",
+    mistake: "a picture with a blurred group placed under a strong skew, past 2:1 (fails at render)",
     channel: "error",
     names: [/GpuRenderError/, /skew/, /not supported/, /\(at at #1 > place picture "badge" > group "glow"\)/],
     noSketchLine: "raised while lowering, after draw returned; the node path names where",
     draw: (v) => {
       const badge = v.picture({ key: "badge", width: 20, height: 20 }, () => v.group({ name: "glow", effects: { blur: 2 } }, v.rect(4, 4, 12, 12, fill)));
-      return v.at({ skew: [0.4, 0] }, v.place(badge, 10, 10));
+      return v.at({ skew: [1.2, 0] }, v.place(badge, 10, 10));
     },
   },
   {

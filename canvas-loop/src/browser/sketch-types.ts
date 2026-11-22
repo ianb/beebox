@@ -9,6 +9,8 @@ import type { CanvasSize, Msg, ParamsDecl, ParamValues, Util, View, Voice } from
 export interface PlaygroundModule {
   params?: ParamsDecl;
   canvas?: CanvasSize;
+  /** Image files `v.image` draws, as bytes; checked and decoded before `init`. */
+  images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<ParamsDecl>): unknown;
   update(model: unknown, msg: Msg, u: Util<ParamsDecl>): unknown;
   draw(v: View, model: unknown, p: ParamValues<ParamsDecl>): unknown;

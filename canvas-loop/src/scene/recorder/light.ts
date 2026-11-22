@@ -5,7 +5,7 @@
 import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
 import type { Effects, Light, Lighting, Material } from "../../core/tea.js";
-import type { LightRec, LightingRec, SceneNode } from "../nodes.js";
+import type { LightRec, LightingRec, PictureVersion, SceneNode } from "../nodes.js";
 import { MAX_CASTER_HEIGHT } from "../nodes.js";
 
 type Range = readonly [number, number];
@@ -172,6 +172,18 @@ export function holdsNonReceiving(nodes: readonly SceneNode[]): boolean {
   });
 }
 
+/** Per picture version, whether it holds an open light: found once, so repeated nested placements are not walked again. */
+const openIn = new WeakMap<PictureVersion, boolean>();
+
+function versionHasOpenLight(v: PictureVersion): boolean {
+  let open = openIn.get(v);
+  if (open === undefined) {
+    open = hasOpenLight(v.children);
+    openIn.set(v, open);
+  }
+  return open;
+}
+
 /** Whether `nodes` hold a light that would light an enclosing lit group: outside nested lit groups and mask artwork, through placements. */
 export function hasOpenLight(nodes: readonly SceneNode[]): boolean {
   return nodes.some((n) => {
@@ -186,7 +198,7 @@ export function hasOpenLight(nodes: readonly SceneNode[]): boolean {
       case "mask":
         return hasOpenLight(n.body);
       case "place":
-        return n.picture.kind === "picture" && hasOpenLight(n.picture.children);
+        return n.picture.kind === "picture" && versionHasOpenLight(n.picture);
       case "shape":
       case "background":
       case "text":

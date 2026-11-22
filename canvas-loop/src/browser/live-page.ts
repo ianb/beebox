@@ -57,6 +57,7 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     mountSketch(host, {
       module: chosen.module,
       panel: true,
+      costWarnings: true,
       onError: (e) => {
         failed = true;
         fps.textContent = "stopped";

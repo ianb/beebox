@@ -13,7 +13,8 @@ import { FrameRecorder, patchConsole } from "../recorder/frame-recorder.js";
 import type { Zoom } from "../recorder/zoom.js";
 import { FrameTimer } from "../recorder/timing.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
-import { MAX_SAME_SOUND, MAX_SOUNDING, Score, voiceDetail } from "../../core/sound/voice.js";
+import { Score } from "../../core/sound/voice.js";
+import { SoundLines } from "./sound-lines.js";
 import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
@@ -32,6 +33,9 @@ import { aimAt } from "./aim.js";
 // Type-only: the loader owns LoadedTeaModule (see tea-load.ts for why it
 // lives there and not here).
 import type { LoadedTeaModule } from "../tea-load.js";
+import { preloadImages } from "../../scene/images/preload.js";
+import type { PixelsVersion } from "../../scene/nodes.js";
+import { decodeHeadless } from "./image-decode.js";
 
 const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
 
@@ -98,13 +102,18 @@ class TeaRunner {
   #activity: ActivityReporter;
   #timer: FrameTimer | undefined;
   #score = new Score();
-  #step: Step = { frame: undefined, name: "init" };
+  #soundLines: SoundLines;
+  #step: Step = { frame: undefined, name: "images" };
+  /** The decoded images the surface's View draws: empty until `#execute` fills it, before `init`. */
+  #images: Map<string, PixelsVersion>;
 
-  constructor(options: TeaRunOptions, a: { recorder: FrameRecorder; state: { params: ParamValues<ParamsDecl> }; surface: FrameSurface }) {
+  constructor(options: TeaRunOptions, a: { recorder: FrameRecorder; state: { params: ParamValues<ParamsDecl> }; surface: FrameSurface; images: Map<string, PixelsVersion> }) {
     this.#options = options;
+    this.#images = a.images;
     this.#recorder = a.recorder;
     this.#state = a.state;
     this.#surface = a.surface;
+    this.#soundLines = new SoundLines(a.recorder);
     if (options.timing === true) this.#timer = new FrameTimer();
     this.#util = new TeaUtil({
       random: new SeededRandom(options.seed),
@@ -134,6 +143,9 @@ class TeaRunner {
 
   async #execute(): Promise<void> {
     try {
+      // Every image decodes before `init`; a failure ends the run as an `init` error would.
+      for (const [name, version] of (await preloadImages(this.#options.module.images, { decode: decodeHeadless })) ?? []) this.#images.set(name, version);
+      this.#step = { frame: undefined, name: "init" };
       this.#model = this.#sketch("init", () => this.#options.module.init(this.#util));
       const start = performance.now();
       let reported = start;
@@ -146,6 +158,7 @@ class TeaRunner {
         progress(`frame ${frame + 1}/${frames}, ${((now - start) / 1000).toFixed(0)} s`);
       }
       this.#surface.finish();
+      this.#soundLines.finish();
       for (const [file, bytes] of soundFiles(this.#score.voices(), { frames: this.#options.frames, fps: this.#options.fps })) {
         this.#recorder.addFile(file, bytes);
       }
@@ -175,11 +188,11 @@ class TeaRunner {
     // A quiet move (inside a mousepath) does not make the frame a captured one.
     this.#recorder.markEvents(events.some((e) => !(e.type === "mousemove" && e.quiet === true)));
     for (const event of events) this.#dispatchEvent(event);
-    const tick = (): void => void this.#fold({ type: "tick", frame });
+    const tick = (): void => void this.#fold({ type: "tick", frame, t: frame / this.#options.fps });
     if (this.#timer === undefined) tick();
     else this.#timer.update(frame, tick);
     this.#step = { frame, name: "sound" };
-    this.#collectSound(frame);
+    const sounded = this.#collectSound(frame);
     this.#step = { frame, name: "draw" };
     const { module } = this.#options;
     const model = this.#model;
@@ -187,30 +200,27 @@ class TeaRunner {
     const draw = (): void => this.#surface.draw((v) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [v, model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(frame, draw);
-    if (!this.#recorder.shouldCapture(frame)) return;
-    // Only captured frames are rendered.
+    // Judged every frame, as a browser would call `draw`; outside the draw timing.
+    this.#recorder.recordCostWarnings(this.#surface.sameDrawing({ frame, model, params, sounded }));
+    // Every recorded frame's shaders compile, so an error between captures still stops the run.
     this.#step = { frame, name: "render" };
-    const capture = await this.#surface.capture();
-    this.#recorder.capture(frame, capture.pixels);
-    for (const message of capture.lines) this.#recorder.recordLog({ level: "log", message });
-    if (capture.block !== undefined) this.#recorder.recordBlock(capture.block);
+    await this.#surface.prepare();
+    // Only captured frames are rendered; `--timing` renders the others too, reading nothing back.
+    const captured = this.#recorder.shouldCapture(frame);
+    if (!captured && this.#options.timing !== true) return;
+    if (!captured) return this.#recorder.recordCostWarnings(await this.#surface.measure(frame));
+    this.#recorder.capture(frame, await this.#surface.capture(frame));
   }
 
-  // After frame N's fold: the voices the model holds join the score.
-  #collectSound(frame: number): void {
+  // After frame N's fold: the voices the model holds join the score. Whether any voice was added.
+  #collectSound(frame: number): boolean {
     const sound = this.#options.module.sound;
-    if (sound === undefined) return;
+    if (sound === undefined) return false;
     const model = this.#model;
     const params = this.#state.params;
     const { added, dropped } = this.#score.add(this.#sketch("sound", () => sound(model, params)), frame);
-    for (const voice of added) {
-      const pitch = voiceDetail(voice);
-      const when = voice.at === frame ? "" : ` at frame ${voice.at}`;
-      this.#recorder.recordLog({ level: "log", message: `sound ${voice.kind} "${voice.id}"${pitch}${when}` });
-    }
-    for (const voice of dropped) {
-      this.#recorder.recordLog({ level: "log", message: `sound dropped "${voice.id}"${voiceDetail(voice)}: ${MAX_SAME_SOUND} of the same sound or ${MAX_SOUNDING} in all were already sounding` });
-    }
+    this.#soundLines.record({ frame, added, dropped });
+    return added.length > 0;
   }
 
   // snapshot forces a capture (no fold); param folds and keeps its dedicated
@@ -316,10 +326,10 @@ function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
 }
 
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
-async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl> }): Promise<FrameSurface | undefined> {
+async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
   const size = module.canvas ?? DEFAULT_CANVAS;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, outline: options.outline === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({
@@ -353,12 +363,14 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
   running = true;
   try {
     const { module } = options;
+    if (!(Number.isFinite(options.fps) && options.fps > 0)) throw new CliError({ detail: `fps must be a positive number (got ${options.fps}): each tick's time is its frame over it` });
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
     const recorder = new FrameRecorder({ frames: options.frames, every: options.every, ratio, ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
-    const surface = await openSurface(options, { recorder, getParams: () => state.params });
+    const images = new Map<string, PixelsVersion>();
+    const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);
-    return await new TeaRunner(options, { recorder, state, surface }).run();
+    return await new TeaRunner(options, { recorder, state, surface, images }).run();
   } finally {
     running = false;
   }

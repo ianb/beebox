@@ -86,3 +86,27 @@ export async function keptPictureFaint(handle: GpuHandle): Promise<void> {
     renderer.destroy();
   }
 }
+
+// `--timing` renders frames between captures without reading them back: a tile first drawn on such a frame still keeps
+// its marks' strengths for the capture that reuses it, and a direct mark on it is not instrumented.
+export async function measuredTileFaint(handle: GpuHandle): Promise<void> {
+  const recorder = new SceneRecorder({ width: 80, height: 60 });
+  const frame = (opacity: number): Scene =>
+    recorder.record((v) => [
+      v.line(4, 50, 70, 50, { stroke: "#000", weight: 4, brush: "ink" }),
+      v.place(v.picture({ key: "sign", width: 60, height: 20 }, () => v.line(4, 10, 56, 10, { stroke: "#000", weight: 4, brush: "ink", name: "sign-ink" })), 10, 20, { opacity }),
+    ]).scene;
+  const renderer = new GpuRenderer(handle, { peaks: true });
+  const drawn = (): number => renderer.stats.tilesDrawn;
+  try {
+    await renderer.measure(frame(1), 1);
+    assert.ok(drawn() === 1, "the measured frame draws the tile");
+    assert.ok(renderer.peaks.length === 0, "a measured frame leaves the canvas's own marks unmeasured");
+    await renderer.render(frame(0.01), 1);
+    assert.ok(renderer.stats.tileHits > 0 && drawn() === 0, "the capture reuses the tile");
+    const kept = renderer.peaks.find((p) => p.node.name === "sign-ink");
+    assert.ok(kept !== undefined && kept.alpha > 0.9, `the tile's ink keeps the peak measured when it was drawn (${String(kept?.alpha)})`);
+  } finally {
+    renderer.destroy();
+  }
+}

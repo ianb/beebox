@@ -1,6 +1,6 @@
 // The Elm-Architecture (TEA) sketch contract: the *only* module a TEA sketch
 // imports. Everything here is a type — capability objects (View, Util) are
-// constructed by the runtime and handed in, never imported. See TEA.md.
+// constructed by the runtime and handed in, never imported. See docs/start.md.
 // Drawing-data types, re-exported (below) so a sketch, which imports only this
 // module, can name them.
 import type { ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
@@ -29,7 +29,7 @@ export type { BlendMode, ClipShape, ColorStop, Gradient, LinearGradient, Paint, 
 export type { BristleBrush, Brush, BrushKind, BrushOverrides, Envelope, EnvelopePreset, Gesture, InkBrush, Paper, SmearBrush, StampBrush } from "./brush/types.js";
 export type { BrushName } from "./brush/presets.js";
 export type { Drawing, DrawingNode, RootDrawing } from "./paint.js";
-export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
+export type { AtOptions, Bounds, BrushPreset, Effects, FlowOptions, GroupOptions, Hatching, Light, Lighting, Material, Picture, PictureOptions, PlaceOptions, Shadow, ShaderEffect, Style, TextBounds, TextBox, TextOptions, TextRun, Wash } from "./paint.js";
 export type { EaseName, Keyframe } from "./ease.js";
 export type { TubeOptions } from "./shapes.js";
 export type { NoiseVoice, NoteVoice, PluckVoice, SampleVoice, ToneVoice, Voice } from "./sound/voice.js";
@@ -150,12 +150,14 @@ export interface Pointer {
  * Switch exhaustively on `msg.type`.
  */
 export type Msg =
-  | { type: "tick"; frame: number }
+  /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
+  | { type: "tick"; frame: number; t: number }
   | ({ type: "mousedown" } & Pointer)
   | ({ type: "mouseup" } & Pointer)
   | ({ type: "mousemove" } & Pointer)
   /** The pointer left the canvas (a mouse moved off it, a finger lifted); a press that slides off keeps sending moves until `mouseup`, then this. */
   | { type: "mouseleave" }
+  /** One per press: a held key does not repeat. For a held action, keep the key down from keydown to keyup and act on tick. */
   | { type: "keydown"; key: string }
   | { type: "keyup"; key: string }
   | { type: "param"; name: string; value: number | boolean | string }
@@ -182,7 +184,7 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
    * verdict in the transcript. Callable multiple times per dispatch; names
    * accumulate (joined by ", "). Distinct from both "code ran" and "state
    * changed": a tick changes everything and handles nothing; an absorbed click
-   * handles and may change nothing. See TEA.md "Engagement verdicts".
+   * handles and may change nothing. See docs/input-messages.md.
    */
   handled(name: string): void;
   /** A record with one entry per key: `u.record(IDS, () => 0)` gives `Record<Id, number>`. */
@@ -283,6 +285,8 @@ export interface View {
   picture(options: PictureOptions, body: () => Drawing): Picture;
   /** A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) when the version is new. */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
+  /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
+  image(name: string): Picture;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
   /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */
@@ -324,6 +328,8 @@ export interface CanvasSize {
 export interface TeaModule<D extends ParamsDecl, M> {
   params?: D;
   canvas?: CanvasSize;
+  /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
+  images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<D>): M;
   update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
   draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
