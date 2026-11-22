@@ -27,8 +27,8 @@ probe: run the arm you expect to fail first, and trust a pass only after that.
 
 ## Common failure modes
 
-- **"BROWSE_REPO_DIR is not set"** — you invoked `tsx browse/src/cli.ts` directly. Use `bin/browse`.
-- **"tsx not found in browse/node_modules"** — run `pnpm install` in `browse/`.
+- **"BROWSE_REPO_DIR is not set"** — you invoked `browse/src/cli.ts` directly. Use `bin/browse`.
+- **Which upstream calls ran, and how long each took** — `BROWSE_TRACE=1 bin/browse …` prints one `browse-trace:` line per call to stderr.
 - **First request hangs ~4s** — cold start for the worktree's dev server. Normal.
 - **`browse: @e8 may be stale — …`** — that number meant something else in the snapshot before last. If the action's effect is not what you expected, that is why; act by id where the line shows one.
 - **`✗ … refused: covered — … is under …`** — something (an overlay, a toast, a menu) sits on top of the control. That is usually a real finding about the app; report it rather than working around it.

@@ -1,8 +1,8 @@
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getTitle, getUrl, screenshot as runScreenshot } from "agent-browser-typed";
-import { CAPTURE_TIMEOUT_MS, noAnswer } from "./stuck.js";
-import type { WorktreeContext } from "./worktree.js";
+import { CAPTURE_TIMEOUT_MS, noAnswer } from "./stuck.ts";
+import type { WorktreeContext } from "./worktree.ts";
 
 const DEFAULT_DIR_FROM_REPO = ".claude/screenshots";
 const SLUG_DEFAULT = "shot";
