@@ -78,7 +78,7 @@
   kind: api
   tier: index
   why: "inventory unknown unknowns: u.scaleNote and instruments (diagnostics-inventory.md:115)."
-  evidence: ["not-seen: stages A and C music box 4 of 4 used u.scaleNote with kalimba"]
+  evidence: ["not-seen: stages A and C music box 4 of 4 used u.scaleNote with kalimba", "seen: stage C music box 3 played hard-coded note names on kalimba", "not-seen: stages D and E music box 4 of 4 used u.scaleNote with kalimba"]
   source: TEA.md#voice-kinds
   text: |
     `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise`

@@ -31,6 +31,7 @@
   kind: rule
   tier: topic
   why: "signature-evident (R2); held out of core."
+  evidence: ["not-seen: stages D and E, 8 of 8 builds drew circles, ellipses or arcs (3 to 22 calls each); no radius mistake in their check rounds"]
   source: TEA.md#shapes
   text: |
     - `rect` and `roundRect` take the top-left corner and a width and height.
@@ -52,6 +53,18 @@
     - `v.linearGradient(x1, y1, x2, y2, stops)`, `v.radialGradient(x, y, radius,
       stops)` and `v.ellipseGradient(x, y, rx, ry, stops)` return gradient handles.
       Use a handle anywhere a color goes: `{ fill: v.radialGradient(…) }`.
+
+- id: gradient-stops
+  kind: api
+  tier: topic
+  why: "tier follow-up after A–E: new (R3: doc failure in 3 D/E builds). No doc stated the shape of a gradient's stops."
+  evidence: ["seen: stage D music box 1 searched the examples for a linearGradient call; E music box 1 and 2 searched src for the stop type after reading draw-shapes.md", "audit: src/core/paint.ts:169-170 ColorStop = readonly [number, string], [offset0to1, cssColor]; src/core/tea.ts:248-252"]
+  source: new
+  text: |
+    - A gradient's `stops` is a list of `ColorStop` pairs, `[offset, color]`:
+      `offset` runs 0..1 along the gradient and `color` is a CSS colour string.
+      `v.linearGradient(0, 0, 0, 200, [[0, "#9ec3e6"], [1, "#f3e2c4"]])` fades
+      down the first 200 px.
 
 - id: shapes-line
   kind: feature
