@@ -6,6 +6,8 @@
 // records a new version in every frame for over half a second, whose versions
 // are not asked for again, warns.
 import { SketchUsageError } from "../../core/errors.js";
+import type { DecodedImages } from "../images/preload.js";
+import { PICTURES, RemovedCallError } from "../errors.js";
 import type { PictureOptions } from "../../core/tea.js";
 import { versionName } from "../outline.js";
 import type { PaperSettings, PictureVersion, PixelsVersion, SceneNode } from "../nodes.js";
@@ -100,4 +102,18 @@ export function recordPixels(s: PictureScope, a: { options: PictureOptions; fill
   if (s.audit && data.every((v, i) => i % 4 !== 3 || v === 0)) s.warn(`clear ${key}`, `${name}: the fill left every pixel transparent (alpha is every 4th byte, data[i + 3]; 255 is opaque)`);
   s.recorded(key, clock() - t0);
   return added(s, { kind: "pixels", key, width, height, deps, data });
+}
+
+/**
+ * `v.image(name)`: the decoded image the sketch declared as `name`, in this
+ * frame's Picture. A name it did not declare lists those it did; a first
+ * argument that is not a string is the removed draw-an-image call.
+ */
+export function recordImage(images: DecodedImages, a: { name: unknown; frame: object }): PictureHandle {
+  const { name } = a;
+  if (typeof name !== "string") throw new RemovedCallError({ call: "v.image(image, x, y)", replacement: `v.image(name) now takes the name of an image the sketch declares in \`export const images\` (TEA.md, "Images"); for a drawing kept as an image, ${PICTURES}` });
+  const version = images.get(name);
+  if (version !== undefined) return new PictureHandle(version, a.frame);
+  const declared = images.size === 0 ? 'the sketch declares none (export const images = { photo } with import photo from "./photo.png"; TEA.md, "Images")' : `the declared images are ${[...images.keys()].map((n) => `"${n}"`).join(", ")}`;
+  throw new SketchUsageError({ detail: `v.image("${name}"): no image is declared with that name; ${declared}` });
 }

@@ -21,6 +21,7 @@ import { outlinesOf } from "./outlines.js";
 import { faintState, faintWarnings } from "./faint.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
+import type { DecodedImages } from "../../scene/images/preload.js";
 
 /** What one `draw` recorded. */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -51,6 +52,8 @@ export interface SceneSurfaceOptions {
   readonly seed: number;
   readonly decl: ParamsDecl;
   readonly getParams: () => ParamValues<ParamsDecl>;
+  /** The sketch's decoded images, which `v.image` draws; the runner fills the map before `init`. */
+  readonly images: DecodedImages;
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
@@ -110,7 +113,7 @@ export class SceneSurface implements FrameSurface {
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote = (note: { kind: "log" | "warn" | "hint"; message: string }): void => o.host.recordLog({ level: note.kind, message: note.message });
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true });
-    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote });
+    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
     this.#overlay = new SceneRecorder(size, { text: a.text });
     const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: size };
     // As `draw` measures text with no transform inside the canvas.

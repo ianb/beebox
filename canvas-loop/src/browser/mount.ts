@@ -25,6 +25,8 @@ import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtim
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
 import { fillWidth, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { preloadImages } from "../scene/images/preload.js";
+import { decodeInBrowser } from "./scene/image-decode.js";
 
 export { fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -118,6 +120,9 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const run = async (): Promise<void> => {
     const { startFigure } = await import("./scene/figure/start.js");
     if (state.torn) return;
+    // The images decode before the figure starts, one at a time, each bitmap closed as it is read; a teardown meanwhile drops them.
+    const images = await preloadImages(opts.module.images, decodeInBrowser);
+    if (torn()) return;
     const size = opts.module.canvas ?? DEFAULT_CANVAS;
     // Frame 0 is drawn at the width the canvas is shown (not laid out yet: the screen density); resizes follow (visibility.ts).
     const shown = canvas.clientWidth;
@@ -125,7 +130,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
     if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
     const started = await startFigure(canvas, {
-      opts: { ...opts, size, ratio: pixelRatioOf(canvas) },
+      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images },
       report,
       inform,
       torn,
@@ -395,5 +400,6 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     draw: loaded.draw,
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
     ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
+    ...(loaded.images === undefined ? {} : { images: loaded.images }),
   };
 }

@@ -146,6 +146,14 @@ export default (cl, { mount, figure }) =>
   \`sway\`, \`strike\`, \`trail\`), in the entry or in shared box code it
   imports. The canvas-loop docs' "Motion helpers" and "Helpers" sections
   describe each.
+- **Image files (PNG)**: \`import photo from "./photo.png"\` (beside the
+  entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's
+  bytes. Declare them in \`export const images = { photo }\`, add
+  \`images\` to the factory's module literal
+  (\`module: { params, images, init, update, draw }\`), and draw with
+  \`v.place(v.image("photo"), x, y)\`. At most 4 MB a file and in all, 2048
+  px a side; the canvas-loop docs' "Images" section has the rest. Editing
+  only the image needs the figure reloaded.
 - **Interactive controls come from the module's \`export const params\`**
   (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
   checkboxes, selects, and trigger buttons render automatically.

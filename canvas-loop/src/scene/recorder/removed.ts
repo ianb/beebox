@@ -18,9 +18,6 @@ export class RemovedCalls {
   sprite(): never {
     return removed("v.sprite");
   }
-  image(): never {
-    return removed("v.image");
-  }
   paperTexture(): never {
     return removed("v.paperTexture");
   }

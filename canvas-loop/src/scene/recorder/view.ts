@@ -27,7 +27,8 @@ import { callSite } from "../call-site.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER, resolvePaper } from "./brush-style.js";
 import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
-import { recordPicture, recordPixels } from "./picture-calls.js";
+import { recordImage, recordPicture, recordPixels } from "./picture-calls.js";
+import type { DecodedImages } from "../images/preload.js";
 import type { PictureScope } from "./picture-calls.js";
 import { RecorderNotes } from "./notes.js";
 import type { NoteSink } from "./notes.js";
@@ -49,9 +50,6 @@ import { layoutBox } from "../layout-box.js";
 import { flowChildren } from "./flow.js";
 import { checkName } from "./options.js";
 
-/** Testing mode warns of at most this many drawings made and not returned in one frame. */
-const UNRETURNED_PER_FRAME = 8;
-
 export class SceneRecorder extends PureHelpers implements View {
   readonly #canvas: { width: number; height: number };
   readonly #text: TextMeasurer | undefined;
@@ -61,6 +59,8 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly #params: ControlParams | undefined;
   readonly #table = new PictureTable();
   readonly #colors: ColorParser | undefined;
+  /** The sketch's decoded images, for `image`; read at each call, so a runtime may fill the map before the first `draw`. */
+  readonly #images: DecodedImages;
   readonly #notes: RecorderNotes;
   readonly #resolver: Resolver;
   /** Each text node's facts for the walk: kept for `keepInside`, and in testing mode for its checks. */
@@ -85,9 +85,9 @@ export class SceneRecorder extends PureHelpers implements View {
    * `seed` is the run's seed, which `noise` uses (draft 2.3 section 15); default 0. `params` resolve `control` calls.
    * With `colors`, colours are parsed at the call (an unparsable one is an error there); with `fontKnown`, text in a
    * font family the runtime does not have warns; with `glyphMissing`, a character the font has no glyph for warns. With `onNote`, each log, warning and hint is also given to it as it
-   * happens, including in a `draw` that then throws.
+   * happens, including in a `draw` that then throws. `images` are what `image` draws (preloaded, scene/images/preload.ts).
    */
-  constructor(size: { width: number; height: number }, options?: { text?: TextMeasurer; audit?: boolean; seed?: number; params?: ControlParams; colors?: ColorParser; fontKnown?: (family: string) => boolean; glyphMissing?: GlyphMissing; onNote?: NoteSink }) {
+  constructor(size: { width: number; height: number }, options?: { text?: TextMeasurer; audit?: boolean; seed?: number; params?: ControlParams; colors?: ColorParser; fontKnown?: (family: string) => boolean; glyphMissing?: GlyphMissing; onNote?: NoteSink; images?: DecodedImages }) {
     super();
     this.#notes = new RecorderNotes(options?.onNote);
     this.#canvas = size;
@@ -97,6 +97,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#seed = options?.seed ?? 0;
     this.#params = options?.params;
     this.#colors = options?.colors;
+    this.#images = options?.images ?? new Map();
     this.#children = new Children({ frame: () => this.#notes.frame, taken: (node) => this.#made?.delete(node) });
     this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites });
   }
@@ -136,7 +137,7 @@ export class SceneRecorder extends PureHelpers implements View {
       const drawn = draw(this);
       if (drawn === undefined) throw new RemovedCallError(STATEMENT_DRAW);
       root = this.#resolver.resolve(this.#children.list("draw", drawn), top);
-      this.#warnUnreturned();
+      this.#notes.warnUnreturned(this.#made, this.#sites);
       this.#audit?.end();
       // Stand-ins are painted only where text can be measured (headless); the placements are kept either way.
       standIns = this.#text === undefined ? [] : this.#resolver.resolve(this.#children.list("stand-ins", drawStandIns(this, out.controls)), top);
@@ -146,19 +147,6 @@ export class SceneRecorder extends PureHelpers implements View {
       this.#made = undefined;
     }
     return { scene: { ...this.#canvas, children: root }, ...out, debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes };
-  }
-
-  /** Testing mode: one warning per line for nodes made this frame that no scope, picture body or `draw` returned. */
-  #warnUnreturned(): void {
-    const made = this.#made;
-    if (made === undefined || made.size === 0) return;
-    let given = 0;
-    for (const [node, call] of made) {
-      const line = this.#sites?.get(node)?.line;
-      // A line warned before (this frame or an earlier one) gives nothing and does not count.
-      if (this.#notes.warnAt(`unreturned ${call}`, { message: `v.${call} made a drawing that was not returned; put it in the list draw returns, or in a scope's children`, line })) given++;
-      if (given === UNRETURNED_PER_FRAME) break;
-    }
   }
 
   /** `node`, stamped with this frame, its colours checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
@@ -324,6 +312,9 @@ export class SceneRecorder extends PureHelpers implements View {
   }
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture {
     return recordPixels(this.#scope("pixels"), { options, fill });
+  }
+  image(name: string): Picture {
+    return recordImage(this.#images, { name, frame: this.#scope("image").frame });
   }
   place(...[picture, x, y, options]: [Picture, number, number, PlaceOptions?]): DrawingNode {
     this.#notes.live("place");

@@ -110,7 +110,7 @@ function FigureToolbar(props: { frame: number; playing: boolean; disabled: boole
 }
 
 /** The module attachSketch runs, rebuilt from the sketch's stable sub-identities. */
-function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; sound: PlaygroundModule["sound"]; canvas: { width: number; height: number } }): PlaygroundModule {
+function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundModule["update"]; draw: PlaygroundModule["draw"]; params: PlaygroundModule["params"]; sound: PlaygroundModule["sound"]; images: PlaygroundModule["images"]; canvas: { width: number; height: number } }): PlaygroundModule {
   return {
     init: m.init,
     update: m.update,
@@ -119,6 +119,7 @@ function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundMod
     // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
     ...(m.params !== undefined ? { params: m.params } : {}),
     ...(m.sound !== undefined ? { sound: m.sound } : {}),
+    ...(m.images !== undefined ? { images: m.images } : {}),
   };
 }
 
@@ -145,7 +146,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   // Destructure the module's stable sub-identities so the creation effect can key
   // on them (not the wrapper object's identity) — an inline module literal built
   // from module-scope functions then stays stable across re-renders.
-  const { init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound } = props.module;
+  const { init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages } = props.module;
   const decl = modParams ?? {};
   const canvas = props.module.canvas ?? DEFAULT_CANVAS;
   const canvasWidth = canvas.width;
@@ -200,7 +201,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     if (el === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
-    const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, canvas: { width: canvasWidth, height: canvasHeight } });
+    const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages, canvas: { width: canvasWidth, height: canvasHeight } });
     const attached = attachSketch(el, {
       module,
       seed,
@@ -247,7 +248,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       runtimeRef.current = null;
       setReady(false);
     };
-  }, [modInit, modUpdate, modDraw, modParams, modSound, seed, canvasWidth, canvasHeight, autoplay, isClient]);
+  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, seed, canvasWidth, canvasHeight, autoplay, isClient]);
 
   // Toggle the existing runtime's paused state when the user hits play/pause —
   // pausing freezes the frame and state rather than tearing the runtime down.

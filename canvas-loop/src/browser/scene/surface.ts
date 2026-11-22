@@ -23,6 +23,7 @@ import { leaseGpu } from "./shared-gpu.js";
 import { PictureCosts } from "../../scene/picture-costs.js";
 import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
+import type { DecodedImages } from "../../scene/images/preload.js";
 
 /** Everything one `draw` produced (draft section 8). */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -46,6 +47,8 @@ export interface SceneSurfaceDeps {
   readonly text: TextMeasurer;
   /** Parses colours at the call (`colorsFrom(browser2d())`, made at mount), so a bad colour fails there, naming the call. */
   readonly colors: ColorParser;
+  /** The sketch's decoded images, which `v.image` draws. */
+  readonly images?: DecodedImages;
   readonly lease: GpuLease;
   /** A frame failed to draw on the GPU: the figure stops and reports it. */
   readonly onError: (error: unknown) => void;
@@ -109,7 +112,7 @@ export class SceneSurface implements DrawSurface {
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params } });
+    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }) });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,

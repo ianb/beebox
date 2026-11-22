@@ -200,6 +200,19 @@ function slugFromFilename(filename: string): string {
 }
 
 /**
+ * The plugins box code is bundled with: `@/` imports from the box root,
+ * canvas-loop's helper subpaths, and with `images` (a figure, for the route
+ * and `bbx figure run`) image files as their bytes, relative or by `@/`,
+ * checked to lie inside the box. Other views get no image loader, so esbuild
+ * refuses the import there.
+ */
+async function boxPlugins(viewPath: string, images: boolean): Promise<esbuild.Plugin[]> {
+  const boxRoot = await findBoxRoot(path.dirname(viewPath));
+  const { HELPERS, imageBytesPlugin } = await import("@ianbicking/canvas-loop/sketch-check");
+  return [boxRootImportsPlugin(boxRoot), canvasLoopHelpersPlugin(HELPERS), ...(images && boxRoot !== null ? [imageBytesPlugin(boxRoot)] : [])];
+}
+
+/**
  * Bundle a single view file with esbuild. Returns the compiled output or
  * throws — no metadata involved, so callers that only need JS (serving
  * `module.js`, the edit-time lint check, a figure sketch) don't pay for a
@@ -212,7 +225,7 @@ function slugFromFilename(filename: string): string {
  */
 export async function bundleView(
   viewPath: string,
-  opts?: { target?: ViewCompileTarget; external?: string[]; cache?: boolean; outfile?: string }
+  opts?: { target?: ViewCompileTarget; external?: string[]; cache?: boolean; outfile?: string; images?: boolean }
 ): Promise<{ output: string; inputs: BundleInput[] }> {
   const target = opts?.target ?? "browser";
   // The mtime+size cache is a freshness heuristic, not a guarantee: it misses a
@@ -237,7 +250,8 @@ export async function bundleView(
   // file compiled with and without them never collides.
   // The viewPath is always the final `:`-delimited segment — invalidateView
   // relies on that to sweep every key referencing a path.
-  const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${viewPath}`;
+  const images = opts?.images === true;
+  const cacheKey = `${target}:${extraExternal.join(",")}:${opts?.outfile ?? ""}:${String(images)}:${viewPath}`;
   if (useCache) {
     const cached = cache.get(cacheKey);
     if (cached && cached.mtime === mtime && cached.size === size && (await inputsUnchanged(cached.inputs))) {
@@ -272,9 +286,7 @@ export async function bundleView(
       : { plugins: [reactExternalPlugin, viewWidgetsExternalPlugin], external: extraExternal };
   const sourcefile = target === "node" && opts?.outfile === undefined ? path.join("views", path.basename(viewPath)) : path.basename(viewPath);
 
-  const boxRootPlugin = boxRootImportsPlugin(await findBoxRoot(path.dirname(viewPath)));
-  const { HELPERS } = await import("@ianbicking/canvas-loop/sketch-check");
-  const helpersPlugin = canvasLoopHelpersPlugin(HELPERS);
+  const boxCodePlugins = await boxPlugins(viewPath, images);
   const { build } = await import("esbuild");
   const workingDir = process.cwd();
   const result = await build({
@@ -291,7 +303,7 @@ export async function bundleView(
     write: false,
     ...(opts?.outfile === undefined ? {} : { outfile: opts.outfile }),
     ...reactConfig,
-    plugins: [boxRootPlugin, helpersPlugin, ...(reactConfig.plugins ?? [])],
+    plugins: [...boxCodePlugins, ...(reactConfig.plugins ?? [])],
     metafile: true,
     absWorkingDir: workingDir,
     // Surfacing compile errors is the caller's job (the route returns an
