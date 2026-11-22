@@ -1,5 +1,5 @@
 ---
-title: "canvas-loop: sketches rebuild static art every frame, and nothing tells the author"
+title: "canvas-loop: an unchanged frame is lowered and encoded again (render-bundle replay)"
 workstream: unattached
 area: canvas-loop
 filed-by: agent
@@ -11,10 +11,9 @@ In the head-to-head (`research/canvas-loop-head-to-head/README.md`), the code ju
 
 The pieces still held 60 fps, so the cost warnings stayed quiet: the waste is cheap per frame and large in total. Authors (agents) do not reach for pictures unless the piece is visibly slow.
 
-Possible changes, needing a decision:
-- In development, warn when a sketch's drawing is identical for many frames in a row while the model keeps changing ("draw is rebuilding the same picture; keep time out of the model while idle, or place static art in a picture").
-- Warn when a large subtree (many shapes, or wrapped text) is rebuilt every frame with the same inputs, pointing at `v.picture`.
-- In TEA.md's animation section, show the idle pattern: stop ticking the clock into the model when nothing moves.
+The first two proposals are done (plan `beebox/docs/plans/canvas-loop-idle-redraw-warning.md`): runs and development figures now warn when `draw` returns the same drawing for 60 redraws from new models or params, and when 400 or more nodes, glyphs and points stay the same for 60 redraws while the rest changes (`canvas-loop/src/scene/same-drawing.ts`). TEA.md's Performance section shows the idle pattern.
+
+What remains is the renderer-side candidate below.
 
 ## Measurements (2026-11-22)
 
@@ -24,4 +23,4 @@ Possible changes, needing a decision:
 
 TEA.md now has a short "Performance" section with these rules.
 
-A renderer-side candidate for the idle cost: WebGPU render bundles. When a frame lowers to the same draw sequence as the last one, replay the recorded bundle instead of lowering and encoding again. This removes the CPU lower and encode time, not the sketch's `draw` time or the GPU work. An unchanged frame could also skip the GPU entirely if the drawing compares equal, which needs a cheap drawing comparison first.
+A renderer-side candidate for the idle cost: WebGPU render bundles. When a frame lowers to the same draw sequence as the last one, replay the recorded bundle instead of lowering and encoding again. This removes the CPU lower and encode time, not the sketch's `draw` time or the GPU work. An unchanged frame could also skip the GPU entirely if the drawing compares equal, which needs a cheap drawing comparison first. The same-drawing watch compares scenes with `sameData` at about 0.05–0.5 ms a frame (measured 2026-11-22), a starting point; it runs only in development and headless runs today.
