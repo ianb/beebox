@@ -79,7 +79,8 @@ async function loadRuntimeLib(runtime: FigureRuntime, harness: CanvasLoopHarness
     await import("@ianbicking/canvas-loop/browser/figure.css");
     // attachSketch takes the device options mountSketch's wrapper drops; a box figure has no use for it.
     const { attachSketch: _attachSketch, ...lib } = await import("@ianbicking/canvas-loop/browser");
-    return wrapCanvasLoopLib(lib, harness);
+    // A dev build logs cost warnings (frames whose work passes canvas-loop's budgets); a deployed one does not.
+    return wrapCanvasLoopLib(lib, { ...harness, costWarnings: import.meta.env.DEV });
   }
   return import("d3");
 }

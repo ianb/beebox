@@ -23,8 +23,13 @@ import type { WorkTally } from "./work.js";
 /** A turned picture's layer: at most this many device pixels a side, and this many in all. */
 export const TURN_SIDE = 4096;
 export const TURN_AREA = 8 * 1024 * 1024;
-/** Bytes of canonical layers one frame may use, with the largest one's working storage (wash and blur intermediates, smear buffers). */
-export const TURN_FRAME_BYTES = 64 * 1024 * 1024;
+/**
+ * Bytes of canonical and fixed layers one frame may use, with their working storage (wash and blur intermediates,
+ * smear buffers). The raster cache's own budget (rasters.ts). Measured 2026-11-22 at ratio 2: mochi's washed board
+ * takes 76 MB, the diorama's three washed layers 152 MB, thimble-quay's 208 MB; at 64 MB they were refused and drew
+ * visible tiles again on each small move.
+ */
+export const TURN_FRAME_BYTES = 256 * 1024 * 1024;
 /** Device pixels past the scene's conservative box: the renderer's own reach rounding (an effect's ⌈3σ⌉ + 1, a smear's patch and edge, a mark's edge). */
 const PAD = 16;
 
@@ -121,8 +126,8 @@ export class TurnedLayers {
   /** Kept textures and smear buffers, summed; pooled working storage, the largest per pool size. */
   #summed = 0;
   readonly #pooled = new Map<string, number>();
-  /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one. */
-  readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0 };
+  /** Canonical layers drawn afresh and reused, target pixels composited through them, placements refused one, and fixed whole layers drawn afresh (`fixedWindow`). */
+  readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0 };
 
   constructor(a: { ratio: number; work: WorkTally }) {
     this.#ratio = a.ratio;
@@ -156,6 +161,14 @@ export class TurnedLayers {
     const seen = inter(box, a.visible);
     if (!isEmpty(seen)) this.stats.pixels += widthOf(seen) * heightOf(seen);
     return { box, warp: placed.warp };
+  }
+
+  /**
+   * Whether `v`'s fixed whole layer (`fixedWindow`) over `window` may be made this frame: the same cache-independent
+   * check as a turned layer's, working storage counted. False: the caller draws the tiles that can be seen instead.
+   */
+  admitFixed(...[v, a]: [PictureVersion, { key: string; window: R }]): boolean {
+    return this.#admit(v, a) === undefined;
   }
 
   /** Undefined when layer `key` of `v` over `window` may be used this frame; else why not, for the warning. */

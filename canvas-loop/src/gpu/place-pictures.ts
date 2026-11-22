@@ -16,7 +16,7 @@ import { versionRect } from "../scene/bounds.js";
 import { linearKey } from "../scene/hash.js";
 import type { Mat, PictureVersion, PixelsVersion, PlaceNode } from "../scene/nodes.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
-import { EMPTY, isEmpty, pad } from "./jobs.js";
+import { EMPTY, inter, isEmpty, pad } from "./jobs.js";
 import { readsSurroundings } from "./picture-reads.js";
 import type { RasterCache } from "./rasters.js";
 import { TILE, tilesOver, wholeLayer } from "./rasters.js";
@@ -97,9 +97,15 @@ export class PicturePlacer<H extends PlaceTarget> {
     const fixed = readsSurroundings(v) && here.top ? fixedWindow(v, rm) : undefined;
     if (fixed === "none") return;
     if (fixed !== undefined) {
-      const job = this.#tileJob(v, { key: `${raster}|fixed`, region: { visible: fixed, seen: fixed }, rm, ground, here });
-      if (!isEmpty(job.rect)) this.#item(n, { job, here, shift: [ix, iy], box: { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy } });
-      return;
+      // Out of sight: nothing looked up or drawn. Over the frame's budget for such layers: the tiles that can be seen.
+      if (isEmpty(inter(clipBox(here.clip, { x0: fixed.x0 + ix, y0: fixed.y0 + iy, x1: fixed.x1 + ix, y1: fixed.y1 + iy }), here.visible))) return;
+      const key = `${raster}|fixed`;
+      if (this.#turned.admitFixed(v, { key, window: fixed })) {
+        // As a turned layer: transparent past its drawn extent (no `hold`), one transparent texel round it.
+        const job = this.#tileJob(v, { key, region: { visible: fixed, seen: undefined }, rm, ground, here, fixed: true });
+        if (!isEmpty(job.rect)) this.#item(n, { job, here, shift: [ix, iy], box: { x0: job.rect.x0 + ix, y0: job.rect.y0 + iy, x1: job.rect.x1 + ix, y1: job.rect.y1 + iy } });
+        return;
+      }
     }
     const grid = tilesOver(vis);
     const tiles = readsSurroundings(v) ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0 / TILE},${t.y0 / TILE}`, tile: t }));
@@ -125,9 +131,11 @@ export class PicturePlacer<H extends PlaceTarget> {
    * One tile of `v` in raster space: kept, drawn earlier this frame, or lowered now (and kept once drawn). A canonical
    * layer (`region.seen` undefined) keeps its whole drawn extent and one more transparent texel round it for the filter.
    */
-  #tileJob(...[v, a]: [PictureVersion, { key: string; region: { visible: R; seen: R | undefined }; rm: Mat; ground: readonly (readonly number[])[]; here: H }]): Job {
+  #tileJob(...[v, a]: [PictureVersion, { key: string; region: { visible: R; seen: R | undefined }; rm: Mat; ground: readonly (readonly number[])[]; here: H; fixed?: boolean }]): Job {
     const { key } = a;
-    const turned = a.region.seen === undefined;
+    // A fixed whole layer is drawn as a canonical layer is (transparent round it), but is not a turned one's statistic.
+    const canonical = a.region.seen === undefined;
+    const turned = canonical && a.fixed !== true;
     const kept = this.#rasters.kept(v, key);
     if (kept !== undefined) {
       if (turned) this.#turned.stats.reused++;
@@ -137,9 +145,10 @@ export class PicturePlacer<H extends PlaceTarget> {
     if (drawing !== undefined) return drawing;
     const t0 = performance.now();
     const job = this.#lower(v, a);
-    if (turned && !isEmpty(job.rect)) {
+    if (canonical && !isEmpty(job.rect)) {
       job.rect = pad(job.rect, 1);
-      this.#turned.stats.drawn++;
+      if (turned) this.#turned.stats.drawn++;
+      else this.#turned.stats.fixed++;
     }
     const cost = this.#cost.get(v.key) ?? { key: v.key, tiles: 0, ms: 0 };
     this.#cost.set(v.key, { key: v.key, tiles: cost.tiles + 1, ms: cost.ms + performance.now() - t0 });

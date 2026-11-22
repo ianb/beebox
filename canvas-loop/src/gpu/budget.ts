@@ -172,8 +172,17 @@ export class CostWatch {
       if (this.#painted.size + first.size < MAX_PICTURE_KEYS) first.add(p);
       else unkept ??= p;
     }
-    // Work inside a newly painted picture at any depth (a lamp in a town drawn for the first time) is that paint's.
-    const fresh = (s: Share): boolean => (s.source.pictures ?? (s.source.picture === undefined ? [] : [s.source.picture])).some((p) => first.has(p));
+    // Work inside a newly painted picture at any depth (a lamp in a town drawn for the first time) is that paint's,
+    // unless a picture nearer the work was painted before: a painted child drawn again inside a fresh wrapper is judged.
+    const fresh = (s: Share): boolean => {
+      const chain = s.source.pictures ?? (s.source.picture === undefined ? [] : [s.source.picture]);
+      for (let i = chain.length - 1; i >= 0; i--) {
+        const p = chain[i] ?? "";
+        if (first.has(p)) return true;
+        if (this.#painted.has(p)) return false;
+      }
+      return false;
+    };
     const judged = (c: Counter): Share[] => work.by[c].filter((s) => !fresh(s));
     for (const counter of COUNTERS) {
       if (cold && (counter === "brushMisses" || counter === "tileArea")) continue;

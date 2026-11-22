@@ -19,3 +19,15 @@ test("repeated nested placements of self-sizing pictures with effects record in 
   const ms = performance.now() - t0;
   assert.ok(ms < 500, `24 levels recorded in ${ms.toFixed(0)} ms (was exponential: about 15 s)`);
 });
+
+test("a picture of 2,000 shapes and one debug box placed 10,000 times gathers its boxes without walking its shapes again", () => {
+  const rec = new SceneRecorder({ width: 200, height: 200 });
+  const t0 = performance.now();
+  const out = rec.record((v: View) => {
+    const busy = v.picture({ key: "busy", width: 10, height: 10 }, () => [Array.from({ length: 2000 }, (_, i) => v.rect(i % 10, 0, 1, 1, { fill: "#000" })), v.debugBox("cell", 0, 0, 10, 10)]);
+    return Array.from({ length: 10_000 }, (_, i) => v.place(busy, i % 100, Math.floor(i / 100)));
+  });
+  const ms = performance.now() - t0;
+  assert.equal(out.debugBoxes.length, 10_000);
+  assert.ok(ms < 1500, `recorded in ${ms.toFixed(0)} ms`);
+});

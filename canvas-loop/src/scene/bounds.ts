@@ -133,6 +133,11 @@ export function inkBox(nodes: readonly SceneNode[]): Box | null {
 }
 
 const reached = new WeakMap<PictureVersion, Map<string, Box>>();
+/** Linear parts whose reach a version keeps (the ladder's steps and a few exact transforms). */
+export const REACH_MEMO = 16;
+
+/** Test hook: how many reach boxes `v` keeps. */
+export const reachMemoSize = (v: PictureVersion): number => reached.get(v)?.size ?? 0;
 
 /**
  * Everything a version's body draws or reads under linear part `lin` (its translation ignored), for a turned
@@ -148,6 +153,8 @@ export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box {
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
   const box = reachOf(v.children, { m, ground: versionRect(v) });
+  // Bounded: a picture animated through ever-new transforms keeps only its latest few boxes.
+  if (memo.size >= REACH_MEMO) memo.delete(memo.keys().next().value ?? key);
   memo.set(key, box);
   return box;
 }
@@ -169,7 +176,10 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
     case "mask":
       return union(reachOf(n.body, a), reachOf(n.mask, a));
     case "place": {
-      const t = mul(a.m, matrixOf({ translate: [n.x, n.y] }));
+      // As the renderer lowers it: each placement's device translation snaps to whole device pixels (draft 2.6), so a
+      // deep chain of fractional offsets does not drift the box off the ink.
+      const u = mul(a.m, matrixOf({ translate: [n.x, n.y] }));
+      const t: Mat = [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
       if (n.picture.kind === "pixels") return transformed(t, versionRect(n.picture));
       const b = versionReach(n.picture, t);
       return { x0: b.x0 + t[4], y0: b.y0 + t[5], x1: b.x1 + t[4], y1: b.y1 + t[5] };

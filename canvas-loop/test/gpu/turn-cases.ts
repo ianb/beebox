@@ -144,7 +144,8 @@ export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
   const r = new GpuRenderer(handle);
   try {
     await r.render(rec.record((v) => v.at({ translate: [20, 50], scale: [1, 0.01] }, v.place(card(v), 0, 0))).scene, 2);
-    assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0 }, "an uneven placement keeps its exact transform");
+    // The card's wash reads its surroundings, so at its exact transform it is one fixed whole layer (not a turned one).
+    assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 1 }, "an uneven placement keeps its exact transform");
     assert.ok(r.held.tileBytes < 1024 * 1024, `no large layer kept (${r.held.tileBytes} bytes)`);
     const huge = (v: View): Picture => v.picture({ key: "mural", width: 2400, height: 300 }, () => v.rect(0, 0, 2400, 300, { fill: "#8a4f9a" }));
     await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.1 }, v.place(huge(v), -1200, -150))).scene, 2);
@@ -158,13 +159,13 @@ export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
   }
 }
 
-/** Eight turned 1400 px pictures in one frame pass the 64 MB budget: the last ones keep their exact transforms, named; warm, cold and uncached agree. */
+/** Eight turned 2800 px pictures in one frame pass the 256 MB budget: the last ones keep their exact transforms, named; warm, cold and uncached agree. */
 export async function frameBudget(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder({ width: 400, height: 300 });
-  const sheet = (v: View, i: number): Picture => v.picture({ key: `sheet${i}`, width: 1400, height: 1400 }, () => [v.rect(0, 0, 1400, 1400, { fill: "#d8c890" }), v.circle(700, 700, 600, { fill: `#${i}a4${i}6a` })]);
-  const scenes = [0.1, 0.2, 0.1].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: angle + i * 0.01, scale: 0.1 }, v.place(sheet(v, i), -700, -700)))).scene);
+  const sheet = (v: View, i: number): Picture => v.picture({ key: `sheet${i}`, width: 2800, height: 2800 }, () => [v.rect(0, 0, 2800, 2800, { fill: "#d8c890" }), v.circle(1400, 1400, 1200, { fill: `#${i}a4${i}6a` })]);
+  const scenes = [0.1, 0.2, 0.1].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: angle + i * 0.01, scale: 0.1 }, v.place(sheet(v, i), -1400, -1400)))).scene);
   // At scale 0.1 each layer is small: the budget is judged at ratio 1 against a larger scale below.
-  const big = [0.1, 0.2].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: angle + i * 0.01 }, v.place(sheet(v, i), -700, -700)))).scene);
+  const big = [0.1, 0.2].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: angle + i * 0.01 }, v.place(sheet(v, i), -1400, -1400)))).scene);
   const [small, wide, wider] = [scenes[0], big[0], big[1]];
   assert.ok(small !== undefined && wide !== undefined && wider !== undefined);
   const r = new GpuRenderer(handle);
@@ -175,14 +176,14 @@ export async function frameBudget(handle: GpuHandle): Promise<void> {
     const { drawn, refused } = r.stats.turns;
     assert.ok(drawn >= 5 && refused >= 1 && drawn + refused === 8, `drawn ${drawn}, refused ${refused}`);
     const said = new CostWatch("every frame").check(r.stats.work, { frame: 1, ratio: 1 });
-    assert.ok(said.some((s) => /turned layers would take \d+ MB, over the 64 MB a frame may use/u.test(s)), said.join("\n"));
+    assert.ok(said.some((s) => /turned layers would take \d+ MB, over the 256 MB a frame may use/u.test(s)), said.join("\n"));
     // The next frame, all eight kept or not, is judged the same way: the same ones are refused.
     await r.render(wider, 1);
     assert.equal(r.stats.turns.refused, refused, "the same placements are refused whatever is kept");
     // Sheets clipped out of sight are not drawn and take none of the budget.
     await r.render(rec.record((v) => [
-      v.clip([[0, 0], [10, 0], [10, 10], [0, 10]], Array.from({ length: 7 }, (_, i) => v.at({ translate: [250 + 15 * i, 250], rotate: 0.3 + i * 0.01, scale: 0.05 }, v.place(sheet(v, i), -700, -700)))),
-      v.at({ translate: [200, 150], rotate: 0.3 }, v.place(sheet(v, 7), -700, -700)),
+      v.clip([[0, 0], [10, 0], [10, 10], [0, 10]], Array.from({ length: 7 }, (_, i) => v.at({ translate: [250 + 15 * i, 250], rotate: 0.3 + i * 0.01, scale: 0.05 }, v.place(sheet(v, i), -1400, -1400)))),
+      v.at({ translate: [200, 150], rotate: 0.3 }, v.place(sheet(v, 7), -1400, -1400)),
     ]).scene, 1);
     assert.deepEqual([r.stats.turns.drawn + r.stats.turns.reused, r.stats.turns.refused], [1, 0], "one layer, none refused");
   } finally {
