@@ -20,7 +20,7 @@ export const BOX_ENV_FILE = "/etc/beebox/box.env";
 
 /** Set by systemd or derived from the box user's home; never copied from the hub's env. */
 const PER_BOX: ReadonlySet<string> = new Set([
-  "HOME", "USER", "USERPROFILE", "PATH", "TMPDIR", "TEMP", "TMP",
+  "HOME", "USER", "USERPROFILE", "PATH", "TMPDIR", "TEMP", "TMP", "BBX_OS_TMPDIR",
   "BBX_SECRETS_FILE", "BBX_SECRETS_STORE_ISOLATED", "CLAUDE_CONFIG_DIR", "BBX_AUTH_FILE", "BBX_GOOGLE_TOKENS_FILE",
 ]);
 

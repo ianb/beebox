@@ -123,3 +123,20 @@ the developer marked both worth pursuing.
   results in order). `BrowseSession` could send a step's commands as one
   `bin/browse batch`; bin/browse's own pre/post work (URL check, cookie, settle
   wait, drain) would then run once per batch, not per command.
+
+## Outcome of the 2026-11-22 directions
+
+From plan:theme-check-shared-browser-and-batch.
+
+- **Workers as tabs/windows in one Chrome: tried and reverted.** No CPU or wall
+  gain on theme-check (Chrome CPU is page rendering); it halved Chrome processes
+  and cut peak Chrome memory from 4.2 GB to 2.9 GB at `--jobs 3`, but needed
+  lifecycle machinery with several failure modes. Details in the plan's Outcome.
+- **One call per step: shipped for the studio prologue** (251 → 209 calls in the
+  default run, ~1% of CPU).
+- **Where the cost is now:** `--all --jobs 3` on today's code (aborted after 50
+  jobs by a `net::ERR_ADDRESS_INVALID` navigation error, 1128 s) used ~1.45 cores
+  of Chrome and ~0.64 cores of client chain on a 12-core Mac. The saturation in
+  the original observation came from the old per-command chain (~167% CPU) and
+  more than 3 sessions. Session count from machine load looks unnecessary at
+  `--jobs 3`; it would matter only for larger `--jobs`.

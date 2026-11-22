@@ -151,6 +151,7 @@ async function main(): Promise<number> {
     // A name too long for this worktree's socket path is shortened the same
     // way on every call (`fitSessionName`); the profile keeps the full name.
     process.env["AGENT_BROWSER_SESSION"] = fitSessionName(name, process.env["AGENT_BROWSER_SOCKET_DIR"] ?? "");
+    process.env["BROWSE_SESSION_NAME"] = name;
     // …and point the session at its own Chrome profile. Chrome refuses to
     // start a second instance on a profile another instance holds (it aborts
     // on the existing `SingletonLock` rather than risk corruption), so with

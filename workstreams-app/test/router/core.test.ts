@@ -18,6 +18,29 @@ import { test } from "node:test";
 import { FakeChildExitError, makeHarness, startReady, ticks } from "./core-harness.js";
 import { readyLifecycle } from "../../src/router/lifecycle.js";
 import { isolatedSecretsFileFor } from "../../src/router/core/worktree-teardown.js";
+import { devTempRoot } from "../../../bin/lib/dev-tmp.js";
+
+// --- the worktree's servers use the dev temp root ------------------------------
+
+test("an OS-default TMPDIR reaches the worktree's servers as the dev temp root", async () => {
+  const prior = process.env.TMPDIR;
+  // Unset is an OS default too, and leaves os.tmpdir() (/tmp) usable for the harness.
+  delete process.env.TMPDIR;
+  const h = await makeHarness();
+  try {
+    await h.core.ensureRunning("wt");
+    const [hub, vite] = h.spawner.lifecycleCalls();
+    assert.deepEqual(
+      [hub?.options.env?.TMPDIR, vite?.options.env?.TMPDIR, hub?.options.env?.BBX_OS_TMPDIR],
+      [devTempRoot(), devTempRoot(), "/tmp"],
+      "plan:dev-tmpdir: the router's own temp dir is not passed on",
+    );
+  } finally {
+    await h.cleanup();
+    if (prior === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = prior;
+  }
+});
 
 // --- group 2: TOCTOU dedupe (invariant #2) ------------------------------------
 

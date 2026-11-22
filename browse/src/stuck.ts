@@ -26,9 +26,13 @@ export const PROBE_TIMEOUT_MS = 10_000;
  */
 export const CAPTURE_TIMEOUT_MS = 45_000;
 
-/** The `bin/browse … close` that ends the caller's session (cli.ts hoists `--session` into this env var). */
+/**
+ * The `bin/browse … close` that ends the caller's session. The name the caller
+ * gave (`BROWSE_SESSION_NAME`, set by cli.ts), not the shortened one upstream
+ * uses for a long name: the profile is derived from the given name.
+ */
 function closeCommand(): string {
-  const session = process.env["AGENT_BROWSER_SESSION"];
+  const session = process.env["BROWSE_SESSION_NAME"] ?? process.env["AGENT_BROWSER_SESSION"];
   return session === undefined || session === "" ? "bin/browse close" : `bin/browse --session ${session} close`;
 }
 
