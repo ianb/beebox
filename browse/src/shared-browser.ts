@@ -4,11 +4,7 @@
  *
  * The host is an ordinary session of this worktree, so its Chrome is launched,
  * isolated and reaped like any other. A worker attaches once, the first time it
- * starts: it reads the host's CDP URL, opens a window and pins itself to its
- * tab. A window each, not a tab each: only a window's front tab is visible, and
- * Chrome throttles a hidden page's timers (a 50 ms `setTimeout` took 388 ms) and
- * pauses its animation frames, which slowed theme-check and could change what
- * it measures. Later
+ * starts: it reads the host's CDP URL, opens a tab and pins itself to it. Later
  * commands need neither (the worker's daemon stays connected), so they cost
  * nothing extra. A worker never re-attaches: a fresh tab would carry none of
  * the setup (viewport) the caller already applied, and could pass for it.
@@ -84,45 +80,5 @@ export async function joinSharedBrowser({ socketDir, worker, host, hostName }: {
     throw new BrowseConfigError(`--browser-of: session ${host} restarted its browser while this worker attached`);
   }
   if (!isLocalCdpUrl(url)) throw new BrowseConfigError(`--browser-of: session ${host} gave no local browser URL: ${url}`);
-  const targetId = await openWindow(url);
-  await run(["tab", targetId], { env: { AGENT_BROWSER_CDP: url, AGENT_BROWSER_PIN_TAB: "1" } });
-}
-
-const OPEN_WINDOW_TIMEOUT_MS = 10_000;
-
-/** A new browser window over CDP (`Target.createTarget`); resolves to its page's target id. */
-async function openWindow(browserUrl: string): Promise<string> {
-  const socket = new WebSocket(browserUrl);
-  try {
-    return await new Promise<string>((resolve, reject) => {
-      const timer = setTimeout(() => { reject(new BrowseConfigError(`--browser-of: the shared browser did not open a window within ${String(OPEN_WINDOW_TIMEOUT_MS / 1000)} s`)); }, OPEN_WINDOW_TIMEOUT_MS);
-      socket.addEventListener("error", () => { clearTimeout(timer); reject(new BrowseConfigError(`--browser-of: could not reach the shared browser at ${browserUrl}`)); });
-      socket.addEventListener("open", () => {
-        socket.send(JSON.stringify({ id: 1, method: "Target.createTarget", params: { url: "about:blank", newWindow: true } }));
-      });
-      socket.addEventListener("message", (event) => {
-        const targetId = createdTargetId(String(event.data));
-        if (targetId === undefined) return;
-        clearTimeout(timer);
-        if (targetId === null) reject(new BrowseConfigError(`--browser-of: the shared browser refused a new window: ${String(event.data)}`));
-        else resolve(targetId);
-      });
-    });
-  } finally {
-    socket.close();
-  }
-}
-
-/** Pure: the target id in a reply to request 1; null for an error reply; undefined for another message. */
-export function createdTargetId(message: string): string | null | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(message);
-  } catch (_e) {
-    return undefined; // Not JSON: not the reply.
-  }
-  if (typeof parsed !== "object" || parsed === null || !("id" in parsed) || parsed.id !== 1) return undefined;
-  const result = "result" in parsed && typeof parsed.result === "object" && parsed.result !== null ? parsed.result : null;
-  const targetId = result !== null && "targetId" in result ? result.targetId : null;
-  return typeof targetId === "string" && targetId !== "" ? targetId : null;
+  await run(["tab", "new"], { env: { AGENT_BROWSER_CDP: url, AGENT_BROWSER_PIN_TAB: "1" } });
 }

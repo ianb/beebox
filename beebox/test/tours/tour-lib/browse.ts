@@ -72,17 +72,13 @@ export class BatchError extends Error {
 
 export class BrowseSession {
   readonly session: string;
-  /** A host session whose Chrome this one works in, as its own tab (`bin/browse --browser-of`). */
-  readonly browserOf: string | null;
 
-  constructor(session: string, options?: { browserOf?: string }) {
+  constructor(session: string) {
     this.session = session;
-    this.browserOf = options?.browserOf ?? null;
   }
 
   private spawnArgs(rest: readonly string[]): string[] {
-    const shared = this.browserOf === null ? [] : ["--browser-of", this.browserOf];
-    return ["--session", this.session, ...shared, ...rest];
+    return ["--session", this.session, ...rest];
   }
 
   async run(args: readonly string[], stdinInput?: string): Promise<RunResult> {
