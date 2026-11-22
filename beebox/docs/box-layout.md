@@ -49,7 +49,7 @@ the only shape this engine understands (`getBoxShape`/`boxCodePaths` in
 `created` is the box's birth date, shown on the dashboard. `bbx init` writes the
 block, and the `box-shape-record-2026-10` migration copied it from the older
 gitignored marker `.beebox/box.json`. Until
-`issues/deferred/2026-10-20-drop-box-marker-fallback.md` lands, the engine
+`issues/code-quality/2026-10-20-drop-box-marker-fallback.md` lands, the engine
 still reads that marker when the block is absent and still writes one on a
 fresh init, so an older engine can open the box. A box
 created before this layout landed (shapeVersion 2, retired) had two roots — a
