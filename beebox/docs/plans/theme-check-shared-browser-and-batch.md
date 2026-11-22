@@ -125,7 +125,8 @@ theme-check passes it).
   `--session`). Both names go through `fitSessionName` before any comparison or
   pid lookup (a long worktree shortens them; review round 1). Refuse host = own
   session. Then:
-  1. **Attach, only when the worker's daemon is not running:** require the host's
+  1. **Attach, only when the worker session has never started** (no
+     `<worker>.pid` file; `close` removes it, a crash leaves it): require the host's
      daemon (`daemonRunning(socketDir, fittedHost)`), else
      `BrowseConfigError("--browser-of: session <host> is not running; open it first")`;
      read its URL with `run(["get", "cdp-url"], { env: { AGENT_BROWSER_SESSION: fittedHost } })`;
@@ -136,13 +137,15 @@ theme-check passes it).
      attach, `eval location.href` with no env returned the worker's tab
      (`"https://example.com/?worker"`), the worker's pid file was unchanged, and no
      second Chrome started.
-  3. **A worker's daemon must not change mid-run:** if the `daemonPid` read before
-     a non-attach command differs from the one after (reap.ts already reads both),
-     the daemon was replaced and its new one launched its own Chrome: fail with
-     `--browser-of: session <worker> lost its shared browser (its daemon restarted)`.
-  4. **`close` for a worker:** best-effort `tab close` (its pinned tab), then
-     `close`, with no host lookup, so shutdown works after the host is gone. A
-     failed `tab close` prints one stderr line and does not stop the `close`.
+  3. **A worker never re-attaches:** if `<worker>.pid` exists but names a dead
+     process, fail before any page work with `--browser-of: session <worker> lost
+     its shared browser (its daemon exited)`; a fresh tab would have no viewport
+     and could pass as the job's screen (review round 2). If the `daemonPid` read
+     before a command differs from the one after (reap.ts already reads both), the
+     daemon was replaced and launched its own Chrome: fail with the same message.
+  4. **`close` for a worker:** plain `close` (disconnect), with no host lookup, so
+     shutdown works after the host is gone. Its tab stays in the host's Chrome
+     until the host closes; theme-check closes the host at the end of the run.
   The host's profile carries the browse-key cookie; the cookie step runs as for
   any session.
 - **Vocabulary lock-ins:** `--browser-of`.
@@ -185,8 +188,10 @@ theme-check passes it).
   for the app to settle (review round 1).
   On a failed entry, `--bail` exits 1 with the results on stdout, so
   `BrowseSession.run` rejects first: `batch` decodes the stdout carried on the
-  `BrowseError` too, and keeps the original error when stdout is missing or not
-  the expected JSON.
+  `BrowseError` too, only to add the failed entry's command and error to the
+  thrown error. A rejected `run` always stays rejected, even when stdout decodes
+  as all-successful entries (a wrapper failure after upstream finished, such as a
+  lost shared browser); missing or malformed stdout keeps the original error.
 - **Depends on:** `batch` output shape (verified above). theme-check reads no
   `.png.json` sidecar: searched `theme-check*.ts` and `tour-lib/contrast*.ts` for
   `sidecar` and `.png.json`, no hits.
@@ -216,10 +221,12 @@ None.
 | Host not running when a worker starts | Planned | `BrowseConfigError` | Clear |
 | Worker daemon replaced mid-run (would launch its own Chrome) | Planned (pure check) | Fails the command | Clear |
 | Host gone when a worker closes | Planned | `close` needs no host | Clear |
+| Worker daemon died between jobs | Planned (pure check) | Fails before page work; never re-attaches | Clear |
+| Batch stdout all-success but wrapper exits non-zero | Planned | Stays rejected | Clear |
 | Host Chrome dies mid-run | No | Worker commands fail (CDP closed) → theme-check error | Clear |
 | `get cdp-url` returns a non-local URL | Planned (pure URL check) | Refused | Clear |
 | Worker's tab closed by something else | No | `--pin-tab` → `tab_gone` error | Clear |
-| Worker tabs left open after a crash | No | Host `close` ends Chrome; reaper as today | Silent until host closes |
+| Worker tabs left open (workers only disconnect) | No | Host `close` ends Chrome; reaper as today | Silent until host closes |
 | A batch entry fails | Planned | `BrowseError` with that command | Clear |
 
 ## Agent-flow / user-flow edge cases
@@ -231,7 +238,7 @@ Walk — `bin/theme-check --jobs 3`:
    → cli.ts: host running → `get cdp-url` → env set → worker daemon not running →
    `tab new` → probe → cookie → `set viewport`.
 3. Workers run jobs in their own tabs.
-4. Each worker's `finally`: `close` → `tab close`, `close` (disconnect).
+4. Each worker's `finally`: `close` (disconnect; its tab stays until step 5).
 5. `runJobs` `finally`: host `close` → Chrome exits; reap on `close` as today.
 
 - Two agents in one session: unchanged.
