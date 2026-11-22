@@ -16,7 +16,7 @@
 // mirrors); a quarter turn swaps the size the limits and the decode check use.
 // An image sequence (major brand `avis`, or a `moov` track) is refused too:
 // the decoder may draw a sequence frame larger than the primary item's
-// `ispe`, which no header check can bound before decoding (TEA.md, "Images").
+// `ispe`, which no header check can bound before decoding (docs/draw-images.md).
 
 interface Box {
   readonly type: string;

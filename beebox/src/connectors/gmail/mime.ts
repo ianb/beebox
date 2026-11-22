@@ -9,6 +9,7 @@ import * as path from "node:path";
 import { NotFoundError } from "../../lib/errors.js";
 import { ASSET_EXTENSIONS } from "../../lib/asset-extensions.js";
 import { mimetypeToExtension } from "../../lib/mimetype.js";
+import { normalizeIncomingImage } from "../../lib/heic/intake.js";
 import type {
   GoogleGmailService,
   GmailMessage,
@@ -197,6 +198,25 @@ function uniqueFilename(name: string, used: Set<string>): string {
   for (let n = 2; used.has(key(candidate)); n++) candidate = `${stem}-${String(n)}${ext}`;
   used.add(key(candidate));
   return candidate;
+}
+
+/**
+ * The message's attachments as the box stores them: a HEIC photo is converted
+ * to WebP (plan:heic-intake-conversion), renamed, and kept unique among the
+ * message's other names. Called only for a message about to be written, so a
+ * re-fetched thread does not convert old attachments again.
+ */
+export async function normalizeAttachmentImages(attachments: FetchedMessage["attachments"]): Promise<FetchedMessage["attachments"]> {
+  const used = new Set<string>();
+  for (const attachment of attachments) uniqueFilename(attachment.filename, used);
+  const stored: FetchedMessage["attachments"] = [];
+  for (const attachment of attachments) {
+    const image = await normalizeIncomingImage({ name: attachment.filename, bytes: attachment.content });
+    stored.push(image.mimeType === undefined
+      ? attachment
+      : { filename: uniqueFilename(image.name, used), contentType: image.mimeType, size: image.bytes.length, content: image.bytes });
+  }
+  return stored;
 }
 
 export function extractAttachmentRefs(payload: GmailPayload | undefined): AttachmentRef[] {

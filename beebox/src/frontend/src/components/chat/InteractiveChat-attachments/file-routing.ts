@@ -72,7 +72,7 @@ export interface RoutedFiles<T> {
 /**
  * A browser without a HEIC entry in its MIME table (Chrome on Windows, for
  * one) hands an iPhone photo over with an empty `type`. The name is the only
- * sign it is a photo; the image path then checks the bytes (`lib/heif/sniff.ts`).
+ * sign it is a photo; the image path then checks the bytes (`shared/heif/sniff.ts`).
  */
 const UNTYPED_PHOTO_NAME = /\.hei[cf]$/i;
 

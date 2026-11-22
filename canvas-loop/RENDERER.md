@@ -1,7 +1,7 @@
 # The renderer's contract
 
 A reference for work on canvas-loop itself; boxes do not get it. Sketch
-authors read [TEA.md](./TEA.md) and [BRUSHES.md](./BRUSHES.md). The rules
+authors read [docs/start.md](./docs/start.md) and the topic files it indexes. The rules
 here started in `beebox/docs/plans/canvas-loop-scene/scene-api-draft.md`
 (draft 2.11) and keep its rule numbers (R1–R9), so code comments can cite
 them. Where the draft and this file differ, this file is current.

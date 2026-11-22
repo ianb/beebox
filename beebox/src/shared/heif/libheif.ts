@@ -1,8 +1,9 @@
 /**
  * Decode a HEIF/HEIC file's primary image to upright RGBA pixels with
- * libheif-js (an Emscripten build of libheif). Kept free of DOM and worker
- * APIs so a Node test can run it against real files; `decoder/worker.ts` is the
- * browser shell around it.
+ * libheif-js (an Emscripten build of libheif). Kept free of DOM, worker, and
+ * Node APIs so the browser and the server share it: the frontend's
+ * `lib/heif/decoder/worker.ts` is its browser shell, and `lib/heic/convert.ts`
+ * runs it on the server to convert HEIC uploads to WebP.
  *
  * Orientation: libheif applies the file's `irot`/`imir` transforms while
  * decoding (its decoding options default to `ignore_transformations = 0`), so
@@ -10,13 +11,7 @@
  * `image-paste.ts` (`imageOrientation: "from-image"`).
  */
 
-/**
- * `shared/is-record.ts` by another route: the Node test runner cannot resolve
- * the `@shared` alias, and lint rejects the raw relative path from app code.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { isRecord } from "../is-record.js";
 
 /** One image, as libheif-js's hand-written `HeifImage` wrapper exposes it. */
 interface HeifImageHandle {
@@ -47,7 +42,7 @@ export interface LibheifModule {
 }
 
 /** libheif-js's Emscripten factory: it returns the module at once and initializes it in the background. */
-type LibheifFactory = (options: { locateFile?: () => string; onRuntimeInitialized: () => void; onAbort: (what: unknown) => void }) => unknown;
+export type LibheifFactory = (options: { locateFile?: () => string; onRuntimeInitialized: () => void; onAbort: (what: unknown) => void }) => unknown;
 
 /**
  * Instantiate libheif and wait until its WebAssembly is running. The factory

@@ -11,6 +11,8 @@ import "@ianbicking/tap-check/tap";
 import {
   readJpegOrientation,
   isOrientationNormalized,
+  readTiffOrientation,
+  withUprightTiffOrientation,
 } from "../../src/shared/image-orientation.js";
 
 // Build a minimal JPEG whose only content is an EXIF APP1 segment carrying the
@@ -107,4 +109,21 @@ void test("An APP1 segment that isn't the Exif\\0\\0 flavor (e.g.", async (t) =>
     readJpegOrientation(new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x22])),
     1,
   );
+});
+
+// ## A raw TIFF block can be read and set upright
+//
+// A WebP `EXIF` chunk and a HEIF Exif item hold the TIFF block without the
+// JPEG `Exif\0\0` prefix. A transcoder that turns the pixels upright sets the
+// tag to 1 and leaves every other byte alone: only the value's low byte (offset
+// 18 little-endian, 19 big-endian, in this one-entry block) changes.
+void test("A raw TIFF block reads its orientation and can be set upright, in both byte orders", async (t) => {
+  for (const endian of ["II", "MM"] as const) {
+    const tiff = exifJpeg(8, { endian }).subarray(12, -2);
+    const upright = withUprightTiffOrientation(tiff);
+    const changed = [...upright.keys()].filter((i) => upright[i] !== tiff[i]);
+    t.check({ endian, before: readTiffOrientation(tiff), after: readTiffOrientation(upright), changed }, { endian, before: 8, after: 1, changed: endian === "II" ? [18] : [19] });
+  }
+  // A block with no Orientation entry (here a bare header) comes back as an equal copy.
+  t.check([...withUprightTiffOrientation(new Uint8Array([0x49, 0x49, 0x2a, 0x00]))], [0x49, 0x49, 0x2a, 0x00]);
 });

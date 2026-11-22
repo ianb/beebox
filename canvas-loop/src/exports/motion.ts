@@ -1,6 +1,6 @@
 // canvas-loop motion helpers (the "./motion" export): pure functions of time
 // in seconds, for schedules, loops, waves, walks, springs and easing. A
-// sketch may import these as values (TEA.md, "Motion helpers"): every export
+// sketch may import these as values (docs/motion.md): every export
 // is a pure function, a constant, or a type, so it carries no capability and
 // no state.
 

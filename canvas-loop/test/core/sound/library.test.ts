@@ -44,7 +44,7 @@ test("sample voices are checked against the catalog, and need the library to ren
   assert.throws(() => mix([{ id: "s4", at: 0, kind: "sample", name: "pop" }], { frames: 10, fps: 60, sampleRate: SAMPLE_RATE }), MissingLibraryError);
 });
 
-test("TEA.md lists every sample name and instrument", () => {
-  const doc = readFileSync(new URL("../../../TEA.md", import.meta.url), "utf8");
-  for (const name of SAMPLE_NAMES) assert.ok(doc.includes(`\`${name}\``), `TEA.md lists ${name}`);
+test("docs/sound-samples.md lists every sample name", () => {
+  const doc = readFileSync(new URL("../../../docs/sound-samples.md", import.meta.url), "utf8");
+  for (const name of SAMPLE_NAMES) assert.ok(doc.includes(`\`${name}\``), `docs/sound-samples.md lists ${name}`);
 });

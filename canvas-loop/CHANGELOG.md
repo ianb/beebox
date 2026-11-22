@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **Sketch docs in small files.** `docs/start.md` (the contract, core rules
+  and an index) and one topic file per feature replace TEA.md and BRUSHES.md.
+  They are produced from the facts base in `facts/`. Runtime messages cite a
+  topic as `(canvas-loop docs, draw-pictures)`.
 - **A host page drives a mounted figure.** `mountSketch` returns its
   teardown with `setParam`, `trigger` and `dispose` on it. Each call is a
   user gesture (unlocks sound) checked like a panel edit; the panel shows
@@ -242,7 +246,7 @@ us more. Every change lands here — hand-written and terse.
   `epiano` or `pad`, scaled so its peak is `gain`. `sample` plays a recorded
   sound by name (`ding`, `chime`, `click`, `knock`, `step-grass`, … 34 names
   from Kenney's CC0 packs), with `variant` and `rate`. `u.scaleNote(step)`
-  maps a count to pentatonic notes. TEA.md "Sound" now says which sound to use
+  maps a count to pentatonic notes. TEA.md "Sound" (now docs/sound-voices.md) says which sound to use
   for which event. `renderVoice` and `mix` take `{ sampleRate, library }`.
   In a browser the recorded sounds load as a separate chunk (about 700 KB)
   only for a sketch with `sound`; `pnpm sounds:build` rebuilds them from
@@ -291,11 +295,11 @@ us more. Every change lands here — hand-written and terse.
 - **Sound.** An optional `sound(model, p)` export returns voices (`pluck`,
   `tone`, `noise`), each one sound with an id and a start frame. Headless
   runs write `sound.wav` and a waveform `sound.png`; browser figures play the
-  same samples after the first click. See TEA.md, "Sound", and the
+  same samples after the first click. See docs/sound-voices.md and the
   `guitar-strings` gallery entry.
 
 - **Breaking: a style on every call; TEA is the only sketch form** (see
-  [TEA.md](./TEA.md#drawing)). Each shape call takes a `Style` as its last
+  [docs/draw-basics.md](./docs/draw-basics.md)). Each shape call takes a `Style` as its last
   argument: `{ fill, stroke, weight, brush, gesture, blend, erase }`, plain
   data kept in `const`s and spread to vary. A missing key means none (or
   weight 1, blend normal). A brush with changed fields is data too:
@@ -321,7 +325,7 @@ us more. Every change lands here — hand-written and terse.
     removed. A module that exports `setup` gets a loader error. The mutable
     examples and gallery entries are rewritten as TEA: `bounce-tea.ts`,
     `alien-reference-tea.ts`, `brushes-sampler-tea.ts`.
-- **Brushes, gestures, paper, groups** (see [BRUSHES.md](./BRUSHES.md)).
+- **Brushes, gestures, paper, groups** (see [docs/brush-strokes.md](./docs/brush-strokes.md)).
   `brush(name, overrides?)` / `noBrush()` turn every stroked shape into a
   brushed mark; presets `ink`, `marker`, `pencil`, `chalk`, `airbrush`,
   `wash`, `bristle`. `gesture({ pressure, wobble, seed })` sets pressure
@@ -474,7 +478,7 @@ us more. Every change lands here — hand-written and terse.
   (`(cl, { mount, figure }) => cl.mountSketch(...)`); the headless CLI ignores
   the default export (TEA detection keys on the named `update`). beebox
   adds `canvas-loop` as a fourth `figure` runtime that lazy-imports `./browser`
-  and mounts the sketch through this factory. See TEA.md's dual-export section.
+  and mounts the sketch through this factory. See docs/embed-html.md.
 
 ## 0.1.0
 

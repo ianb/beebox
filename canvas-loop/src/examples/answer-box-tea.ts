@@ -2,7 +2,7 @@
 // `v.control`, so a browser shows a real text box, and every edit arrives as a
 // `param` msg that `update` checks. `activity` reports what the state means
 // after each handled input. The tiles are as wide as their labels and hit by
-// name. Linked from TEA.md "Inputs over the canvas" and "Activity".
+// name. Linked from docs/input-params.md and docs/input-messages.md.
 import type { DeepReadonly, Drawing, Msg, ParamsDecl, RootDrawing, TextOptions, Util, View } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 420, height: 220 };

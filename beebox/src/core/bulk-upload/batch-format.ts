@@ -27,10 +27,21 @@ export function sanitizeFilename(name: string): string {
   return ext.length > 0 ? `${safeStem}.${ext}` : safeStem;
 }
 
-/** Dedupe a filename against `used`, inserting `-2`, `-3`, … before the extension. */
+/**
+ * The key two names collide on: APFS (and most box volumes on a Mac) ignores
+ * case and Unicode normalization form, so `IMG.webp` and `img.webp` are one file.
+ */
+export function nameKey(name: string): string {
+  return name.normalize("NFC").toLowerCase();
+}
+
+/**
+ * Dedupe a filename against `used` (a set of {@link nameKey}s), inserting `-2`,
+ * `-3`, … before the extension.
+ */
 export function dedupeName(name: string, used: Set<string>): string {
-  if (!used.has(name)) {
-    used.add(name);
+  if (!used.has(nameKey(name))) {
+    used.add(nameKey(name));
     return name;
   }
   const dot = name.lastIndexOf(".");
@@ -38,11 +49,11 @@ export function dedupeName(name: string, used: Set<string>): string {
   const ext = dot > 0 ? name.slice(dot) : "";
   let n = 2;
   let candidate = `${stem}-${n}${ext}`;
-  while (used.has(candidate)) {
+  while (used.has(nameKey(candidate))) {
     n += 1;
     candidate = `${stem}-${n}${ext}`;
   }
-  used.add(candidate);
+  used.add(nameKey(candidate));
   return candidate;
 }
 

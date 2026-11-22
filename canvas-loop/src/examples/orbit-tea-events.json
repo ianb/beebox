@@ -1,7 +1,6 @@
 [
   { "frame": 30, "type": "mousedown", "target": "planet-Venus" },
   { "frame": 40, "type": "keydown", "key": "ArrowUp" },
-  { "frame": 41, "type": "keydown", "key": "ArrowUp" },
   { "frame": 45, "type": "snapshot", "label": "Venus selected, faster" },
   { "frame": 55, "type": "param", "name": "focus", "value": "Venus" },
   { "frame": 70, "type": "param", "name": "speed-scale", "value": 2.5 },

@@ -2,8 +2,8 @@
 // and wet paint move paint already drawn, so they come after what they mix
 // with: zigzag smudges soften the seam between the sky's two bands, and a wet
 // yellow glaze mixes into the orange. The hills and grass jitter each
-// bristle's and dab's colour. Linked from BRUSHES.md "Colour variation",
-// "Smudge and wet paint" and "Paper".
+// bristle's and dab's colour. Linked from docs/brush-strokes.md
+// and docs/brush-gestures.md.
 import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 420, height: 280 };
