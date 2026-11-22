@@ -4,7 +4,8 @@
 //     the WebP lossless with the same profile;
 //   test/fixtures/images/display-p3.avif — P3_BLOCKS in Display P3 (nclx), 10-bit, opaque;
 //   test/fixtures/images/hdr-pq.avif — the same with the PQ (HDR) transfer, which preload refuses;
-//   test/fixtures/images/animated.webp and .avif — two frames, red then blue;
+//   test/fixtures/images/display-p3-bt709.avif — the same with the BT.709 (SDR) transfer;
+//   test/fixtures/images/animated.webp and .avif — two frames, red then blue (preload refuses the AVIF sequence);
 //   test/fixtures/images/icc-srgb.avif and icc-display-p3.avif — P3_BLOCKS_ALPHA with an sRGB or a
 //     Display P3 ICC profile, made by avifenc (libavif 1.4.2, aom) from a PNG carrying the profile.
 // The WebP and AVIF files need cwebp, img2webp, ffmpeg (libsvtav1) and avifenc on PATH; their bytes depend on
@@ -61,6 +62,7 @@ const blocks = join(tmp, "blocks.png");
 writeFileSync(blocks, writePng(P3_BLOCKS));
 avif({ from: blocks, to: out("test/fixtures/images/display-p3.avif"), primaries: "smpte432", transfer: "iec61966-2-1" });
 avif({ from: blocks, to: out("test/fixtures/images/hdr-pq.avif"), primaries: "bt2020", transfer: "smpte2084" });
+avif({ from: blocks, to: out("test/fixtures/images/display-p3-bt709.avif"), primaries: "smpte432", transfer: "bt709" });
 writeFileSync(join(tmp, "f0.png"), writePng({ width: 16, height: 16, rgba: solid([220, 30, 30], 16) }));
 writeFileSync(join(tmp, "f1.png"), writePng({ width: 16, height: 16, rgba: solid([30, 60, 220], 16) }));
 execFileSync("img2webp", ["-loop", "0", "-lossless", "-d", "500", join(tmp, "f0.png"), join(tmp, "f1.png"), "-o", out("test/fixtures/images/animated.webp")], { stdio: "pipe" });

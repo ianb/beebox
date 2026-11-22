@@ -1,12 +1,13 @@
 // A PNG's stream, checked before either runtime decodes it, so both refuse a
 // corrupt file alike: Skia (headless) draws transparent pixels for image data
 // that does not inflate, where a browser may draw part of it. Every chunk's
-// length and CRC must hold up to IEND, and the IDAT data must inflate (zlib)
-// to exactly the bytes the IHDR's size, depth, colour type and interlacing
-// need; the runtime's inflater stops at that many.
+// length and CRC must hold up to IEND, the IDAT data must inflate (zlib) to
+// exactly the bytes the IHDR's size, depth, colour type and interlacing need
+// (the runtime's inflater stops just past that many), and every scanline,
+// in every Adam7 pass, must start with a filter type PNG defines (0–4).
 
-/** Inflate zlib `data`, refusing more than `cap` bytes of output; resolves to the length produced, rejects on a corrupt or truncated stream. */
-export type Inflate = (data: Uint8Array, cap: number) => Promise<number>;
+/** Inflate zlib `data`, stopping once the output passes `cap` bytes; resolves to what it produced, rejects on a corrupt or truncated stream. */
+export type Inflate = (data: Uint8Array, cap: number) => Promise<Uint8Array>;
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -34,14 +35,14 @@ const ADAM7 = [
   [0, 1, 1, 2],
 ] as const;
 
-/** The filtered image data's length: a filter byte and the packed samples of each row, in each pass when interlaced. */
-function rawLength(ihdr: DataView): number | string {
+/** The filtered image data's rows: per pass (one when not interlaced), how many and each one's length with its filter byte. */
+function rowLayout(ihdr: DataView): { rows: number; length: number }[] | string {
   const [width, height, depth, colour, interlace] = [ihdr.getUint32(16), ihdr.getUint32(20), ihdr.getUint8(24), ihdr.getUint8(25), ihdr.getUint8(28)];
   const channels = CHANNELS[colour];
   if (channels === undefined || ![1, 2, 4, 8, 16].includes(depth)) return `has colour type ${colour} at bit depth ${depth}, which PNG does not define`;
-  const rows = (w: number, h: number): number => (w === 0 || h === 0 ? 0 : h * (1 + Math.ceil((w * channels * depth) / 8)));
-  if (interlace === 0) return rows(width, height);
-  return ADAM7.reduce((n, [x0, y0, dx, dy]) => n + rows(Math.ceil(Math.max(0, width - x0) / dx), Math.ceil(Math.max(0, height - y0) / dy)), 0);
+  const pass = (w: number, h: number): { rows: number; length: number } => (w === 0 || h === 0 ? { rows: 0, length: 0 } : { rows: h, length: 1 + Math.ceil((w * channels * depth) / 8) });
+  if (interlace === 0) return [pass(width, height)];
+  return ADAM7.map(([x0, y0, dx, dy]) => pass(Math.ceil(Math.max(0, width - x0) / dx), Math.ceil(Math.max(0, height - y0) / dy)));
 }
 
 /** Why the PNG's stream is corrupt, or undefined when its chunks and image data hold. Its header (signature, IHDR) was read already. */
@@ -60,14 +61,23 @@ export async function pngStreamProblem(bytes: Uint8Array, inflate: Inflate): Pro
     if (type === "IEND") break;
   }
   if (idat.length === 0) return "has no image data (IDAT)";
-  const need = rawLength(d);
-  if (typeof need === "string") return need;
+  const layout = rowLayout(d);
+  if (typeof layout === "string") return layout;
+  const need = layout.reduce((n, p) => n + p.rows * p.length, 0);
   const data = new Uint8Array(idat.reduce((n, c) => n + c.length, 0));
   idat.reduce((offset, c) => (data.set(c, offset), offset + c.length), 0);
+  let raw: Uint8Array;
   try {
-    const got = await inflate(data, need);
-    return got === need ? undefined : `has image data that inflates to ${got} bytes, not the ${need} its size needs`;
+    raw = await inflate(data, need);
   } catch (error) {
     return `has image data that does not inflate (${error instanceof Error ? error.message.slice(0, 120) : "corrupt"})`;
   }
+  if (raw.length !== need) return `has image data that inflates to ${raw.length} bytes, not the ${need} its size needs`;
+  let offset = 0;
+  for (const p of layout) {
+    for (let row = 0; row < p.rows; row++, offset += p.length) {
+      if ((raw[offset] ?? 0) > 4) return `has a scanline with filter type ${raw[offset] ?? 0}, which PNG does not define`;
+    }
+  }
+  return undefined;
 }

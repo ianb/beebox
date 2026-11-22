@@ -7,11 +7,13 @@
 //
 // Colour, measured in both runtimes (HeadlessChrome 150 and @napi-rs/canvas
 // 1.1.0, 2026-11-21): nclx primaries BT.709, BT.2020 and Display P3 with the
-// sRGB transfer, and ICC profiles (sRGB and Display P3), convert to the same
-// sRGB within 2 levels. An HDR transfer (PQ, HLG) does not: headless draws the
+// sRGB or BT.709 transfer, and ICC profiles (sRGB and Display P3), convert to
+// the same sRGB within 2 levels. An HDR transfer (PQ, HLG) does not: headless draws the
 // coded values, a browser tone-maps them. So an nclx `colr` must state the sRGB
-// transfer (or none) and one of those primaries; others are refused here
-// (TEA.md, "Images").
+// transfer (or none) and one of those primaries; others are refused here.
+// An image sequence (major brand `avis`, or a `moov` track) is refused too:
+// the decoder may draw a sequence frame larger than the primary item's
+// `ispe`, which no header check can bound before decoding (TEA.md, "Images").
 
 interface Box {
   readonly type: string;
@@ -25,8 +27,8 @@ const MAX_BOXES = 4096;
 
 /** nclx colour primaries both runtimes convert alike: 1 (BT.709, as sRGB), 2 (unspecified), 9 (BT.2020), 12 (Display P3). */
 const PRIMARIES = new Set([1, 2, 9, 12]);
-/** nclx transfers drawn alike: 13 (sRGB) and 2 (unspecified, taken as sRGB). */
-const TRANSFERS = new Set([2, 13]);
+/** nclx transfers drawn alike: 13 (sRGB), 1 (BT.709, SDR; both runtimes draw it as sRGB) and 2 (unspecified, taken as sRGB). */
+const TRANSFERS = new Set([1, 2, 13]);
 
 /** A field read past its box: the scan stops with this reason. */
 class BoxOverrunError extends Error {
@@ -115,7 +117,7 @@ function colourProblem(f: Fields): string | undefined {
   if (kind === "prof" || kind === "rICC") return undefined;
   if (kind !== "nclx") return `has a colr box of an unknown kind ("${printable(kind)}")`;
   const [primaries, transfer] = [f.u16(4), f.u16(6)];
-  if (!TRANSFERS.has(transfer)) return `has transfer ${transfer} (${transfer === 16 || transfer === 18 ? "HDR" : "not sRGB"}), which the browser and headless runs do not draw alike; encode it with the sRGB transfer (13)`;
+  if (!TRANSFERS.has(transfer)) return `has transfer ${transfer} (${transfer === 16 || transfer === 18 ? "HDR" : "not sRGB"}), which the browser and headless runs do not draw alike; encode it with the sRGB (13) or BT.709 (1) transfer`;
   if (!PRIMARIES.has(primaries)) return `has colour primaries ${primaries}; an AVIF may use BT.709 (1), BT.2020 (9) or Display P3 (12), or an ICC profile`;
   return undefined;
 }
@@ -153,6 +155,7 @@ function scan(d: DataView): { width: number; height: number } | string {
   const ftyp = find(top, "ftyp");
   const brands = ftyp === undefined ? [] : brandsOf(new Fields(d, ftyp));
   if (!brands.some((b) => b === "avif" || b === "avis")) return `is not AVIF (its brands are ${brands.slice(0, 16).map(printable).join(", ") || "none"})`;
+  if (brands[0] === "avis" || find(top, "moov") !== undefined) return "is an image sequence (animated AVIF), whose frames cannot be sized before decoding; use a still AVIF, a WebP or a PNG";
   const mine = primaryProperties(d, top);
   if (typeof mine === "string") return mine;
   for (const colr of mine.filter((b) => b.type === "colr")) {

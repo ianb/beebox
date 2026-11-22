@@ -12,14 +12,16 @@ import type { DecodedPixels, ImageDecoder, Inflate } from "../../scene/images/pr
 /** zlib through DecompressionStream, cancelled once the output passes `cap`. */
 const inflateBrowser: Inflate = async (data, cap) => {
   const reader = new Blob([new Uint8Array(data)]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();
+  const out = new Uint8Array(cap + 1);
   let total = 0;
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) return total;
-    total += value.length;
+    if (done) return out.subarray(0, total);
+    out.set(value.subarray(0, cap + 1 - total), total);
+    total = Math.min(cap + 1, total + value.length);
     if (total > cap) {
       await reader.cancel();
-      return total;
+      return out;
     }
   }
 };
@@ -27,6 +29,8 @@ const inflateBrowser: Inflate = async (data, cap) => {
 export const decodeInBrowser: ImageDecoder = async (bytes, { header, stopped }): Promise<DecodedPixels | undefined> => {
   const problem = header.format === "PNG" ? await pngStreamProblem(bytes, inflateBrowser) : undefined;
   if (problem !== undefined) throw new CorruptImageError(problem);
+  // Torn down while the stream was checked: decode nothing.
+  if (stopped()) return undefined;
   const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: header.mime }), { imageOrientation: "from-image", premultiplyAlpha: "none", colorSpaceConversion: "default" });
   try {
     if (stopped()) return undefined;

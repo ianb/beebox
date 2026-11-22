@@ -58,10 +58,11 @@ No design section: this changes the authoring surface of a developer sandbox and
 - Straight (unpremultiplied) alpha at the renderer boundary; the GPU premultiplies on upload as it does for `v.pixels`.
 - Pixels are converted to sRGB in both runtimes; an image with no profile is taken as sRGB.
 - EXIF orientation is applied in both runtimes (chunk 2, JPEG); dimensions are after rotation. Gate: an asymmetric rotated JPEG fixture whose corner pixels and swapped dimensions are asserted in both.
-- An animated PNG or WebP, or an AVIF image sequence, draws its default (static) image, as `createImageBitmap` specifies; the headless decoder is checked to agree, else animated files are refused at preload.
-- AVIF can carry HDR or wide-gamut color and more than 8 bits; it is converted to 8-bit sRGB like any other image.
+- An animated PNG or WebP draws its default (static) image, as `createImageBitmap` specifies; the headless decoder is checked to agree. An animated WebP's frames (ANMF) are checked to lie inside its VP8X canvas, so neither decoder draws larger than the header's size.
+- An animated AVIF (ftyp major brand `avis`, or a `moov` track) is refused at preload: a decoder may draw a sequence frame larger than the primary item's `ispe`, which no header check bounds before decoding (coordinator decision, 2026-11-21, after cross-model review). The error says to use a still AVIF, a WebP or a PNG.
+- AVIF can carry wide-gamut color and more than 8 bits; it is converted to 8-bit sRGB like any other image. Measured alike in both runtimes: nclx BT.709, BT.2020 and Display P3 primaries with the sRGB or BT.709 transfer, and ICC profiles (sRGB, Display P3). An HDR transfer (PQ, HLG) is refused at preload: headless draws the coded values where a browser tone-maps them.
 - Gate: a fixture with a non-sRGB profile and semi-transparent pixels asserts expected sRGB values in both runtimes, with a stated tolerance for alpha rounding through readback. If a runtime cannot meet it, that format or profile case is refused at preload, not drawn differently.
-- Corrupt input: a file whose header does not parse, or whose decode fails or returns other dimensions than the header, is refused. Partial pixels from a truncated body are not promised to be detected.
+- Corrupt input: a file whose header does not parse, or whose decode fails or returns other dimensions than the header, is refused; each decoder compares its own dimensions before allocating a readback canvas. A PNG's stream is checked first in both runtimes (chunk CRCs, IDAT inflating to exactly the IHDR's need, every scanline filter 0–4). Partial pixels from a truncated WebP or AVIF body are not promised to be detected.
 
 ## Limits
 

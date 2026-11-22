@@ -40,6 +40,31 @@ const PNG: ImageFormat = {
   },
 };
 
+/** Three bytes, little-endian, at `at`. */
+const u24 = (bytes: Uint8Array, at: number): number => (bytes[at] ?? 0) | ((bytes[at + 1] ?? 0) << 8) | ((bytes[at + 2] ?? 0) << 16);
+
+/**
+ * An extended WebP's canvas (VP8X, 3 bytes a side, inside its 10-byte chunk), with every animation
+ * frame (ANMF) checked to lie inside it: the decoders draw the canvas, so no frame can make them larger.
+ */
+function extendedSize(bytes: Uint8Array, a: { end: number }): { width: number; height: number } | string {
+  const [width, height] = [u24(bytes, 24) + 1, u24(bytes, 27) + 1];
+  const d = view(bytes);
+  for (let at = 20 + d.getUint32(16, true); at + 8 <= a.end; ) {
+    at += at % 2;
+    if (at + 8 > a.end) break;
+    const size = d.getUint32(at + 4, true);
+    if (at + 8 + size > a.end) return "has a chunk that runs past its RIFF length";
+    if (text(bytes, at) === "ANMF") {
+      if (size < 16) return "has an animation frame chunk too short for its header";
+      const [x, y, w, h] = [u24(bytes, at + 8) * 2, u24(bytes, at + 11) * 2, u24(bytes, at + 14) + 1, u24(bytes, at + 17) + 1];
+      if (x + w > width || y + h > height) return `has an animation frame (${w}×${h} at ${x},${y}) outside its ${width}×${height} canvas`;
+    }
+    at += 8 + size;
+  }
+  return sized(width, height);
+}
+
 /** WebP: `RIFF` … `WEBP`, then a lossy `VP8 `, lossless `VP8L` or extended `VP8X` chunk, each holding the size its own way. */
 const WEBP: ImageFormat = {
   name: "WebP",
@@ -64,7 +89,7 @@ const WEBP: ImageFormat = {
         return sized((bits & 0x3f_ff) + 1, ((bits >>> 14) & 0x3f_ff) + 1);
       }
       default:
-        return sized((d.getUint32(24, true) & 0xff_ff_ff) + 1, (d.getUint32(27, true) & 0xff_ff_ff) + 1);
+        return extendedSize(bytes, { end: 8 + riff });
     }
   },
 };
