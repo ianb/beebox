@@ -133,7 +133,9 @@ function spill(v: View): Drawing {
  */
 export async function pictureSpill(handle: GpuHandle): Promise<void> {
   const size = { width: 260, height: 150 };
-  const at = { translate: [55, 15] as const };
+  // A multiple of 4: a large glow or blur is drawn on a grid anchored in the picture's raster (fx.ts `blurFx`), which
+  // lines up with the canvas's only when the placement moves it by whole grid cells.
+  const at = { translate: [56, 16] as const };
   const direct = await renderOnce(handle, { size, draw: (v) => v.at(at, v.group({}, spill(v))) });
   let box = { x: 0, y: 0, width: 0, height: 0 };
   const auto = await renderOnce(handle, { size, draw: (v) => {

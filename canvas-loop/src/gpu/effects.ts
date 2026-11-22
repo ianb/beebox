@@ -80,6 +80,22 @@ function convolve(a: Map<number, number>, b: Map<number, number>): Map<number, n
   return m;
 }
 
+/** A sampled Gaussian kernel (weights from the centre outward, summing to 1 over both sides). */
+export function gaussKernel(sigma: number): number[] {
+  if (sigma <= 0) return [1];
+  const r = Math.ceil(3 * sigma);
+  const w = Array.from({ length: r + 1 }, (_, i) => Math.exp(-(i * i) / (2 * sigma * sigma)));
+  const sum = 2 * w.reduce((s, x) => s + x, 0) - (w[0] ?? 0);
+  return w.map((x) => x / sum);
+}
+
+/** The variance (px²) of a kernel given from the centre outward. */
+export function kernelVariance(k: readonly number[]): number {
+  let v = 0;
+  for (const [i, w] of k.entries()) v += 2 * w * i * i;
+  return v;
+}
+
 /**
  * Skia's blur kernel (what @napi-rs/canvas draws for CSS `blur`): the SVG
  * three-box approximation, box width ⌊σ·3·√(2π)/4 + 0.5⌋, two offset boxes and
@@ -88,12 +104,7 @@ function convolve(a: Map<number, number>, b: Map<number, number>): Map<number, n
  */
 export function blurKernel(sigma: number): number[] {
   if (sigma <= 0) return [1];
-  if (sigma < 2) {
-    const r = Math.ceil(3 * sigma);
-    const w = Array.from({ length: r + 1 }, (_, i) => Math.exp(-(i * i) / (2 * sigma * sigma)));
-    const sum = 2 * w.reduce((s, x) => s + x, 0) - (w[0] ?? 0);
-    return w.map((x) => x / sum);
-  }
+  if (sigma < 2) return gaussKernel(sigma);
   const d = Math.floor((sigma * (3 * Math.sqrt(2 * Math.PI))) / 4 + 0.5);
   const h = Math.floor(d / 2);
   const k = d % 2 === 1 ? convolve(convolve(boxOf(-h, h), boxOf(-h, h)), boxOf(-h, h)) : convolve(convolve(boxOf(-h, h - 1), boxOf(-h + 1, h)), boxOf(-h, h));

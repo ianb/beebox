@@ -196,13 +196,12 @@ class TeaRunner {
     const draw = (): void => this.#surface.draw((v) => this.#sketch("draw", (): unknown => Reflect.apply(module.draw, undefined, [v, model, params])));
     if (this.#timer === undefined) draw();
     else this.#timer.draw(frame, draw);
-    if (!this.#recorder.shouldCapture(frame)) return;
-    // Only captured frames are rendered.
+    // Only captured frames are rendered; `--timing` renders the others too, reading nothing back.
+    const captured = this.#recorder.shouldCapture(frame);
+    if (!captured && this.#options.timing !== true) return;
     this.#step = { frame, name: "render" };
-    const capture = await this.#surface.capture();
-    this.#recorder.capture(frame, capture.pixels);
-    for (const message of capture.lines) this.#recorder.recordLog({ level: "log", message });
-    if (capture.block !== undefined) this.#recorder.recordBlock(capture.block);
+    if (!captured) return this.#recorder.recordCostWarnings(await this.#surface.measure(frame));
+    this.#recorder.capture(frame, await this.#surface.capture(frame));
   }
 
   // After frame N's fold: the voices the model holds join the score.

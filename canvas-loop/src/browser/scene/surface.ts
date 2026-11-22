@@ -13,7 +13,7 @@ import type { TextMeasure } from "../../core/text/measure.js";
 import type { DrawSurface, Drawn } from "../runtime/engine.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import type { ColorParser } from "../../scene/colors.js";
-import { GpuRenderer } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
 import type { Pixels } from "../../gpu/renderer.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { Scene } from "../../scene/nodes.js";
@@ -89,6 +89,8 @@ export class SceneSurface implements DrawSurface {
   #tail: Promise<void> = Promise.resolve();
   #log: (args: readonly unknown[]) => void = () => {};
   readonly #costs = new PictureCosts();
+  /** Cost warnings: a presented frame's work over budget, once per counter and top drawing. */
+  readonly #watch = new CostWatch("every presented frame");
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
   presents = 0;
@@ -225,6 +227,7 @@ export class SceneSurface implements DrawSurface {
     try {
       const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
+      for (const w of this.#watch.check(renderer.stats.work, { frame: this.presents, ratio: this.#ratio })) this.#log([`warning: ${w}`]);
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
     } catch (error) {

@@ -38,6 +38,7 @@ import { readsSurroundings } from "./picture-reads.js";
 import { versionRect } from "../scene/bounds.js";
 import { ShapeGeometry } from "./shape-geometry.js";
 import { lineQuads } from "./text.js";
+import { WorkSources, type WorkTally } from "./work-sources.js";
 
 /** A version's box as a rect geometry (a self-sizing picture's from its drawing), where its `background` fills. */
 const rectOf = (v: PictureVersion | PixelsVersion): Geom => {
@@ -84,8 +85,10 @@ export class Lowering {
   readonly #drawing = new Map<PictureVersion, Map<string, Job>>();
   /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
   readonly #tileCost = new Map<string, { key: string; tiles: number; ms: number }>();
+  readonly #sources: WorkSources;
 
-  constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number }) {
+  constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally }) {
+    this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
     this.#geo = new ShapeGeometry(options.kept);
     this.#rasters = options.rasters;
     this.#colors = options.colors;
@@ -114,7 +117,8 @@ export class Lowering {
     return root;
   }
 
-  #job(name: string, a: { effects: Effects | undefined; paper?: PaperSettings | undefined; here: Here; body: (inner: Here) => void }): Job {
+  /** A layer job; `src` names the group or shape it draws, for the work counters. */
+  #job(name: string, a: { effects: Effects | undefined; paper?: PaperSettings | undefined; here: Here; body: (inner: Here) => void; src?: { name: string | undefined; call: string } }): Job {
     const { plan, reach } = fxPlanOf(a.effects, { matrix: a.here.matrix, colors: this.#colors, where: name, ratio: this.#brush.ratio, paper: a.paper });
     const job: Job = { name, rect: EMPTY, items: [], clips: [], fx: a.here.mat === undefined ? plan : materialPlan(plan, a.here.mat.layer), seen: a.here.seen };
     const visible = pad(a.here.visible, reach);
@@ -122,6 +126,7 @@ export class Lowering {
     let content = EMPTY;
     for (const it of job.items) if (!it.erase) content = union(content, it.box);
     job.rect = inter(pad(content, reach), visible);
+    if (a.src !== undefined) job.src = this.#sources.of({ ...a.src, box: job.rect });
     return job;
   }
 
@@ -134,10 +139,9 @@ export class Lowering {
       case "shape":
         this.#shapeNode(n, here);
         return;
-      case "background": {
+      case "background":
         this.#draw({ shape: linShape(here.ground), tx: 0, ty: 0, paint: paintRec(n.paint, { matrix: here.groundMatrix, colors: this.#colors }), mode: 0, erase: false, mat: this.#matColor(here, undefined) }, here);
         return;
-      }
       case "at":
         this.#nodes(n.children, { ...here, matrix: mul(here.matrix, n.matrix) });
         return;
@@ -181,11 +185,11 @@ export class Lowering {
     // included, drawn as emissive, so it is not lit again (R8).
     const nested = lighting !== undefined && here.mat !== undefined;
     const inner = lighting === undefined ? here : nested ? { ...here, lights: undefined, mat: undefined } : { ...here, lights };
-    const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i) });
+    const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
     if (lighting !== undefined && here.mat === undefined) {
       const unit = Math.sqrt(Math.abs(det(here.matrix)));
       const tallest = { height: 0 };
-      const mat = (layer: MaterialLayer, encodeMax: number): Job => this.#job(`${name} material ${layer}`, { effects: undefined, here: { ...here, visible: job.rect, lights: undefined, mat: { layer, fallback: undefined, unit, tallest, encodeMax } }, body: (i) => this.#nodes(n.children, i) });
+      const mat = (layer: MaterialLayer, encodeMax: number): Job => this.#job(`${name} material ${layer}`, { effects: undefined, here: { ...here, visible: job.rect, lights: undefined, mat: { layer, fallback: undefined, unit, tallest, encodeMax } }, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
       const layer0 = mat(0, MAX_CASTER_HEIGHT);
       let layer1 = mat(1, MAX_CASTER_HEIGHT);
       // A transform can make a caster taller than the encoding holds: encode against the tallest instead.
@@ -232,7 +236,7 @@ export class Lowering {
       both(here, { mode: modeOf(s.blend), erase: s.erase, brushMode: modeOf(s.brush?.blend ?? "normal") });
       return;
     }
-    const job = this.#job(n.call, { effects: s.effects, paper: s.effectsPaper, here, body: (inner) => both(inner, { mode: 0, erase: false, brushMode: modeOf(s.brush?.own ?? "normal") }) });
+    const job = this.#job(n.call, { effects: s.effects, paper: s.effectsPaper, here, body: (inner) => both(inner, { mode: 0, erase: false, brushMode: modeOf(s.brush?.own ?? "normal") }), src: n });
     if (bevel !== undefined) {
       // The rim's blur reaches past the shape; its normals are kept only under the shape's coverage.
       job.bevel = bevel;
@@ -243,7 +247,7 @@ export class Lowering {
   #brushed(n: ShapeNode, a: { here: Here; mode: number; erase: boolean; mat: Rgba | undefined }): void {
     const { here } = a;
     const t0 = performance.now();
-    const d = brushDraw(n, { frame: this.#brush, matrix: here.matrix, visible: here.visible });
+    const d = this.#sources.brushed(n, () => brushDraw(n, { frame: this.#brush, matrix: here.matrix, visible: here.visible }));
     this.#brushMs += performance.now() - t0;
     if (d === undefined) return;
     const box = clipBox(here.clip, d.box);
@@ -308,8 +312,7 @@ export class Lowering {
    */
   #placeTiles(n: PlaceNode, a: { version: PictureVersion; m: Mat; here: Here }): void {
     const { version: v, m, here } = a;
-    const ix = Math.round(m[4]);
-    const iy = Math.round(m[5]);
+    const [ix, iy] = [Math.round(m[4]), Math.round(m[5])];
     const rm: Mat = [m[0], m[1], m[2], m[3], 0, 0];
     const vis = { x0: here.visible.x0 - ix, y0: here.visible.y0 - iy, x1: here.visible.x1 - ix, y1: here.visible.y1 - iy };
     if (isEmpty(vis)) return;

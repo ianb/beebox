@@ -10,6 +10,8 @@ import type { Pipelines } from "./pipelines.js";
 import type { TexturePool } from "./pool.js";
 import type { SmearPass } from "./smear.js";
 import type { PassKind, PassTimer } from "./timing.js";
+import type { Work, WorkTally } from "./work.js";
+import { emptyWork } from "./work.js";
 
 export interface FrameStats {
   jobs: number;
@@ -47,6 +49,10 @@ export interface FrameStats {
   cpu: { lower: number; atlas: number; encode: number; submit: number; brush: number };
   /** Per picture key: tiles lowered afresh (a new version, or a new scale or rotation) and their CPU milliseconds, part of `cpu.lower`. */
   pictures: { key: string; tiles: number; ms: number }[];
+  /** Work counters (work.ts), by drawing: what the cost warning judges. */
+  work: Work;
+  /** Glow, shadow and blur stages drawn at reduced resolution, by the larger axis factor (fx.ts). */
+  downBlurs: { f2: number; f4: number };
 }
 
 export interface Frame {
@@ -70,10 +76,14 @@ export interface Frame {
   readonly timer: PassTimer | undefined;
   /** Testing mode: draws of marks keep their peak alpha (peaks.ts); undefined when not measuring, or with no marks. */
   readonly peaks: PeakBinding | undefined;
+  /** The frame's work counters, charged by the passes that do the work. */
+  readonly work: WorkTally;
+  /** Tests: every glow, shadow and blur at full resolution (fx.ts), to compare the reduced-resolution path with. */
+  readonly fullBlur: boolean;
 }
 
 export function emptyStats(): FrameStats {
-  return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, pictures: [] };
+  return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, pictures: [], work: emptyWork(), downBlurs: { f2: 0, f4: 0 } };
 }
 
 /** A read-only storage buffer holding `data`, freed after the frame. */
@@ -88,6 +98,12 @@ export function storage(f: Frame, data: ArrayBuffer): GPUBuffer {
 export function timed(f: { readonly timer: PassTimer | undefined }, kind: PassKind): { timestampWrites?: GPURenderPassTimestampWrites } {
   const w = f.timer?.writes(kind);
   return w === undefined ? {} : { timestampWrites: w };
+}
+
+/** Count an effect pass (`w`×`h` output pixels, `taps` texel reads each), charged to the drawing being encoded. */
+export function effectPass(f: Frame, a: { w: number; h: number; taps: number }): void {
+  f.stats.effectPasses++;
+  f.work.pass(a);
 }
 
 /** Begin a pass of `kind` on `tex`, cleared or kept. */

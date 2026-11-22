@@ -274,6 +274,16 @@ hold its blur, glow and shadow, and a picture keeps what spills past its box
 (one without a size takes all of it into its box).
 Effects work under scales along the axes and under rotation with a uniform
 scale; under `skew`, or a rotated non-uniform scale, an effect is an error.
+A `blur`, glow or shadow blur is at most 100 pixels. A large blur (above 4
+device pixels) is drawn at half resolution, and above 16 at a quarter, so a
+wide soft shadow costs about what a small one does.
+
+Each shape or group with effects is a layer of its own, with two to six passes
+over it, every frame it is drawn. Twenty glowing shapes are twenty layers:
+put shapes that share an effect in one group with the effect, draw a soft glow
+as a radial gradient, or keep the drawing in a picture (drawn once, then
+reused). A run warns when a frame does too much of this (see
+[Cost warnings](#cost-warnings)).
 
 Examples: [`looks`](./src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](./src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and colour adjustment.
 
@@ -508,9 +518,31 @@ Examples: [`paint`](./src/examples/paint-tea.ts) — a chain of pictures, one st
   picture (magenta, labelled with its key), each clip region (cyan), and each
   `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
   areas). Without the flag, `debugBox` draws nothing.
-- `run --timing` adds per-frame lines (render passes, brushed strokes, CPU and
-  GPU time) and, at the end, the average, 95th percentile and worst `draw`
-  and `update` times, with frame 0 reported apart.
+- `run --timing` renders every frame (not only the captured ones) and adds,
+  per captured frame, lines for its render passes, brushed strokes, work
+  counters, and CPU and GPU time; at the end, the average, 95th percentile and
+  worst `draw` and `update` times, the GPU and CPU percentiles over every
+  frame with the worst frame named, the first frame apart (it fills the
+  caches), how many frames had GPU timestamps, and the drawings that did the
+  most work. Times vary run to run; time with `--ratio 2`, the screen most
+  people see.
+
+### Cost warnings
+
+Every run judges each frame it renders by the renderer's work counters:
+texel reads and passes by effects, brushed strokes prepared afresh, brush dab
+pixels, and picture tile pixels redrawn. A frame over budget writes a warning
+to the transcript and to the terminal, once per counter and top drawing:
+
+```
+slow frame 0: 120 effect passes, over the budget of 76 effect passes for ratio 2. Most from circle "spark-0" (5 effect passes), …
+```
+
+It names up to three drawings (by `name`, else by call and position) and the
+change that fixes them. Without `--timing` only captured frames are judged;
+with it, every frame. Ratio 1 and ratio 2 have budgets of their own; other
+ratios use ratio 2's. A lit group's bevels and shading are counted but not
+judged. `examples:check` fails on these warnings like any other.
 - `cli diff before.png after.png` shows what changed between two frames.
 
 ## Determinism

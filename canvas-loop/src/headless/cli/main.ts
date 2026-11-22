@@ -61,6 +61,7 @@ function readEventsJson(path: string): unknown {
 
 function reportResult(result: RunResult): void {
   for (const error of result.errors) console.error(error);
+  for (const warning of result.warnings) console.error(`warning: ${warning}`);
   console.log(`${result.transcriptPath} — ${result.framesRun} frames`);
   if (result.errors.length > 0) process.exitCode = 1;
 }

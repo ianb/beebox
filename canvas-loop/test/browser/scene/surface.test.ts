@@ -8,6 +8,7 @@ import { openTextMeasurer } from "../../../src/device/open.js";
 import type { GpuHandle } from "../../../src/device/open.js";
 import type { GpuLease } from "../../../src/browser/scene/shared-gpu.js";
 import { SceneSurface } from "../../../src/browser/scene/surface.js";
+import { emptyWork } from "../../../src/gpu/renderer.js";
 import type { SurfaceRenderer, SceneSurfaceDeps } from "../../../src/browser/scene/surface.js";
 import type { ColorParser } from "../../../src/scene/colors.js";
 import { SketchUsageError } from "../../../src/core/errors.js";
@@ -51,8 +52,8 @@ const renderer = (): SurfaceRenderer => ({
   release: () => {},
   destroy: () => {},
   held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0 },
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs of the stats it passes through
-  stats: { pictures: [] } as unknown as SurfaceRenderer["stats"],
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
+  stats: { pictures: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
 });
 
 // The page's parser knows six-digit hex colours only.

@@ -8,7 +8,7 @@ import { det } from "../scene/mat.js";
 import type { Mat, PaperSettings } from "../scene/nodes.js";
 import type { Sigma } from "./effects.js";
 import type { Frame } from "./frame.js";
-import { beginPass, timed } from "./frame.js";
+import { beginPass, effectPass, timed } from "./frame.js";
 import type { R } from "./jobs.js";
 import { heightOf, widthOf } from "./jobs.js";
 import { PAINTERLY_WGSL, TONE_WGSL } from "./shader-painterly.js";
@@ -140,7 +140,8 @@ export class PainterlyPasses {
     pass.setBindGroup(0, group);
     pass.draw(6);
     pass.end();
-    f.stats.effectPasses++;
+    // The wide blur reads about 2·⌈2.5·3⌉ + 1 texels along its axis; the others read their source and one more layer.
+    effectPass(f, { w: a.w, h: a.h, taps: pipe === "wideX" || pipe === "wideY" ? 17 : 2 });
     return out;
   }
 
@@ -157,7 +158,8 @@ export class PainterlyPasses {
     cp.setBindGroup(0, this.#device.createBindGroup({ layout: this.#range.getBindGroupLayout(0), entries: [{ binding: 2, resource: { buffer: hist } }] }));
     cp.dispatchWorkgroups(1);
     cp.end();
-    f.stats.effectPasses += 2;
+    effectPass(f, { w: a.w, h: a.h, taps: 1 });
+    effectPass(f, { w: 1, h: 1, taps: 1 });
     return hist;
   }
 

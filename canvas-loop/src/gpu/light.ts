@@ -6,7 +6,7 @@ import { apply, applyLinear, det } from "../scene/mat.js";
 import type { LightRec, LightingRec, Mat } from "../scene/nodes.js";
 import type { Sigma } from "./effects.js";
 import type { Frame } from "./frame.js";
-import { beginPass } from "./frame.js";
+import { beginPass, effectPass } from "./frame.js";
 import type { Job, Mats } from "./jobs.js";
 import { heightOf, isEmpty, widthOf } from "./jobs.js";
 import type { BevelPlan } from "./material.js";
@@ -97,7 +97,7 @@ export class LightPass {
     pass.setBindGroup(0, this.#device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries }));
     pass.draw(6);
     pass.end();
-    f.stats.effectPasses++;
+    effectPass(f, { w: widthOf(job.rect), h: heightOf(job.rect), taps: a.entries.length });
     return out;
   }
 

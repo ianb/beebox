@@ -20,6 +20,20 @@ export function atPath(error: unknown, path: readonly string[]): GpuRenderError 
 export class NodePath {
   readonly #open: { readonly n: SceneNode; readonly index: number }[] = [];
 
+  /** The open nodes' sibling indices, `1.4.2`: with a call or name, a drawing's key across frames. */
+  get indices(): string {
+    return this.#open.map((o) => o.index).join(".");
+  }
+
+  /** The innermost open placed picture's key, if any. */
+  get picture(): string | undefined {
+    for (let i = this.#open.length - 1; i >= 0; i--) {
+      const n = this.#open[i]?.n;
+      if (n?.kind === "place") return n.picture.key;
+    }
+    return undefined;
+  }
+
   /** Lower node `n` (sibling `index`, 1-based) with `lower`; an error inside it names the path. */
   inside(n: SceneNode, a: { index: number; lower: () => void }): void {
     this.#open.push({ n, index: a.index });

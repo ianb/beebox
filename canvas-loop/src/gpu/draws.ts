@@ -182,9 +182,14 @@ export function encodeJob(job: Job, f: Frame): void {
   for (const t of held) f.pool.release(t);
   releaseSources(job, f);
   const size = { f, w, h };
+  // Effect passes from here on are this drawing's work.
+  f.work.current = job.src;
   let out = tex;
+  f.work.lighting = true;
   if (job.bevel !== undefined) out = f.light.bevel(job, { f, tex: out, plan: job.bevel, blur: (t, sigma) => blur2(t, { ...size, sigma }) });
   // R5: lighting first, then the group's effects.
   if (job.light !== undefined) out = f.light.light(job, { f, tex: out, plan: job.light.plan, mats: job.light.mats, blur: (t, a) => blur2(t, { f, ...a }) });
+  f.work.lighting = false;
   job.tex = job.fx === undefined ? out : encodeFx(job, { tex: out, f });
+  f.work.current = undefined;
 }
