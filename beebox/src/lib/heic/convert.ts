@@ -17,8 +17,10 @@ import { withUprightTiffOrientation } from "../../shared/image-orientation.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import { withWebpMetadata } from "./webp-container.js";
 
-/** Bytes `isHeifHeader` reads. */
-export const HEIF_SNIFF_BYTES = 12;
+/** Header bytes read to classify: enough for an `ftyp` box with its compatible-brand list. */
+export const HEIF_SNIFF_BYTES = 64;
+/** Brands that name HEVC-coded HEIF. The generic `mif1`/`msf1`/`miaf` also cover AVIF. */
+const HEVC_BRANDS: ReadonlySet<string> = new Set(["heic", "heix", "heim", "heis", "hevc", "hevx", "hevm", "hevs"]);
 /** WebP's largest side, in pixels. A larger image is scaled down to fit. */
 const WEBP_MAX_SIDE = 16383;
 /** Above this many pixels the decode is not attempted (a 48 MP iPhone photo is well under). */
@@ -32,13 +34,16 @@ const WEBP_QUALITY = 90;
 const WEBP_EFFORT = 2;
 
 /**
- * `heic-candidate`: a HEIF container sharp reports as HEVC, or one sharp cannot
- * read at all (libheif then decides). `other`: not HEIF, or a HEIF sharp reads
- * itself (AVIF), which stays as it is.
+ * `heic-candidate`: an ISO-BMFF file sharp reports as HEVC-coded HEIF (any major
+ * brand: `heic`, `mif1`, `miaf` …), or a HEIF-branded file sharp cannot read at
+ * all. A candidate sharp cannot read fails conversion, because its EXIF could
+ * not be carried, and is stored as `.heic`. `other`: not HEIF, or a HEIF sharp
+ * reads itself (AVIF), which stays as it is.
  */
 export type HeifClass = "heic-candidate" | "other";
 
 const CONVERSION_PROBLEMS = {
+  unreadable: "sharp cannot read its header, so its EXIF and size are unknown",
   tooLarge: "the image has more pixels than the conversion limit",
   decode: "libheif could not decode it",
   exifForm: "its EXIF block has an unrecognized form",
@@ -59,22 +64,49 @@ async function sharpModule(): Promise<typeof Sharp> {
 }
 
 /** sharp's reading of a HEIF header, or null when it cannot parse one. */
-async function heifMetadata(bytes: Uint8Array): Promise<Metadata | null> {
+async function heifMetadata(input: Uint8Array | string): Promise<Metadata | null> {
   const sharp = await sharpModule();
   try {
-    return await sharp(bytes).metadata();
+    return await sharp(input).metadata();
   } catch (_e) {
-    // Unparseable to sharp; libheif gets the final say in convertHeicToWebp.
+    // Unparseable to sharp: classifyHeif decides by the brand, and conversion refuses it.
     return null;
   }
 }
 
 /** Decide from the bytes alone whether `bytes` is a HEIC to convert. */
 export async function classifyHeif(bytes: Uint8Array): Promise<HeifClass> {
-  if (!isHeifHeader(bytes.subarray(0, HEIF_SNIFF_BYTES))) return "other";
-  const metadata = await heifMetadata(bytes);
-  if (metadata === null) return "heic-candidate";
+  return classifyHeifSource({ head: bytes.subarray(0, HEIF_SNIFF_BYTES), source: bytes });
+}
+
+/**
+ * {@link classifyHeif} for bytes not in memory: `head` is the file's first
+ * bytes and `source` its path, which sharp reads only as far as the header.
+ */
+export async function classifyHeifSource({ head, source }: { head: Uint8Array; source: Uint8Array | string }): Promise<HeifClass> {
+  if (!hasFtypBox(head)) return "other";
+  const metadata = await heifMetadata(source);
+  if (metadata === null) return isHeifHeader(head) || ftypBrands(head).some((brand) => HEVC_BRANDS.has(brand)) ? "heic-candidate" : "other";
   return metadata.format === "heif" && metadata.compression === "hevc" ? "heic-candidate" : "other";
+}
+
+/**
+ * An ISO-BMFF file (HEIF, AVIF, MP4, MOV) opens with an `ftyp` box. The cheap
+ * test before asking sharp: the major brand alone misses a HEIC whose major
+ * brand is generic (`miaf`) and lists `heic` only among its compatible brands.
+ */
+export function hasFtypBox(head: Uint8Array): boolean {
+  return head.length >= 8 && String.fromCodePoint(...head.subarray(4, 8)) === "ftyp";
+}
+
+/** The major and compatible brands of the `ftyp` box at the start of `head`, as far as `head` holds them. */
+function ftypBrands(head: Uint8Array): string[] {
+  if (!hasFtypBox(head)) return [];
+  const boxEnd = Math.min(new DataView(head.buffer, head.byteOffset, head.byteLength).getUint32(0), head.length);
+  const brands: string[] = [];
+  // Major brand at 8, minor version at 12, compatible brands from 16.
+  for (let at = 8; at + 4 <= boxEnd; at += at === 8 ? 8 : 4) brands.push(String.fromCodePoint(...head.subarray(at, at + 4)));
+  return brands;
 }
 
 /** A raw TIFF block from sharp's `exif`: HEIF carries it after a JPEG-style `Exif\0\0`. */
@@ -121,7 +153,7 @@ export interface ConvertedWebp {
   height: number;
 }
 
-async function encodeWebp(pixels: DecodedPixels, { metadata, maxSide }: { metadata: Metadata | null; maxSide: number }): Promise<ConvertedWebp> {
+async function encodeWebp(pixels: DecodedPixels, { metadata, maxSide }: { metadata: Metadata; maxSide: number }): Promise<ConvertedWebp> {
   const sharp = await sharpModule();
   const { data, info } = await sharp(pixels.pixels, { raw: { width: pixels.width, height: pixels.height, channels: 4 } })
     .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
@@ -130,9 +162,9 @@ async function encodeWebp(pixels: DecodedPixels, { metadata, maxSide }: { metada
   const bytes = withWebpMetadata(data, {
     width: info.width,
     height: info.height,
-    ...(metadata?.icc === undefined ? {} : { icc: metadata.icc }),
-    ...(metadata?.exif === undefined ? {} : { exif: tiffBlock(metadata.exif) }),
-    ...(metadata?.xmp === undefined ? {} : { xmp: metadata.xmp }),
+    ...(metadata.icc === undefined ? {} : { icc: metadata.icc }),
+    ...(metadata.exif === undefined ? {} : { exif: tiffBlock(metadata.exif) }),
+    ...(metadata.xmp === undefined ? {} : { xmp: metadata.xmp }),
   });
   return { bytes, width: info.width, height: info.height };
 }
@@ -160,14 +192,16 @@ interface ConvertLimits {
 }
 
 async function convertNow(bytes: Uint8Array, { maxPixels, maxSide }: ConvertLimits): Promise<ConvertedWebp> {
+  // Without sharp's reading the EXIF could be silently dropped and the pixel
+  // ceiling could not be checked before the decode allocates.
   const metadata = await heifMetadata(bytes);
-  const width = metadata?.width ?? 0;
-  const height = metadata?.height ?? 0;
+  if (metadata === null) throw new HeicConversionError({ problem: "unreadable" });
+  const { width, height } = metadata;
   if (width * height > maxPixels) throw new HeicConversionError({ problem: "tooLarge", detail: `${String(width)}×${String(height)}` });
   const pixels = await decodeOnce(bytes);
   if (pixels.width * pixels.height > maxPixels) throw new HeicConversionError({ problem: "tooLarge" });
   const converted = await encodeWebp(pixels, { metadata, maxSide });
-  await verify(converted, { hadExif: metadata?.exif !== undefined });
+  await verify(converted, { hadExif: metadata.exif !== undefined });
   return converted;
 }
 

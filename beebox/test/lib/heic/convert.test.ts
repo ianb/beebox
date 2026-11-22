@@ -132,3 +132,30 @@ void test("What a writer stores", async (t) => {
   t.check(results[1]?.bytes, is(truncated));
   t.check(warnings.map((w) => w.split(":")[0]), ["HEIC conversion failed for photo-001.jpg; stored as photo-001.heic"]);
 });
+
+// ## A HEIC sharp cannot read is kept, never converted without its EXIF
+//
+// sharp reads a HEIF header only for the major brands it knows. A HEIC whose
+// major brand is generic (`miaf`, with `heic` among its compatible brands) or
+// one sharp does not list (`hevx`) decodes in libheif, but its EXIF could not be
+// carried, so the date and place would be lost silently. It is stored under a
+// `.heic` name instead, so at least the name matches the bytes.
+void test("A HEIC whose header sharp cannot read is kept as .heic", async (t) => {
+  const warnings: string[] = [];
+  const warn = console.warn;
+  console.warn = (message: string) => warnings.push(message);
+  t.teardown(() => {
+    console.warn = warn;
+  });
+  const results = await Promise.all(["miaf", "hevx"].map(async (brand) => {
+    const bytes = Buffer.from(fixture("red-blue-exif.heic"));
+    bytes.write(brand, 8, "latin1");
+    const stored = await normalizeIncomingImage({ name: `photo-${brand}.jpg`, bytes });
+    return { name: stored.name, outcome: stored.outcome };
+  }));
+  t.check(results, [{ name: "photo-miaf.heic", outcome: "heic" }, { name: "photo-hevx.heic", outcome: "heic" }]);
+  t.check(warnings.map((w) => w.split(": ").slice(1).join(": ")), [
+    "HEIC conversion failed: sharp cannot read its header, so its EXIF and size are unknown",
+    "HEIC conversion failed: sharp cannot read its header, so its EXIF and size are unknown",
+  ]);
+});

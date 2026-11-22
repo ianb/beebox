@@ -20,8 +20,8 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { stageAndCommitPaths } from "../../lib/git/core/operations.js";
-import { hasHeifHeader, normalizeIncomingImage, withExtension } from "../../lib/heic/intake.js";
-import { sanitizeFilename, dedupeName, summarizeBatch, failedItemsNotArrived } from "./batch-format.js";
+import { isHeicFile, normalizeIncomingImage, withExtension } from "../../lib/heic/intake.js";
+import { sanitizeFilename, dedupeName, nameKey, summarizeBatch, failedItemsNotArrived } from "./batch-format.js";
 import { landmarkScanRelDir } from "../landmark/root-dir.js";
 import { attachDirFor } from "../../shared/attach-path.js";
 import { createUploadBatchTemplate, parseUploadBatch, type UploadBatchReceived } from "../../schemas/upload-batch.js";
@@ -285,12 +285,12 @@ async function buildBatchSummary(opts: {
 
 /**
  * Copy one staged file into the batch's attach scope. A HEIC is converted to
- * WebP first (plan:heic-intake-conversion); only a file whose header is HEIF is
- * read into memory, so a large video still streams.
+ * WebP first (plan:heic-intake-conversion). The decision reads only the
+ * file's header; only a HEIC is read into memory, so a large video still streams.
  */
 async function storeBatchFile(opts: { source: string; name: string; attachAbsDir: string; usedNames: Set<string> }): Promise<{ name: string; size: number; mimeType?: string }> {
   const { source, attachAbsDir, usedNames } = opts;
-  if (await hasHeifHeader(source)) {
+  if (await isHeicFile(source)) {
     const image = await normalizeIncomingImage({ name: opts.name, bytes: await fs.readFile(source) });
     const name = dedupeName(image.name, usedNames);
     await fs.writeFile(path.join(attachAbsDir, name), image.bytes);
@@ -299,7 +299,7 @@ async function storeBatchFile(opts: { source: string; name: string; attachAbsDir
     // The commit stages the whole directory, so drop the other outcome's file
     // unless this run wrote it for another upload.
     const other = withExtension(name, path.extname(name) === ".webp" ? ".heic" : ".webp");
-    if (!usedNames.has(other)) await fs.rm(path.join(attachAbsDir, other), { force: true });
+    if (!usedNames.has(nameKey(other))) await fs.rm(path.join(attachAbsDir, other), { force: true });
     return { name, size: image.bytes.length, ...(image.mimeType === undefined ? {} : { mimeType: image.mimeType }) };
   }
   const name = dedupeName(opts.name, usedNames);

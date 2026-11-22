@@ -9,8 +9,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { errorMessage } from "../../shared/error-guards.js";
-import { isHeifHeader } from "../../shared/heif/sniff.js";
-import { classifyHeif, convertHeicToWebp, HEIF_SNIFF_BYTES } from "./convert.js";
+import { classifyHeif, classifyHeifSource, convertHeicToWebp, HEIF_SNIFF_BYTES } from "./convert.js";
 
 /**
  * What a writer stores. `webp`: converted. `heic`: a HEIC that could not be
@@ -45,13 +44,16 @@ export async function normalizeIncomingImage({ name, bytes }: { name: string; by
   }
 }
 
-/** True when the file at `absPath` opens with a HEIF header: the cheap check before reading a whole upload. */
-export async function hasHeifHeader(absPath: string): Promise<boolean> {
+/**
+ * True when the file at `absPath` is a HEIC to convert, decided from its
+ * header without reading the whole file: a bulk batch can hold large videos.
+ */
+export async function isHeicFile(absPath: string): Promise<boolean> {
   const handle = await fs.open(absPath, "r");
   try {
     const head = new Uint8Array(HEIF_SNIFF_BYTES);
     const { bytesRead } = await handle.read(head, 0, HEIF_SNIFF_BYTES, 0);
-    return isHeifHeader(head.subarray(0, bytesRead));
+    return await classifyHeifSource({ head: head.subarray(0, bytesRead), source: absPath }) === "heic-candidate";
   } finally {
     await handle.close();
   }
