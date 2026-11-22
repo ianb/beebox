@@ -414,6 +414,6 @@ void test("A canvas-loop figure's entry is type-checked against the sketch contr
 
   const cached = await seedFigure("Cached", figureStarterSketch("canvas-loop").replace("v.background(\"#0b0e17\"),", "v.background(\"#0b0e17\"),\n    v.cache(\"ring\", 10, 10, () => null),"));
   t.check(cached.payload.split("\n").filter((line) => line.startsWith("export const figureOutdated")), [
-    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (TEA.md, \"Pictures\")")};`,
+    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)")};`,
   ]);
 });

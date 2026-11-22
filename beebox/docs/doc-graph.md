@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-22T18:46:37Z
+Generated: 2026-11-22T20:43:34Z
 Total documents: 728
 
 ## Issues
@@ -98,7 +98,6 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
-- **docs/plans/canvas-loop-doc-staging.md** — "canvas-loop docs in stages: a facts base, a small core, then topic files" (541 lines) · proposal · draft
 - **docs/plans/canvas-loop-examples.review.md** — "Plan review — canvas-loop examples" (40 lines) · plan review
 - **docs/plans/canvas-loop-layout-text-hits.review.md** — "Cross-model review — canvas-loop layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/canvas-loop-scene/README.md** — "canvas-loop scene: Stage 0 notes" (79 lines) · proposal
@@ -177,7 +176,7 @@ Referenced by:
 - docs/box-layout.md:9 (mention) — A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoo
 - docs/box-work.md:14 (mention) — inherits this repo's `AGENTS.md`. `bbx engine init` refuses a nested target
 - docs/box-work.md:28 (link) — for that change ([behavioral notes](../AGENTS.md#behavioral-notes)). At a
-- docs/box/agent-changes.md:37 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
+- docs/box/agent-changes.md:38 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
 - docs/cards/schemas.md:365 (mention) — 5. The agent guide is `@`-included in `AGENTS.md`, so agents always see the card type list
 - docs/cards/validation.md:32 (mention) — A box `AGENTS.md` size warning appears once per file and size tier in each
 - docs/design/extensibility.md:33 (mention) — prompts), don't build it. Small additions — an `AGENTS.md` file with custom
@@ -204,6 +203,7 @@ Referenced by:
 - docs/implemented-plans/box-view-guidance-and-checks.md:599 (mention) — lints; the preset is a standalone package (root `AGENTS.md`: *"Shared
 - docs/implemented-plans/boxes-as-packages-v2.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/browse-per-command-cost.md:43 (mention) — - Root `AGENTS.md`: "Write code in TypeScript; a `.js` or `.mjs` file is only a thin
+- docs/implemented-plans/canvas-loop-doc-staging.md:35 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
 - docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:48 (mention) — | Docs: canvas-loop AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
@@ -328,7 +328,6 @@ Referenced by:
 - docs/plans/asset-offbox-storage.md:365 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
 - docs/plans/box-commentary-surface.md:383 (mention) — (AGENTS.md exempts "per-box config, throwaway replies, and personal memory"),
 - docs/plans/canvas-loop-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
-- docs/plans/canvas-loop-doc-staging.md:33 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
 - docs/plans/canvas-loop-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/canvas-loop-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/change-based-test-selection.md:338 (mention) — per-worktree `AGENTS.md` mirrors regenerate from it.
@@ -842,6 +841,7 @@ Referenced by:
 - docs/implemented-plans/box-docs-in-package.md:93 (mention) — - `README.md`: an index, one line per doc: filename and a one-line "read this
 - docs/implemented-plans/box-shape-in-package-json.md:81 (mention) — `README.md:46`, `dev/lib/context-assembly/assembly.ts:119`.
 - docs/implemented-plans/boxes-as-packages-v2.md:501 (mention) — (a real converted v2 box); `README.md`, `docs/server/boxes.md`, and `deploy/README.md` are
+- docs/implemented-plans/canvas-loop-doc-staging.md:37 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
 - docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:256 (mention) — Checked against current main with a throwaway prototype: README.md, TEA.md
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:69 (mention) — - **Authored docs:** about 1,500 lines (`TEA.md`, `BRUSHES.md`, `README.md`,
@@ -2874,7 +2874,7 @@ References:
 
 #### docs/box/agent-changes.md
 
-Title: "What changed for box agents" | 39 lines | current reference
+Title: "What changed for box agents" | 40 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:145 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
@@ -2909,7 +2909,7 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:19 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
+- docs/box/agent-changes.md:20 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
 #### docs/box/history.md
@@ -2948,7 +2948,7 @@ Referenced by:
 Title: "Markdown in card bodies" | 142 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:14 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
+- docs/box/agent-changes.md:15 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
@@ -2962,7 +2962,7 @@ Referenced by:
 Title: "Add iPhone photos through an Apple Photos album" | 28 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:28 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
+- docs/box/agent-changes.md:29 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
 - docs/box/what-you-could-do.md:44 (mention) — setup](phone-photos.md).
 - docs/implemented-plans/doc-structure-media.md:72 (mention) — `docs/box/phone-photos.md` (box-facing), the card format's attachment rules.
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
@@ -2996,7 +2996,7 @@ References:
 Title: "Publishing a site from this box" | 626 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:38 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
+- docs/box/agent-changes.md:39 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
 - docs/implemented-plans/publication-card-home.md:165 (mention) — - `docs/box/publishing.md`: rewrite sections at lines 14, 80, 82, 129, 542 and 645. One example card plus `static/`; the
 - docs/publishing.md:5 (link) — [`docs/box/publishing.md`](box/publishing.md); this page covers server custody,
 - docs/unimplemented-plans/temporal-everywhere.md:537 (mention) — `docs/box/publishing.md:416` (*`new Date().getFullYear()`* →
@@ -3025,7 +3025,7 @@ Title: "Writing Box-Local Schemas" | 319 lines | current reference
 Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:281 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
-- docs/box/agent-changes.md:36 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
+- docs/box/agent-changes.md:37 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
 - docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3057,7 +3057,7 @@ Title: "Todos" | 105 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:150 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
-- docs/box/agent-changes.md:31 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
+- docs/box/agent-changes.md:32 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
 - docs/glossary.md:87 (mention) — **now / later** — The two states of an open todo a person sees: *now* (past its `due`, past its `start`, or undated) and
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
@@ -3107,7 +3107,7 @@ Referenced by:
 Title: "Activity triggers" | 167 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:16 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/agent-changes.md:17 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
 
@@ -4710,11 +4710,27 @@ References:
 Title: "canvas-loop: strict development diagnostics" | 875 lines | shipped history | implemented
 
 Referenced by:
-- docs/plans/canvas-loop-doc-staging.md:12 (mention) — **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-
+- docs/implemented-plans/canvas-loop-doc-staging.md:14 (mention) — **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-
 
 References:
-- → ../issues/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md (frontmatter)
+- → ../issues/closed/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md (frontmatter)
 - → docs/implemented-plans/canvas-loop-idle-redraw-warning.md (mention)
+
+#### docs/implemented-plans/canvas-loop-doc-staging.md
+
+Title: "canvas-loop docs in stages: a facts base, a small core, then topic files" | 603 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md:60 (link) — Idea 1 was tested and shipped through [canvas-loop-doc-staging](../../beebox/docs/implemented-plans/canvas-loop-doc-stag
+
+References:
+- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (frontmatter)
+- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (link)
+- → ../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md (link)
+- → docs/implemented-plans/canvas-loop-dev-diagnostics.md (mention)
+- → AGENTS.md (mention)
+- → README.md (mention)
+- → ../research/agent-doc-compression/README.md (link)
 
 #### docs/implemented-plans/canvas-loop-figure.md
 
@@ -9945,19 +9961,6 @@ References:
 - → docs/mobile-contract.md (mention)
 - → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
 
-#### docs/plans/canvas-loop-doc-staging.md **[ORPHAN]**
-
-Title: "canvas-loop docs in stages: a facts base, a small core, then topic files" | 541 lines | proposal | draft
-
-References:
-- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (frontmatter)
-- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (link)
-- → ../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md (link)
-- → docs/implemented-plans/canvas-loop-dev-diagnostics.md (mention)
-- → AGENTS.md (mention)
-- → docs/plans/README.md (mention)
-- → ../research/agent-doc-compression/README.md (link)
-
 #### docs/plans/canvas-loop-examples.review.md **[ORPHAN]**
 
 Title: "Plan review — canvas-loop examples" | 40 lines | plan review
@@ -11194,7 +11197,6 @@ Referenced by:
 - docs/plans/agent-docs.md:52 (mention) — (55 types), the prose docs from `docs/box/`, and a `README.md` index whose
 - docs/plans/asset-annex.md:1082 (mention) — the server. See that directory's `README.md` for the restore
 - docs/plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
-- docs/plans/canvas-loop-doc-staging.md:35 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
 - docs/plans/canvas-loop-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
 - docs/plans/canvas-loop-examples.subplan.md:229 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/plans/container-first.md:324 (mention) — `tailscale.env.example`, `.gitignore`, `README.md`),

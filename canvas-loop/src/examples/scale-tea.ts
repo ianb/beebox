@@ -1,11 +1,11 @@
-// A balance with two pans, hit by name (TEA.md, "Names and hits"):
+// A balance with two pans, hit by name (docs/input-hits.md):
 //
 //   - each pan is a `v.at` named `pan-left` or `pan-right`; click a pan to add
 //     a weight. The bowl has `fill: "transparent"`, so its inside takes the hit.
 //   - each weight is named from its model id (`weight-3`), inside its pan, so
 //     a click on it has `targets` `["weight-3", "pan-left"]`: it removes the
 //     weight instead of adding one.
-//   - the caption is a column holding a row (TEA.md, "Layout").
+//   - the caption is a column holding a row (docs/draw-layout.md).
 //
 // `update` never repeats `draw`'s position math, and the events file aims by
 // `"target"`, so the clicks follow the pans as the beam tilts.

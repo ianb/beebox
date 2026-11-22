@@ -1,5 +1,5 @@
 // The same-drawing warnings: `draw` rebuilt a drawing it had already made. A
-// browser calls `draw` only when the model or params changed (TEA.md), so a
+// browser calls `draw` only when the model or params changed (docs/start.md), so a
 // model that changes while the drawing does not (time kept in the model while
 // nothing moves) costs a whole `draw` and render each frame for nothing; and
 // static art drawn outside a picture is rebuilt every frame the rest moves.
@@ -305,7 +305,7 @@ export class SameDrawingWatch {
         ? `${fieldText(idle)} When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep`
         : " Keep";
     return [
-      `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`v.picture\` (TEA.md, Performance).`,
+      `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model or params calls \`draw\` and renders again.${advice} the drawing in a \`v.picture\` (canvas-loop docs, perf).`,
     ];
   }
 
@@ -334,7 +334,7 @@ export class SameDrawingWatch {
     this.#saidStatic = true;
     this.#run.still = undefined;
     return [
-      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`v.picture\`: its body is recorded once and placed each frame (TEA.md, Pictures).`,
+      `frames ${run.from}–${a.frame}: \`draw\` rebuilt the same ${kept} nodes, glyphs and points at each of ${count} redraws while other parts changed. Most in ${named([...parts.values()])}. Keep art that does not change in a \`v.picture\`: its body is recorded once and placed each frame (canvas-loop docs, draw-pictures).`,
     ];
   }
 
