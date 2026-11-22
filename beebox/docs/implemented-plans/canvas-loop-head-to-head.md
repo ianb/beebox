@@ -1,9 +1,9 @@
 ---
 title: "canvas-loop head-to-head: agents build the same pieces in canvas-loop, D3, p5.js and PixiJS"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md
+  - ../../../issues/closed/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md
 ---
 # canvas-loop head-to-head
 
@@ -11,7 +11,7 @@ Agents build the same small interactive pieces in canvas-loop and in three other
 
 The boxholder, 2026-11-22 (discussion in chat): libraries PixiJS, p5.js and D3 ("D3 ... for some of the educational examples", "more interested in D3 for physics toy or something"); not Motion; a range of pieces drawn from what canvas-loop is used for; "Inputs and HTML/text is a hard one, so we should include that"; painterly for the canvas systems; "we should pressure them to implement efficiently", meaning the agents should work efficiently ("try to get 'er done"); "You should be able to do this in subagents entirely".
 
-**Issues addressed:** `issues/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md`.
+**Issues addressed:** `issues/closed/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md`.
 
 ## Design
 
