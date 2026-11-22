@@ -78,8 +78,18 @@ export interface Hatching {
 }
 
 /**
+ * An author-written WGSL effect (BRUSHES.md "Your own shader"): `code` defines
+ * `fn shade(px: Pixel) -> vec3f`, which recolours each pixel the group drew;
+ * `inputs` are named numbers (or 2–4 of them) it reads as `inputs.<name>`.
+ */
+export interface ShaderEffect {
+  readonly code: string;
+  readonly inputs?: Readonly<Record<string, number | readonly number[]>>;
+}
+
+/**
  * Effects on a group, applied in this fixed order: colour adjustments, blur,
- * wash, hatching, paper; then glow and shadow are drawn beneath the result.
+ * wash, hatching, paper, shader; then glow and shadow are drawn beneath the result.
  * Lengths are in the coordinates where the group is called. For another
  * order, nest groups.
  */
@@ -110,5 +120,6 @@ export interface Effects {
   readonly hatching?: Hatching;
   /** Paper texture over what the group drew, only where it drew, 0..1. */
   readonly paper?: number;
+  readonly shader?: ShaderEffect;
 }
 

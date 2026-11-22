@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-20T01:29:20Z
-Total documents: 714
+Generated: 2026-11-22T14:30:15Z
+Total documents: 723
 
 ## Issues
 
@@ -20,6 +20,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/box-schema-reload.md** — "Box-local schema reload — design & implementation plan" (360 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: colour variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-loop-shader-effect.md** — "canvas-loop shader effect" (300 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-text-and-radii.subplan.md** — "canvas-loop: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-sound-library.subplan.md** — "canvas-loop: instruments, a sample library, and sound guidance" (289 lines) · shipped history · implemented
@@ -125,9 +126,11 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
+- **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using canvas-loop's helper modules and images" (14 lines)
 - **test/manual/README.md** — "Manual tests" (44 lines)
 
 ### Broken References
@@ -365,6 +368,7 @@ Referenced by:
 - ../.claude/skills/bbx-context/SKILL.md:3 (mention) — description: Design or troubleshoot durable guidance loaded by box agents, including box AGENTS.md files, path rules, sc
 - ../.claude/skills/bbx-issue-actions/SKILL.md:106 (mention) — `AGENTS.md`), so query that first; the `-S` guess is the fallback for
 - ../.claude/skills/bbx-plan/TEMPLATE.md:36 (mention) — - beebox/AGENTS.md — conventions, validation contract, "no features
+- ../.claude/skills/browse/SKILL.md:65 (mention) — failures. Package useful UI evidence as one labeled exhibit (root AGENTS.md). Commands
 - ../.claude/skills/browse/references/authentication.md:54 (mention) — live sessions (`beebox/AGENTS.md`). If you cannot get one, say which findings
 - ../.claude/skills/knowledge-audit/SKILL.md:3 (mention) — description: Test what a real agent learned from its guidance. Box audits cover box-loaded guidance (box AGENTS.md, gene
 - ../.claude/skills/launch-worktree-session/SKILL.md:66 (mention) — `/finish` or `$finish` in prose. Both agents read `AGENTS.md`. Pass handoff
@@ -486,6 +490,7 @@ Referenced by:
 - ../issues/features/2026-07-22-modeled-demo-family-box.md:76 (mention) — so it doesn't inherit the dev AGENTS.md), like every other box.
 - ../issues/features/2026-10-08-course-session-cannot-open-with-the-tutor.md:25 (mention) — Options: let the course's `AGENTS.md` or landmark name a first message the
 - ../issues/features/2026-10-09-citation-conventions-and-kept-copies-of-sources.md:60 (mention) — context (a landmark or course whose `AGENTS.md` says so, a research
+- ../issues/features/2026-11-22-verify-a-diff-against-a-clean-tree.md:28 (mention) — Root `AGENTS.md` now tells agents to give concurrent implementers disjoint
 - ../issues/watch/2026-08-28-ws-upgrade-touches-worktree-activity.md:12 (mention) — upgrade. The router contract (root `AGENTS.md`, `bin/AGENTS.md`) says only HTTP
 - ../research/AGENTS.md:6 (mention) — ideas and validate or challenge our own bets. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this r
 - ../research/agentic-workflows-survey.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -495,6 +500,7 @@ Referenced by:
 - ../research/backend-alternatives/2026-08-25-oh-my-pi.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/backend-alternatives/2026-10-18-pi.md:9 (mention) — boxholder: is plain pi complete enough on its own, in particular "can pi read AGENTS.md
 - ../research/beads-vs-issues.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- ../research/canvas-loop-animation/character-animation.md:279 (mention) — - **Default to pure-of-time.** Gait from distance, idle, blink, springs from a stored event, delay-line tails, window-re
 - ../research/claude-code-hooks-patterns.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/claude-elixir-phoenix/README.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/claude-elixir-phoenix/enforcement-and-hooks.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -3125,7 +3131,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 30 lines | current reference
+Title: "What's new in Bee Box" | 32 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4680,6 +4686,7 @@ Title: "canvas-loop figure runtime" | 300 lines | shipped history | implemented
 
 Referenced by:
 - docs/implemented-plans/figure-card-type.md:20 (mention) — > `docs/implemented-plans/canvas-loop-figure.md`; the `p5js|three|d3` enumerations below
+- ../issues/features/2026-11-22-canvas-loop-mountsketch-host-params.md:16 (mention) — **Earlier discussion.** `beebox/docs/implemented-plans/canvas-loop-figure.md` "NOT in scope" and "Open design questions"
 
 References:
 - → docs/engineering-principles.md (mention)
@@ -4726,6 +4733,16 @@ References:
 - → docs/plans/canvas-brushes.md (link)
 - → AGENTS.md (mention)
 - → README.md (mention)
+
+#### docs/implemented-plans/canvas-loop-head-to-head.md
+
+Title: "canvas-loop head-to-head: agents build the same pieces in canvas-loop, D3, p5.js and PixiJS" | 114 lines | shipped history | implemented
+
+Referenced by:
+- ../research/canvas-loop-head-to-head/README.md:3 (link) — Dated snapshot, 2026-11-22. Fresh agents (Claude Opus 5.5) built the same five small pieces in canvas-loop and in D3 7.9
+
+References:
+- → ../issues/closed/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md (frontmatter)
 
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
 
@@ -4823,6 +4840,14 @@ References:
 - → docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md (mention)
 - → docs/plans/canvas-loop-box-figures.subplan.md (mention)
 - → docs/implemented-plans/canvas-loop-returned-scene.subplan.md (mention)
+
+#### docs/implemented-plans/canvas-loop-shader-effect.md **[ORPHAN]**
+
+Title: "canvas-loop shader effect" | 300 lines | shipped history | implemented
+
+References:
+- → docs/plans/canvas-loop-images.md (mention)
+- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
 
 #### docs/implemented-plans/canvas-loop-sound.md **[ORPHAN]**
 
@@ -9841,6 +9866,7 @@ Referenced by:
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:28 (mention) — (`canvas-loop-box-figures.subplan.md`) owns; old courseware figures get a
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:1256 (mention) — (`canvas-loop-box-figures.subplan.md`, "What (c) needs from (a), and the
 - docs/implemented-plans/canvas-loop-scene.md:398 (mention) — error on the card, not a blank) (`canvas-loop-box-figures.subplan.md`).
+- docs/implemented-plans/canvas-loop-shader-effect.md:67 (mention) — - **Server runs.** `bbx figure run` renders in a child process killed after a timeout (`beebox/src/cli/commands/figure/r
 - docs/plans/canvas-loop-scene/stage5/checkpoint5-handoff.md:77 (mention) — `canvas-loop-box-figures.subplan.md`, about 835 lines. It moves beebox's
 - docs/plans/canvas-loop-scene/stage5/checkpoint5.md:11 (mention) — | (c) `canvas-loop-box-figures.subplan.md` | beebox's figure card and `bbx figure run`, the server's Vulkan driver, box-
 - docs/plans/canvas-loop-scene/stage5/figures-timing.md:3 (mention) — Notes for C5 of `beebox/docs/plans/canvas-loop-box-figures.subplan.md`. This
@@ -9893,6 +9919,17 @@ References:
 - → AGENTS.md (mention)
 - → docs/plans/README.md (mention)
 
+#### docs/plans/canvas-loop-images.md
+
+Title: "canvas-loop image assets" | 124 lines | proposal | draft
+
+Referenced by:
+- docs/implemented-plans/canvas-loop-shader-effect.md:49 (mention) — - **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-as
+- docs/plans/canvas-loop-performance.md:121 (mention) — - Image assets (`canvas-loop-images.md`), being built in parallel.
+
+References:
+- → docs/plans/canvas-loop-sketch-helpers.md (mention)
+
 #### docs/plans/canvas-loop-layout-text-hits.review.md **[ORPHAN]**
 
 Title: "Cross-model review — canvas-loop layout boxes, text runs and named hits" | 36 lines | plan review
@@ -9912,6 +9949,49 @@ References:
 - → docs/plans/canvas-brushes.md (link)
 - → docs/box-work.md (mention)
 - → AGENTS.md (mention)
+
+#### docs/plans/canvas-loop-motion.md
+
+Title: "canvas-loop motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
+
+Referenced by:
+- docs/plans/canvas-loop-sketch-helpers.md:11 (mention) — Four more pure helper modules for canvas-loop sketches, importable as values like `@ianbicking/canvas-loop/motion` (plan
+- ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/canvas-loop-motion.md
+- ../research/canvas-loop-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `canvas-loop-motion.md` (the draft plan). Date
+
+#### docs/plans/canvas-loop-performance.md
+
+Title: "canvas-loop performance: measure, warn, remove foot-guns" | 122 lines | proposal | draft
+
+Referenced by:
+- docs/plans/canvas-loop-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
+
+References:
+- → docs/plans/canvas-loop-picture-turns.md (link)
+- → docs/plans/canvas-loop-images.md (mention)
+
+#### docs/plans/canvas-loop-picture-turns.md
+
+Title: "canvas-loop: reuse a picture's raster while it turns and scales" | 125 lines | proposal | draft
+
+Referenced by:
+- docs/plans/canvas-loop-performance.md:27 (link) — **Deferred to its own plan** (done: [canvas-loop-picture-turns](canvas-loop-picture-turns.md)): picture raster reuse und
+
+References:
+- → docs/plans/canvas-loop-performance.md (mention)
+
+#### docs/plans/canvas-loop-sketch-helpers.md
+
+Title: "canvas-loop sketch helpers: random, geometry, color, creature" | 162 lines | proposal | draft
+
+Referenced by:
+- docs/plans/canvas-loop-images.md:31 (mention) — - **One catalogue** (plan `canvas-loop-sketch-helpers.md`): `src/core/helper-modules.ts` stays an exact map of helper pa
+- ../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md:5 (frontmatter) — design: ../../../beebox/docs/plans/canvas-loop-sketch-helpers.md
+
+References:
+- → ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md (frontmatter)
+- → ../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md (frontmatter)
+- → docs/plans/canvas-loop-motion.md (mention)
 
 #### docs/plans/capture-fast-landing.md
 
@@ -13007,6 +13087,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
+### src/frontend/dist/earcons/
+
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
+
 ### src/frontend/public/earcons/
 
 #### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
@@ -13109,6 +13197,14 @@ Referenced by:
 - docs/plans/scan-vision-claude.md:363 (mention) — `src/services/AGENTS.md` named-params + describe rules.
 - docs/testing/check.md:245 (mention) — in-memory fakes. The service layer is documented in `src/services/AGENTS.md`.
 - src/connectors/AGENTS.md:15 (mention) — See `src/services/AGENTS.md` for the full service layer documentation: interfaces, fakes, call logging, and testing patt
+
+### test/fixtures/smoke-figure-helpers/
+
+#### test/fixtures/smoke-figure-helpers/README.md **[ORPHAN]**
+
+Title: "Smoke fixture: a figure using canvas-loop's helper modules and images" | 14 lines
+
+No references in or out.
 
 ### test/fixtures/theme-tour/
 

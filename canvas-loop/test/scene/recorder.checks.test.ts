@@ -187,3 +187,24 @@ test("removed calls: v.ctx, v.cache, v.sprite and v.paperTexture fail with Remov
     );
   }
 });
+
+test("effects.shader is checked at the call, on a group or a style, and copied", () => {
+  const code = "fn shade(px: Pixel) -> vec3f { return px.color.rgb * inputs.k; }";
+  const record = (draw: (v: View) => Drawing): ReturnType<SceneRecorder["record"]> => new SceneRecorder({ width: 40, height: 30 }).record(draw);
+  const usage = (message: RegExp) => (e: unknown): boolean => e instanceof SketchUsageError && message.test(e.message);
+  // @ts-expect-error -- a key ShaderEffect does not have
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, uniforms: {} } } }, [])), usage(/effects.shader: no "uniforms" \(code, inputs\)/));
+  assert.throws(() => record((v) => v.rect(0, 0, 4, 4, { fill: "#000", effects: { shader: { code: "@fragment fn shade(px: Pixel) -> vec3f { return vec3f(0.0); }" } } })), usage(/effects.shader.code line 1: `@fragment` is not allowed/));
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, inputs: { k: Number.NaN } } } }, [])), usage(/effects.shader.inputs.k must be a finite number or 2–4/));
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, inputs: { k: [1, 2, 3, 4, 5] } } } }, [])), usage(/inputs.k must be/));
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, inputs: { k: 1e40 } } } }, [])), usage(/inputs.k must be/), "past f32's range");
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, inputs: { k: Array.from<number>({ length: 3 }) } } } }, [])), usage(/inputs.k must be/), "holes");
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, inputs: { loop: 1 } } } }, [])), usage(/"loop" is not a usable WGSL name/));
+  assert.throws(() => record((v) => v.group({ effects: { shader: { code, inputs: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`k${i}`, i])) } } }, [])), usage(/inputs has 17 values; the most is 16/));
+  const inputs = { k: 0.5, tint: [1, 0.5, 0.25] };
+  const rec = record((v) => v.group({ effects: { shader: { code, inputs } } }, v.rect(0, 0, 4, 4, { fill: "#000" })));
+  inputs.k = 2;
+  const group = rec.scene.children[0];
+  assert.equal(group?.kind, "group");
+  assert.deepEqual(group.kind === "group" ? group.effects?.shader : undefined, { code, inputs: { k: 0.5, tint: [1, 0.5, 0.25] } }, "copied at the call");
+});

@@ -1,5 +1,5 @@
 // Effect passes over one finished layer (R5 step 2): colour adjustments, blur,
-// wash, hatching and paper (painterly.ts), then glow and shadow drawn beneath,
+// wash, hatching and paper (painterly.ts), an author's shader (shader-user.ts), then glow and shadow drawn beneath,
 // both made from the layer as it was before the effects. One texture per pass; the compositing probe's shared pages are
 // not built yet. A large glow, shadow or blur is drawn on a coarser grid (`blurFx`); bevel, lighting, wash and
 // hatching blur at full resolution.
@@ -12,16 +12,19 @@ import { heightOf, widthOf } from "./jobs.js";
 import type { FxPipe } from "./pipelines.js";
 
 interface Stage {
-  readonly pipe: FxPipe;
+  /** One of the fixed effect pipelines, or a shader effect's (shader-user.ts), on the same bind group layouts. */
+  readonly pipe: FxPipe | GPURenderPipeline;
   /** v[1] onward of the effect record (v[0] is the layer's region, v[9] its texture size). */
   readonly fields: readonly number[];
   readonly inputs: readonly GPUTexture[];
-  readonly kernel?: readonly number[];
+  readonly kernel?: ArrayLike<number>;
+  /** Bound at group 2: testing mode's shader flags. */
+  readonly extra?: GPUBindGroup;
   /** Texels each output pixel reads, for the work counters. */
   readonly taps: number;
 }
 
-function runStage(s: Stage, a: { f: Frame; w: number; h: number }): GPUTexture {
+export function runStage(s: Stage, a: { f: Frame; w: number; h: number }): GPUTexture {
   const { f, w, h } = a;
   const out = f.pool.acquire({ w, h, format: "rgba8unorm" });
   const rec = new Float32Array(40);
@@ -35,9 +38,10 @@ function runStage(s: Stage, a: { f: Frame; w: number; h: number }): GPUTexture {
   const views = [0, 1, 2].map((i) => (s.inputs[i] ?? f.pipes.dummy).createView());
   const g1 = f.device.createBindGroup({ layout: f.pipes.f1, entries: views.map((resource, binding) => ({ binding, resource })) });
   const pass = beginPass(f, { tex: out, clear: true, kind: "effect" });
-  pass.setPipeline(f.pipes.fx[s.pipe]);
+  pass.setPipeline(typeof s.pipe === "string" ? f.pipes.fx[s.pipe] : s.pipe);
   pass.setBindGroup(0, g0);
   pass.setBindGroup(1, g1);
+  if (s.extra !== undefined) pass.setBindGroup(2, s.extra);
   pass.draw(6, 1, 0, 0);
   pass.end();
   effectPass(f, { w, h, taps: s.taps });
@@ -131,6 +135,10 @@ export function encodeFx(job: Job, a: { tex: GPUTexture; f: Frame }): GPUTexture
     // layer cut there gets no drying edge along it; edges inside the canvas still dry.
     const hold = job.seen === undefined ? undefined : { x0: job.seen.x0 - job.rect.x0, y0: job.seen.y0 - job.rect.y0, x1: job.seen.x1 - job.rect.x0, y1: job.seen.y1 - job.rect.y0 };
     effected = f.painterly.encode(plan.painterly, { f, src: effected, rect: job.rect, hold, blur: (t, sigma) => blur2(t, { ...size, sigma, hold }) });
+    temps.push(effected);
+  }
+  if (plan.shader !== undefined) {
+    effected = f.shaders.encode(plan.shader, { f, src: effected, rect: job.rect, slot: f.shaderFlags?.slots.get(job) ?? 0 });
     temps.push(effected);
   }
   let result = effected;
