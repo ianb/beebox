@@ -1,0 +1,93 @@
+// The same-drawing warnings: idle redraws (the model changes, the drawing does not) and static parts rebuilt
+// every redraw while the rest moves.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { Drawing, View } from "../../src/core/tea.js";
+import { SAME_DRAWING_FRAMES, SameDrawingWatch } from "../../src/scene/same-drawing.js";
+import { SceneRecorder } from "../../src/scene/recorder/view.js";
+
+/** Frames 0..frames-1 drawn by `draw(v, frame)`, each with a new model unless `sameModel`; every warning by frame. */
+function run(a: { frames: number; draw: (v: View, frame: number) => Drawing; sameModel?: boolean }): { frame: number; text: string }[] {
+  const rec = new SceneRecorder({ width: 400, height: 300 });
+  const watch = new SameDrawingWatch();
+  const params = {};
+  const kept = {};
+  const out: { frame: number; text: string }[] = [];
+  for (let frame = 0; frame < a.frames; frame++) {
+    const { scene } = rec.record((v) => a.draw(v, frame));
+    const model = a.sameModel === true ? kept : { frame };
+    for (const text of watch.drew({ frame, scene, model, params })) out.push({ frame, text });
+  }
+  return out;
+}
+
+/** A closed outline of `n` points: heavy enough alone to count as static art. */
+function hills(v: View, n: number): Drawing {
+  return v.polygon(Array.from({ length: n }, (_, i): [number, number] => [i * (400 / n), 200 + (i % 7) * 3]), { fill: "#4a6", name: "hills" });
+}
+
+test("an unchanged drawing from a model that changes every frame warns once, after SAME_DRAWING_FRAMES redraws", () => {
+  const draw = (v: View): Drawing => [v.background("#fff"), v.circle(100, 100, 20, { fill: "#c33" })];
+  assert.deepEqual(run({ frames: SAME_DRAWING_FRAMES, draw }), []);
+  const warned = run({ frames: 300, draw });
+  assert.equal(warned.length, 1);
+  assert.equal(warned[0]?.frame, SAME_DRAWING_FRAMES);
+  assert.match(warned[0]?.text ?? "", /return the same model from `update` on `tick`/u);
+});
+
+test("redraws from the same model object are not counted", () => {
+  assert.deepEqual(run({ frames: 300, sameModel: true, draw: (v) => v.circle(100, 100, 20, { fill: "#c33" }) }), []);
+});
+
+test("an ease that never quite arrives counts as unchanged once it is within a billionth", () => {
+  // x += (0 - x) * 0.22 from 1: below 1e-9 after about 84 frames, never exactly 0 in 300.
+  const xs: number[] = [1];
+  for (let i = 1; i < 300; i++) xs.push((xs[i - 1] ?? 0) * 0.78);
+  const warned = run({ frames: 300, draw: (v, f) => v.at({ rotate: xs[f] ?? 0 }, v.rect(0, 0, 50, 10, { fill: "#333" })) });
+  assert.equal(warned.length, 1);
+  assert.ok((warned[0]?.frame ?? 0) > 84 + SAME_DRAWING_FRAMES - 5);
+});
+
+test("motion far below a pixel in local units, under a large scale, is not idle", () => {
+  const warned = run({ frames: 300, draw: (v, f) => v.at({ scale: 10_000 }, v.rect((f % 2) * 0.00009, 0, 0.01, 0.01, { fill: "#333" })) });
+  assert.deepEqual(warned, []);
+});
+
+test("a drawing that changes every frame never warns, even beside small static art", () => {
+  const warned = run({ frames: 300, draw: (v, f) => [v.background("#fff"), hills(v, 50), v.circle(f, 100, 20, { fill: "#c33" })] });
+  assert.deepEqual(warned, []);
+});
+
+test("large static art rebuilt while something else moves warns, naming it; in a picture it does not", () => {
+  const warned = run({ frames: 300, draw: (v, f) => [v.background("#fff"), hills(v, 500), v.circle(f, 100, 20, { fill: "#c33" })] });
+  assert.equal(warned.length, 1);
+  assert.match(warned[0]?.text ?? "", /polygon "hills"/u);
+  assert.match(warned[0]?.text ?? "", /v\.picture/u);
+  const pictured = run({
+    frames: 300,
+    draw: (v, f) => [v.background("#fff"), v.place(v.picture({ key: "hills" }, () => hills(v, 500)), 0, 0), v.circle(f, 100, 20, { fill: "#c33" })],
+  });
+  assert.deepEqual(pictured, []);
+});
+
+test("two large parts that take turns changing are not static art", () => {
+  const warned = run({
+    frames: 300,
+    draw: (v, f) => [
+      v.group({}, hills(v, 500 + Math.floor(f / 2) * 2)),
+      v.group({}, hills(v, 500 + Math.floor((f + 1) / 2) * 2)),
+    ],
+  });
+  assert.deepEqual(warned, []);
+});
+
+test("many placements of a kept picture beside a moving shape are not static art", () => {
+  const warned = run({
+    frames: 300,
+    draw: (v, f) => {
+      const dot = v.picture({ key: "dot" }, () => v.circle(2, 2, 2, { fill: "#000" }));
+      return [Array.from({ length: 600 }, (_, i) => v.place(dot, (i % 30) * 10, Math.floor(i / 30) * 10)), v.circle(f, 100, 20, { fill: "#c33" })];
+    },
+  });
+  assert.deepEqual(warned, []);
+});

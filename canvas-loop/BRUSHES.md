@@ -608,6 +608,15 @@ backing stores, at least 64 MB): one past it waits for a later frame, named
 once. `examples:check` fails
 on these warnings like any other.
 
+Two more warnings compare each drawing with earlier ones, on every frame of a
+run and in the same development figures. A redraw counts only when the model
+or params are new objects. One says when `draw` returned the same drawing for
+60 redraws in a row (numbers within a billionth, so an ease that never quite
+arrives counts): return the same model from `tick` instead. The other says
+when parts of 400 or more nodes, glyphs and outline points stayed exactly the
+same for 60 redraws while the rest changed, and names the largest: keep them
+in a picture. A placed picture weighs nothing. Each is said once a run.
+
 An effect whose blur passes 256 device pixels, or a shadow whose offset and
 blur together pass 1,024, is drawn cut to that and warns once (a scale-up can
 widen a legal blur that far).
