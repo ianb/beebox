@@ -101,8 +101,16 @@ async function pruneAll(): Promise<string[]> {
   return skipped;
 }
 
-const swept = sweepDevTempRoot({ now: Date.now(), dryRun });
-if (dryRun && swept.length > 0) console.log(`[disk-hygiene] would delete ${String(swept.length)} idle dev temp entries: ${swept.join(", ")}`);
+// A refused root (a symlink, not private) is reported, and the disk checks
+// below still run.
+let sweepFailed = false;
+try {
+  const swept = sweepDevTempRoot({ now: Date.now(), dryRun });
+  if (dryRun && swept.length > 0) console.log(`[disk-hygiene] would delete ${String(swept.length)} idle dev temp entries: ${swept.join(", ")}`);
+} catch (e) {
+  process.stderr.write(`disk-hygiene: dev temp root not swept: ${e instanceof Error ? e.message : String(e)}\n`);
+  sweepFailed = true;
+}
 
 const before = freeGb();
 let skipped: string[] = [];
@@ -112,7 +120,7 @@ const after = freeGb();
 if (after >= LOW_DISK_GB) {
   // `resolve` honors SCHEDULE_DRY_RUN itself.
   await execa(SCHEDULES_CLI, ["resolve", "--condition", LOW_DISK_CONDITION], { stdio: "inherit" });
-  process.exit(0);
+  process.exit(sweepFailed ? 1 : 0);
 }
 
 const message = [
@@ -128,10 +136,13 @@ const message = [
 if (dryRun) {
   console.log("[disk-hygiene] would alert (important): Disk space is low");
   console.log(message);
-  process.exit(0);
+  process.exit(sweepFailed ? 1 : 0);
 }
 await execa(
   SCHEDULES_CLI,
   ["alert", "--priority", "important", "--condition", LOW_DISK_CONDITION, "--title", "Disk space is low", "--message", message],
   { stdio: "inherit" },
 );
+
+// A refused dev temp root is not a pass, even when the disk checks are.
+if (sweepFailed) process.exitCode = 1;

@@ -12,7 +12,7 @@
  * start in `bin/bbx` or a launcher); `bin/test/lib/dev-tmp.test.ts` runs one
  * case table against both.
  */
-import { lstatSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { lstatSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -45,7 +45,16 @@ export function devTempRoot(home?: string): string {
 /** macOS's per-user temp dir exactly (`getconf DARWIN_USER_TEMP_DIR`); a subdirectory of it is a caller's choice. */
 const MACOS_USER_TEMP = /^(?:\/private)?\/var\/folders\/[^/]+\/[^/]+\/T\/?$/u;
 
-/** Pure: TMPDIR unset, or macOS's per-user default. Any other value is a caller's deliberate choice. */
+/** Pure: the temp dir Node's `os.tmpdir()` would use (TMPDIR, else TMP, else TEMP); undefined for none. */
+export function effectiveTemp(env: Readonly<Record<string, string | undefined>>): string | undefined {
+  for (const key of ["TMPDIR", "TMP", "TEMP"]) {
+    const value = env[key];
+    if (value !== undefined && value !== "") return value;
+  }
+  return undefined;
+}
+
+/** Pure: no temp dir set, or macOS's per-user default. Any other value is a caller's deliberate choice. */
 export function isOsDefaultTemp(tmpdir: string | undefined): boolean {
   if (tmpdir === undefined || tmpdir === "") return true;
   return MACOS_USER_TEMP.test(tmpdir);
@@ -59,11 +68,11 @@ export function isOsDefaultTemp(tmpdir: string | undefined): boolean {
  * older one still under `/var/folders` share one lock.
  */
 export function devTempEnv(env: Readonly<Record<string, string | undefined>>, root?: string): Record<string, string> {
-  const current = env["TMPDIR"];
+  const current = effectiveTemp(env);
   const dir = root ?? devTempRoot();
   if (!isOsDefaultTemp(current)) return {};
   return {
-    BBX_OS_TMPDIR: current === undefined || current === "" ? "/tmp" : current,
+    BBX_OS_TMPDIR: current ?? "/tmp",
     TMPDIR: dir,
     TMP: dir,
     TEMP: dir,
@@ -93,6 +102,9 @@ function assertPrivateRoot(root: string): void {
   const stat = lstatSync(root);
   if (stat.isSymbolicLink()) throw new DevTempRootError(root, "is a symlink");
   if (!stat.isDirectory()) throw new DevTempRootError(root, "is not a directory");
+  // A symlinked parent (`~/.cache/beebox` → elsewhere) would aim the sweep elsewhere too.
+  const physical = realpathSync(root);
+  if (physical !== root) throw new DevTempRootError(root, `resolves to ${physical} through a symlink`);
   if (process.getuid !== undefined && stat.uid !== process.getuid()) throw new DevTempRootError(root, "is owned by another user");
   if ((stat.mode & 0o777) !== 0o700) throw new DevTempRootError(root, `has mode ${(stat.mode & 0o777).toString(8)}, not 700`);
 }
@@ -141,27 +153,31 @@ export function newestMtime(p: string, { fs, now }: { fs: SweepFs; now: number }
   return newest;
 }
 
-/** Pure over `fs`: the top-level entries of `root` idle longer than `maxIdleMs`. */
-export function idleEntries({ root, fs, now, maxIdleMs }: { root: string; fs: SweepFs; now: number; maxIdleMs: number }): string[] {
-  const names = fs.readdir(root) ?? [];
-  return names.filter((name) => !NEVER_SWEPT.test(name) && now - newestMtime(path.join(root, name), { fs, now }) > maxIdleMs).toSorted();
+/** Pure over `fs`: whether one top-level entry of `root` is idle longer than `maxIdleMs`. */
+export function isIdleEntry({ root, name, fs, now, maxIdleMs }: { root: string; name: string; fs: SweepFs; now: number; maxIdleMs: number }): boolean {
+  return !NEVER_SWEPT.test(name) && now - newestMtime(path.join(root, name), { fs, now }) > maxIdleMs;
 }
 
-function missingAsNull<T>(fn: () => T): T | null {
+/**
+ * A path that vanished, or that this user cannot read, reads as `null` — the
+ * walk counts it as fresh and keeps it, so one unreadable entry neither
+ * aborts the sweep nor gets deleted.
+ */
+function unreadableAsNull<T>(fn: () => T): T | null {
   try {
     return fn();
   } catch (e) {
-    if (e instanceof Error && "code" in e && e.code === "ENOENT") return null;
+    if (e instanceof Error && "code" in e && (e.code === "ENOENT" || e.code === "EACCES" || e.code === "EPERM")) return null;
     throw e;
   }
 }
 
 const realFs: SweepFs = {
-  lstat: (p) => missingAsNull(() => {
+  lstat: (p) => unreadableAsNull(() => {
     const stat = lstatSync(p);
     return { mtimeMs: stat.mtimeMs, isDirectory: stat.isDirectory() };
   }),
-  readdir: (p) => missingAsNull(() => readdirSync(p)),
+  readdir: (p) => unreadableAsNull(() => readdirSync(p)),
 };
 
 /**
@@ -174,7 +190,13 @@ export function sweepDevTempRoot({ now, dryRun, root }: { now: number; dryRun: b
   const dir = root ?? devTempRoot();
   if (realFs.lstat(dir) === null) return [];
   assertPrivateRoot(dir);
-  const idle = idleEntries({ root: dir, fs: realFs, now, maxIdleMs: DEV_TEMP_MAX_IDLE_MS });
-  if (!dryRun) for (const name of idle) rmSync(path.join(dir, name), { recursive: true, force: true });
-  return idle;
+  const removed: string[] = [];
+  // One entry at a time, deleted right after its own walk: an entry recreated
+  // while a later one is being walked is never deleted on its old age.
+  for (const name of (realFs.readdir(dir) ?? []).toSorted()) {
+    if (!isIdleEntry({ root: dir, name, fs: realFs, now, maxIdleMs: DEV_TEMP_MAX_IDLE_MS })) continue;
+    if (!dryRun) rmSync(path.join(dir, name), { recursive: true, force: true });
+    removed.push(name);
+  }
+  return removed;
 }
