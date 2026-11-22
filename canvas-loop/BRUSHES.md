@@ -460,7 +460,8 @@ each frame:
   unturned at a step's scale (scale 1 included) it is exact. Effects inside
   it (wash, hatching, smudges) work on the whole picture before it turns. A
   picture whose turned layer would pass 4096 device pixels a side or 8 M in
-  all, a squash past 2:1, or a frame whose turned layers pass 256 MB, is drawn
+  all, a squash past 2:1, or a frame whose turned layers pass its budget (the
+  lesser of 128 MB and 16 canvas backing stores, working storage counted), is drawn
   again at each new turn and scale instead, and the cost warning names it.
   A scale that keeps crossing steps draws each time, and headless runs give
   a hint: hold the scale, or draw that part as a group.
@@ -564,7 +565,10 @@ captured frame after frames a run did not render)
 is not judged on brush preparations or picture tiles, and a picture's first
 paint is not judged on the frame it is first drawn; a picture drawn again (a
 new version, a new scale step) is, and so is one replayed in a lit group. A turned picture refused its one layer (too large, or past
-the frame's 256 MB of turned layers) is named once, with its size. `examples:check` fails
+the frame's budget for turned layers) is named once, with its size. New
+picture tiles a frame draws are capped too (the lesser of 256 MB and 64
+backing stores, at least 64 MB): one past it waits for a later frame, named
+once. `examples:check` fails
 on these warnings like any other.
 
 An effect whose blur passes 256 device pixels, or a shadow whose offset and

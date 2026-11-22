@@ -24,12 +24,25 @@ import type { WorkTally } from "./work.js";
 export const TURN_SIDE = 4096;
 export const TURN_AREA = 8 * 1024 * 1024;
 /**
- * Bytes of canonical and fixed layers one frame may use, with their working storage (wash and blur intermediates,
- * smear buffers). The raster cache's own budget (rasters.ts). Measured 2026-11-22 at ratio 2: mochi's washed board
- * takes 76 MB, the diorama's three washed layers 152 MB, thimble-quay's 208 MB; at 64 MB they were refused and drew
- * visible tiles again on each small move.
+ * Working memory one frame may give optional canonical and fixed layers (their kept textures and working storage:
+ * wash and blur intermediates, smear buffers): the lesser of this and `TURN_FRAME_STORES` RGBA canvas backing stores
+ * at the frame's device size, so a phone-sized canvas gets less. Measured 2026-11-22 at ratio 2: mochi's washed board
+ * takes 76 MB, the diorama's three washed layers 152 MB, thimble-quay's 208 MB; past the budget a layer falls back
+ * to drawing the tiles that can be seen. Which layers a cache keeps is the raster cache's own budget (rasters.ts).
  */
-export const TURN_FRAME_BYTES = 256 * 1024 * 1024;
+export const TURN_FRAME_BYTES = 128 * 1024 * 1024;
+export const TURN_FRAME_STORES = 16;
+/**
+ * New picture tiles and whole layers one frame may draw on the grid path (their raster copies, padded): the lesser of
+ * this and `GRID_FRAME_STORES` canvas backing stores, but never less than `GRID_FRAME_FLOOR`, four full 2048 px tiles
+ * (what one picture over even a small canvas can need: tiles are whole grid cells). A tile past it is not drawn that
+ * frame, and its picture is named.
+ */
+export const GRID_FRAME_BYTES = 256 * 1024 * 1024;
+export const GRID_FRAME_STORES = 64;
+export const GRID_FRAME_FLOOR = 64 * 1024 * 1024;
+
+const mb = (bytes: number): number => Math.round(bytes / 1024 / 1024);
 /** Device pixels past the scene's conservative box: the renderer's own reach rounding (an effect's ⌈3σ⌉ + 1, a smear's patch and edge, a mark's edge). */
 const PAD = 16;
 
@@ -122,6 +135,10 @@ function compositeOf(...[rect, at]: [R, { m: Mat; scale: number }]): { box: R; w
 export class TurnedLayers {
   readonly #ratio: number;
   readonly #work: WorkTally;
+  /** This frame's working-memory budgets: optional layers (admission), and new grid tiles. */
+  readonly #budget: number;
+  readonly #gridBudget: number;
+  #gridBytes = 0;
   readonly #used = new Map<PictureVersion, Set<string>>();
   /** Kept textures and smear buffers, summed; pooled working storage, the largest per pool size. */
   #summed = 0;
@@ -129,9 +146,27 @@ export class TurnedLayers {
   /** Canonical layers drawn afresh and reused, target pixels composited through them, placements refused one, and fixed whole layers drawn afresh (`fixedWindow`). */
   readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0 };
 
-  constructor(a: { ratio: number; work: WorkTally }) {
+  constructor(a: { ratio: number; work: WorkTally; canvas: R }) {
     this.#ratio = a.ratio;
     this.#work = a.work;
+    const store = widthOf(a.canvas) * heightOf(a.canvas) * 4;
+    this.#budget = Math.min(TURN_FRAME_BYTES, TURN_FRAME_STORES * store);
+    this.#gridBudget = Math.max(GRID_FRAME_FLOOR, Math.min(GRID_FRAME_BYTES, GRID_FRAME_STORES * store));
+  }
+
+  /**
+   * Whether a new grid tile or whole layer of `v` over `rect` (raster space) may be drawn this frame, its raster
+   * copy counted against the grid budget; false names the picture (the tile is not drawn this frame).
+   */
+  drawAfresh(...[v, rect]: [PictureVersion, R]): boolean {
+    const bytes = (widthOf(rect) + 2) * (heightOf(rect) + 2) * 4;
+    if (this.#gridBytes + bytes <= this.#gridBudget) {
+      this.#gridBytes += bytes;
+      return true;
+    }
+    const detail = `its new raster (${widthOf(rect)}×${heightOf(rect)} device px) would take this frame's new picture rasters past ${mb(this.#gridBudget)} MB`;
+    if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind: "raster" });
+    return false;
   }
 
   /** How placement `m` (device transform, translation snapped) of `v` draws, judged before anything is drawn. */
@@ -183,7 +218,7 @@ export class TurnedLayers {
     const summed = this.#summed + bytes + smearsIn(v) * w * h * 36;
     let total = summed + pooled;
     for (const [k, b] of this.#pooled) if (k !== size) total += b;
-    if (total > TURN_FRAME_BYTES) return `this frame's turned layers would take ${Math.ceil(total / 1024 / 1024)} MB, over the ${TURN_FRAME_BYTES / 1024 / 1024} MB a frame may use`;
+    if (total > this.#budget) return `this frame's turned layers would take ${Math.ceil(total / 1024 / 1024)} MB, over the ${mb(this.#budget)} MB a frame may use`;
     this.#summed = summed;
     this.#pooled.set(size, pooled);
     used.add(a.key);

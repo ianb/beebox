@@ -221,6 +221,20 @@ export async function settle(): Promise<void> {
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 }
 
+/**
+ * Turn the event loop until `done()` holds, for work that leaves the microtask
+ * queue (a real DecompressionStream inflates on the thread pool, so a fixed
+ * number of turns is not enough under load). Fails after `turns` turns.
+ */
+export async function settleUntil(...args: [done: () => boolean, turns?: number]): Promise<void> {
+  const [done, turns = 5000] = args;
+  for (let i = 0; i < turns; i++) {
+    if (done()) return;
+    await new Promise((r) => setImmediate(r));
+  }
+  throw new Error(`settleUntil: still not done after ${turns} event-loop turns`);
+}
+
 /** Fire every pending rAF callback `times` times, 17 virtual ms apart. */
 export function runFrames(times: number): void {
   for (let i = 0; i < times; i += 1) {

@@ -9,7 +9,7 @@ import { attachSketch } from "@ianbicking/canvas-loop/browser";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { View } from "../../src/core/tea.js";
 import { asPlaygroundModule } from "../../src/browser/sketch-types.js";
-import { FakeElement, asHTMLCanvas, fakeGpu, settle } from "../fake-dom.js";
+import { FakeElement, asHTMLCanvas, fakeGpu, settle, settleUntil } from "../fake-dom.js";
 import { pngWithIdat, writePng } from "../images/png-write.js";
 import { preloadImages } from "../../src/scene/images/preload.js";
 import { decodeInBrowser } from "../../src/browser/scene/image-decode.js";
@@ -72,7 +72,7 @@ test("the images decode before the figure starts, and v.image draws them", async
   const errors: unknown[] = [];
   const leases = { n: 0 };
   const attached = attach({ errors, leases, images: { dot: DOT } });
-  await settle();
+  await settleUntil(() => attached.runtime !== undefined || errors.length > 0);
   assert.deepEqual(errors, []);
   assert.ok(attached.runtime !== undefined, "the figure runs: its first draw found the image");
   assert.equal(stand.closed, 1, "the bitmap closed once read");
@@ -85,6 +85,7 @@ test("a decode that fails is reported once, naming the image, and the bitmap clo
   const errors: unknown[] = [];
   const leases = { n: 0 };
   attach({ errors, leases, images: { dot: DOT } });
+  await settleUntil(() => errors.length > 0);
   await settle();
   assert.equal(errors.length, 1);
   assert.ok(errors[0] instanceof SketchUsageError && /image "dot": the PNG file does not decode \(read failed\)/.test(errors[0].message), String(errors[0]));
@@ -106,7 +107,7 @@ test("a teardown while the images decode closes the one in flight unread, decode
   const errors: unknown[] = [];
   const leases = { n: 0 };
   const attached = attach({ errors, leases, images: { dot: DOT, other: DOT } });
-  await settle();
+  await settleUntil(() => stand.decodes > 0);
   attached.teardown();
   stand.release();
   await settle();
