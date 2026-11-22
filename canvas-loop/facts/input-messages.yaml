@@ -46,6 +46,46 @@
     sketch gets `mousemove` only while pressed. Hit areas a fingertip must land
     on want to be about 40 pixels across.
 
+    Every mouse message also has `shift`, `alt`, `ctrl` and `meta` (the keys
+    held) and `pointerType` (`"mouse"`, `"touch"` or `"pen"`); `mousedown` and
+    `mouseup` add `button` (`"left"`, `"middle"`, `"right"`, `"back"` or
+    `"forward"`) and `clicks`. The runtimes always set them, and the type marks
+    them optional, so read them plainly: `if (msg.shift)`, `msg.clicks === 2`,
+    `msg.button === "right"`.
+
+- id: msg-clicks
+  kind: rule
+  tier: topic
+  why: "track G of plan:canvas-loop-small-api-additions: double-click needs a count that replays; a sketch counting by the clock would break replay."
+  evidence: ["audit: src/core/clicks.ts nextClicks; test/core/clicks.test.ts"]
+  source: new
+  text: |
+    `clicks` counts quick presses on one spot. A press continues a series when
+    the series' last press came at most 30 frames earlier and was released
+    within 6 canvas pixels of where it went down, this press is within 6 pixels
+    of it, and the button and pointer type are the same; otherwise `clicks` is 1.
+    A `mouseup` carries its press's count. Frames are simulation frames, so a
+    `--fps 30` replay of a browser recording keeps the counts, and presses made
+    while a figure is paused (its frames stop) join one series when they are
+    near each other. Only a press's ends count: a
+    drag that ends where it started is a click, and so is a press the browser
+    cancelled where it began. A transcript prints the details that differ
+    from the defaults before the target, `mousedown (40,60) shift right ×2 on
+    knob`; a folded repeat of an unhandled line does not show its modifiers or
+    button.
+
+- id: msg-button-menu
+  kind: rule
+  tier: topic
+  why: "track G of plan:canvas-loop-small-api-additions; boxholder decision: keep the browser's context menu on figures and steer right-click actions to a modifier."
+  evidence: ["audit: src/browser/canvas-dom.ts onDown takes every press of the primary pointer and leaves contextmenu alone"]
+  source: new
+  text: |
+    Every press reaches the sketch, whatever its button; `button` tells them
+    apart. A right press also opens the browser's menu over the figure, so put
+    a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
+    button.
+
 - id: msg-union-mouseleave
   kind: feature
   tier: topic
