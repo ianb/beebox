@@ -7,7 +7,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { drainExpression, drainPlan, formatDrain, parseDrain } from "../src/runtime-lint-drain.js";
+import { drainExpression, drainPlan, formatDrain, parseDrain } from "../src/runtime-lint-drain.ts";
 
 const taken = { records: [{ seq: 3, check: "content-replaced", surface: "card-body", content: "c1", gapMs: 12, shown: true }], dropped: 2 };
 
