@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: strict development diagnostics"
-status: draft
+status: active
 workstream: canvas-brushes
 issues:
   - ../../../issues/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md
@@ -836,3 +836,39 @@ Tests first, per track, as named above; done when they pass, the canvas-loop
 suite passes, `pnpm --dir canvas-loop run examples:check` passes, and
 `pnpm --dir canvas-loop lint` passes. No data changes shape. No migration.
 The change lands as one branch; the stricter limits reach agents on merge.
+
+## Implementation notes
+
+Implemented on the `canvas-brushes` branch, 2026-11-22. Where it departs from
+the tracks above:
+
+- **New modules.** The plan said none; file-size and layout limits needed
+  five. The watch moved to `canvas-loop/src/scene/same-drawing/watch.ts`, with
+  the field diff beside it in `model-diff.ts` (layout rule 5). `runner.ts` and
+  `browser/runtime/engine.ts` were at the 300-line limit, so a run's sound
+  lines went to `headless/tea-runtime/sound-lines.ts` and a page's voices to
+  `browser/runtime/voices.ts`. The `cli run` report is `headless/cli/report.ts`.
+- **Track 3.** The events parser does not reject a second `keydown` before its
+  `keyup`. Review round 1 showed real browser recordings hold one (both Shift
+  keys, a `keyup` lost to a focus change). The doc comment, TEA.md sentence and
+  browser test landed. The orbit example's events file pressed ArrowUp twice
+  with no `keyup`; it now presses once.
+- **Track 1.** A redraw that started a sound is not idle and also ends a run of
+  idle redraws (review round 1), so a sequencer that sounds on alternate
+  frames never warns. A checkpoint lists error lines with the run's errors.
+- **Track 6.** `examples:check` with `RUN_LIMITS` and the 30-frame tail also
+  failed `night-room` (static parts) and `scale` (static caption). Night-room
+  keeps its room in one picture inside the lit group; scale snaps at 1e-4
+  (1e-3 changed 1,112 pixels at frame 89) and keeps its caption in a picture.
+  Sound takes the frame only when the drawing changes (on a hit, while a ball
+  falls, and when a bar stops ringing). Every scripted snapshot is
+  pixel-identical before and after (`cli diff`) except images' frame 32 (the
+  spin starts one frame later); sound's voice lines and `sound.wav` are
+  unchanged.
+- **Track 4.** The first-drop warning also names the voice's detail
+  (`sound "knock-4" knock (starts frame 5) dropped: …`) and advises fewer
+  voices for both caps.
+- Cross-model review: codex gpt-6.2-sol, two rounds
+  (`scratch/cross-model/dev-diagnostics.answer.md`, `.r2.answer.md`). Rejected:
+  a module-scope `console.error` at import leaves exit 0; the console is
+  captured only during the run, unchanged by this plan.
