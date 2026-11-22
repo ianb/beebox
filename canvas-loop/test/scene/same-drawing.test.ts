@@ -7,16 +7,16 @@ import { SAME_DRAWING_FRAMES, SameDrawingWatch } from "../../src/scene/same-draw
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 /** Frames 0..frames-1 drawn by `draw(v, frame)`, each with a new model unless `sameModel`; every warning by frame. */
-function run(a: { frames: number; draw: (v: View, frame: number) => Drawing; sameModel?: boolean }): { frame: number; text: string }[] {
+function run(a: { frames: number; draw: (v: View, frame: number) => Drawing; sameModel?: boolean; watch?: SameDrawingWatch; controls?: (frame: number) => unknown[] }): { frame: number; text: string }[] {
   const rec = new SceneRecorder({ width: 400, height: 300 });
-  const watch = new SameDrawingWatch();
+  const watch = a.watch ?? new SameDrawingWatch();
   const params = {};
   const kept = {};
   const out: { frame: number; text: string }[] = [];
   for (let frame = 0; frame < a.frames; frame++) {
-    const { scene } = rec.record((v) => a.draw(v, frame));
+    const { scene, controls } = rec.record((v) => a.draw(v, frame));
     const model = a.sameModel === true ? kept : { frame };
-    for (const text of watch.drew({ frame, scene, model, params })) out.push({ frame, text });
+    for (const text of watch.drew({ frame, scene, controls: a.controls?.(frame) ?? controls, model, params })) out.push({ frame, text });
   }
   return out;
 }
@@ -90,4 +90,33 @@ test("many placements of a kept picture beside a moving shape are not static art
     },
   });
   assert.deepEqual(warned, []);
+});
+
+test("a shader input that changes is not idle, however small the change", () => {
+  const code = "fn shade(px: Pixel) -> vec3f { return vec3f(inputs.level * 1e9, 0.0, 0.0); }";
+  const warned = run({ frames: 200, draw: (v, f) => v.group({ effects: { shader: { code, inputs: { level: (f % 60) * 1e-11 } } } }, v.rect(0, 0, 50, 50, { fill: "#fff" })) });
+  assert.deepEqual(warned, []);
+});
+
+test("a control that moves over still art is not idle", () => {
+  const warned = run({ frames: 200, draw: (v) => v.rect(0, 0, 50, 50, { fill: "#333" }), controls: (f) => [{ name: "answer", box: { x: f, y: 0, w: 40, h: 20 } }] });
+  assert.deepEqual(warned, []);
+});
+
+test("static art beside a sibling that changes now and then still warns", () => {
+  const warned = run({
+    frames: 200,
+    draw: (v, f) => [v.group({}, [hills(v, 500), v.circle(Math.floor(f / 30), 50, 5, { fill: "#000" })]), v.circle(f, 100, 20, { fill: "#c33" })],
+  });
+  assert.equal(warned.length, 1);
+  assert.match(warned[0]?.text ?? "", /polygon "hills"/u);
+});
+
+test("a frame number that goes back (a restart) starts a new run, and the warning can come again", () => {
+  const watch = new SameDrawingWatch();
+  const draw = (v: View): Drawing => v.circle(100, 100, 20, { fill: "#c33" });
+  assert.deepEqual(run({ frames: SAME_DRAWING_FRAMES, draw, watch }), []);
+  const again = run({ frames: 200, draw, watch });
+  assert.equal(again.length, 1);
+  assert.equal(again[0]?.frame, SAME_DRAWING_FRAMES);
 });

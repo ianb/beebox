@@ -78,7 +78,10 @@ function isVersion(x: object): boolean {
   return (kind === "picture" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
 }
 
-/** `sameData` with numbers equal within `STILL_EPSILON`: nothing on screen moved. */
+/**
+ * `sameData` with numbers equal within `STILL_EPSILON`: nothing on screen moved. Shader `inputs` compare exactly,
+ * since a shader can scale an input by any amount.
+ */
 function nearData(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= STILL_EPSILON || (Number.isNaN(a) && Number.isNaN(b));
@@ -88,7 +91,7 @@ function nearData(a: unknown, b: unknown): boolean {
   const ka = Object.keys(a);
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
-  return ka.every((k) => Object.hasOwn(b, k) && nearData(Reflect.get(a, k), Reflect.get(b, k)));
+  return ka.every((k) => Object.hasOwn(b, k) && (k === "inputs" ? sameData : nearData)(Reflect.get(a, k), Reflect.get(b, k)));
 }
 
 interface Part {
@@ -96,25 +99,64 @@ interface Part {
   readonly weight: number;
 }
 
+/** A node's own fields, without the nodes inside it. */
+function own(node: SceneNode): object {
+  if (node.kind === "mask") return { ...node, mask: undefined, body: undefined };
+  return "children" in node ? { ...node, children: undefined } : node;
+}
+
+/** The node lists inside a node, each with its path suffix. */
+function nodeLists(node: SceneNode): [string, readonly SceneNode[]][] {
+  if (node.kind === "mask") return [["/m", node.mask], ["/b", node.body]];
+  return "children" in node ? [["", node.children]] : [];
+}
+
 /**
- * The subtrees of `now` exactly equal to the one at the same place in `before`, by path (child indexes), matching
- * children by index and descending into children whose kinds match. Parts that weigh nothing are left out.
+ * Whether `now` equals `before` exactly; meanwhile, its largest subtrees equal to the one at the same path (child
+ * indexes) in `before` go into `out`. One pass: each node is compared once, bottom up. Parts that weigh nothing are
+ * left out.
  */
-function unchanged(pair: { before: readonly SceneNode[]; now: readonly SceneNode[]; path: string }, out: Map<string, Part>): Map<string, Part> {
+function unchanged(pair: { before: SceneNode; now: SceneNode; path: string }, out: Map<string, Part>): boolean {
   const { before, now, path } = pair;
-  const n = Math.min(before.length, now.length);
-  for (let i = 0; i < n; i++) {
-    const a = before[i];
-    const b = now[i];
-    if (a === undefined || b === undefined || a.kind !== b.kind) continue;
-    const at = `${path}/${i}`;
-    if (sameData(a, b)) {
-      const w = weight([b]);
-      if (w > 0) out.set(at, { node: b, weight: w });
-    } else if (a.kind === "mask" && b.kind === "mask") {
-      unchanged({ before: a.mask, now: b.mask, path: `${at}m` }, out);
-      unchanged({ before: a.body, now: b.body, path: `${at}b` }, out);
-    } else if ("children" in a && "children" in b) unchanged({ before: a.children, now: b.children, path: at }, out);
+  if (before.kind !== now.kind) return false;
+  const lists = nodeLists(now);
+  const was = nodeLists(before);
+  let same = sameData(own(before), own(now));
+  const mark = new Map<string, Part>();
+  for (const [i, [suffix, nodes]] of lists.entries()) {
+    const old = was[i]?.[1] ?? [];
+    if (old.length !== nodes.length) same = false;
+    for (let k = 0; k < Math.min(old.length, nodes.length); k++) {
+      const b = old[k];
+      const n = nodes[k];
+      if (b === undefined || n === undefined || !unchanged({ before: b, now: n, path: `${path}${suffix}/${k}` }, mark)) same = false;
+    }
+  }
+  if (same) {
+    const w = weight([now]);
+    if (w > 0) out.set(path, { node: now, weight: w });
+  } else for (const [at, part] of mark) out.set(at, part);
+  return same;
+}
+
+/** Whether path `p` is `q` or inside it. */
+const within = (p: string, q: string): boolean => p === q || p.startsWith(`${q}/`);
+
+/** Whether `p` or a path around it is in `kept`. */
+function keptAround(p: string, kept: Map<string, Part>): boolean {
+  for (let at = p; at !== ""; at = at.slice(0, at.lastIndexOf("/"))) if (kept.has(at)) return true;
+  return false;
+}
+
+/**
+ * The parts of `found` that were also unchanged at every earlier redraw of the run (`kept`): a part at or inside a
+ * kept part; for a part around kept parts (it matched again after something in it changed), those kept parts.
+ */
+function persisted(found: Map<string, Part>, kept: Map<string, Part>): Map<string, Part> {
+  const out = new Map<string, Part>();
+  for (const [p, part] of found) {
+    if (keptAround(p, kept)) out.set(p, part);
+    else for (const [q, k] of kept) if (within(q, p)) out.set(q, k);
   }
   return out;
 }
@@ -133,56 +175,71 @@ const total = (parts: Iterable<Part>): number => {
   return n;
 };
 
+/** What a redraw shows: the scene's nodes and where its controls are. */
+interface Shown {
+  readonly children: readonly SceneNode[];
+  readonly controls: readonly unknown[];
+}
+
 /**
  * Watches each drawing against earlier ones. A redraw counts only when its model or params differ from the last
- * drawn frame's (a browser would call `draw`); others are skipped. Two warnings, each said once:
- * - idle: every redraw for `SAME_DRAWING_FRAMES` in a row stayed within `STILL_EPSILON` of the drawing before them;
+ * drawn frame's (a browser would call `draw`); others are skipped. Two warnings, each said once a run (a frame
+ * number that goes back, a restart, starts a new run):
+ * - idle: every redraw for `SAME_DRAWING_FRAMES` in a row stayed within `STILL_EPSILON` of the drawing before them,
+ *   controls included;
  * - static parts: parts weighing `STATIC_WEIGHT` or more stayed exactly as they were for that many redraws in a row
  *   while the rest changed. Only parts unchanged at every redraw of the run count.
  */
 export class SameDrawingWatch {
-  #last: { model: unknown; params: unknown } | undefined;
+  #last: { frame: number; model: unknown; params: unknown } | undefined;
   /** The drawing a run of idle redraws is compared with: the one drawn before its first. */
-  #idle: { from: number; children: readonly SceneNode[]; count: number } | undefined;
+  #idle: { from: number; shown: Shown; count: number } | undefined;
   /** The drawing a run of static parts is compared with, and the parts unchanged at every redraw of the run so far. */
   #static: { from: number; children: readonly SceneNode[]; count: number; parts: Map<string, Part> } | undefined;
   #saidIdle = false;
   #saidStatic = false;
 
-  /** Warnings after frame `frame` drew `scene` from `model` and `params`. */
-  drew(a: { frame: number; scene: Scene; model: unknown; params: unknown }): string[] {
+  /** Warnings after frame `frame` drew `scene` (and placed `controls`) from `model` and `params`. */
+  drew(a: { frame: number; scene: Scene; controls: readonly unknown[]; model: unknown; params: unknown }): string[] {
     const last = this.#last;
-    const now = a.scene.children;
-    this.#last = { model: a.model, params: a.params };
-    if (last === undefined) {
-      this.#idle = { from: a.frame, children: now, count: 0 };
-      this.#static = { from: a.frame, children: now, count: 0, parts: new Map() };
+    const shown: Shown = { children: a.scene.children, controls: a.controls };
+    this.#last = { frame: a.frame, model: a.model, params: a.params };
+    if (last === undefined || a.frame < last.frame) {
+      this.#saidIdle = false;
+      this.#saidStatic = false;
+      this.#idle = { from: a.frame, shown, count: 0 };
+      this.#static = { from: a.frame, children: shown.children, count: 0, parts: new Map() };
       return [];
     }
     if (last.model === a.model && last.params === a.params) return [];
     if (this.#saidIdle && this.#saidStatic) return [];
     const out: string[] = [];
-    const idle = this.#idle ?? { from: a.frame, children: now, count: 0 };
-    if (nearData(idle.children, now)) {
+    const idle = this.#idle ?? { from: a.frame, shown, count: 0 };
+    if (nearData(idle.shown, shown)) {
       idle.count++;
       if (!this.#saidIdle && idle.count >= SAME_DRAWING_FRAMES) {
         this.#saidIdle = true;
         out.push(
-          `frames ${idle.from}–${a.frame}: the model changed ${idle.count} times in a row, but \`draw\` returned the same drawing each time. In a browser each new model calls \`draw\` and renders again. When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep the drawing in a \`v.picture\` (TEA.md, Performance).`,
+          `frames ${idle.from}–${a.frame}: \`draw\` ran ${idle.count} times in a row for a new model or params and returned the same drawing each time. In a browser each new model calls \`draw\` and renders again. When nothing on screen moves, return the same model from \`update\` on \`tick\`: snap an ease to its target once it is close, and keep the frame something started at instead of counting frames. If the model must keep changing, keep the drawing in a \`v.picture\` (TEA.md, Performance).`,
         );
       }
       // The whole drawing repeating is the idle warning's: static parts start again after it.
-      this.#static = { from: a.frame, children: now, count: 0, parts: new Map() };
+      this.#static = { from: a.frame, children: shown.children, count: 0, parts: new Map() };
       return out;
     }
-    this.#idle = { from: a.frame, children: now, count: 0 };
+    this.#idle = { from: a.frame, shown, count: 0 };
     if (this.#saidStatic) return out;
-    const run = this.#static ?? { from: a.frame, children: now, count: 0, parts: new Map<string, Part>() };
-    const found = unchanged({ before: run.children, now, path: "" }, new Map());
-    // A part counts only while it has been unchanged at every redraw of the run.
-    const parts = run.count === 0 ? found : new Map([...found].filter(([path]) => run.parts.has(path)));
+    const run = this.#static ?? { from: a.frame, children: shown.children, count: 0, parts: new Map<string, Part>() };
+    const found = new Map<string, Part>();
+    const n = Math.min(run.children.length, shown.children.length);
+    for (let k = 0; k < n; k++) {
+      const b = run.children[k];
+      const c = shown.children[k];
+      if (b !== undefined && c !== undefined) unchanged({ before: b, now: c, path: `/${k}` }, found);
+    }
+    const parts = run.count === 0 ? found : persisted(found, run.parts);
     if (total(parts.values()) < STATIC_WEIGHT) {
-      this.#static = { from: a.frame, children: now, count: 0, parts: new Map() };
+      this.#static = { from: a.frame, children: shown.children, count: 0, parts: new Map() };
       return out;
     }
     this.#static = { ...run, count: run.count + 1, parts };
