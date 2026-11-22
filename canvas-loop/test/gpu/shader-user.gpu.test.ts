@@ -90,8 +90,15 @@ test("(d) testing mode names the group whose loops hit the limit; the guard's fo
     v.group({ name: "spin", effects: { shader: shader("  var x = 0.0;\n  loop { x += 1.0; }") } }, v.rect(30, 0, 20, 20, { fill: "#fff" })),
   ];
   const { px, renderer } = await draw(handle, { size, draw: scene, options: { peaks: true } });
-  assert.deepEqual(renderer.shaderLimits, ['group "spin"']);
+  assert.deepEqual(renderer.shaderLimits.map((s) => s.label), ['group "spin"']);
   assert.deepEqual(rgbaAt(px, [10, 10]), [26, 20, 0, 255], "find(0.5) is 1, walk() is 8");
+  const timed = new GpuRenderer(handle, { peaks: true });
+  try {
+    await timed.measure(new SceneRecorder(size).record(scene).scene, 1);
+    assert.deepEqual(timed.shaderLimits.map((s) => s.label), ['group "spin"'], "a frame drawn without readback reports too");
+  } finally {
+    timed.destroy();
+  }
 });
 
 test("(e) a shader in a nested lit group leaves the outer group's materials as they were", async (t) => {

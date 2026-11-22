@@ -29,24 +29,23 @@ interface Shared {
 
 let shared: Shared | undefined;
 
-/** Devices a shader effect ran on (plan decision 3: a loss cannot be traced to one figure, so it turns them all off). */
-const shaderDevices = new WeakSet<object>();
-let shadersOff = false;
+/** The page's shader state (plan decision 3): a loss cannot be traced to one figure, so once a shader ran on the page, any lost device turns them all off. */
+let shaders: "unused" | "ran" | "off" = "unused";
 
-/** A shader effect was drawn on `device`. */
-export function noteShaderRan(device: object): void {
-  shaderDevices.add(device);
+/** A shader effect was drawn on this page. */
+export function noteShaderRan(): void {
+  if (shaders === "unused") shaders = "ran";
 }
 
-/** `device` was lost (not destroyed by the page): when a shader effect ran on it, shader effects stay off on this page until it is reloaded. Returns whether they are off. */
-export function shaderLoss(device: object): boolean {
-  if (shaderDevices.has(device)) shadersOff = true;
-  return shadersOff;
+/** A device was lost (not destroyed by the page): after a shader ran on the page, shader effects stay off until it is reloaded. Returns whether they are off. */
+export function shaderLoss(): boolean {
+  if (shaders === "ran") shaders = "off";
+  return shaders === "off";
 }
 
 /** Whether a lost device turned shader effects off on this page. */
 export function shadersOffOnPage(): boolean {
-  return shadersOff;
+  return shaders === "off";
 }
 
 /** Whether the browser offers WebGPU at all (the scene renderer has no Canvas2D fallback). */

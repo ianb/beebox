@@ -175,6 +175,7 @@ export class SceneSurface implements FrameSurface {
     const rec = this.#last;
     if (rec === undefined) throw new GpuRenderError({ detail: "measure before a frame was drawn" });
     await this.#renderer.measure({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns] }, this.#o.ratio);
+    this.#warnLimits();
     this.#costs.lowered(this.#renderer.stats.pictures);
     return this.#rendered(frame);
   }
@@ -209,10 +210,10 @@ export class SceneSurface implements FrameSurface {
 
   /** Shader loops that hit `ITERATION_LIMIT` this frame, once per group or shape. */
   #warnLimits(): void {
-    for (const where of this.#renderer.shaderLimits) {
-      if (this.#limited.has(where)) continue;
-      this.#limited.add(where);
-      this.#o.host.recordLog({ level: "warn", message: `the shader in ${where} ran its loops past ${ITERATION_LIMIT} iterations at some pixels, so they stopped early and those pixels are wrong: bound the loops (each loop iteration counts, all loops in a pixel together)` });
+    for (const site of this.#renderer.shaderLimits) {
+      if (this.#limited.has(site.key)) continue;
+      this.#limited.add(site.key);
+      this.#o.host.recordLog({ level: "warn", message: `the shader in ${site.label} ran its loops past ${ITERATION_LIMIT} iterations at some pixels, so they stopped early and those pixels are wrong: bound the loops (each loop iteration counts, all loops in a pixel together)` });
     }
   }
 

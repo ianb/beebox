@@ -4,6 +4,12 @@ import type { FrameStats } from "./frame.js";
 import type { PeakPlan } from "./peaks.js";
 import { GpuRenderError } from "../scene/errors.js";
 
+/** A group or shape with a shader: its key across frames (work-sources.ts) and its label for messages. */
+export interface ShaderSite {
+  readonly key: string;
+  readonly label: string;
+}
+
 /** Pixels read back: premultiplied RGBA bytes, row by row. */
 export interface Pixels {
   readonly width: number;
@@ -23,7 +29,7 @@ export interface Encoded {
   /** Testing mode: the marks' peak slots to read once the frame is done, when measuring them. */
   readonly peaks: { readonly read: GPUBuffer | undefined; readonly plan: PeakPlan } | undefined;
   /** Testing mode: the shader stages' flags to read, and each slot's group or shape. */
-  readonly limits: { readonly read: GPUBuffer; readonly where: readonly string[] } | undefined;
+  readonly limits: { readonly read: GPUBuffer; readonly where: readonly ShaderSite[] } | undefined;
 }
 
 /** Map a frame's readback buffer and copy out its rows. */
@@ -36,4 +42,14 @@ export async function readPixels(out: Encoded): Promise<Pixels> {
   for (let y = 0; y < height; y++) data.set(src.subarray(y * bytesPerRow, y * bytesPerRow + width * 4), y * width * 4);
   read.unmap();
   return { width, height, data };
+}
+
+/** Testing mode: the groups and shapes whose shader loops hit the limit in frame `out`. */
+export async function limitsOf(out: Encoded): Promise<ShaderSite[]> {
+  if (out.limits === undefined) return [];
+  const { read, where } = out.limits;
+  await read.mapAsync(GPUMapMode.READ);
+  const words = new Uint32Array(read.getMappedRange().slice(0));
+  read.unmap();
+  return where.filter((_, i) => (words[i] ?? 0) > 0);
 }

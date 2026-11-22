@@ -146,13 +146,13 @@ export class SceneSurface implements DrawSurface {
     const { gpu } = this.#lease;
     this.#context.configure({ device: gpu.device, format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST, alphaMode: "premultiplied" });
     // A shader that fails to compile here draws its group without it; after a loss where shaders ran, none draw (shared-gpu.ts).
-    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu, { shaders: { drop: true, off: shadersOffOnPage, ran: () => noteShaderRan(gpu.device) } });
+    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu, { shaders: { drop: true, off: shadersOffOnPage, ran: noteShaderRan } });
     const lease = this.#lease;
     lease.onLost((info) => {
       if (this.#lease !== lease || this.#state === "destroyed" || this.#state === "failed") return;
       this.#state = "lost";
       this.#renderer = undefined;
-      const off = shaderLoss(gpu.device) ? " Shader effects are turned off on this page until it is reloaded." : "";
+      const off = shaderLoss() ? " Shader effects are turned off on this page until it is reloaded." : "";
       this.onLost(`The GPU device was lost (${info.reason === "unknown" ? info.message : info.reason}). The figure redraws when it next comes into view.${off}`);
     });
   }
@@ -251,6 +251,8 @@ export class SceneSurface implements DrawSurface {
       if (this.#renderer !== renderer) return;
       for (const w of this.#watch === undefined ? [] : prepared) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
+      // A loss while presenting drops the renderer: a frame it then finishes is not on screen.
+      if (this.#renderer !== renderer) return;
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
       // A wake, a resize or a refill after a release draws into empty caches: not the drawing's cost.
       const cold = this.#cold || why !== "frame";

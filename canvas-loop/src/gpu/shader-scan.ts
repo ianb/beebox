@@ -1,7 +1,9 @@
 // The shader effects a scene uses, for `prepare` to compile before the frame:
 // every group's and style's `effects.shader`, inside placed pictures too,
 // including versions recorded in earlier frames whose bodies did not run this
-// frame. Memoised per picture version.
+// frame. One entry per distinct source (the first place it is found), so a
+// picture placed many times, or nested, adds its shaders once. Memoised per
+// picture version.
 import type { Effects } from "../core/tea.js";
 import type { PictureVersion, Scene, SceneNode } from "../scene/nodes.js";
 import { nodeName } from "../scene/outline.js";
@@ -10,12 +12,13 @@ import { shaderUnit } from "./shader-user.js";
 
 const memo = new WeakMap<PictureVersion, readonly FoundShader[]>();
 
-function scan(nodes: readonly SceneNode[], a: { path: string; out: FoundShader[] }): void {
+function scan(nodes: readonly SceneNode[], a: { path: string; out: Map<string, FoundShader> }): void {
   for (const [i, n] of nodes.entries()) {
     const name = nodeName(n, i + 1);
     const path = a.path === "" ? name : `${a.path} > ${name}`;
     const add = (e: Effects | undefined): void => {
-      if (e?.shader !== undefined) a.out.push({ source: shaderUnit(e.shader).source, where: path });
+      const source = e?.shader === undefined ? undefined : shaderUnit(e.shader).source;
+      if (source !== undefined && !a.out.has(source)) a.out.set(source, { source, where: path });
     };
     switch (n.kind) {
       case "shape":
@@ -34,7 +37,7 @@ function scan(nodes: readonly SceneNode[], a: { path: string; out: FoundShader[]
         scan(n.mask, { path, out: a.out });
         break;
       case "place":
-        if (n.picture.kind === "picture") for (const s of pictureShaders(n.picture)) a.out.push({ source: s.source, where: `${path} > ${s.where}` });
+        if (n.picture.kind === "picture") for (const s of pictureShaders(n.picture)) if (!a.out.has(s.source)) a.out.set(s.source, { source: s.source, where: `${path} > ${s.where}` });
         break;
       case "background":
       case "text":
@@ -48,15 +51,16 @@ function scan(nodes: readonly SceneNode[], a: { path: string; out: FoundShader[]
 function pictureShaders(v: PictureVersion): readonly FoundShader[] {
   const hit = memo.get(v);
   if (hit !== undefined) return hit;
-  const out: FoundShader[] = [];
+  const out = new Map<string, FoundShader>();
   scan(v.children, { path: "", out });
-  memo.set(v, out);
-  return out;
+  const found = [...out.values()];
+  memo.set(v, found);
+  return found;
 }
 
 /** Every shader effect in `scene`, with the node path of its group or shape. */
 export function sceneShaders(scene: Scene): FoundShader[] {
-  const out: FoundShader[] = [];
+  const out = new Map<string, FoundShader>();
   scan(scene.children, { path: "", out });
-  return out;
+  return [...out.values()];
 }

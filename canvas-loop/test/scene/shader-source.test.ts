@@ -71,3 +71,13 @@ test("inputs: storage alignment, struct size rounded to its widest member, value
   assert.equal(inputLayout({}).struct, "struct Inputs { cl_pad: f32 }");
   assert.equal(inputLayout({ v: [1, 2, 3, 4], x: 1 }).size, 32);
 });
+
+test("a line comment ends at CR too; non-ASCII text and declarations of the wrapper's names are refused", () => {
+  refused(`// note\r@group(0) var<uniform> u: f32;\n${SHADE}`, /`@group` is not allowed/);
+  assert.equal(guardLoops("fn f() -> f32 { // x\rloop { return 1.0; } }"), "fn f() -> f32 { // x\rloop { if (cl_step()) { return f32(); } return 1.0; } }");
+  refused(`fn éloop() {}\n${SHADE}`, /code line 1: character U\+00E9 is not allowed/);
+  refused(`fn floor(x: vec2f) -> vec2f { return x + 1.0; }\n${SHADE}`, /line 1: `floor` cannot be declared/);
+  refused(`alias vec4f = vec4<f32>;\n${SHADE}`, /`vec4f` cannot be declared/);
+  refused(`var<private> textureLoad: f32;\n${SHADE}`, /`textureLoad` cannot be declared/);
+  checkShaderCode("fn shade(px: Pixel) -> vec3f { return vec3f(floor(px.pos.x)); }");
+});
