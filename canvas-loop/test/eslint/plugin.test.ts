@@ -1,6 +1,8 @@
-import { RuleTester } from "eslint";
+import { ESLint, RuleTester } from "eslint";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 import plugin, { teaImportRestriction } from "../../src/eslint/plugin.js";
 
 const tester = new RuleTester({
@@ -84,5 +86,19 @@ describe("teaImportRestriction", () => {
     const banned = (spec: string): boolean => teaImportRestriction.patterns.some((p) => new RegExp(p.regex).test(spec));
     for (const ok of ["@ianbicking/canvas-loop", "@ianbicking/canvas-loop/motion", "./folk-tea.js", "./photo.png", "./sprite-sheet.v2.png", "./photo.webp", "./photo.avif", "./photo.jpg", "./photo.jpeg", "./IMG_1.JPG", "./a.PNG", "./a.WEBP", "./a.AVIF", "./a.JPEG"]) assert.equal(banned(ok), false, ok);
     for (const no of ["@ianbicking/canvas-loop/headless", "@ianbicking/canvas-loop/motion/x", "lodash", "node:fs", "../src/core/ease.js", "../photo.png", "./photo.png.ts", "./photo.gif", "./IMG_1.Jpg", "./a.Png"]) assert.equal(banned(no), true, no);
+  });
+});
+
+describe("configs.recommended", () => {
+  it("reports a Msg switch whose default: hides a missing case, through the package's own config", async () => {
+    const fixture = fileURLToPath(new URL("fixtures/keys-tea.ts", import.meta.url));
+    const eslint = new ESLint({ cwd: fileURLToPath(new URL("../../", import.meta.url)) });
+    const whole = readFileSync(fixture, "utf8");
+    const [clean] = await eslint.lintText(whole, { filePath: fixture });
+    assert.deepEqual(clean?.messages, []);
+    const hidden = whole.replace(/ {4}case "keyup":\n {6}return \{ down: false \};\n/u, "").replace(/ {4}case "trigger":\n/u, '    case "trigger":\n    default:\n');
+    assert.notEqual(hidden, whole);
+    const [broken] = await eslint.lintText(hidden, { filePath: fixture });
+    assert.deepEqual(broken?.messages.map((m) => m.ruleId), ["@typescript-eslint/switch-exhaustiveness-check"]);
   });
 });

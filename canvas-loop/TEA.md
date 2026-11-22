@@ -1104,6 +1104,8 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
 `tea/no-model-mutation`, `tea/no-async-sketch`, `tea/no-classes`,
 `no-restricted-imports`, and type-aware `switch-exhaustiveness-check`).
+All are in the plugin's `configs.recommended`; the last needs a type-aware
+typescript-eslint setup, and a sketch must be in a tsconfig project.
 
 ## Worked example
 
