@@ -1,6 +1,6 @@
 // The Elm-Architecture (TEA) sketch contract: the *only* module a TEA sketch
 // imports. Everything here is a type — capability objects (View, Util) are
-// constructed by the runtime and handed in, never imported. See TEA.md.
+// constructed by the runtime and handed in, never imported. See docs/start.md.
 // Drawing-data types, re-exported (below) so a sketch, which imports only this
 // module, can name them.
 import type { ClipShape, ColorStop, LinearGradient, Paint, PathCommand, RadialGradient, Vec2 } from "./paint.js";
@@ -184,7 +184,7 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
    * verdict in the transcript. Callable multiple times per dispatch; names
    * accumulate (joined by ", "). Distinct from both "code ran" and "state
    * changed": a tick changes everything and handles nothing; an absorbed click
-   * handles and may change nothing. See TEA.md "Engagement verdicts".
+   * handles and may change nothing. See docs/input-messages.md.
    */
   handled(name: string): void;
   /** A record with one entry per key: `u.record(IDS, () => 0)` gives `Record<Id, number>`. */
@@ -285,7 +285,7 @@ export interface View {
   picture(options: PictureOptions, body: () => Drawing): Picture;
   /** A fixed-resolution image: `fill` writes RGBA bytes into `data` (width × height × 4, zeroed) when the version is new. */
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
-  /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (TEA.md, "Images"). Place it with `place`; its size is `width` × `height`. */
+  /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
   image(name: string): Picture;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;

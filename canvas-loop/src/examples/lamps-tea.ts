@@ -3,8 +3,8 @@
 // of `frame - litAt[id]` through `v.tween` (the bulb catches, dips, then warms
 // up; the pool of light on the path spreads), so `update` keeps no animation
 // state: it keeps the frame only while a lamp is warming, then returns the
-// same model. Linked from TEA.md "Other `View` members" (`tween`) and
-// BRUSHES.md "Animation and pictures".
+// same model. Linked from docs/draw-basics.md (`tween`) and
+// docs/draw-pictures.md.
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 520, height: 320 };

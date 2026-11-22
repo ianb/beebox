@@ -1,4 +1,4 @@
-// An image import becomes the file's bytes (TEA.md, "Images"), through one
+// An image import becomes the file's bytes (docs/draw-images.md), through one
 // checked load step every resolver shares: canonicalize the resolved path,
 // check it lies inside the allowed root (whole path segments), open it
 // without blocking (a FIFO named photo.png must not hang a server), require a

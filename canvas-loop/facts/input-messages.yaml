@@ -25,12 +25,44 @@
 - id: keydown-one-per-press
   kind: rule
   tier: core
-  why: "seen in the physics builds (hand-written repeat guards); TEA.md does not state it, so at index tier it would be stated nowhere in stage C. Boxholder: no repeat field."
+  why: "seen in the physics builds (hand-written repeat guards); TEA.md at 5025fb690 did not state it; the diagnostics plan then added it to TEA.md, now its source. Boxholder: no repeat field."
   needs: ["msg-union"]
   evidence: ["seen: h2h physics, repeat guard written by hand", "not-seen: stage C music box run 2 relied on it (one note per held key)"]
-  source: new
+  source: TEA.md#the-msg-union
   text: |
-    In a browser, holding a key down sends one `keydown`: key repeats are dropped (`canvas-dom.ts`), so one press is one message. An events file sends exactly the `keydown` lines it lists.
+    A `keydown` is one per press: a held key does not repeat. For a held action,
+    keep the key down from keydown to keyup and act on tick.
+    An events file sends exactly the `keydown` lines it lists.
+
+- id: msg-union-mouse
+  kind: rule
+  tier: topic
+  source: TEA.md#the-msg-union
+  text: |
+    In a browser, mouse, touch and pen all arrive as the `mouse*` messages, so
+    one sketch serves a phone too. A drag that starts on the canvas does not scroll
+    the page, and a press always ends with `mouseup`, even when the finger leaves
+    the canvas or the browser cancels the touch. A finger has no hover: a touch
+    sketch gets `mousemove` only while pressed. Hit areas a fingertip must land
+    on want to be about 40 pixels across.
+
+- id: msg-union-mouseleave
+  kind: feature
+  tier: topic
+  source: TEA.md#the-msg-union
+  text: |
+    `mouseleave` says the pointer is gone: the mouse moved off the canvas, or a
+    finger lifted (after its `mouseup`). Clear hover state on it. A press that
+    slides off the canvas keeps sending `mousemove` until its `mouseup`; the
+    `mouseleave` comes after. An events file sends it as
+    `{ "frame": 90, "type": "mouseleave" }`, with no position.
+
+- id: msg-union-bounce
+  kind: feature
+  tier: topic
+  source: TEA.md#the-msg-union
+  text: |
+    Example: [`bounce`](./src/examples/bounce-tea.ts) — a drag as a mode on the model, from `mousedown` to `mouseup`.
 
 - id: activity-index
   kind: feature
@@ -39,3 +71,86 @@
   source: TEA.md#activity
   text: |
     `u.handled(name)`, `activity(model)`
+
+- id: activity-optional-activity-model
+  kind: feature
+  tier: topic
+  source: TEA.md#activity
+  text: |
+    An optional `activity(model)` export turns the state into a small data
+    object, the way `draw` turns it into pixels:
+
+- id: activity-activity-example
+  kind: api
+  tier: topic
+  source: TEA.md#activity
+  text: |
+    ```ts
+    export function activity(model: DeepReadonly<Model>): Record<string, unknown> {
+      return { molecules: model.molecules.map(formula), openBonds: openBonds(model) };
+    }
+    ```
+
+- id: activity-update
+  kind: cost
+  tier: topic
+  source: TEA.md#activity
+  text: |
+    After an input `update` handled (it called `u.handled`) or a param change,
+    the runtime calls it on the new model and adds the result as `activity` to
+    the event it streams to the host (`onEvent`). Headless transcripts show it as
+    an `activity {…}` line. Keep it pure and small: what the state means, not
+    the whole model. If it throws or returns a non-object, the event goes without
+    it and the console warns once; the sketch keeps running. What the host does
+    with it is the host's business: a beebox figure logs it as the person's
+    activity for the chat agent.
+
+- id: activity-answer
+  kind: feature
+  tier: topic
+  source: TEA.md#activity
+  text: |
+    Example: [`answer-box`](./src/examples/answer-box-tea.ts) — `activity` after each handled input.
+
+- id: engagement-verdicts-tick
+  kind: feature
+  tier: topic
+  source: TEA.md#engagement-verdicts
+  text: |
+    Every scripted **interaction** event (mouse, key, trigger — not `tick`, not
+    `param`, not `snapshot`) gets an engagement verdict on its transcript line, so
+    an events file reads as a test of whether each input connected:
+
+- id: engagement-verdicts
+  kind: api
+  tier: topic
+  source: TEA.md#engagement-verdicts
+  text: |
+    ```
+    **[frame 30]** mousedown (180,216) on pan-left → add-weight
+    **[frame 40]** keydown ArrowUp → Δmodel
+    **[frame 55]** mousedown (200,150) → (unhandled)
+    ```
+
+- id: engagement-verdicts-update
+  kind: feature
+  tier: topic
+  source: TEA.md#engagement-verdicts
+  text: |
+    - **a name**: `update` called `u.handled("add-weight")` (several calls
+      join with `, `). `on pan-left` names the [drawings hit](#names-and-hits).
+    - **Δmodel**: no name, but `update` returned a different model reference.
+    - **(unhandled)**: no name and the same model. Nothing engaged.
+
+- id: engagement-verdicts-tick-tick
+  kind: feature
+  tier: topic
+  source: TEA.md#engagement-verdicts
+  text: |
+    A `tick` changes everything and handles nothing; an absorbed click (a toggle
+    already in its target state) handles and changes nothing. Call `u.handled`
+    when `Δmodel` is too coarse. A scripted click aimed at a moving target that
+    has drifted reads `(unhandled)`, so the miss shows in the transcript. `param`
+    changes keep their own `param: name → value` line. The browser runtime
+    streams the same signal on its `onEvent` entries as `handled?: readonly
+    string[]` and `changed?: boolean`.

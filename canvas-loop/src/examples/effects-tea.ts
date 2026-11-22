@@ -7,8 +7,8 @@
 //   - a firefly whose path is `v.tweenPoint` keyframes with eases, drawn with `blend: "add"`
 //   - an old photo inset with `saturation` and `sepia`
 //
-// Linked from BRUSHES.md "Effects" and "Making something glow", and TEA.md
-// "Scopes" (`mask`).
+// Linked from docs/effects.md, docs/effect-glow.md and
+// docs/draw-layout.md (`mask`).
 import type { DeepReadonly, Drawing, Msg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 export const canvas = { width: 480, height: 320 };
