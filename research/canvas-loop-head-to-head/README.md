@@ -7,7 +7,7 @@ Dated snapshot, 2026-11-22. Fresh agents (Claude Opus 5.5) built the same five s
 - **Every build finished and passed the same browser acceptance check.** 20 builds, no abandoned runs.
 - **canvas-loop costs 1.3–1.5× the tokens on every piece**, including its home ground. On the simple pieces it also took longer. On the painterly scene it finished fastest, because p5.js and PixiJS had to invent watercolor.
 - **Runtime does not separate the libraries.** Every build holds 60 fps at device ratio 2 on an M2 Pro.
-- **Quality: the blind judge and the boxholder disagree.** The judge (from stills and motion sheets) ranked canvas-loop first on no piece and last on the worksheet and the dusk scene. The boxholder, viewing the live pages, judged canvas-loop considerably better than p5.js and tied with or better than PixiJS. The judge's rankings are kept below as recorded, but the boxholder's view is the one to act on.
+- **Quality: the blind judge and the boxholder disagree.** The judge (from stills and motion sheets) ranked canvas-loop first on no piece and last on the worksheet and the dusk scene. On the dusk scene the boxholder, viewing the live pages, judged canvas-loop considerably better than p5.js and tied with or better than PixiJS. The judge's rankings are kept below as recorded; on dusk the boxholder's view is the one to act on.
 - **Code reading: canvas-loop made three of five pieces easiest to build well** (physics, character, dusk): its input, clock, sound, gait and paint helpers replaced code the others wrote. D3 was easiest for the worksheet and Fourier.
 - **canvas-loop's main gaps:** text and layout (no reflow, no wrapping of styled text), and builds that redraw static art every frame without any warning. Six issues filed (below).
 
@@ -79,7 +79,7 @@ The judge scored finish, motion and clarity 1–5 from four stills and a 16-fram
 | Character | p5.js > canvas-loop > PixiJS | 2 of 3: "makes foot placement and obstacle crossings easiest to follow" |
 | Dusk | PixiJS > p5.js > canvas-loop | 3 of 3: "a more uniform surface texture"; "the coarse grain is similarly prominent across much of the image" |
 
-**The boxholder's view.** After viewing every build live (2026-11-22): "aesthetically canvas-loop outperformed p5 considerably, and maybe tied or better than pixijs. The judge was not correct on that. But that doesn't wildly change the results or anything." Likely reasons the judge differs: it saw four stills and a 16-frame sheet scaled to 360 px per frame, not the live piece at ratio 2, so brush and paper detail and the feel of motion were mostly lost; and one judge from one model family is a narrow sample. A future round should judge from full-size video or live pages.
+**The boxholder's view.** After viewing the builds live (2026-11-22), on the dusk scene: "aesthetically canvas-loop outperformed p5 considerably, and maybe tied or better than pixijs. The judge was not correct on that. But that doesn't wildly change the results or anything." ("at least on dusk"). Likely reasons the judge differs: it saw four stills and a 16-frame sheet scaled to 360 px per frame, not the live piece at ratio 2, so brush and paper detail and the feel of motion were mostly lost; and one judge from one model family is a narrow sample. A future round should judge from full-size video or live pages.
 
 **Blinding.** In tranche 1 the judge guessed every library correctly; canvas-loop stills were cropped to a different size, and its worksheet visibly scaled down. For tranche 2 every still in a piece was padded to the same size and the judge guessed 2 of 16 right. The tranche-2 rankings are the more trustworthy ones.
 
@@ -148,6 +148,6 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 | Tab order of `v.control` undocumented | Adopt (docs) | [canvas-loop-control-tab-order](../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) |
 | No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/features/2026-11-22-canvas-loop-fading-trail.md) |
 | 1.3–1.5× tokens per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
-| Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing it live, rated canvas-loop's look above p5.js and level with or above PixiJS | — |
+| Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing dusk live, rated canvas-loop's look above p5.js and level with or above PixiJS | — |
 | Judging from small stills | Adapt for a next round: judge from full-size video or live pages | — |
 | Repeat runs, pieces 2 and 4 | Later: one run per cell cannot rank libraries on quality | — |
