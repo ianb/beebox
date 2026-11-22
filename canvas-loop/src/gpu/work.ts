@@ -6,12 +6,13 @@
 
 /**
  * A counter: texel reads by effect passes (output pixels × taps), effect passes, brushed strokes prepared afresh,
- * device pixels of brush dabs drawn, device pixels of picture tiles redrawn, and a lit group's passes (its bevels and
- * shading, the price of lighting: counted, never over budget).
+ * device pixels of brush dabs drawn, device pixels of picture tiles redrawn, edge tests by clips that are not one
+ * simple shape (each pixel of the clip's box tests every edge of its outline), and a lit group's passes (its bevels
+ * and shading, the price of lighting: counted, never over budget).
  */
-export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "lightPasses";
+export type Counter = "effectReads" | "effectPasses" | "brushMisses" | "brushArea" | "tileArea" | "clipEdges" | "lightPasses";
 
-export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "brushMisses", "brushArea", "tileArea", "lightPasses"];
+export const COUNTERS: readonly Counter[] = ["effectReads", "effectPasses", "brushMisses", "brushArea", "tileArea", "clipEdges", "lightPasses"];
 
 /** The drawing work came from: a key stable across frames (its name, else its call and index path), and a label for messages. */
 export interface Source {
@@ -32,10 +33,10 @@ export interface Work {
   readonly clipPages: number;
 }
 
-const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, lightPasses: 0 });
+const zeros = (): Record<Counter, number> => ({ effectReads: 0, effectPasses: 0, brushMisses: 0, brushArea: 0, tileArea: 0, clipEdges: 0, lightPasses: 0 });
 
 export function emptyWork(): Work {
-  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], lightPasses: [] }, clipPages: 0 };
+  return { totals: zeros(), by: { effectReads: [], effectPasses: [], brushMisses: [], brushArea: [], tileArea: [], clipEdges: [], lightPasses: [] }, clipPages: 0 };
 }
 
 const UNNAMED: Source = { key: "", label: "unattributed work" };
@@ -72,6 +73,6 @@ export class WorkTally {
   get work(): Work {
     const entries = [...this.#by.values()];
     const rank = (c: Counter): Share[] => entries.filter((e) => e.counts[c] > 0).map((e) => ({ source: e.source, amount: e.counts[c] })).toSorted((a, b) => b.amount - a.amount);
-    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), lightPasses: rank("lightPasses") }, clipPages: this.clipPages };
+    return { totals: { ...this.#totals }, by: { effectReads: rank("effectReads"), effectPasses: rank("effectPasses"), brushMisses: rank("brushMisses"), brushArea: rank("brushArea"), tileArea: rank("tileArea"), clipEdges: rank("clipEdges"), lightPasses: rank("lightPasses") }, clipPages: this.clipPages };
   }
 }
