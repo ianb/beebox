@@ -50,10 +50,12 @@ export function maxScale(m: Mat): number {
   return Math.sqrt((p + q) / 2 + Math.hypot((p - q) / 2, r));
 }
 
-/** An `at` scope as one matrix: matrix, then translate, rotate, skew, scale (draft 2.2 `AtOptions`). */
+/** An `at` scope as one matrix: matrix, then translate, rotate, skew, scale (draft 2.2 `AtOptions`), the last three about `pivot`. */
 export function matrixOf(at: AtOptions): Mat {
   let m: Mat = at.matrix === undefined ? IDENTITY : [...at.matrix];
   if (at.translate !== undefined) m = mul(m, [1, 0, 0, 1, at.translate[0], at.translate[1]]);
+  const pivot = at.pivot;
+  if (pivot !== undefined) m = mul(m, [1, 0, 0, 1, pivot[0], pivot[1]]);
   if (at.rotate !== undefined) {
     const c = Math.cos(at.rotate);
     const s = Math.sin(at.rotate);
@@ -64,6 +66,7 @@ export function matrixOf(at: AtOptions): Mat {
     const [sx, sy] = typeof at.scale === "number" ? [at.scale, at.scale] : at.scale;
     m = mul(m, [sx, 0, 0, sy, 0, 0]);
   }
+  if (pivot !== undefined) m = mul(m, [1, 0, 0, 1, -pivot[0], -pivot[1]]);
   return m;
 }
 
@@ -85,4 +88,22 @@ export function axisScales(m: Mat, where: string): { readonly x: number; readonl
     return { x: s, y: s };
   }
   throw new UnsupportedCallError({ call: `${where} effects under a rotated non-uniform scale or a skew`, detail: "effects follow axis-aligned scales and rotations with a uniform scale only" });
+}
+
+/** The two radii of `blur: [x, y]` are equal, so it is a round blur. */
+export const roundBlur = (blur: number | readonly [number, number]): number | undefined => (typeof blur === "number" ? blur : blur[0] === blur[1] ? blur[0] : undefined);
+
+/**
+ * Device pixels per unit along each device axis for a blur with two radii, and whether the effect's axes lie across
+ * the device's (a quarter turn). Only an axis-aligned transform or a quarter turn has one; the test is relative to
+ * the transform's own scale with no floor, so the recorder (canvas units) and lowering (device pixels) agree.
+ */
+export function axisMap(m: Mat, where: string): { readonly x: number; readonly y: number; readonly swapped: boolean } {
+  const [a, b, c, d] = m;
+  // Each column against its own length: a long x column must not hide a skewed y column.
+  const p = 1e-9 * (a * a + b * b);
+  const q = 1e-9 * (c * c + d * d);
+  if (b * b <= p && c * c <= q) return { x: Math.abs(a), y: Math.abs(d), swapped: false };
+  if (a * a <= p && d * d <= q) return { x: Math.abs(c), y: Math.abs(b), swapped: true };
+  throw new UnsupportedCallError({ call: `${where} blur: [x, y] with two radii under a turn or skew`, detail: "a blur with two radii follows axis-aligned transforms and quarter turns only" });
 }

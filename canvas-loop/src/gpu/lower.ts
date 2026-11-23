@@ -298,8 +298,9 @@ export class Lowering {
         else this.#draw({ shape: linShape(fillRings({ kind: "rect", x: 0, y: 0, w: v.width, h: v.height }, m)), tx: 0, ty: 0, paint: imageRec(v, m), mode: 0, erase: false, mat: this.#matColor(inner, undefined) }, inner);
       },
     });
-    // A material layer holds material values, not colours: no tint there.
-    this.#layer({ job, mask: undefined, opacity: n.opacity, mode: mat === undefined ? modeOf(n.blend) : 0, erase: n.erase, tint: mat === undefined && n.tint !== undefined ? this.#colors(n.tint) : undefined }, here);
+    // A material layer holds material values, not colours: no tint or multiply there.
+    const colour = (css: string | undefined): Rgba | undefined => (mat === undefined && css !== undefined ? this.#colors(css) : undefined);
+    this.#layer({ job, mask: undefined, opacity: n.opacity, mode: mat === undefined ? modeOf(n.blend) : 0, erase: n.erase, tint: colour(n.tint), multiply: colour(n.multiply) }, here);
   }
 
   /** A shape's fill or stroke (linear rings moved by tx, ty), cut to where it can be seen; nothing when it cannot be. */
@@ -312,7 +313,7 @@ export class Lowering {
     here.job.items.push({ k: "shape", piece: p, paint: d.paint, box, mode: d.mode, erase: d.erase, clip: here.clip, mat: d.mat });
   }
 
-  #layer(l: { job: Job; mask: Job | undefined; opacity: number; mode: number; erase: boolean; mat?: Rgba | undefined; tint?: Rgba | undefined }, here: Here): void {
+  #layer(l: { job: Job; mask: Job | undefined; opacity: number; mode: number; erase: boolean; mat?: Rgba | undefined; tint?: Rgba | undefined; multiply?: Rgba | undefined }, here: Here): void {
     const area = l.mask === undefined ? l.job.rect : inter(l.job.rect, l.mask.rect);
     const item: Item = { k: "layer", ...l, box: clipBox(here.clip, area), clip: here.clip };
     if (!isEmpty(item.box)) here.job.items.push(item);

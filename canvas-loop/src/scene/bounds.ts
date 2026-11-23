@@ -74,16 +74,25 @@ export function geomBox(g: Geom): Box {
 export function effectsReach(e: Effects | undefined): number {
   if (e === undefined) return 0;
   const shadow = e.shadow === undefined ? 0 : Math.abs(e.shadow.x ?? 0) + Math.abs(e.shadow.y ?? 0) + 3 * (e.shadow.blur ?? 0);
-  return Math.max(3 * (e.blur ?? 0), 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
+  const blur = typeof e.blur === "number" ? e.blur : Math.max(...(e.blur ?? [0]));
+  return Math.max(3 * blur, 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
 }
 
-/** Whether a stroke along `g` turns a corner, where a miter join can reach past it. */
-const hasCorners = (g: Geom): boolean => !(g.kind === "ellipse" || (g.kind === "poly" && !g.closed && g.points.length <= 2));
+/**
+ * Whether a stroke along `g` turns a corner, where a miter join can reach past it. A stroked ellipse is flattened and
+ * joined like a polygon: where its tip curves more tightly than a stroke weight (radius of curvature b² / a), the tip's
+ * joins are sharp corners; a rounder ellipse's joins turn by little and reach about half a weight.
+ */
+function hasCorners(g: Geom, weight: number): boolean {
+  // A circle's flattened joins all turn alike and by little, so even a small one's miters stay within a weight.
+  if (g.kind === "ellipse") return g.rx !== g.ry && Math.min(g.rx, g.ry) ** 2 < weight * Math.max(g.rx, g.ry);
+  return !(g.kind === "poly" && !g.closed && g.points.length <= 2);
+}
 
-/** How far a plain stroke reaches past the outline: up to a weight (a square cap), a miter at a corner up to 5 weights. */
+/** How far a plain stroke reaches past the outline: up to a weight (a square cap), a miter at a corner up to `miterLimit / 2` weights. */
 function plainReach(g: Geom, s: ShapeStyle): number {
   if (s.stroke === undefined || s.brush !== undefined) return 0;
-  return s.join === "miter" && hasCorners(g) ? 5 * s.weight : s.weight;
+  return s.join === "miter" && hasCorners(g, s.weight) ? Math.max(1, s.miterLimit / 2) * s.weight : s.weight;
 }
 
 /**

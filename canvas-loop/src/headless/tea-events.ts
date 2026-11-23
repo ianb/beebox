@@ -1,10 +1,11 @@
 import { checkParam } from "../browser/param-validate.js";
 import { EventScriptError } from "./errors.js";
-import type { ParamDecl, ParamsDecl } from "../core/tea.js";
+import type { PointerDetails } from "../core/clicks.js";
+import type { MouseButton, ParamDecl, ParamsDecl, PointerType } from "../core/tea.js";
 
 /** One entry in a TEA events script: scripted input, a param edit, a trigger, or a snapshot. */
 export type TeaScriptEvent =
-  | { frame: number; type: "mousedown" | "mouseup" | "mousemove"; x?: number; y?: number; target?: string; quiet?: true }
+  | ({ frame: number; type: "mousedown" | "mouseup" | "mousemove"; x?: number; y?: number; target?: string; quiet?: true } & PointerDetails)
   | { frame: number; type: "mouseleave" }
   | { frame: number; type: "keydown" | "keyup"; key?: string }
   | { frame: number; type: "param"; name: string; value: number | boolean | string }
@@ -124,13 +125,42 @@ function parseKeyEvent(params: { record: Record<string, unknown>; frame: number;
   return event;
 }
 
+const POINTER_TYPES: readonly string[] = ["mouse", "touch", "pen"] satisfies readonly PointerType[];
+const BUTTONS: readonly string[] = ["left", "middle", "right", "back", "forward"] satisfies readonly MouseButton[];
+const isPointerType = (v: unknown): v is PointerType => typeof v === "string" && POINTER_TYPES.includes(v);
+const isButton = (v: unknown): v is MouseButton => typeof v === "string" && BUTTONS.includes(v);
+
+/** The reserved pointer keys of a mouse entry, checked: a wrong type or value names the key; `button` only on a press or release. */
+function readDetails(record: Record<string, unknown>, at: { where: string; press: boolean }): PointerDetails {
+  const { where } = at;
+  const out: PointerDetails = {};
+  for (const key of ["shift", "alt", "ctrl", "meta"] as const) {
+    const v = record[key];
+    if (v === undefined) continue;
+    if (typeof v !== "boolean") throw new EventScriptError({ detail: `${where}: "${key}" must be true or false` });
+    out[key] = v;
+  }
+  const { pointerType, button } = record;
+  if (pointerType !== undefined) {
+    if (!isPointerType(pointerType)) throw new EventScriptError({ detail: `${where}: "pointerType" must be one of ${POINTER_TYPES.join(", ")}` });
+    out.pointerType = pointerType;
+  }
+  if (button !== undefined) {
+    if (!at.press) throw new EventScriptError({ detail: `${where}: "button" is for a mousedown or mouseup; a move has no button` });
+    if (!isButton(button)) throw new EventScriptError({ detail: `${where}: "button" must be one of ${BUTTONS.join(", ")}` });
+    out.button = button;
+  }
+  return out;
+}
+
 function parseMouseEvent(params: { record: Record<string, unknown>; frame: number; type: MouseType; where: string }): TeaScriptEvent {
   const { record, frame, type, where } = params;
   const x = readOptionalNumber({ record, key: "x", where });
   const y = readOptionalNumber({ record, key: "y", where });
+  const details = readDetails(record, { where, press: type !== "mousemove" });
   const target = record["target"];
   if (target === undefined) {
-    const event: TeaScriptEvent = { frame, type };
+    const event: TeaScriptEvent = { frame, type, ...details };
     if (x !== undefined) event.x = x;
     if (y !== undefined) event.y = y;
     return event;
@@ -138,7 +168,7 @@ function parseMouseEvent(params: { record: Record<string, unknown>; frame: numbe
   if (typeof target !== "string" || target.length === 0) throw new EventScriptError({ detail: `${where}: "target" must be a non-empty string` });
   // Aiming by name picks the point; a given x or y would be a second answer.
   if (x !== undefined || y !== undefined) throw new EventScriptError({ detail: `${where}: give "target" or "x" and "y", not both` });
-  return { frame, type, target };
+  return { frame, type, target, ...details };
 }
 
 function parseLeaveEvent(params: { record: Record<string, unknown>; frame: number; where: string }): TeaScriptEvent {
@@ -177,8 +207,9 @@ function readPoints(record: Record<string, unknown>, where: string): (readonly [
  */
 function parsePathEvent(params: { record: Record<string, unknown>; frame: number; where: string }): TeaScriptEvent[] {
   const { record, frame, where } = params;
-  const extra = Object.keys(record).filter((key) => !["frame", "type", "points", "frames"].includes(key));
-  if (extra.length > 0) throw new EventScriptError({ detail: `${where}: a mousepath takes "frame", "type", "points" and "frames"; got ${extra.map((k) => `"${k}"`).join(", ")}` });
+  const extra = Object.keys(record).filter((key) => !["frame", "type", "points", "frames", "shift", "alt", "ctrl", "meta", "pointerType"].includes(key));
+  if (extra.length > 0) throw new EventScriptError({ detail: `${where}: a mousepath takes "frame", "type", "points", "frames" and the modifier keys and "pointerType"; got ${extra.map((k) => `"${k}"`).join(", ")}` });
+  const details = readDetails(record, { where, press: false });
   const points = readPoints(record, where);
   const frames = record["frames"];
   if (typeof frames !== "number" || !Number.isInteger(frames) || frames < 1 || frames >= PATH_MOVES) throw new EventScriptError({ detail: `${where}: a mousepath's "frames" must be a whole number 1..${PATH_MOVES - 1}: the frames it takes from its first point to its last` });
@@ -201,7 +232,7 @@ function parsePathEvent(params: { record: Record<string, unknown>; frame: number
   };
   return Array.from({ length: frames + 1 }, (_, k) => {
     const [x, y] = at((total * k) / frames);
-    return k === 0 || k === frames ? { frame: frame + k, type: "mousemove", x, y } : { frame: frame + k, type: "mousemove", x, y, quiet: true };
+    return k === 0 || k === frames ? { frame: frame + k, type: "mousemove", x, y, ...details } : { frame: frame + k, type: "mousemove", x, y, quiet: true, ...details };
   });
 }
 
