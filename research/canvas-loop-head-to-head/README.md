@@ -171,7 +171,7 @@ The same judge scored the physics canvas-loop builds 2 and 2 in tranche 1, and 3
 | Styled text runs cannot wrap | Adopt | [canvas-loop-styled-text-wrap](../../issues/features/2026-11-22-canvas-loop-styled-text-wrap.md) |
 | No reflow at narrow width | Adapt: HTML around the figure works today (rerun); document it with an example | [canvas-loop-reflow-at-narrow-width](../../issues/exploration/2026-11-22-canvas-loop-reflow-at-narrow-width.md) |
 | Tab order of `v.control` undocumented | Adopt (docs) | [canvas-loop-control-tab-order](../../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md) |
-| No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/features/2026-11-22-canvas-loop-fading-trail.md) |
+| No fading-trail stroke | Adopt | [canvas-loop-fading-trail](../../issues/closed/features/2026-11-22-canvas-loop-fading-trail.md) |
 | `mountSketch` has no host param setter or sound unlock | Adopt | [canvas-loop-mountsketch-host-params](../../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md) |
 | 1.3–1.5× final context, 1.4–2.7× tokens processed, 1.1–2.1× requests per build | Investigate: measure what agents read, then consider a task-indexed entry point | [canvas-loop-agent-token-overhead](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md) |
 | Dusk paper grain read as coarse and uniform | Reject: the boxholder, viewing dusk live, rated canvas-loop's look above p5.js and level with or above PixiJS | — |
