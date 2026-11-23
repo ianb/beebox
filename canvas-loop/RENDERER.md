@@ -183,8 +183,10 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   unchanged (the key omits the pixel ratio and uses exact values);
 - a rasterized picture whose version, placement scale and rotation, pixel
   ratio, paper and fonts are unchanged; a move by whole device pixels reuses
-  it. Kept rasters are 2048-device-pixel tiles aligned to the picture's
-  origin; a picture with backdrop-reading content (`smudge`, `wet`) or
+  it. Kept rasters are 2048-device-pixel tiles aligned to the corner of
+  what the picture draws (a picture that reads its surroundings: its
+  origin), so a small picture drawn across its origin is one tile and its
+  placements batch; a picture with backdrop-reading content (`smudge`, `wet`) or
   effects that read their surroundings (hatching's tone range, wash bleed,
   blur near a tile edge) is kept as one raster over the tiles it can be seen
   in;
