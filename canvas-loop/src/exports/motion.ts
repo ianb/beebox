@@ -11,3 +11,4 @@ export { cycle, hop, jiggle, wave, zigzag, type Cycle, type WaveShape } from "..
 export { arrival, walk, walkAt, type Stop, type Walk, type WalkPose } from "../core/motion/walk.js";
 export { spring, springSettle, springStep, type SpringConfig, type SpringState } from "../core/motion/spring.js";
 export { ease, tween, tweenPoint, type EaseName, type Keyframe } from "../core/ease.js";
+export { emit, type Emitter, type Particle } from "../core/motion/emit.js";

@@ -50,13 +50,24 @@ export class UnhandledFold {
   }
 }
 
-/** Human description of an interaction for the transcript (`mousedown (297,288) on weight-2 in pan-left`, `keydown ArrowUp`, `trigger reset`). */
+/** A mouse message's details that differ from the defaults, each with a space before it: ` shift right ×2`. */
+function detailText(msg: Extract<InteractionMsg, { type: "mousedown" | "mouseup" | "mousemove" }>): string {
+  const words: string[] = (["shift", "alt", "ctrl", "meta"] as const).filter((k) => msg[k] === true);
+  if (msg.pointerType !== undefined && msg.pointerType !== "mouse") words.push(msg.pointerType);
+  if (msg.type !== "mousemove") {
+    if (msg.button !== undefined && msg.button !== "left") words.push(msg.button);
+    if (msg.clicks !== undefined && msg.clicks > 1) words.push(`×${msg.clicks}`);
+  }
+  return words.map((w) => ` ${w}`).join("");
+}
+
+/** Human description of an interaction for the transcript (`mousedown (297,288) shift ×2 on weight-2 in pan-left`, `keydown ArrowUp`, `trigger reset`). */
 export function describeInput(msg: InteractionMsg): string {
   switch (msg.type) {
     case "mousedown":
     case "mouseup":
     case "mousemove":
-      return `${msg.type} (${msg.x},${msg.y})${onText(msg)}`;
+      return `${msg.type} (${msg.x},${msg.y})${detailText(msg)}${onText(msg)}`;
     case "mouseleave":
       return "mouseleave";
     case "keydown":

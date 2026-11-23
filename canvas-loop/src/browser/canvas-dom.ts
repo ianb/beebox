@@ -2,10 +2,15 @@
 // input wired into a runtime (shared by `attachSketch` and the playground), and
 // what `mountSketch` builds around the canvas: the stage, the lost-device
 // notice and the transport toolbar.
+import type { MouseButton, PointerType } from "../core/tea.js";
 import type { Runtime } from "./runtime/engine.js";
 import { fillWidth, logicalSizeOf, setDensity } from "./density.js";
 
 export { fillWidth, fitRatio, logicalSizeOf, pixelRatioOf, setDensity } from "./density.js";
+
+const BUTTONS: readonly MouseButton[] = ["left", "middle", "right", "back", "forward"];
+/** The UI Events button number as a name; a number the spec does not define is the left button. */
+const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
 
 /**
  * Wire pointer/key listeners on the canvas straight into the runtime's input
@@ -18,16 +23,19 @@ export { fillWidth, fitRatio, logicalSizeOf, pixelRatioOf, setDensity } from "./
 export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => void {
   // A drag that starts on the canvas belongs to the sketch, not to page scrolling.
   canvas.style.touchAction = "none";
-  // The one pointer (finger or mouse) that pressed; others are ignored until it lifts.
+  // The one pointer (finger or mouse) that pressed, with its button; others are ignored until it lifts.
   let pressedId: number | undefined;
+  let pressedButton: MouseButton = "left";
   const send = (type: "mousedown" | "mousemove" | "mouseup", e: PointerEvent): void => {
     const p = coords(canvas, e);
-    runtime.pointer({ type, x: p.x, y: p.y });
+    const pointerType: PointerType = e.pointerType === "touch" || e.pointerType === "pen" ? e.pointerType : "mouse";
+    runtime.pointer({ type, x: p.x, y: p.y, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, pointerType, ...(type === "mousemove" ? {} : { button: pressedButton }) });
   };
   const onDown = (e: PointerEvent): void => {
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.enableSound();
     pressedId = e.pointerId;
+    pressedButton = buttonName(e.button);
     // Keep this pointer's moves and its release even when it slides off the canvas.
     canvas.setPointerCapture(e.pointerId);
     canvas.focus({ preventScroll: true });
@@ -39,7 +47,8 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     if (!e.isPrimary || (pressedId !== undefined && e.pointerId !== pressedId)) return;
     send("mousemove", e);
   };
-  // A lift, a cancel (the browser took the touch) and a lost capture all end the press once.
+  // A lift, a cancel (the browser took the touch) and a lost capture all end the press once, with the press's button:
+  // a cancel or a lost capture carries button -1.
   const release = (e: PointerEvent): void => {
     // iOS unlocks audio on a touch's end, not its start, so a lift asks too.
     if (e.type === "pointerup") runtime.enableSound();

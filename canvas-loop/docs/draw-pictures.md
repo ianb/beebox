@@ -1,7 +1,7 @@
 # Pictures
 <!-- Produced from canvas-loop/facts/draw-pictures.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `tint` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`.
+Covers `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()`.
 
 ## Placing a picture
 
@@ -37,6 +37,13 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   the colour's alpha: `tint: "oklch(0.85 0.04 240 / 0.4)"` takes a far tree
   40% of the way to haze. It is applied as the kept image is laid down, so
   it makes no new version.
+- **Tint or multiply.** `multiply` on `v.place` multiplies each colour
+  channel of the picture by a colour, by the colour's alpha: darks stay
+  dark and lights take the colour (`multiply: "#ffb070"` at dusk). `tint`
+  moves every colour toward a colour, which flattens contrast: haze, fog.
+  With both, `multiply` applies first. Neither makes a new version. A group
+  with `blend: "multiply"` is another thing: it multiplies by what is drawn
+  below it.
 
 - Inside a sized picture's `body`, `v.width` and `v.height` are the
   picture's size, and `keepInside` text keeps inside its box.
@@ -102,7 +109,8 @@ each frame:
   every step, and a frame that meets several new versions drops. Grow in a
   few steps (8 levels, not 100), let things share levels, and fade from one
   kept level to the next with `place(…, { opacity })`.
-- Each drawing call is a draw of its own, even a three-pixel leaf. A crown
+- Each drawing call costs CPU time of its own, even a three-pixel leaf: it
+  is recorded, lowered and encoded on its own. A crown
   of a thousand leaves in a few colours is cheaper as one `v.path` per
   colour, each leaf a closed subpath (`move`, `line`s, `close`): in a
   55-tree scene that took a frame's draws from 103,000 to 6,000 and its new
@@ -111,6 +119,16 @@ each frame:
   versions by key with their milliseconds; in a browser,
   `figure.surface.pictureCosts()` (the figure from `mountSketch`'s `inspect`
   option) gives the same since its last call.
+- On the GPU, consecutive drawing calls with the same blend and the same
+  textures go out as one instanced draw. Many placements of one picture
+  are cheap there, each with its own `opacity` or `tint`: 3000 placements
+  of a 6 px picture made 2 GPU draws a frame headless. Each placement still
+  costs about 3 µs on the CPU, so a 60 fps frame holds a few thousand.
+- A `blend` that changes between placements breaks the batch. So does a
+  picture drawn across x = 0 or y = 0 of its own coordinates: it is kept as
+  up to four tiles, and its placements alternate between them. Draw a
+  picture you place hundreds of times on one side of its origin
+  (`v.circle(3, 3, 3, …)`, not `v.circle(0, 0, 3, …)`).
 
 ```ts
 const boat = v.picture({ key: "boat" }, () => paintBoat(v));             // drawn around its waterline's middle
@@ -129,6 +147,9 @@ Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of pictures, one s
   haze, stronger with distance:
   ``v.place(tree, x, y, { tint: `oklch(0.86 0.03 230 / ${0.5 * depth})` })``.
   One picture serves every depth.
+- **Time of day.** Place the scene's pictures with a `multiply` toward the
+  hour's light (`"#ffb070"` at dusk) and a `tint` toward haze on the far
+  ones: the multiply recolours, then the tint fogs.
 - **Light under a night shade.** Darken the page with a multiply rect, then
   draw lit windows and lamps after it with `blend: "screen"` in their style,
   or as a picture placed with `{ blend: "screen" }`. For real light and
