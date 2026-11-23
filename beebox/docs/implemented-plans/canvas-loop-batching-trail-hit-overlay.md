@@ -1,10 +1,10 @@
 ---
 title: "canvas-loop: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/bugs/2026-11-22-canvas-loop-origin-crossing-pictures-do-not-batch.md
-  - ../../../issues/features/2026-11-22-canvas-loop-fading-trail.md
+  - ../../../issues/closed/bugs/2026-11-22-canvas-loop-origin-crossing-pictures-do-not-batch.md
+  - ../../../issues/closed/features/2026-11-22-canvas-loop-fading-trail.md
 ---
 # canvas-loop: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs
 
@@ -16,7 +16,7 @@ author passes the history of a moving point and gets a fading trail. (3)
 `cli run --hits` draws each named hit area over the captured frames, padding
 included, computed by the hit test itself.
 
-**Implemented** on `worktree-canvas-brushes` (not merged). Differences from
+**Implemented** (merged from `worktree-canvas-brushes`). Differences from
 the text below: the tile grid centres a reach that fits one tile (a larger
 one starts 16 device px before its corner), since a blur's lowered raster
 reaches past `versionReach`; `arcBox` returns the whole circle past 2^30
