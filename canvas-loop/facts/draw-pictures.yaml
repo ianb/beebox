@@ -217,7 +217,7 @@
   kind: cost
   tier: topic
   why: "docs gap from the PixiJS survey (research/pixijs-features/README.md, Docs gaps): the old text 'each drawing call is a draw of its own' read as if placements did not batch."
-  evidence: ["audit: src/gpu/draws.ts:143, consecutive draws with one fixed-function pipeline and the same textures go out as one instanced draw", "diagnostic: headless --timing, 3000 v.place calls of one 6 px picture drawn at circle(3, 3, 3), each with its own opacity or tint: 2 GPU draws a frame, CPU lower p50 about 5 ms and encode about 4 ms", "diagnostic: same with blend alternating normal and add: 3001 draws, encode p50 11 ms", "diagnostic: same picture drawn at circle(0, 0, 3), across its origin: 4 kept rasters, 11975 draws a frame, encode p50 42 ms; src/gpu/rasters.ts tilesOver cuts raster space at a fixed 2048 px grid"]
+  evidence: ["audit: src/gpu/draws.ts:143, consecutive draws with one fixed-function pipeline and the same textures go out as one instanced draw", "diagnostic: headless --timing, 3000 v.place calls of one 6 px picture drawn at circle(3, 3, 3), each with its own opacity or tint: 2 GPU draws a frame, CPU lower p50 about 5 ms and encode about 4 ms", "diagnostic: same with blend alternating normal and add: 3001 draws, encode p50 11 ms", "diagnostic: headless --timing --frames 20, 3000 placements at ratio 1, frame 19: a picture drawn at circle(0, 0, 3), across its origin, and one at circle(2048, 4, 3) each made 2 draws and 1 kept raster, encode p50 4.7 and 4.4 ms (before the grid started at the drawing's corner: 12,001 and 6,001 draws, 46.6 and 22.0 ms); src/gpu/rasters.ts gridPhase"]
   source: new
   text: |
     - On the GPU, consecutive drawing calls with the same blend and the same
@@ -225,11 +225,7 @@
       are cheap there, each with its own `opacity` or `tint`: 3000 placements
       of a 6 px picture made 2 GPU draws a frame headless. Each placement still
       costs about 3 µs on the CPU, so a 60 fps frame holds a few thousand.
-    - A `blend` that changes between placements breaks the batch. So does a
-      picture drawn across x = 0 or y = 0 of its own coordinates: it is kept as
-      up to four tiles, and its placements alternate between them. Draw a
-      picture you place hundreds of times on one side of its origin
-      (`v.circle(3, 3, 3, …)`, not `v.circle(0, 0, 3, …)`).
+    - A `blend` that changes between placements breaks the batch.
 
 - id: animation-pictures-picture-example
   kind: api
