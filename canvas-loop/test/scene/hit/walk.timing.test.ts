@@ -5,10 +5,10 @@
 // up, so one slow walk (a GC pause, a busy machine) does not fail the test.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
-import { openTextMeasurer } from "../../src/device/open.js";
-import { hitTest } from "../../src/scene/hit.js";
-import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import type { Drawing, View } from "../../../src/core/tea.js";
+import { openTextMeasurer } from "../../../src/device/open.js";
+import { hitTest } from "../../../src/scene/hit/walk.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 /** 2,000 named nodes in 40 named rows: circles, rects, labels, stroked open paths and filled bezier paths, each row under its own `at`. */
 function big(v: View): Drawing {
