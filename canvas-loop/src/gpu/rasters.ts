@@ -3,8 +3,10 @@
 // device pixels and taken out, so every placement of a version under one
 // linear transform shares one raster, and a placement that moves (a panning
 // camera) reuses it. Raster space is cut into a fixed grid of 2048 px tiles
-// aligned to the picture's origin; a tile's pixels depend only on the version,
-// the linear transform, the pixel ratio and the tile, so a kept tile, a fresh
+// aligned to the corner of what the picture draws (a picture that reads its
+// surroundings: its origin), so a small picture drawn across its origin is
+// one tile and its placements batch; a tile's pixels depend only on the
+// version, the linear transform, the pixel ratio and the tile, so a kept tile, a fresh
 // one and one drawn after waking agree byte for byte. A picture whose content
 // reads its surroundings (smudge, wet, wash, hatching, lighting) is one layer
 // over its whole extent instead (picture-reads.ts). Tiles not placed in the
@@ -24,7 +26,6 @@ export const TILE = 2048;
 /** The largest side of a texture: a picture drawn as one layer must fit. */
 const TILE_MAX = 8192;
 
-/** The fixed grid's tiles that `r` (raster space) touches. */
 /**
  * The one layer of a picture that reads its surroundings: the grid tiles the
  * placement can be seen in (`grid`, raster space, the visible area grown by
@@ -41,9 +42,20 @@ export function wholeLayer(grid: readonly R[], a: { raster: string; name: string
   return { key: `${a.raster}|whole ${x0},${y0},${x1},${y1}`, tile: { x0, y0, x1, y1 } };
 }
 
-export function tilesOver(r: R): R[] {
+/** The tile grid's phase for a picture drawing over `reach` (raster space): its floored corner modulo TILE; [0, 0] when it draws nothing. */
+export function gridPhase(reach: R): readonly [number, number] {
+  if (!(reach.x0 < reach.x1 && reach.y0 < reach.y1)) return [0, 0];
+  const at = (v: number): number => ((Math.floor(v) % TILE) + TILE) % TILE;
+  return [at(reach.x0), at(reach.y0)];
+}
+
+/** The tiles of the grid at `phase` (raster space) that `r` touches. */
+export function tilesOver(r: R, phase: readonly [number, number]): R[] {
+  const [px, py] = phase;
   const out: R[] = [];
-  for (let ty = Math.floor(r.y0 / TILE); ty * TILE < r.y1; ty++) for (let tx = Math.floor(r.x0 / TILE); tx * TILE < r.x1; tx++) out.push({ x0: tx * TILE, y0: ty * TILE, x1: (tx + 1) * TILE, y1: (ty + 1) * TILE });
+  for (let ty = Math.floor((r.y0 - py) / TILE); py + ty * TILE < r.y1; ty++) {
+    for (let tx = Math.floor((r.x0 - px) / TILE); px + tx * TILE < r.x1; tx++) out.push({ x0: px + tx * TILE, y0: py + ty * TILE, x1: px + (tx + 1) * TILE, y1: py + (ty + 1) * TILE });
+  }
   return out;
 }
 /** Bytes of kept raster textures before the least recently placed are destroyed. */

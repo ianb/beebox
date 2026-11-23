@@ -45,9 +45,11 @@ export function transformed(m: Mat, b: Box): Box {
 /** An arc's swept part (its fill closes the chord): the end points and every axis direction it passes. */
 function arcBox(g: Extract<Geom, { kind: "arc" }>): Box {
   const { sweep } = arcSweep(g.start, g.end);
+  // The start reduced to one turn: a huge finite angle would leave `k++` unchanged and never end the loop.
+  const start = ((g.start % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
   const at = (a: number): [number, number] => [g.x + g.r * Math.cos(a), g.y + g.r * Math.sin(a)];
-  const pts = [at(g.start), at(g.start + sweep)];
-  for (let k = Math.ceil(g.start / (Math.PI / 2)); k * (Math.PI / 2) <= g.start + sweep; k++) pts.push(at(k * (Math.PI / 2)));
+  const pts = [at(start), at(start + sweep)];
+  for (let k = Math.ceil(start / (Math.PI / 2)); k * (Math.PI / 2) <= start + sweep; k++) pts.push(at(k * (Math.PI / 2)));
   return boxOf(pts);
 }
 

@@ -9,7 +9,8 @@ import type { Drawing, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import { renderOnce } from "./render.js";
+import { emit } from "../../src/core/motion/emit.js";
+import { alphaAt, renderOnce, rgbaAt } from "./render.js";
 
 function maxDiff(a: Uint8Array, b: Uint8Array): number {
   let most = 0;
@@ -136,4 +137,77 @@ export async function everyPlacementSnaps(handle: GpuHandle): Promise<void> {
     v.place(v.picture({ key: "lit", width: 40, height: 30 }, () => v.rect(0, 0, 40, 30, { fill: "#d8c890" })), x, y),
   ]);
   assert.ok(Buffer.from((await renderOnce(handle, { size, draw: lit(20.3, 10.6) })).data).equals(Buffer.from((await renderOnce(handle, { size, draw: lit(20, 11) })).data)), "a picture in a lit group at a sub-pixel position draws at the snapped device position");
+}
+
+/** 300 placements of a picture of `body`, each moved by (dx, dy); the second frame's bytes and draw count. */
+async function placedDots(handle: GpuHandle, dot: { body: (v: View) => Drawing; dx: number; dy: number }): Promise<{ data: Uint8Array; draws: number }> {
+  const renderer = new GpuRenderer(handle);
+  try {
+    const scene = new SceneRecorder({ width: 200, height: 160 }).record((v) => {
+      const pic = v.picture({ key: "dot" }, () => dot.body(v));
+      return [v.background("#ffffff"), ...Array.from({ length: 300 }, (_, i) => v.place(pic, 6 + (i % 20) * 9 + dot.dx, 6 + Math.floor(i / 20) * 9 + dot.dy, { opacity: 0.5 + (i % 5) / 10 }))];
+    }).scene;
+    // The first frame also draws the tile; the second only composites it.
+    await renderer.render(scene, 1);
+    const px = await renderer.render(scene, 1);
+    return { data: px.data, draws: renderer.stats.draws };
+  } finally {
+    renderer.destroy();
+  }
+}
+
+/** A picture drawn across its origin (or across x = 2048) is one tile: its placements batch, with the bytes of the same dot drawn inside the first tile. */
+export async function originCrossingBatches(handle: GpuHandle): Promise<void> {
+  const inside = await placedDots(handle, { body: (v) => v.circle(4, 4, 3, { fill: "#204080" }), dx: -4, dy: -4 });
+  assert.ok(inside.draws <= 2, `a dot inside its first tile: ${inside.draws} draws`);
+  for (const [what, cx, cy] of [["across its origin", 0, 0], ["across x = 2048", 2048, 4]] as const) {
+    const got = await placedDots(handle, { body: (v) => v.circle(cx, cy, 3, { fill: "#204080" }), dx: -cx, dy: -cy });
+    assert.ok(got.draws <= 2, `a dot ${what}: ${got.draws} draws`);
+    assert.ok(Buffer.from(got.data).equals(Buffer.from(inside.data)), `a dot ${what} draws the same bytes`);
+  }
+}
+
+/** The docs' spark recipe (facts/motion.yaml `emit`): one batch, and each particle shows at its closed-form position, as bright as its opacity says. */
+export async function emitSparksBatch(handle: GpuHandle): Promise<void> {
+  const size = { width: 320, height: 240 };
+  const sparks = emit({ seed: 1, from: [160, 150], burst: 40, start: 0, life: [0.4, 0.8], speed: [80, 200], gravity: [0, 300] }, 0.25);
+  assert.ok(sparks.length > 20, `${sparks.length} sparks alive`);
+  const renderer = new GpuRenderer(handle);
+  try {
+    const scene = new SceneRecorder(size).record((v) => {
+      const spark = v.picture({ key: "spark" }, () => v.circle(0, 0, 3, { fill: "#ffb703" }));
+      return [v.background("#102030"), ...sparks.map((p) => v.place(spark, p.x, p.y, { opacity: 1 - p.u }))];
+    }).scene;
+    await renderer.render(scene, 1);
+    const px = await renderer.render(scene, 1);
+    assert.ok(renderer.stats.draws <= 2, `40 sparks: ${renderer.stats.draws} draws`);
+    const bg = 0x10;
+    for (const p of sparks) {
+      const at = [Math.round(p.x), Math.round(p.y)] as const;
+      if (at[0] < 0 || at[1] < 0 || at[0] >= size.width || at[1] >= size.height) continue;
+      const red = rgbaAt(px, at)[0] ?? 0;
+      assert.ok(red - bg >= 0.5 * (1 - p.u) * (0xff - bg), `spark ${p.id} at (${at.join(", ")}), opacity ${(1 - p.u).toFixed(2)}: red ${red}`);
+    }
+  } finally {
+    renderer.destroy();
+  }
+}
+
+/** A reading picture keeps the origin grid: on a 6,400 px canvas a shifted grid would need 5 tiles (10,240 px, past the 8,192 limit) where the origin grid needs 4. */
+export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
+  const size = { width: 6400, height: 40 };
+  const body = (v: View): Drawing => [
+    v.rect(100, 4, 40, 32, { fill: "#c84a3a" }),
+    v.curve([[100, 20], [2600, 22], [5100, 18]], false, { stroke: "#000", weight: 10, brush: "smudge", gesture: { pressure: "even", wobble: 0 } }),
+  ];
+  const placed = await renderOnce(handle, { size, draw: (v) => v.place(v.picture({ key: "wide-smudge" }, () => body(v)), 0, 0) });
+  const group = await renderOnce(handle, { size, draw: (v) => v.group({}, body(v)) });
+  const most = maxDiff(placed.data, group.data);
+  assert.ok(most <= 1, `the placed picture matches the group (largest difference ${most})`);
+}
+
+/** A sized picture holding an arc at a huge finite start angle and a dot renders: its reach (on every placement now) returns. */
+export async function hugeArcStart(handle: GpuHandle): Promise<void> {
+  const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (v) => v.place(v.picture({ key: "arc", width: 40, height: 40 }, () => [v.arc(20, 20, 5, 1e20, 1e20, { stroke: "#000", weight: 2 }), v.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
+  assert.equal(alphaAt(px, [40, 40]), 255, "the dot shows");
 }
