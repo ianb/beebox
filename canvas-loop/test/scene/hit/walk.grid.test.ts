@@ -1,11 +1,9 @@
 // The hit grid (`hitGrid`, the `--hits` overlay): the same walk as a click, over every integer point. On scenes with
 // every kind of hit area, the grid agrees with `hitTest` at every point, and its pad flag with a walk with pads off,
-// so its enumeration of points near each box drops nothing; pinned expectations hold the shared tests themselves;
-// and a frame's grid stays well under a second on large and awkward scenes.
+// so its enumeration of points near each box drops nothing; and pinned expectations hold the shared tests
+// themselves. The grid's timing checks are in walk.timing.test.ts.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { TestContext } from "node:test";
-import type { PathCommand } from "../../../src/core/paint.js";
 import type { Drawing, View } from "../../../src/core/tea.js";
 import type { TextMeasurer } from "../../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../../src/device/open.js";
@@ -93,54 +91,4 @@ test("pinned: a pad under a non-uniform scale is canvas pixels, a sub-pixel rect
   const edge = gridAt(record((v) => v.at({ translate: [-0.7, 0] }, v.at({ scale: [0.1, 1] }, v.rect(17, 10, 100, 20, { fill: "#888", name: "edge" })))), SIZE);
   assert.equal(edge(1, 20).target, hitTest(record((v) => v.at({ translate: [-0.7, 0] }, v.at({ scale: [0.1, 1] }, v.rect(17, 10, 100, 20, { fill: "#888", name: "edge" })))), [1, 20]).target);
   assert.equal(edge(2, 20).target, "edge");
-});
-
-/** 2,000 named nodes in 40 named rows (hit.timing.test.ts's scene). */
-function big(v: View): Drawing {
-  return Array.from({ length: 40 }, (_, row) =>
-    v.at({ translate: [0, row * 10], name: `row-${row}` }, Array.from({ length: 49 }, (__, i) => {
-      const x = 20 + i * 12;
-      const name = `n-${row}-${i}`;
-      if (i % 5 === 0) return v.circle(x, 0, 4, { fill: "#888", name });
-      if (i % 5 === 1) return v.rect(x, -4, 8, 8, { fill: "#888", stroke: "#000", weight: 1, name });
-      if (i % 5 === 2) return v.text("ab", { x, y: -4 }, { size: 8, name });
-      if (i % 5 === 3) return v.path([["move", x, -4], ["line", x + 4, 4], ["line", x + 8, -4]], { stroke: "#000", weight: 2, name });
-      return v.path([["move", x, 0], ["bezier", x + 2, -6, x + 6, 6, x + 8, 0]], { fill: "#888", name });
-    })),
-  );
-}
-
-const wiggle: PathCommand[] = Array.from({ length: 600 }, (_, i): PathCommand => [i === 0 ? "move" : "line", 20 + i * 0.5, 200 + 80 * Math.sin(i / 9)]);
-const TIMED: Record<string, (v: View) => Drawing> = {
-  "the 2,000-node timing scene": big,
-  "a named 1 px diagonal from (0, 0) to (400, 400)": (v) => v.line(0, 0, 400, 400, { stroke: "#000", weight: 1, name: "diagonal" }),
-  "a named 600-point open path across 300 px": (v) => v.path(wiggle, { stroke: "#000", weight: 2, name: "wiggle" }),
-  "a named brushed path of 600 points under a clip": (v) => v.clip([[0, 0], [400, 0], [400, 300], [0, 300]], v.path(wiggle, { stroke: "#000", weight: 6, brush: "ink", name: "brushed", hitPad: 3 })),
-};
-
-for (const [what, draw] of Object.entries(TIMED)) {
-  test(`grid timing at 640 × 420, median of 3 under 1 s: ${what}`, (t: TestContext) => {
-    const size = { width: 640, height: 420 };
-    const scene = record(draw, size);
-    const times = Array.from({ length: 3 }, () => {
-      const t0 = performance.now();
-      hitGrid(scene, size);
-      return performance.now() - t0;
-    }).toSorted((a, b) => a - b);
-    t.diagnostic(`median ${times[1]?.toFixed(0)} ms`);
-    assert.ok((times[1] ?? Infinity) < 1000, `median ${times[1]} ms`);
-  });
-}
-
-test("a click on the fill of a shape with a 0.5 px dash on a long outline stays under 1 ms: its stroke is not built", (t: TestContext) => {
-  const scene = record((v) => v.circle(60, 45, 40, { fill: "#888", stroke: "#000", weight: 1, dash: [0.5, 0.5], name: "dashed" }));
-  assert.equal(hitTest(scene, [60, 45]).target, "dashed");
-  for (let i = 0; i < 5; i++) hitTest(scene, [60, 45]);
-  const times = Array.from({ length: 21 }, () => {
-    const t0 = performance.now();
-    hitTest(scene, [60, 45]);
-    return performance.now() - t0;
-  }).toSorted((a, b) => a - b);
-  t.diagnostic(`median ${times[10]?.toFixed(3)} ms`);
-  assert.ok((times[10] ?? Infinity) < 1, `median ${times[10]} ms`);
 });

@@ -3,8 +3,8 @@
 // draw over the frame. Each named path gets a colour: a tint where the first
 // pass hits, a hatch where only `hitPad` catches the point, and a darker edge
 // where the path's area meets another path or none. One label per path, at
-// the top-left point of its largest connected region; a label that cannot be
-// placed without covering another is left out and marked in the line.
+// the top-left point of its largest connected region, or the nearest free
+// place; a label with no free place is left out and marked in the line.
 import type { Hit } from "../../scene/hit/walk.js";
 
 /** The hit grid of one frame: `hitGrid`'s answer and its size in points. */
@@ -41,7 +41,7 @@ export interface HitOverlay {
 }
 
 export const LABEL_HEIGHT = 12;
-/** As `--outline`'s labels: about 5.6 px a character at size 10, and 3 px each side. */
+/** A label box's width without a text measurer, as `--outline`'s labels: about 5.6 px a character at size 10, and 3 px each side. */
 export const labelWidth = (text: string): number => text.length * 5.6 + 6;
 /** The largest side of one `pixels` image the overlay draws (`v.pixels` takes 1..4096). */
 const CHUNK = 2048;
@@ -151,36 +151,48 @@ function paint(map: HitMap, a: { ids: Int32Array; paths: readonly PathStats[] })
 
 const overlaps = (a: { x: number; y: number; width: number }, b: { x: number; y: number; width: number }): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + LABEL_HEIGHT && b.y < a.y + LABEL_HEIGHT;
 
-/** Labels, largest region first, each above its region's top-left point and inside the frame; one that overlaps an earlier label moves down a label height at a time, then right; one that finds no place is hidden. */
-function placeLabels(paths: readonly PathStats[], frame: { width: number; height: number }): { labels: OverlayLabel[]; hidden: Set<string> } {
+/** `from`, then every `LABEL_HEIGHT` step either way within [0, max]. */
+function steps(from: number, max: number): number[] {
+  const out = [from];
+  for (let d = LABEL_HEIGHT; from + d <= max || from - d >= 0; d += LABEL_HEIGHT) {
+    if (from + d <= max) out.push(from + d);
+    if (from - d >= 0) out.push(from - d);
+  }
+  return out;
+}
+
+/** Where a label `width` wide may go, nearest its preferred corner first (down before up, right before left at one distance). */
+function spots(...[at, frame, width]: [{ x: number; y: number }, { width: number; height: number }, number]): { x: number; y: number }[] {
+  const xs = steps(at.x, frame.width - width);
+  const ys = steps(at.y, frame.height - LABEL_HEIGHT);
+  return xs.flatMap((x, i) => ys.map((y, k) => ({ x, y, rank: i + k }))).toSorted((a, b) => a.rank - b.rank);
+}
+
+/** Labels, largest region first, each above its region's top-left point and inside the frame; one that would cover an earlier label takes the nearest free place; one that finds none is hidden. */
+function placeLabels(paths: readonly PathStats[], a: { frame: { width: number; height: number }; measure: (text: string) => number }): { labels: OverlayLabel[]; hidden: Set<string> } {
+  const { frame } = a;
   const labels: OverlayLabel[] = [];
   const hidden = new Set<string>();
-  for (const p of paths.toSorted((a, b) => b.region.size - a.region.size)) {
-    const width = labelWidth(p.text);
-    const x0 = Math.max(0, Math.min(p.region.x, frame.width - width));
-    const y0 = Math.max(0, Math.min(p.region.y - LABEL_HEIGHT, frame.height - LABEL_HEIGHT));
-    let placed: OverlayLabel | undefined;
-    for (let x = x0; placed === undefined && x0 >= 0 && x + width <= frame.width; x += LABEL_HEIGHT) {
-      for (let y = y0; placed === undefined && y + LABEL_HEIGHT <= frame.height; y += LABEL_HEIGHT) {
-        const at = { text: p.text, x, y, width, color: p.color };
-        if (!labels.some((l) => overlaps(l, at))) placed = at;
-      }
-    }
-    if (placed === undefined) hidden.add(p.text);
-    else labels.push(placed);
+  for (const p of paths.toSorted((x, y) => y.region.size - x.region.size)) {
+    const width = a.measure(p.text);
+    const at = { x: Math.max(0, Math.min(p.region.x, frame.width - width)), y: Math.max(0, Math.min(p.region.y - LABEL_HEIGHT, frame.height - LABEL_HEIGHT)) };
+    const free = (spot: { x: number; y: number }): boolean => !labels.some((l) => overlaps(l, { ...spot, width }));
+    const spot = width > frame.width || LABEL_HEIGHT > frame.height ? undefined : free(at) ? at : spots(at, frame, width).find(free);
+    if (spot === undefined) hidden.add(p.text);
+    else labels.push({ text: p.text, x: spot.x, y: spot.y, width, color: p.color });
   }
   return { labels, hidden };
 }
 
 const count = (n: number): string => n.toLocaleString("en-US");
 
-/** The overlay for one frame's hit map, and its transcript line (`ms`: the map's time). */
-export function hitOverlay(map: HitMap, a: { ms: number }): HitOverlay {
+/** The overlay for one frame's hit map, and its transcript line (`ms`: the map's time; `measure`: a label box's width, by default `labelWidth`). */
+export function hitOverlay(map: HitMap, a: { ms: number; measure?: (text: string) => number }): HitOverlay {
   const { ids, paths } = indexPaths(map);
   const time = `map ${Math.round(a.ms)} ms`;
   if (paths.length === 0) return { chunks: [], labels: [], line: `hits: none; ${time}` };
   findRegions(map, { ids, paths });
-  const { labels, hidden } = placeLabels(paths, map);
+  const { labels, hidden } = placeLabels(paths, { frame: map, measure: a.measure ?? labelWidth });
   const parts = paths
     .toSorted((x, y) => y.area + y.pad - (x.area + x.pad))
     .map((p) => `${p.text} ${count(p.area)} px${p.pad > 0 ? ` (+${count(p.pad)} by hitPad)` : ""}${hidden.has(p.text) ? " (label hidden)" : ""}`);

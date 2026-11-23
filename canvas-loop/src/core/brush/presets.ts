@@ -185,7 +185,8 @@ export function resolveBrush(base: BrushName | Brush, overrides: BrushOverrides 
     if (!Object.hasOwn(KIND_FIELDS, base.kind)) throw new SketchUsageError({ detail: `unknown brush kind "${String(base.kind)}"` });
     brush = base;
   }
-  const merged: Brush = overrides === undefined ? brush : { ...brush, ...overrides };
+  // A copy: a whole brush object the sketch changes later does not change a stroke already recorded.
+  const merged: Brush = { ...brush, ...overrides };
   for (const entry of Object.entries(merged)) checkField(merged.kind, entry);
   return merged;
 }

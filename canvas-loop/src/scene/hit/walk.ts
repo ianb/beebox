@@ -15,9 +15,9 @@
 import type { Vec2 } from "../../core/paint.js";
 import { versionRect } from "../bounds.js";
 import type { Scope } from "./areas.js";
-import { BoxPart, GroundPart, MISS, claimParts, filled, hereOf, shapeLeaf } from "./areas.js";
+import { BoxPart, GroundPart, MISS, claimParts, clipTest, shapeLeaf } from "./areas.js";
 import { IDENTITY, apply, invert, mul } from "../mat.js";
-import type { Geom, Mat, PictureVersion, PlaceNode, Scene, SceneNode } from "../nodes.js";
+import type { Mat, PictureVersion, PlaceNode, Scene, SceneNode } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
 import { GridProbe, PointProbe } from "./probe.js";
 
@@ -106,8 +106,6 @@ function place(n: PlaceNode, s: Scope): void {
 /** A subtree with no name in it or around it holds no candidate; on the padded pass, neither does one with no pad in it or around it. */
 const noCandidate = (n: SceneNode, outer: Scope): boolean => (outer.names.length === 0 && !holdsName(n)) || (outer.padded && outer.pad === 0 && !holdsPad(n));
 
-/** The points a clip (each shape filled, their union) holds, tested in `s`. */
-const clipped = (shapes: readonly Geom[], s: Scope) => (c: Vec2): boolean => shapes.some((g) => filled(g, hereOf(s, c)));
 
 function node(n: SceneNode, outer: Scope): void {
   if (noCandidate(n, outer)) return;
@@ -129,10 +127,10 @@ function node(n: SceneNode, outer: Scope): void {
       return;
     }
     case "group":
-      walk(n.children, n.clip === undefined ? s : { ...s, probe: s.probe.within(clipped(n.clip, s)) });
+      walk(n.children, n.clip === undefined ? s : { ...s, probe: s.probe.within(clipTest(n.clip, s)) });
       return;
     case "clip":
-      walk(n.children, { ...s, probe: s.probe.within(clipped(n.shapes, s)) });
+      walk(n.children, { ...s, probe: s.probe.within(clipTest(n.shapes, s)) });
       return;
     case "mask":
       walk(n.body, s);

@@ -140,7 +140,7 @@ export async function everyPlacementSnaps(handle: GpuHandle): Promise<void> {
 }
 
 /** 300 placements of a picture of `body`, each moved by (dx, dy); the second frame's bytes and draw count. */
-async function placedDots(handle: GpuHandle, dot: { body: (v: View) => Drawing; dx: number; dy: number }): Promise<{ data: Uint8Array; draws: number }> {
+async function placedDots(handle: GpuHandle, dot: { body: (v: View) => Drawing; dx: number; dy: number; ratio?: number }): Promise<{ data: Uint8Array; draws: number }> {
   const renderer = new GpuRenderer(handle);
   try {
     const scene = new SceneRecorder({ width: 200, height: 160 }).record((v) => {
@@ -148,8 +148,8 @@ async function placedDots(handle: GpuHandle, dot: { body: (v: View) => Drawing; 
       return [v.background("#ffffff"), ...Array.from({ length: 300 }, (_, i) => v.place(pic, 6 + (i % 20) * 9 + dot.dx, 6 + Math.floor(i / 20) * 9 + dot.dy, { opacity: 0.5 + (i % 5) / 10 }))];
     }).scene;
     // The first frame also draws the tile; the second only composites it.
-    await renderer.render(scene, 1);
-    const px = await renderer.render(scene, 1);
+    await renderer.render(scene, dot.ratio ?? 1);
+    const px = await renderer.render(scene, dot.ratio ?? 1);
     return { data: px.data, draws: renderer.stats.draws };
   } finally {
     renderer.destroy();
@@ -164,6 +164,13 @@ export async function originCrossingBatches(handle: GpuHandle): Promise<void> {
     const got = await placedDots(handle, { body: (v) => v.circle(cx, cy, 3, { fill: "#204080" }), dx: -cx, dy: -cy });
     assert.ok(got.draws <= 2, `a dot ${what}: ${got.draws} draws`);
     assert.ok(Buffer.from(got.data).equals(Buffer.from(inside.data)), `a dot ${what} draws the same bytes`);
+  }
+  // A blur's lowered raster reaches a device pixel or two past `versionReach`: the grid's margin holds it, centred or not, at ratios 1 and 2.
+  for (const ratio of [1, 2]) {
+    for (const [cx, cy] of [[0, 0], [20, 20]] as const) {
+      const blurred = await placedDots(handle, { body: (v) => v.circle(cx, cy, 3, { fill: "#204080", effects: { blur: 2 } }), dx: -cx, dy: -cy, ratio });
+      assert.ok(blurred.draws <= 2, `a blurred dot at (${cx}, ${cy}), ratio ${ratio}: ${blurred.draws} draws`);
+    }
   }
 }
 

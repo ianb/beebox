@@ -76,7 +76,8 @@ test("(c) a picture wider than one tile: caches on and off agree, and the patter
   // The tile grid starts at the corner of what the strip draws (rasters.ts): read either side of the edge it gets.
   const node = new SceneRecorder(size).record(scene).scene.children[0];
   assert.ok(node?.kind === "place" && node.picture.kind === "picture");
-  const edge = gridPhase(versionReach(node.picture, [1, 0, 0, 1, 0, 0]))[0] + 2048;
+  const [phase] = gridPhase(versionReach(node.picture, [1, 0, 0, 1, 0, 0]));
+  const edge = phase > 0 ? phase : phase + 2048;
   assert.ok(edge < size.width, `the edge ${edge} is on the canvas`);
   for (const x of [edge - 1, edge]) {
     const want = ((x + 0.5) / 10) % 1;

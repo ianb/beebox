@@ -42,21 +42,36 @@ export function wholeLayer(grid: readonly R[], a: { raster: string; name: string
   return { key: `${a.raster}|whole ${x0},${y0},${x1},${y1}`, tile: { x0, y0, x1, y1 } };
 }
 
-/** The tile grid's phase for a picture drawing over `reach` (raster space): its floored corner modulo TILE; [0, 0] when it draws nothing. */
+/**
+ * Device pixels the grid starts before a picture's reach: the lowered raster reaches past `versionReach` by an
+ * effect's rounding (`Math.ceil(reach) + 1`, effects.ts) and a shape's antialiased edge.
+ */
+const PHASE_MARGIN = 16;
+
+/** The tile grid's phase for a picture drawing over `reach` (raster space): its floored corner, less `PHASE_MARGIN`, modulo TILE; [0, 0] when it draws nothing. */
 export function gridPhase(reach: R): readonly [number, number] {
   if (!(reach.x0 < reach.x1 && reach.y0 < reach.y1)) return [0, 0];
-  const at = (v: number): number => ((Math.floor(v) % TILE) + TILE) % TILE;
+  const at = (v: number): number => (((Math.floor(v) - PHASE_MARGIN) % TILE) + TILE) % TILE;
   return [at(reach.x0), at(reach.y0)];
+}
+
+/** The tiles of the grid at `phase` along one axis that [lo, hi) touches: a bounded count, so coordinates too large to step by a tile (2^64) end; a tile that rounds to nothing is dropped. */
+function spans(...[lo, hi, phase]: [number, number, number]): [number, number][] {
+  const first = Math.floor((lo - phase) / TILE);
+  const count = Math.ceil((hi - lo) / TILE) + 1;
+  const out: [number, number][] = [];
+  for (let k = 0; k < count; k++) {
+    const [a, b] = [phase + (first + k) * TILE, phase + (first + k + 1) * TILE];
+    if (!(a < hi)) break;
+    if (a < b && (out.length === 0 || a > (out.at(-1)?.[0] ?? -Infinity))) out.push([a, b]);
+  }
+  return out;
 }
 
 /** The tiles of the grid at `phase` (raster space) that `r` touches. */
 export function tilesOver(r: R, phase: readonly [number, number]): R[] {
-  const [px, py] = phase;
-  const out: R[] = [];
-  for (let ty = Math.floor((r.y0 - py) / TILE); py + ty * TILE < r.y1; ty++) {
-    for (let tx = Math.floor((r.x0 - px) / TILE); px + tx * TILE < r.x1; tx++) out.push({ x0: px + tx * TILE, y0: py + ty * TILE, x1: px + (tx + 1) * TILE, y1: py + (ty + 1) * TILE });
-  }
-  return out;
+  const xs = spans(r.x0, r.x1, phase[0]);
+  return spans(r.y0, r.y1, phase[1]).flatMap(([y0, y1]) => xs.map(([x0, x1]) => ({ x0, y0, x1, y1 })));
 }
 /** Bytes of kept raster textures before the least recently placed are destroyed. */
 const BUDGET = 256 * 1024 * 1024;
