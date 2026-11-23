@@ -162,7 +162,8 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
     case 1u, 2u: {
       *cov = 1.0;
       s = ld(srcT, pix, d.srcO) * d.opacity;
-      // A placement's tint: the colours move toward it by its alpha, the layer's alpha kept (zero: no tint).
+      // A placement's multiply (by its alpha), then its tint: the colours move toward it by its alpha, the layer's alpha kept (zero: none).
+      s = vec4f(s.rgb * mix(vec3f(1.0), d.inv0.rgb, d.inv0.a), s.a);
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
       if (d.src == 2u) { s = s * ld(maskT, pix, d.maskO).a; }
     }
@@ -172,6 +173,7 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
       let q = pix + 0.5 - d.srcO.xy;
       let u = vec2f(d.pap0.x * q.x + d.pap0.z * q.y, d.pap0.y * q.x + d.pap0.w * q.y) - d.pap1.xy;
       s = bilinear(srcT, u, vec4f(vec2f(0.0), d.srcO.zw), false) * d.opacity;
+      s = vec4f(s.rgb * mix(vec3f(1.0), d.inv0.rgb, d.inv0.a), s.a);
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
     }
     case 3u: { *cov = markAt(d, pix).a; s = paint(d, pix); }

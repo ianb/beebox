@@ -32,7 +32,7 @@ import type { DecodedImages } from "../images/preload.js";
 import type { PictureScope } from "./picture-calls.js";
 import { RecorderNotes } from "./notes.js";
 import type { NoteSink } from "./notes.js";
-import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundedRect } from "./style.js";
+import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundedCorners, roundedRect } from "./style.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
 import type { GlyphMissing } from "./text-checks.js";
@@ -48,7 +48,7 @@ import type { FrameOutputs, FrameRecord } from "./frame.js";
 import { Children } from "./children.js";
 import { layoutBox } from "../layout-box.js";
 import { flowChildren } from "./flow.js";
-import { checkName } from "./options.js";
+import { checkHitPad, checkName } from "./options.js";
 
 /** Deep equality of recorded nodes, picture versions by identity: what the same-drawing watch compares frames with. */
 export { sameData } from "./pictures.js";
@@ -164,7 +164,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#notes.live(call);
     checkGeom(call, args.geom);
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
-    return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), geom: args.geom, style }, call);
+    return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom: args.geom, style }, call);
   }
   /** An output that is not drawing: only while `draw` runs, and never in a picture body. */
   #notInPicture(call: string): void {
@@ -181,7 +181,11 @@ export class SceneRecorder extends PureHelpers implements View {
   rect(...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode {
     return this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
   }
-  roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number, Style]): DrawingNode {
+  roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number | readonly number[], Style]): DrawingNode {
+    if (typeof radius !== "number") {
+      if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
+      return this.#shape("roundRect", { geom: { kind: "path", commands: roundedCorners({ x, y, w, h, radii: radius }) }, style });
+    }
     if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && Number.isFinite(radius))) checkNumbers("roundRect", { values: { x, y, w, h, radius } });
     const r = Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2));
     return this.#shape("roundRect", { geom: { kind: "path", commands: roundedRect({ x, y, w, h, r }) }, style });
@@ -249,7 +253,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#notes.live("at");
     const kids = this.#children.list("at", children);
     checkAt(options);
-    return this.#stamp({ kind: "at", name: checkName(options.name, "at"), matrix: matrixOf(options), children: kids }, "at");
+    return this.#stamp({ kind: "at", name: checkName(options.name, "at"), hitPad: checkHitPad(options.hitPad, "at"), matrix: matrixOf(options), children: kids }, "at");
   }
   group(options: GroupOptions, children: unknown): DrawingNode {
     this.#notes.live("group");
@@ -277,7 +281,7 @@ export class SceneRecorder extends PureHelpers implements View {
   #flow(call: "row" | "column", a: { options: FlowOptions; children: unknown }): DrawingNode {
     this.#notes.live(call);
     const kids = flowChildren(call, { options: a.options, nodes: this.#children.list(call, a.children) });
-    return this.#stamp({ kind: "at", name: checkName(a.options.name, call), matrix: IDENTITY, children: kids }, call);
+    return this.#stamp({ kind: "at", name: checkName(a.options.name, call), hitPad: checkHitPad(a.options.hitPad, call), matrix: IDENTITY, children: kids }, call);
   }
   /** R9 (draft 2.11): the paper for every brushed stroke and effect in `children`. */
   paper(...args: [Paper, unknown] | [Paper]): DrawingNode {
@@ -285,7 +289,7 @@ export class SceneRecorder extends PureHelpers implements View {
     if (args.length === 1) throw new RemovedCallError({ call: "v.paper(settings) as a statement", replacement: "v.paper(settings, children) sets the paper for the drawing it holds" });
     const [settings, children] = args;
     const kids = this.#children.list("paper", children);
-    const node = this.#stamp({ kind: "at", name: undefined, matrix: IDENTITY, children: kids }, "paper");
+    const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: kids }, "paper");
     this.#papers.set(node, resolvePaper(settings));
     return node;
   }

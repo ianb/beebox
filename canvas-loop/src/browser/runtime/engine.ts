@@ -6,6 +6,8 @@
 // frames (dev parity with the headless freeze), and every input is recorded as a
 // {frame, …} entry in the exact events-file format — so a session recorded here
 // replays byte-for-byte through the CLI.
+import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js";
+import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
 import type { ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
@@ -63,6 +65,7 @@ export class Runtime {
   #frame = 0;
   #mouseX = 0;
   #mouseY = 0;
+  #clicks: ClickState = NO_CLICKS;
   #paused = false;
   #raf: number | undefined;
   // Off screen: the loop is stopped until `resume` (see `suspend`).
@@ -187,6 +190,7 @@ export class Runtime {
     this.#log = [];
     this.#frame = 0;
     this.#hits.restart();
+    this.#clicks = NO_CLICKS;
     this.#acc = 0;
     this.#clock.reset();
     this.#last = undefined;
@@ -216,8 +220,13 @@ export class Runtime {
     this.#pending.push({ type: "trigger", name });
   }
 
-  pointer(ev: { type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number } | { type: "mouseleave" }): void {
-    this.#pending.push(ev.type === "mouseleave" ? { type: "mouseleave" } : { type: ev.type, x: ev.x, y: ev.y });
+  /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
+  pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number } & PointerDetails) | { type: "mouseleave" }): void {
+    if (ev.type === "mouseleave") {
+      this.#pending.push({ type: "mouseleave" });
+      return;
+    }
+    this.#pending.push({ type: ev.type, x: ev.x, y: ev.y, ...recordedDetails(ev) });
   }
 
   key(ev: { type: "keydown" | "keyup"; key: string }): void {
@@ -338,7 +347,9 @@ export class Runtime {
         if (intent.x !== undefined) this.#mouseX = intent.x;
         if (intent.y !== undefined) this.#mouseY = intent.y;
         const { target, targets } = this.#hits.at([this.#mouseX, this.#mouseY]);
-        return { type: intent.type, x: this.#mouseX, y: this.#mouseY, target, targets };
+        const { details, state } = pointerDetails(this.#clicks, { ...intent, frame: this.#frame, x: this.#mouseX, y: this.#mouseY });
+        this.#clicks = state;
+        return { type: intent.type, x: this.#mouseX, y: this.#mouseY, target, targets, ...details };
       }
       case "mouseleave":
         return { type: "mouseleave" };

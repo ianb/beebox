@@ -100,5 +100,20 @@ test("a mousepath becomes one mousemove a frame along its points at an even spee
   bad({ frame: 1, type: "mousepath", points: [[0, 0]], frames: 3 }, '"points" must be a list of two or more [x, y] pairs');
   bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, "a"]], frames: 3 }, '"points" must be');
   bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, 1]], frames: 0 }, '"frames" must be a whole number 1..3599');
-  bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, 1]], frames: 2, to: [3, 3] }, 'a mousepath takes "frame", "type", "points" and "frames"; got "to"');
+  bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, 1]], frames: 2, to: [3, 3] }, 'a mousepath takes "frame", "type", "points", "frames" and the modifier keys and "pointerType"; got "to"');
+  bad({ frame: 1, type: "mousepath", points: [[0, 0], [1, 1]], frames: 2, button: "right" }, 'got "button"');
+  assert.deepEqual(parseTeaEvents([{ frame: 1, type: "mousepath", points: [[0, 0], [2, 0]], frames: 1, shift: true }], decl).map((e) => "shift" in e && e.shift), [true, true]);
+});
+
+test("mouse entries take modifier keys, a pointer type and, on a press or release, a button; a wrong value names the key", () => {
+  assert.deepEqual(parseTeaEvents([{ frame: 1, type: "mousedown", x: 1, y: 2, shift: true, pointerType: "pen", button: "right" }], decl), [{ frame: 1, type: "mousedown", x: 1, y: 2, shift: true, pointerType: "pen", button: "right" }]);
+  const bad = (entry: object, text: string): void => {
+    assert.throws(() => parseTeaEvents([entry], decl), (e: unknown) => e instanceof EventScriptError && e.message.includes(text));
+  };
+  bad({ frame: 1, type: "mousedown", x: 1, y: 2, shift: "yes" }, '"shift" must be true or false');
+  bad({ frame: 1, type: "mousedown", x: 1, y: 2, pointerType: "stylus" }, '"pointerType" must be one of mouse, touch, pen');
+  bad({ frame: 1, type: "mouseup", x: 1, y: 2, button: 0 }, '"button" must be one of left, middle, right, back, forward');
+  bad({ frame: 1, type: "mousemove", x: 1, y: 2, button: "left" }, '"button" is for a mousedown or mouseup');
+  // An event a browser emitted, saved by its host, parses: its verdict fields are ignored.
+  assert.deepEqual(parseTeaEvents([{ frame: 1, type: "mousedown", x: 1, y: 2, handled: ["knob"], changed: true, targets: ["knob"] }], decl), [{ frame: 1, type: "mousedown", x: 1, y: 2 }]);
 });

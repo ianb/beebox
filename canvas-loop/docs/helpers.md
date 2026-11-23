@@ -1,7 +1,7 @@
 # Helper modules
 <!-- Produced from canvas-loop/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
+Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
 
 ## The four modules
 
@@ -22,6 +22,24 @@ use them too.
   `twoBone(root, target, { upper, lower, bend })`: where a knee or elbow goes
   for a limb reaching from `root` to `target` (`bend: -1` points the knee
   forward for a walker facing right).
+  - Vectors: `add`, `sub`, `scale(a, k)`, `dot`, `cross` (positive when the
+    second turns clockwise on screen from the first), `length`, `normalize`,
+    `rotate(a, radians, about?)`, `project(a, onto)`, `reflect(a, normal)`.
+    A zero vector has an answer, not a NaN: `normalize([0, 0])` and
+    `project(a, [0, 0])` are `[0, 0]`; `reflect` normalizes `normal` itself
+    and returns `a` for a zero one.
+  - Point tests for collisions and snapping in `update`, the point first and
+    then the `View` call's arguments: `inRect(p, x, y, w, h)`,
+    `inCircle(p, x, y, r)`, `inEllipse(p, x, y, rx, ry)`,
+    `inRoundRect(p, x, y, w, h, radius)` (one radius), `inPolygon(p, points)`,
+    `inPath(p, commands)` (nonzero winding over every subpath, so a subpath
+    drawn the other way round is a hole, as fills are) and
+    `onStroke(p, { points, weight, closed? })` (within `weight / 2`, round
+    ends). Rectangles are `Rect`, `{ x, y, w, h }`, as `v.bounds` returns:
+    `rectUnion(a, b)`, and `rectOverlap(a, b)`, the overlap or `undefined`
+    (touching rectangles give a zero-width one).
+  - `segmentIntersection(a1, a2, b1, b2)`: where two segments cross, ends
+    included; `undefined` for parallel or collinear ones.
 - **`/color`.** Colours as OKLCH triples, `[lightness 0..1, chroma, hue°]`:
   `oklch(c, alpha?)` writes the CSS, `mix(a, b, u)` mixes in OKLab (no grey
   hue sweep between neighbours, a clean grey between opposites), and

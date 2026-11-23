@@ -57,6 +57,8 @@ export interface TextOptions {
   erase?: boolean;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  hitPad?: number;
 }
 
 /** What `text` drew: the ink box in logical pixels, the line count, and the size used. */
@@ -100,6 +102,8 @@ export interface FlowOptions {
   readonly valign?: "top" | "middle" | "bottom" | "baseline";
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /**
@@ -121,6 +125,10 @@ export interface Style {
   readonly erase?: boolean;
   /** Dash a plain stroke: lengths on, off, on, … in logical pixels (`[6, 4]`). Brushed strokes cannot be dashed. */
   readonly dash?: readonly number[];
+  /** Where the dash pattern starts, as Canvas2D `lineDashOffset`: a positive offset moves the pattern back along the path (default 0). Needs `dash`. */
+  readonly dashOffset?: number;
+  /** How long a miter corner may grow, in stroke widths, before it is cut to a bevel, as Canvas2D `miterLimit` (default 10). */
+  readonly miterLimit?: number;
   /** Line ends of a plain stroke, as Canvas2D `lineCap`. */
   readonly cap?: "butt" | "round" | "square";
   /** Corners of a plain stroke, as Canvas2D `lineJoin`. */
@@ -131,14 +139,18 @@ export interface Style {
   readonly effects?: Effects;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /** A brush preset with some fields changed, as plain data. */
 export type BrushPreset = { readonly preset: BrushName } & BrushOverrides;
 
-/** A transform scope for `at`: applied as matrix, then translate, rotate, skew, scale. */
+/** A transform scope for `at`: applied as matrix, then translate, rotate, skew, scale; `pivot` is the point rotate, skew and scale keep in place. */
 export interface AtOptions {
   readonly translate?: readonly [number, number];
+  /** The point, in this scope's own coordinates, that `rotate`, `skew` and `scale` turn and stretch about (CSS `transform-origin`); `translate` still moves it. */
+  readonly pivot?: readonly [number, number];
   readonly rotate?: number;
   readonly scale?: number | readonly [number, number];
   /** Shear angles in radians, `[x, y]`, as CSS `skew()`. */
@@ -147,6 +159,8 @@ export interface AtOptions {
   readonly matrix?: readonly [number, number, number, number, number, number];
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /** A single point, `[x, y]`. The vertex form used by `polygon` and `clip`. */
@@ -224,6 +238,8 @@ export function ellipseGradient(...args: [number, number, number, number, readon
 export interface GroupOptions {
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly effects?: Effects;
@@ -345,8 +361,12 @@ export interface PlaceOptions {
   readonly erase?: boolean;
   /** A colour the picture's colours move toward, by the colour's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the picture's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
   readonly tint?: string;
+  /** A colour each colour channel of the picture is multiplied by, by the colour's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
+  readonly multiply?: string;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;
+  /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
+  readonly hitPad?: number;
 }
 
 /** Any gradient handle. */
