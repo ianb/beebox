@@ -81,7 +81,7 @@ export class PicturePlacer<H extends PlaceTarget> {
     const box = clipBox(a.here.clip, a.box);
     if (isEmpty(box)) return;
     const moved = { ...(a.shift === undefined ? {} : { shift: a.shift }), ...(a.warp === undefined ? {} : { warp: a.warp }) };
-    a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, ...moved, box, clip: a.here.clip, tint: n.tint === undefined ? undefined : this.#colors(n.tint) });
+    a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, ...moved, box, clip: a.here.clip, tint: n.tint === undefined ? undefined : this.#colors(n.tint), multiply: n.multiply === undefined ? undefined : this.#colors(n.multiply) });
   }
 
   #placeTiles(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): void {

@@ -61,6 +61,8 @@ test("a plain stroke: a band of weight / 2, its caps as drawn, and nothing in a 
   assert.deepEqual(targetsAt(line({}), [[100, 104.9], [100, 95.1], [100, 105.5], [48, 100]]), [["l"], ["l"], [], []], "butt caps end at the points");
   assert.deepEqual(targetsAt(line({ cap: "round" }), [[46, 100], [44, 100]]), [["l"], []]);
   assert.deepEqual(targetsAt(line({ dash: [10, 10] }), [[55, 100], [65, 100], [75, 100]]), [["l"], [], ["l"]]);
+  // A dash offset of 5 moves the pattern back 5 along the line: the gap is now 55..65.
+  assert.deepEqual(targetsAt(line({ dash: [10, 10], dashOffset: 5 }), [[52, 100], [60, 100], [70, 100]]), [["l"], [], ["l"]]);
 });
 
 test("a brushed stroke: a band of weight / 2 either side of its path", () => {

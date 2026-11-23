@@ -14,8 +14,10 @@ import type { TextBounds, TextBox, TextOptions, TextRun } from "../../core/paint
 import type { TextMeasurer } from "../../core/text/measure.js";
 import type { CallSite } from "../call-site.js";
 import { UnsupportedCallError } from "../errors.js";
-import { axisScales, mul } from "../mat.js";
+import { axisMap, axisScales, mul, roundBlur } from "../mat.js";
+import type { Effects } from "../../core/tea.js";
 import type { Mat, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
+import { holdsName, nameOf } from "../hit.js";
 import { nodeName, versionName } from "../outline.js";
 import type { Audit } from "./audit.js";
 import { hasOpenLight, lightWarning, noLightWarning } from "./light.js";
@@ -140,19 +142,36 @@ export class Resolver {
    * the node path; in testing mode it carries the stack of the call that made
    * `n`, so the transcript lists the sketch's lines as for an error at the call.
    */
-  #axes(n: SceneNode, a: { index: number; matrix: Mat; call: string; picture: string | undefined }): void {
+  #axes(n: SceneNode, a: { index: number; matrix: Mat; call: string; picture: string | undefined; effects: Effects }): void {
+    const names = (): string => {
+      const all = [...this.#open, { n, index: a.index, name: undefined }].map((o) => (o.name === undefined ? nodeName(o.n, o.index) : `${o.name} #${o.index}`));
+      // In a picture body the path starts at the picture: two pictures can hold the same nodes.
+      return (a.picture === undefined ? all : [a.picture, ...all]).join(" > ");
+    };
+    const stack = this.#site(n)?.stack;
+    // Two radii in a picture body: a turned placement draws the body's blur on the canonical path and lowers it under the turn on the exact one.
+    const twoRadii = a.effects.blur !== undefined && roundBlur(a.effects.blur) === undefined;
+    if (twoRadii && a.picture !== undefined) {
+      const refused = new SketchUsageError({ detail: `${a.call}: a blur with two radii cannot be inside a picture (${names()}): a placement may turn it; blur the placed picture with a group instead` });
+      if (stack !== undefined) refused.stack = [`${refused.name}: ${refused.message}`, ...stack.split("\n").slice(1)].join("\n");
+      throw refused;
+    }
     try {
       axisScales(a.matrix, a.call);
+      if (twoRadii) axisMap(a.matrix, a.call);
     } catch (error: unknown) {
       if (!(error instanceof UnsupportedCallError)) throw error;
-      const names = [...this.#open, { n, index: a.index, name: undefined }].map((o) => (o.name === undefined ? nodeName(o.n, o.index) : `${o.name} #${o.index}`));
-      // In a picture body the path starts at the picture: two pictures can hold the same nodes.
-      const path = (a.picture === undefined ? names : [a.picture, ...names]).join(" > ");
-      const pathed = new UnsupportedCallError({ call: error.call, ...(error.detail === undefined ? {} : { detail: error.detail }), at: path });
-      const stack = this.#site(n)?.stack;
+      const pathed = new UnsupportedCallError({ call: error.call, ...(error.detail === undefined ? {} : { detail: error.detail }), at: names() });
       if (stack !== undefined) pathed.stack = [`${pathed.name}: ${pathed.message}`, ...stack.split("\n").slice(1)].join("\n");
       throw pathed;
     }
+  }
+
+  /** A `hitPad` with no name on, around or inside its drawing takes no hits: warn once per call site. A picture body is skipped, since a placement may name it. */
+  #unusedPad(n: SceneNode, ctx: ResolveContext): void {
+    if (!("hitPad" in n) || n.hitPad === 0 || ctx.picture !== undefined || holdsName(n) || this.#open.some((o) => nameOf(o.n) !== undefined)) return;
+    const line = this.#site(n)?.line;
+    this.#d.notes.warnAt(`hitPad ${line ?? ""}`, { message: "hitPad on a drawing with no name around it takes no hits; give it or a scope around it a name", line });
   }
 
   /** Where a light here does nothing (R8): mask artwork, or outside any lit group outside a picture body (a body may be placed lit). */
@@ -162,10 +181,11 @@ export class Resolver {
 
   #node(n: SceneNode, a: { index: number; ctx: ResolveContext }): SceneNode {
     const { index, ctx } = a;
+    this.#unusedPad(n, ctx);
     const audit = this.#d.audit;
     switch (n.kind) {
       case "shape": {
-        if (n.style.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: n.call, picture: ctx.picture });
+        if (n.style.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: n.call, picture: ctx.picture, effects: n.style.effects });
         const r = withPaper(n, ctx.paper);
         if (audit !== undefined) {
           const site = this.#site(n);
@@ -209,7 +229,7 @@ export class Resolver {
 
   #group(n: Extract<SceneNode, { kind: "group" }>, a: { index: number; ctx: ResolveContext }): SceneNode {
     const { index, ctx } = a;
-    if (n.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: "group", picture: ctx.picture });
+    if (n.effects !== undefined) this.#axes(n, { index, matrix: ctx.matrix, call: "group", picture: ctx.picture, effects: n.effects });
     const offCanvas = this.#d.audit?.offCanvas;
     const outer = offCanvas?.enter(n.effects, ctx.matrix) ?? 0;
     try {

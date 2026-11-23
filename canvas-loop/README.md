@@ -141,7 +141,17 @@ events see the folds before them), and hit-testing a moving target is a calculat
   or its centre lands on another named drawing or on nothing named (a ring's
   hole), the run stops with an error that says what the centre hit; aim with
   `x` and `y` then. A frame-0 event cannot aim: nothing is drawn yet. A
-  browser's recorded events keep `x` and `y` only.
+  browser's recorded events keep `x` and `y`, and the details below that
+  differ from their defaults.
+- A mouse entry (and a `mousepath`) may hold `"shift"`, `"alt"`, `"ctrl"` and
+  `"meta"` (true or false; default false) and `"pointerType"` (`"mouse"`,
+  `"touch"` or `"pen"`; default `"mouse"`); a `mousedown` or `mouseup` may hold
+  `"button"` (`"left"`, `"middle"`, `"right"`, `"back"` or `"forward"`;
+  default `"left"`). These names are reserved: a wrong value is an error naming
+  the key, and `button` on a move is refused. Other keys are ignored, so saved
+  events that carry `handled`, `changed` and `targets` replay. The click count
+  is never read from the file: the runtime counts it from the frames, so a
+  replay gives the counts the recording had.
 - `param` sets a declared param and becomes a `param` msg. `trigger` becomes a
   `trigger` msg. Both are checked against the sketch's `params` before frame
   0: an unknown name or a wrong value type is an error.

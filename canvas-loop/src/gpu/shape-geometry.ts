@@ -36,11 +36,11 @@ export class ShapeGeometry {
   /** `g`'s plain stroke rings under the linear part of `m`. */
   stroke(g: Geom, a: { style: ShapeStyle; m: Mat }): LinShape {
     const { style: s, m } = a;
-    return this.#kept.get(`s|${geomKey(g)}|${s.weight}|${s.cap}|${s.join}|${s.dash?.join(",") ?? ""}|${linearKey(m)}`, () => {
+    return this.#kept.get(`s|${geomKey(g)}|${s.weight}|${s.cap}|${s.join}|${s.miterLimit}|${s.dash?.join(",") ?? ""}|${s.dashOffset}|${linearKey(m)}`, () => {
       const at = { style: s, scale: maxScale(m) };
       const rings = this.#polys(g, m).flatMap((p) => {
         if (s.dash === undefined) return strokeRings(p, at);
-        const { pieces, dots } = dashPolys(p, s.dash);
+        const { pieces, dots } = dashPolys(p, { dash: s.dash, offset: s.dashOffset });
         return [...pieces.flatMap((q) => strokeRings(q, at)), ...dots.flatMap((d) => dotRings(d, at))];
       });
       return linShape(linearRings(rings, m));

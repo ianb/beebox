@@ -24,6 +24,14 @@ case "mousedown": {
 
 ## Rules and gaps
 
+- `hitPad` (canvas pixels, 0..64) goes wherever `name` goes: a style and the
+  options of `v.text`, `v.at`, `v.group`, `v.place`, `v.row` and `v.column`. A
+  point that hits no named drawing is tried again with the pads: each hit area
+  grows by its drawing's pad, or by the largest pad on a scope around it,
+  measured on the canvas, so a dash gap wider than twice the pad stays a gap.
+  A point on a drawing's paint goes to that drawing first, so a pad never takes
+  a hit from a neighbour. A pad draws nothing, and one with no name on, around
+  or inside its drawing does nothing; a warning says so.
 - Build names from the model's ids (`weight-${w.id}`), and in `update` look
   the id up again: an item `update` has removed since the frame was drawn is
   not found, so ignore it.

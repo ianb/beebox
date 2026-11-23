@@ -289,6 +289,34 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   attached.teardown();
 });
 
+test("a press keeps its button to its release, even when a cancel or a lost capture ends it; modifiers ride on every message", async () => {
+  const seen: string[] = [];
+  const raw = {
+    params: {},
+    canvas: { width: 50, height: 50 },
+    init: (): null => null,
+    // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
+    update: (model: null, msg: Msg, _u: Util): null => {
+      if (msg.type === "mousedown" || msg.type === "mouseup") seen.push(`${msg.type} ${msg.button ?? "?"}${msg.shift === true ? " shift" : ""} ${msg.pointerType ?? "?"}`);
+      return model;
+    },
+    draw: () => null,
+  };
+  const canvas = new FakeElement("canvas");
+  canvas.width = 50;
+  canvas.height = 50;
+  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  await attached.ready;
+  const mouse = (button: number, shiftKey: boolean): object => ({ pointerId: 1, isPrimary: true, pointerType: "mouse", button, shiftKey, altKey: false, ctrlKey: false, metaKey: false, clientX: 10, clientY: 10 });
+  for (const [press, end, how] of [[3, 3, "pointerup"], [2, -1, "pointercancel"], [0, -1, "lostpointercapture"], [7, 7, "pointerup"]] as const) {
+    canvas.fire("pointerdown", mouse(press, press === 2));
+    canvas.fire(how, mouse(end, false));
+    runFrames(1);
+  }
+  assert.deepEqual(seen, ["mousedown back mouse", "mouseup back mouse", "mousedown right shift mouse", "mouseup right mouse", "mousedown left mouse", "mouseup left mouse", "mousedown left mouse", "mouseup left mouse"]);
+  attached.teardown();
+});
+
 test("a held key sends one keydown: the browser's auto-repeats reach no update", async () => {
   const seen: string[] = [];
   const raw = {

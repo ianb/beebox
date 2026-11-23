@@ -151,7 +151,7 @@ export type Item =
    * where `at` is the placement's snapped translation (whole device pixels, subtracted first so a move by whole pixels
    * samples the same texel positions to the last bit).
    */
-  | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly warp?: { readonly inverse: readonly [number, number, number, number]; readonly at: readonly [number, number] } | undefined; readonly tint?: Rgba | undefined })
+  | (Common & Mat4 & { readonly k: "layer"; readonly job: Job; readonly mask: Job | undefined; readonly opacity: number; readonly shift?: readonly [number, number]; readonly warp?: { readonly inverse: readonly [number, number, number, number]; readonly at: readonly [number, number] } | undefined; readonly tint?: Rgba | undefined; readonly multiply?: Rgba | undefined })
   /** A brushed mark; `node` (in colour, not material layers) is the stroke it draws, for testing mode's faint-mark check. */
   | (Common & Mat4 & { readonly k: "mark"; readonly mark: TexMark; readonly tinted: boolean; readonly paint: PaintRec; readonly brush: BrushRec; readonly node?: ShapeNode | undefined; readonly src?: Source | undefined })
   | (Common & { readonly k: "smear"; readonly smear: SmearRec; readonly src?: Source | undefined })
