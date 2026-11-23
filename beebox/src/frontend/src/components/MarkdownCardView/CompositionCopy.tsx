@@ -5,7 +5,7 @@
  * each with its way through. Nothing here accepts the agent's words: that
  * stays a separate act in the editor (boxholder decision, 2026-11-16, so
  * publishing never pushes a person to pass the agent's words off as theirs).
- * "More copy options" holds the labelled draft copy in every state.
+ * One `Copy…` button opens a panel; the labelled draft copy is in it in every state.
  */
 import { useMemo, useState, type ReactNode } from "react";
 import { controlAddress } from "@shared/ui-scan/control-address";
@@ -15,13 +15,10 @@ import { errorMessage } from "@shared/error-guards";
 import { trpcClient } from "../../lib/trpc/client";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
-import { Menu } from "../ui/Menu";
-import { MenuItem } from "../ui/menu-item";
 import { Popover } from "../ui/Popover";
 import { Row } from "../ui/Row";
 import { Stack } from "../ui/Stack";
 import { Text } from "../ui/Text";
-import { toastError } from "../ui/toast-store";
 
 /** An open mark the editor should select when it opens; its words guard against a mark the agent added before it meanwhile. */
 export type MarkTarget = Pick<OpenMark, "index" | "kind" | "words">;
@@ -75,10 +72,9 @@ interface ResolveListProps {
   instance: string;
   /** `null` when there is no editor to go to. */
   onGoTo: ((target: MarkTarget) => void) | null;
-  onDraft: () => Promise<void>;
 }
 
-function ResolveList({ blockers, cardPath, regionText, instance, onGoTo, onDraft }: ResolveListProps): ReactNode {
+function ResolveList({ blockers, cardPath, regionText, instance, onGoTo }: ResolveListProps): ReactNode {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const run = async (request: ResolveRequest) => {
@@ -95,8 +91,7 @@ function ResolveList({ blockers, cardPath, regionText, instance, onGoTo, onDraft
   };
   const count = (kind: BlockerKind) => blockers.filter((b) => b.kind === kind).length;
   return (
-    // The panel sits inside the card's prose: keep its paragraph margins out.
-    <Stack gap="sm" className="not-prose">
+    <Stack gap="sm">
       <Text as="p" size="sm" weight="semibold">{`Before you publish: ${String(blockers.length)} ${blockers.length === 1 ? "thing" : "things"} to resolve`}</Text>
       {blockers.map((blocker) => {
         const action = rowAction(blocker);
@@ -121,7 +116,6 @@ function ResolveList({ blockers, cardPath, regionText, instance, onGoTo, onDraft
         </Row>
       ) : null}
       {message === null ? null : <ErrorText>{message}</ErrorText>}
-      <Button id={controlAddress("bbx-composition-copy-draft-from-list", instance)} label="Copy the draft with its marks labelled" size="sm" intent="secondary" className="self-start" flash={{ label: "Copied", failLabel: "Copy failed" }} onClick={onDraft}>Copy draft with marks</Button>
     </Stack>
   );
 }
@@ -135,54 +129,45 @@ export interface CompositionCopyProps {
   onGoTo: ((target: MarkTarget) => void) | null;
 }
 
+/** One `Copy…` button; every copy option and anything blocking the publishing copy are in its panel. */
 export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: CompositionCopyProps): ReactNode {
   const copy = useMemo(() => publishingCopy(regionText), [regionText]);
   const onDraft = () => navigator.clipboard.writeText(draftCopy(regionText));
-  const copyId = controlAddress("bbx-composition-copy", instance);
+  const triggerLabel = copy.status === "blocked" ? `Copy options: ${String(copy.blockers.length)} to resolve before publishing` : "Copy options";
   return (
-    <>
-      {copy.status === "malformed" ? (
-        <Text as="span" size="xs" tone="danger" material>A tag in this composition is broken. Edit it to fix the tag.</Text>
-      ) : copy.status === "ready" ? (
-        <Button id={copyId} label="Copy composition" size="sm" intent="secondary" flash={{ label: "Copied", failLabel: "Copy failed" }} onClick={() => navigator.clipboard.writeText(copy.text)}>Copy</Button>
-      ) : (
-        <Popover
-          label="Before you publish"
-          align="right"
-          width="lg"
-          trigger={({ toggle, ariaProps }) => (
-            <Button id={copyId} label={`Copy composition: ${String(copy.blockers.length)} to resolve first`} size="sm" intent="secondary" onClick={toggle} {...ariaProps}>Copy</Button>
-          )}
-        >
-          {(close) => (
+    <Popover
+      label="Copy"
+      align="right"
+      width="lg"
+      trigger={({ toggle, ariaProps }) => (
+        <Button id={controlAddress("bbx-composition-copy", instance)} label={triggerLabel} size="sm" intent="secondary" onClick={toggle} {...ariaProps}>Copy…</Button>
+      )}
+    >
+      {(close) => (
+        // The panel sits inside the card's prose: keep its paragraph margins out.
+        <Stack gap="md" className="not-prose">
+          {copy.status === "malformed" ? (
+            <Text as="p" size="sm" tone="danger">A tag in this composition is broken. Edit it to fix the tag.</Text>
+          ) : copy.status === "ready" ? (
+            <Button id={controlAddress("bbx-composition-copy-publish", instance)} label="Copy the text to publish" size="sm" className="self-start" flash={{ label: "Copied", failLabel: "Copy failed" }} onClick={() => navigator.clipboard.writeText(copy.text)}>Copy text</Button>
+          ) : (
             <ResolveList
               blockers={copy.blockers}
               cardPath={cardPath}
               regionText={regionText}
               instance={instance}
-              onDraft={onDraft}
               onGoTo={onGoTo === null ? null : (target) => {
                 close();
                 onGoTo(target);
               }}
             />
           )}
-        </Popover>
+          <Stack gap="xs">
+            <Button id={controlAddress("bbx-composition-copy-draft", instance)} label="Copy the draft with its marks labelled" size="sm" intent="secondary" className="self-start" flash={{ label: "Copied", failLabel: "Copy failed" }} onClick={onDraft}>Copy draft with marks</Button>
+            <Text as="p" size="xs" tone="muted">Every open mark labelled, for another reader.</Text>
+          </Stack>
+        </Stack>
       )}
-      <Menu
-        align="right"
-        trigger={({ toggle, ariaProps }) => (
-          <Button id={controlAddress("bbx-composition-copy-more", instance)} label="More copy options" size="sm" intent="secondary" onClick={toggle} {...ariaProps}>▾</Button>
-        )}
-      >
-        <MenuItem
-          id={controlAddress("bbx-composition-copy-draft", instance)}
-          onClick={() => onDraft().catch((error: unknown) => {
-            console.error("Composition: copying the draft failed:", error);
-            toastError("Copying the draft failed", { cause: errorMessage(error) });
-          })}
-          title="Every open mark labelled, for another reader">Copy draft with marks</MenuItem>
-      </Menu>
-    </>
+    </Popover>
   );
 }
