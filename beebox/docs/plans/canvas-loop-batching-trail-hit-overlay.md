@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs"
-status: draft
+status: active
 workstream: canvas-brushes
 issues:
   - ../../../issues/bugs/2026-11-22-canvas-loop-origin-crossing-pictures-do-not-batch.md
@@ -15,6 +15,17 @@ rule. (2) A stroke can fade (and thin) along its length in one draw, so an
 author passes the history of a moving point and gets a fading trail. (3)
 `cli run --hits` draws each named hit area over the captured frames, padding
 included, computed by the hit test itself.
+
+**Implemented** on `worktree-canvas-brushes` (not merged). Differences from
+the text below: the tile grid centres a reach that fits one tile (a larger
+one starts 16 device px before its corner), since a blur's lowered raster
+reaches past `versionReach`; `arcBox` returns the whole circle past 2^30
+radians; the hit walk lives in `src/scene/hit/` (`walk.ts`, `areas.ts`,
+`probe.ts`, `winding.ts`), and the grid indexes a fill's edges by row and
+tests every point under an ill-conditioned transform; labels are measured
+with the run's text measurer and take the nearest free place; the hatch is
+every fourth diagonal; a 4,200 px canvas takes three overlay images.
+Reviewed twice by codex gpt-6.2-astra.
 
 **Issues addressed:**
 `issues/bugs/2026-11-22-canvas-loop-origin-crossing-pictures-do-not-batch.md`
