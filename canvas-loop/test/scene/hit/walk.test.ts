@@ -6,12 +6,12 @@
 // estimated box is still found.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
-import type { TextMeasurer } from "../../src/core/text/measure.js";
-import { openTextMeasurer } from "../../src/device/open.js";
-import { hitTest } from "../../src/scene/hit.js";
-import type { Scene } from "../../src/scene/nodes.js";
-import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import type { Drawing, View } from "../../../src/core/tea.js";
+import type { TextMeasurer } from "../../../src/core/text/measure.js";
+import { openTextMeasurer } from "../../../src/device/open.js";
+import { hitTest } from "../../../src/scene/hit/walk.js";
+import type { Scene } from "../../../src/scene/nodes.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 let text: TextMeasurer | undefined;
 before(async () => {
