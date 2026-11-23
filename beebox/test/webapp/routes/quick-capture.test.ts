@@ -14,7 +14,7 @@ import { buildMultipartForm, type MultipartPart } from "../../../src/lib/multipa
 import { readCapture, writeCapture } from "../../../src/core/quick-capture/store.js";
 import { acceptQuickCapture } from "../../../src/core/quick-capture/acceptance.js";
 import { materializeCaptureSource } from "../../../src/core/quick-capture/source.js";
-import { access } from "node:fs/promises";
+import { access, readFile, readdir, writeFile } from "node:fs/promises";
 import { consoleLines } from "../../helpers/console-lines.js";
 import { join } from "node:path";
 import { createMobilePairingTicket, redeemMobilePairingTicket } from "../../../src/core/mobile/pairing.js";
@@ -393,4 +393,26 @@ void test("A crash can land between writing the source and recording that it was
   });
 
   await ctx.cleanup();
+});
+
+// ## A shared HEIC photo is stored as WebP
+//
+// The share extension declares `image/heic` for an iPhone photo. The source's
+// image card names the WebP the box stored, not the declared type's extension
+// (plan:heic-intake-conversion). With typed words it waits in the incoming folder.
+void test("A shared HEIC photo is stored as WebP and its image card names the WebP", async (t) => {
+  const ctx=await makeTestServer();
+  t.teardown(() => ctx.cleanup());
+  const heic=await readFile(new URL("../../fixtures/heif/red-blue-exif.heic", import.meta.url));
+  const staged=join(ctx.boxRoot,"staged-material");
+  await writeFile(staged,heic);
+  const sha256=createHash("sha256").update(heic).digest("hex");
+  const shared: QuickCaptureDeclaration={...declaration,input:"Look at this",material:{kind:"image",id,mimeType:"image/heic",byteLength:heic.length,sha256,fileName:"IMG_0001.HEIC"}};
+  await acceptQuickCapture({boxRoot:ctx.boxRoot,id,owner:null,declaration:shared,bytes:{path:staged,size:heic.length,sha256}});
+  const record=await readCapture(ctx.boxRoot,id);
+  if(record===null) throw new Error("capture was not stored");
+  const written=await materializeCaptureSource(ctx.boxRoot,record);
+  const imageAttach=join(ctx.boxRoot,written.replace(/\.doc\.card$/,".attach"),"image.attach");
+  const card=await readFile(join(imageAttach,"..","image.image.card"),"utf8");
+  t.check({files:await readdir(imageAttach),namesWebp:card.includes("ref: attach/image.webp")}, {files:["image.webp"],namesWebp:true});
 });

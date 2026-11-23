@@ -52,6 +52,9 @@ const CHILD_ENV_PLAIN: readonly string[] = [
   "TMPDIR",
   "TEMP",
   "TMP",
+  // The temp dir a dev process had before the dev temp root replaced it
+  // (bin/lib/dev-tmp.ts); the state-migration lock keys on it.
+  "BBX_OS_TMPDIR",
   "BBX_DEV_SURFACES", // Explicit local-only route/test-facility opt-in.
   "BBX_RUNTIME_LINT", // Keep frontend runtime-lint records in client-debug.log (webapp/trpc/routers/debug-log.ts).
   "TZ",

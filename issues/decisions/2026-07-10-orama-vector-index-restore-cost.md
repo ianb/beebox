@@ -92,3 +92,25 @@ adds a memory cost to option 1. It is also near the ~512 MB string ceiling
 noted above, beyond which a restore fails. Option 3 (a cached index in the
 resident process) would hold about 0.5 GB permanently for this box, so it
 would trade the per-query spike for a fixed cost.
+
+## Re-encountered 2026-11-22: cost in chat turns
+
+Seen from `worktree-chat-turn-speed`, while measuring where chat turns spend
+time. The priority may be stale.
+
+- In 482 production chat turns over one month, `bbx search` ran 34 times.
+  The median call took about 4.5 s. Five calls on one box took 44 s to 55 s.
+  All searches together were 1.2% of the time people waited on chat.
+- The production index files are 3 MB to 51 MB. Reading and parsing the 49 MB
+  file took 0.5 s on the server. The remaining seconds of a 4 s to 5 s call are
+  not explained. A measurement needs a search run on the server, which writes
+  the index cache there.
+- A local profile of one search with a 253 MB index (2,500 synthetic cards
+  with vectors) took 3.4 s. `restore` in the persistence plugin used 1.7 s and
+  garbage collection 0.7 s. The file walk and the per-card checks were not
+  visible in the profile.
+- The agent's CLI call is the path that chat waits on. Option 3 as written
+  does not help it. A variant does: `bbx search` posts the query to the
+  running box server, as `bbx browser` does
+  (`src/cli/commands/browser/command.ts`), and the server answers from a
+  cached index. This has the fixed memory cost stated above.

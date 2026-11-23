@@ -13,7 +13,7 @@ import { parseArgs } from "node:util";
 import { THEME_CATALOG } from "../../src/shared/card-theme/core.js";
 import { defaultStockOf, pairedCard, type StudioCase } from "../../src/shared/theme-studio-case.js";
 import { SCREENS, type Screen } from "../../src/shared/theme-screens.js";
-import { BrowseSession } from "./tour-lib/browse.js";
+import { BatchError, BrowseSession } from "./tour-lib/browse.js";
 import { auditBackdrops, describeBackdropFailure } from "./tour-lib/backdrop.js";
 import { auditContrast, describeContrastFailure, mergeContrastSteps, type ContrastStep } from "./tour-lib/contrast.js";
 import { collectRules, describeUncoveredRule, matchRules, ruleTargets, type RuleExemption, type RuleTarget } from "./tour-lib/rules.js";
@@ -98,23 +98,30 @@ function studioPath(c: StudioCase): string {
 
 async function openStudio(session: BrowseSession, { c, marker }: { c: StudioCase; marker: string }): Promise<void> {
   await session.open(studioPath(c));
-  try {
-    await session.run(["wait", "--fn", `${SCROLLER} !== null`, "--timeout", "30000"]);
-  } catch (cause) {
-    throw new ThemeCheckError(`theme studio did not render #bbx-theme-studio-scroll for ${caseName(c)} within 30 seconds: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
-  }
-  try { await session.run(["wait", ".bbx-app-nav"]); }
-  catch (cause) { throw new ThemeCheckError(`normal studio navigation is not visible for ${caseName(c)}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause }); }
   // Another conversation's callouts show above the composer with nothing to expand.
   const ambientCallout = "#bbx-theme-studio-ambient .bbx-chat-callout-context";
+  // One process for the fixed prologue (plan:theme-check-shared-browser-and-batch);
+  // a failed step keeps its own message.
+  const failures = [
+    `theme studio did not render #bbx-theme-studio-scroll for ${caseName(c)} within 30 seconds`,
+    `normal studio navigation is not visible for ${caseName(c)}`,
+    `conversation callouts did not render for ${caseName(c)}`,
+    `conversation callouts did not render for ${caseName(c)}`,
+  ];
   try {
-    await session.run(["wait", ambientCallout]);
-    await session.run(["scrollintoview", ambientCallout]);
+    await session.batch([
+      ["wait", "--fn", `${SCROLLER} !== null`, "--timeout", "30000"],
+      ["wait", ".bbx-app-nav"],
+      ["wait", ambientCallout],
+      ["scrollintoview", ambientCallout],
+      ["mouse", "move", "0", "0"],
+      ["eval", `${SCROLLER}.scrollTop = 0; ${SCROLLER}.dataset.themeCheckRun = ${JSON.stringify(marker)}`],
+    ]);
   } catch (cause) {
-    throw new ThemeCheckError(`conversation callouts did not render for ${caseName(c)}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
+    const failure = cause instanceof BatchError ? failures[cause.index] : undefined;
+    if (failure === undefined) throw cause;
+    throw new ThemeCheckError(`${failure}: ${cause instanceof Error ? cause.message : String(cause)}`, { cause });
   }
-  await session.run(["mouse", "move", "0", "0"]);
-  await session.eval(`${SCROLLER}.scrollTop = 0; ${SCROLLER}.dataset.themeCheckRun = ${JSON.stringify(marker)}`);
 }
 
 async function checkMarker(session: BrowseSession, marker: string): Promise<void> {
@@ -199,13 +206,15 @@ async function runJobs(jobs: readonly ThemeJob[], { workers, id, fingerprint, ru
     let viewport = "";
     try {
       while (!stopped) {
-        const job = jobs[next++];
+        const index = next++;
+        const job = jobs[index];
         if (job === undefined) break;
         await assertSourceUnchanged(fingerprint);
         const size = `${String(job.screen.width)}×${String(job.screen.height)}`;
         if (size !== viewport) await session.setViewport(job.screen.width, job.screen.height);
         viewport = size;
-        const marker = `${id}-${String(next)}`;
+        // From this job's own index: `next` moves while this worker awaits.
+        const marker = `${id}-${String(index + 1)}`;
         try { await openStudio(session, { c: job.c, marker }); }
         catch (error) { await assertSourceUnchanged(fingerprint); throw error; }
         try {

@@ -9,6 +9,7 @@
 
 import * as path from "node:path";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { isRecord } from "../../shared/is-record.js";
 import { formatLintResults } from "../../exports/cards.js";
 import {
@@ -33,6 +34,8 @@ import { findReservedNestedSegment, reservedNestedSegmentMessage } from "../../l
 import { isBoxRootVocabularyName } from "../../shared/box-root-vocabulary.js";
 import { recordHookWarning } from "./warning-cache.js";
 import { isWithin } from "../../lib/box-containment.js";
+import { isTrickEntryPoint, trickUsageProblem } from "../lib/trick-info.js";
+import { boxCodePathsRelativeToBoxRoot, getBoxShape } from "../../lib/box-shape.js";
 
 /**
  * The npm-namespace entries `bbx validate --hook` treats as "editing the
@@ -163,6 +166,14 @@ async function validateViewSource(fp: string): Promise<HookValidationResult> {
   return { feedback: warnings.length === 0 ? null : warnings.join("\n"), hasErrors: false };
 }
 
+/** The missing-help error for an edited trick entry point; null for any other file. */
+async function trickHelpProblem(fp: string, boxRoot: string): Promise<string | null> {
+  const relPath = path.relative(boxRoot, fp).split(path.sep).join("/");
+  const tricksRelDir = boxCodePathsRelativeToBoxRoot(await getBoxShape(boxRoot)).tricksDir;
+  if (!isTrickEntryPoint(relPath, tricksRelDir)) return null;
+  return trickUsageProblem(await readFile(fp, "utf-8"), relPath);
+}
+
 async function validateHookPathResult(fp: string, sessionId: string | null): Promise<HookValidationResult> {
   if (!existsSync(fp)) return CLEAN_HOOK_VALIDATION;
   if (/tricks\/scripts\/[^/]+\.ts$/.test(fp)) {
@@ -173,6 +184,8 @@ async function validateHookPathResult(fp: string, sessionId: string | null): Pro
   }
   const surfaceBoxRoot = await findBoxRoot(path.dirname(fp));
   if (surfaceBoxRoot !== null) {
+    const trickProblem = await trickHelpProblem(fp, surfaceBoxRoot);
+    if (trickProblem !== null) return { feedback: trickProblem, hasErrors: true };
     const surfaceResult = await checkPackageSurfaceEdit(fp, surfaceBoxRoot);
     if (surfaceResult !== null) return surfaceResult;
   }

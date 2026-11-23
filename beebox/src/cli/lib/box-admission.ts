@@ -1,4 +1,5 @@
 /** CLI actions default to box work; lifecycle owners acquire their own gates. */
+import { isHelpArg } from "./trick-info.js";
 import type { Command } from "commander";
 import { findBoxRoot } from "../../lib/paths/core.js";
 import { acquireBoxWork, boxWorkEnvironment, type BoxWork } from "../../lib/box-maintenance/admission.js";
@@ -56,6 +57,8 @@ export function installBoxAdmission(program: Command): () => Promise<void> {
     if (independentlyOwned.has(root) || inspection.has(root)) return;
     if (root === "location" && subcommand !== "mark") return;
     const options = command.opts<Record<string, unknown>>();
+    // `bbx trick --help` with no trick named prints command help and reads no box.
+    if (root === "trick" && (options.help === true || command.args.some(isHelpArg)) && command.args.every(isHelpArg)) return;
     // Background URL checking writes only its ignored diagnostic cache and may
     // start after the committing parent exits. It cannot change box content.
     if (root === "validate" && !options.fix && (options.urls || options.urlsSince)) return;

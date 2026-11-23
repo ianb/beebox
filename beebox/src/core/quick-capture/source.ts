@@ -12,6 +12,7 @@ import { stageAndCommitPaths } from "../../lib/git/core/operations.js";
 import { withCardLock } from "../../lib/card-lock.js";
 import { writeFileAtomic } from "../../lib/atomic-write.js";
 import { mimetypeToExtension } from "../../lib/mimetype.js";
+import { normalizeIncomingImage } from "../../lib/heic/intake.js";
 import { isRecord } from "../../shared/is-record.js";
 import { errnoCode } from "../../shared/error-guards.js";
 import { resolveContainedRef } from "../ref-exists.js";
@@ -129,14 +130,18 @@ export async function materializeCaptureSource(boxRoot: string, record: CaptureR
     if (material?.kind === "clipping") body += `${body === "" ? "" : "\n\n"}${clippingSection(material)}`;
     if (material?.kind === "image") {
       await fs.mkdir(attachAbs, { recursive: true });
-      const ext = mimetypeToExtension(material.mimeType).slice(1);
+      // The declared type names the file unless the bytes are a HEIC, which is stored as WebP (plan:heic-intake-conversion).
+      const image = await normalizeIncomingImage({
+        name: `image${mimetypeToExtension(material.mimeType)}`,
+        bytes: await fs.readFile(path.join(captureDirectory(boxRoot, record.id), "material")),
+      });
       const imageAttachRel = `${attachRel}/image.attach`;
       await fs.mkdir(path.join(boxRoot, imageAttachRel), { recursive: true });
-      await fs.copyFile(path.join(captureDirectory(boxRoot, record.id), "material"), path.join(boxRoot, imageAttachRel, `image.${ext}`));
+      await fs.writeFile(path.join(boxRoot, imageAttachRel, image.name), image.bytes);
       const imageRef = `${attachRel}/image.image.card`;
       await writeFileAtomic(path.join(boxRoot, imageRef), { content:
-        createImageTemplate({ via: { channel: "import", at: declaration.capturedAt }, filename: `image.${ext}` }) });
-      paths.push(imageRef, `${imageAttachRel}/image.${ext}`);
+        createImageTemplate({ via: { channel: "import", at: declaration.capturedAt }, filename: image.name }) });
+      paths.push(imageRef, `${imageAttachRel}/${image.name}`);
       body += `${body === "" ? "" : "\n\n"}[Shared image](attach/image.image.card)\n`;
     }
     if (material?.kind === "audio") {

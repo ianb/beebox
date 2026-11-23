@@ -9,6 +9,7 @@ import { any, not } from "@ianbicking/tap-check/check";
 import { execFile } from "node:child_process";
 import {
   chmod,
+  copyFile,
   mkdir,
   mkdtemp,
   readFile,
@@ -371,6 +372,8 @@ void test("A launch registry I/O failure is trapped and reported", async (t) => 
 session_registry_complete_launch() { return 1; }
 session_registry_fail_launch() { printf '%s' "$3" > "$LAUNCH_FAILURE_MARKER"; }
 `);
+  // The launcher sources the dev temp root helper from the same checkout.
+  await copyFile(join(repoRoot, "bin/lib/dev-tmp.sh"), join(ioMono, "bin/lib/dev-tmp.sh"));
   const ioFailureScript = join(root, "io-failure-launch.sh");
   await writeFile(ioFailureScript, await buildScript(root, { agent: "claude", mono: ioMono, resume: true, worktreePath: validWorktree }));
   await chmod(ioFailureScript, 0o755);

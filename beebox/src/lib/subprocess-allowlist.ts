@@ -52,6 +52,9 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "TMPDIR",
   "TEMP",
   "TMP",
+  // The temp dir a dev process had before the dev temp root replaced it
+  // (bin/lib/dev-tmp.ts); the state-migration lock keys on it.
+  "BBX_OS_TMPDIR",
   "USER", // git's author fallback in box commits, and ordinary tool expectations.
   "LOGNAME", // same, on systems that prefer it over USER.
   "TZ",
