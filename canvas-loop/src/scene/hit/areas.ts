@@ -50,7 +50,11 @@ export function clipTest(shapes: readonly Geom[], s: Scope): (c: Vec2) => boolea
     let kept: Rows | undefined;
     return (): Rows => (kept ??= new Rows(polylines(g, maxScale(s.matrix))));
   });
-  return (c) => shapes.some((g, k) => filled(g, { ...hereOf(s, c), ...(rows[k] === undefined ? {} : { rows: rows[k] }) }));
+  let tested = 0;
+  return (c) => {
+    tested++;
+    return shapes.some((g, k) => filled(g, { ...hereOf(s, c), ...(tested <= INDEX_AFTER || rows[k] === undefined ? {} : { rows: rows[k] }) }));
+  };
 }
 
 /** Whether the point is within `r` of an outline (its closing segment too when closed). */
@@ -124,6 +128,8 @@ export interface Scope {
   readonly names: readonly string[];
   readonly pad: number;
   readonly padded: boolean;
+  /** The transforms here are too ill-conditioned for a part's canvas box to hold every point its test takes: a grid tests every open point. */
+  readonly imprecise: boolean;
 }
 
 const hereOf = (s: Scope, c: Vec2): Here => ({ p: s.local(c), matrix: s.matrix, pad: s.pad });
@@ -147,7 +153,7 @@ export function claimParts(parts: readonly Part[], a: { s: Scope; gate?: Part })
   const { probe } = a.s;
   let hit: Hit | undefined;
   for (const part of parts) {
-    for (const i of probe.near(part)) {
+    for (const i of probe.near(a.s.imprecise ? EVERYWHERE : part)) {
       const c = probe.at(i);
       if ((a.gate === undefined || a.gate.test(c)) && part.test(c)) probe.claim(i, (hit ??= hitOf(a.s.names) ?? MISS));
     }
@@ -155,10 +161,12 @@ export function claimParts(parts: readonly Part[], a: { s: Scope; gate?: Part })
 }
 
 /** Whether an open point near `part.box()` passes `part.test`. */
-function someNear(probe: Probe, part: Part): boolean {
-  for (const i of probe.near(part)) if (part.test(probe.at(i))) return true;
+function someNear(part: Part, s: Scope): boolean {
+  for (const i of s.probe.near(s.imprecise ? EVERYWHERE : part)) if (part.test(s.probe.at(i))) return true;
   return false;
 }
+
+const EVERYWHERE = { box: (): Box => ({ x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity }) };
 
 /** A shape's cheap first test: the box around its outline and stroke reach , in local units. */
 class Gate implements Part {
@@ -197,6 +205,8 @@ class Fill implements Part {
   readonly #gate: Gate;
   readonly #flat: () => Poly[];
   #rows: Rows | undefined;
+  /** Points tested: a click's few use plain winding; a grid's many build the row index. */
+  #tested = 0;
 
   constructor(geom: Geom, a: { s: Scope; gate: Gate; flat: () => Poly[] }) {
     [this.#geom, this.#s, this.#gate, this.#flat] = [geom, a.s, a.gate, a.flat];
@@ -212,9 +222,13 @@ class Fill implements Part {
 
   test(c: Vec2): boolean {
     const h = hereOf(this.#s, c);
-    return filled(this.#geom, { ...h, rows: () => this.#index() }) || (h.pad > 0 && this.#flat().some((poly) => nearOnCanvas(poly.pts, h)));
+    this.#tested++;
+    return filled(this.#geom, this.#tested > INDEX_AFTER ? { ...h, rows: () => this.#index() } : h) || (h.pad > 0 && this.#flat().some((poly) => nearOnCanvas(poly.pts, h)));
   }
 }
+
+/** Points a fill or clip tests before it indexes its edges by row. */
+const INDEX_AFTER = 64;
 
 /** One ring a plain stroke draws, grown with the pad. */
 class Ring implements Part {
@@ -285,7 +299,6 @@ function scaled(canvas: number, k: number): number {
  * gap), a brushed stroke by its band. The stroke's parts are built only while a point near it is open.
  */
 export function shapeLeaf(n: ShapeNode, s: Scope): void {
-  const { probe } = s;
   const st = n.style;
   if (st.erase) return;
   const [ma, mb, mc, md] = s.matrix;
@@ -297,11 +310,11 @@ export function shapeLeaf(n: ShapeNode, s: Scope): void {
   const band = st.brush === undefined ? 0 : scaled((st.weight / 2) * Math.sqrt(det), toLocal);
   const gate = new Gate(n, { s, pad, band });
   // Nothing is built for a shape no open point is near (a click's usual case).
-  if (!someNear(probe, gate)) return;
+  if (!someNear(gate, s)) return;
   let polys: Poly[] | undefined;
   const flat = (): Poly[] => (polys ??= polylines(n.geom, most));
   if (st.fill !== undefined) claimParts([new Fill(n.geom, { s, gate, flat })], { s, gate });
-  if (st.stroke === undefined || st.weight <= 0 || !someNear(probe, gate)) return;
+  if (st.stroke === undefined || st.weight <= 0 || !someNear(gate, s)) return;
   const parts = st.brush === undefined ? plainStrokeRings(flat(), { style: st, scale: most }).map((r) => new Ring(r, s)) : bandParts(flat(), { s, weight: st.weight });
   claimParts(parts, { s, gate });
 }

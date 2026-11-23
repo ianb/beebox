@@ -42,17 +42,23 @@ export function wholeLayer(grid: readonly R[], a: { raster: string; name: string
   return { key: `${a.raster}|whole ${x0},${y0},${x1},${y1}`, tile: { x0, y0, x1, y1 } };
 }
 
-/**
- * Device pixels the grid starts before a picture's reach: the lowered raster reaches past `versionReach` by an
- * effect's rounding (`Math.ceil(reach) + 1`, effects.ts) and a shape's antialiased edge.
- */
+/** Device pixels the grid starts before a picture's reach when the reach does not fit one tile. */
 const PHASE_MARGIN = 16;
 
-/** The tile grid's phase for a picture drawing over `reach` (raster space): its floored corner, less `PHASE_MARGIN`, modulo TILE; [0, 0] when it draws nothing. */
+/**
+ * The tile grid's phase for a picture drawing over `reach` (raster space), modulo TILE; [0, 0] when it draws nothing.
+ * A reach that fits one tile is centred in it, so the lowered raster, which reaches past `versionReach` by effects'
+ * rounding, a blur's widest axis and glyph overshoot, keeps the most room either side; a larger one starts
+ * `PHASE_MARGIN` before its corner.
+ */
 export function gridPhase(reach: R): readonly [number, number] {
   if (!(reach.x0 < reach.x1 && reach.y0 < reach.y1)) return [0, 0];
-  const at = (v: number): number => (((Math.floor(v) - PHASE_MARGIN) % TILE) + TILE) % TILE;
-  return [at(reach.x0), at(reach.y0)];
+  const at = (lo: number, hi: number): number => {
+    const width = Math.ceil(hi) - Math.floor(lo);
+    const start = Math.floor(lo) - (width < TILE ? Math.floor((TILE - width) / 2) : PHASE_MARGIN);
+    return ((start % TILE) + TILE) % TILE;
+  };
+  return [at(reach.x0, reach.x1), at(reach.y0, reach.y1)];
 }
 
 /** The tiles of the grid at `phase` along one axis that [lo, hi) touches: a bounded count, so coordinates too large to step by a tile (2^64) end; a tile that rounds to nothing is dropped. */

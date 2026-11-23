@@ -591,7 +591,7 @@ The plan adds no nouns. It uses the code's own:
     `outlines.ts` as such a helper today): from the grid, group pixels by
     `targets` path; colour by a hash of the path into a fixed 12-colour
     palette; write RGBA pixels, one per grid point: tint alpha 0.30 where the
-    first pass answered, 0.30 on every other diagonal of pad-pass points (a
+    first pass answered, 0.30 on every fourth diagonal of pad-pass points (a
     hatch), alpha 0.85 on a point any of whose four neighbours has another
     path or none (the edge, on all four sides). Emit them as `v.pixels`
     chunks of at most 2048 × 2048 (`v.pixels` takes 1..4096 a side,

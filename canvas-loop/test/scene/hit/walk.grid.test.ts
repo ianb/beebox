@@ -91,4 +91,11 @@ test("pinned: a pad under a non-uniform scale is canvas pixels, a sub-pixel rect
   const edge = gridAt(record((v) => v.at({ translate: [-0.7, 0] }, v.at({ scale: [0.1, 1] }, v.rect(17, 10, 100, 20, { fill: "#888", name: "edge" })))), SIZE);
   assert.equal(edge(1, 20).target, hitTest(record((v) => v.at({ translate: [-0.7, 0] }, v.at({ scale: [0.1, 1] }, v.rect(17, 10, 100, 20, { fill: "#888", name: "edge" })))), [1, 20]).target);
   assert.equal(edge(2, 20).target, "edge");
+  // Ill-conditioned scopes: a near-singular matrix, and translations that cancel at 1e18. The grid tests every point there.
+  const big = { width: 200, height: 200 };
+  for (const draw of [(v: View): Drawing => v.at({ matrix: [1, 1, 1, 1 + Number.EPSILON, 0, 0] }, v.rect(128, 0, 1, 1, { fill: "#888", name: "skewed" })), (v: View): Drawing => v.at({ translate: [1e18, 0] }, v.at({ translate: [-1e18, 0] }, v.rect(150, 150, 20, 20, { fill: "#888", name: "far" })))]) {
+    const scene = record(draw, big);
+    const grid = gridAt(scene, big);
+    for (const [x, y] of [[160, 160], [155, 165], [10, 10]] as const) assert.equal(grid(x, y).target, hitTest(scene, [x, y]).target, `(${x}, ${y})`);
+  }
 });
