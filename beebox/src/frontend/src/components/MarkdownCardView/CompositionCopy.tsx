@@ -78,9 +78,9 @@ interface ResolveListProps {
 /** A group of menu rows framed as one list, so what can be pressed stands apart from the instructions around it. */
 const ROWS = "flex flex-col overflow-hidden rounded-md border border-warm-200 divide-y divide-warm-200";
 
-/** An action's name: accent ink marks it as something to press. */
+/** An action's name: the primary ink (the Edit button's) marks it as something to press. */
 function Action({ children }: { children: string }): ReactNode {
-  return <span className="font-medium text-accent-dark">{children}</span>;
+  return <span className="font-medium text-primary-dark">{children}</span>;
 }
 
 /** A menu row: what it does, and a muted line saying what that means. */
