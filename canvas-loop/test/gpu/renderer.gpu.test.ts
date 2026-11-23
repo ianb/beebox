@@ -32,7 +32,7 @@ import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothP
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
-import { everyPlacementSnaps, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingPicture } from "./raster-cases.js";
+import { emitSparksBatch, everyPlacementSnaps, hugeArcStart, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
@@ -270,6 +270,10 @@ onGpu("a picture with a smudge across the tile edge draws as one layer, as a gro
 onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTwice);
 onGpu("a clip to a path whose contours overlap keeps winding coverage", overlappingContourClip);
 onGpu("a wide picture that reads its surroundings is one layer over what can be seen of it", wideReadingPicture);
+onGpu("placements of a picture drawn across its origin or a tile edge batch, with the bytes of one drawn inside its tile", originCrossingBatches);
+onGpu("the docs' emit spark recipe is one batch, each spark at its closed-form position", emitSparksBatch);
+onGpu("a 6,400 px picture that reads its surroundings keeps the origin grid and matches the group", wideReadingKeepsGrid);
+onGpu("a sized picture holding an arc at a huge start angle renders", hugeArcStart);
 onGpu("pixels images and pictures in a lit group snap to whole device pixels (draft 2.6)", everyPlacementSnaps);
 onGpu("a turned picture's target frame is the same after any history, caches off included; each frame draws what its history implies", turnHistories);
 onGpu("a picture turning and scaling for 60 frames draws one layer per ladder step", turningOncePerStep);

@@ -52,6 +52,8 @@ export interface TeaRunOptions {
   timing?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each frame (`--outline`). */
   outline?: boolean;
+  /** Draw what a click at each integer point would hit over each captured frame, with a line of each name's area (`--hits`). */
+  hits?: boolean;
   events: readonly TeaScriptEvent[];
   eventsPath: string | undefined;
   /** Start params other than the declared defaults (checked against the declaration). */
@@ -317,7 +319,7 @@ function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
 async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
   const size = module.canvas ?? DEFAULT_CANVAS;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({

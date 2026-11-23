@@ -42,6 +42,8 @@ export interface InkBrush extends BrushCommon {
   readonly kind: "ink";
   /** How much pressure thins the line: 0 = constant width, 1 = width goes to 0 at pressure 0. */
   readonly thinning: number;
+  /** How much low pressure fades the line, 0..1; default 0. */
+  readonly opacityByPressure?: number;
 }
 
 /** Dabs of a tip placed along the path (pencil, chalk, airbrush). */

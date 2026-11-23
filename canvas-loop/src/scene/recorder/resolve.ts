@@ -17,7 +17,7 @@ import { UnsupportedCallError } from "../errors.js";
 import { axisMap, axisScales, mul, roundBlur } from "../mat.js";
 import type { Effects } from "../../core/tea.js";
 import type { Mat, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
-import { holdsName, nameOf } from "../hit.js";
+import { holdsName, nameOf } from "../hit/walk.js";
 import { nodeName, versionName } from "../outline.js";
 import type { Audit } from "./audit.js";
 import { hasOpenLight, lightWarning, noLightWarning } from "./light.js";

@@ -9,7 +9,7 @@ import type { TextBox, TextOptions, TextRun } from "../../src/core/paint.js";
 import type { Drawing, View } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../src/device/open.js";
-import { hitTest } from "../../src/scene/hit.js";
+import { hitTest } from "../../src/scene/hit/walk.js";
 import type { Scene, TextNode } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
