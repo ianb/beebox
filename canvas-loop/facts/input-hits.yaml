@@ -116,9 +116,10 @@
   text: |
     - `run --hits` draws over each captured frame where a click at each integer
       point lands, computed by the same walk a click takes. Each named path has
-      its own colour: a tint where it is hit, a hatch where only `hitPad` catches
-      the point, a darker edge, and one label (`"weight-3" in "pan-right"`). A
-      label that would cover another is left out and marked `(label hidden)`.
+      a colour (one of 12, so two paths can share one): a tint where it is hit,
+      a hatch on every fourth diagonal where only `hitPad` catches the point, a
+      darker edge, and one label (`"weight-3" in "pan-right"`). A label that
+      finds no free place is left out and marked `(label hidden)`.
       Each captured frame gets a line:
       `hits: "ball" 2,124 px (+380 by hitPad); "floor" 25,600 px; map 41 ms`, the
       area of each path, the extra area its pad takes, and the map's time.

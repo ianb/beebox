@@ -104,9 +104,10 @@ first !== undefined && rest.length > 0 &&
   `v.curve(history, false, style)` with the same style draws a smoothed
   trail. `thinning` above 0 also thins the tail. Without `pressure`, an
   open mark tapers at both ends, so it also fades at both ends.
-- It is one draw. Where the trail crosses itself, the brighter, newer part
-  shows, with no darkening. Its ends and corners are round: `cap`, `join`
-  and `miterLimit` on a fading ink stroke are errors.
+- It is one stroke: one draw in `--timing`'s count. Where the trail
+  crosses itself, the brighter, newer part shows, with no darkening. Its
+  ends and corners are round: `cap`, `join` and `miterLimit` on a fading
+  ink stroke are errors.
 - `opacity` fades the whole mark; `opacityByPressure` fades it where the
   pressure is low.
 - Keep the history in the model and cap its length: sampling it is the
