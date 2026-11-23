@@ -33,20 +33,17 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.329`, Codex `0.170.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.330`, Codex `0.171.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
 - **Latest reviewed upstream version:** `0.3.330` (SDK), `2.1.330` (Claude Code), `0.171.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
-- **Current recommendation:** Both families moved on 2026-11-21 — Agent SDK
-  to `0.3.329` (taking `0.3.328`), Codex to `0.170.0`. The 2026-11-20 run
-  reverted the same Codex bump unverified: another session's process held the
-  laptop at load ~580 and every long step timed out. Next: `0.3.330` (settles
-  2026-11-22T19:18Z), Codex `0.171.0` (2026-11-22T00:44Z). Codex memory v2 is on
-  for box chats since the boxholder's 0.169.0 bump; whether to turn it off is
-  open in `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
+- **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
+  to `0.3.330`, Codex to `0.171.0`; nothing newer is published. Codex memory v2
+  is on for box chats; whether to turn it off is open in
+  `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
   issue in zstd response decoding, which every beebox Claude session uses.
   The 0.3.323 GLM hold is lifted: 2.1.325 also fixes third-party gateway
@@ -80,7 +77,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### Codex 0.171.0 — pending (published 2026-11-20T00:44Z)
+### Codex 0.171.0 — APPLIED 2026-11-22 (published 2026-11-20T00:44Z)
 
 GPT-6.2 Sol and Astra join the model catalogs, with Sol as the default
 selection (beebox's `sol` alias decides what box chats ask for). Drafts and
@@ -88,10 +85,10 @@ queued follow-ups keep their thread when switching or resuming; permission
 profiles survive a working-directory change; a late completion event no longer
 cancels a newer turn's approval; earlier edits survive in aggregate diffs while
 steering. TUI workspace on by default; `codex exec --remote`.
-- **Action:** Settled path; takeable 2026-11-22T00:44Z.
+- **Action:** Applied 2026-11-22; the deploy gate passed on `codex-cli 0.171.0`. beebox's `sol` alias already pins `gpt-6.2-sol`.
 - **Sources:** [rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 
-### 0.3.330 / Claude Code 2.1.330 — pending (published 2026-11-20T19:18Z)
+### 0.3.330 / Claude Code 2.1.330 — APPLIED 2026-11-22 (published 2026-11-20T19:18Z)
 
 - **SDK:** `query()` now fails when `settings` is a JSON string that doesn't
   parse (beebox passes objects); a `settings_not_in_effect` warning when a
@@ -104,7 +101,7 @@ steering. TUI workspace on by default; `codex exec --remote`.
 - **HARNESS:** `ExitWorktree` and the worktree exit dialog no longer delete a
   worktree another running session is working in; concurrent saves of user
   settings no longer lose changes.
-- **Action:** Settled path; takeable 2026-11-22T19:18Z.
+- **Action:** Applied 2026-11-22. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.330, `pnpm -C beebox test` (15,945 pass, 1 fail, 5 skip on a quiet host; the failure is the agent-browser os error 35 in `card-shot/run.e2e.test.ts`, now noted with a reopen recommendation in `issues/closed/bugs/2026-07-10-agent-browser-screenshot-flake.md`).
 - **Sources:** [SDK 0.3.330](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03330), [Claude Code 2.1.330](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21330)
 
 ### 0.3.328 / 0.3.329 / Claude Code 2.1.328 / 2.1.329 — APPLIED 2026-11-21 (published 2026-11-18T23:13Z and 2026-11-19T18:42Z); re-read 2026-11-20

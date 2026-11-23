@@ -89,6 +89,16 @@ if [ -n "$BBX_CLI_PREBUILT" ] && [ -f "$BUNDLE" ]; then
   run_bundle "$@"
 fi
 
+# Dev: temp files go to the swept dev temp root, not macOS's /var/folders
+# (plan:dev-tmpdir). `pnpm bbx engine serve` from a terminal reaches no launcher
+# or router, so this is where its boxes get it. Monorepo checkouts only: the
+# deploy ships no bin/, and a packed install returned above.
+if [ -f "$PROJECT_DIR/../bin/lib/dev-tmp.sh" ]; then
+  # shellcheck source=../../bin/lib/dev-tmp.sh
+  . "$PROJECT_DIR/../bin/lib/dev-tmp.sh"
+  dev_tmp_export || exit 1
+fi
+
 # Dev: rebuild if the bundle is missing or any backend source (.ts, excluding
 # the frontend tree, which is spawned separately and not in the bundle) is
 # newer than it. Pruning src/frontend keeps this scan ~5ms even on a fresh

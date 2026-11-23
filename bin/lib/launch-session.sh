@@ -99,6 +99,9 @@ launch_patch=\$(jq -n \
      + if \$model == "" then {} else {model:\$model} end
      + if \$description == "" then {} else {description:\$description} end')
 cd "\$wt_path"
+# Temp files go to the swept dev temp root, not /var/folders (plan:dev-tmpdir).
+. "$LS_MONO/bin/lib/dev-tmp.sh"
+dev_tmp_export || exit 1
 if session_registry_complete_launch "$LS_WORKSTREAM" "$LS_LAUNCH_TOKEN" "\$launch_patch" --preserve-base-sha; then
   launch_pending=0
 else
@@ -179,6 +182,9 @@ for claude_agent in "\$wt_path"/.claude/agents/*.md; do
   fi
 done
 cd "\$wt_path"
+# Temp files go to the swept dev temp root, not /var/folders (plan:dev-tmpdir).
+. "$LS_MONO/bin/lib/dev-tmp.sh"
+dev_tmp_export || exit 1
 codex_args=(
   -s danger-full-access -a never
   -c "projects.\"\$wt_path\".trust_level=\"trusted\""

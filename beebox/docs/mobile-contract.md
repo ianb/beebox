@@ -1003,6 +1003,9 @@ See §1.3 (full request/response/errors).
   the image `path` when the upload is an inline image's original (§4.1). Housekeeping removes a
   batch directory whole once its newest file is 7 days old. Before 2026-09-16 the route answered
   `tmp/<file>` while writing to `_tmp/`; native round-trips the value unmodified either way.
+  A HEIC (detected by its bytes) is stored as WebP: `path` ends `.webp`, and `size` and `mimetype`
+  (`image/webp`) describe the stored file. A HEIC the box cannot convert keeps its bytes under a
+  `.heic` name. Native must use `path` as returned, never rebuild it from the name it sent.
 - **Anchors:**
   | side | anchor |
   |---|---|
@@ -1087,6 +1090,8 @@ See §1.3 (full request/response/errors).
     **503** if the box has no chat runtime. Returns immediately; the batch lands an `upload-batch`
     card under the chat's `tmp-upload/` (`_content/tmp-upload/` for a chat scoped to the whole box)
     and an `<upload>` message is injected.
+    A HEIC item is stored as WebP, and the card's `received` entry names the `.webp` with
+    `mimetype: image/webp`.
     **A 200 here means SEALED, not DELIVERED** — prepare→deliver runs in the background afterwards
     and can still fail (`failed:prepare` / `failed:deliver`).
     **The seal is the hand-off.** Before it, the uploader is the only thing that can recover the

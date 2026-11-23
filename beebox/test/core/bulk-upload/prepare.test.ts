@@ -661,3 +661,29 @@ void test("Failures are keyed by registry id when the uploader knows it, and by 
     failed: 1,
   });
 });
+
+// ## Names that differ only in case are distinct uploads
+//
+// A Mac volume ignores case, so `img_1234.jpg` after `IMG_1234.jpg` would
+// overwrite it. Conversion makes this likelier: `IMG_1234.HEIC` becomes
+// `IMG_1234.webp`, beside any `img_1234.webp` in the same batch.
+void test("Names that differ only in case get distinct stored names", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox({ git: true });
+  const id = await stageBulk(box.root, {
+    expectedItems: [{ id: "a", name: "IMG_1234.jpg" }, { id: "b", name: "img_1234.jpg" }],
+    files: [
+      { filename: "s0.bin", uploadedAt: "2026-07-27T14:00:00.000Z", originalName: "IMG_1234.jpg", mimeType: "image/jpeg", itemId: "a", content: "AAAA" },
+      { filename: "s1.bin", uploadedAt: "2026-07-27T14:00:01.000Z", originalName: "img_1234.jpg", mimeType: "image/jpeg", itemId: "b", content: "BBBBBB" },
+    ],
+  });
+  const batch = await prepareBulkBatch({ boxRoot: box.root, id, contextDir: "" });
+  assert.ok(batch);
+  t.check(blobNames(await box.list(batch.attachRelDir)), ["IMG_1234.jpg", "img_1234-2.jpg"]);
+});
