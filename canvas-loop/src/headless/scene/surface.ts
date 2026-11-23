@@ -18,6 +18,8 @@ import { GpuRenderError } from "../../scene/errors.js";
 import type { Capture, FrameSurface } from "../frame-surface.js";
 import type { UtilText } from "../tea-util.js";
 import { outlinesOf } from "./outlines.js";
+import { LABEL_HEIGHT, hitOverlay } from "./hit-overlay.js";
+import { hitGrid } from "../../scene/hit/walk.js";
 import { faintState, faintWarnings } from "./faint.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
@@ -69,6 +71,8 @@ export interface SceneSurfaceOptions {
   readonly scene: boolean | "first";
   /** Outline debug boxes, controls, clips and placed pictures over each captured frame. */
   readonly outline: boolean;
+  /** Draw what a click at each integer point would hit (hit-overlay.ts) over each captured frame, with its line. */
+  readonly hits: boolean;
   /** Per captured frame, the renderer's counts and (when the device grants timestamps) pass times. */
   readonly timing: boolean;
   /** Tests: open the device another way. Default: the process's one device. */
@@ -166,16 +170,18 @@ export class SceneSurface implements FrameSurface {
   async capture(frame: number): Promise<Capture> {
     const rec = this.#last;
     if (rec === undefined) throw new GpuRenderError({ detail: "capture before a frame was drawn" });
-    // Control stand-ins, then the outline overlay, draw above the scene.
+    // Control stand-ins, then the outline overlay, then the hit overlay, draw above the scene.
     const overlay = this.#o.outline ? this.#outlines(rec.debugBoxes, outlinesOf(rec.scene.children)) : [];
-    const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...overlay] }, this.#o.ratio);
+    const hits = this.#o.hits ? this.#hits(rec.scene, frame) : undefined;
+    const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...overlay, ...(hits?.nodes ?? [])] }, this.#o.ratio);
     this.#captures++;
     this.#warnFaint();
     this.#warnLimits();
     const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
     const block = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
-    return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines: this.#o.timing ? this.#timingLines() : [], block, warnings };
+    const lines = [...(hits === undefined ? [] : [hits.line]), ...(this.#o.timing ? this.#timingLines() : [])];
+    return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines, block, warnings };
   }
 
   async measure(frame: number): Promise<readonly string[]> {
@@ -239,6 +245,23 @@ export class SceneSurface implements FrameSurface {
         ];
       }),
     ).scene.children;
+  }
+
+  /** `--hits`: the hit map of the scene clicks in the next frame are tested against (`hitScene`), drawn as images and labels, and its line. */
+  #hits(scene: Scene, frame: number): { nodes: readonly SceneNode[]; line: string } {
+    const t0 = performance.now();
+    const size = { width: this.#o.width, height: this.#o.height };
+    const map = { ...hitGrid(scene, size), width: Math.max(0, Math.ceil(size.width)), height: Math.max(0, Math.ceil(size.height)) };
+    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0 });
+    // Each frame's image is a new version: the frame is in its deps.
+    const nodes = this.#overlay.record((v) => [
+      ...chunks.map((c) => v.place(v.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),
+      ...labels.map((l) => [
+        v.rect(l.x, l.y, l.width, LABEL_HEIGHT, { fill: "rgba(0,0,0,0.6)", stroke: l.color, weight: 1 }),
+        v.text(l.text, { x: l.x + 3, y: l.y + 1 }, { size: 10, fill: "#ffffff" }),
+      ]),
+    ]).scene.children;
+    return { nodes, line };
   }
 
   /** `--timing`: the renderer's counts for this frame, and GPU pass times when the device grants timestamps. */
