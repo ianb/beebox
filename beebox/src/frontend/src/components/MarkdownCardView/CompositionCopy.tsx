@@ -12,13 +12,15 @@ import { controlAddress } from "@shared/ui-scan/control-address";
 import { draftCopy, publishingCopy, type BlockerKind, type OpenMark } from "@shared/composition/marks/copy";
 import type { ResolveRequest } from "@shared/composition/marks/resolve";
 import { errorMessage } from "@shared/error-guards";
+import { cn } from "../../lib/cn";
 import { trpcClient } from "../../lib/trpc/client";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
+import { MenuItem } from "../ui/menu-item";
 import { Popover } from "../ui/Popover";
-import { Row } from "../ui/Row";
 import { Stack } from "../ui/Stack";
 import { Text } from "../ui/Text";
+import { toastError } from "../ui/toast-store";
 
 /** An open mark the editor should select when it opens; its words guard against a mark the agent added before it meanwhile. */
 export type MarkTarget = Pick<OpenMark, "index" | "kind" | "words">;
@@ -74,6 +76,19 @@ interface ResolveListProps {
   onGoTo: ((target: MarkTarget) => void) | null;
 }
 
+/** Menu rows run to the panel's edges, past its padding. */
+const ROWS = "-mx-3 flex flex-col";
+
+/** A menu row: what it does, and a muted line saying what that means. */
+function Option({ title, hint }: { title: string; hint: string }): ReactNode {
+  return (
+    <span className="block">
+      <span className="block font-medium text-warm-900">{title}</span>
+      <span className="block text-xs text-warm-500">{hint}</span>
+    </span>
+  );
+}
+
 function ResolveList({ blockers, cardPath, regionText, instance, onGoTo }: ResolveListProps): ReactNode {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -91,29 +106,29 @@ function ResolveList({ blockers, cardPath, regionText, instance, onGoTo }: Resol
   };
   const count = (kind: BlockerKind) => blockers.filter((b) => b.kind === kind).length;
   return (
-    <Stack gap="sm">
+    <Stack gap="xs">
       <Text as="p" size="sm" weight="semibold">{`Before you publish: ${String(blockers.length)} ${blockers.length === 1 ? "thing" : "things"} to resolve`}</Text>
       {blockers.map((blocker) => {
         const action = rowAction(blocker);
         return (
-          <Stack key={blocker.index} gap="xs">
-            <Text as="p" size="sm">{describe(blocker)}</Text>
-            <Row gap="sm" wrap>
-              {action === null ? null : (
-                <Button id={controlAddress(`bbx-composition-resolve-${String(blocker.index)}`, instance)} label={`${action.label}: ${blocker.words}`} size="sm" intent="secondary" disabled={busy} onClick={() => run(action.request)}>{action.label}</Button>
-              )}
+          <Stack key={blocker.index} gap="none">
+            <Text as="p" size="sm" tone="muted">{describe(blocker)}</Text>
+            <div className={ROWS}>
               {onGoTo === null ? null : (
-                <Button id={controlAddress(`bbx-composition-goto-${String(blocker.index)}`, instance)} label={`Go to it: ${blocker.words}`} size="sm" intent="secondary" disabled={busy} onClick={() => onGoTo({ index: blocker.index, kind: blocker.kind, words: blocker.words })}>Go to it</Button>
+                <MenuItem id={controlAddress(`bbx-composition-goto-${String(blocker.index)}`, instance)} disabled={busy} onClick={() => onGoTo({ index: blocker.index, kind: blocker.kind, words: blocker.words })}>Go to it</MenuItem>
               )}
-            </Row>
+              {action === null ? null : (
+                <MenuItem id={controlAddress(`bbx-composition-resolve-${String(blocker.index)}`, instance)} disabled={busy} onClick={() => run(action.request)}>{action.label}</MenuItem>
+              )}
+            </div>
           </Stack>
         );
       })}
       {count("note") > 1 || count("check") > 1 ? (
-        <Row gap="sm" wrap>
-          {count("note") > 1 ? <Button id={controlAddress("bbx-composition-remove-notes", instance)} label="Remove all notes" size="sm" intent="secondary" disabled={busy} onClick={() => run({ action: "remove-notes" })}>Remove all notes</Button> : null}
-          {count("check") > 1 ? <Button id={controlAddress("bbx-composition-keep-checks", instance)} label="Keep all checked words as written" size="sm" intent="secondary" disabled={busy} onClick={() => run({ action: "keep-checks" })}>Keep all checked words</Button> : null}
-        </Row>
+        <div className={ROWS}>
+          {count("note") > 1 ? <MenuItem id={controlAddress("bbx-composition-remove-notes", instance)} disabled={busy} onClick={() => run({ action: "remove-notes" })}>Remove all notes</MenuItem> : null}
+          {count("check") > 1 ? <MenuItem id={controlAddress("bbx-composition-keep-checks", instance)} disabled={busy} onClick={() => run({ action: "keep-checks" })}>Keep all checked words as written</MenuItem> : null}
+        </div>
       ) : null}
       {message === null ? null : <ErrorText>{message}</ErrorText>}
     </Stack>
@@ -129,10 +144,20 @@ export interface CompositionCopyProps {
   onGoTo: ((target: MarkTarget) => void) | null;
 }
 
-/** One `Copy…` button; every copy option and anything blocking the publishing copy are in its panel. */
+/** Copy to the clipboard, close the panel, and say so; a failure stays visible. */
+async function copyAndClose({ text, what, close }: { text: string; what: string; close: () => void }): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    close();
+  } catch (error) {
+    console.error(`Composition: copying the ${what} failed:`, error);
+    toastError(`Copying the ${what} failed`, { cause: errorMessage(error) });
+  }
+}
+
+/** One `Copy…` button; its panel reads as a menu: instructions, then a row per option. */
 export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: CompositionCopyProps): ReactNode {
   const copy = useMemo(() => publishingCopy(regionText), [regionText]);
-  const onDraft = () => navigator.clipboard.writeText(draftCopy(regionText));
   const triggerLabel = copy.status === "blocked" ? `Copy options: ${String(copy.blockers.length)} to resolve before publishing` : "Copy options";
   return (
     <Popover
@@ -145,12 +170,10 @@ export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: Comp
     >
       {(close) => (
         // The panel sits inside the card's prose: keep its paragraph margins out.
-        <Stack gap="md" className="not-prose">
+        <Stack gap="sm" className="not-prose">
           {copy.status === "malformed" ? (
             <Text as="p" size="sm" tone="danger">A tag in this composition is broken. Edit it to fix the tag.</Text>
-          ) : copy.status === "ready" ? (
-            <Button id={controlAddress("bbx-composition-copy-publish", instance)} label="Copy the text to publish" size="sm" className="self-start" flash={{ label: "Copied", failLabel: "Copy failed" }} onClick={() => navigator.clipboard.writeText(copy.text)}>Copy text</Button>
-          ) : (
+          ) : copy.status === "blocked" ? (
             <ResolveList
               blockers={copy.blockers}
               cardPath={cardPath}
@@ -161,11 +184,17 @@ export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: Comp
                 onGoTo(target);
               }}
             />
-          )}
-          <Stack gap="xs">
-            <Button id={controlAddress("bbx-composition-copy-draft", instance)} label="Copy the draft with its marks labelled" size="sm" intent="secondary" className="self-start" flash={{ label: "Copied", failLabel: "Copy failed" }} onClick={onDraft}>Copy draft with marks</Button>
-            <Text as="p" size="xs" tone="muted">Every open mark labelled, for another reader.</Text>
-          </Stack>
+          ) : null}
+          <div className={cn(ROWS, copy.status === "ready" ? null : "border-t border-warm-200 pt-1")}>
+            {copy.status === "ready" ? (
+              <MenuItem id={controlAddress("bbx-composition-publish-copy", instance)} onClick={() => copyAndClose({ text: copy.text, what: "text", close })}>
+                <Option title="Copy text" hint="The words to publish, with the marks taken out." />
+              </MenuItem>
+            ) : null}
+            <MenuItem id={controlAddress("bbx-composition-draft-copy", instance)} onClick={() => copyAndClose({ text: draftCopy(regionText), what: "draft", close })}>
+              <Option title="Copy draft with marks" hint="Every open mark labelled, for another reader." />
+            </MenuItem>
+          </div>
         </Stack>
       )}
     </Popover>

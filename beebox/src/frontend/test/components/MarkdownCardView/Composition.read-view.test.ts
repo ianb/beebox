@@ -82,10 +82,10 @@ void test("Copy with only agent words copies the publishing text", async (t) => 
   t.teardown(() => view.unmount());
   const open = view.container.querySelector<HTMLButtonElement>('button[aria-label="Copy options"]');
   await view.act(() => { open?.click(); });
-  const copy = view.container.querySelector<HTMLButtonElement>('[aria-label="Copy"] button[aria-label="Copy the text to publish"]');
+  const copy = view.container.querySelector<HTMLButtonElement>('[aria-label="Copy"] button[id^="bbx-composition-publish-copy"]');
   await view.act(() => { copy?.click(); });
   await view.act(() => Promise.resolve());
-  t.check({ copied, label: copy?.textContent }, { copied: ["One line.\n\nTwo and three."], label: "Copied" });
+  t.check({ copied, open: view.container.querySelector('[aria-label="Copy"]') !== null }, { copied: ["One line.\n\nTwo and three."], open: false });
 });
 
 // ## A gap open: Copy copies nothing and lists it, with the draft copy beside
@@ -99,9 +99,9 @@ void test("Copy with a gap lists what to resolve", async (t) => {
   const panel = view.container.querySelector('[aria-label="Copy"]');
   t.check({ copied, lines: [...(panel?.querySelectorAll("p") ?? [])].map((p) => p.textContent) }, {
     copied: [],
-    lines: ["Before you publish: 1 thing to resolve", "A gap: “more”. Write it, or remove the gap.", "Every open mark labelled, for another reader."],
+    lines: ["Before you publish: 1 thing to resolve", "A gap: “more”. Write it, or remove the gap."],
   });
-  const draft = panel?.querySelector<HTMLButtonElement>('button[aria-label="Copy the draft with its marks labelled"]');
+  const draft = panel?.querySelector<HTMLButtonElement>('button[id^="bbx-composition-draft-copy"]');
   await view.act(() => { draft?.click(); });
   await view.act(() => Promise.resolve());
   t.check(copied, ["One [gap: more] line.\n\nTwo [agent: and] three."]);
@@ -118,9 +118,9 @@ void test("a broken tag keeps Edit and withholds Copy", async (t) => {
   const panel = view.container.querySelector('[aria-label="Copy"]');
   t.check({
     buttons: [...(section?.querySelectorAll(":scope button") ?? [])].filter((b) => panel?.contains(b) !== true).map((b) => b.getAttribute("aria-label")),
-    inPanel: [...(panel?.querySelectorAll("button") ?? [])].map((b) => b.getAttribute("aria-label")),
+    inPanel: [...(panel?.querySelectorAll("button") ?? [])].map((b) => b.textContent),
     says: panel?.textContent?.includes("A tag in this composition is broken. Edit it to fix the tag."),
-  }, { buttons: ["Copy options", "Edit composition"], inPanel: ["Copy the draft with its marks labelled"], says: true });
+  }, { buttons: ["Copy options", "Edit composition"], inPanel: ["Copy draft with marksEvery open mark labelled, for another reader."], says: true });
 });
 
 void test("Compose shows only for one closed composition, and opens the editor", async (t) => {
