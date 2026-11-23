@@ -6,7 +6,7 @@
  * `mktemp`, which on macOS land in `/var/folders/<id>/T`: Spotlight indexes it
  * and nothing removes what a script leaves (555 frame folders, 19 GB, on
  * 2026-11-21). Each development entry point replaces an OS-default TMPDIR with
- * this root; `schedules/disk-hygiene` trashes entries idle for 7 days.
+ * this root; `schedules/disk-hygiene` deletes entries idle for 7 days.
  *
  * `bin/lib/dev-tmp.sh` states the same rule for shell entry points (no Node
  * start in `bin/bbx` or a launcher); `bin/test/lib/dev-tmp.test.ts` runs one
