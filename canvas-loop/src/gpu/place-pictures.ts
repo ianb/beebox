@@ -12,14 +12,14 @@
 import type { BlendMode } from "../core/paint.js";
 import { BLEND_MODES } from "../core/compose.js";
 import type { ColorParser } from "../scene/colors.js";
-import { versionRect } from "../scene/bounds.js";
+import { versionReach, versionRect } from "../scene/bounds.js";
 import { linearKey } from "../scene/hash.js";
 import type { Mat, PictureVersion, PixelsVersion, PlaceNode } from "../scene/nodes.js";
 import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { EMPTY, inter, isEmpty, pad } from "./jobs.js";
 import { readsSurroundings } from "./picture-reads.js";
 import type { RasterCache } from "./rasters.js";
-import { TILE, tilesOver, wholeLayer } from "./rasters.js";
+import { gridPhase, tilesOver, wholeLayer } from "./rasters.js";
 import { clipBox, fillRings } from "./rings.js";
 import { TurnedLayers, fixedWindow } from "./turns.js";
 import type { WorkTally } from "./work.js";
@@ -107,8 +107,11 @@ export class PicturePlacer<H extends PlaceTarget> {
         return;
       }
     }
-    const grid = tilesOver(vis);
-    const tiles = readsSurroundings(v) ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0 / TILE},${t.y0 / TILE}`, tile: t }));
+    // The grid starts at the corner of what the picture draws, so a small picture drawn across its origin is one tile
+    // and its placements batch. One that reads its surroundings keeps the origin grid: its one layer must fit TILE_MAX.
+    const reads = readsSurroundings(v);
+    const grid = tilesOver(vis, reads ? [0, 0] : gridPhase(versionReach(v, rm)));
+    const tiles = reads ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0},${t.y0}`, tile: t }));
     for (const { key, tile } of tiles) {
       const job = this.#tileJob(v, { key, region: { visible: tile, seen: tile }, rm, ground, here });
       if (isEmpty(job.rect)) continue;

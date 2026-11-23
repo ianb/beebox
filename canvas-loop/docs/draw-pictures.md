@@ -124,11 +124,7 @@ each frame:
   are cheap there, each with its own `opacity` or `tint`: 3000 placements
   of a 6 px picture made 2 GPU draws a frame headless. Each placement still
   costs about 3 µs on the CPU, so a 60 fps frame holds a few thousand.
-- A `blend` that changes between placements breaks the batch. So does a
-  picture drawn across x = 0 or y = 0 of its own coordinates: it is kept as
-  up to four tiles, and its placements alternate between them. Draw a
-  picture you place hundreds of times on one side of its origin
-  (`v.circle(3, 3, 3, …)`, not `v.circle(0, 0, 3, …)`).
+- A `blend` that changes between placements breaks the batch.
 
 ```ts
 const boat = v.picture({ key: "boat" }, () => paintBoat(v));             // drawn around its waterline's middle

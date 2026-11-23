@@ -7,8 +7,8 @@
 // recorded again, once, without being shown.
 import type { Vec2 } from "../../core/paint.js";
 import type { ParamsDecl, ParamValues } from "../../core/tea.js";
-import { hitTest } from "../../scene/hit.js";
-import type { Hit } from "../../scene/hit.js";
+import { hitTest } from "../../scene/hit/walk.js";
+import type { Hit } from "../../scene/hit/walk.js";
 import type { Scene } from "../../scene/nodes.js";
 
 /** The state a scene is drawn from. Both are replaced, never changed, so states compare by reference. */

@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-23T04:02:03Z
-Total documents: 732
+Generated: 2026-11-23T23:02:17Z
+Total documents: 733
 
 ## Issues
 
@@ -503,6 +503,7 @@ Referenced by:
 - ../research/AGENTS.md:6 (mention) — ideas and validate or challenge our own bets. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this r
 - ../research/agent-doc-compression/README.md:27 (mention) — | [skill-compiler](https://cdn.jsdelivr.net/npm/skill-compiler@0.3.0/README.md) (opened) / Next.js `@next/codemod agents
 - ../research/agentic-workflows-survey.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- ../research/aibrush/README.md:88 (mention) — | 29 | Stroke log and replay | [журнал.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb20328
 - ../research/backend-alternatives/2026-07-18-alt-harnesses.md:32 (mention) — 1 ✅ (permission.json, external_directory) · 2 ✅ (AGENTS.md, globbed instructions,
 - ../research/backend-alternatives/2026-07-18-sdk-coupling-audit.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/backend-alternatives/2026-07-18-synthesis.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -617,6 +618,7 @@ Referenced by:
 - docs/implemented-plans/box-search.md:47 (mention) — - `beebox/code-style.md`: max 2 positional params, no default
 - docs/implemented-plans/boxes-as-packages-v2.md:46 (mention) — - `beebox/code-style.md`: strict types, no `any`, custom error classes — the new
 - docs/implemented-plans/bulk-file-upload.md:41 (mention) — - `code-style.md` — custom error classes, named-params, no default params,
+- docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md:106 (mention) — - `beebox/code-style.md` "Files max 300 lines": `hit.ts` has 236 code lines
 - docs/implemented-plans/canvas-loop-figure.md:28 (mention) — - `code-style.md`: max 2 positional params (the figure contract's
 - docs/implemented-plans/capture-mode.md:40 (mention) — - `beebox/code-style.md` — no `any`, named-params objects, custom
 - docs/implemented-plans/card-view-widgets.md:31 (mention) — - `beebox/code-style.md` — no default parameters, max 2 positional
@@ -845,6 +847,7 @@ Referenced by:
 - docs/implemented-plans/box-docs-in-package.md:93 (mention) — - `README.md`: an index, one line per doc: filename and a one-line "read this
 - docs/implemented-plans/box-shape-in-package-json.md:81 (mention) — `README.md:46`, `dev/lib/context-assembly/assembly.ts:119`.
 - docs/implemented-plans/boxes-as-packages-v2.md:501 (mention) — (a real converted v2 box); `README.md`, `docs/server/boxes.md`, and `deploy/README.md` are
+- docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md:69 (mention) — | 3 hit overlay | 370 source, 310 tests | 30 (facts, README.md) | 25 |
 - docs/implemented-plans/canvas-loop-doc-staging.md:37 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
 - docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:256 (mention) — Checked against current main with a throwaway prototype: README.md, TEA.md
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
@@ -882,6 +885,8 @@ Referenced by:
 - ../issues/features/2026-07-19-installation-remaining-work.md:133 (mention) — Out of date in the body above: Mark item 11 done (README.md front door with agent install prompt). Under item 6, add tha
 - ../issues/features/2026-09-06-container-install-is-the-primary-path.md:45 (mention) — Partly done. The root `README.md` no longer lists the from-source guide first. It points to an agent install prompt, and
 - ../research/AGENTS.md:11 (mention) — `pai/`, …) with a `README.md` index: a table of the corpus's documents plus
+- ../research/aibrush/README.md:89 (mention) — | 30 | Notes in the log | G §1 (`х.заметка`) | "What I saw, what I change" stored beside the strokes | has: `run --note`
+- ../research/aibrush/monotony-experiment.md:3 (link) — Dated 2026-11-23. This experiment tests candidate 1 of the [aibrush survey](README.md) (the monotony mirror) as a debug
 - ../research/backend-alternatives/2026-07-18-sdk-coupling-audit.md:7 (link) — architecture framing in the first-pass [README](README.md)). This is a code-reading
 - ../research/backend-alternatives/2026-07-18-synthesis.md:6 (link) — *2026-07-18. Supersedes the first-pass [README](README.md) analysis (kept as a record
 - ../research/claude-elixir-phoenix/authoring-craft.md:3 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
@@ -3149,7 +3154,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 34 lines | current reference
+Title: "What's new in Bee Box" | 35 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4714,6 +4719,19 @@ References:
 - → docs/plans/canvas-brushes.md (link)
 - → docs/implemented-plans/canvas-brushes-effects.subplan.md (mention)
 - → docs/cards/format.md (mention)
+
+#### docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md
+
+Title: "canvas-loop: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs" | 909 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/bugs/2026-11-23-canvas-loop-brushed-strokes-ignore-cap-join.md:12 (mention) — The plan `beebox/docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md` refuses these keys only for a fading
+
+References:
+- → ../issues/closed/bugs/2026-11-22-canvas-loop-origin-crossing-pictures-do-not-batch.md (frontmatter)
+- → ../issues/closed/features/2026-11-22-canvas-loop-fading-trail.md (frontmatter)
+- → README.md (mention)
+- → code-style.md (mention)
 
 #### docs/implemented-plans/canvas-loop-dev-diagnostics.md
 

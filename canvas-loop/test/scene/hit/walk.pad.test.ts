@@ -2,13 +2,13 @@
 // what each drawing paints, measured on the canvas; every point that hits today hits the same drawing.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { SketchUsageError } from "../../src/core/errors.js";
-import type { Drawing, View } from "../../src/core/tea.js";
-import type { TextMeasurer } from "../../src/core/text/measure.js";
-import { openTextMeasurer } from "../../src/device/open.js";
-import { hitTest } from "../../src/scene/hit.js";
-import type { Scene } from "../../src/scene/nodes.js";
-import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import { SketchUsageError } from "../../../src/core/errors.js";
+import type { Drawing, View } from "../../../src/core/tea.js";
+import type { TextMeasurer } from "../../../src/core/text/measure.js";
+import { openTextMeasurer } from "../../../src/device/open.js";
+import { hitTest } from "../../../src/scene/hit/walk.js";
+import type { Scene } from "../../../src/scene/nodes.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 let text: TextMeasurer | undefined;
 before(async () => {

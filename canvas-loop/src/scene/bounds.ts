@@ -45,6 +45,8 @@ export function transformed(m: Mat, b: Box): Box {
 /** An arc's swept part (its fill closes the chord): the end points and every axis direction it passes. */
 function arcBox(g: Extract<Geom, { kind: "arc" }>): Box {
   const { sweep } = arcSweep(g.start, g.end);
+  // Past 2^30 radians the quarter-turn count loses precision (and past 2^53 `k++` stops changing it): the whole circle.
+  if (!(Math.abs(g.start) <= 2 ** 30)) return { x0: g.x - g.r, y0: g.y - g.r, x1: g.x + g.r, y1: g.y + g.r };
   const at = (a: number): [number, number] => [g.x + g.r * Math.cos(a), g.y + g.r * Math.sin(a)];
   const pts = [at(g.start), at(g.start + sweep)];
   for (let k = Math.ceil(g.start / (Math.PI / 2)); k * (Math.PI / 2) <= g.start + sweep; k++) pts.push(at(k * (Math.PI / 2)));
@@ -161,13 +163,15 @@ export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box {
   reached.set(v, memo);
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
-  const box = reachOf(v.children, { m, ground: versionRect(v) });
+  // A background fills the picture's box under the placement, whatever `at` it is under (lower.ts): in raster space here.
+  const box = reachOf(v.children, { m, ground: transformed(m, versionRect(v)) });
   // Bounded: a picture animated through ever-new transforms keeps only its latest few boxes.
   if (memo.size >= REACH_MEMO) memo.delete(memo.keys().next().value ?? key);
   memo.set(key, box);
   return box;
 }
 
+/** `ground`: the box a background fills, already in raster space. */
 function reachOf(...[nodes, a]: [readonly SceneNode[], { m: Mat; ground: Box }]): Box {
   let box = EMPTY;
   for (const n of nodes) box = union(box, nodeReach(n, a));
@@ -195,11 +199,12 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
     }
     case "light":
       return EMPTY;
+    case "background":
+      return a.ground;
     case "shape":
     case "text":
-    case "background":
     case "debug":
-      return nodeBox(n, { m: a.m, ground: a.ground, own: true }) ?? EMPTY;
+      return nodeBox(n, { m: a.m, ground: EMPTY, own: true }) ?? EMPTY;
   }
 }
 

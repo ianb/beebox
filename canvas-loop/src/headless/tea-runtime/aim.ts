@@ -7,8 +7,8 @@
 // the run stops rather than click something else.
 import type { Vec2 } from "../../core/paint.js";
 import { EventScriptError } from "../errors.js";
-import { hitTest } from "../../scene/hit.js";
-import type { Hit } from "../../scene/hit.js";
+import { hitTest } from "../../scene/hit/walk.js";
+import type { Hit } from "../../scene/hit/walk.js";
 import { layoutBox } from "../../scene/layout-box.js";
 import { IDENTITY, apply, mul } from "../../scene/mat.js";
 import type { Mat, Scene, SceneNode } from "../../scene/nodes.js";

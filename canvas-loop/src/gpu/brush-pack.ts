@@ -56,7 +56,7 @@ function strokeWords(j: BrushJob): number[] {
   const b = j.brush;
   // Word 4: a bristle dot (no dab skipped). Word 5 is unused: each contour's offset is in its own record (`pack`).
   const head = [...j.lin, j.dot === true ? 1 : 0, 0, ...j.slot, j.prepared.width, j.ratio];
-  if (b.kind === "ink") return [...head, b.thinning];
+  if (b.kind === "ink") return [...head, b.thinning, b.opacityByPressure ?? 0];
   if (b.kind === "smear") return [...head, b.sizeByPressure, b.flow, b.opacityByPressure];
   const base = j.prepared.base;
   const colour = [b.hueJitter ?? 0, b.lightJitter ?? 0, base?.r ?? 0, base?.g ?? 0, base?.b ?? 0, base === undefined ? 0 : 1];

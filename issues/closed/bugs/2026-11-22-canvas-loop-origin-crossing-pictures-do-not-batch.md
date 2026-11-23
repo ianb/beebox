@@ -5,7 +5,10 @@ area: canvas-loop
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — docs-gap check for the PixiJS survey (2026-11-22)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-23):** Origin-crossing pictures batch on the branch (plan canvas-loop-batching-trail-hit-overlay Track 1). A picture wider than a tile with a big blur can still lose batching; pixels stay correct.
 
 Repeated `v.place` calls of one picture normally go out as one instanced GPU
 draw (`canvas-loop/src/gpu/draws.ts:143`). A picture whose drawing crosses x = 0

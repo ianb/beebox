@@ -5,7 +5,7 @@
 import { NO_CLICKS, pointerDetails } from "../../core/clicks.js";
 import type { ClickState } from "../../core/clicks.js";
 import type { InteractionMsg } from "../../core/engagement.js";
-import { hitTest } from "../../scene/hit.js";
+import { hitTest } from "../../scene/hit/walk.js";
 import type { Scene } from "../../scene/nodes.js";
 import type { TeaScriptEvent } from "../tea-events.js";
 import { aimAt } from "./aim.js";
