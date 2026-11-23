@@ -28,8 +28,7 @@ import { formatArgs } from "../../core/format.js";
 import type { FrameSurface } from "../frame-surface.js";
 import type { GpuHandle } from "../../device/open.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
-import { hitTest } from "../../scene/hit.js";
-import { aimAt } from "./aim.js";
+import { ScriptedPointer } from "./pointer.js";
 // Type-only: the loader owns LoadedTeaModule (see tea-load.ts for why it
 // lives there and not here).
 import type { LoadedTeaModule } from "../tea-load.js";
@@ -53,6 +52,8 @@ export interface TeaRunOptions {
   timing?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each frame (`--outline`). */
   outline?: boolean;
+  /** Draw what a click at each integer point would hit over each captured frame, with a line of each name's area (`--hits`). */
+  hits?: boolean;
   events: readonly TeaScriptEvent[];
   eventsPath: string | undefined;
   /** Start params other than the declared defaults (checked against the declaration). */
@@ -92,8 +93,7 @@ class TeaRunner {
   /** The params now; the surface reads them live (controls), and a param event replaces them. */
   #state: { params: ParamValues<ParamsDecl> };
   #model: unknown = undefined;
-  #mouseX = 0;
-  #mouseY = 0;
+  readonly #pointer = new ScriptedPointer();
   // Per-dispatch engagement accumulator: reset before each interaction fold,
   // read after. TeaUtil.handled pushes here via injected
   // callbacks — the runtime owns it; the capability objects never see it.
@@ -286,19 +286,9 @@ class TeaRunner {
     switch (event.type) {
       case "mousedown":
       case "mouseup":
-      case "mousemove": {
+      case "mousemove":
         // Frame N's events dispatch before frame N's draw, so this is frame N−1's scene (none at frame 0).
-        const scene = this.#surface.hitScene();
-        if (event.target !== undefined) {
-          const { point, hit } = aimAt(scene, { frame: event.frame, type: event.type, target: event.target });
-          [this.#mouseX, this.#mouseY] = point;
-          return { type: event.type, x: point[0], y: point[1], ...hit };
-        }
-        if (event.x !== undefined) this.#mouseX = event.x;
-        if (event.y !== undefined) this.#mouseY = event.y;
-        const { target, targets } = scene === undefined ? { target: undefined, targets: [] } : hitTest(scene, [this.#mouseX, this.#mouseY]);
-        return { type: event.type, x: this.#mouseX, y: this.#mouseY, target, targets };
-      }
+        return this.#pointer.msg(event, this.#surface.hitScene());
       case "mouseleave":
         return { type: "mouseleave" };
       case "keydown":
@@ -329,7 +319,7 @@ function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
 async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
   const size = module.canvas ?? DEFAULT_CANVAS;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({

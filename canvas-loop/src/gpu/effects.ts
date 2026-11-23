@@ -7,7 +7,7 @@
 // Glow and shadow are made from the layer before the other effects (R5).
 import type { Effects } from "../core/tea.js";
 import type { ColorParser, Rgba } from "../scene/colors.js";
-import { applyLinear, axisScales, invert, maxScale } from "../scene/mat.js";
+import { applyLinear, axisMap, axisScales, invert, maxScale, roundBlur } from "../scene/mat.js";
 import type { Mat, PaperSettings } from "../scene/nodes.js";
 import { premultiply } from "./paint.js";
 import type { PainterlyPlan } from "./painterly.js";
@@ -72,6 +72,14 @@ export function fxPlanOf(effects: Effects | undefined, a: { matrix: Mat; colors:
   return { plan: { ...plan, blur, glow, shadow }, reach: Math.ceil(reach) + 1, clamped };
 }
 
+/** A blur's σ per device axis: a round one by the scope's scale, two radii each along its own axis. */
+function blurSigma(blur: Effects["blur"], a: { matrix: Mat; where: string; scale: Sigma }): Sigma {
+  const round = roundBlur(blur ?? 0);
+  if (round !== undefined || blur === undefined || typeof blur === "number") return times(a.scale, round ?? 0);
+  const map = axisMap(a.matrix, a.where);
+  return map.swapped ? { x: map.x * blur[1], y: map.y * blur[0] } : { x: map.x * blur[0], y: map.y * blur[1] };
+}
+
 function uncappedPlan(effects: Effects, a: { matrix: Mat; colors: ColorParser; where: string; ratio: number; paper: PaperSettings | undefined }): { plan: FxPlan | undefined; reach: number; bleed: number } {
   const scale = axisScales(a.matrix, a.where);
   const toLocal = invert(a.matrix);
@@ -81,7 +89,7 @@ function uncappedPlan(effects: Effects, a: { matrix: Mat; colors: ColorParser; w
     const v = effects[key];
     if (v !== undefined) adjust.push([i, v]);
   }
-  const blur = times(scale, effects.blur ?? 0);
+  const blur = blurSigma(effects.blur, { ...a, scale });
   let reach = 3 * widest(blur);
   let glow: FxPlan["glow"];
   if (effects.glow !== undefined) {

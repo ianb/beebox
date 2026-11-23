@@ -45,6 +45,8 @@ export function transformed(m: Mat, b: Box): Box {
 /** An arc's swept part (its fill closes the chord): the end points and every axis direction it passes. */
 function arcBox(g: Extract<Geom, { kind: "arc" }>): Box {
   const { sweep } = arcSweep(g.start, g.end);
+  // Past 2^30 radians the quarter-turn count loses precision (and past 2^53 `k++` stops changing it): the whole circle.
+  if (!(Math.abs(g.start) <= 2 ** 30)) return { x0: g.x - g.r, y0: g.y - g.r, x1: g.x + g.r, y1: g.y + g.r };
   const at = (a: number): [number, number] => [g.x + g.r * Math.cos(a), g.y + g.r * Math.sin(a)];
   const pts = [at(g.start), at(g.start + sweep)];
   for (let k = Math.ceil(g.start / (Math.PI / 2)); k * (Math.PI / 2) <= g.start + sweep; k++) pts.push(at(k * (Math.PI / 2)));
@@ -74,16 +76,25 @@ export function geomBox(g: Geom): Box {
 export function effectsReach(e: Effects | undefined): number {
   if (e === undefined) return 0;
   const shadow = e.shadow === undefined ? 0 : Math.abs(e.shadow.x ?? 0) + Math.abs(e.shadow.y ?? 0) + 3 * (e.shadow.blur ?? 0);
-  return Math.max(3 * (e.blur ?? 0), 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
+  const blur = typeof e.blur === "number" ? e.blur : Math.max(...(e.blur ?? [0]));
+  return Math.max(3 * blur, 3 * (e.glow?.blur ?? 0), shadow, (e.wash?.bleed ?? 0) * Math.SQRT2);
 }
 
-/** Whether a stroke along `g` turns a corner, where a miter join can reach past it. */
-const hasCorners = (g: Geom): boolean => !(g.kind === "ellipse" || (g.kind === "poly" && !g.closed && g.points.length <= 2));
+/**
+ * Whether a stroke along `g` turns a corner, where a miter join can reach past it. A stroked ellipse is flattened and
+ * joined like a polygon: where its tip curves more tightly than a stroke weight (radius of curvature b² / a), the tip's
+ * joins are sharp corners; a rounder ellipse's joins turn by little and reach about half a weight.
+ */
+function hasCorners(g: Geom, weight: number): boolean {
+  // A circle's flattened joins all turn alike and by little, so even a small one's miters stay within a weight.
+  if (g.kind === "ellipse") return g.rx !== g.ry && Math.min(g.rx, g.ry) ** 2 < weight * Math.max(g.rx, g.ry);
+  return !(g.kind === "poly" && !g.closed && g.points.length <= 2);
+}
 
-/** How far a plain stroke reaches past the outline: up to a weight (a square cap), a miter at a corner up to 5 weights. */
+/** How far a plain stroke reaches past the outline: up to a weight (a square cap), a miter at a corner up to `miterLimit / 2` weights. */
 function plainReach(g: Geom, s: ShapeStyle): number {
   if (s.stroke === undefined || s.brush !== undefined) return 0;
-  return s.join === "miter" && hasCorners(g) ? 5 * s.weight : s.weight;
+  return s.join === "miter" && hasCorners(g, s.weight) ? Math.max(1, s.miterLimit / 2) * s.weight : s.weight;
 }
 
 /**
@@ -152,13 +163,15 @@ export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box {
   reached.set(v, memo);
   const hit = memo.get(key);
   if (hit !== undefined) return hit;
-  const box = reachOf(v.children, { m, ground: versionRect(v) });
+  // A background fills the picture's box under the placement, whatever `at` it is under (lower.ts): in raster space here.
+  const box = reachOf(v.children, { m, ground: transformed(m, versionRect(v)) });
   // Bounded: a picture animated through ever-new transforms keeps only its latest few boxes.
   if (memo.size >= REACH_MEMO) memo.delete(memo.keys().next().value ?? key);
   memo.set(key, box);
   return box;
 }
 
+/** `ground`: the box a background fills, already in raster space. */
 function reachOf(...[nodes, a]: [readonly SceneNode[], { m: Mat; ground: Box }]): Box {
   let box = EMPTY;
   for (const n of nodes) box = union(box, nodeReach(n, a));
@@ -186,11 +199,12 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
     }
     case "light":
       return EMPTY;
+    case "background":
+      return a.ground;
     case "shape":
     case "text":
-    case "background":
     case "debug":
-      return nodeBox(n, { m: a.m, ground: a.ground, own: true }) ?? EMPTY;
+      return nodeBox(n, { m: a.m, ground: EMPTY, own: true }) ?? EMPTY;
   }
 }
 

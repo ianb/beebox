@@ -48,7 +48,9 @@
     | `blend` | how the pixels combine with what is under them (`"multiply"`, `"screen"`, …) | `"normal"` |
     | `erase` | `true` removes pixels instead of adding them | `false` |
     | `dash` | lengths on, off, on, … for a plain stroke (`[6, 4]`); a brushed stroke cannot be dashed | solid |
+    | `dashOffset` | where the dash pattern starts along each subpath, as Canvas2D `lineDashOffset`: a positive offset moves it back along the path, so a growing offset marches the dashes forward. Needs `dash` | 0 |
     | `cap`, `join` | line ends and corners of a plain stroke, as Canvas2D `lineCap` and `lineJoin` | `"butt"`, `"miter"` |
+    | `miterLimit` | how long a miter corner may grow, in stroke widths, before it is cut to a bevel, as Canvas2D `miterLimit`; lower it to keep sharp corners from spiking | 10 |
     | `effects` | effects on this shape alone (see [BRUSHES.md](./BRUSHES.md#effects); your own WGSL per pixel: [Your own shader](./BRUSHES.md#your-own-shader)) | none |
     | `material` | how the shape takes light inside a lit group (see [BRUSHES.md](./BRUSHES.md#lighting)) | flat matte |
 

@@ -54,3 +54,8 @@ test("frame 0, a missing name and a centre that lands elsewhere stop the run wit
   fails(s, { target: "ring", says: 'target "ring": its centre (50,50) lands on no named drawing; aim with x and y' });
   fails(s, { target: "pan-left", says: 'target "pan-left": its centre (150,50) lands on "weight-2"; aim with x and y' });
 });
+
+test("a padded drawing above a neighbour does not move an aim at the neighbour", () => {
+  const s = scene((v) => [v.rect(110, 90, 20, 20, { fill: "#000", name: "neighbour" }), v.circle(100, 100, 6, { fill: "#000", name: "knob", hitPad: 14 })]);
+  assert.deepEqual(aimAt(s, { frame: 1, type: "mousedown", target: "neighbour" }).hit.targets, ["neighbour"]);
+});

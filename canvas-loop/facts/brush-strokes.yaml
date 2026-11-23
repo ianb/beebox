@@ -122,7 +122,8 @@
     | `tip` | stamp | `"hard"` or `"soft"` |
     | `spacing` | stamp | dab spacing, as a fraction of the width |
     | `flow` | stamp, bristle | opacity of one dab or one bristle line |
-    | `sizeByPressure`, `opacityByPressure` | stamp | how much low pressure shrinks or fades each dab |
+    | `sizeByPressure` | stamp | how much low pressure shrinks each dab |
+    | `opacityByPressure` | stamp, ink | how much low pressure fades each dab, or an ink line |
     | `scatter`, `sizeJitter` | stamp | random sideways offset and size variation |
     | `bristles` | bristle | number of bristles |
     | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
@@ -139,6 +140,41 @@
   source: BRUSHES.md#brushes
   text: |
     Example: [`brushes`](./src/examples/brushes-tea.ts) — every preset under every pressure, chosen with params.
+
+- id: brushes-fading-trail
+  kind: feature
+  tier: topic
+  evidence: ["diagnostic: test/gpu/mark-atlas.ink.gpu.test.ts, a 200 px ink line with opacityByPressure 1 and pressure [[0, 0], [1, 1]]: atlas alpha 10, 59, 133, 204, 250 at 10% to 90% of its length; where it crosses itself the atlas keeps the brighter pass (244 against passes of 30 and 243.5)", "diagnostic: headless run --timing --frames 200 of a 110-point figure-eight trail (scratch/batch-trail-hit/trail.ts): 1 scene draw a frame in --timing's count (the mark atlas prepares the stroke in a draw of its own), brush CPU p50 0.13 ms", "seen: the same run: a smooth fade and taper to the tail, the bright head crossing the faint tail with no darker seam", "audit: src/scene/hit/areas.ts bandParts, a brushed stroke hits on a band of weight / 2 along its whole length"]
+  source: new
+  text: |
+    A fading trail is one ink stroke along a moving point's history, oldest
+    point first, with `opacityByPressure` and a pressure that rises to the head:
+
+    ```ts
+    const [first, ...rest] = model.history; // oldest first
+    first !== undefined && rest.length > 0 &&
+      v.path([["move", ...first], ...rest.map(([x, y]) => ["line", x, y] as const)], {
+        stroke: "#ffb040", weight: 4,
+        brush: { preset: "ink", thinning: 0, opacityByPressure: 1 },
+        gesture: { pressure: [[0, 0], [1, 1]] },
+      })
+    ```
+
+    - The guard keeps an empty or one-point history from throwing.
+      `v.curve(history, false, style)` with the same style draws a smoothed
+      trail. `thinning` above 0 also thins the tail. Without `pressure`, an
+      open mark tapers at both ends, so it also fades at both ends.
+    - It is one stroke: one draw in `--timing`'s count. Where the trail
+      crosses itself, the brighter, newer part shows, with no darkening. Its
+      ends and corners are round: `cap`, `join` and `miterLimit` on a fading
+      ink stroke are errors.
+    - `opacity` fades the whole mark; `opacityByPressure` fades it where the
+      pressure is low.
+    - Keep the history in the model and cap its length: sampling it is the
+      sketch's job.
+    - A click hits a brushed stroke on a band of `weight / 2` along its whole
+      length, faint tail included. Name a trail only when a click on its tail
+      should count.
 
 - id: colour-variation-huejitter
   kind: rule

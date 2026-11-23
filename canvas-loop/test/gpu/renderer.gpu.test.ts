@@ -24,15 +24,15 @@ import { readDirBytes, readTranscript, teaRunOptions, tmpDir } from "../helpers.
 import { parity } from "./compare.js";
 import { CASE_NAMES, drawDraft, fixtures } from "./fixtures.js";
 import { brushBlends, brushParity, frozen, brushStability, expansionCache, paperScopes } from "./brush-cases.js";
-import { pictureBackground, pictureSpill, pixelImages, placeOptions, placementReplays } from "./picture-cases.js";
-import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes } from "./renderer-cases.js";
+import { pictureBackground, pictureSpill, pixelImages, placeMultiply, placeOptions, placementReplays } from "./picture-cases.js";
+import { anisotropicEffects, clipUnions, failedFrames, offscreenShapes, twoRadiiBlur } from "./renderer-cases.js";
 import { rotatedText, subRun, textParity } from "./text-cases.js";
 import { hatchingAmount, hatchingTones, painterlyBounds, painterlyRepeats, pigmentMoves, washCanvasEdge } from "./paint-cases.js";
 import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothPenumbra, castingAmount, featheredCoverage, fullCone, hardEdges, litRepeats, lightsInPictures, materialScopes, nestedLighting, scaledTallCaster, stableShadowGrain, thinTallCaster, toneCurve, touchingCasters, translucentMaterial, zeroHeightFloor } from "./light-cases.js";
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
-import { everyPlacementSnaps, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingPicture } from "./raster-cases.js";
+import { emitSparksBatch, everyPlacementSnaps, hugeArcStart, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
@@ -177,6 +177,8 @@ test("effects follow an axis-aligned non-uniform scale; rotated non-uniform scal
   if (handle !== undefined) await anisotropicEffects(handle);
 });
 
+onGpu("a blur with two radii follows axis-aligned transforms and quarter turns, and is refused in a picture body", twoRadiiBlur);
+
 test("a failed frame closes its error scopes and frees its resources", async (t) => {
   const handle = needGpu(t);
   if (handle !== undefined) await failedFrames(handle);
@@ -197,6 +199,7 @@ onGpu("a brushed picture moved by whole pixels moves its texture with it", brush
 onGpu("paper is scoped to its group; a picture keeps the paper where it was recorded", paperScopes);
 onGpu("placing a picture replays it under the placement transform (R7)", placementReplays);
 onGpu("placement opacity, erase and blend apply to the picture's layer", placeOptions);
+onGpu("placement multiply scales the picture's colours by a colour and keeps the batch", placeMultiply);
 onGpu("background inside a picture fills the picture's box, not the canvas", pictureBackground);
 onGpu("a picture's size never clips its drawing; a self-sizing box holds every painted pixel", pictureSpill);
 onGpu("pixels images are sampled bilinearly at their own resolution", pixelImages);
@@ -267,6 +270,10 @@ onGpu("a picture with a smudge across the tile edge draws as one layer, as a gro
 onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTwice);
 onGpu("a clip to a path whose contours overlap keeps winding coverage", overlappingContourClip);
 onGpu("a wide picture that reads its surroundings is one layer over what can be seen of it", wideReadingPicture);
+onGpu("placements of a picture drawn across its origin or a tile edge batch, with the bytes of one drawn inside its tile", originCrossingBatches);
+onGpu("the docs' emit spark recipe is one batch, each spark at its closed-form position", emitSparksBatch);
+onGpu("a 6,400 px picture that reads its surroundings keeps the origin grid and matches the group", wideReadingKeepsGrid);
+onGpu("a sized picture holding an arc at a huge start angle renders", hugeArcStart);
 onGpu("pixels images and pictures in a lit group snap to whole device pixels (draft 2.6)", everyPlacementSnaps);
 onGpu("a turned picture's target frame is the same after any history, caches off included; each frame draws what its history implies", turnHistories);
 onGpu("a picture turning and scaling for 60 frames draws one layer per ladder step", turningOncePerStep);

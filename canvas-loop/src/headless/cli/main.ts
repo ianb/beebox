@@ -125,6 +125,7 @@ async function main(): Promise<void> {
       zoom: { type: "string", multiple: true },
       timing: { type: "boolean" },
       outline: { type: "boolean" },
+      hits: { type: "boolean" },
       ratio: { type: "string" },
       scene: { type: "string" },
       note: { type: "string" },
@@ -173,7 +174,7 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--outline] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n]`,
     });
   }
   if (sketchArg === undefined) {
@@ -187,7 +188,7 @@ async function main(): Promise<void> {
   const outDir = resolve(values.out ?? "out");
   const eventsPath = values.events;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, outline: values.outline === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene) };
+  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, outline: values.outline === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene) };
 
   const sketchPath = resolve(sketchArg);
   if (values["no-typecheck"] !== true) {

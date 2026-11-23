@@ -161,19 +161,22 @@ test("a new version first asked for inside a re-record keeps its checks: a drawi
   assert.ok(again.some((w) => /v\.circle made a drawing that was not returned.*\(at test\/scene\/recorder\.pictures\.test\.ts:\d+:\d+\)/.test(w)), again.join("\n"));
 });
 
-test("a placement's tint is a colour, checked at the call", () => {
+test("a placement's tint and multiply are colours, checked at the call", () => {
   // eslint-disable-next-line no-restricted-syntax -- structural-context boundary: SKRSContext2D is a superset of Ctx2D, as in src/device/open.ts
   const rec = new SceneRecorder({ width: 20, height: 20 }, { colors: colorsFrom(createCanvas(1, 1).getContext("2d") as unknown as Ctx2D) });
-  const placed = (tint: unknown) => (v: View): Drawing => {
-    // A sketch without types can pass anything: set it past the option's type.
-    const options: PlaceOptions = {};
-    Reflect.set(options, "tint", tint);
-    return v.place(v.picture({ key: "dot", width: 4, height: 4 }, () => v.rect(0, 0, 4, 4, { fill: "#000" })), 0, 0, options);
-  };
-  const node = rec.record(placed("oklch(0.8 0.05 240 / 0.4)")).scene.children[0];
-  assert.ok(node?.kind === "place" && node.tint === "oklch(0.8 0.05 240 / 0.4)");
-  assert.throws(() => rec.record(placed("bluish")), usage(/place tint "bluish" is not a CSS colour/));
-  assert.throws(() => rec.record(placed(3)), usage(/place tint must be a CSS colour string, got number/));
+  for (const key of ["tint", "multiply"] as const) {
+    const placed = (colour: unknown) => (v: View): Drawing => {
+      // A sketch without types can pass anything: set it past the option's type.
+      const options: PlaceOptions = {};
+      Reflect.set(options, key, colour);
+      return v.place(v.picture({ key: "dot", width: 4, height: 4 }, () => v.rect(0, 0, 4, 4, { fill: "#000" })), 0, 0, options);
+    };
+    const node = rec.record(placed("oklch(0.8 0.05 240 / 0.4)")).scene.children[0];
+    assert.ok(node?.kind === "place" && node[key] === "oklch(0.8 0.05 240 / 0.4)");
+    const says = (text: string) => (e: unknown): boolean => e instanceof SketchUsageError && e.message.includes(text);
+    assert.throws(() => rec.record(placed("bluish")), says(`place ${key} "bluish" is not a CSS colour`));
+    assert.throws(() => rec.record(placed(3)), says(`place ${key} must be a CSS colour string, got number`));
+  }
 });
 
 test("pixels fill once per version; a fully transparent fill warns in testing mode", () => {

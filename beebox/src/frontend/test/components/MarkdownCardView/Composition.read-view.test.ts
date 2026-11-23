@@ -80,10 +80,17 @@ void test("Copy with only agent words copies the publishing text", async (t) => 
   const copied = clipboard();
   const view = await mount(render(piece('One line.\n\nTwo {% editorial kind="joiner" %}and{% /editorial %} three.'), null));
   t.teardown(() => view.unmount());
-  const copy = view.container.querySelector<HTMLButtonElement>('button[aria-label="Copy composition"]');
+  const open = view.container.querySelector<HTMLButtonElement>('button[aria-label="Copy options"]');
+  await view.act(() => { open?.click(); });
+  const copy = view.container.querySelector<HTMLButtonElement>('[aria-label="Copy"] button[id^="bbx-composition-publish-copy"]');
   await view.act(() => { copy?.click(); });
   await view.act(() => Promise.resolve());
-  t.check({ copied, label: copy?.textContent }, { copied: ["One line.\n\nTwo and three."], label: "Copied" });
+  t.check({
+    copied,
+    open: view.container.querySelector('[aria-label="Copy"]') !== null,
+    button: open?.textContent,
+    status: view.container.querySelector('[role="status"]')?.textContent,
+  }, { copied: ["One line.\n\nTwo and three."], open: false, button: "Copied", status: "Copied" });
 });
 
 // ## A gap open: Copy copies nothing and lists it, with the draft copy beside
@@ -91,30 +98,34 @@ void test("Copy with a gap lists what to resolve", async (t) => {
   const copied = clipboard();
   const view = await mount(render(piece('One {% editorial kind="gap" %}more{% /editorial %} line.\n\nTwo {% editorial kind="joiner" %}and{% /editorial %} three.'), null));
   t.teardown(() => view.unmount());
-  const copy = view.container.querySelector<HTMLButtonElement>('button[aria-label^="Copy composition"]');
-  t.check(copy?.getAttribute("aria-label"), "Copy composition: 1 to resolve first");
+  const copy = view.container.querySelector<HTMLButtonElement>('button[aria-label^="Copy options"]');
+  t.check(copy?.getAttribute("aria-label"), "Copy options: 1 to resolve before publishing");
   await view.act(() => { copy?.click(); });
-  const panel = view.container.querySelector('[aria-label="Before you publish"]');
+  const panel = view.container.querySelector('[aria-label="Copy"]');
   t.check({ copied, lines: [...(panel?.querySelectorAll("p") ?? [])].map((p) => p.textContent) }, {
     copied: [],
     lines: ["Before you publish: 1 thing to resolve", "A gap: “more”. Write it, or remove the gap."],
   });
-  const draft = panel?.querySelector<HTMLButtonElement>('button[aria-label="Copy the draft with its marks labelled"]');
+  const draft = panel?.querySelector<HTMLButtonElement>('button[id^="bbx-composition-draft-copy"]');
   await view.act(() => { draft?.click(); });
   await view.act(() => Promise.resolve());
   t.check(copied, ["One [gap: more] line.\n\nTwo [agent: and] three."]);
 });
 
-// ## A mark of an unknown kind (the region itself is whole): no Copy (the draft copy stays), a
-// reason, and Edit stays to fix it
+// ## A mark of an unknown kind (the region itself is whole): the panel has no text copy (the
+// draft copy stays) and gives a reason; Edit stays to fix it
 void test("a broken tag keeps Edit and withholds Copy", async (t) => {
   const view = await mount(render(piece('One {% editorial kind="draft" %}line{% /editorial %}.'), Editor));
   t.teardown(() => view.unmount());
   const section = view.container.querySelector("section");
+  const open = section?.querySelector<HTMLButtonElement>('button[aria-label="Copy options"]');
+  await view.act(() => { open?.click(); });
+  const panel = view.container.querySelector('[aria-label="Copy"]');
   t.check({
-    buttons: [...(section?.querySelectorAll("button") ?? [])].map((b) => b.getAttribute("aria-label")),
-    says: section?.textContent?.includes("A tag in this composition is broken. Edit it to fix the tag."),
-  }, { buttons: ["More copy options", "Edit composition"], says: true });
+    buttons: [...(section?.querySelectorAll(":scope button") ?? [])].filter((b) => panel?.contains(b) !== true).map((b) => b.getAttribute("aria-label")),
+    inPanel: [...(panel?.querySelectorAll("button") ?? [])].map((b) => b.textContent),
+    says: panel?.textContent?.includes("A tag in this composition is broken. Edit it to fix the tag."),
+  }, { buttons: ["Copy options", "Edit composition"], inPanel: ["Copy draft with marksEvery open mark labelled, for another reader."], says: true });
 });
 
 void test("Compose shows only for one closed composition, and opens the editor", async (t) => {
@@ -123,7 +134,7 @@ void test("Compose shows only for one closed composition, and opens the editor",
     t.teardown(() => view.unmount());
     return [...view.container.querySelectorAll("section button")].map((b) => b.getAttribute("aria-label"));
   };
-  t.check(await labels(piece("Plain.")), ["Copy composition", "More copy options", "Edit composition"]);
+  t.check(await labels(piece("Plain.")), ["Copy options", "Edit composition"]);
   t.check(await labels(`${piece("One.")}\n${piece("Two.")}`), []);
   t.check(await labels("No composition here.\n"), []);
   const view = await mount(render(piece("Plain."), Editor));

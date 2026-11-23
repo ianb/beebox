@@ -98,6 +98,9 @@ test("misuse fails at the call, as today", () => {
   // @ts-expect-error -- not a blend mode
   assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", blend: "plus" })), usage(/blend "plus" is not one of/));
   assert.throws(() => recorder().record((v) => v.rect(0, 0, 1, 1, { fill: "#000", effects: { blur: -1 } })), usage(/group effects: blur must be a number in 0\.\.100, got -1$/));
+  const short: readonly [number, number] = JSON.parse("[6]");
+  assert.throws(() => recorder().record((v) => v.group({ effects: { blur: short } }, [])), usage(/group effects: blur must be a number or \[x, y], two numbers in 0\.\.100, got \[6]$/));
+  assert.throws(() => recorder().record((v) => v.group({ effects: { blur: [6, 200] } }, [])), usage(/group effects: blur\[1] must be a number in 0\.\.100, got 200/));
   assert.throws(() => recorder().record((v) => v.group({ opacity: 2 }, [])), /group opacity must be a number in 0..1/);
 });
 
@@ -112,6 +115,30 @@ test("a number that is not finite, or a negative radius, is an error naming the 
     [(v) => v.ellipse(0, 0, 3, -1, { fill: "#000" }), /ellipse: ry must be ≥ 0, got -1 \(a size computed from time or input can go below 0.*Math\.max\(0, …\)/],
     [(v) => v.circle(10, 10, -3, { fill: "#000" }), /circle: radius must be ≥ 0, got -3 /],
     [(v) => v.at({ scale: [1, Number.NaN] }, []), /at: scale\[1] must be a finite number, got NaN/],
+    [(v) => v.at({ pivot: [Number.NaN, 0] }, []), /at: pivot\[0] must be a finite number, got NaN/],
   ];
   for (const [draw, message] of cases) assert.throws(() => recorder().record(draw), (e: unknown) => e instanceof SketchUsageError && message.test(e.message));
+});
+
+test("at: every list key must have exactly its length, at the call and in toCanvas", () => {
+  const usage = (message: RegExp) => (e: unknown): boolean => e instanceof SketchUsageError && message.test(e.message);
+  const short: readonly [number, number] = JSON.parse("[10]");
+  const cases: readonly [string, RegExp][] = [
+    ["pivot", /at: pivot must be \[x, y], two finite numbers \(got \[10]\)$/],
+    ["translate", /at: translate must be \[x, y], two finite numbers \(got \[10]\)$/],
+    ["skew", /at: skew must be \[x, y], two finite numbers \(got \[10]\)$/],
+    ["scale", /at: scale must be a number or \[x, y], two finite numbers \(got \[10]\)$/],
+    ["matrix", /at: matrix must be \[a, b, c, d, e, f], six finite numbers \(got \[10]\)$/],
+  ];
+  for (const [key, message] of cases) {
+    assert.throws(() => recorder().record((v) => v.at({ [key]: short }, [])), usage(message), key);
+    assert.throws(() => recorder().record((v) => {
+      v.toCanvas([0, 0], [{ [key]: short }]);
+      return [];
+    }), usage(message), `${key} in toCanvas`);
+  }
+  assert.throws(() => recorder().record((v) => {
+    v.toCanvas([0, 0], [{ pivot: [Number.NaN, 0] }]);
+    return [];
+  }), usage(/at: pivot\[0] must be a finite number, got NaN/));
 });

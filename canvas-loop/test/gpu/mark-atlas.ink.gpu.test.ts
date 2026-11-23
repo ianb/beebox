@@ -8,8 +8,10 @@
 // renderer.gpu.test.ts. One Dawn device for the file; skipped, with a message,
 // where Dawn finds no adapter.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { before, test } from "node:test";
 import type { TestContext } from "node:test";
+import type { Drawing, Style, View } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { openTextMeasurer } from "../../src/device/open.js";
@@ -310,4 +312,61 @@ test("a far contour of the same ink stroke does not move a near one (per-contour
   t.diagnostic(`box x0 ${p.box.x0}; disc centres at device x ${far} and ${near}`);
   assert.ok(Math.abs((near ?? NaN) - 10.25) <= 2e-3, `the near disc lands at x 10.25 (got ${near})`);
   assert.equal(far, 67108864);
+});
+
+// A fading ink line (`opacityByPressure`): each capsule carries a fade at each end, and the atlas keeps the largest
+// coverage × (1 − fade).
+const RAMP = [[0, 0], [1, 1]] as const;
+const LINE = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.line(20, 30, 220, 30, { stroke: "#000", weight: 8, brush, gesture: { pressure: RAMP } });
+// An open path whose second pass crosses its first at (100, 60).
+const CROSSING = (v: View, brush: NonNullable<Style["brush"]>): Drawing => v.path([["move", 40, 60], ["line", 160, 60], ["line", 160, 100], ["line", 100, 100], ["line", 100, 20]], { stroke: "#000", weight: 8, brush, gesture: { pressure: RAMP } });
+
+/** The mark atlas's alpha for the one ink stroke `draw` records, in its own cell, and its box (device px at ratio 1). */
+async function inkAtlas(handle: GpuHandle, draw: (v: View) => Drawing): Promise<{ alpha: Uint8Array; box: R; at: (x: number, y: number) => number }> {
+  const scene = new SceneRecorder({ width: 260, height: 140 }).record(draw).scene;
+  const [p] = placeInk(brushRequests(scene, handle.colors), { ratio: 1 });
+  assert.ok(p !== undefined);
+  const renderer = new GpuRenderer(handle);
+  const g = await renderer.brushInstances([p.job]).finally(() => renderer.destroy());
+  const w = p.box.x1 - p.box.x0;
+  const alpha = await page(handle, { data: new Float32Array(g.data), size: { width: w, height: p.box.y1 - p.box.y0 } });
+  return { alpha, box: p.box, at: (x, y) => alpha[(Math.floor(y) - p.box.y0) * w + Math.floor(x) - p.box.x0] ?? 0 };
+}
+
+const sha = (b: Uint8Array): string => createHash("sha256").update(b).digest("hex").slice(0, 16);
+// The atlas bytes these strokes gave before ink took `opacityByPressure` (recorded on the unchanged shaders).
+const BEFORE_FADE = { line: "09cf9d8ac9fb2966", crossing: "a002fcaad81a01b7" } as const;
+
+test("(c) ink without a fade keeps its atlas bytes: opacityByPressure 0, and a whole ink brush object without the field", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  const forms = [{ preset: "ink", thinning: 0 }, { preset: "ink", thinning: 0, opacityByPressure: 0 }, { kind: "ink", opacity: 1, grain: 0, thinning: 0 }] as const;
+  for (const brush of forms) {
+    const got: Record<string, string> = { line: sha((await inkAtlas(handle, (v) => LINE(v, brush))).alpha), crossing: sha((await inkAtlas(handle, (v) => CROSSING(v, brush))).alpha) };
+    t.diagnostic(`${JSON.stringify(brush)}: ${JSON.stringify(got)}`);
+    assert.deepEqual(got, BEFORE_FADE);
+  }
+});
+
+test("(a) a fading ink line's atlas alpha rises along it with the pressure ramp", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  const { at } = await inkAtlas(handle, (v) => LINE(v, { preset: "ink", thinning: 0, opacityByPressure: 1 }));
+  const got = [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => at(20 + 200 * f, 30));
+  t.diagnostic(`alpha at 10%, 30%, 50%, 70%, 90%: ${got.join(", ")}`);
+  assert.ok(got.every((a, i) => i === 0 || a > (got[i - 1] ?? Infinity)), "rises strictly");
+  assert.ok((got[0] ?? Infinity) < 0.1 * 255 && (got[4] ?? 0) > 0.85 * 255, "faint at the tail, near full at the head");
+});
+
+test("(b) where a fading ink line crosses itself, the atlas keeps the larger pass's alpha", async (t) => {
+  const handle = needGpu(t);
+  if (handle === undefined) return;
+  const { at } = await inkAtlas(handle, (v) => CROSSING(v, { preset: "ink", thinning: 0, opacityByPressure: 1 }));
+  // Each pass measured either side of the crossing, off the other pass's band, and averaged (the ramp is near linear there).
+  const first = (at(88, 60) + at(112, 60)) / 2;
+  const second = (at(100, 48) + at(100, 72)) / 2;
+  const crossing = at(100, 60);
+  t.diagnostic(`first pass ${first}, second pass ${second}, crossing ${crossing}`);
+  assert.ok(second > first + 100, "the later pass is the brighter");
+  assert.ok(Math.abs(crossing - Math.max(first, second)) <= 2, `crossing ${crossing} against ${Math.max(first, second)}`);
 });
