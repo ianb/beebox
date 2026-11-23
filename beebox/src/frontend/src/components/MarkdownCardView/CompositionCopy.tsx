@@ -7,7 +7,7 @@
  * publishing never pushes a person to pass the agent's words off as theirs).
  * One `Copy…` button opens a panel; the labelled draft copy is in it in every state.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { controlAddress } from "@shared/ui-scan/control-address";
 import { draftCopy, publishingCopy, type BlockerKind, type OpenMark } from "@shared/composition/marks/copy";
 import type { ResolveRequest } from "@shared/composition/marks/resolve";
@@ -148,11 +148,15 @@ export interface CompositionCopyProps {
   onGoTo: ((target: MarkTarget) => void) | null;
 }
 
-/** Copy to the clipboard, close the panel, and say so; a failure stays visible. */
-async function copyAndClose({ text, what, close }: { text: string; what: string; close: () => void }): Promise<void> {
+/** How long the `Copy…` button reads "Copied" after a copy from its panel. */
+const COPIED_MS = 2000;
+
+/** Copy to the clipboard, close the panel, and confirm on the button; a failure stays visible. */
+async function copyAndClose({ text, what, close, confirm }: { text: string; what: string; close: () => void; confirm: () => void }): Promise<void> {
   try {
     await navigator.clipboard.writeText(text);
     close();
+    confirm();
   } catch (error) {
     console.error(`Composition: copying the ${what} failed:`, error);
     toastError(`Copying the ${what} failed`, { cause: errorMessage(error) });
@@ -163,13 +167,27 @@ async function copyAndClose({ text, what, close }: { text: string; what: string;
 export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: CompositionCopyProps): ReactNode {
   const copy = useMemo(() => publishingCopy(regionText), [regionText]);
   const triggerLabel = copy.status === "blocked" ? `Copy options: ${String(copy.blockers.length)} to resolve before publishing` : "Copy options";
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+  }, []);
+  const confirm = () => {
+    if (copiedTimer.current !== null) clearTimeout(copiedTimer.current);
+    setCopied(true);
+    copiedTimer.current = setTimeout(() => setCopied(false), COPIED_MS);
+  };
   return (
     <Popover
       label="Copy"
       align="right"
       width="lg"
       trigger={({ toggle, ariaProps }) => (
-        <Button id={controlAddress("bbx-composition-copy", instance)} label={triggerLabel} size="sm" intent="secondary" onClick={toggle} {...ariaProps}>Copy…</Button>
+        <>
+          <Button id={controlAddress("bbx-composition-copy", instance)} label={triggerLabel} size="sm" intent="secondary" onClick={toggle} {...ariaProps}>{copied ? "Copied" : "Copy…"}</Button>
+          {/* The button's name stays put; this says the copy happened. */}
+          <span role="status" className="sr-only">{copied ? "Copied" : ""}</span>
+        </>
       )}
     >
       {(close) => (
@@ -191,11 +209,11 @@ export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: Comp
           ) : null}
           <div className={ROWS}>
             {copy.status === "ready" ? (
-              <MenuItem id={controlAddress("bbx-composition-publish-copy", instance)} onClick={() => copyAndClose({ text: copy.text, what: "text", close })}>
+              <MenuItem id={controlAddress("bbx-composition-publish-copy", instance)} onClick={() => copyAndClose({ text: copy.text, what: "text", close, confirm })}>
                 <Option title="Copy text" hint="The words to publish, with the marks taken out." />
               </MenuItem>
             ) : null}
-            <MenuItem id={controlAddress("bbx-composition-draft-copy", instance)} onClick={() => copyAndClose({ text: draftCopy(regionText), what: "draft", close })}>
+            <MenuItem id={controlAddress("bbx-composition-draft-copy", instance)} onClick={() => copyAndClose({ text: draftCopy(regionText), what: "draft", close, confirm })}>
               <Option title="Copy draft with marks" hint="Every open mark labelled, for another reader." />
             </MenuItem>
           </div>
