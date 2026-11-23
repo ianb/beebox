@@ -15,6 +15,16 @@ export function checkKeys(call: string, a: { options: object; keys: readonly str
   }
 }
 
+/** The most canvas pixels a `hitPad` may add around a drawing. */
+const MAX_HIT_PAD = 64;
+
+/** A drawing's `hitPad`, checked at `call`: a finite number in 0..64; 0 when unset. */
+export function checkHitPad(pad: unknown, call: string): number {
+  if (pad === undefined) return 0;
+  if (typeof pad !== "number" || !Number.isFinite(pad) || pad < 0 || pad > MAX_HIT_PAD) throw new SketchUsageError({ detail: `${call}: hitPad must be a number of canvas pixels in 0..${MAX_HIT_PAD} (got ${String(pad)})` });
+  return pad;
+}
+
 /** A drawing's `name`, checked at `call`: undefined, or a non-empty string. */
 export function checkName(name: unknown, call: string): string | undefined {
   if (name === undefined) return undefined;

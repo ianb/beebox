@@ -1,7 +1,7 @@
 # Motion helpers
 <!-- Produced from canvas-loop/facts/motion.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`.
+This file covers `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`.
 
 ## Import
 
@@ -69,3 +69,29 @@ case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt,
 ```
 
 Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `series`, ducks on a `walk` that bob by distance, a bell that `jiggle`s when clicked.
+
+## Particles
+
+- `emit(config, t)` returns the particles alive at `t` as a seeded closed
+  form, so the model holds no particles. `config`: `seed` (used as an
+  integer), `from` (`[x, y]`, or `(born) => [x, y]` for a moving source),
+  exactly one of `rate` (particles a second from `start` until `stop`) and
+  `burst` (a count, all at `start`), `life` and `speed` (a number, or
+  `[min, max]` picked per particle), `angle` (default `-Math.PI / 2`, up),
+  `spread` (the full cone, default `2 * Math.PI`), `gravity` (`[x, y]` in px
+  a second²) and `radius` (a birth disc). Each `Particle` has `id` (its birth
+  index, the same in every frame), `x`, `y`, `age`, `u` (`age / life`,
+  0..1), `heading` and `r` (a fixed random 0..1). The same config and `t`
+  give the same particles. More than 10,000 alive is an error. Place one
+  kept picture per particle: placements of one picture batch.
+
+  ```ts
+  // update stamps the click's t and point on the tick, as above: burstAt, at.
+  const spark = v.picture({ key: "spark" }, () => v.circle(0, 0, 3, { fill: "#ffb703" }));
+  const sparks = emit({ seed: 1, from: model.at, burst: 40, start: model.burstAt,
+    life: [0.4, 0.8], speed: [80, 200], gravity: [0, 300] }, model.t);
+  return sparks.map((p) => v.place(spark, p.x, p.y, { opacity: 1 - p.u }));
+  ```
+
+  After `burstAt` plus the longest life, `emit` returns `[]`: clear `burstAt`
+  then, so the model stops changing and the figure goes idle.

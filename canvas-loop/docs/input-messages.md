@@ -12,6 +12,32 @@ the canvas or the browser cancels the touch. A finger has no hover: a touch
 sketch gets `mousemove` only while pressed. Hit areas a fingertip must land
 on want to be about 40 pixels across.
 
+Every mouse message also has `shift`, `alt`, `ctrl` and `meta` (the keys
+held) and `pointerType` (`"mouse"`, `"touch"` or `"pen"`); `mousedown` and
+`mouseup` add `button` (`"left"`, `"middle"`, `"right"`, `"back"` or
+`"forward"`) and `clicks`. The runtimes always set them, and the type marks
+them optional, so read them plainly: `if (msg.shift)`, `msg.clicks === 2`,
+`msg.button === "right"`.
+
+`clicks` counts quick presses on one spot. A press continues a series when
+the series' last press came at most 30 frames earlier and was released
+within 6 canvas pixels of where it went down, this press is within 6 pixels
+of it, and the button and pointer type are the same; otherwise `clicks` is 1.
+A `mouseup` carries its press's count. Frames are simulation frames, so a
+`--fps 30` replay of a browser recording keeps the counts, and presses made
+while a figure is paused (its frames stop) join one series when they are
+near each other. Only a press's ends count: a
+drag that ends where it started is a click, and so is a press the browser
+cancelled where it began. A transcript prints the details that differ
+from the defaults before the target, `mousedown (40,60) shift right ×2 on
+knob`; a folded repeat of an unhandled line does not show its modifiers or
+button.
+
+Every press reaches the sketch, whatever its button; `button` tells them
+apart. A right press also opens the browser's menu over the figure, so put
+a second action on a modifier (`msg.alt`, `msg.ctrl`), not on the right
+button.
+
 `mouseleave` says the pointer is gone: the mouse moved off the canvas, or a
 finger lifted (after its `mouseup`). Clear hover state on it. A press that
 slides off the canvas keeps sending `mousemove` until its `mouseup`; the

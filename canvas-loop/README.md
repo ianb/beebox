@@ -44,7 +44,7 @@ sets how much.
 pnpm --dir canvas-loop run cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] \
-  [--outline] [--timing] [--note text] [--no-typecheck]
+  [--outline] [--hits] [--timing] [--note text] [--no-typecheck]
 ```
 
 `run` first type-checks the sketch, the files it imports and its exports
@@ -55,8 +55,10 @@ renderer.
 `--ratio` sets the pixel density (default 1). `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first). `--outline` draws picture, clip and `debugBox` outlines over each
-captured frame; `--timing` renders every frame and adds render counts, work
-counters, CPU and GPU times and the new picture versions by key, with their
+captured frame; `--hits` draws, over each captured frame, where a click at
+each point would land (each named drawing's hit area, its `hitPad` hatched)
+and adds a line of each name's area; `--timing` renders every frame and adds
+render counts, work counters, CPU and GPU times and the new picture versions by key, with their
 cost, to the transcript (see
 [docs/perf.md](./docs/perf.md#seeing-what-you-made)). A frame that does too much
 work (many effect layers, brushed strokes prepared every frame, a large
@@ -141,7 +143,17 @@ events see the folds before them), and hit-testing a moving target is a calculat
   or its centre lands on another named drawing or on nothing named (a ring's
   hole), the run stops with an error that says what the centre hit; aim with
   `x` and `y` then. A frame-0 event cannot aim: nothing is drawn yet. A
-  browser's recorded events keep `x` and `y` only.
+  browser's recorded events keep `x` and `y`, and the details below that
+  differ from their defaults.
+- A mouse entry (and a `mousepath`) may hold `"shift"`, `"alt"`, `"ctrl"` and
+  `"meta"` (true or false; default false) and `"pointerType"` (`"mouse"`,
+  `"touch"` or `"pen"`; default `"mouse"`); a `mousedown` or `mouseup` may hold
+  `"button"` (`"left"`, `"middle"`, `"right"`, `"back"` or `"forward"`;
+  default `"left"`). These names are reserved: a wrong value is an error naming
+  the key, and `button` on a move is refused. Other keys are ignored, so saved
+  events that carry `handled`, `changed` and `targets` replay. The click count
+  is never read from the file: the runtime counts it from the frames, so a
+  replay gives the counts the recording had.
 - `param` sets a declared param and becomes a `param` msg. `trigger` becomes a
   `trigger` msg. Both are checked against the sketch's `params` before frame
   0: an unknown name or a wrong value type is an error.

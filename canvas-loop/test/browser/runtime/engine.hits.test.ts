@@ -14,6 +14,8 @@ import type { TextMeasure, TextMeasurer } from "../../../src/core/text/measure.j
 import { openTextMeasurer } from "../../../src/device/open.js";
 import type { Scene } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
+import { parseTeaEvents } from "../../../src/headless/tea-events.js";
+import { ScriptedPointer } from "../../../src/headless/tea-runtime/pointer.js";
 import { rafState } from "../../fake-dom.js";
 
 let text: TextMeasurer | undefined;
@@ -126,4 +128,29 @@ test("only mouse entries carry targets", () => {
   assert.equal(events[0]?.type, "keydown");
   assert.equal(events[0] !== undefined && "targets" in events[0], false);
   runtime.stop();
+});
+
+test("a recorded shift double-click replays headless to the same messages, click counts and all", () => {
+  const seen: Msg[] = [];
+  const recording: PlaygroundModule = { ...module, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
+  const fake = fakeSurface();
+  const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {} });
+  runtime.start();
+  step();
+  const press = { x: 5, y: 5, shift: true, alt: false, ctrl: false, meta: false, pointerType: "mouse", button: "left" } as const;
+  for (const gap of [3, 5]) {
+    for (let i = 0; i < gap; i++) step();
+    runtime.pointer({ type: "mousedown", ...press });
+    step();
+    runtime.pointer({ type: "mouseup", ...press });
+    step();
+  }
+  runtime.stop();
+  const log: unknown = JSON.parse(runtime.eventsJSON());
+  assert.deepEqual(Array.isArray(log) ? log.map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
+  const pointer = new ScriptedPointer();
+  const replayed = parseTeaEvents(log, {}).flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
+  const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
+  assert.deepEqual(replayed.map(strip), seen.map(strip));
+  assert.deepEqual(seen.map((m) => (m.type === "mousedown" || m.type === "mouseup" ? m.clicks : 0)), [1, 1, 2, 2]);
 });

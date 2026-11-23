@@ -11,6 +11,8 @@ import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer, ShaderCompileError } from "../../src/gpu/renderer.js";
 import type { Pixels } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
+import { gridPhase } from "../../src/gpu/rasters.js";
+import { versionReach } from "../../src/scene/bounds.js";
 import type { Scene } from "../../src/scene/nodes.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { rgbaAt } from "./render.js";
@@ -71,7 +73,14 @@ test("(c) a picture wider than one tile: caches on and off agree, and the patter
   const fresh = await draw(handle, { size, draw: scene, options: { caches: false } });
   assert.ok(cached.renderer.stats.tilesDrawn >= 2, `the picture is cut into tiles (drew ${cached.renderer.stats.tilesDrawn})`);
   assert.deepEqual(cached.px.data, fresh.px.data);
-  for (const [x, want] of [[2047, 0.75], [2048, 0.85]] as const) {
+  // The tile grid starts at the corner of what the strip draws (rasters.ts): read either side of the edge it gets.
+  const node = new SceneRecorder(size).record(scene).scene.children[0];
+  assert.ok(node?.kind === "place" && node.picture.kind === "picture");
+  const [phase] = gridPhase(versionReach(node.picture, [1, 0, 0, 1, 0, 0]));
+  const edge = phase > 0 ? phase : phase + 2048;
+  assert.ok(edge < size.width, `the edge ${edge} is on the canvas`);
+  for (const x of [edge - 1, edge]) {
+    const want = ((x + 0.5) / 10) % 1;
     for (const y of [8, 28]) assert.ok(Math.abs((rgbaAt(cached.px, [x, y])[0] ?? 0) - want * 255) <= 1, `column ${x}, row ${y}: ${rgbaAt(cached.px, [x, y]).join(",")}`);
   }
 });

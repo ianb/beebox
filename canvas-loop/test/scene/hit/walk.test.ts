@@ -6,12 +6,12 @@
 // estimated box is still found.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import type { Drawing, View } from "../../src/core/tea.js";
-import type { TextMeasurer } from "../../src/core/text/measure.js";
-import { openTextMeasurer } from "../../src/device/open.js";
-import { hitTest } from "../../src/scene/hit.js";
-import type { Scene } from "../../src/scene/nodes.js";
-import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import type { Drawing, View } from "../../../src/core/tea.js";
+import type { TextMeasurer } from "../../../src/core/text/measure.js";
+import { openTextMeasurer } from "../../../src/device/open.js";
+import { hitTest } from "../../../src/scene/hit/walk.js";
+import type { Scene } from "../../../src/scene/nodes.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 let text: TextMeasurer | undefined;
 before(async () => {
@@ -61,6 +61,8 @@ test("a plain stroke: a band of weight / 2, its caps as drawn, and nothing in a 
   assert.deepEqual(targetsAt(line({}), [[100, 104.9], [100, 95.1], [100, 105.5], [48, 100]]), [["l"], ["l"], [], []], "butt caps end at the points");
   assert.deepEqual(targetsAt(line({ cap: "round" }), [[46, 100], [44, 100]]), [["l"], []]);
   assert.deepEqual(targetsAt(line({ dash: [10, 10] }), [[55, 100], [65, 100], [75, 100]]), [["l"], [], ["l"]]);
+  // A dash offset of 5 moves the pattern back 5 along the line: the gap is now 55..65.
+  assert.deepEqual(targetsAt(line({ dash: [10, 10], dashOffset: 5 }), [[52, 100], [60, 100], [70, 100]]), [["l"], [], ["l"]]);
 });
 
 test("a brushed stroke: a band of weight / 2 either side of its path", () => {

@@ -125,3 +125,24 @@ test("text is measured at the call with today's numbers, inside a picture agains
   assert.equal(node.lines[0]?.xs[0], 10);
   assert.throws(() => new SceneRecorder({ width: 10, height: 10 }).record((v) => v.text("x", { x: 0, y: 0 })), (e: unknown) => e instanceof UnsupportedCallError && e.call === "v.text");
 });
+
+test("ink takes opacityByPressure in 0..1; bristle refuses it; a fading ink stroke refuses cap, join and miterLimit", () => {
+  const [fading] = record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "ink", opacityByPressure: 1 } }));
+  assert.equal(fading?.style.brush?.brush.kind === "ink" ? fading.style.brush.brush.opacityByPressure : undefined, 1);
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "bristle", opacityByPressure: 1 } })), usage(/opacityByPressure" does not apply to a bristle brush \(fields: opacity, grain, blend, bristles/));
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "ink", opacityByPressure: 1.5 } })), usage(/brush opacityByPressure must be a number in 0\.\.1, got 1\.5/));
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: { preset: "ink", opacityByPressure: 1 } })), usage(/a fading ink stroke has round ends and corners; drop cap/));
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", join: "bevel", miterLimit: 2, brush: { preset: "marker", opacityByPressure: 0.5 } })), usage(/drop join\/miterLimit/));
+  assert.equal(record((v) => v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: { preset: "ink" } })).length, 1, "the same style without the fade is accepted");
+});
+
+test("a whole brush object changed after a call does not change the stroke already recorded", () => {
+  const ink = { kind: "ink" as const, opacity: 1, grain: 0, thinning: 0, opacityByPressure: 0 };
+  const [first, second] = record((v) => {
+    const a = v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: ink });
+    ink.opacityByPressure = 1;
+    return [a, v.line(0, 5, 10, 5, { stroke: "#000", brush: ink })];
+  });
+  const fade = (n: typeof first): number | undefined => (n?.style.brush?.brush.kind === "ink" ? n.style.brush.brush.opacityByPressure : undefined);
+  assert.deepEqual([fade(first), fade(second)], [0, 1]);
+});
