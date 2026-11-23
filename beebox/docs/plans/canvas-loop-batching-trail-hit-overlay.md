@@ -374,7 +374,9 @@ The plan adds no nouns. It uses the code's own:
   points renders with visible steps in alpha and width
   (`scratch/batch-plan/out-trail-bands/frame-0019.png`), and joins between
   bands overlap.
-- **Direction.** Decided: extend the ink brush; no new style key.
+- **Direction.** Settled (boxholder left it to the implementer; the plan's
+  lean taken): the trail is a field on the ink brush, `opacityByPressure`;
+  no new style key.
   - Why ink: an ink mark is already one draw (`shader-mark.ts:9-12`, one atlas
     cell read by one mark record, `records.ts:86-88`); it already varies
     width along its length by pressure (`inkRadius`); its `max` union already
@@ -501,7 +503,7 @@ The plan adds no nouns. It uses the code's own:
   boxes an author places by hand ("e.g. its hit areas",
   `facts/perf.yaml:120-123`), which can drift from `hit.ts`.
 - **Direction.**
-  - *Render choice.* Decided: an overlay on the captured frame, recorded
+  - *Render choice.* Settled (lean taken): an overlay on the captured frame, recorded
     like `--outline`'s and rendered in the same pass
     (`surface.ts:169-171`). Rejected: a separate image beside each frame
     (an agent must line two images up by eye to see what a click lands on,
@@ -603,8 +605,8 @@ The plan adds no nouns. It uses the code's own:
     are laid out largest region first; one whose box overlaps an earlier
     label moves down by a label height, then right, until it fits inside the
     frame; one that cannot fit is not drawn (it would cover another label),
-    and the transcript line marks its path `(label hidden)` (Open design
-    question 3). A path with many disjoint regions (3000
+    and the transcript line marks its path `(label hidden)` (settled, lean
+    taken: Open design question 3). A path with many disjoint regions (3000
     placements of one named dot) gets one label; the transcript line gives
     each path's area.
   - *Resolution.* One sample per integer canvas point, the points scripted
@@ -824,6 +826,10 @@ None: each track's design fits here.
   boxholder left it for later.
 
 ## Open design questions
+
+Settled: the boxholder left all three to the implementer, and each lean
+below was taken (trail on the ink brush; overlay on the frame; a crowded
+label hidden and noted in the transcript).
 
 1. **Trail as a brush field or a plain-stroke option.** The plan extends the
    ink brush. A sketch author who has never used brushes must write
