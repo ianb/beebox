@@ -85,7 +85,12 @@ void test("Copy with only agent words copies the publishing text", async (t) => 
   const copy = view.container.querySelector<HTMLButtonElement>('[aria-label="Copy"] button[id^="bbx-composition-publish-copy"]');
   await view.act(() => { copy?.click(); });
   await view.act(() => Promise.resolve());
-  t.check({ copied, open: view.container.querySelector('[aria-label="Copy"]') !== null }, { copied: ["One line.\n\nTwo and three."], open: false });
+  t.check({
+    copied,
+    open: view.container.querySelector('[aria-label="Copy"]') !== null,
+    button: open?.textContent,
+    status: view.container.querySelector('[role="status"]')?.textContent,
+  }, { copied: ["One line.\n\nTwo and three."], open: false, button: "Copied", status: "Copied" });
 });
 
 // ## A gap open: Copy copies nothing and lists it, with the draft copy beside
