@@ -75,6 +75,14 @@ test("a label with no room below or right takes the free place above; a measured
   assert.deepEqual([wide.labels, wide.line], [[], 'hits: "WWWWWWWWWW" 100 px (label hidden); map 1 ms']);
 });
 
+test("a label that fits only flush under another is placed there", () => {
+  // 80 × 24: "WWWW" (51 px) takes y 0..12; "WWWM" (50 px) prefers y 6 and fits only at y 12.
+  const m = map({ width: 80, height: 24 }, (x, y) => (y === 0 && x < 2 ? { targets: ["WWWW"] } : x === 0 && y === 18 ? { targets: ["WWWM"] } : undefined));
+  const { labels, line } = hitOverlay(m, { ms: 1, measure: (t) => (t === '"WWWW"' ? 50.85 : 49.75) });
+  assert.deepEqual(labels.map((l) => [l.text, l.x, l.y]), [['"WWWW"', 0, 0], ['"WWWM"', 0, 12]]);
+  assert.doesNotMatch(line, /label hidden/);
+});
+
 test("a 4,200 px wide map is drawn as images of at most 2048 px a side", () => {
   const { chunks } = hitOverlay(map({ width: 4200, height: 3 }, (x) => (x > 4100 ? { targets: ["far"] } : undefined)), { ms: 1 });
   assert.deepEqual(chunks.map((c) => [c.x, c.width]), [[0, 2048], [2048, 2048], [4096, 104]]);

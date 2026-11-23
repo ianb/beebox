@@ -30,6 +30,7 @@ export class Rows {
   readonly #edges: number[] = [];
   readonly #rows: number[][];
   readonly #base: number;
+  readonly #top: number;
   readonly #size: number;
 
   constructor(polys: readonly Poly[]) {
@@ -38,27 +39,33 @@ export class Rows {
       for (let i = 0; i < n; i += 2) this.#edges.push(r[i] ?? 0, r[i + 1] ?? 0, r[(i + 2) % n] ?? 0, r[(i + 3) % n] ?? 0);
     }
     const count = this.#edges.length / 4;
-    const ys = this.#edges.filter((_, k) => k % 2 === 1);
-    this.#base = Math.min(...ys);
-    const span = Math.max(...ys) - this.#base;
-    const buckets = span > 0 && Number.isFinite(span) ? Math.min(4096, Math.max(1, count)) : 1;
-    this.#size = span > 0 && Number.isFinite(span) ? span / buckets : 1;
-    this.#rows = Array.from({ length: buckets }, () => []);
-    for (let e = 0; e < count; e++) {
+    let [base, top] = [Infinity, -Infinity];
+    for (let k = 1; k < this.#edges.length; k += 2) [base, top] = [Math.min(base, this.#edges[k] ?? 0), Math.max(top, this.#edges[k] ?? 0)];
+    [this.#base, this.#top] = [base, top];
+    const size = (top - base) / Math.min(4096, Math.max(1, count));
+    // One bucket (every edge, as `winding` sums them) where the bucket arithmetic cannot be trusted.
+    this.#size = size > 0 && Number.isFinite(size) ? size : Infinity;
+    this.#rows = Array.from({ length: Number.isFinite(this.#size) ? Math.min(4096, Math.max(1, count)) : 1 }, () => []);
+    let entries = 0;
+    for (let e = 0; e < count && entries <= 16 * count; e++) {
       const [ya, yb] = [this.#edges[4 * e + 1] ?? 0, this.#edges[4 * e + 3] ?? 0];
       const [lo, hi] = [this.#row(Math.min(ya, yb)), this.#row(Math.max(ya, yb))];
       for (let b = lo; b <= hi; b++) this.#rows[b]?.push(e);
+      entries += hi - lo + 1;
     }
+    // Edges that each span many rows (a zigzag) would cost more to index than to scan: one bucket.
+    if (entries > 16 * count) this.#rows.splice(0, this.#rows.length, Array.from({ length: count }, (_, e) => e));
   }
 
   #row(y: number): number {
-    return Math.max(0, Math.min(this.#rows.length - 1, Math.floor((y - this.#base) / this.#size)));
+    return this.#rows.length === 1 ? 0 : Math.max(0, Math.min(this.#rows.length - 1, Math.floor((y - this.#base) / this.#size)));
   }
 
   /** `winding` summed over every ring, from the edges in the point's row. */
   wind(p: Vec2): number {
     const [px, py] = p;
-    if (!(py >= this.#base && py <= this.#base + this.#size * this.#rows.length)) return 0;
+    // An edge counts only for a point within its own y range, so a point outside every edge's counts nothing.
+    if (!(py >= this.#base && py <= this.#top)) return 0;
     let w = 0;
     for (const e of this.#rows[this.#row(py)] ?? []) {
       const [x0, y0, x1, y1] = [this.#edges[4 * e] ?? 0, this.#edges[4 * e + 1] ?? 0, this.#edges[4 * e + 2] ?? 0, this.#edges[4 * e + 3] ?? 0];

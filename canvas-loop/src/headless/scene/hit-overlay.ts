@@ -161,11 +161,22 @@ function steps(from: number, max: number): number[] {
   return out;
 }
 
-/** Where a label `width` wide may go, nearest its preferred corner first (down before up, right before left at one distance). */
-function spots(...[at, frame, width]: [{ x: number; y: number }, { width: number; height: number }, number]): { x: number; y: number }[] {
-  const xs = steps(at.x, frame.width - width);
-  const ys = steps(at.y, frame.height - LABEL_HEIGHT);
-  return xs.flatMap((x, i) => ys.map((y, k) => ({ x, y, rank: i + k }))).toSorted((a, b) => a.rank - b.rank);
+/** Candidate places tried per label, nearest first: enough for a crowded frame, bounded for one with thousands of names. */
+const MAX_SPOTS = 2000;
+
+/**
+ * Where a label `width` wide may go: its preferred corner stepped a label height at a time, the frame's edges, and
+ * flush against each label already placed; nearest first by distance, down before up and right before left.
+ */
+function spots(...[at, frame, a]: [{ x: number; y: number }, { width: number; height: number }, { width: number; placed: readonly OverlayLabel[] }]): { x: number; y: number }[] {
+  const [maxX, maxY] = [frame.width - a.width, frame.height - LABEL_HEIGHT];
+  const xs = new Set([...steps(at.x, maxX), 0, maxX, ...a.placed.flatMap((l) => [l.x + l.width, l.x - a.width])].filter((x) => x >= 0 && x <= maxX));
+  const ys = new Set([...steps(at.y, maxY), 0, maxY, ...a.placed.flatMap((l) => [l.y + LABEL_HEIGHT, l.y - LABEL_HEIGHT])].filter((y) => y >= 0 && y <= maxY));
+  const order = (p: { x: number; y: number }): [number, number, number] => [Math.abs(p.x - at.x) + Math.abs(p.y - at.y), p.y < at.y ? 1 : 0, p.x < at.x ? 1 : 0];
+  return [...xs]
+    .flatMap((x) => [...ys].map((y) => ({ x, y, key: order({ x, y }) })))
+    .toSorted((p, q) => p.key[0] - q.key[0] || p.key[1] - q.key[1] || p.key[2] - q.key[2])
+    .slice(0, MAX_SPOTS);
 }
 
 /** Labels, largest region first, each above its region's top-left point and inside the frame; one that would cover an earlier label takes the nearest free place; one that finds none is hidden. */
@@ -177,7 +188,7 @@ function placeLabels(paths: readonly PathStats[], a: { frame: { width: number; h
     const width = a.measure(p.text);
     const at = { x: Math.max(0, Math.min(p.region.x, frame.width - width)), y: Math.max(0, Math.min(p.region.y - LABEL_HEIGHT, frame.height - LABEL_HEIGHT)) };
     const free = (spot: { x: number; y: number }): boolean => !labels.some((l) => overlaps(l, { ...spot, width }));
-    const spot = width > frame.width || LABEL_HEIGHT > frame.height ? undefined : free(at) ? at : spots(at, frame, width).find(free);
+    const spot = width > frame.width || LABEL_HEIGHT > frame.height ? undefined : free(at) ? at : spots(at, frame, { width, placed: labels }).find(free);
     if (spot === undefined) hidden.add(p.text);
     else labels.push({ text: p.text, x: spot.x, y: spot.y, width, color: p.color });
   }

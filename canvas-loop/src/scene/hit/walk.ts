@@ -16,7 +16,7 @@ import type { Vec2 } from "../../core/paint.js";
 import { versionRect } from "../bounds.js";
 import type { Scope } from "./areas.js";
 import { BoxPart, GroundPart, MISS, claimParts, clipTest, shapeLeaf } from "./areas.js";
-import { IDENTITY, apply, invert, mul } from "../mat.js";
+import { IDENTITY, apply, det, invert, maxScale, mul } from "../mat.js";
 import type { Mat, PictureVersion, PlaceNode, Scene, SceneNode } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
 import { GridProbe, PointProbe } from "./probe.js";
@@ -78,7 +78,19 @@ function under(s: Scope, m: Mat): Scope | undefined {
     if (last?.c !== c) last = { c, p: apply(inv, s.local(c)) };
     return last.p;
   };
-  return { ...s, local, matrix: mul(s.matrix, m) };
+  const matrix = mul(s.matrix, m);
+  return { ...s, local, matrix, imprecise: s.imprecise || illConditioned(m) || illConditioned(matrix) };
+}
+
+/**
+ * Whether a canvas point carried into these coordinates and a box carried out of them can disagree by more than the
+ * grid's one point of slack: translations past 2^32 lose the fraction that places a point, and a scale 2^20 times
+ * larger on one axis than the other loses it in the inverse.
+ */
+function illConditioned(m: Mat): boolean {
+  const most = maxScale(m);
+  const least = Math.abs(det(m)) / most;
+  return !(Math.abs(m[4]) <= 2 ** 32 && Math.abs(m[5]) <= 2 ** 32 && most <= least * 2 ** 20);
 }
 
 function walk(nodes: readonly SceneNode[], s: Scope): void {
@@ -147,7 +159,7 @@ function node(n: SceneNode, outer: Scope): void {
 /** Both passes over `probe`: unpadded, then, on the points still open, with pads (`padded` runs between them). */
 function walkPasses(scene: Scene, a: { probe: Probe; padded?: () => void }): void {
   const identity = (c: Vec2): Vec2 => c;
-  const root: Scope = { probe: a.probe, matrix: IDENTITY, local: identity, ground: { rect: { x: 0, y: 0, w: scene.width, h: scene.height }, matrix: IDENTITY, local: identity }, names: [], pad: 0, padded: false };
+  const root: Scope = { probe: a.probe, matrix: IDENTITY, local: identity, ground: { rect: { x: 0, y: 0, w: scene.width, h: scene.height }, matrix: IDENTITY, local: identity }, names: [], pad: 0, padded: false, imprecise: false };
   walk(scene.children, root);
   a.padded?.();
   walk(scene.children, { ...root, padded: true });
