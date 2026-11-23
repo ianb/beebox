@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: small API additions from the PixiJS survey"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
