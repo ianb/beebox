@@ -120,7 +120,7 @@ const PRESET_NAMES = Object.keys(BRUSH_PRESETS).join(", ");
 /** Fields each kind accepts, with the numeric range of each (undefined = not numeric). */
 const UNIT: readonly [number, number] = [0, 1];
 const KIND_FIELDS: Record<BrushKind, Record<string, readonly [number, number] | undefined>> = {
-  ink: { opacity: UNIT, grain: UNIT, blend: undefined, thinning: UNIT },
+  ink: { opacity: UNIT, grain: UNIT, blend: undefined, thinning: UNIT, opacityByPressure: UNIT },
   stamp: {
     opacity: UNIT,
     grain: UNIT,

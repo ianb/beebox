@@ -7,7 +7,7 @@ import type { BlendMode, ClipShape, Paint, PathCommand, Vec2 } from "../../core/
 import { isPathShape } from "../../core/paint.js";
 import type { Effects, GroupOptions, Material, PlaceOptions, Style } from "../../core/tea.js";
 import { UnsupportedCallError } from "../errors.js";
-import type { Geom, LightingRec, PaperSettings, ShapeStyle } from "../nodes.js";
+import type { BrushStroke, Geom, LightingRec, PaperSettings, ShapeStyle } from "../nodes.js";
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkHitPad, checkKeys, checkName } from "./options.js";
@@ -127,6 +127,14 @@ function copyDash(style: Style, call: string): readonly number[] | undefined {
   return [...dash];
 }
 
+/** A fading ink stroke is a union of round capsules: `cap`, `join` and `miterLimit` are refused on it. */
+function checkFadingInk(style: Style, at: { brush: BrushStroke | undefined; call: string }): void {
+  const b = at.brush?.brush;
+  if (b?.kind !== "ink" || !((b.opacityByPressure ?? 0) > 0)) return;
+  const given = (["cap", "join", "miterLimit"] as const).filter((k) => style[k] !== undefined);
+  if (given.length > 0) throw new SketchUsageError({ detail: `${at.call}: a fading ink stroke has round ends and corners; drop ${given.join("/")}` });
+}
+
 /** Check a draft 2.2 Style at the call and fill in its defaults. Its `name` goes on the node, not in the resolved style. */
 export function resolveStyle(style: Style, at: { call: string; paper: PaperSettings }): ShapeStyle {
   const { call } = at;
@@ -140,6 +148,8 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
   if (dashOffset !== undefined && !Number.isFinite(dashOffset)) throw new SketchUsageError({ detail: `${call}: style.dashOffset must be a finite number (got ${String(dashOffset)})` });
   if (dashOffset !== undefined && dash === undefined) throw new SketchUsageError({ detail: `${call}: style.dashOffset needs dash: it says where the dash pattern starts` });
   if (miterLimit !== undefined && !(Number.isFinite(miterLimit) && miterLimit > 0)) throw new SketchUsageError({ detail: `${call}: style.miterLimit must be a number > 0 (got ${String(miterLimit)})` });
+  const brush = resolveBrushStroke(style, at);
+  checkFadingInk(style, { brush, call });
   return {
     fill: style.fill === undefined ? undefined : copyPaint(style.fill, call),
     stroke: style.stroke === undefined ? undefined : copyPaint(style.stroke, call),
@@ -152,7 +162,7 @@ export function resolveStyle(style: Style, at: { call: string; paper: PaperSetti
     blend: style.blend ?? "normal",
     erase: style.erase ?? false,
     effects,
-    brush: resolveBrushStroke(style, at),
+    brush,
     material: copyMaterial(style.material, call),
     effectsPaper: effects === undefined ? undefined : at.paper,
   };

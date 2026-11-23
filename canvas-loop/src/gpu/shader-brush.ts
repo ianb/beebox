@@ -215,13 +215,14 @@ fn shiftColour(base: vec3f, hue: f32, light: f32) -> vec3f {
 // offset to the mark's own pixels is per contour, words 14-15), 6-9 the slot, 10 width (brush space), 11 pixel ratio;
 // a stamp: 12 sizeJitter, 13 sizeByPressure, 14 flow, 15 opacityByPressure,
 // 16 scatter, 17 soft, 18 hueJitter, 19 lightJitter, 20-22 the base colour
-// (0..255), 23 jittered; ink: 12 thinning; smear: 12 sizeByPressure, 13 flow,
+// (0..255), 23 jittered; ink: 12 thinning, 13 opacityByPressure; smear: 12 sizeByPressure, 13 flow,
 // 14 opacityByPressure; bristle: 12 bristles (rounded), 13 flow, 14 load,
 // 15 spread, 18-23 as a stamp's.
 //
 // The \`capsules\` entry: sample i of an ink contour of n samples is written as
 // capsule instance i, from sample i to sample i + 1 (mark-atlas.ts's layout: ax,
-// ay, ra, bx; by, rb, 0, 0; the slot), in the mark's own device pixels. Its last
+// ay, ra, bx; by, rb, fa, fb; the slot), in the mark's own device pixels; fa and
+// fb fade each end, `opacityByPressure × (1 − p)` clamped to 0..1. Its last
 // sample writes radius 0, which draws nothing; a one-sample contour writes a disc
 // (both ends at the sample). The radius is perfect-freehand's for the pressure,
 // \`size × (0.5 − thinning × (0.5 − p))\` with \`size = width / (1 + thinning)\`
@@ -278,6 +279,7 @@ fn inkRadius(st: u32, p: f32) -> f32 {
   let thin = sf(st, 12u);
   return sf(st, 10u) / (1.0 + thin) * (0.5 - thin * (0.5 - p)) * sf(st, 11u);
 }
+fn inkFade(st: u32, p: f32) -> f32 { return clamp(sf(st, 13u) * (1.0 - p), 0.0, 1.0); }
 @compute @workgroup_size(${SAMPLES_WORKGROUP}) fn capsules(@builtin(global_invocation_id) gid: vec3u) {
   if (gid.x >= u.count) { return; }
   let i = u.first + gid.x;
@@ -288,12 +290,15 @@ fn inkRadius(st: u32, p: f32) -> f32 {
   let n = cw(c, 3u);
   let a = placed(st, s);
   var ra = inkRadius(st, s.p);
+  let fa = inkFade(st, s.p);
   var b = a;
   var rb = ra;
+  var fb = fa;
   if (k + 1u < n) {
     let s1 = smp[i + 1u - u.base];
     b = placed(st, s1);
     rb = inkRadius(st, s1.p);
+    fb = inkFade(st, s1.p);
   } else if (n > 1u) {
     ra = 0.0;
     rb = 0.0;
@@ -301,7 +306,7 @@ fn inkRadius(st: u32, p: f32) -> f32 {
   let o = (i - u.base) * ${DAB_FLOATS}u;
   let slot = sv(st, 6u);
   dab[o] = a.x; dab[o + 1u] = a.y; dab[o + 2u] = ra; dab[o + 3u] = b.x;
-  dab[o + 4u] = b.y; dab[o + 5u] = rb; dab[o + 6u] = 0.0; dab[o + 7u] = 0.0;
+  dab[o + 4u] = b.y; dab[o + 5u] = rb; dab[o + 6u] = fa; dab[o + 7u] = fb;
   dab[o + 8u] = slot.x; dab[o + 9u] = slot.y; dab[o + 10u] = slot.z; dab[o + 11u] = slot.w;
 }
 
