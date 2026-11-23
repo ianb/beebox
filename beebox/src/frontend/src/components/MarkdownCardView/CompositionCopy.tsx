@@ -12,7 +12,6 @@ import { controlAddress } from "@shared/ui-scan/control-address";
 import { draftCopy, publishingCopy, type BlockerKind, type OpenMark } from "@shared/composition/marks/copy";
 import type { ResolveRequest } from "@shared/composition/marks/resolve";
 import { errorMessage } from "@shared/error-guards";
-import { cn } from "../../lib/cn";
 import { trpcClient } from "../../lib/trpc/client";
 import { Button } from "../ui/Button";
 import { ErrorText } from "../ui/ErrorText";
@@ -76,14 +75,19 @@ interface ResolveListProps {
   onGoTo: ((target: MarkTarget) => void) | null;
 }
 
-/** Menu rows run to the panel's edges, past its padding. */
-const ROWS = "-mx-3 flex flex-col";
+/** A group of menu rows framed as one list, so what can be pressed stands apart from the instructions around it. */
+const ROWS = "flex flex-col overflow-hidden rounded-md border border-warm-200 divide-y divide-warm-200";
+
+/** An action's name: accent ink marks it as something to press. */
+function Action({ children }: { children: string }): ReactNode {
+  return <span className="font-medium text-accent-dark">{children}</span>;
+}
 
 /** A menu row: what it does, and a muted line saying what that means. */
 function Option({ title, hint }: { title: string; hint: string }): ReactNode {
   return (
     <span className="block">
-      <span className="block font-medium text-warm-900">{title}</span>
+      <span className="block"><Action>{title}</Action></span>
       <span className="block text-xs text-warm-500">{hint}</span>
     </span>
   );
@@ -111,14 +115,14 @@ function ResolveList({ blockers, cardPath, regionText, instance, onGoTo }: Resol
       {blockers.map((blocker) => {
         const action = rowAction(blocker);
         return (
-          <Stack key={blocker.index} gap="none">
+          <Stack key={blocker.index} gap="xs">
             <Text as="p" size="sm" tone="muted">{describe(blocker)}</Text>
             <div className={ROWS}>
               {onGoTo === null ? null : (
-                <MenuItem id={controlAddress(`bbx-composition-goto-${String(blocker.index)}`, instance)} disabled={busy} onClick={() => onGoTo({ index: blocker.index, kind: blocker.kind, words: blocker.words })}>Go to it</MenuItem>
+                <MenuItem id={controlAddress(`bbx-composition-goto-${String(blocker.index)}`, instance)} disabled={busy} onClick={() => onGoTo({ index: blocker.index, kind: blocker.kind, words: blocker.words })}><Action>Go to it</Action></MenuItem>
               )}
               {action === null ? null : (
-                <MenuItem id={controlAddress(`bbx-composition-resolve-${String(blocker.index)}`, instance)} disabled={busy} onClick={() => run(action.request)}>{action.label}</MenuItem>
+                <MenuItem id={controlAddress(`bbx-composition-resolve-${String(blocker.index)}`, instance)} disabled={busy} onClick={() => run(action.request)}><Action>{action.label}</Action></MenuItem>
               )}
             </div>
           </Stack>
@@ -126,8 +130,8 @@ function ResolveList({ blockers, cardPath, regionText, instance, onGoTo }: Resol
       })}
       {count("note") > 1 || count("check") > 1 ? (
         <div className={ROWS}>
-          {count("note") > 1 ? <MenuItem id={controlAddress("bbx-composition-remove-notes", instance)} disabled={busy} onClick={() => run({ action: "remove-notes" })}>Remove all notes</MenuItem> : null}
-          {count("check") > 1 ? <MenuItem id={controlAddress("bbx-composition-keep-checks", instance)} disabled={busy} onClick={() => run({ action: "keep-checks" })}>Keep all checked words as written</MenuItem> : null}
+          {count("note") > 1 ? <MenuItem id={controlAddress("bbx-composition-remove-notes", instance)} disabled={busy} onClick={() => run({ action: "remove-notes" })}><Action>Remove all notes</Action></MenuItem> : null}
+          {count("check") > 1 ? <MenuItem id={controlAddress("bbx-composition-keep-checks", instance)} disabled={busy} onClick={() => run({ action: "keep-checks" })}><Action>Keep all checked words as written</Action></MenuItem> : null}
         </div>
       ) : null}
       {message === null ? null : <ErrorText>{message}</ErrorText>}
@@ -185,7 +189,7 @@ export function CompositionCopy({ cardPath, regionText, instance, onGoTo }: Comp
               }}
             />
           ) : null}
-          <div className={cn(ROWS, copy.status === "ready" ? null : "border-t border-warm-200 pt-1")}>
+          <div className={ROWS}>
             {copy.status === "ready" ? (
               <MenuItem id={controlAddress("bbx-composition-publish-copy", instance)} onClick={() => copyAndClose({ text: copy.text, what: "text", close })}>
                 <Option title="Copy text" hint="The words to publish, with the marks taken out." />
