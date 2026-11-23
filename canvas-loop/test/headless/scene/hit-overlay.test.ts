@@ -67,6 +67,14 @@ test("labels: largest region first; two in a top-right corner do not overlap; on
   assert.equal(crowded.line, 'hits: "big" 360 px; "small" 240 px (label hidden); map 1 ms');
 });
 
+test("a label with no room below or right takes the free place above; a measured label wider than the frame is hidden", () => {
+  // Two 3 px squares at the bottom-right corner of a 200 × 100 frame.
+  const corner = hitOverlay(map({ width: 200, height: 100 }, (x, y) => (y >= 97 && x >= 194 ? { targets: [x < 197 ? "a" : "b"] } : undefined)), { ms: 1 });
+  assert.deepEqual(corner.labels.map((l) => l.text).toSorted(), ['"a"', '"b"']);
+  const wide = hitOverlay(map({ width: 80, height: 20 }, (x) => (x < 5 ? { targets: ["WWWWWWWWWW"] } : undefined)), { ms: 1, measure: () => 101.5 });
+  assert.deepEqual([wide.labels, wide.line], [[], 'hits: "WWWWWWWWWW" 100 px (label hidden); map 1 ms']);
+});
+
 test("a 4,200 px wide map is drawn as images of at most 2048 px a side", () => {
   const { chunks } = hitOverlay(map({ width: 4200, height: 3 }, (x) => (x > 4100 ? { targets: ["far"] } : undefined)), { ms: 1 });
   assert.deepEqual(chunks.map((c) => [c.x, c.width]), [[0, 2048], [2048, 2048], [4096, 104]]);

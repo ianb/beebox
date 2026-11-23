@@ -135,3 +135,14 @@ test("ink takes opacityByPressure in 0..1; bristle refuses it; a fading ink stro
   assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", join: "bevel", miterLimit: 2, brush: { preset: "marker", opacityByPressure: 0.5 } })), usage(/drop join\/miterLimit/));
   assert.equal(record((v) => v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: { preset: "ink" } })).length, 1, "the same style without the fade is accepted");
 });
+
+test("a whole brush object changed after a call does not change the stroke already recorded", () => {
+  const ink = { kind: "ink" as const, opacity: 1, grain: 0, thinning: 0, opacityByPressure: 0 };
+  const [first, second] = record((v) => {
+    const a = v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: ink });
+    ink.opacityByPressure = 1;
+    return [a, v.line(0, 5, 10, 5, { stroke: "#000", brush: ink })];
+  });
+  const fade = (n: typeof first): number | undefined => (n?.style.brush?.brush.kind === "ink" ? n.style.brush.brush.opacityByPressure : undefined);
+  assert.deepEqual([fade(first), fade(second)], [0, 1]);
+});

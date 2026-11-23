@@ -110,6 +110,7 @@ export class SceneSurface implements FrameSurface {
   readonly #recorder: SceneRecorder;
   readonly #overlay: SceneRecorder;
   readonly #renderer: GpuRenderer;
+  readonly #text: TextMeasurer;
   readonly #faint = faintState();
   readonly #costs = new PictureCosts();
   readonly #watch: CostWatch;
@@ -136,6 +137,7 @@ export class SceneSurface implements FrameSurface {
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true });
     this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
     this.#overlay = new SceneRecorder(size, { text: a.text });
+    this.#text = a.text;
     const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: size };
     // As `draw` measures text with no transform inside the canvas.
     this.text = {
@@ -252,7 +254,7 @@ export class SceneSurface implements FrameSurface {
     const t0 = performance.now();
     const size = { width: this.#o.width, height: this.#o.height };
     const map = { ...hitGrid(scene, size), width: Math.max(0, Math.ceil(size.width)), height: Math.max(0, Math.ceil(size.height)) };
-    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0 });
+    const { chunks, labels, line } = hitOverlay(map, { ms: performance.now() - t0, measure: (text) => this.#text.width(text, { size: 10 }) + 6 });
     // Each frame's image is a new version: the frame is in its deps.
     const nodes = this.#overlay.record((v) => [
       ...chunks.map((c) => v.place(v.pixels({ key: `hits ${c.x},${c.y}`, width: c.width, height: c.height, deps: [frame] }, (im) => im.data.set(c.data)), c.x, c.y)),

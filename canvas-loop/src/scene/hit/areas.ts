@@ -17,6 +17,7 @@ import { dotRings, strokeRings } from "../geometry/stroke.js";
 import { apply, maxScale } from "../mat.js";
 import type { Geom, Mat, ShapeNode, ShapeStyle } from "../nodes.js";
 import type { Hit, Probe } from "./probe.js";
+import { Rows, winding } from "./winding.js";
 /** A point under test: in the current coordinates, the transform to canvas (for flattening), and the canvas pixels a hit area grows by (`hitPad`; 0 on the first pass, which takes no padding). */
 interface Here {
   readonly p: Vec2;
@@ -24,30 +25,12 @@ interface Here {
   readonly pad: number;
 }
 
-/** Winding number of closed ring `r` (flat `[x0, y0, x1, y1, …]`) about `p`. */
-function winding(r: readonly number[], p: Vec2): number {
-  const [px, py] = p;
-  let w = 0;
-  const n = r.length;
-  for (let i = 0; i < n; i += 2) {
-    const x0 = r[i] ?? 0;
-    const y0 = r[i + 1] ?? 0;
-    const x1 = r[(i + 2) % n] ?? 0;
-    const y1 = r[(i + 3) % n] ?? 0;
-    const side = (x1 - x0) * (py - y0) - (px - x0) * (y1 - y0);
-    if (y0 <= py) {
-      if (y1 > py && side > 0) w++;
-    } else if (y1 <= py && side < 0) w--;
-  }
-  return w;
-}
-
-export function inBox(b: { x: number; y: number; w: number; h: number }, p: Vec2): boolean {
+function inBox(b: { x: number; y: number; w: number; h: number }, p: Vec2): boolean {
   return p[0] >= Math.min(b.x, b.x + b.w) && p[0] <= Math.max(b.x, b.x + b.w) && p[1] >= Math.min(b.y, b.y + b.h) && p[1] <= Math.max(b.y, b.y + b.h);
 }
 
 /** Whether `g`'s fill covers the point: rectangles and ellipses exactly, the rest flattened for the scale on screen, by nonzero winding. */
-export function filled(g: Geom, h: Here): boolean {
+function filled(g: Geom, h: Here & { readonly rows?: () => Rows }): boolean {
   if (g.kind === "rect") return inBox(g, h.p);
   if (g.kind === "ellipse") {
     if (g.rx === 0 || g.ry === 0) return false;
@@ -55,8 +38,19 @@ export function filled(g: Geom, h: Here): boolean {
     const dy = (h.p[1] - g.y) / g.ry;
     return dx * dx + dy * dy <= 1;
   }
+  // `rows`: the same flattening, kept for a leaf or clip visit and bucketed by y, for a grid's many points.
+  if (h.rows !== undefined) return h.rows().wind(h.p) !== 0;
   const polys = polylines(g, maxScale(h.matrix));
   return polys.reduce((w, poly) => w + winding(poly.pts, h.p), 0) !== 0;
+}
+
+/** The points a clip (each shape filled, their union) holds, tested in `s`; each shape is flattened once for the visit. */
+export function clipTest(shapes: readonly Geom[], s: Scope): (c: Vec2) => boolean {
+  const rows = shapes.map((g) => {
+    let kept: Rows | undefined;
+    return (): Rows => (kept ??= new Rows(polylines(g, maxScale(s.matrix))));
+  });
+  return (c) => shapes.some((g, k) => filled(g, { ...hereOf(s, c), ...(rows[k] === undefined ? {} : { rows: rows[k] }) }));
 }
 
 /** Whether the point is within `r` of an outline (its closing segment too when closed). */
@@ -132,7 +126,7 @@ export interface Scope {
   readonly padded: boolean;
 }
 
-export const hereOf = (s: Scope, c: Vec2): Here => ({ p: s.local(c), matrix: s.matrix, pad: s.pad });
+const hereOf = (s: Scope, c: Vec2): Here => ({ p: s.local(c), matrix: s.matrix, pad: s.pad });
 const grown = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 const rectBox = (r: { x: number; y: number; w: number; h: number }): Box => boxOf([[r.x, r.y], [r.x + r.w, r.y + r.h]]);
 
@@ -202,9 +196,14 @@ class Fill implements Part {
   readonly #s: Scope;
   readonly #gate: Gate;
   readonly #flat: () => Poly[];
+  #rows: Rows | undefined;
 
   constructor(geom: Geom, a: { s: Scope; gate: Gate; flat: () => Poly[] }) {
     [this.#geom, this.#s, this.#gate, this.#flat] = [geom, a.s, a.gate, a.flat];
+  }
+
+  #index(): Rows {
+    return (this.#rows ??= new Rows(this.#flat()));
   }
 
   box(): Box {
@@ -213,7 +212,7 @@ class Fill implements Part {
 
   test(c: Vec2): boolean {
     const h = hereOf(this.#s, c);
-    return filled(this.#geom, h) || (h.pad > 0 && this.#flat().some((poly) => nearOnCanvas(poly.pts, h)));
+    return filled(this.#geom, { ...h, rows: () => this.#index() }) || (h.pad > 0 && this.#flat().some((poly) => nearOnCanvas(poly.pts, h)));
   }
 }
 
