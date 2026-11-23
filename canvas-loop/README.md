@@ -44,7 +44,7 @@ sets how much.
 pnpm --dir canvas-loop run cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] \
-  [--outline] [--timing] [--note text] [--no-typecheck]
+  [--outline] [--hits] [--timing] [--note text] [--no-typecheck]
 ```
 
 `run` first type-checks the sketch, the files it imports and its exports
@@ -55,8 +55,10 @@ renderer.
 `--ratio` sets the pixel density (default 1). `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first). `--outline` draws picture, clip and `debugBox` outlines over each
-captured frame; `--timing` renders every frame and adds render counts, work
-counters, CPU and GPU times and the new picture versions by key, with their
+captured frame; `--hits` draws, over each captured frame, where a click at
+each point would land (each named drawing's hit area, its `hitPad` hatched)
+and adds a line of each name's area; `--timing` renders every frame and adds
+render counts, work counters, CPU and GPU times and the new picture versions by key, with their
 cost, to the transcript (see
 [docs/perf.md](./docs/perf.md#seeing-what-you-made)). A frame that does too much
 work (many effect layers, brushed strokes prepared every frame, a large

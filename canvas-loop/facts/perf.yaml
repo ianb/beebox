@@ -121,6 +121,9 @@
       picture (magenta, labelled with its key), each clip region (cyan), and each
       `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit
       areas). Without the flag, `debugBox` draws nothing.
+    - `run --hits` draws where each named drawing takes a click, `hitPad`
+      included, over every captured frame, from the hit test itself
+      (input-hits.md).
     - `run --timing` renders every frame (not only the captured ones) and adds,
       per captured frame, lines for its render passes, brushed strokes, work
       counters, and CPU and GPU time; at the end, the average, 95th percentile and

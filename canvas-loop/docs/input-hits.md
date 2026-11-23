@@ -49,4 +49,21 @@ case "mousedown": {
   newest recorded frame, which can be one display frame ahead of the image
   on screen.
 
+## Seeing hit areas
+
+- `run --hits` draws over each captured frame where a click at each integer
+  point lands, computed by the same walk a click takes. Each named path has
+  its own colour: a tint where it is hit, a hatch where only `hitPad` catches
+  the point, a darker edge, and one label (`"weight-3" in "pan-right"`). A
+  label that would cover another is left out and marked `(label hidden)`.
+  Each captured frame gets a line:
+  `hits: "ball" 2,124 px (+380 by hitPad); "floor" 25,600 px; map 41 ms`, the
+  area of each path, the extra area its pad takes, and the map's time.
+- The overlay on frame N shows what the first event of frame N+1 hits: those
+  events are tested against frame N's drawing.
+- It samples one point per canvas pixel, the points a `target` aims at and
+  integer event coordinates name. A click at fractional coordinates near an
+  edge can land differently, and a hit area smaller than a pixel that holds
+  no integer point does not show.
+
 Example: [`scale`](../src/examples/scale-tea.ts) — clicks on named pans and on the weights inside them.
