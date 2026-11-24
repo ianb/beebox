@@ -27,6 +27,7 @@ import { UserEntryContent, originalDisplayText } from "./user-entry-content";
 import { isOtherChatUser } from "./chat-message-sender";
 import { UNDELIVERED_EDGE, UndeliveredActions, UndeliveredLine, type UndeliveredVerbs } from "./undelivered";
 import { StatusMessage } from "../../ui/StatusMessage";
+import { lateNoticeTime } from "./task-notice-time";
 
 export type { UndeliveredVerbs };
 // The words a Resend sends again (`undelivered-verbs.ts`).
@@ -58,7 +59,7 @@ function taskStatusStyle(status: string): { color: string; label: string | null 
   }
 }
 
-function TaskNotificationMessage({ notification }: { notification: TaskNotification }) {
+function TaskNotificationMessage({ notification, stoppedAt }: { notification: TaskNotification; stoppedAt: string | null }) {
   const [expanded, setExpanded] = useState(false);
   const [output, setOutput] = useState<string | null>(null);
   const [loadingOutput, setLoadingOutput] = useState(false);
@@ -93,7 +94,7 @@ function TaskNotificationMessage({ notification }: { notification: TaskNotificat
           className="text-xs text-warm-700 hover:text-warm-900 bg-warm-50 rounded-full px-3 py-1 flex items-center gap-1.5"
         >
           <span className={statusColor}>&#x25CF;</span>
-          {statusLabel ? <span className={`font-medium ${statusColor}`}>{statusLabel}:</span> : null}
+          {statusLabel ? <span className={`font-medium ${statusColor}`}>{statusLabel}{stoppedAt === null ? "" : ` at ${stoppedAt}`}:</span> : null}
           {notification.summary}
           <span className="text-warm-400">{expanded ? "▾" : "▸"}</span>
         </button>
@@ -157,7 +158,9 @@ export function UserMessage({ entries, debugView, currentUserEmail, currentUserN
   const taskNotification = parseTaskNotification(allTexts.join("\n"));
   if (taskNotification && !debugView) {
     if (taskNotification.status === "completed") return null;
-    return <TaskNotificationMessage notification={taskNotification} />;
+    const delivering = entries.find((e) => e.taskNoticeQueuedAt !== undefined);
+    const stoppedAt = lateNoticeTime({ queuedAt: delivering?.taskNoticeQueuedAt, deliveredAt: delivering?.timestamp });
+    return <TaskNotificationMessage notification={taskNotification} stoppedAt={stoppedAt} />;
   }
 
   const firstEntry = entries[0];

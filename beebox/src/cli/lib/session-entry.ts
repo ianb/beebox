@@ -29,6 +29,8 @@ export interface SessionEntry {
   undelivered?: true;
   /** The send carried images, which the accepted record does not keep. */
   hadImages?: true;
+  /** A delivered task notice: when the CLI first queued it (`TaskNoticeTimes` below). */
+  taskNoticeQueuedAt?: string;
 }
 
 /**
@@ -183,4 +185,49 @@ export function buildEntry(
     timestamp: String(raw.timestamp || ""),
     content,
   };
+}
+
+// ## Late task notices
+
+/**
+ * When a background-task notice was first queued, for a notice delivered
+ * later.
+ *
+ * The Claude CLI queues a `<task-notification>` the moment a task ends, but
+ * writes it into the transcript only with the next turn, which can be in a
+ * later process, hours later. A process stopped with a task running queues a
+ * "was stopped" notice at teardown; the next process, on resume, queues and
+ * delivers its own "didn't finish before the previous session ended" notice
+ * for the same task. The delivered entry carries the delivery time. The
+ * transcript's `queue-operation` enqueue lines carry the queue times, so the
+ * earliest one naming the task is the best record of when it stopped.
+ */
+
+const TASK_ID = /<task-id>([^<]*)<\/task-id>/;
+
+/** Tracks, over one forward scan, the earliest enqueue time per task id. */
+export class TaskNoticeTimes {
+  private readonly firstQueued = new Map<string, string>();
+
+  /** Note a raw transcript line; only an enqueue of a task notice counts. */
+  observe(raw: Record<string, unknown>): void {
+    if (raw.type !== "queue-operation" || raw.operation !== "enqueue") return;
+    const { content, timestamp } = raw;
+    if (typeof content !== "string" || typeof timestamp !== "string") return;
+    const taskId = TASK_ID.exec(content)?.[1];
+    if (taskId === undefined || !content.includes("<task-notification>")) return;
+    if (!this.firstQueued.has(taskId)) this.firstQueued.set(taskId, timestamp);
+  }
+
+  /** The entry, with `taskNoticeQueuedAt` when it delivers a notice seen queued. */
+  stamp(entry: SessionEntry): SessionEntry {
+    if (entry.type !== "user") return entry;
+    for (const { type, text } of entry.content) {
+      if (type !== "text" || text === undefined || !text.includes("<task-notification>")) continue;
+      const taskId = TASK_ID.exec(text)?.[1];
+      const queuedAt = taskId === undefined ? undefined : this.firstQueued.get(taskId);
+      if (queuedAt !== undefined) return { ...entry, taskNoticeQueuedAt: queuedAt };
+    }
+    return entry;
+  }
 }

@@ -1,12 +1,15 @@
 ---
 title: "Chat shows a \"background task stopped\" notice from an earlier process as if it were new"
-workstream: unattached
+workstream: agent-work-idle
 area: beebox
 labels: [chat]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-agent-work-idle — handoff from a session tracing a lost background build
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-24):** Transcript parsing now stamps a delivered task notice with the earliest queue-operation enqueue time for its task id; the pill shows 'stopped at <time>' in the viewer's browser timezone (date too if another day) when it was queued over a minute before delivery. The agent-only note now says the server has restarted since (most recently at X).
 
 After a box server restart, a chat showed a notice that a background task had
 stopped. The task belonged to a process from an earlier restart, but the
