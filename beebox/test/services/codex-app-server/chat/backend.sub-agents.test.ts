@@ -11,7 +11,10 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { consoleLines } from "../../../helpers/console-lines.js";
 import { PARENT, startChat, type ChatHarness } from "./harness.js";
-import { agentMessage, fileChangeItem, spawnItem, turnCompleted, turnStarted } from "./frames.js";
+import { agentMessage, fileChangeItem, spawnItem, subAgentActivityItem, tokenUsage, turnCompleted, turnStarted } from "./frames.js";
+import { eventually } from "@ianbicking/tap-check/check";
+import { stripChatAppTags } from "../../../../src/shared/chat-tags.js";
+import { readCodexTurnUsage } from "../../../../src/core/codex-usage.js";
 
 const CHILD = "thr-child";
 
@@ -58,10 +61,20 @@ void test("A child outlives the parent's turn and settles once when its turn end
   ]);
 });
 
+/** The text the parent's `n`th turn sent, and what a reloaded transcript shows of it (text parts joined, `<chat-app>` removed). */
+function parentInput(chat: ChatHarness, n: number): { input: unknown; reloaded: string } {
+  const input = chat.connection.requests.filter((r) => r.operation === "turn/start")[n]?.params["input"];
+  const texts = Array.isArray(input) ? input.map((part: { text?: string }) => part.text ?? "") : [];
+  return { input, reloaded: stripChatAppTags(texts.join("\n")) };
+}
+
+const LOOSE = "Trick scripts must be in a subdirectory: tricks/scripts/&lt;name&gt;/index.ts, not directly in tricks/scripts/";
+
 // Validation errors make the settle `failed` even though Codex said
-// `completed`, and the validator's reason is prepended to the next parent
-// `turn/start` input, so the parent reads why.
-void test("A child edit that fails validation settles failed and the reason reaches the next parent input", async (t) => {
+// `completed`. The next parent input carries the child's last message and the
+// validator's reason in a hidden `<chat-app>` note, so the parent reads why
+// and a reloaded transcript shows only the person's words.
+void test("A child edit that fails validation settles failed; its result and the reason reach the next parent input, hidden", async (t) => {
   consoleLines(t, "warn");
   const chat = await startChat(t, {});
   // A trick script outside its subdirectory always fails validation.
@@ -69,6 +82,7 @@ void test("A child edit that fails validation settles failed and the reason reac
   await spawnChild(chat);
   chat.emit(
     fileChangeItem(CHILD, { turnId: "child-1", id: "fc-1", paths: [chat.box.path("tricks/scripts/loose.ts")] }),
+    agentMessage(CHILD, { turnId: "child-1", id: "cm-1", text: "Done: <view> added" }),
     turnCompleted(CHILD, { id: "child-1", rootTurnId: "turn-1", status: "completed" }),
   );
   await chat.waitForLines(10);
@@ -79,14 +93,120 @@ void test("A child edit that fails validation settles failed and the reason reac
   ]);
   chat.send("how did it go?");
   await chat.connection.requested("turn/start", 2);
-  t.check(chat.connection.requests.filter((r) => r.operation === "turn/start")[1]?.params["input"], [
-    {
-      type: "text",
-      text: "Sub-agent thr-child ended, but Bee Box validation failed for files it changed:\nTrick scripts must be in a subdirectory: tricks/scripts/<name>/index.ts, not directly in tricks/scripts/",
-      text_elements: [],
-    },
-    { type: "text", text: "how did it go?", text_elements: [] },
-  ]);
+  t.check(parentInput(chat, 1), {
+    input: [
+      {
+        type: "text",
+        text: `<chat-app>\n<subagent-result thread="thr-child" status="failed">\nSub-agent thr-child ended (failed).\nIts last message:\nDone: &lt;view&gt; added\n\nBee Box validation failed for files it changed:\n${LOOSE}\n</subagent-result>\n</chat-app>`,
+        text_elements: [],
+      },
+      { type: "text", text: "how did it go?", text_elements: [] },
+    ],
+    reloaded: "how did it go?",
+  });
+});
+
+// A rename reaches the validator at its destination (`kind.move_path`); the
+// old path no longer exists and would validate clean.
+void test("A file a child moves is validated where it now is", async (t) => {
+  consoleLines(t, "warn");
+  const chat = await startChat(t, {});
+  await chat.box.write("tricks/scripts/loose.ts", "export {};\n");
+  await spawnChild(chat);
+  chat.emit(
+    fileChangeItem(CHILD, { turnId: "child-1", id: "fc-1", paths: [chat.box.path("tricks/scripts/old/index.ts")], moveTo: chat.box.path("tricks/scripts/loose.ts") }),
+    turnCompleted(CHILD, { id: "child-1", rootTurnId: "turn-1", status: "completed" }),
+  );
+  await chat.waitForLines(10);
+  t.check(chat.lines.at(-2), 'task settled thr-child failed "Build the reading-log view" (Bee Box validation failed)');
+});
+
+// A turn superseded by the child's next turn is not settled, so its failed
+// validation does not reach the parent either; the newer turn decides.
+void test("A superseded child turn's failed validation leaves no note", async (t) => {
+  consoleLines(t, "warn");
+  const chat = await startChat(t, {});
+  await chat.box.write("tricks/scripts/loose.ts", "export {};\n");
+  await spawnChild(chat);
+  chat.emit(
+    fileChangeItem(CHILD, { turnId: "child-1", id: "fc-1", paths: [chat.box.path("tricks/scripts/loose.ts")] }),
+    turnCompleted(CHILD, { id: "child-1", rootTurnId: "turn-1", status: "completed" }),
+    turnStarted(CHILD, { id: "child-2", rootTurnId: "turn-1" }),
+    turnCompleted(CHILD, { id: "child-2", rootTurnId: "turn-1", status: "completed" }),
+  );
+  await chat.waitForLines(10);
+  chat.send("and?");
+  await chat.connection.requested("turn/start", 2);
+  t.check({ lines: chat.lines.slice(SPAWNED.length), next: parentInput(chat, 1) }, {
+    lines: ['task progress thr-child "Build the reading-log view"', 'task settled thr-child completed "Build the reading-log view"', "level []", "user and?"],
+    next: { input: [{ type: "text", text: "and?", text_elements: [] }], reloaded: "and?" },
+  });
+});
+
+// Multi-agent v2 models report a spawn as a `subAgentActivity` item (the
+// prompt is encrypted), as in a real acceptance run's parent rollout. The
+// child is the parent's own, labelled from its agent path (here its turn
+// started first, so the level relabels it), and its completion activity
+// between turns is no step of any turn.
+void test("A v2 spawn registers a direct child named from its path, and its completion between turns is quiet", async (t) => {
+  const warnings = consoleLines(t, "warn");
+  const chat = await startChat(t, {});
+  chat.send("start a timer");
+  await chat.connection.requested("turn/start");
+  chat.emit(
+    turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }),
+    turnStarted(CHILD, { id: "child-1", rootTurnId: "turn-1" }),
+    subAgentActivityItem(PARENT, { turnId: "turn-1", id: "call-1", kind: "started", agentThreadId: CHILD, agentPath: "/root/subagent_wait" }),
+    turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }),
+  );
+  await chat.waitForLines(7);
+  chat.emit(
+    agentMessage(CHILD, { turnId: "child-1", id: "cm-1", text: "Timer done." }),
+    turnCompleted(CHILD, { id: "child-1", rootTurnId: "turn-1", status: "completed" }),
+    subAgentActivityItem(PARENT, { turnId: "turn-1", id: "subagent-completed-1", kind: "completed", agentThreadId: CHILD, agentPath: "/root/subagent_wait" }),
+  );
+  await chat.waitForLines(10);
+  chat.send("done?");
+  await chat.connection.requested("turn/start", 2);
+  t.check({ lines: chat.lines, next: parentInput(chat, 1).input, warnings: warnings() }, {
+    lines: [
+      "init thr-parent",
+      "user start a timer",
+      'task started thr-child running "Codex sub-agent"',
+      "level [thr-child]",
+      'assistant tool Agent {"description":"/root/subagent_wait","kind":"started","thread_id":"thr-child"}',
+      "level [thr-child]",
+      "result completed error=false",
+      'task progress thr-child "subagent wait"',
+      'task settled thr-child completed "subagent wait"',
+      "level []",
+      "user done?",
+    ],
+    next: [
+      { type: "text", text: '<chat-app>\n<subagent-result thread="thr-child" status="completed">\nSub-agent thr-child ended (completed).\nIts last message:\nTimer done.\n</subagent-result>\n</chat-app>', text_elements: [] },
+      { type: "text", text: "done?", text_elements: [] },
+    ],
+    // No usage frames were sent, so no ledger warning either; the completion item drew none.
+    warnings: [],
+  });
+});
+
+// Two turns of one child ending close together: each row is that turn's
+// delta from the total taken at its own end, written one after the other.
+void test("Two quick turns of one child record their own deltas", async (t) => {
+  consoleLines(t, "warn");
+  const chat = await startChat(t, {});
+  await spawnChild(chat);
+  chat.emit(
+    tokenUsage(CHILD, { turnId: "child-1", input: 100, output: 1 }),
+    turnCompleted(CHILD, { id: "child-1", rootTurnId: "turn-1", status: "completed" }),
+    turnStarted(CHILD, { id: "child-2", rootTurnId: "turn-1" }),
+    tokenUsage(CHILD, { turnId: "child-2", input: 140, output: 2 }),
+    turnCompleted(CHILD, { id: "child-2", rootTurnId: "turn-1", status: "completed" }),
+  );
+  await chat.waitForLines(9);
+  await eventually(async () => (await readCodexTurnUsage(chat.box.root)).filter((row) => row.sessionId === CHILD).length === 2, { label: "two child rows" });
+  t.check((await readCodexTurnUsage(chat.box.root)).filter((row) => row.sessionId === CHILD).map((row) => row.usage.inputTokens), [100, 40]);
 });
 
 // The child's next turn starts while its previous turn is still being

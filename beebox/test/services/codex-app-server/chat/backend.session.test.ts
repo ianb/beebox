@@ -18,10 +18,14 @@ import { fakeConnector, type FakeConnection } from "./fake-connection.js";
 import { defaultAnswers, PARENT } from "./harness.js";
 import { agentMessage, spawnItem, turnCompleted, turnStarted, type Frame } from "./frames.js";
 
-async function sessionWith(t: Test, options: { answers: ReturnType<typeof defaultAnswers>; initialSessionId?: string; now?: () => number }) {
+async function sessionWith(t: Test, options: { answers: ReturnType<typeof defaultAnswers>; initialSessionId?: string; now?: () => number; controlTimeoutMs?: number }) {
   const box = await makeTmpBox({ git: true });
   const { connect, connections } = fakeConnector(options.answers);
-  const backend = createCodexAppChatBackend({ connect, ensurePlugin: async () => {}, ...(options.now === undefined ? {} : { now: options.now }) });
+  const backend = createCodexAppChatBackend({
+    connect, ensurePlugin: async () => {},
+    ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.controlTimeoutMs === undefined ? {} : { controlTimeoutMs: options.controlTimeoutMs }),
+  });
   const session = new ChatSession(box.root, {
     backend, skipBootstrap: true, systemPrompt: async () => "test",
     ...(options.initialSessionId === undefined ? {} : { initialSessionId: options.initialSessionId }),
@@ -96,5 +100,31 @@ void test("A child's progress keeps the chat working past the stall deadline; si
   t.check({ working, tasks: session.liveTaskList() }, {
     working: [true, true, true, false],
     tasks: [{ taskId: "thr-child", description: "Build" }],
+  });
+});
+
+// Stop whose `turn/interrupt` is never answered: nothing else would end the
+// turn, so the connection goes through the loss path. The person sees one
+// failed result and the process is gone.
+void test("An unanswered Stop ends the turn through the loss path with one failure", async (t) => {
+  const errors = consoleLines(t, "error");
+  const { session, connections, emit } = await sessionWith(t, { answers: defaultAnswers({ "turn/interrupt": () => "hang" }), controlTimeoutMs: 20 });
+  const results: boolean[] = [];
+  session.on("done", (msg: { is_error: boolean }) => { results.push(msg.is_error); });
+  const closed = once(session, "close");
+  await session.send("long job");
+  const connection = await eventually(() => connections[0], { label: "connection" });
+  await connection.requested("turn/start");
+  emit(connection, turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }));
+  session.interrupt();
+  await closed;
+  await connection.exited;
+  t.check({ results, requests: connection.requests.map((r) => r.operation), errors: errors().map((entry) => entry.split("\n")[0]) }, {
+    results: [true],
+    requests: ["initialize", "thread/start", "turn/start", "turn/interrupt"],
+    errors: [
+      "[codex-app-chat] Codex chat app-server exited unexpectedly (thread thr-parent): abandoned: turn/interrupt got no answer in 20 ms stderr=",
+      "[codex-chat] turn failure: Codex app-server connection lost (abandoned: turn/interrupt got no answer in 20 ms)",
+    ],
   });
 });

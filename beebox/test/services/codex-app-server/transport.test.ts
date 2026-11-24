@@ -8,12 +8,12 @@
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, str } from "@ianbicking/tap-check/check";
+import { any, eventually, str } from "@ianbicking/tap-check/check";
 import { AppServerTransport, type AppServerExitError } from "../../../src/services/codex-app-server/transport.js";
-import { installFakeCodexAppServer, type FakeAppServerMode } from "./fake-app-server.js";
+import { fakeScriptEnv, installFakeCodexAppServer, type FakeAppServerMode, type FakeScript } from "./fake-app-server.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 
-async function withFake(t: Test, mode: FakeAppServerMode) {
+async function withFake(t: Test, { mode, script }: { mode: FakeAppServerMode; script?: FakeScript }) {
   const box = await makeTmpBox();
   const previous = installFakeCodexAppServer(box.root);
   t.teardown(async () => {
@@ -25,7 +25,7 @@ async function withFake(t: Test, mode: FakeAppServerMode) {
   const notifications: { method: string; params: unknown }[] = [];
   const transport = new AppServerTransport({
     cwd: box.root,
-    env: { ...process.env, FAKE_APP_SERVER_MODE: mode },
+    env: { ...process.env, ...(script === undefined ? { FAKE_APP_SERVER_MODE: mode } : fakeScriptEnv(script)) },
     label: "test",
     onServerRequest: (request) => ({ result: { permissions: {}, scope: "turn", for: request.method } }),
   });
@@ -38,7 +38,7 @@ async function withFake(t: Test, mode: FakeAppServerMode) {
 const hello = { name: "test", title: "Test", version: "1" };
 
 void test("A request gets its own answer, matched by id", async (t) => {
-  const { transport } = await withFake(t, "echo");
+  const { transport } = await withFake(t, { mode: "echo" });
   await transport.initialize(hello);
   t.check(await transport.request({ operation: "thread/start", params: {}, timeoutMs: 5_000 }), { echoed: "thread/start" });
 });
@@ -46,7 +46,7 @@ void test("A request gets its own answer, matched by id", async (t) => {
 // A line that is not JSON is loss, not a logged skip: an answer may have been
 // in it. Loss is reported once, after the process has exited.
 void test("A line that is not protocol ends the connection, reported once after exit", async (t) => {
-  const { transport, losses } = await withFake(t, "garbage");
+  const { transport, losses } = await withFake(t, { mode: "garbage" });
   await transport.initialize(hello);
   await transport.exited;
   await new Promise((resolve) => setImmediate(resolve));
@@ -56,7 +56,7 @@ void test("A line that is not protocol ends the connection, reported once after 
 });
 
 void test("An exit during a request fails the request and reports the loss", async (t) => {
-  const { transport, losses } = await withFake(t, "exit-on-request");
+  const { transport, losses } = await withFake(t, { mode: "exit-on-request" });
   await transport.initialize(hello);
   await t.checkThrows(() => transport.request({ operation: "turn/start", params: {}, timeoutMs: 5_000 }), "AppServerExitError");
   await transport.exited;
@@ -67,7 +67,7 @@ void test("An exit during a request fails the request and reports the loss", asy
 // The stderr tail is bounded: the diagnostic keeps the last 16 KB, including
 // the final words, not the whole stream.
 void test("stderr is kept as a bounded tail that still ends with the last words", async (t) => {
-  const { transport, losses } = await withFake(t, "stderr-flood");
+  const { transport, losses } = await withFake(t, { mode: "stderr-flood" });
   await transport.exited;
   await new Promise((resolve) => setImmediate(resolve));
   const stderr = losses[0]?.detail.split(" stderr=")[1] ?? "";
@@ -77,7 +77,7 @@ void test("stderr is kept as a bounded tail that still ends with the last words"
 });
 
 void test("A server request gets the owner's answer", async (t) => {
-  const { transport, notifications } = await withFake(t, "server-request");
+  const { transport, notifications } = await withFake(t, { mode: "server-request" });
   await transport.initialize(hello);
   for (let i = 0; i < 200 && notifications.length === 0; i += 1) await new Promise((resolve) => setTimeout(resolve, 10));
   t.check(notifications, [
@@ -88,7 +88,7 @@ void test("A server request gets the owner's answer", async (t) => {
 // Abandoning (a `turn/start` that timed out may still be running) takes the
 // same path: pending requests fail, then the loss is reported after exit.
 void test("Abandoning the connection fails what is pending and reports the loss once", async (t) => {
-  const { transport, losses } = await withFake(t, "echo");
+  const { transport, losses } = await withFake(t, { mode: "echo" });
   await transport.initialize(hello);
   transport.abandon("turn/start timed out");
   await transport.exited;
@@ -99,8 +99,58 @@ void test("Abandoning the connection fails what is pending and reports the loss 
 // A request after the connection is lost fails at once with the loss, rather
 // than going to a dead process and waiting out its timeout.
 void test("A request after loss fails at once with the loss", async (t) => {
-  const { transport } = await withFake(t, "echo");
+  const { transport } = await withFake(t, { mode: "echo" });
   await transport.initialize(hello);
   transport.abandon("gone");
   await t.checkThrows(() => transport.request({ operation: "turn/start", params: {}, timeoutMs: 60_000 }), "AppServerExitError");
+});
+
+// Once loss is declared, nothing buffered behind the bad line is dispatched,
+// even while the process has not exited yet (this one ignores SIGTERM).
+void test("A frame in the same write after a bad line is not dispatched", async (t) => {
+  const { transport, losses, notifications } = await withFake(t, { mode: "garbage-then-frame" });
+  const declared: string[] = [];
+  transport.onLoss((error) => { declared.push(error.detail.split(":")[0] ?? ""); });
+  await transport.initialize(hello);
+  await transport.exited;
+  await new Promise((resolve) => setImmediate(resolve));
+  t.check({ declared, notifications, losses: losses.map((error) => error.detail.split(":")[0]) }, {
+    declared: ["invalid JSON from subprocess"],
+    notifications: [],
+    losses: ["invalid JSON from subprocess"],
+  });
+});
+
+// A response carries exactly one of `result` and `error`, and answers a
+// pending request; anything else is a broken connection. A present
+// `result: null` is a result.
+void test("A response with neither result nor error is loss", async (t) => {
+  const { transport } = await withFake(t, { mode: "script", script: { probe: [{ answer: {} }] } });
+  await transport.initialize(hello);
+  await t.checkThrows(() => transport.request({ operation: "probe", params: {}, timeoutMs: 5_000 }), "AppServerExitError");
+});
+
+void test("A response to no pending request is loss", async (t) => {
+  const { transport } = await withFake(t, { mode: "script", script: { probe: [{ answer: { id: 999, result: {} } }] } });
+  await transport.initialize(hello);
+  await t.checkThrows(() => transport.request({ operation: "probe", params: {}, timeoutMs: 5_000 }), "AppServerExitError");
+});
+
+void test("A result of null is a result", async (t) => {
+  const { transport } = await withFake(t, { mode: "script", script: { probe: [{ answer: { result: null } }] } });
+  await transport.initialize(hello);
+  t.check(await transport.request({ operation: "probe", params: {}, timeoutMs: 5_000 }), null);
+});
+
+// `RequestId` may be a string; the answer echoes it unchanged.
+void test("A server request with a string id is answered with that id", async (t) => {
+  const { transport, notifications } = await withFake(t, { mode: "script", script: {
+    probe: [{ result: {}, then: [{ method: "item/permissions/requestApproval", params: {}, id: "approval-1" }] }],
+  } });
+  await transport.initialize(hello);
+  await transport.request({ operation: "probe", params: {}, timeoutMs: 5_000 });
+  await eventually(() => notifications.length > 0, { label: "answer reported" });
+  t.check(notifications, [
+    { method: "fake/answer", params: { id: "approval-1", result: { permissions: {}, scope: "turn", for: "item/permissions/requestApproval" } } },
+  ]);
 });

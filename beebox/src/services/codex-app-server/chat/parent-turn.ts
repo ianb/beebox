@@ -10,37 +10,23 @@ import { validateHookPathsResult } from "../../../cli/validate-hook/command.js";
 import { noteEngineUnavailability } from "../../../core/agent/engine-unavailability-apply.js";
 import { invariant } from "../../../shared/invariant.js";
 import type { ChatContentBlock } from "../../claude-chat-types.js";
-import { materializeInput } from "../../codex-sdk-session/core.js";
+import type { ChatMessageResult } from "../../../core/chat/message-types.js";
 import { normalizeCodexToolItem } from "../../codex-tool-activity.js";
 import { createParentTurn, type ChatRunContext, type ParentTurn } from "./context.js";
+import type { CodexTokenUsage } from "../../../core/codex-usage.js";
 import { turnIdOf, type AppServerUserInput, type ChatTurn, type ThreadItemView } from "./protocol.js";
+import { prepareTurnInput, textInput } from "./turn-input.js";
 import { AppServerClosedError, AppServerExitError, AppServerRpcError, type AppServerConnection } from "../transport.js";
-
-const INTERRUPT_TIMEOUT_MS = 30_000;
-
-type CodexSdkInput = Awaited<ReturnType<typeof materializeInput>>["input"];
-
-function textInput(text: string): AppServerUserInput {
-  return { type: "text", text, text_elements: [] };
-}
-
-function appServerInput(input: CodexSdkInput): AppServerUserInput[] {
-  if (typeof input === "string") return [textInput(input)];
-  return input.map((entry): AppServerUserInput => {
-    switch (entry.type) {
-      case "text":
-        return textInput(entry.text);
-      case "local_image":
-        return { type: "localImage", path: entry.path };
-    }
-  });
-}
 
 /** A parent `item/completed`: agent text and tool steps become chat messages; completed edits are kept for validation. */
 export function onParentItem(run: ChatRunContext, { item, raw }: { item: ThreadItemView; raw: unknown }): void {
   const turn = run.activeTurn;
   if (turn === null) {
-    console.warn(`[codex-app-chat] Dropping a ${item.kind} item on thread ${run.threadId} outside a turn`);
+    // A child's lifecycle reaches the parent between turns (its `completed`
+    // activity); the tracker reads it, and it is no step of any turn.
+    if (item.kind !== "subAgentActivity") {
+      console.warn(`[codex-app-chat] Dropping a parent item of type ${item.kind === "other" ? item.type : item.kind} on thread ${run.threadId}: no turn is running`);
+    }
     return;
   }
   if (item.kind === "agentMessage") {
@@ -54,8 +40,8 @@ export function onParentItem(run: ChatRunContext, { item, raw }: { item: ThreadI
   }
 }
 
-/** A parent `turn/completed`. A completion for another turn is logged and ignored. */
-export function onParentTurnCompleted(run: ChatRunContext, turn: ChatTurn): void {
+/** A parent `turn/completed`, with the usage total taken at that moment. A completion for another turn is logged and ignored. */
+export function onParentTurnCompleted(run: ChatRunContext, { turn, total }: { turn: ChatTurn; total: CodexTokenUsage | null }): void {
   // A protocol break: the caller treats a throw here as loss.
   invariant(turn.status !== "inProgress", `Codex reported parent turn ${turn.id} completed while inProgress`);
   const active = run.activeTurn;
@@ -63,18 +49,28 @@ export function onParentTurnCompleted(run: ChatRunContext, turn: ChatTurn): void
     console.warn(`[codex-app-chat] Ignoring turn/completed for turn ${turn.id} on thread ${run.threadId}: not the running turn`);
     return;
   }
-  active.end({ kind: "completed", turn });
+  active.end({ kind: "completed", turn, total });
 }
 
-/** Ask Codex to stop the running parent turn; before its id is known, as soon as it is. */
+/**
+ * Ask Codex to stop the running parent turn; before its id is known, as soon
+ * as it is. An interrupt that goes unanswered while the turn is still running
+ * is loss: nothing else would ever end the turn.
+ */
 export async function interruptParentTurn(run: ChatRunContext): Promise<void> {
   const turn = run.activeTurn;
-  if (turn === null || run.connection === null) return;
+  const connection = run.connection;
+  if (turn === null || connection === null) return;
   if (turn.turnId === null) {
     turn.interruptRequested = true;
     return;
   }
-  await run.connection.request({ operation: "turn/interrupt", params: { threadId: run.threadId, turnId: turn.turnId }, timeoutMs: INTERRUPT_TIMEOUT_MS });
+  try {
+    await connection.request({ operation: "turn/interrupt", params: { threadId: run.threadId, turnId: turn.turnId }, timeoutMs: run.controlTimeoutMs });
+  } catch (error) {
+    if (!(error instanceof AppServerRpcError && error.rpcCode === null && run.activeTurn === turn)) throw error;
+    connection.abandon(`turn/interrupt got no answer in ${String(run.controlTimeoutMs)} ms`);
+  }
 }
 
 /**
@@ -86,10 +82,10 @@ async function startTurn(run: ChatRunContext, options: { connection: AppServerCo
   const { connection, turn, input } = options;
   let response: unknown;
   try {
-    response = await connection.request({ operation: "turn/start", params: { threadId: run.threadId, input }, timeoutMs: run.turnStartTimeoutMs });
+    response = await connection.request({ operation: "turn/start", params: { threadId: run.threadId, input }, timeoutMs: run.controlTimeoutMs });
   } catch (error) {
     const timedOut = error instanceof AppServerRpcError && error.rpcCode === null;
-    if (timedOut) connection.abandon(`turn/start got no answer in ${String(run.turnStartTimeoutMs)} ms`);
+    if (timedOut) connection.abandon(`turn/start got no answer in ${String(run.controlTimeoutMs)} ms`);
     // An RPC error answer leaves the connection usable: the caller reports the turn's failure.
     if (!timedOut && !(error instanceof AppServerExitError || error instanceof AppServerClosedError)) throw error;
     await turn.ended;
@@ -113,16 +109,22 @@ function turnErrorText(run: ChatRunContext, turn: ChatTurn): string | null {
   return turn.status === "interrupted" ? "Codex turn was interrupted" : "Codex reported the turn failed with no error detail";
 }
 
-async function finishParentTurn(run: ChatRunContext, options: { turn: ChatTurn; changedPaths: Set<string>; startedAt: number }): Promise<void> {
-  const { turn, changedPaths, startedAt } = options;
-  const { status } = turn;
+/** Publish the turn's one result frame. */
+function publishResult(run: ChatRunContext, { turn, result }: { turn: ParentTurn; result: Omit<ChatMessageResult, "type" | "session_id"> }): void {
+  turn.resultPublished = true;
+  run.publish({ type: "result", session_id: run.threadId, ...result });
+}
+
+async function finishParentTurn(run: ChatRunContext, options: { turn: ParentTurn; outcome: { turn: ChatTurn; total: CodexTokenUsage | null }; startedAt: number }): Promise<void> {
+  const { turn, outcome, startedAt } = options;
+  const { status } = outcome.turn;
   invariant(status !== "inProgress", "a parent turn ends with a final status");
-  const validation = await validateHookPathsResult([...changedPaths]);
+  const validation = await validateHookPathsResult([...turn.changedPaths]);
   if (validation.feedback !== null && !validation.hasErrors) {
     console.warn(`[codex-app-chat:validation-warning] ${validation.feedback}`);
   }
-  await run.usage?.record(run.threadId, "web-chat");
-  let turnError = turnErrorText(run, turn);
+  await run.usage?.record({ threadId: run.threadId, task: "web-chat", total: outcome.total });
+  let turnError = turnErrorText(run, outcome.turn);
   if (turnError !== null && run.boxRoot !== null) {
     turnError = (await noteEngineUnavailability({ provider: "codex", message: turnError, boxRoot: run.boxRoot })) ?? turnError;
   }
@@ -130,43 +132,62 @@ async function finishParentTurn(run: ChatRunContext, options: { turn: ChatTurn; 
     turnError,
     validation.hasErrors ? `Bee Box validation failed:\n${validation.feedback ?? "Unknown validation error"}` : null,
   ].filter((detail): detail is string => detail !== null).join("\n\n");
-  run.publish({
-    type: "result",
-    subtype: validation.hasErrors ? "failed" : status,
-    session_id: run.threadId,
-    is_error: status !== "completed" || validation.hasErrors,
-    duration_ms: turn.durationMs ?? Math.round(performance.now() - startedAt),
-    num_turns: 1,
-    ...(failure === "" ? {} : { result: failure }),
+  publishResult(run, {
+    turn,
+    result: {
+      subtype: validation.hasErrors ? "failed" : status,
+      is_error: status !== "completed" || validation.hasErrors,
+      duration_ms: outcome.turn.durationMs ?? Math.round(performance.now() - startedAt),
+      num_turns: 1,
+      ...(failure === "" ? {} : { result: failure }),
+    },
   });
 }
 
-/** Run one parent turn to its result; returns early, publishing nothing more, when the connection is lost. */
+/** The prepared turn: started, then waited on to its result. */
+async function startAndFinish(run: ChatRunContext, options: { connection: AppServerConnection; turn: ParentTurn; input: AppServerUserInput[]; startedAt: number }): Promise<void> {
+  const { turn, startedAt } = options;
+  const notes = run.pendingNotes.splice(0);
+  let started: boolean;
+  try {
+    started = await startTurn(run, { ...options, input: [...notes.map(textInput), ...options.input] });
+  } catch (error) {
+    run.pendingNotes.unshift(...notes);
+    throw error;
+  }
+  if (!started) return;
+  const outcome = await turn.ended;
+  if (outcome.kind === "lost") return;
+  await finishParentTurn(run, { turn, outcome, startedAt });
+}
+
+/**
+ * Run one parent turn to its result. The backend owns the turn from here: a
+ * loss while the input is still being prepared (an image download) ends it
+ * through the loss path's one failure, and Stop then ends it with an
+ * interrupted result without starting it.
+ */
 export async function runParentTurn(run: ChatRunContext, content: ChatContentBlock[]): Promise<void> {
   const connection = run.connection;
   if (run.terminated || connection === null) return;
-  run.publish({ type: "user", session_id: run.threadId, message: { role: "user", content } });
-  const materialized = await materializeInput(content);
   const turn = createParentTurn();
   run.activeTurn = turn;
   run.lastErrors.delete(run.threadId);
-  const notes = run.pendingNotes.splice(0);
+  run.publish({ type: "user", session_id: run.threadId, message: { role: "user", content } });
   const startedAt = performance.now();
   try {
-    const input = [...notes.map(textInput), ...appServerInput(materialized.input)];
-    let started: boolean;
+    const prepared = await prepareTurnInput(content, turn.ended);
+    if (prepared === null) return;
     try {
-      started = await startTurn(run, { connection, turn, input });
-    } catch (error) {
-      run.pendingNotes.unshift(...notes);
-      throw error;
+      if (turn.interruptRequested) {
+        publishResult(run, { turn, result: { subtype: "interrupted", is_error: true, duration_ms: Math.round(performance.now() - startedAt), num_turns: 0, result: "Codex turn was interrupted" } });
+        return;
+      }
+      await startAndFinish(run, { connection, turn, input: prepared.input, startedAt });
+    } finally {
+      await prepared.cleanup();
     }
-    if (!started) return;
-    const outcome = await turn.ended;
-    if (outcome.kind === "lost") return;
-    await finishParentTurn(run, { turn: outcome.turn, changedPaths: turn.changedPaths, startedAt });
   } finally {
     if (run.activeTurn === turn) run.activeTurn = null;
-    await materialized.cleanup();
   }
 }

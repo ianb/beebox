@@ -7,7 +7,10 @@
  * sub-agents" signal, so this is where beebox learns it.
  *
  * - A parent `item/completed` whose item is a `spawnAgent` collab call sent by
- *   the parent registers each receiver as a *direct* child.
+ *   the parent registers each receiver as a *direct* child. Multi-agent v2
+ *   models report the spawn instead as a `subAgentActivity` item of kind
+ *   `started` naming the child (its prompt is encrypted, so the strip shows
+ *   the agent's path name); that registers a direct child the same way.
  * - A `turn/started` on an unknown thread whose `rootTurnId` is a parent turn
  *   registers that thread as a *descendant* (a grandchild also matches, since
  *   `rootTurnId` is the first turn of the chain). A descendant is live but
@@ -45,10 +48,21 @@ export interface CollabAgentToolCallItem {
   prompt: string | null;
 }
 
+/** A `subAgentActivity` thread item (multi-agent v2), reduced to the fields the tracker reads. */
+export interface SubAgentActivityItem {
+  type: "subAgentActivity";
+  kind: "started" | "interacted" | "interrupted" | "completed";
+  agentThreadId: string;
+  /** The agent's path, such as `/root/build_view`. */
+  agentPath: string;
+}
+
 /** Any other thread item: only its completion matters (as child progress). */
 export interface OtherThreadItem {
   type: string;
 }
+
+export type SubAgentItem = CollabAgentToolCallItem | SubAgentActivityItem | OtherThreadItem;
 
 /**
  * The notifications the tracker accepts, as `{ method, params }` after parsing.
@@ -61,7 +75,7 @@ export type SubAgentNotification =
   | { method: "turn/completed"; params: { threadId: string; turn: TrackedTurn } }
   | {
       method: "item/completed";
-      params: { threadId: string; turnId: string; item: CollabAgentToolCallItem | OtherThreadItem };
+      params: { threadId: string; turnId: string; item: SubAgentItem };
     };
 
 /** Terminal task status a child settles with. */
@@ -157,6 +171,12 @@ function subAgentLabel(prompt: string | null): string {
   return Array.from(line).slice(0, LABEL_MAX_CHARS).join("");
 }
 
+/** The label for a v2 spawn: the last segment of the agent's path (`/root/build_view` → `build view`). */
+function agentPathLabel(agentPath: string): string {
+  const name = agentPath.split("/").findLast((segment) => segment !== "")?.replaceAll("_", " ").trim();
+  return name === undefined || name === "" ? SUB_AGENT_FALLBACK_LABEL : subAgentLabel(name);
+}
+
 function finalStatus(params: { threadId: string; turn: TrackedTurn }): SubAgentFinalStatus {
   const { status } = params.turn;
   switch (status) {
@@ -201,10 +221,13 @@ export function trackSubAgents(options: SubAgentTrackerOptions): SubAgentTracker
 
   function onSpawn(item: CollabAgentToolCallItem): SubAgentMessage[] {
     if (item.tool !== "spawnAgent" || item.senderThreadId !== parentThreadId) return [];
-    const description = subAgentLabel(item.prompt);
+    return registerDirect(item.receiverThreadIds, subAgentLabel(item.prompt));
+  }
+
+  function registerDirect(threadIds: readonly string[], description: string): SubAgentMessage[] {
     const messages: SubAgentMessage[] = [];
     let relabeled = false;
-    for (const threadId of item.receiverThreadIds) {
+    for (const threadId of threadIds) {
       const known = children.get(threadId);
       if (known === undefined) {
         messages.push(...register(threadId, { direct: true, description, turnId: null, phase: "running", lastProgressAt: null }));
@@ -256,8 +279,14 @@ export function trackSubAgents(options: SubAgentTrackerOptions): SubAgentTracker
     };
   }
 
-  function onItemCompleted(threadId: string, item: CollabAgentToolCallItem | OtherThreadItem): SubAgentMessage[] {
-    if (threadId === parentThreadId) return "receiverThreadIds" in item ? onSpawn(item) : [];
+  function onParentItem(item: SubAgentItem): SubAgentMessage[] {
+    if ("receiverThreadIds" in item) return onSpawn(item);
+    if ("agentThreadId" in item && item.kind === "started") return registerDirect([item.agentThreadId], agentPathLabel(item.agentPath));
+    return [];
+  }
+
+  function onItemCompleted(threadId: string, item: SubAgentItem): SubAgentMessage[] {
+    if (threadId === parentThreadId) return onParentItem(item);
     const child = children.get(threadId);
     if (child === undefined || child.phase === "settled") return [];
     const at = now();

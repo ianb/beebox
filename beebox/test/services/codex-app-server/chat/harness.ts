@@ -86,7 +86,7 @@ export async function startChat(
     resumeSessionId?: string;
     box?: TmpBox;
     now?: () => number;
-    turnStartTimeoutMs?: number;
+    controlTimeoutMs?: number;
   },
 ): Promise<ChatHarness> {
   const box = options.box ?? await makeTmpBox();
@@ -98,7 +98,7 @@ export async function startChat(
     ensurePlugin: async () => {},
     newId: () => { ids += 1; return `msg-${String(ids)}`; },
     ...(options.now === undefined ? {} : { now: options.now }),
-    ...(options.turnStartTimeoutMs === undefined ? {} : { turnStartTimeoutMs: options.turnStartTimeoutMs }),
+    ...(options.controlTimeoutMs === undefined ? {} : { controlTimeoutMs: options.controlTimeoutMs }),
   });
   const run = backend.start({
     cwd: box.root,

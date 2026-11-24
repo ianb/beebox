@@ -68,10 +68,26 @@ export function commandItem(threadId: string, spec: { turnId: string; id: string
   });
 }
 
-export function fileChangeItem(threadId: string, spec: { turnId: string; id: string; paths: string[] }): Frame {
+export function fileChangeItem(threadId: string, spec: { turnId: string; id: string; paths: string[]; moveTo?: string }): Frame {
+  // A rename is the old path with `kind.move_path` (`v2/PatchChangeKind.ts`).
+  const kind = spec.moveTo === undefined ? { type: "add" } : { type: "update", move_path: spec.moveTo };
   return itemCompleted(threadId, {
     turnId: spec.turnId,
-    item: { type: "fileChange", id: spec.id, status: "completed", changes: spec.paths.map((path) => ({ path, kind: { type: "add" }, diff: "" })) },
+    item: { type: "fileChange", id: spec.id, status: "completed", changes: spec.paths.map((path) => ({ path, kind, diff: "" })) },
+  });
+}
+
+/** How multi-agent v2 models report a spawn (`started`) and a child's end (`completed`) to the parent. */
+export function subAgentActivityItem(
+  threadId: string,
+  spec: { turnId: string; id: string; kind: "started" | "completed"; agentThreadId: string; agentPath: string },
+): Frame {
+  return itemCompleted(threadId, {
+    turnId: spec.turnId,
+    item: {
+      type: "subAgentActivity", model: spec.kind === "started" ? "gpt-test" : null, reasoningEffort: spec.kind === "started" ? "low" : null,
+      id: spec.id, kind: spec.kind, agentThreadId: spec.agentThreadId, agentPath: spec.agentPath,
+    },
   });
 }
 

@@ -217,9 +217,10 @@ void test("Clearing a delivered note keeps a record written since", async (t) =>
 // ## A task update in flight after the server ends a run keeps the cause
 //
 // The SDK may deliver one more task update between the server stamping a cause
-// and the run closing. It must not overwrite the stamped record, and the note
-// is held back (`ending()`) until the run has closed, so a send in that gap does
-// not deliver it into a run that is still closing.
+// and the run closing. It does not replace the stamped record as it arrives;
+// the close reconciles the record with the final set under the original cause
+// and time. The note is held back (`ending()`) until the run has closed, so a
+// send in that gap does not deliver it into a run that is still closing.
 void test("A task update in flight after the server ends a run keeps the cause", async (t) => {
   const box = await makeTmpBox({ git: true });
   t.teardown(async () => { await box.cleanup(); });
@@ -236,7 +237,9 @@ void test("A task update in flight after the server ends a run keeps the cause",
   t.check({ ending, after: tasks.ending(), note: JSON.parse(await box.read(NOTE)) }, {
     ending: true,
     after: false,
-    note: { tasks: ["collect sources"], lastSeenAt: "2026-11-02T20:00:01.000Z", writer: uuid(), at: "2026-11-02T20:00:01.000Z", cause: "a restart was requested", wake: false },
+    // `draft summary` registered after the end was chosen and was still live
+    // at the close: it is listed too, under the original cause and time.
+    note: { tasks: ["collect sources", "draft summary"], lastSeenAt: "2026-11-02T20:00:02.000Z", writer: uuid(), at: "2026-11-02T20:00:01.000Z", cause: "a restart was requested", wake: false },
   });
 });
 
@@ -347,7 +350,7 @@ void test("A task registered after the end was chosen and still live at close is
   clock += 1_000;
   tasks.closed();
   t.check(JSON.parse(await box.read(NOTE)), {
-    tasks: ["Build the view"], lastSeenAt: "2026-11-24T20:00:02.000Z", writer: uuid(), at: "2026-11-24T20:00:02.000Z", cause: "a restart was requested", wake: false,
+    tasks: ["Build the view"], lastSeenAt: "2026-11-24T20:00:02.000Z", writer: uuid(), at: "2026-11-24T20:00:00.000Z", cause: "a restart was requested", wake: false,
   });
 });
 

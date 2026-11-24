@@ -13,7 +13,7 @@
 import { z } from "zod";
 import type { CodexTokenUsage } from "../../../core/codex-usage.js";
 import { assertNever } from "../../../shared/invariant.js";
-import type { CollabAgentToolCallItem, SubAgentNotification, TrackedTurn } from "./sub-agents.js";
+import type { CollabAgentToolCallItem, SubAgentActivityItem, SubAgentItem, SubAgentNotification, TrackedTurn } from "./sub-agents.js";
 
 /** `UserInput` entries the backend sends: text and local images. */
 export type AppServerUserInput =
@@ -88,6 +88,7 @@ export function turnIdOf(raw: unknown): string {
 /** A completed thread item, reduced to what the backend does with it. */
 export type ThreadItemView =
   | { kind: "spawn"; item: CollabAgentToolCallItem }
+  | { kind: "subAgentActivity"; item: SubAgentActivityItem }
   | { kind: "agentMessage"; id: string; text: string }
   | { kind: "fileChange"; id: string; status: string; paths: string[] }
   | { kind: "other"; type: string };
@@ -105,7 +106,14 @@ const fileChangeSchema = z.looseObject({
   type: z.literal("fileChange"),
   id: z.string().min(1),
   status: z.string(),
-  changes: z.array(z.looseObject({ path: z.string() })),
+  // `PatchChangeKind`: a rename is the old `path` plus `kind.move_path`.
+  changes: z.array(z.looseObject({ path: z.string(), kind: z.looseObject({ move_path: z.string().nullable().optional() }) })),
+});
+const subAgentActivitySchema = z.looseObject({
+  type: z.literal("subAgentActivity"),
+  kind: z.enum(["started", "interacted", "interrupted", "completed"]),
+  agentThreadId: z.string().min(1),
+  agentPath: z.string(),
 });
 
 function itemView(raw: unknown, fail: (issues: string) => Error): ThreadItemView {
@@ -121,7 +129,13 @@ function itemView(raw: unknown, fail: (issues: string) => Error): ThreadItemView
     }
     case "fileChange": {
       const { id, status, changes } = parsed(fileChangeSchema, { raw, fail });
-      return { kind: "fileChange", id, status, paths: changes.map((change) => change.path) };
+      // A moved file is validated at its destination, where it now is.
+      const paths = changes.flatMap((change) => [change.path, ...(change.kind.move_path ? [change.kind.move_path] : [])]);
+      return { kind: "fileChange", id, status, paths };
+    }
+    case "subAgentActivity": {
+      const { kind, agentThreadId, agentPath } = parsed(subAgentActivitySchema, { raw, fail });
+      return { kind: "subAgentActivity", item: { type, kind, agentThreadId, agentPath } };
     }
     default:
       return { kind: "other", type };
@@ -131,7 +145,11 @@ function itemView(raw: unknown, fail: (issues: string) => Error): ThreadItemView
 const threadIdSchema = z.string().min(1);
 const turnNotificationSchema = z.looseObject({ threadId: threadIdSchema, turn: turnSchema });
 const itemNotificationSchema = z.looseObject({ threadId: threadIdSchema, turnId: z.string().min(1), item: z.unknown() });
-const statusNotificationSchema = z.looseObject({ threadId: threadIdSchema, status: z.looseObject({ type: z.string() }) });
+/** `ThreadStatus` types of the pinned protocol; an unknown one is a protocol change, not a skip. */
+const statusNotificationSchema = z.looseObject({
+  threadId: threadIdSchema,
+  status: z.looseObject({ type: z.enum(["notLoaded", "idle", "systemError", "active"]) }),
+});
 const usageBreakdownSchema = z.looseObject({
   inputTokens: z.number().int().nonnegative(),
   cachedInputTokens: z.number().int().nonnegative(),
@@ -186,6 +204,19 @@ export function parseChatNotification(method: string, raw: unknown): ChatNotific
   }
 }
 
+function trackerItem(item: ThreadItemView): SubAgentItem {
+  switch (item.kind) {
+    case "spawn":
+    case "subAgentActivity":
+      return item.item;
+    case "other":
+      return { type: item.type };
+    case "agentMessage":
+    case "fileChange":
+      return { type: item.kind };
+  }
+}
+
 /** The tracker's view of a consumed notification, or null when it is not one the tracker reads. */
 export function subAgentNotification(notification: ChatNotification): SubAgentNotification | null {
   switch (notification.method) {
@@ -195,7 +226,7 @@ export function subAgentNotification(notification: ChatNotification): SubAgentNo
       return notification;
     case "item/completed": {
       const { threadId, turnId, item } = notification.params;
-      return { method: "item/completed", params: { threadId, turnId, item: item.kind === "spawn" ? item.item : { type: item.kind === "other" ? item.type : item.kind } } };
+      return { method: "item/completed", params: { threadId, turnId, item: trackerItem(item) } };
     }
     case "thread/tokenUsage/updated":
     case "error":
