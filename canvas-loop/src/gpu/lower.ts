@@ -55,7 +55,7 @@ interface Here {
   readonly ground: readonly (readonly number[])[];
   /** The transform `background`'s paint uses: the base at the top level, the placement inside a picture. */
   readonly groundMatrix: Mat;
-  /** The scope's pickup sources (scene/pickup.ts): undefined inside a lit group, which lowers its children once per layer. */
+  /** The scope's pickup sources (scene/pickup.ts): one per picture (and the top level), started afresh wherever a picture is lowered; undefined in a lit group's material layers, which draw flat material whatever the colour. */
   readonly pickup: PickupIndex | undefined;
   /** Whether a brushed stroke here is a pickup source: not inside a clip, a mask, or a group with a clip or opacity 0. */
   readonly source: boolean;
@@ -190,13 +190,13 @@ export class Lowering {
     // included, drawn as emissive, so it is not lit again (R8).
     const nested = lighting !== undefined && here.mat !== undefined;
     // A nested lit group's emissive replay keeps its pictures on their exact transforms, as its colour lowering does.
-    const own = { ...here, source: here.source && n.clip === undefined && n.opacity > 0, pickup: lighting === undefined ? here.pickup : undefined };
+    const own = { ...here, source: here.source && n.clip === undefined && n.opacity > 0 };
     const inner = lighting === undefined ? own : nested ? { ...own, lights: undefined, mat: undefined, top: false } : { ...own, lights };
     const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
     if (lighting !== undefined && here.mat === undefined) {
       const unit = Math.sqrt(Math.abs(det(here.matrix)));
       const tallest = { height: 0 };
-      const mat = (layer: MaterialLayer, encodeMax: number): Job => this.#job(`${name} material ${layer}`, { effects: undefined, here: { ...own, visible: job.rect, lights: undefined, mat: { layer, fallback: undefined, unit, tallest, encodeMax } }, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
+      const mat = (layer: MaterialLayer, encodeMax: number): Job => this.#job(`${name} material ${layer}`, { effects: undefined, here: { ...own, visible: job.rect, lights: undefined, pickup: undefined, mat: { layer, fallback: undefined, unit, tallest, encodeMax } }, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
       const layer0 = mat(0, MAX_CASTER_HEIGHT);
       let layer1 = mat(1, MAX_CASTER_HEIGHT);
       // A transform can make a caster taller than the encoding holds: encode against the tallest instead.
@@ -310,7 +310,7 @@ export class Lowering {
     const mat = here.mat === undefined ? undefined : { ...here.mat, fallback: n.material ?? here.mat.fallback };
     const job = this.#job(`place ${v.kind} "${v.key}"`, {
       effects: undefined,
-      here: { ...here, matrix: m, ground, groundMatrix: m, mat, top: false },
+      here: { ...here, matrix: m, ground, groundMatrix: m, mat, top: false, pickup: here.mat === undefined ? new PickupIndex() : undefined, source: true },
       body: (inner) => {
         if (v.kind === "picture") this.#nodes(v.children, inner);
         else this.#draw({ shape: linShape(fillRings({ kind: "rect", x: 0, y: 0, w: v.width, h: v.height }, m)), tx: 0, ty: 0, paint: imageRec(v, m), mode: 0, erase: false, mat: this.#matColor(inner, undefined) }, inner);

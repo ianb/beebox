@@ -62,7 +62,7 @@ fn strokeH(q: Where, sd: u32) -> HS {
   let dAb = 0.10 * W * 0.9 * na.z / 0.5 * (0.55 + 0.45 * q.p);
   let ob = 0.87 + 0.08 * (nc.x - 0.5);
   let dob = 0.08 * nc.z / 0.8;
-  let sb = max(0.08 * q.rim, 0.9 / W);
+  let sb = max(0.08, 0.9 / W) * q.rim;
   let sz = select(1.7 * sb, 0.75 * sb, ao > ob);
   let z = (ao - ob) / sz;
   let g = exp(-z * z);

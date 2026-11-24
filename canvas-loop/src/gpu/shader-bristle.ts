@@ -152,7 +152,11 @@ fn cornerAt(w: Walk, j: u32, run: vec2u) -> Corner {
   let outer = smooth01(0.6, 0.95, abs(w.br.offset));
   taper *= 1.0 - 0.45 * outer * (0.5 + 0.5 * noiseCh(w.seed, 600u + w.b, c.s / 4.0));
   if (j == run.x || j == run.y) { taper *= 0.85; }
-  return Corner(vec4f(w.br.offset + driftAt(w, c.s), px / 2.0 * (0.35 + 0.65 * c.p), c.s / w.width, f), vec4f(taper, 0.0, px, sf(w.st, 12u)));
+  // Under a mirroring transform the strip's signed distance runs the other way across the stroke, so the
+  // offset is mirrored too: every strip then reconstructs the same position across (runFs: o = offset − u / half).
+  let e = sv(w.st, 0u);
+  let flip = select(1.0, -1.0, e.x * e.w - e.z * e.y < 0.0);
+  return Corner(vec4f(flip * (w.br.offset + driftAt(w, c.s)), px / 2.0 * (0.35 + 0.65 * c.p), c.s / w.width, f), vec4f(taper, 0.0, px, sf(w.st, 12u)));
 }
 fn putVertex(o: u32, v: array<f32, ${RUN_FLOATS}>) {
   var held = v;
