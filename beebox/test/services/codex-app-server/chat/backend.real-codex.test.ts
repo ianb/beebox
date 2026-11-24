@@ -11,11 +11,11 @@
 // `BBX_TEST_REAL_CODEX=1 pnpm exec tap test/services/codex-app-server/chat/backend.real-codex.test.ts`.
 // It uses the real `~/.codex` (the suite's isolated Codex home has no login),
 // as a dev box does, and skips the plugin install so it leaves that home's
-// config alone. Expect two to four minutes on the cheapest Codex tier.
+// config alone. Expect three to six minutes on the cheapest Codex tier.
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, containing, eventually } from "@ianbicking/tap-check/check";
+import { any, eventually } from "@ianbicking/tap-check/check";
 import { existsSync } from "node:fs";
 import { randomInt } from "node:crypto";
 import { userInfo } from "node:os";
@@ -27,6 +27,11 @@ import { buildScriptEnv } from "../../../../src/core/script-env/core.js";
 import { resolveProcedureModel } from "../../../../src/shared/agent-models.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
 import { line } from "./harness.js";
+import { ChatSessionRegistry } from "../../../../src/core/chat/session/registry/core.js";
+import { createEventBus } from "../../../../src/core/event-bus/core.js";
+import type { ChatMessage, ChatMessageResult, TaskEvent } from "../../../../src/core/chat/message-types.js";
+import { wakeForSubagent } from "../../../../src/webapp/routes/chat/subagent-wake.js";
+import { createCodexSdkSession } from "../../../../src/services/codex-sdk-session/core.js";
 
 const realCodexHome = join(userInfo().homedir, ".codex");
 const skipReason = process.env["BBX_TEST_REAL_CODEX"] !== "1"
@@ -36,6 +41,7 @@ const skip = skipReason === null ? false : `codex-chat-real: ${skipReason}`;
 
 const MODEL = resolveProcedureModel({ engine: "codex", model: "efficient" });
 const TURN_MS = 120_000;
+const SYSTEM_PROMPT = "This is an automated test. Follow the person's instructions exactly and keep replies short.";
 
 interface RealChat {
   run: ChatBackendRun;
@@ -54,7 +60,7 @@ async function startRealChat(t: Test, opts: { box: TmpBox; resumeSessionId?: str
   const run = backend.start({
     engine: "codex",
     cwd: box.root,
-    systemPrompt: "This is an automated test. Follow the person's instructions exactly and keep replies short.",
+    systemPrompt: SYSTEM_PROMPT,
     model: MODEL,
     env,
     ...(resumeSessionId === undefined ? {} : { resumeSessionId }),
@@ -98,53 +104,81 @@ async function closeChat(chat: RealChat): Promise<void> {
 
 const text = (value: string): ChatContentBlock => ({ type: "text", text: value });
 
-// ## A sub-agent outlives its parent's turn and settles; its reply reaches the next turn
+// ## A sub-agent outlives its parent's turn, and its result wakes the chat
 //
-// The parent starts a sub-agent and ends its turn at once. The strip's task
-// starts, then settles `completed`, and the level empties. The sub-agent's
-// last message is a note the backend puts before the next turn, so the parent
-// can quote a word only the sub-agent produced.
-void test("A sub-agent outlives its parent's turn and settles; its reply reaches the next turn", { skip, timeout: 600_000 }, async (t) => {
-  const box = await makeTmpBox();
-  t.teardown(() => box.cleanup());
-  const chat = await startRealChat(t, { box });
-  const word = `heron${String(randomInt(1000, 9999))}`;
+// Through a real chat session, wired as the chat routes wire it: a settled
+// task marked `wake` starts a self-started turn (`subagent-wake.ts`). The
+// parent starts a sub-agent and ends its turn; its result comes first. The
+// sub-agent waits, then writes a number of its own choosing to a file and
+// replies with it. With no further message, the chat takes one turn by
+// itself, and its reply names the number the test reads from the file: only
+// the sub-agent's result could have told the parent.
+void test("A sub-agent outlives its parent's turn, and its result wakes the chat with a value only it knew", { skip, timeout: 600_000 }, async (t) => {
+  const box = await makeTmpBox({ git: true });
+  const previousHome = process.env["CODEX_HOME"];
+  // The session's preflight checks the Codex login in this process's Codex home.
+  process.env["CODEX_HOME"] = realCodexHome;
+  const backend = createCodexAppChatBackend({ ensurePlugin: async () => {} });
+  const registry = new ChatSessionRegistry(box.root, {
+    backend,
+    buildSessionOptions: () => ({ systemPrompt: async () => SYSTEM_PROMPT, skipBootstrap: true, extraEnv: { CODEX_HOME: realCodexHome } }),
+  });
+  const eventBus = createEventBus(box.root);
+  t.teardown(async () => {
+    await registry.shutdown();
+    eventBus.close();
+    if (previousHome === undefined) delete process.env["CODEX_HOME"];
+    else process.env["CODEX_HOME"] = previousHome;
+    await box.cleanup();
+  });
+  const session = registry.createNew({ engine: "codex", model: MODEL });
+  const events: string[] = [];
+  const replies: string[] = [];
+  let turnText = "";
+  session.on("message", (msg: ChatMessage) => {
+    if (msg.type === "assistant") turnText += msg.message.content.map((block) => block.text ?? "").join("");
+  });
+  session.on("done", (msg: ChatMessageResult) => { events.push(`result ${msg.subtype}`); replies.push(turnText); turnText = ""; });
+  // The chat routes' listener (`webapp/routes/chat/register.ts`).
+  session.on("task", (task: TaskEvent) => {
+    events.push(`task ${task.phase}${task.status === undefined ? "" : ` ${task.status}`}`);
+    if (task.wake === true) void wakeForSubagent({ registry, eventBus, session, task });
+  });
 
-  await chat.turn([text(
-    `Use spawn_agent to start one sub-agent whose whole task is: reply with exactly the word ${word} and nothing else. ` +
-    "Do not wait for it and do not tell me the word; end your turn right after starting it with one short line.",
-  )]);
-  // The task starts during the parent's turn; its id is the child thread's.
-  t.check(chat.lines, containing([any(String).matches(/^task started \S+ running /)]));
-  const taskId = chat.lines.find((l) => l.startsWith("task started "))?.split(" ")[2] ?? "";
-
-  await chat.waitFor((lines) => lines.at(-1) === "level []", { label: "the sub-agent settled and the level emptied", timeoutMs: 240_000 });
-  t.check(chat.lines.filter((l) => l.startsWith(`task settled ${taskId} `)), [any(String).startsWith(`task settled ${taskId} completed `)]);
-
-  const reply = await chat.turn([text("What exact word did the sub-agent reply with? Answer from what you were told; do not run anything.")]);
-  t.check(reply, any(String).includes(word));
-  await closeChat(chat);
+  await session.send(
+    "Use spawn_agent to start one sub-agent whose whole task is: run `sleep 20`, then choose a random 8-digit number, " +
+    "write exactly that number to the file subagent-result.txt in the current directory, and reply with only that number. " +
+    "Do not wait for it and do not guess the number; end your turn right after starting it with one short line.",
+  );
+  await eventually(() => replies.length >= 2, { label: "the parent's result, then one turn the chat took by itself", timeoutMs: 360_000, intervalMs: 500 });
+  const number = (await box.read("subagent-result.txt")).trim();
+  t.check(number, any(String).matches(/^\d{8}$/));
+  // The parent's own result came before the sub-agent settled; the wake turn after.
+  t.check(events.filter((event) => event.startsWith("result") || event.startsWith("task started") || event.startsWith("task settled")), [
+    "task started running", "result completed", "task settled completed", "result completed",
+  ]);
+  t.check(replies[1], any(String).includes(number));
 });
 
-// ## A fresh run that resumes the thread still knows what was said
+// ## A thread made by `codex exec` continues in the app-server backend
 //
-// The fact is only in the conversation, never in the instructions, so the
-// second run can quote it only by resuming the first run's thread.
-void test("A fresh run that resumes the thread still knows what was said", { skip, timeout: 600_000 }, async (t) => {
+// Existing Codex chats were made by `codex exec` (the SDK path batch runs
+// still use). The fact is only in that thread's conversation, never in the
+// instructions, so the app-server run can quote it only by resuming it.
+void test("A thread made by codex exec continues in the app-server backend", { skip, timeout: 600_000 }, async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
   const codeWord = `periwinkle-${String(randomInt(1000, 9999))}`;
+  const env = { ...await buildScriptEnv(box.root), CODEX_HOME: realCodexHome };
+  const exec = createCodexSdkSession({ cwd: box.root, systemPrompt: SYSTEM_PROMPT, model: MODEL, env, turnTimeoutMs: TURN_MS, analytics: false });
+  const first = await exec.run({ input: `Remember this: the code word is ${codeWord}. Reply only OK.` });
+  t.check(first.status, "completed");
 
-  const first = await startRealChat(t, { box });
-  await first.turn([text(`Remember this: the code word is ${codeWord}. Reply only OK.`)]);
-  const threadId = first.sessionId();
-  await closeChat(first);
-
-  const second = await startRealChat(t, { box, resumeSessionId: threadId });
-  const reply = await second.turn([text("What is the code word I gave you? Reply with only the code word.")]);
-  t.check(second.sessionId(), threadId);
+  const resumed = await startRealChat(t, { box, resumeSessionId: first.sessionId });
+  const reply = await resumed.turn([text("What is the code word I gave you? Reply with only the code word.")]);
+  t.check(resumed.sessionId(), first.sessionId);
   t.check(reply, any(String).includes(codeWord));
-  await closeChat(second);
+  await closeChat(resumed);
 });
 
 // ## An image reaches the model
