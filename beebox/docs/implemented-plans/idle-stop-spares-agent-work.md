@@ -1,6 +1,6 @@
 ---
 title: "Idle stops spare a box's running agent work"
-status: draft
+status: implemented
 workstream: agent-work-idle
 issues: []
 ---
