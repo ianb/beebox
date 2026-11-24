@@ -1,12 +1,15 @@
 ---
 title: "A fresh chat's streaming session can be orphaned from the registry while its start record is written"
-workstream: unattached
+workstream: agent-work-idle
 area: beebox
 labels: [chat]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-agent-work-idle — cross-model review (codex gpt-6.2-astra) of the idle-stop work hold
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-24):** Reproduced by a registry test (lookup by the fresh id before promotion built a second session). Promotion now runs before the start record's first await, and the session adopts its id before it fires onSessionIdAssigned so promotion can find it.
 
 A cross-model reviewer traced this; it is not reproduced yet (UNVERIFIED).
 
