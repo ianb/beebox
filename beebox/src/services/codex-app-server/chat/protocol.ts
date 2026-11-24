@@ -15,21 +15,6 @@ import type { CodexTokenUsage } from "../../../core/codex-usage.js";
 import { assertNever } from "../../../shared/invariant.js";
 import type { CollabAgentToolCallItem, SubAgentActivityItem, SubAgentItem, SubAgentNotification, TrackedTurn } from "./sub-agents.js";
 
-/** `UserInput` entries the backend sends: text and local images. */
-export type AppServerUserInput =
-  | { type: "text"; text: string; text_elements: never[] }
-  | { type: "localImage"; path: string };
-
-/** The `thread/start` params the backend sets (`v2/ThreadStartParams.ts`). */
-export interface AppServerThreadParams {
-  model?: string;
-  cwd: string;
-  approvalPolicy: "never";
-  sandbox: "danger-full-access";
-  developerInstructions: string;
-  config: Record<string, unknown>;
-}
-
 const turnStatusSchema = z.enum(["completed", "interrupted", "failed", "inProgress"]);
 
 const turnSchema = z.looseObject({

@@ -155,7 +155,7 @@ export class AppServerTransport {
     this.notify("initialized");
   }
 
-  request({ operation, params, timeoutMs }: { operation: string; params: Record<string, unknown>; timeoutMs: number }): Promise<unknown> {
+  request({ operation, params, timeoutMs }: { operation: string; params: object; timeoutMs: number }): Promise<unknown> {
     // Written to a dead process, the request would wait out its whole timeout.
     if (this.lostError !== null) return Promise.reject(this.lostError);
     if (this.closing) return Promise.reject(new AppServerClosedError({ label: this.label }));

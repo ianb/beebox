@@ -8,7 +8,8 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, str } from "@ianbicking/tap-check/check";
+import { any, eventually, str } from "@ianbicking/tap-check/check";
+import { once } from "node:events";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { wakeForSubagent } from "../../../../src/webapp/routes/chat/subagent-wake.js";
@@ -36,23 +37,54 @@ async function setup(t: { teardown(fn: () => Promise<void> | void): void }) {
   return { backend, registry, eventBus, session: registry.getOrCreate(SESSION) };
 }
 
+/** Text sent into a run, one block per line. */
+function sentText(run: { sent: { type: string; text?: string }[][] } | undefined): string[] {
+  return (run?.sent ?? []).map((content) => content.map((block) => block.text ?? block.type).join("\n"));
+}
+
+/** A chat whose run is live and ready: one turn has completed. */
+async function readyChat(t: Parameters<typeof setup>[0]) {
+  const chat = await setup(t);
+  const done = once(chat.session, "done");
+  await chat.session.send("hello");
+  await waitForRuns(chat.backend, { count: 1, timeoutMs: 3000 });
+  chat.backend.runs[0]?.emitResult();
+  await done;
+  return chat;
+}
+
 void test("An idle chat takes one wake turn whose input names the finished sub-agent", async (t) => {
-  const { backend, registry, eventBus, session } = await setup(t);
+  const { backend, registry, eventBus, session } = await readyChat(t);
   const waking = wakeForSubagent({ registry, eventBus, session, task: SETTLED });
-  await waitForRuns(backend, { count: 1, timeoutMs: 3000 });
+  await eventually(() => (backend.runs[0]?.sent.length ?? 0) > 1, { label: "wake sent" });
   backend.runs[0]?.emitResult();
   await waking;
-  const sent = backend.runs[0]?.sent.flat().map((block) => (block.type === "text" ? block.text : block.type)).join("\n") ?? "";
-  t.check(sent, str`${any(String)}<background-wake at="${any(String)}" task="Build the reading view">The Bee Box started this turn by itself: a background sub-agent you started has finished.${any(String)}</background-wake>${any(String)}`);
+  t.check(sentText(backend.runs[0])[1], str`${any(String)}<background-wake at="${any(String)}" task="Build the reading view">The Bee Box started this turn by itself: a background sub-agent you started has finished.${any(String)}</background-wake>${any(String)}`);
 });
 
 void test("A busy chat, or a settle not marked for waking, takes no wake turn", async (t) => {
-  const { backend, registry, eventBus, session } = await setup(t);
+  const { backend, registry, eventBus, session } = await readyChat(t);
   await wakeForSubagent({ registry, eventBus, session, task: UNMARKED });
-  const unmarked = backend.runs.length;
+  const unmarked = backend.runs[0]?.sent.length;
   await session.send("still talking");
-  await waitForRuns(backend, { count: 1, timeoutMs: 3000 });
   await wakeForSubagent({ registry, eventBus, session, task: SETTLED });
-  t.check({ unmarked, whileBusy: backend.runs[0]?.sent.length }, { unmarked: 0, whileBusy: 1 });
+  t.check({ unmarked, whileBusy: backend.runs[0]?.sent.length }, { unmarked: 1, whileBusy: 2 });
+  backend.runs[0]?.emitResult();
+});
+
+// A turn's result starts draining the person's queued message: the drain
+// takes it out of the queue, then waits for admission, while the session does
+// not yet read as busy. A sub-agent settling in that gap must not wake the
+// chat ahead of the person's message, which carries the result instead.
+void test("A wake does not overtake the person's message while it is being drained", async (t) => {
+  const { backend, registry, eventBus, session } = await readyChat(t);
+  await session.send("build it");
+  session.enqueue("the person's next message");
+  let waking: Promise<void> | null = null;
+  session.once("done", () => { queueMicrotask(() => { waking = wakeForSubagent({ registry, eventBus, session, task: SETTLED }); }); });
+  backend.runs[0]?.emitResult();
+  await eventually(() => waking !== null && (backend.runs[0]?.sent.length ?? 0) >= 3, { label: "queued message delivered" });
+  await waking;
+  t.check(sentText(backend.runs[0]).map((text) => text.split("\n").at(-1)), ["hello", "build it", "the person's next message"]);
   backend.runs[0]?.emitResult();
 });

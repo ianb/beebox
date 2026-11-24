@@ -10,6 +10,7 @@
  */
 
 import type { ServerRequest, ServerRequestAnswer } from "../transport.js";
+import { APPROVAL_ANSWERS } from "./requests.js";
 
 /** JSON-RPC "method not found". */
 const METHOD_NOT_FOUND = -32601;
@@ -17,10 +18,11 @@ const METHOD_NOT_FOUND = -32601;
 function answerFor(method: string): ServerRequestAnswer {
   switch (method) {
     case "item/commandExecution/requestApproval":
+      return { result: APPROVAL_ANSWERS.commandExecution };
     case "item/fileChange/requestApproval":
-      return { result: { decision: "decline" } };
+      return { result: APPROVAL_ANSWERS.fileChange };
     case "item/permissions/requestApproval":
-      return { result: { permissions: {}, scope: "turn" } };
+      return { result: APPROVAL_ANSWERS.permissions };
     default:
       return { error: { code: METHOD_NOT_FOUND, message: `Bee Box chat does not support the server request ${method}` } };
   }

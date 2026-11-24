@@ -204,7 +204,9 @@ export class ChatSession extends EventEmitter {
 
   /** Settles once every send now preparing a turn or starting its run has finished or failed. */
   // `isOpeningTurn`: a send holds the turn but still awaits admission or readiness, before `isBusy()` turns true.
-  whenStarted(): Promise<unknown> { return Promise.allSettled(this.opening); } isOpeningTurn(): boolean { return this.opening.size > 0; }
+  // `wakeEligible`: a self-started turn (a sub-agent wake) may go now: a ready live run, nothing queued, no drain or send under way, so it overtakes no message of the person's.
+  // `ownSend`: asked from the wake's own admission and dispatch checks, where its send is the one opening send.
+  whenStarted(): Promise<unknown> { return Promise.allSettled(this.opening); } isOpeningTurn(): boolean { return this.opening.size > 0; } wakeEligible(ownSend: boolean): boolean { return this.liveRun() !== null && this.state.phase === "ready" && this.messageQueue.length === 0 && this.draining === null && this.opening.size === (ownSend ? 1 : 0) && (ownSend || !this.preparingTurn); }
 
   /**
    * Return to `idle` after a run failed to start, and deal with anything that
