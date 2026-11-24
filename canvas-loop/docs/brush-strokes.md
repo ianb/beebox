@@ -81,6 +81,7 @@ variable needs the `BrushPreset` type:
 | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
 | `spread` | bristle | random variation between bristles |
 | `medium` | bristle | `"oil"`, `"acrylic"` or `"gouache"`: one opaque paint body with that medium's relief, rims and sheen; absent, separate bristle lines |
+| `pickup` | bristle | with a `medium`: how much of the colour under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0.1, `gouache` 0) |
 | `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
 | `lightJitter` | stamp, bristle | each dab or bristle shifts its lightness by up to ± this much, 0..1 |
 | `tip`, `spacing`, `flow`, `sizeByPressure`, `opacityByPressure` | smear | as for stamp brushes |
@@ -107,6 +108,22 @@ stroke shows its grooves.
 ```ts
 v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", weight: 14, brush: "oil" })
 ```
+
+An `oil` stroke drags the colour under its start along its bristle
+lanes, in streaks that fade within one or two widths: leaves pull the sky
+into their starts, dabs pick up their neighbours. The renderer chooses
+that colour: the colour of the latest earlier brushed stroke whose centre
+line passes within its half width of the start, in the same picture (or
+at the top level). Lower it with `pickup`:
+`brush: { preset: "oil", pickup: 0.2 }`; `pickup: 0` turns it off.
+
+- Only brushed strokes are picked up. Paint an underpainting meant to be
+  dragged with a brush; a flat fill or a background is not picked up.
+- A stroke inside a clip, a mask, or a group with a `clip` or opacity 0
+  is never picked up, and an eraser does not stop it. Inside a lit group
+  nothing is picked up.
+- One drawing picks up one colour, at its first point, for all its
+  contours.
 
 - A paint brush needs a solid stroke colour, not a gradient.
 - The light is fixed, from the upper left, and baked into the stroke's
