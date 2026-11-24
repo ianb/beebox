@@ -2,7 +2,7 @@
 //
 // Only the shared Codex session adapter imports the official SDK. Product callers
 // consume Bee Box contracts. The raw app-server compatibility client is only
-// available to transcript administration.
+// available to transcript administration, and the raw transport only to it.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -23,6 +23,12 @@ void test("line 19", async (t) => {
 
   t.check(importers('codex-history-server.js"'), [
     "src/core/chat/session/codex-transcript/core.ts",
+  ]);
+
+  // The raw app-server transport has exactly its two intended clients: the
+  // history/admin client and (plan:codex-chat-app-server) the chat backend.
+  t.check(importers('codex-app-server/transport.js"'), [
+    "src/services/codex-history-server.ts",
   ]);
 
   t.check(fs.existsSync(path.join("src", "services", "codex-app-server.ts")), false);
