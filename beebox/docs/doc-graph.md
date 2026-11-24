@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-24T03:44:44Z
-Total documents: 734
+Generated: 2026-11-24T05:10:19Z
+Total documents: 735
 
 ## Issues
 
@@ -12747,6 +12747,16 @@ References:
 - → docs/agent-guide.md (mention)
 - → ../issues/closed/features/2026-03-21-markdown-cards-replacing-xml.md (link)
 - → docs/cards/format.md (mention)
+
+#### docs/unimplemented-plans/canvas-loop-fullscreen.md
+
+Title: "canvas-loop fullscreen: a figure control and a full-view page mode" | 186 lines | past proposal | superseded
+
+Referenced by:
+- ../issues/features/2026-11-24-box-fullscreen-container.md:22 (mention) — **Prior work.** The superseded plan `beebox/docs/unimplemented-plans/canvas-loop-fullscreen.md` designed fullscreen insi
+
+References:
+- → ../issues/features/2026-11-24-box-fullscreen-container.md (frontmatter)
 
 #### docs/unimplemented-plans/canvas-loop-gpu-medium.md
 
