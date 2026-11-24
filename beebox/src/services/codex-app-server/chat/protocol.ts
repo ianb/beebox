@@ -50,7 +50,7 @@ const threadResponseSchema = z.looseObject({ thread: z.looseObject({ id: z.strin
 const turnStartResponseSchema = z.looseObject({ turn: z.looseObject({ id: z.string().min(1) }) });
 
 /** A `thread/start` or `thread/resume` response failed to parse. */
-export class AppServerResponseError extends Error {
+class AppServerResponseError extends Error {
   readonly operation: string;
 
   constructor(options: { operation: string; issues: string }) {
@@ -61,7 +61,7 @@ export class AppServerResponseError extends Error {
 }
 
 /** A notification the backend consumes failed to parse. */
-export class AppServerFrameError extends Error {
+class AppServerFrameError extends Error {
   readonly method: string;
 
   constructor(options: { method: string; issues: string }) {

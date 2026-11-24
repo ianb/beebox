@@ -24,7 +24,7 @@ import { expandInstructionIncludes } from "../../../core/agent-context-includes.
 import { instructionFilePath } from "../../../core/agent-instruction-files.js";
 import { loadCodexTelemetry } from "../../../core/box/config.js";
 import { findBoxRoot } from "../../../lib/paths/core.js";
-import { codexFailureEvent } from "../failure-event.js";
+import { codexFailureEvent } from "./failure-event.js";
 import { codexSdkConfig, prepareCodexEnvironment } from "../../codex-sdk-session/core.js";
 import { CODEX_BOX_SANDBOX } from "../../codex-sdk-session/sandbox.js";
 import type { ChatRunContext } from "./context.js";

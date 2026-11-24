@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { CodexSdkItem } from "./codex-sdk-session/core.js";
-import type { ChatMessageAssistant, ChatMessageContent } from "../core/chat/message-types.js";
+import type { ChatMessageContent } from "../core/chat/message-types.js";
 import type { SessionContentBlock } from "../cli/lib/session-content.js";
 import { isRecord } from "../shared/is-record.js";
 import { declaredPresent } from "../lib/declared-present.js";
@@ -266,7 +266,7 @@ function normalizeCollabToolCall(item: z.infer<typeof collabToolCallSchema>): Co
  * flowing on as `undefined` (which reads as a duplicate frame downstream) or
  * throwing where it is read.
  */
-export function codexSdkItemId(item: CodexSdkItem): string | null {
+function codexSdkItemId(item: CodexSdkItem): string | null {
   const id = declaredPresent(item.id);
   if (id === null) {
     console.warn(`[codex-tool-activity] codex SDK emitted a ${item.type} item with no id; dropping it`);
@@ -333,15 +333,4 @@ function warnUnknownItemType(item: unknown): void {
   if (warnedItemTypes.has(type)) return;
   warnedItemTypes.add(type);
   console.warn(`[codex-tool-activity] unknown Codex item type "${type}" — not rendered as activity`);
-}
-
-export function codexSdkToolChatMessage(item: CodexSdkItem, sessionId: string): ChatMessageAssistant | null {
-  const tool = normalizeCodexSdkToolItem(item);
-  if (tool === null) return null;
-  return {
-    type: "assistant",
-    session_id: sessionId,
-    uuid: tool.id,
-    message: { role: "assistant", content: [tool] },
-  };
 }
