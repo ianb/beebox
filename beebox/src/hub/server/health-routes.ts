@@ -31,6 +31,7 @@ import { verifyDiagBearerKey } from "../../webapp/auth.js";
 import { errorMessage } from "../../shared/error-guards.js";
 import type { Endpoint, EndpointProvider } from "../endpoints.js";
 import { fetchEndpoint } from "../endpoint-fetch.js";
+import { WORK_HOLD_PATH, verifyWorkProbeKey } from "../../lib/work-hold-contract.js";
 import type { HubHealth } from "./core.js";
 import type { DiskHealth } from "../disk-health.js";
 
@@ -71,6 +72,17 @@ export function registerHealthRoutes(
     };
     return reply.status(health.status === "unhealthy" ? 503 : 200).send(health);
   });
+
+  // The dev router asks this before it stops a worktree that looks idle by
+  // HTTP (`webapp/server/work-hold.ts`). Gated on the router's own probe key,
+  // which production never sets; registered only where the provider relays.
+  const relayWorkHold = endpoints.relayWorkHold?.bind(endpoints);
+  if (relayWorkHold !== undefined) {
+    app.get(WORK_HOLD_PATH, async (request, reply) => {
+      if (!verifyWorkProbeKey(request)) return reply.status(401).send({ status: "unauthorized" });
+      return relayWorkHold();
+    });
+  }
 
   // `?box=` names the canary; unset picks the first configured slug. On a lazy
   // hub `ensureRunning` cold-starts and waits for readiness; on a non-lazy hub

@@ -13,6 +13,8 @@
  */
 
 /** Where a box's traffic goes right now. */
+import type { WorkHold } from "../lib/work-hold-contract.js";
+
 export interface Endpoint {
   slug: string;
   /** e.g. `http://127.0.0.1:54213` — no trailing slash. With `socketPath`
@@ -64,6 +66,12 @@ export interface EndpointProvider {
    * unknown slug, or when the provider records no reason.
    */
   unavailable?(slug: string): string | undefined;
+  /**
+   * Whether agent work is running in any live box, for the dev router's idle
+   * stop (`GET /healthz/work`). Only the supervisor offers it: the lazy hub it
+   * backs is a dev shape, and production's socket provider omits it.
+   */
+  relayWorkHold?(): Promise<WorkHold>;
 }
 
 /**
