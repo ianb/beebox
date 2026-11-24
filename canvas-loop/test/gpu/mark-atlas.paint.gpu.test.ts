@@ -107,3 +107,48 @@ test("the three presets differ: in most pixels, in their brightest highlight, an
   assert.ok(brightest(oil) > brightest(acrylic) && brightest(acrylic) > brightest(gouache));
   assert.ok(tail(acrylic) < tail(oil));
 });
+
+/** A yellow `oil` stroke starting at (40, 50), over `under` (drawings drawn first), with pickup `pickup`. */
+async function overPaint(t: TestContext, s: { under: (v: View) => Drawing; pickup: number; first?: boolean }): Promise<Pixels | undefined> {
+  if (gpu === undefined) {
+    t.skip("Dawn found no GPU adapter on this machine; pickup not checked");
+    return undefined;
+  }
+  return renderOnce(gpu, {
+    size: SIZE,
+    draw: (v: View): Drawing => {
+      const yellow = v.line(40, Y, 300, Y, { stroke: "#f0d040", weight: 24, brush: { preset: "oil", pickup: s.pickup }, gesture: { pressure: "even", seed: 11 } });
+      return s.first === true ? [yellow, s.under(v)] : [s.under(v), yellow];
+    },
+  });
+}
+
+const slab = (colour: string) => (v: View): Drawing => v.line(20, Y, 70, Y, { stroke: colour, weight: 40, brush: "bristle", gesture: { pressure: "even", seed: 3 } });
+/** Red under the start, then blue over it inside a clip that hides it all. */
+const hiddenBlue = (v: View): Drawing => [slab("#d02020")(v), v.clip([[200, 0], [210, 0], [210, 5]], slab("#2040e0")(v))];
+
+/** Mean green, blue and luminance over the yellow stroke's first width (x 44-64), inner rows. */
+function startTint(px: Pixels): { green: number; blue: number; light: number } {
+  const ps = region(px, { x0: 44, x1: 64, y0: Y - 8, y1: Y + 9 });
+  const mean = (f: (p: number[]) => number): number => ps.reduce((s, p) => s + f(p), 0) / ps.length;
+  return { green: mean((p) => p[1] ?? 0), blue: mean((p) => p[2] ?? 0), light: mean(luma) };
+}
+
+test("a paint body picks up the latest source under its start (a stroke hidden by a clip is not one), the same way every run", async (t) => {
+  const picked = await overPaint(t, { under: hiddenBlue, pickup: 0.5 });
+  const again = await overPaint(t, { under: hiddenBlue, pickup: 0.5 });
+  const plain = await overPaint(t, { under: hiddenBlue, pickup: 0 });
+  const black = await overPaint(t, { under: slab("#000000"), pickup: 0.5 });
+  const blackPlain = await overPaint(t, { under: slab("#000000"), pickup: 0 });
+  const alone = await overPaint(t, { under: () => null, pickup: 0.5 });
+  const alonePlain = await overPaint(t, { under: () => null, pickup: 0 });
+  if (picked === undefined || again === undefined || plain === undefined || black === undefined || blackPlain === undefined || alone === undefined || alonePlain === undefined) return;
+  const [p, q, b, bq] = [startTint(picked), startTint(plain), startTint(black), startTint(blackPlain)];
+  t.diagnostic(`green picked ${p.green.toFixed(1)}, plain ${q.green.toFixed(1)}; blue picked ${p.blue.toFixed(1)}, plain ${q.blue.toFixed(1)}; light black ${b.light.toFixed(1)}, plain ${bq.light.toFixed(1)}`);
+  // Red (#d02020) pulls the yellow's green down and its blue no higher; the hidden blue (#2040e0) would raise blue.
+  assert.ok(p.green < q.green - 10);
+  assert.ok(p.blue <= q.blue + 1);
+  assert.deepEqual(picked.data, again.data);
+  assert.ok(b.light < bq.light - 10, "black is a colour, not a miss");
+  assert.deepEqual(alone.data, alonePlain.data, "control: nothing under the start, nothing picked up");
+});
