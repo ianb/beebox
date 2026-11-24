@@ -64,3 +64,12 @@ test("marks wholly off the canvas are not counted; marks that differ in length b
   const near = countDots(scene((v) => [dab(v, { x: 50, y: 50, length: 2.9, weight: 2 }), dab(v, { x: 49.9, y: 50, length: 3.1, weight: 2 })]), size);
   assert.equal(near.marks, 2);
 });
+
+test("a group or placement at opacity 0 and a singular transform count no marks; crossing dabs with one box stay two marks", () => {
+  const dots = (v: View): Drawing => grid(40, (x, y) => dab(v, { x, y, length: 3, weight: 7 }));
+  assert.equal(countDots(scene((v) => v.group({ opacity: 0 }, dots(v))), size).marks, 0);
+  assert.equal(countDots(scene((v) => v.place(v.picture({ key: "dots", width: 200, height: 100 }, () => dots(v)), 0, 0, { opacity: 0 })), size).marks, 0);
+  assert.equal(countDots(scene((v) => v.at({ scale: [1, 0] }, dots(v))), size).marks, 0);
+  const brushed = { stroke: "#335", weight: 5, brush: "ink" } as const;
+  assert.equal(countDots(scene((v) => [v.line(9, 9, 13, 13, brushed), v.line(9, 13, 13, 9, brushed)]), size).marks, 2);
+});

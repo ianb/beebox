@@ -9,7 +9,9 @@
 // and placements around it. Mask artwork (a stencil), erasing marks and marks
 // wholly off the canvas are left out, and a mark drawn again with the same
 // geometry (a picture placed over itself, a cross-fade) counts once. Clips are
-// not read: a mark a clip hides counts.
+// not read: a mark a clip hides counts. A group or placement at opacity 0 is
+// left out, so a fade-in's first frame does not use up the run's warning.
+// Coverage is estimated from each subpath's box grown by half the width.
 import { polylines } from "../../scene/geometry/flatten.js";
 import { IDENTITY, apply, det, maxScale, mul } from "../../scene/mat.js";
 import type { Mat, Scene, SceneNode, ShapeNode } from "../../scene/nodes.js";
@@ -36,9 +38,10 @@ export interface DotCount {
 type Box4 = [number, number, number, number];
 
 /** One mark's length along its outline, its width, and the box of each drawn subpath, in canvas pixels. */
-function measure(n: ShapeNode, m: Mat): { length: number; width: number; boxes: Box4[] } {
+function measure(n: ShapeNode, m: Mat): { length: number; width: number; boxes: Box4[]; start: readonly number[] } {
   let length = 0;
   const boxes: Box4[] = [];
+  let start: readonly number[] = [];
   for (const poly of polylines(n.geom, maxScale(m))) {
     const p = poly.pts;
     let first: readonly [number, number] | undefined;
@@ -47,7 +50,10 @@ function measure(n: ShapeNode, m: Mat): { length: number; width: number; boxes: 
     for (let i = 0; i + 1 < p.length; i += 2) {
       const q = apply(m, [p[i] ?? 0, p[i + 1] ?? 0]);
       if (last !== undefined) length += Math.hypot(q[0] - last[0], q[1] - last[1]);
-      first ??= q;
+      if (first === undefined) {
+        first = q;
+        if (start.length === 0) start = q;
+      }
       last = q;
       box[0] = Math.min(box[0], q[0]);
       box[1] = Math.min(box[1], q[1]);
@@ -57,7 +63,7 @@ function measure(n: ShapeNode, m: Mat): { length: number; width: number; boxes: 
     if (poly.closed && first !== undefined && last !== undefined) length += Math.hypot(first[0] - last[0], first[1] - last[1]);
     if (box[0] <= box[2]) boxes.push(box);
   }
-  return { length, width: n.style.weight * Math.sqrt(Math.abs(det(m))), boxes };
+  return { length, width: n.style.weight * Math.sqrt(Math.abs(det(m))), boxes, start };
 }
 
 /** The brushed marks of `scene`, on a canvas of `size`: how many are dots and how much of the canvas the dots touch. */
@@ -72,13 +78,15 @@ export function countDots(scene: Scene, size: { width: number; height: number })
   const mark = (n: ShapeNode, m: Mat): void => {
     const s = n.style;
     if (s.brush === undefined || s.stroke === undefined || s.erase) return;
-    const { length, width, boxes } = measure(n, m);
+    const { length, width, boxes, start } = measure(n, m);
+    // A singular transform leaves no width: the renderer draws nothing there.
+    if (!(width > 0 && Number.isFinite(width))) return;
     const half = width / 2;
     // Only what can reach the canvas counts: a mark wholly off it is neither a dot nor a stroke there.
     const onCanvas = boxes.filter((b) => b[2] + half > 0 && b[0] - half < size.width && b[3] + half > 0 && b[1] - half < size.height);
     if (onCanvas.length === 0) return;
     // A copy is the same numbers again; distinct marks differ in some digit.
-    const key = `${boxes.flat().join(",")},${length},${width}`;
+    const key = `${start.join(",")},${boxes.flat().join(",")},${length},${width}`;
     if (seen.has(key)) return;
     seen.add(key);
     marks++;
@@ -108,6 +116,9 @@ export function countDots(scene: Scene, size: { width: number; height: number })
           visit(n.children, mul(m, n.matrix));
           break;
         case "group":
+          // A group at opacity 0 (a fade's first frame) shows nothing.
+          if (n.opacity > 0) visit(n.children, m);
+          break;
         case "clip":
           visit(n.children, m);
           break;
@@ -115,7 +126,7 @@ export function countDots(scene: Scene, size: { width: number; height: number })
           visit(n.body, m);
           break;
         case "place":
-          if (n.picture.kind === "picture" && !n.erase) visit(n.picture.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
+          if (n.picture.kind === "picture" && !n.erase && n.opacity > 0) visit(n.picture.children, mul(m, [1, 0, 0, 1, n.x, n.y]));
           break;
         case "text":
         case "light":
