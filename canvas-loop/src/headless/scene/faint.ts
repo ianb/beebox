@@ -9,7 +9,8 @@
 // says where the mark is: the centre of its outline's box, in its picture's
 // coordinates or the canvas's, since a helper's line does not say which of its
 // marks is the faint one.
-import { geomBox, transformed } from "../../scene/bounds.js";
+import { polylines } from "../../scene/geometry/flatten.js";
+import { apply } from "../../scene/mat.js";
 import type { Geom, Mat } from "../../scene/nodes.js";
 
 /** A mark whose strongest pixel is under this opacity counts as too faint to see. */
@@ -27,16 +28,25 @@ export interface MeasuredMark {
   readonly centre?: readonly [number, number] | undefined;
 }
 
-/** The centre of `geom`'s box under `matrix`. */
+/** The centre of the box around `geom`'s drawn outline under `matrix` (a path's trailing `move` draws nothing and is left out). */
 export function markCentre(geom: Geom, matrix: Mat): [number, number] {
-  const b = transformed(matrix, geomBox(geom));
-  return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const poly of polylines(geom, 1)) {
+    for (let i = 0; i + 1 < poly.pts.length; i += 2) {
+      const [x, y] = apply(matrix, [poly.pts[i] ?? 0, poly.pts[i + 1] ?? 0]);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
+    }
+  }
+  return x0 <= x1 ? [(x0 + x1) / 2, (y0 + y1) / 2] : [Number.NaN, Number.NaN];
 }
 
 /** `line in picture "tuft" [1], centred at (12,30) in the picture's coordinates`: the call, and where its mark is. */
 function where(m: MeasuredMark): string {
   const c = m.centre;
-  const at = c === undefined ? "" : `centred at (${Math.round(c[0])},${Math.round(c[1])}) in ${m.picture === undefined ? "canvas" : "the picture's"} coordinates`;
+  const at = c === undefined || !Number.isFinite(c[0]) ? "" : `centred at (${Math.round(c[0])},${Math.round(c[1])}) in ${m.picture === undefined ? "canvas" : "the picture's"} coordinates`;
   if (m.picture === undefined) return at === "" ? m.call : `${m.call} ${at}`;
   return `${m.call} in ${m.picture}${at === "" ? "" : `, ${at}`}`;
 }

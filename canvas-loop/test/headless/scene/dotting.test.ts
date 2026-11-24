@@ -47,3 +47,20 @@ test("marks are measured under their transforms, and a picture placed over itsel
   const stretched = countDots(scene((v) => v.at({ scale: [4, 1] }, grid(40, (x, y) => dab(v, { x: x / 4, y, length: 3, weight: 2.5 })))), size);
   assert.deepEqual([stretched.marks, stretched.dots], [40, 0]);
 });
+
+test("the bounds: 9 dots of 30 marks warn and 8 do not; a mark exactly 1.5 of its width long is a stroke", () => {
+  const mix = (dots: number, edge: number): ReturnType<typeof countDots> =>
+    countDots(scene((v) => grid(30, (x, y) => dab(v, i(x, y) < dots ? { x, y, length: 3, weight: 7 } : { x, y, length: edge, weight: 4 }))), size);
+  const i = (x: number, y: number): number => (x - 10) / 18 + ((y - 10) / 18) * 10;
+  assert.match(dottingWarning(mix(9, 6)) ?? "", /^dotting: 30% of 30 brushed marks/);
+  assert.equal(dottingWarning(mix(8, 6)), undefined);
+  assert.equal(mix(9, 6).dots, 9, "a 6 px mark 4 wide is a stroke");
+  assert.equal(mix(9, 5.9).dots, 30, "a 5.9 px mark 4 wide is a dot");
+});
+
+test("marks wholly off the canvas are not counted; marks that differ in length by less than a pixel are not merged", () => {
+  const off = countDots(scene((v) => [grid(40, (x, y) => dab(v, { x, y, length: 3, weight: 7 })), grid(110, (x, y) => dab(v, { x: x + 1000, y, length: 30, weight: 4 }))]), size);
+  assert.deepEqual([off.marks, off.dots], [40, 40]);
+  const near = countDots(scene((v) => [dab(v, { x: 50, y: 50, length: 2.9, weight: 2 }), dab(v, { x: 49.9, y: 50, length: 3.1, weight: 2 })]), size);
+  assert.equal(near.marks, 2);
+});

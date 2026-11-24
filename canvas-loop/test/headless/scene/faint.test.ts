@@ -70,3 +70,11 @@ test("the recorder keeps each brushed mark's transform: its centre lands under t
   });
   assert.deepEqual(at, [[undefined, [105, 20]], ['picture "tuft"', [5, 10]]]);
 });
+
+test("a path's trailing move draws nothing and does not move the centre; an outline with nothing drawn gives no position", () => {
+  const path = { kind: "path", commands: [["move", 10, 10], ["line", 20, 10], ["move", 10000, 10000]] } as const;
+  assert.deepEqual(markCentre(path, [1, 0, 0, 1, 0, 0]), [15, 10]);
+  const empty = markCentre({ kind: "poly", points: [], closed: false }, [1, 0, 0, 1, 0, 0]);
+  const [out] = faintWarnings([{ call: "polygon", alpha: 0.02, line: "a.ts:3:5", centre: empty }], faintState());
+  assert.ok(out?.startsWith("faint mark (polygon): "), out);
+});
