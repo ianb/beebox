@@ -5,6 +5,7 @@ Stand-alone CLI tools that aren't part of the running app. Each is run manually 
 | Script | What it does | Full doc |
 |--------|--------------|----------|
 | `knowledge-audit.ts` | Runs YAML-defined tests against a real box agent, or (`--dev`) a headless Claude Code session in this checkout | `docs/testing/knowledge-audits.md` |
+| `codex-protocol.ts` | Upgrade check for the Codex app-server protocol the chat backend uses: generates the pinned binary's definitions and fails if a message or field the backend reads changed; run on each `@openai/codex` bump (`pnpm codex-protocol`) | `docs/plans/codex-chat-app-server.md` |
 | `pi-smoke.ts` | Live smoke for the pi engine on real OpenRouter models, in a throwaway box; rerun on each pi upgrade (`pnpm pi-smoke [model ...]`) | `docs/pi-engine.md` |
 | `prompt-report.ts` | Generates `src/dev/reports/prompt-report.md` (system-wide prompt inventory, gitignored) | `docs/development/maintenance.md` |
 | `prompt-viewer.ts` | Generates data for the `dev/prompts/` browser page: static inventory + assembled situations + duplication scan + a tracked size ledger. Shares `lib/prompt-inventory.ts` with `prompt-report.ts` (`pnpm prompt-viewer --box <path>`) | `docs/development/maintenance.md` |
