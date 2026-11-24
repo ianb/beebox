@@ -41,7 +41,8 @@ Details: [commit guards](docs/commit-guards.md).
 
 One router on port 3210 serves main and all worktrees. TCP is authenticated;
 the Unix socket is the trusted local capability. HTTP wakes and keeps a
-worktree active; WebSocket upgrades do neither. Never restart the shared router
+worktree active; WebSocket upgrades do neither. Agent work running in a box
+also keeps it active (see router operations). Never restart the shared router
 or run `panic` from a worktree without the boxholder's permission.
 
 Before changing `ensureRunning`, start/stop/exit handling, pidfiles, or the

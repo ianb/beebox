@@ -139,7 +139,9 @@ export async function spawnGeneration(
     args: [`--import=${tsxPreload}`, "--import", "tsx", ...backendArgs],
     options: {
       cwd: wt.backendCwd,
-      env: childEnv,
+      // The probe key goes to the backend only: it answers the router's
+      // work-hold question (core/idle-stop.ts). Vite has no use for it.
+      env: { ...childEnv, BBX_WORK_PROBE_KEY: config.workProbeKey },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
       cleanup: true,
