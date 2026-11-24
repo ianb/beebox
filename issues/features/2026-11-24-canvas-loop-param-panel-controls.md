@@ -9,7 +9,7 @@ discovered-in: worktree-canvas-brushes — Thimble Quay painted-scene exhibit (2
 
 The boxholder, looking at the Thimble Quay exhibit page: "I am noticing how much I dislike the styling of the parameters … very unergonomic."
 
-The scene's params (Thimble Quay, `src/examples/` and the painted copy in `scratch/oil-scene/paint/sketch-tea.ts:16-21`):
+The scene's params (Thimble Quay, the `busy-town-showcase` gallery piece; the painted copy is `scratch/oil-scene/paint/sketch-tea.ts:16-21`):
 
 | Param | Declared as |
 |---|---|
