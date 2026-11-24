@@ -67,6 +67,11 @@ the SDK.
 
 Estimate (additions plus deletions):
 
+- **BIG CHANGE, approved.** After Tracks 1–3 the diff was about 3,600 lines
+  (1,800 source including moved code, 1,800 tests); about 4,000 when landed.
+  The developer approved continuing at this size on 2026-11-24. What drove it:
+  the review rounds' lifecycle cases (loss, crash notes, child validation,
+  per-thread usage), each with a test.
 - Source and tests: about 1,700 after review (first estimate 1,300).
   Transport extraction and loss path 200; backend 500 (child validation,
   pending notes, startup/loss teardown); tracker 180; mapper and recorder
@@ -522,7 +527,8 @@ id works (probe, both directions). Nothing to migrate.
 
 ## Open design questions
 
-1. **Wake turn in the first release (`human decision required`).** Lean: yes,
+1. **Wake turn in the first release.** Decided by the developer, 2026-11-24:
+   "Yes, build it". Previously the lean: yes,
    through the existing self-started turn path, as the last chunk, after the
    first acceptance test passes without it. Reason: the chat prompt promises the agent will
    "check the result yourself, then tell the person" (`prompts.ts:32`), and a
@@ -557,7 +563,7 @@ the background" contract (`prompts.ts:32`) becomes true for Codex.
    `claude-chat/core.ts:354`.
 5. Track 3: tracker wired, child validation, per-thread usage, transport loss.
 6. Track 4 first acceptance (closed tab, child finishes, status recorded).
-7. Track 3: wake turn (only if the developer keeps it).
+7. Track 3: wake turn (kept by the developer, 2026-11-24).
 8. Track 4: real-model test (its wake assertion only with step 7) and the
    test1 end-to-end.
 
