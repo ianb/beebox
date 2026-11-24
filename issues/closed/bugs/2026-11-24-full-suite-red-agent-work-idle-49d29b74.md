@@ -6,7 +6,10 @@ priority: important
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-agent-work-idle — the hourly full-suite run on main
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-24):** Caused by d4136ce89: a fresh chat is now promoted at id assignment, so the exact target is admitted from the init frame. Test updated to the intended timing; chat route tests 129/129.
 
 The hourly batched full-suite run (`schedules/full-suite/`) went red on `main` at
 `49d29b74`. Bisecting the landings since the last tested
