@@ -173,7 +173,7 @@ void test("A record no process stamped means the server itself stopped", async (
   await session.send("did it finish?");
   t.check(backend.lastRun()?.sent, [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}">
 <run-ended last-seen="2026-11-02T14:06:00.000Z" cause="unknown">
-Your previous run ended while 2 background tasks were running; it was last seen working at 2026-11-02T14:06:00.000Z. No cause was recorded, and the Bee Box server restarted since (at ${isoDate()}), so the server most likely crashed or was killed, for example for running out of memory. They did not finish; restart any that are still needed.
+Your previous run ended while 2 background tasks were running; it was last seen working at 2026-11-02T14:06:00.000Z. No cause was recorded, and the Bee Box server has restarted since (most recently at ${isoDate()}), so the server most likely crashed or was killed, for example for running out of memory. They did not finish; restart any that are still needed.
 - collect sources
 - draft summary
 </run-ended>
