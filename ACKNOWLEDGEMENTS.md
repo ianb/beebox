@@ -37,8 +37,8 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 ### aibrush, by neokrasav4ik
 
 - **Source:** [neokrasav4ik/aibrush](https://github.com/neokrasav4ik/aibrush) (AGPL-3.0; ideas only, no code copied).
-- **What we took:** Bristles grouped into strands that share their paint and their lift-off, paint that runs out as breaks instead of a fade, and a fixed light from the upper left on the paint's relief.
-- **Where it landed:** `canvas-loop/src/gpu/shader-bristle.ts`, `canvas-loop/src/gpu/shader-paint.ts`
+- **What we took:** Bristles grouped into strands that share their paint and their lift-off, paint that runs out as breaks instead of a fade, and a fixed light from the upper left on the paint's relief. Its dotting measure (marks shorter than 1.5 of their width, flagged from 30%), stated as a fact without a verdict.
+- **Where it landed:** `canvas-loop/src/gpu/shader-bristle.ts`, `canvas-loop/src/gpu/shader-paint.ts`, `canvas-loop/src/headless/scene/dotting.ts`
 
 ### perfect-freehand, by Steve Ruiz
 

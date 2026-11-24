@@ -1,9 +1,12 @@
 // The faint-mark warning's decisions (headless/scene/faint.ts): under 8%
 // warns, each sketch line once per run, at most 8, then one line saying the
-// rest are suppressed.
+// rest are suppressed; each says where its mark is.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FAINT, faintState, faintWarnings } from "../../../src/headless/scene/faint.js";
+import { FAINT, faintState, faintWarnings, markCentre } from "../../../src/headless/scene/faint.js";
+import type { Drawing, View } from "../../../src/core/tea.js";
+import type { SceneNode, ShapeNode } from "../../../src/scene/nodes.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 
 test("a mark under 8% warns with its call, its strength and its line; one at 8% does not", () => {
   const state = faintState();
@@ -35,4 +38,48 @@ test("after 8 warnings, one says the rest are suppressed, then none; a line is r
   };
   faintWarnings([lazy], faintState());
   assert.equal(read, false);
+});
+
+test("a faint mark says where it is: on the canvas at the top level, in its picture's coordinates in a picture body", () => {
+  const [top] = faintWarnings([{ call: "line", alpha: 0.02, line: "a.ts:3:5", centre: [412.4, 233.6] }], faintState());
+  assert.ok(top?.startsWith("faint mark (line centred at (412,234) in canvas coordinates): "), top);
+  const [inPicture] = faintWarnings([{ call: "line", alpha: 0.02, line: "a.ts:3:5", picture: 'picture "hills" [1]', centre: [900, 246] }], faintState());
+  assert.ok(inPicture?.startsWith('faint mark (line in picture "hills" [1], centred at (900,246) in the picture\'s coordinates): '), inPicture);
+});
+
+test("the recorder keeps each brushed mark's transform: its centre lands under the translates around it, and a picture body's starts at the picture's origin", () => {
+  const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true });
+  const brushed = { stroke: "#000", weight: 4, brush: "ink" } as const;
+  const frame = rec.record((v: View): Drawing => [
+    v.at({ translate: [100, 20] }, v.line(0, 0, 10, 0, brushed)),
+    v.at({ translate: [50, 50] }, v.place(v.picture({ key: "tuft", width: 40, height: 40 }, () => v.at({ translate: [5, 5] }, v.line(0, 0, 0, 10, brushed))), 30, 0)),
+  ]);
+  const shapes: ShapeNode[] = [];
+  const walk = (nodes: readonly SceneNode[]): void => {
+    for (const n of nodes) {
+      if (n.kind === "shape" && n.style.brush !== undefined) shapes.push(n);
+      else if (n.kind === "at" || n.kind === "group" || n.kind === "clip") walk(n.children);
+      else if (n.kind === "place" && n.picture.kind === "picture") walk(n.picture.children);
+    }
+  };
+  walk(frame.scene.children);
+  const at = shapes.map((n) => {
+    const site = rec.markSite(n);
+    assert.ok(site !== undefined);
+    return [site.picture, markCentre(n.geom, site.matrix)];
+  });
+  assert.deepEqual(at, [[undefined, [105, 20]], ['picture "tuft"', [5, 10]]]);
+});
+
+test("a path's trailing move draws nothing and does not move the centre; an outline with nothing drawn gives no position", () => {
+  const path = { kind: "path", commands: [["move", 10, 10], ["line", 20, 10], ["move", 10000, 10000]] } as const;
+  assert.deepEqual(markCentre(path, [1, 0, 0, 1, 0, 0]), [15, 10]);
+  const empty = markCentre({ kind: "poly", points: [], closed: false }, [1, 0, 0, 1, 0, 0]);
+  const [out] = faintWarnings([{ call: "polygon", alpha: 0.02, line: "a.ts:3:5", centre: empty }], faintState());
+  assert.ok(out?.startsWith("faint mark (polygon): "), out);
+});
+
+test("a small circle scaled up gets its centre within a pixel", () => {
+  const [x, y] = markCentre({ kind: "ellipse", x: 0, y: 0, rx: 0.5, ry: 0.5 }, [1000, 0, 0, 1000, 500, 500]);
+  assert.ok(Math.abs(x - 500) < 1 && Math.abs(y - 500) < 1, `${x},${y}`);
 });

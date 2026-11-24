@@ -69,7 +69,8 @@ picture redrawn every frame) warns on stderr and in the transcript
 captured frame (`frame-0000-zoom1.png`, nearest-pixel, scale 3 by default) and
 lists it under the frame in the transcript. Use it to judge brush texture and
 edges, which a whole frame at 1× hides. To crop a frame you already have:
-`pnpm --dir canvas-loop run cli zoom out/frame-0000.png 90,80,160,120@4`.
+`pnpm --dir canvas-loop run cli zoom out/frame-0000.png 90,80,160,120@4`
+writes `out/frame-0000-crop-90,80,160,120.png`.
 
 **Checkpoints.** With `CANVAS_LOOP_CHECKPOINTS=<dir>` in the environment,
 every `run` also saves a numbered checkpoint there: the sketch directory's
