@@ -97,7 +97,8 @@ export class AppServerTransport {
   private nextId = 1;
   private stderr = "";
   private closing = false;
-  private lost = false;
+  /** Set once the connection is lost; a later request fails with it at once. */
+  private lostError: AppServerExitError | null = null;
   private exitDetail: string | null = null;
   /** Resolves once the process has exited, whatever ended it. */
   readonly exited: Promise<void>;
@@ -141,6 +142,9 @@ export class AppServerTransport {
   }
 
   request({ operation, params, timeoutMs }: { operation: string; params: Record<string, unknown>; timeoutMs: number }): Promise<unknown> {
+    // Written to a dead process, the request would wait out its whole timeout.
+    if (this.lostError !== null) return Promise.reject(this.lostError);
+    if (this.closing) return Promise.reject(new AppServerClosedError({ label: this.label }));
     const id = this.nextId;
     this.nextId += 1;
     return new Promise((resolve, reject) => {
@@ -190,7 +194,7 @@ export class AppServerTransport {
   }
 
   close(): void {
-    if (this.closing || this.lost) return;
+    if (this.closing || this.lostError !== null) return;
     this.closing = true;
     this.failPending(new AppServerClosedError({ label: this.label }));
     this.terminate();
@@ -211,9 +215,9 @@ export class AppServerTransport {
    * same thread never shares it with one still writing.
    */
   private lose(detail: string): void {
-    if (this.closing || this.lost) return;
-    this.lost = true;
+    if (this.closing || this.lostError !== null) return;
     const error = new AppServerExitError({ label: this.label, detail: `${detail} stderr=${this.stderr.trim()}` });
+    this.lostError = error;
     this.failPending(error);
     this.terminate();
     void this.exited.then(() => { this.events.emit("exit", error); });
@@ -228,7 +232,7 @@ export class AppServerTransport {
   }
 
   private write(message: Record<string, unknown>): void {
-    if (this.closing || this.lost) return;
+    if (this.closing || this.lostError !== null) return;
     this.child.stdin.write(`${JSON.stringify(message)}\n`);
   }
 
@@ -294,3 +298,11 @@ export class AppServerTransport {
     this.pending.clear();
   }
 }
+
+/** The part of {@link AppServerTransport} the chat backend uses; its tests pass an in-process fake. */
+export type AppServerConnection = Pick<
+  AppServerTransport,
+  "initialize" | "request" | "notify" | "onNotification" | "onExit" | "close" | "abandon" | "exited"
+>;
+
+export type ConnectAppServer = (options: AppServerTransportOptions) => AppServerConnection;

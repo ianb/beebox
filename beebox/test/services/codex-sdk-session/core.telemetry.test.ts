@@ -95,7 +95,7 @@ void test("Missing, \"off\", and an unrecognized value all mean off.", async (t)
 // A chat finds its box from its working directory.
 void test("A chat finds its box from its working directory.", async (t) => {
   const box = await makeTmpBox();
-  const { createCodexChatBackend } = await t.mockImport("../../../src/services/claude-chat/codex-chat.ts", {
+  const { createCodexChatBackend } = await t.mockImport("../../../src/services/codex-sdk-session/chat.ts", {
     "../../../src/core/agent/ensure-codex-plugin.ts": { ensureCodexPluginInstalled: async () => {} },
   });
   const seen: boolean[] = [];

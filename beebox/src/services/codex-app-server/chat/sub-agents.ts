@@ -21,8 +21,8 @@
  * No I/O: the clock and the message id generator are injected.
  */
 
-import type { ChatMessageTask, ChatMessageTaskLevel, LiveTaskEntry, TaskEvent } from "../../core/chat/message-types.js";
-import { assertNever, invariant } from "../../shared/invariant.js";
+import type { ChatMessageTask, ChatMessageTaskLevel, LiveTaskEntry, TaskEvent } from "../../../core/chat/message-types.js";
+import { assertNever, invariant } from "../../../shared/invariant.js";
 
 /** `TurnStatus` of the pinned app-server protocol. */
 export type AppServerTurnStatus = "completed" | "interrupted" | "failed" | "inProgress";

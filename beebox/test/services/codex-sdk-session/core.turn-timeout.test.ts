@@ -18,7 +18,7 @@ import {
   type CodexSdkSessionOptions,
   type CodexSdkThreadLike,
 } from "../../../src/services/codex-sdk-session/core.js";
-import type * as CodexChat from "../../../src/services/claude-chat/codex-chat.js";
+import type * as CodexChat from "../../../src/services/codex-sdk-session/chat.js";
 
 /** A thread whose turn reports its id, then runs until its signal aborts. */
 function runningThread(): CodexSdkThreadLike {
@@ -105,7 +105,7 @@ void test("The chat backend asks for no turn cap", async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "codex-chat-timeout-"));
   t.teardown(() => rm(cwd, { recursive: true, force: true }));
   const { createCodexChatBackend } = await t.mockImport<typeof CodexChat>(
-    "../../../src/services/claude-chat/codex-chat.ts",
+    "../../../src/services/codex-sdk-session/chat.ts",
     { "../../../src/core/agent/ensure-codex-plugin.ts": { ensureCodexPluginInstalled: async () => {} } },
   );
   const seen: Array<CodexSdkSessionOptions["turnTimeoutMs"]> = [];

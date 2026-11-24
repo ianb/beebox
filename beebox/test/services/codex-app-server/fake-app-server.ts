@@ -2,7 +2,8 @@
  * A stand-in for `codex app-server` that speaks newline-delimited JSON-RPC on
  * stdio, for transport and chat-backend tests. `installFakeCodexAppServer`
  * writes a wrapper script and points `BBX_CODEX_BINARY` at it; the mode comes
- * from `FAKE_APP_SERVER_MODE` in the spawned process's environment.
+ * from `FAKE_APP_SERVER_MODE` in the spawned process's environment. The
+ * `script` mode answers from `FAKE_APP_SERVER_SCRIPT` ({@link fakeScriptEnv}).
  *
  * Run as a process (the wrapper executes this file); imported, it only
  * exports the installer.
@@ -22,7 +23,28 @@ export type FakeAppServerMode =
   /** After `initialize`, send a server request and report its answer as a notification. */
   | "server-request"
   /** Write 40 KB of stderr, then exit with code 4. */
-  | "stderr-flood";
+  | "stderr-flood"
+  /** Answer each method from the JSON script in `FAKE_APP_SERVER_SCRIPT`. */
+  | "script";
+
+const FAKE_MODES: readonly FakeAppServerMode[] = ["echo", "garbage", "exit-on-request", "server-request", "stderr-flood", "script"];
+
+/** One scripted answer: a result or an error, then notifications, then optionally an exit. */
+export interface FakeReply {
+  result?: unknown;
+  error?: { code: number; message: string };
+  /** Frames written after the answer, each `{ method, params }`. */
+  then?: { method: string; params: unknown }[];
+  exit?: number;
+}
+
+/** Replies per request method, used in order; the last one repeats. */
+export type FakeScript = Record<string, FakeReply[]>;
+
+/** The environment that runs `script` mode with this script. */
+export function fakeScriptEnv(script: FakeScript): Record<string, string> {
+  return { FAKE_APP_SERVER_MODE: "script", FAKE_APP_SERVER_SCRIPT: JSON.stringify(script) };
+}
 
 /** Write the wrapper script into `dir` and point `BBX_CODEX_BINARY` at it; returns the previous value. */
 export function installFakeCodexAppServer(dir: string): string | undefined {
@@ -39,7 +61,21 @@ function send(message: Record<string, unknown>): void {
   process.stdout.write(`${JSON.stringify(message)}\n`);
 }
 
+function scripted(script: FakeScript, { id, method }: { id: unknown; method: string }): void {
+  const replies = script[method] ?? [];
+  const reply = replies.length > 1 ? replies.shift() : replies[0];
+  if (reply === undefined) {
+    send({ id, error: { code: -32601, message: `fake: no script for ${method}` } });
+    return;
+  }
+  send(reply.error === undefined ? { id, result: reply.result ?? {} } : { id, error: reply.error });
+  for (const frame of reply.then ?? []) send(frame);
+  if (reply.exit !== undefined) process.exit(reply.exit);
+}
+
 function serve(mode: FakeAppServerMode): void {
+  // eslint-disable-next-line no-restricted-syntax -- test fixture: the script is written by the test through fakeScriptEnv
+  const script = mode === "script" ? JSON.parse(process.env["FAKE_APP_SERVER_SCRIPT"] ?? "{}") as FakeScript : {};
   if (mode === "stderr-flood") {
     process.stderr.write(`${"x".repeat(40 * 1024)}\nlast words\n`, () => process.exit(4));
     return;
@@ -65,14 +101,15 @@ function serve(mode: FakeAppServerMode): void {
       return;
     }
     if (mode === "exit-on-request") process.exit(3);
-    send({ id, result: { echoed: method } });
+    if (mode === "script" && typeof method === "string") scripted(script, { id, method });
+    else send({ id, result: { echoed: method } });
   });
 }
 
 if (process.argv[1] !== undefined && import.meta.filename === path.resolve(process.argv[1])) {
-  const mode = process.env["FAKE_APP_SERVER_MODE"];
-  if (mode !== "echo" && mode !== "garbage" && mode !== "exit-on-request" && mode !== "server-request" && mode !== "stderr-flood") {
-    process.stderr.write(`unknown FAKE_APP_SERVER_MODE: ${String(mode)}\n`);
+  const mode = FAKE_MODES.find((known) => known === process.env["FAKE_APP_SERVER_MODE"]);
+  if (mode === undefined) {
+    process.stderr.write(`unknown FAKE_APP_SERVER_MODE: ${String(process.env["FAKE_APP_SERVER_MODE"])}\n`);
     process.exit(2);
   }
   serve(mode);
