@@ -9,9 +9,9 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
-import { codexFailureEvent } from "../../../src/services/codex-app-server/failure-event.js";
-import { warnErroredTurn } from "../../../src/core/chat/session/messages.js";
-import type { ChatMessageResult } from "../../../src/core/chat/message-types.js";
+import { codexFailureEvent } from "../../../../src/services/codex-app-server/chat/failure-event.js";
+import { warnErroredTurn } from "../../../../src/core/chat/session/messages.js";
+import type { ChatMessageResult } from "../../../../src/core/chat/message-types.js";
 
 function captured(stream: "warn" | "error", body: () => void): string[] {
   const lines: string[] = [];

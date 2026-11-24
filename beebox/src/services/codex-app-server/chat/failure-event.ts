@@ -4,9 +4,9 @@
  * replaces (plan:codex-chat-app-server).
  */
 
-import type { NativeChatBackendMessage } from "../claude-chat-types.js";
-import type { ChatResultPhase } from "../../core/chat/message-types.js";
-import { errorMessage } from "../../shared/error-guards.js";
+import type { NativeChatBackendMessage } from "../../claude-chat-types.js";
+import type { ChatResultPhase } from "../../../core/chat/message-types.js";
+import { errorMessage } from "../../../shared/error-guards.js";
 
 const FAILURE_PREFIX: Record<ChatResultPhase, string> = {
   "session-start": "Could not start codex session",

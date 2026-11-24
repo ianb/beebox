@@ -1,24 +1,17 @@
 // # Codex turn timeout
 //
-// Each Codex session caller states a wall-clock turn cap, or `null` for none.
-// Chat turns have none: a person watches them and presses stop, and a long
-// tool-heavy turn is normal work. A cap that ended such turns at ten minutes
-// failed them with "Codex SDK turn did not complete before the timeout".
-// Unattended agent runs keep their cap (`codex-agent.prompt-only.test.ts`).
+// Each Codex SDK session caller states a wall-clock turn cap, or `null` for
+// none. With `null` only the stop signal ends a turn. Unattended agent runs
+// keep their cap (`codex-agent.prompt-only.test.ts`).
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, eventually } from "@ianbicking/tap-check/check";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { any } from "@ianbicking/tap-check/check";
 import {
   runCodexSdkTurn,
   type CodexSdkEvent,
-  type CodexSdkSessionOptions,
   type CodexSdkThreadLike,
 } from "../../../src/services/codex-sdk-session/core.js";
-import type * as CodexChat from "../../../src/services/codex-sdk-session/chat.js";
 
 /** A thread whose turn reports its id, then runs until its signal aborts. */
 function runningThread(): CodexSdkThreadLike {
@@ -98,23 +91,4 @@ void test("A capped turn still times out", async (t) => {
     usage: null,
     items: [],
   });
-});
-
-// ## The chat backend asks for no turn cap
-void test("The chat backend asks for no turn cap", async (t) => {
-  const cwd = await mkdtemp(join(tmpdir(), "codex-chat-timeout-"));
-  t.teardown(() => rm(cwd, { recursive: true, force: true }));
-  const { createCodexChatBackend } = await t.mockImport<typeof CodexChat>(
-    "../../../src/services/codex-sdk-session/chat.ts",
-    { "../../../src/core/agent/ensure-codex-plugin.ts": { ensureCodexPluginInstalled: async () => {} } },
-  );
-  const seen: Array<CodexSdkSessionOptions["turnTimeoutMs"]> = [];
-  const backend = createCodexChatBackend((options) => {
-    seen.push(options.turnTimeoutMs);
-    return { id: null, run: async () => { throw new Error("not run"); } };
-  });
-  const run = backend.start({ cwd, systemPrompt: "", env: {} });
-  t.teardown(() => run.close());
-  await eventually(() => seen.length > 0, { label: "the chat backend created its session" });
-  t.check(seen, [null]);
 });

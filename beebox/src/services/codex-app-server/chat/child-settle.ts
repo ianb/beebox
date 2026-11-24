@@ -57,7 +57,7 @@ async function validateChildTurn(end: SubAgentNativeEnd, paths: string[]): Promi
 }
 
 /** The hidden note the next parent turn reads. */
-export function subAgentNote(options: { threadId: string; status: SubAgentFinalStatus; lastMessage: string | null; feedback: string | null }): string {
+function subAgentNote(options: { threadId: string; status: SubAgentFinalStatus; lastMessage: string | null; feedback: string | null }): string {
   const parts = [
     ...(options.lastMessage === null ? [] : [`Its last message:\n${options.lastMessage}`]),
     ...(options.feedback === null ? [] : [options.feedback]),
