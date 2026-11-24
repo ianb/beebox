@@ -103,9 +103,13 @@ export function createChildSettler({ run, tracker }: { run: ChatRunContext; trac
       if (lastMessage !== null || verdict.feedback !== null) {
         run.pendingNotes.push(subAgentNote({ threadId: end.threadId, status: verdict.status, lastMessage, feedback: verdict.feedback }));
       }
-      // Seam for the wake turn (plan step 7): a settled direct child
-      // (`end.direct`) while the parent is idle is where a wake would start.
-      for (const message of result.messages) run.publish(message);
+      // Codex tells the parent nothing when its sub-agent finishes, so a direct
+      // child's settle asks the chat routes for a wake turn
+      // (`webapp/routes/chat/subagent-wake.ts`); the note above opens it.
+      for (const message of result.messages) {
+        const wake = end.direct && message.type === "task" && message.task.phase === "settled";
+        run.publish(wake ? { ...message, task: { ...message.task, wake: true } } : message);
+      }
     },
   };
 }

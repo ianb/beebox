@@ -56,7 +56,7 @@ void test("A child outlives the parent's turn and settles once when its turn end
   t.check(chat.lines, [
     ...SPAWNED,
     'task progress thr-child "Build the reading-log view"',
-    'task settled thr-child completed "Build the reading-log view"',
+    'task settled thr-child completed "Build the reading-log view" wake',
     "level []",
   ]);
 });
@@ -88,7 +88,7 @@ void test("A child edit that fails validation settles failed; its result and the
   await chat.waitForLines(10);
   t.check(chat.lines.slice(SPAWNED.length), [
     'task progress thr-child "Build the reading-log view"',
-    'task settled thr-child failed "Build the reading-log view" (Bee Box validation failed)',
+    'task settled thr-child failed "Build the reading-log view" (Bee Box validation failed) wake',
     "level []",
   ]);
   chat.send("how did it go?");
@@ -118,7 +118,7 @@ void test("A file a child moves is validated where it now is", async (t) => {
     turnCompleted(CHILD, { id: "child-1", rootTurnId: "turn-1", status: "completed" }),
   );
   await chat.waitForLines(10);
-  t.check(chat.lines.at(-2), 'task settled thr-child failed "Build the reading-log view" (Bee Box validation failed)');
+  t.check(chat.lines.at(-2), 'task settled thr-child failed "Build the reading-log view" (Bee Box validation failed) wake');
 });
 
 // A turn superseded by the child's next turn is not settled, so its failed
@@ -138,7 +138,7 @@ void test("A superseded child turn's failed validation leaves no note", async (t
   chat.send("and?");
   await chat.connection.requested("turn/start", 2);
   t.check({ lines: chat.lines.slice(SPAWNED.length), next: parentInput(chat, 1) }, {
-    lines: ['task progress thr-child "Build the reading-log view"', 'task settled thr-child completed "Build the reading-log view"', "level []", "user and?"],
+    lines: ['task progress thr-child "Build the reading-log view"', 'task settled thr-child completed "Build the reading-log view" wake', "level []", "user and?"],
     next: { input: [{ type: "text", text: "and?", text_elements: [] }], reloaded: "and?" },
   });
 });
@@ -178,7 +178,7 @@ void test("A v2 spawn registers a direct child named from its path, and its comp
       "level [thr-child]",
       "result completed error=false",
       'task progress thr-child "subagent wait"',
-      'task settled thr-child completed "subagent wait"',
+      'task settled thr-child completed "subagent wait" wake',
       "level []",
       "user done?",
     ],
@@ -222,7 +222,7 @@ void test("A child that starts a new turn during validation stays live", async (
   chat.emit(turnCompleted(CHILD, { id: "child-2", rootTurnId: "turn-1", status: "failed" }));
   await chat.waitForLines(9);
   t.check(chat.lines.slice(SPAWNED.length), [
-    'task settled thr-child failed "Build the reading-log view"',
+    'task settled thr-child failed "Build the reading-log view" wake',
     "level []",
   ]);
 });
@@ -237,5 +237,12 @@ void test("A descendant seen before its spawn item holds the run", async (t) => 
   t.check(chat.lines.slice(SPAWNED.length), [
     'task started thr-grandchild running "Codex sub-agent"',
     "level [thr-child, thr-grandchild]",
+  ]);
+  // Its result belongs to its own parent, so its settle asks for no wake.
+  chat.emit(turnCompleted("thr-grandchild", { id: "g-1", rootTurnId: "turn-1", status: "completed" }));
+  await chat.waitForLines(11);
+  t.check(chat.lines.slice(SPAWNED.length + 2), [
+    'task settled thr-grandchild completed "Codex sub-agent"',
+    "level [thr-child]",
   ]);
 });
