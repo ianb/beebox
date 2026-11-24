@@ -124,8 +124,13 @@ do not change. `CodexHistoryServer`'s transport gains one new user.
   start or control turns." Extract the transport; keep the history client's
   restriction by giving it the read-only wrapper.
 - App-server item mapping: `normalizeCodexToolItem` (`src/services/codex-tool-activity.ts:159`)
-  maps raw app-server items, including collab (sub-agent) tool calls
-  (`normalizeCollabToolCall`, `:225`), for history. Reuse it for live items.
+  maps raw app-server items for history. Its collab schema knows only the
+  exec spelling, `type: "collab_tool_call"` with `receiver_thread_ids`
+  (`:107-111`); the probe's live item is `collabAgentToolCall` with
+  `receiverThreadIds` and would be dropped silently. Reuse the mapper and add
+  the app-server spelling beside the exec one (review finding 10). Which other
+  item types differ between the two spellings is checked in Track 3's first
+  chunk against recorded frames.
 - History reads list `sourceKinds: ["cli", "vscode", "exec", "appServer"]`
   (`src/core/chat/session/codex-transcript/core.ts:70`), so threads created by
   app-server (`source: "vscode"`, probe) stay listed. No change.
@@ -196,12 +201,24 @@ do not change. `CodexHistoryServer`'s transport gains one new user.
   - Schemas for: `thread/start`, `thread/resume`, `turn/start`, `turn/interrupt`
     responses; notifications `turn/started`, `turn/completed`, `item/completed`,
     `thread/status/changed`, `thread/tokenUsage/updated`, `error`.
-  - Type source: a script `pnpm codex-protocol` runs `generate-ts` into
-    `node_modules/.cache/codex-protocol/` and a typecheck-time test asserts each
-    zod schema's output type is assignable to the generated type. Nothing
-    generated is committed.
-  - Server requests (approvals) are answered "decline" and logged, since chat
-    runs with `approvalPolicy: "never"`; one arriving is a bug to see.
+  - Type source: outgoing request params are typed against definitions
+    generated from the pinned binary. Incoming frames go through narrow zod
+    parsers, with an exhaustive `switch` over each discriminant the adapter
+    consumes (`TurnStatus`, `ThreadStatus`, item `type`), and a replay test of
+    raw frames recorded from the probe. Generation runs in a script used when
+    bumping `@openai/codex` (`pnpm codex-protocol`), not in ordinary builds.
+    Nothing generated is committed. (Review finding 12: assignability of a
+    narrow parser to a full response type neither holds nor protects.)
+  - Server requests are answered per method: command and file-change
+    approvals `decline`, permissions approval with no permissions granted, and
+    any other method an explicit unsupported-method error (the history client
+    already has one, `codex-history-server.ts:193`). Each is logged. Chat runs
+    with `approvalPolicy: "never"`, so one arriving is a bug to see.
+  - Transport loss has one teardown path: stdout EOF, process exit, a read
+    error, or an unparseable lifecycle frame (`turn/completed`,
+    `thread/status/changed`) rejects pending requests and fires `lost` once.
+    The backend then ends the run (below). A `turn/start` timeout is treated
+    as loss too, since the turn may have reached Codex.
 - **Vocabulary lock-ins.** `AppServerTransport`; module dir `codex-app-server/`.
 - **Depends on.**
   - `CodexHistoryServer` holds the full transport: `codex-history-server.ts:1-80`
@@ -219,15 +236,27 @@ do not change. `CodexHistoryServer`'s transport gains one new user.
 - **Why.** No server signal says "this chat has running sub-agents" (probe);
   beebox has to derive it.
 - **Direction.**
-  - Input: parent `item/completed` with `collabAgentToolCall`/`spawnAgent` →
-    register each `receiverThreadIds` entry with the item's prompt as its
-    description. Child `thread/status/changed` → `active`/`idle`. A child
+  - Register: a parent `item/completed` with `collabAgentToolCall`,
+    `tool: "spawnAgent"` → each `receiverThreadIds` entry. A child
     `turn/started` whose `rootTurnId` is a known parent turn and whose thread is
-    unknown → register (covers a spawn item that arrived out of order).
-  - Output: `ChatMessageTask` `started` on register; `settled`, status
-    `completed`, when a registered child goes idle after being active; a
-    `ChatMessageTaskLevel` with every child not yet settled, after each change.
-  - `systemError` status → `settled`, status `failed`.
+    unknown → register (covers ordering).
+  - Membership: a registered child is live from registration. It settles from
+    its own `turn/completed`, using that turn's `status` (`completed` →
+    `completed`, `failed` → `failed`, `interrupted` → `stopped`). Status
+    notifications are not the settle signal: the probe shows `idle` right after
+    spawn and again *before* the child's `turn/completed`
+    (`log-spawn-*.jsonl:37,110`; review finding 2). A later child
+    `turn/started` on a settled child reopens it.
+  - Progress: each child `item/completed` yields a `task` `progress` event
+    (bounded: at most one per child per 30 s). This reaches the session pump,
+    which advances the run's stall clock (`run/consume.ts:76`,
+    `host.noteRunMessage()`), so a working child is not aged out by
+    `BACKGROUND_STALL_MS` (review finding 6).
+  - Label: the strip shows the first line of the spawn prompt, cut to 80
+    characters, else "Codex sub-agent". The full brief is not copied into the
+    strip or the run-ended record (review finding 10).
+  - Output: `task` `started` / `progress` / `settled`, and a `task-level` with
+    every unsettled child after each membership change.
 - **Vocabulary lock-ins.** `taskId` is the child thread id.
 - **Depends on.** Probe facts above (adopted). `TaskEvent` is
   `{ phase: "started" | "progress" | "updated" | "settled"; taskId; toolUseId?; description?; summary?; … }`
@@ -253,13 +282,24 @@ do not change. `CodexHistoryServer`'s transport gains one new user.
     validation, write the usage delta from the last `thread/tokenUsage/updated`
     total, note engine unavailability, emit `result`.
   - Child notifications go only to the tracker (Track 2); child items are not
-    shown in the parent chat. Child usage is written to the ledger under the
-    parent session with `task: "web-chat-subagent"` (per-child cumulative
-    deltas).
-  - Wake turn: when a tracked child settles, the parent has no turn running
-    and nothing is queued, start a parent turn with a client-composed input
-    that says which sub-agent finished. Emitted to the chat as a normal turn;
-    the input is wrapped so display hides it.
+    shown in the parent chat.
+  - Child file changes: collect `fileChange` paths per child turn and run the
+    existing validator at the child's `turn/completed`. Errors settle the task
+    as `failed` with the validation feedback as its summary, which the parent
+    and the strip see (review finding 7).
+  - Usage: each thread's delta is taken against that thread's own ledger rows.
+    Child turns are written under the child thread id with
+    `task: "web-chat-subagent"`. `totalCodexSessionUsage` sums by session id
+    (`src/core/codex-usage.ts:103-111`), so rows under the parent id would
+    corrupt the parent's next delta (review finding 8).
+  - Wake turn (last chunk; see Design and Open questions): a settled task
+    event carries `wake: true` when the backend will not deliver the result
+    itself. A chat-routes listener starts the turn through the existing
+    self-started turn path (`sendFiredTurn`, `webapp/routes/chat/interrupted-wake.ts:69`),
+    which pins the session, admits the send through `ChatSession`, and
+    broadcasts history. It fires only when the session is ready and nothing is
+    queued; otherwise no wake is sent, because the running or next turn reads
+    the `<subagent_notification>` from the parent's history (review finding 4).
   - `interrupt`: `turn/interrupt` for the parent's running turn.
   - `close`: wait for the send chain, then close the transport. The registry
     calls `close()` only when no task is live and `abort()` otherwise
@@ -267,8 +307,13 @@ do not change. `CodexHistoryServer`'s transport gains one new user.
     tracker's level signal is what feeds that count, so `close` never has
     children to keep.
   - `abort`: close the transport now (SIGTERM).
-  - Unexpected exit: if a turn is running, end it with `codexFailureEvent`
-    phase `turn`; settle every live child as `failed`; end `messages`.
+  - Transport loss (Track 1 `lost`): if a parent turn is running, emit
+    `codexFailureEvent` phase `turn` once; then end `messages`. Do **not**
+    publish an empty `task-level` first: `observe([])` deletes the unstamped
+    task record, and the session's close handler then has nothing to stamp
+    (`ended-note.ts:93`, `run/live-tasks.ts:55`; review finding 5). The
+    session's existing close path stamps `processEnded` and clears the strip.
+    The next send starts a new run that resumes the thread.
 - **Depends on.**
   - `endRun` closes with no live tasks and aborts with any:
     `run/live-tasks.ts:73-78`, read 2026-11-24.
@@ -285,9 +330,16 @@ do not change. `CodexHistoryServer`'s transport gains one new user.
 
 ### Track 4 — Verification against the real binary
 
-- Committed opt-in probe test (real model, cheapest model, skipped by default
-  like other real-model tests): spawn → turn ends → strip entry → child
-  finishes → wake turn → result mentions it. Run once before landing.
+- First acceptance (review's most important change): a real chat through the
+  backend, in which the parent replies, the person closes the tab, and the
+  child finishes under the work hold with its real terminal status recorded.
+- Committed opt-in real-model test through the chat backend (cheapest model,
+  skipped by default like other real-model tests; a failed assertion or a
+  timeout fails it): a local image input; a context nonce that survives resume
+  of an existing exec-made thread; Stop during a parent turn with a live child,
+  then another send; a child's file edit that fails validation; and, last, the
+  wake turn reporting a value only the child knew. Startup checks the box
+  environment and sandbox the backend actually passes (review finding 9).
 - End-to-end on the worktree's test1 clone switched to Codex: a build request,
   tab closed, the work hold keeps the box, the build lands.
 
@@ -312,13 +364,17 @@ None.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 | --- | --- | --- | --- |
-| App-server exits mid-turn | Track 3 test | failure frame, children settled failed | Clear |
-| App-server exits while only children run | Track 3 test | children settled failed; run-ended note on next turn | Clear |
+| App-server exits mid-turn | Track 3 test | one failure frame; run ends; close handler stamps tasks | Clear |
+| App-server exits while only children run | Track 3 test (next turn's note) | run ends with the level kept; close handler stamps `processEnded` | Clear |
+| `turn/start` acknowledged, completion never arrives (stdout lost) | Track 1 test | transport `lost` → failure frame once, run ends | Clear |
+| Child reports `idle` before its `turn/completed` | Track 2 replay test | settle only on `turn/completed` status | Clear |
+| Child edits fail validation | Track 3 test | task settles `failed` with feedback | Clear |
+| Child usage mixed into parent delta | Track 3 test (parent → child → parent) | per-thread ledger rows | Clear |
 | Notification fails schema parse | Track 1 test | turn failure frame naming the method | Clear |
 | Request times out (`thread/start`) | existing history-client pattern | failure frame phase `session-start` | Clear |
 | Approval request arrives | Track 1 test | decline and warn | Clear |
-| Child spawned but its status never goes active | Track 2 test | stays live until stall rule (`BACKGROUND_STALL_MS`) | Clear (strip shows it) |
-| Wake turn races a person's send | Track 3 test | both go through the send chain in order | Clear |
+| Child spawned but never starts a turn | Track 2 test | live until the run-wide stall rule (`BACKGROUND_STALL_MS`, measured from the last run message) | Clear (strip shows it) |
+| Wake turn races a person's send | Track 3 test | wake sent only when ready and nothing queued; admission through `ChatSession` | Clear |
 | Registry evicts while children run | existing `isHeld` tests | `isWorkingInBackground` holds it | Clear |
 | Binary upgrade changes the protocol | Track 1 type test | typecheck fails on the generated types | Clear |
 
@@ -357,9 +413,9 @@ with the child (probe). The live-task recorder already wrote the task; the
 next turn's run-ended note says it stopped (`ended-note.ts`). Same as Claude.
 
 **Walk 4: the stop button during step 2.** `interrupt` → `turn/interrupt` for
-the parent turn. A child already spawned keeps running (UNVERIFIED for
-interrupt specifically; the probe did not exercise `turn/interrupt`). Track 4
-probes it.
+the parent turn. Whether a child already spawned keeps running is UNVERIFIED
+(the probe did not exercise `turn/interrupt`); Track 4's real test checks it
+before the Design's Stop claim ships.
 
 **Walk 5: an existing Codex chat made by `codex exec`.** `thread/resume` on its
 id works (probe, both directions). Nothing to migrate.
@@ -374,20 +430,15 @@ id works (probe, both directions). Nothing to migrate.
 
 ## Open design questions
 
-1. **Who starts the wake turn.** The backend could start a parent `turn/start`
-   itself when a child settles while the parent is idle, the way the Claude CLI
-   runs a turn when a background task completes; or the session could send a
-   client-composed nudge through `ChatSession.send`, the way interrupted wakes
-   do (`core/chat/session/interrupted-wake.ts`). Lean: the session path, so the
-   turn is a normal send with a busy state, a queue position and an SSE stream,
-   and nothing in the session has to handle a turn it did not start. To verify
-   before Track 3's wake chunk: how the session and routes treat a Claude turn
-   the CLI starts on its own (messages arriving in `ready` state,
-   `run/core.ts:257-265`), and whether the nudge can reuse the interrupted-wake
-   wrapper or needs its own tag.
-2. **Child usage in the ledger.** Write it under the parent session with a
-   distinct `task`, or under the child thread id. Lean: parent session, so a
-   chat's cost includes its sub-agents.
+1. **Wake turn in the first release.** Decided: yes, through the existing
+   self-started turn path, as the last chunk, after the first acceptance
+   test passes without it. Reason: the chat prompt promises the agent will
+   "check the result yourself, then tell the person" (`prompts.ts:32`), and a
+   Claude chat already does. The reviewer marked this `human decision
+   required`; the developer can drop the chunk and the rest still ships.
+2. **Per-chat cost including sub-agents.** Child rows are under child
+   thread ids (Track 3). Showing a chat's total with its sub-agents would need
+   a parent link in the ledger; not in this plan.
 
 ## Knowledge audits
 
@@ -410,12 +461,24 @@ the background" contract (`prompts.ts:32`) becomes true for Codex.
 3. Track 2: tracker.
 4. Track 3: backend without sub-agents; switch the constructor at
    `claude-chat/core.ts:354`.
-5. Track 3: tracker wired; wake turn after open question 1 is settled.
-6. Track 4: real probe test and the test1 end-to-end.
+5. Track 3: tracker wired, child validation, per-thread usage, transport loss.
+6. Track 4 first acceptance (closed tab, child finishes, status recorded).
+7. Track 3: wake turn.
+8. Track 4: real-model test and the test1 end-to-end.
 
 ## Rollout shape
 
-Tests first per chunk. The SDK chat backend stays in the tree until step 6
+Tests first per chunk. The SDK chat backend stays in the tree until step 8
 passes, then is deleted in the same landing; no runtime switch. Dev boxes run
 it on merge; production gets it with the normal deploy. A Codex chat in
 production that misbehaves falls back to the failure frame, not a hang.
+
+## Review adjudication
+
+Round 1, codex gpt-6.2-astra, 2026-11-24 (answer in the worktree's
+`scratch/cross-model/`). All twelve findings were checked against source or
+probe logs; findings 2, 3, 5–12 are adopted as written above. Findings 1 and 4
+(the wake turn) are adopted in part: the wake goes through the existing
+fired-turn path, only when idle, and moves to the last chunk, after an
+acceptance test that does not depend on it. Whether it ships is left to the
+developer (Open design question 1).
