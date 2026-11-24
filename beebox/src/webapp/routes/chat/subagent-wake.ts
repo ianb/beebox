@@ -20,7 +20,7 @@ import { errorMessage } from "../../../shared/error-guards.js";
 import { sendFiredTurn } from "./schedule-fire.js";
 
 /** The turn's input; display strips the tag (`frontend/.../message-parsing.ts`). */
-export function subagentWakeMessage({ description, at }: { description: string; at: Date }): string {
+function subagentWakeMessage({ description, at }: { description: string; at: Date }): string {
   return `<background-wake at="${at.toISOString()}" task="${escapeXmlAttr(description)}">The Bee Box started this turn by itself: a background sub-agent you started has finished. Its result is in the sub-agent note at the start of this turn. Check the result yourself, then tell the person in a line or two what is done and what they can now do. Your reply is shown to the person.</background-wake>`;
 }
 
