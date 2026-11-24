@@ -70,13 +70,14 @@ effect (1 real impl `real-effects.ts`, test fakes in
   at the next router restart; the plan tells the boxholder and does not restart.
 - Memory "bias toward strict" vs "stop over-engineering rare failures": the cap
   is one constant, not a policy.
-- Deviation from the briefing: `isHeld` is not reused as-is. It counts
-  `refCount > 0` (`registry/cap.ts:22`), and refCount includes SSE listeners
-  (`registry/pins.ts:16` "Increment an entry's SSE-listener refcount"). An
-  open tab would then hold a worktree up indefinitely, which is the concern of
-  the watch issue above. The hold uses `isBusy()` and `isWorkingInBackground()`
-  instead; an in-flight turn is also pinned (`user-message-sender.ts:132`), and
-  `isBusy()` covers it.
+- Deviation from the briefing: `isHeld` is not reused as the outside answer.
+  It counts `refCount > 0` (`registry/cap.ts:22`), and refCount includes SSE
+  listeners (`registry/pins.ts:16` "Increment an entry's SSE-listener
+  refcount"). An open tab would then hold a worktree up indefinitely, which is
+  the concern of the watch issue above. The work hold uses `isBusy()` and
+  `isWorkingInBackground()`. `isHeld` itself gains `isBusy()`: not every send
+  pins (`webapp/routes/bulk-upload/lifecycle.ts:51` calls `session.send` with
+  no pin), so the registry sweep can stop a streaming unpinned turn today.
 
 ## What already exists
 
@@ -85,12 +86,14 @@ effect (1 real impl `real-effects.ts`, test fakes in
   down" and calls `stopWorktree` unconditionally. Rebuild the callback.
 - Router idle value: `server/config.ts:91`
   `IDLE_TIMEOUT_MS = Number(process.env.ROUTER_IDLE_MS) || 5 * 60 * 1000`.
-- Router holds the browse key: `server/listener.ts:318`
-  `ROUTER_ENV_FROM_FILE = ["BBX_BROWSE_API_KEY"]`; the hub child receives the
-  worktree's `.env` wholesale (`core/worktree-start.ts:82`). Reuse as the
-  router→hub credential.
-- Hub auth already accepts the browse key: `hub/server/core.ts:446`
-  `browseAuthed: verifyBrowseKey(request.headers)`.
+- Router→backend credential: none exists that is always present. The browse
+  key is opt-in (`server/listener.ts:318` loads it only when the main `.env`
+  has it). The router builds each backend's env (`core/worktree-start.ts:80`
+  `childEnv`), so it can hand the backend a secret of its own. New: the router
+  generates `BBX_WORK_PROBE_KEY` once per router process and puts it in
+  `childEnv`. The hub process receives it; hub-spawned box children do not
+  (`hub/supervisor/child-env.ts` is an allowlist), and they answer only the
+  hub secret.
 - Hub diag routes: `hub/server/health-routes.ts` `requireDiagKey`,
   `/healthz`, `/healthz/canary`. Add `/healthz/work` beside them.
 - Hub→child request helper: `hub/endpoint-fetch.ts` `fetchEndpoint(endpoint,
@@ -140,9 +143,16 @@ No decision depends on an external premise; the mechanism is internal.
   (pure) and `boxWorkHold(boxRoots: string[]): WorkHold` (reads
   `getChatRuntime(root)?.registry.snapshotAll()`, `localBackupCommandActive()`,
   `liveWakeups()`). The route, registered with the root info routes, answers
-  200 `WorkHold` when `verifyHubSecret(request) || verifyDiagBearerKey(request)`,
-  else 401. Cheap: in-memory reads only.
-- Vocabulary lock-ins: path `/healthz/work`; `WorkHold` shape; reason strings.
+  200 `WorkHold` when `verifyHubSecret(request) || verifyWorkProbeKey(request)`
+  (Bearer `BBX_WORK_PROBE_KEY`, timing-safe, false when unset), else 401. The
+  probe key path serves `BBX_DEV_NO_HUB=1`, where the router reaches the box
+  server directly. Cheap: in-memory reads only. `isHeld` in `registry/cap.ts`
+  gains `|| entry.session.isBusy()`.
+- Vocabulary lock-ins: path `/healthz/work`; `WorkHold` shape
+  `{ held: boolean; reasons: string[]; unanswered: string[] }`, the same from
+  a box and from the hub (the hub prefixes reasons with `<slug>: ` and lists
+  children that gave no answer in `unanswered`); reason strings; env name
+  `BBX_WORK_PROBE_KEY`.
 - Depends on: `snapshotAll` reads in-memory state only (`registry/core.ts:204-207`,
   read). `isBusy` covers an in-flight turn: `run/core.ts:445`
   `this.preparingTurn || lifecycleBusy(this.state) || this.liveTasks.ending()`
@@ -156,16 +166,21 @@ No decision depends on an external premise; the mechanism is internal.
   boxes.
 - Why: the lazy hub stops a busy box child after `idleMs` (dev only).
 - Direction: `Supervisor.workHold(slug): Promise<WorkHold | null>` fetches the
-  child's `/healthz/work` with `x-bbx-hub-secret` and a 2 s timeout; `null` on
+  child's `/healthz/work` with `x-bbx-hub-secret` and a 2 s absolute deadline
+  (new `deadlineMs` option on `fetchEndpoint`: a timer that destroys the
+  request, so a trickling body cannot outlast it); `null` on
   any error, non-200, or a body that fails a zod parse (an old child build
   answers 404 → null → current behavior). `evaluateIdle` checks it after the
-  keep-set and schedule checks: held → log
+  keep-set and schedule checks. Before the first await it captures the box's
+  `idleTimer` and `generation`; after the probe it proceeds only if both are
+  unchanged and the box is still running (a request during the probe re-armed
+  the timer; a restart replaced the child). Held → log
   `[hub] keeping box "<slug>" alive: agent work running (<reasons>)`, re-arm,
-  return `"kept-work"`. Hub route `GET /healthz/work` (diag key OR browse key):
-  `{ held, boxes: Record<slug, WorkHold> }` over `status === "running"` boxes.
-  The route needs the supervisor's `workHold`; `registerHealthRoutes` gets an
-  optional `getWorkHold` option (the socket provider in production supplies
-  none and the route answers `{ held: false, boxes: {} }`).
+  return `"kept-work"`. Hub route `GET /healthz/work` (Bearer
+  `BBX_WORK_PROBE_KEY` only): probes every `status === "running"` box
+  concurrently and merges into one `WorkHold`. The route is registered only
+  when the endpoint provider offers `workHold` (the supervisor); the
+  production socket provider does not, so production has no such route.
 - Depends on: `fetchEndpoint` returns status and body without throwing on 4xx
   (`endpoint-fetch.ts`, read: resolves `{ status, body }`); the child trusts
   `x-bbx-hub-secret` only when `BBX_HUB_SECRET` is set, which the supervisor
@@ -179,8 +194,10 @@ No decision depends on an external premise; the mechanism is internal.
 - Why: the router stops a worktree with work running.
 - Direction: new effect `workHold(port: number): Promise<RouterWorkHold | null>`
   (real: GET `http://127.0.0.1:<port>/healthz/work` with
-  `Authorization: Bearer $BBX_BROWSE_API_KEY`, 3 s timeout; `null` when the key
-  is unset, on error, non-200, or bad body). Pure decision
+  `Authorization: Bearer <router's BBX_WORK_PROBE_KEY>`, 3 s
+  `AbortSignal.timeout` that covers the body; `null` on error, non-200, or bad
+  body). When the hold is not held and `unanswered` is non-empty, the stop log
+  names those boxes. Pure decision
   `decideIdleStop({ hold, lastActivity, now, maxHoldMs }): "stop" | "keep" | "stop-capped"`.
   The callback: probe; then re-check that the map entry is still this handle,
   the lifecycle is still this ready variant, and `ready.idleTimer` is still the
@@ -214,7 +231,10 @@ None.
 |---|---|---|---|
 | Worktree build without `/healthz/work` (404) | router + hub tests | null → stop | log says idle, as today |
 | Hub/child slow or wedged (no answer) | router test (rejecting fake) | timeout → null → stop | log notes the probe failed |
-| No browse key on the router | router test | null → stop | log once per stop |
+| A child's engine lacks the route (box linked to an older engine) | hub relay test | child listed in `unanswered` | router stop log names it |
+| One child stalls while a sibling is busy | hub test with real HTTP | concurrent probes, 2 s deadline each | busy sibling still holds |
+| Busy unpinned turn past the registry cutoff | registry test | `isHeld` includes `isBusy()` | — |
+| Hub probe resolves after a request or a child restart | hub test with deferred probe | timer + generation revalidated | — |
 | Request arrives during the probe | router test | timer identity check | — |
 | Worktree stopped/replaced during the probe | router test | handle + lifecycle check | — |
 | `isBusy` stuck true (hung turn) | router test | cap at 8 h | log each keep, log the capped stop |
@@ -263,6 +283,17 @@ Walk 3 — idle tab open, nothing running: hold false; stopped as today.
 - Pending schedules in the router hold: today the router stops a worktree with
   schedules too; changing that would keep test boxes up indefinitely.
 
+## Accepted risks
+
+- Sampling window: a box can answer "not held", then start a scheduled turn
+  before the stop lands (under 3 s). Before this plan the stop was
+  unconditional; fencing admission until shutdown is not worth its machinery.
+- `BACKGROUND_STALL_MS` (4 h without a run message) already decides "stalled"
+  for the registry; the hold reuses it, so a background shell silent for 4 h
+  stops counting.
+- The 8 h cap is measured from the last HTTP request, not from the start of
+  the current work.
+
 ## Open design questions
 
 None. Cap value 8 h is a lean; `BACKGROUND_STALL_MS` is 4 h, so a task that is
@@ -285,7 +316,7 @@ No new agent-facing concept.
 - End-to-end once, by hand: a second router is not available (shared router),
   so the e2e runs the hub directly (`bbx hub` with a short `idleMs`) against
   this worktree's test1 clone with a fake background task, and calls the hub
-  route with the browse key.
+  route with a probe key set in its env.
 
 ## Implementation order
 
