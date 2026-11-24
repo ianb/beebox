@@ -201,9 +201,9 @@ export class ChatSessionRegistry extends EventEmitter {
   /** Running/busy snapshot of every session held — entries plus the pre-id
    *  `pending` ones, which a single-session `status` query cannot name. Touches
    *  nothing: an observer that kept sessions warm would change what it measures. */
-  snapshotAll(): { sessionId: string | null; running: boolean; busy: boolean; liveTasks: number }[] {
+  snapshotAll(): { sessionId: string | null; running: boolean; busy: boolean; opening: boolean; working: boolean; liveTasks: number }[] {
     const held = [...[...this.entries.values()].map((e) => e.session), ...this.pending];
-    return held.map((s) => ({ sessionId: s.getSessionId(), running: s.isRunning(), busy: s.isBusy(), liveTasks: s.liveTaskList().length }));
+    return held.map((s) => ({ sessionId: s.getSessionId(), running: s.isRunning(), busy: s.isBusy(), opening: s.isOpeningTurn(), working: s.isWorkingInBackground(), liveTasks: s.liveTaskList().length }));
   }
 
   /** Number of entries with a live subprocess. */

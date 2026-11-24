@@ -38,8 +38,8 @@ import {
   clearFailed,
   stopAllChildren,
   stopWorktree,
-  touch,
 } from "./worktree-teardown.js";
+import { touch } from "./idle-stop.js";
 
 /**
  * Bind a server to loopback only. The router has unauthenticated control

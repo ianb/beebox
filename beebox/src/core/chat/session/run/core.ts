@@ -203,7 +203,8 @@ export class ChatSession extends EventEmitter {
   }
 
   /** Settles once every send now preparing a turn or starting its run has finished or failed. */
-  whenStarted(): Promise<unknown> { return Promise.allSettled(this.opening); }
+  // `isOpeningTurn`: a send holds the turn but still awaits admission or readiness, before `isBusy()` turns true.
+  whenStarted(): Promise<unknown> { return Promise.allSettled(this.opening); } isOpeningTurn(): boolean { return this.opening.size > 0; }
 
   /**
    * Return to `idle` after a run failed to start, and deal with anything that

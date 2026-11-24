@@ -44,6 +44,7 @@ import { markStartupPhase } from "../../lib/startup-timing.js";
 import { listenOn, resolveListenTarget } from "./listen-target.js";
 import { listenBaseUrl, publishServeEndpoints } from "./serve-publish.js";
 import { installIdleExit } from "./idle-exit.js";
+import { registerWorkHoldRoute } from "./work-hold.js";
 import { removeHomeSnapshot, writeHomeSnapshotsAtShutdown } from "../../core/chat/routing/home-snapshot.js";
 import { startServeMemoryProbe } from "./memory-probe.js";
 import { onUnitHost } from "../../lib/unit-host.js";
@@ -204,6 +205,7 @@ export async function createServer(options?: InternalServerOptions, startup?: Re
   });
 
   registerRootInfoRoutes(server, boxes);
+  registerWorkHoldRoute(server, boxes.map((box) => box.boxRoot));
 
   // CSP violation report sink. The report-uri/report-to directives point here.
   // Root-level (a report has no box context); stored under the primary box for
