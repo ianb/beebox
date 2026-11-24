@@ -677,3 +677,30 @@ void test("A prewarm first probes the box for the start options, and only then a
   await Promise.all([registry.prewarm(), registry.shutdown()]);
   t.check(backend.prewarmCount, 0);
 });
+
+// ## A fresh chat is findable under its id as soon as the id arrives
+//
+// The id's start record (history, most-active, husk) takes several awaits.
+// A lookup by that id in the meantime — `most-active-or-fresh` reads the
+// pointer the record has just written — must return the streaming session.
+// Building a second, quiet one under the same id hides the running turn from
+// the sweep, the cap, and the work hold.
+void test("A lookup by a fresh chat's id while its start record is written returns the streaming session", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  const backend = createFakeChatBackend();
+  const registry = makeRegistry(box, backend);
+  t.teardown(async () => {
+    registry.shutdown();
+    await box.cleanup();
+  });
+  const fresh = registry.createNew();
+  await fresh.send("hi");
+  await tick();
+  const assigned = once(registry, "session-assigned");
+  backend.lastRun()?.emitSessionInit("fresh-id");
+  await waitFor(() => fresh.getSessionId() === "fresh-id");
+  const looked = registry.getOrCreate("fresh-id");
+  await assigned;
+  const which = (s: ChatSession | null) => (s === fresh ? "streaming" : "another");
+  t.check({ lookup: which(looked), registered: which(registry.peek("fresh-id")) }, { lookup: "streaming", registered: "streaming" });
+});
