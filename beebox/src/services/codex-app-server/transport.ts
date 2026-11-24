@@ -67,6 +67,11 @@ export interface ServerRequest {
 
 export type ServerRequestAnswer = { result: unknown } | { error: { code: number; message: string } };
 
+/** stderr kept for diagnostics: the tail only, since a chat's process can live for hours. */
+const STDERR_TAIL_BYTES = 16 * 1024;
+/** After SIGTERM, how long to wait before SIGKILL. */
+const KILL_GRACE_MS = 2_000;
+
 interface PendingRequest {
   operation: string;
   resolve(value: unknown): void;
@@ -92,6 +97,10 @@ export class AppServerTransport {
   private nextId = 1;
   private stderr = "";
   private closing = false;
+  private lost = false;
+  private exitDetail: string | null = null;
+  /** Resolves once the process has exited, whatever ended it. */
+  readonly exited: Promise<void>;
 
   constructor(options: AppServerTransportOptions) {
     this.label = options.label;
@@ -101,22 +110,27 @@ export class AppServerTransport {
       stdio: ["pipe", "pipe", "pipe"],
       env: options.env,
     });
-    this.child.stderr.on("data", (chunk: Buffer) => { this.stderr += chunk.toString(); });
-    this.readStdout().catch((error: unknown) => { this.failPending(toError(error)); });
-    this.child.on("error", (error) => {
-      this.failPending(new AppServerExitError({ label: this.label, detail: error.message }));
+    this.exited = new Promise((resolve) => {
+      this.child.once("exit", () => { resolve(); });
+      // A process that never started (a missing binary) sends no exit event.
+      this.child.once("error", () => { if (this.child.pid === undefined) resolve(); });
     });
-    this.child.stdin.on("error", (error) => {
-      this.failPending(new AppServerExitError({ label: this.label, detail: error.message }));
+    this.child.stderr.on("data", (chunk: Buffer) => {
+      this.stderr = (this.stderr + chunk.toString()).slice(-STDERR_TAIL_BYTES);
     });
+    this.readStdout().then(
+      // Output ends just before the exit event; wait briefly so the loss names the exit code.
+      () => {
+        const settleWindow = new Promise((resolve) => { setTimeout(resolve, KILL_GRACE_MS).unref(); });
+        void Promise.race([this.exited, settleWindow]).then(() => { this.lose(this.exitDetail ?? "stdout ended"); });
+      },
+      (error: unknown) => { this.lose(`stdout read failed: ${toError(error).message}`); },
+    );
+    this.child.on("error", (error) => { this.lose(error.message); });
+    this.child.stdin.on("error", (error) => { this.lose(`stdin: ${error.message}`); });
     this.child.on("exit", (code, signal) => {
-      if (this.closing) return;
-      const error = new AppServerExitError({
-        label: this.label,
-        detail: `code=${String(code)} signal=${String(signal)} stderr=${this.stderr.trim()}`,
-      });
-      this.failPending(error);
-      this.events.emit("exit", error);
+      this.exitDetail = `code=${String(code)} signal=${String(signal)}`;
+      this.lose(this.exitDetail);
     });
   }
 
@@ -148,6 +162,12 @@ export class AppServerTransport {
     return () => this.events.off("notification", listener);
   }
 
+  /**
+   * Fires once when the connection is lost: the process exited, its output
+   * ended or could not be read, it wrote a line that is not protocol, or the
+   * owner abandoned it. By then the process has exited. Not fired after
+   * {@link close}.
+   */
   onExit(listener: (error: AppServerExitError) => void): () => void {
     this.events.on("exit", listener);
     return () => this.events.off("exit", listener);
@@ -170,13 +190,45 @@ export class AppServerTransport {
   }
 
   close(): void {
-    if (this.closing) return;
+    if (this.closing || this.lost) return;
     this.closing = true;
-    this.child.kill("SIGTERM");
     this.failPending(new AppServerClosedError({ label: this.label }));
+    this.terminate();
+  }
+
+  /**
+   * Give up on this connection: a request's answer may never come (a
+   * `turn/start` that timed out may already have reached Codex). Runs the
+   * loss path, so {@link onExit} listeners fire after the process is gone.
+   */
+  abandon(reason: string): void {
+    this.lose(`abandoned: ${reason}`);
+  }
+
+  /**
+   * The one loss path. Pending requests fail at once; the exit event waits
+   * until the process is really gone, so whoever starts a new process on the
+   * same thread never shares it with one still writing.
+   */
+  private lose(detail: string): void {
+    if (this.closing || this.lost) return;
+    this.lost = true;
+    const error = new AppServerExitError({ label: this.label, detail: `${detail} stderr=${this.stderr.trim()}` });
+    this.failPending(error);
+    this.terminate();
+    void this.exited.then(() => { this.events.emit("exit", error); });
+  }
+
+  private terminate(): void {
+    if (this.child.exitCode !== null || this.child.signalCode !== null) return;
+    this.child.kill("SIGTERM");
+    const escalate = setTimeout(() => { this.child.kill("SIGKILL"); }, KILL_GRACE_MS);
+    escalate.unref();
+    void this.exited.then(() => { clearTimeout(escalate); });
   }
 
   private write(message: Record<string, unknown>): void {
+    if (this.closing || this.lost) return;
     this.child.stdin.write(`${JSON.stringify(message)}\n`);
   }
 
@@ -191,18 +243,20 @@ export class AppServerTransport {
     try {
       raw = JSON.parse(line);
     } catch (error) {
-      console.error(`[codex-${this.label}] invalid JSON from subprocess:`, error);
+      this.lose(`invalid JSON from subprocess: ${toError(error).message}`);
       return;
     }
     const message = rpcMessageSchema.safeParse(raw);
     if (!message.success) {
-      console.error(`[codex-${this.label}] invalid protocol message:`, message.error);
+      this.lose(`invalid protocol message: ${message.error.message}`);
       return;
     }
+    // A response carries no method; it is matched to its request by id.
     const { id, method, params } = message.data;
     if (id !== undefined && method === undefined) this.handleResponse(raw);
     else if (id !== undefined && method !== undefined) this.answerServerRequest({ id, method, params });
     else if (method !== undefined) this.events.emit("notification", method, params);
+    else this.lose("protocol message with neither id nor method");
   }
 
   private answerServerRequest(request: ServerRequest): void {
@@ -214,7 +268,7 @@ export class AppServerTransport {
   private handleResponse(raw: unknown): void {
     const parsed = rpcResponseSchema.safeParse(raw);
     if (!parsed.success) {
-      console.error(`[codex-${this.label}] invalid response:`, parsed.error);
+      this.lose(`invalid response: ${parsed.error.message}`);
       return;
     }
     const pending = this.pending.get(parsed.data.id);
