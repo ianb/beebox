@@ -41,7 +41,11 @@ the product.
   person's next message). A person who keeps talking meanwhile gets normal
   replies; the sub-agent is not affected (probe, Prior art).
 - **Stop button.** Stops the current reply only, as for Claude: running
-  sub-agents continue and stay in the strip.
+  sub-agents continue and stay in the strip. A shell command the stopped
+  reply started also stops when no sub-agent is running: the chat's Codex
+  process closes, and the next message continues the same conversation in a
+  new one. While a sub-agent runs, the process stays for it, so such a
+  command may still finish.
 - **Leaving.** Closing the tab does not stop sub-agents. The registry, the
   idle stop and the work hold already keep a chat with live tasks
   (`registry/cap.ts` `isHeld`, `isWorkingInBackground`; `webapp/server/work-hold.ts`).
@@ -510,9 +514,18 @@ with the child (probe). The live-task recorder already wrote the task; the
 next turn's run-ended note says it stopped (`ended-note.ts`). Same as Claude.
 
 **Walk 4: the stop button during step 2.** `interrupt` → `turn/interrupt` for
-the parent turn. Whether a child already spawned keeps running is UNVERIFIED
-(the probe did not exercise `turn/interrupt`); Track 4's real test checks it
-before the Design's Stop claim ships.
+the parent turn. Verified in the Track 4 acceptance run (2026-11-24): the turn
+ends `interrupted` and a child already spawned keeps running. A command the
+parent turn started (`sleep 30` in that run) does not stop: app-server has no
+method to stop an agent-started command (`command/exec/terminate` covers only
+client-started `command/exec`), and its item arrives after the turn. The SDK
+path ended such a command with its `codex exec` process. So after Codex ends a
+parent turn `interrupted`: with no child live, the backend closes the run
+through the normal close path (no failure frame), which ends the process and
+the command, and the next send starts a fresh run that resumes the thread;
+with a child live, the process stays for the child, the backend logs that a
+command the stopped turn started may still finish, and that command's late
+item is expected and not warned about.
 
 **Walk 5: an existing Codex chat made by `codex exec`.** `thread/resume` on its
 id works (probe, both directions). Nothing to migrate.

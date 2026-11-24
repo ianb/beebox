@@ -52,6 +52,11 @@ export interface ChatRunContext {
   pendingNotes: string[];
   /** The last non-retried `error` notification per thread, for a turn that fails without one. */
   lastErrors: Map<string, string>;
+  /**
+   * The last parent turn Codex ended `interrupted`. A command that turn
+   * started can still finish afterwards; its item is expected, not a stray.
+   */
+  interruptedTurnId: string | null;
   /** The run is ending or has ended; nothing more is published or started. */
   terminated: boolean;
   /** How long `turn/start` or `turn/interrupt` may go unanswered before the connection counts as lost. */

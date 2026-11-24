@@ -16,7 +16,7 @@ import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { consoleLines } from "../../../helpers/console-lines.js";
 import { fakeConnector, type FakeConnection } from "./fake-connection.js";
 import { defaultAnswers, PARENT } from "./harness.js";
-import { agentMessage, spawnItem, turnCompleted, turnStarted, type Frame } from "./frames.js";
+import { agentMessage, commandItem, spawnItem, turnCompleted, turnStarted, type Frame } from "./frames.js";
 
 async function sessionWith(t: Test, options: { answers: ReturnType<typeof defaultAnswers>; initialSessionId?: string; now?: () => number; controlTimeoutMs?: number }) {
   const box = await makeTmpBox({ git: true });
@@ -126,5 +126,71 @@ void test("An unanswered Stop ends the turn through the loss path with one failu
       "[codex-app-chat] Codex chat app-server exited unexpectedly (thread thr-parent): abandoned: turn/interrupt got no answer in 20 ms stderr=",
       "[codex-chat] turn failure: Codex app-server connection lost (abandoned: turn/interrupt got no answer in 20 ms)",
     ],
+  });
+});
+
+// Stop with no sub-agent live: the run closes normally (the stopped turn's
+// command goes with its process) and the next send resumes the thread on a
+// fresh run.
+void test("After Stop with no sub-agent, the run closes and the next send resumes on a fresh run", async (t) => {
+  const { session, connections, emit } = await sessionWith(t, { answers: defaultAnswers() });
+  const results: string[] = [];
+  session.on("done", (msg: { subtype: string }) => { results.push(msg.subtype); });
+  await session.send("sleep 30");
+  const first = await eventually(() => connections[0], { label: "connection" });
+  await first.requested("turn/start");
+  emit(first, turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }));
+  const closed = once(session, "close");
+  session.interrupt();
+  await first.requested("turn/interrupt");
+  emit(first, turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" }));
+  await closed;
+  await session.send("try again");
+  const fresh = await eventually(() => connections[1], { label: "fresh connection" });
+  await fresh.requested("turn/start");
+  t.check({
+    results,
+    first: { reaped: first.closedByOwner() },
+    fresh: fresh.requests.map((r) => r.operation === "thread/resume" ? `${r.operation} ${String(r.params["threadId"])}` : r.operation),
+  }, {
+    results: ["interrupted"],
+    first: { reaped: true },
+    fresh: ["initialize", "thread/resume thr-parent", "turn/start"],
+  });
+});
+
+// Sub-agents survive Stop by design, so with one live the process stays,
+// and the stopped turn's command finishing later is expected, not warned about.
+void test("After Stop with a live sub-agent, the run and the child stay and the late command is quiet", async (t) => {
+  const warnings = consoleLines(t, "warn");
+  const info = consoleLines(t, "info");
+  const { session, connections, emit } = await sessionWith(t, { answers: defaultAnswers() });
+  const done = once(session, "done");
+  await session.send("build and sleep");
+  const connection = await eventually(() => connections[0], { label: "connection" });
+  await connection.requested("turn/start");
+  emit(connection,
+    turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }),
+    spawnItem(PARENT, { turnId: "turn-1", id: "spawn-1", receivers: ["thr-child"], prompt: "Build" }),
+    turnStarted("thr-child", { id: "c-1", rootTurnId: "turn-1" }),
+  );
+  session.interrupt();
+  await connection.requested("turn/interrupt");
+  emit(connection, turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" }));
+  await done;
+  emit(connection, commandItem(PARENT, { turnId: "turn-1", id: "cmd-1", command: "sleep 30" }));
+  t.check({
+    running: session.isRunning(),
+    tasks: session.liveTaskList(),
+    reaped: connection.closedByOwner(),
+    // The backend's own lines; the session logs the interrupted turn itself.
+    warnings: warnings().filter((entry) => entry.startsWith("[codex-app-chat]")),
+    info: info(),
+  }, {
+    running: true,
+    tasks: [{ taskId: "thr-child", description: "Build" }],
+    reaped: false,
+    warnings: [],
+    info: ["[codex-app-chat] Stop ended the turn on thread thr-parent; 1 sub-agent(s) keep the process, so a command the stopped turn started may still finish"],
   });
 });
