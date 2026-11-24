@@ -355,13 +355,10 @@ export class ChatSessionRegistry extends EventEmitter {
   }): (sessionId: string) => Promise<void> {
     const { knownId, chained, contextDir, seedFeatures, engine } = params;
     return async (sessionId: string): Promise<void> => {
-      await this.recordSessionStart(sessionId, {
-        ...(contextDir !== undefined ? { contextDir } : {}),
-        ...(seedFeatures !== undefined ? { seedFeatures } : {}),
-        ...(engine !== undefined ? { engine } : {}),
-      });
-
-      // Re-key pending "new" sessions into the entries map under the real id.
+      // Re-key pending "new" sessions into the entries map under the real id,
+      // before the first await: the start record publishes this id as
+      // most-active, and a lookup by it during the writes below must find this
+      // session, not build a second one under the same id.
       if (knownId === null) {
         const promoted = [...this.pending].find((s) => s.getSessionId() === sessionId);
         if (promoted) {
@@ -381,6 +378,12 @@ export class ChatSessionRegistry extends EventEmitter {
           }
         }
       }
+
+      await this.recordSessionStart(sessionId, {
+        ...(contextDir !== undefined ? { contextDir } : {}),
+        ...(seedFeatures !== undefined ? { seedFeatures } : {}),
+        ...(engine !== undefined ? { engine } : {}),
+      });
 
       this.emit("session-assigned", { sessionId });
       if (chained) {

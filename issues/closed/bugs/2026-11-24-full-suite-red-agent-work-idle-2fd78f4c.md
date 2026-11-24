@@ -6,7 +6,10 @@ priority: important
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-agent-work-idle — the hourly full-suite run on main
+resolution: superseded
 ---
+
+**Closed (superseded, 2026-11-24):** Same intermittent agent-browser os error 35 failure as 2026-11-08-full-suite-red-child-env-allowlist-5ba73ccf; this landing changes no browser code. Evidence noted there.
 
 The hourly batched full-suite run (`schedules/full-suite/`) went red on `main` at
 `2fd78f4c`. Bisecting the landings since the last tested
