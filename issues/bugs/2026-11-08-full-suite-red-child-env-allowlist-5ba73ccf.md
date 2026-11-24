@@ -88,3 +88,7 @@ Not resolved. Leave open.
 ## Note 2026-11-11 (test-quiet, reopened)
 
 Closed earlier today as not reproducible; that was wrong. In worktree-test-quiet (no browser code changed) `card-shot/run.e2e.test.ts` passed in one full run, then failed in the next two full runs and once run alone, each time at the screenshot step: "✗ Failed to read: Resource temporarily unavailable (os error 35) (the command reached the daemon but no response came back ...)". No agent-browser or Chrome processes were left running afterwards. The hourly runs since 20261110-111416 only happened to pass it. The 2026-11-09 report of the same failure (`issues/closed/bugs/2026-11-09-full-suite-red-box-feedback-bugs-6100813f.md`) stays closed as a duplicate of this one.
+
+## Note 2026-11-24 (agent-work-idle)
+
+The hourly run went red again on this file at `2fd78f4c` and bisect blamed the agent-work-idle landing, which changes no browser code ([closed report](../closed/bugs/2026-11-24-full-suite-red-agent-work-idle-2fd78f4c.md), closed as superseded by this issue). Isolated re-run in that worktree failed the same way: the screenshot step got "Failed to read: Resource temporarily unavailable (os error 35)". The same file also failed in that worktree's change-selected run before the merge. The bisect blames whichever landing came last; the failure is intermittent and environmental.
