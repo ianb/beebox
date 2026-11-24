@@ -1,12 +1,14 @@
 ---
 title: "canvas-loop: oil paint strokes"
-status: draft
+status: active
 workstream: canvas-brushes
 issues: []
 ---
 # canvas-loop: oil paint strokes
 
 This plan lands the round-5 prototype brush as three presets of the `bristle` brush: `oil`, `acrylic` and `gouache`. A stroke drawn with one of them reads as physical paint: an opaque body with displaced-paint rims, irregular grooves, highlights on the crests only, and colour picked up from the stroke under its start. An agent writes `brush: "oil"`.
+
+**Status:** implemented on the `worktree-canvas-brushes` branch (both tracks, with their docs, and two rounds of cross-model code review); not merged. Renders: `scratch/oil-impl/night-oil.png`, `night-acrylic.png`, `night-gouache.png`, `presets-sheet.png`.
 
 **Issues addressed:** none. I searched `issues/` (open and closed) for `oil`, `impasto`, `aibrush`, `bristle`, `pickup`, `gouache` and `acrylic`. The hits were unrelated (todo "pickup" items, and closed items that use "oil" or "bristle" in other senses).
 
