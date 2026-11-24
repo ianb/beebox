@@ -2,7 +2,7 @@
 // (testing mode: pictures audited, colours parsed at the call, unknown fonts
 // warned, characters with no glyph warned), and a captured frame is rendered
 // by the GPU renderer on Dawn, measuring each brushed mark for the faint-mark
-// warning. One
+// warning and the frame's brushed marks for the dotting warning. One
 // GPU device per process, opened on first use and kept. The runner loads this
 // module on its first run, so importing `./headless` does not load Dawn.
 import type { TextMeasurer } from "../../core/text/measure.js";
@@ -20,7 +20,8 @@ import type { UtilText } from "../tea-util.js";
 import { outlinesOf } from "./outlines.js";
 import { LABEL_HEIGHT, hitOverlay } from "./hit-overlay.js";
 import { hitGrid } from "../../scene/hit/walk.js";
-import { faintState, faintWarnings } from "./faint.js";
+import { faintState, faintWarnings, markCentre } from "./faint.js";
+import { countDots, dottingWarning } from "./dotting.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
@@ -120,6 +121,8 @@ export class SceneSurface implements FrameSurface {
   readonly #summary = new GpuSummary();
   #last: FrameRecord | undefined;
   #captures = 0;
+  /** The run warned about dotting already (dotting.ts): it warns once. */
+  #dotted = false;
   /** Groups and shapes already warned for a shader loop that hit the limit. */
   readonly #limited = new Set<string>();
   readonly text: UtilText;
@@ -178,6 +181,7 @@ export class SceneSurface implements FrameSurface {
     const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...overlay, ...(hits?.nodes ?? [])] }, this.#o.ratio);
     this.#captures++;
     this.#warnFaint();
+    this.#warnDotting(rec.scene);
     this.#warnLimits();
     const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
@@ -219,9 +223,19 @@ export class SceneSurface implements FrameSurface {
   #warnFaint(): void {
     const marks = this.#renderer.peaks.flatMap((p) => {
       const site = this.#recorder.markSite(p.node);
-      return site === undefined ? [] : [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; } }];
+      if (site === undefined) return [];
+      return [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; }, get centre() { return markCentre(p.node.geom, site.matrix); } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
+  }
+
+  /** A captured frame whose brushed marks read as dots (dotting.ts), once per run. */
+  #warnDotting(scene: Scene): void {
+    if (this.#dotted) return;
+    const message = dottingWarning(countDots(scene, { width: this.#o.width, height: this.#o.height }));
+    if (message === undefined) return;
+    this.#dotted = true;
+    this.#o.host.recordLog({ level: "warn", message });
   }
 
   /** Shader loops that hit `ITERATION_LIMIT` this frame, once per group or shape. */

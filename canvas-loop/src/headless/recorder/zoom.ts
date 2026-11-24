@@ -35,6 +35,11 @@ export function parseZoom(spec: string): Zoom {
   return { x, y, w, h, scale };
 }
 
+/** `cli zoom`'s file name for a crop of `frame` (`frame-0000.png`): named by its rectangle, so another call with other rectangles keeps it. */
+export function cropName(frame: string, zoom: Zoom): string {
+  return `${frame.replace(/\.png$/, "")}-crop-${zoom.x},${zoom.y},${zoom.w},${zoom.h}.png`;
+}
+
 /** A short label for transcripts: `90,80 160×120 ×3`. */
 export function zoomLabel(zoom: Zoom): string {
   return `${zoom.x},${zoom.y} ${zoom.w}×${zoom.h} ×${zoom.scale}`;
