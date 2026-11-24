@@ -134,6 +134,8 @@ export interface SessionEntry {
   undelivered?: true;
   /** The send carried images, whose bytes the box's record does not keep. */
   hadImages?: true;
+  /** A delivered task notice: when the CLI first queued it, if earlier records show it. */
+  taskNoticeQueuedAt?: string;
   /**
    * Client-only: the box refused this queued send, so it recorded nothing.
    * Discarding it is local; there is no marker on the box to discard.
