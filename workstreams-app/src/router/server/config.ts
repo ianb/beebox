@@ -90,6 +90,8 @@ export const DEV_ROOT = path.join(REPO_ROOT, "dev");
 
 export const IDLE_TIMEOUT_MS = Number(process.env.ROUTER_IDLE_MS) || 5 * 60 * 1000;
 export const KILL_GRACE_MS = 2000;
+/** The longest agent work keeps a worktree up past its last request (core/idle-stop.ts). */
+export const MAX_WORK_HOLD_MS = 8 * 60 * 60 * 1000;
 
 // Boxholder directive (2026-07-04): each worktree's backend is now a
 // per-worktree `bbx hub` (lazy: true, idleMs matching IDLE_TIMEOUT_MS above)
