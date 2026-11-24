@@ -1,0 +1,100 @@
+// # The Codex app-server backend under a real chat session
+//
+// What the session sees of the backend's ending rules and sub-agent tasks
+// (plan:codex-chat-app-server, Track 3): a failed start leaves no run that
+// swallows sends, and a sub-agent that keeps producing items keeps the chat
+// held as working past the four-hour stall rule.
+
+import { test, type Test } from "tap";
+import "@ianbicking/tap-check/tap";
+import { any, eventually, str } from "@ianbicking/tap-check/check";
+import { once } from "node:events";
+import { ChatSession } from "../../../../src/core/chat/session/run/core.js";
+import { BACKGROUND_STALL_MS } from "../../../../src/core/chat/session/run/live-tasks.js";
+import { createCodexAppChatBackend } from "../../../../src/services/codex-app-server/chat/backend.js";
+import { makeTmpBox } from "../../../helpers/test-helpers.js";
+import { consoleLines } from "../../../helpers/console-lines.js";
+import { fakeConnector, type FakeConnection } from "./fake-connection.js";
+import { defaultAnswers, PARENT } from "./harness.js";
+import { agentMessage, spawnItem, turnCompleted, turnStarted, type Frame } from "./frames.js";
+
+async function sessionWith(t: Test, options: { answers: ReturnType<typeof defaultAnswers>; initialSessionId?: string; now?: () => number }) {
+  const box = await makeTmpBox({ git: true });
+  const { connect, connections } = fakeConnector(options.answers);
+  const backend = createCodexAppChatBackend({ connect, ensurePlugin: async () => {}, ...(options.now === undefined ? {} : { now: options.now }) });
+  const session = new ChatSession(box.root, {
+    backend, skipBootstrap: true, systemPrompt: async () => "test",
+    ...(options.initialSessionId === undefined ? {} : { initialSessionId: options.initialSessionId }),
+    ...(options.now === undefined ? {} : { now: options.now }),
+  });
+  t.teardown(async () => { session.stop(); await box.cleanup(); });
+  const emit = (connection: FakeConnection, ...frames: Frame[]): void => { for (const frame of frames) connection.emit(frame.method, frame.params); };
+  return { session, connections, emit };
+}
+
+// Unlike the SDK backend, which kept a failed run and ignored its sends, the
+// failed run ends; the session's next send starts a fresh run that resumes
+// the thread and delivers the message.
+void test("After a failed resume, the next send starts a fresh run that delivers it", async (t) => {
+  consoleLines(t, "error");
+  consoleLines(t, "warn");
+  let resumes = 0;
+  const answers = defaultAnswers({
+    "thread/resume": (params) => {
+      resumes += 1;
+      return resumes === 1 ? { error: "thread not loaded" } : { result: { thread: { id: String(params["threadId"]) } } };
+    },
+  });
+  const { session, connections, emit } = await sessionWith(t, { answers, initialSessionId: "thr-old" });
+  const closed = once(session, "close");
+  await session.send("first try");
+  await closed;
+  const done = once(session, "done");
+  await session.send("second try");
+  const fresh = await eventually(() => connections[1], { label: "fresh connection" });
+  await fresh.requested("turn/start");
+  emit(fresh, turnCompleted("thr-old", { id: "turn-1", rootTurnId: "turn-1", status: "completed" }));
+  await done;
+  t.check({
+    first: { requests: connections[0]?.requests.map((r) => r.operation), reaped: connections[0]?.closedByOwner() },
+    fresh: { input: fresh.requests.find((r) => r.operation === "turn/start")?.params["input"], resumed: fresh.requests[1]?.params["threadId"] },
+  }, {
+    first: { requests: ["initialize", "thread/resume"], reaped: true },
+    // The session prefixes its `<chat-app>` snapshot to the person's text.
+    fresh: { input: [{ type: "text", text: str`${any(String)}\nsecond try`, text_elements: [] }], resumed: "thr-old" },
+  });
+});
+
+// Each child item reaches the session as progress, which advances the run's
+// stall clock: past the original four-hour deadline the chat is still
+// working; four quiet hours later it is not.
+void test("A child's progress keeps the chat working past the stall deadline; silence drops it", async (t) => {
+  let clock = Date.parse("2026-11-24T20:00:00.000Z");
+  const now = (): number => clock;
+  const { session, connections, emit } = await sessionWith(t, { answers: defaultAnswers(), now });
+  const done = once(session, "done");
+  await session.send("build it");
+  const connection = await eventually(() => connections[0], { label: "connection" });
+  await connection.requested("turn/start");
+  emit(connection,
+    turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }),
+    spawnItem(PARENT, { turnId: "turn-1", id: "spawn-1", receivers: ["thr-child"], prompt: "Build" }),
+    turnStarted("thr-child", { id: "c-1", rootTurnId: "turn-1" }),
+    turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }),
+  );
+  await done;
+  const working: boolean[] = [session.isWorkingInBackground()];
+  for (const hours of [3, 3]) {
+    clock += hours * 60 * 60 * 1000;
+    const progressed = once(session, "task");
+    emit(connection, agentMessage("thr-child", { turnId: "c-1", id: `c-msg-${String(clock)}`, text: "still going" }));
+    await progressed;
+    working.push(session.isWorkingInBackground());
+  }
+  clock += BACKGROUND_STALL_MS;
+  working.push(session.isWorkingInBackground());
+  t.check({ working, tasks: session.liveTaskList() }, {
+    working: [true, true, true, false],
+    tasks: [{ taskId: "thr-child", description: "Build" }],
+  });
+});

@@ -2,14 +2,14 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, isoDate, str, uuid } from "@ianbicking/tap-check/check";
+import { any, eventually, isoDate, str, uuid } from "@ianbicking/tap-check/check";
 import { once } from "node:events";
 import assert from "node:assert/strict";
 import { ChatSession } from "../../../../src/core/chat/session/run/core.js";
 import { createFakeChatBackend } from "../../../../src/services/claude-chat/core.js";
 import { acquireBoxWork, closeBoxMaintenance } from "../../../../src/lib/box-maintenance/admission.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
-import { waitForRuns } from "../../../helpers/chat-session-spawner-helpers.js";
+import { tick, waitForRuns } from "../../../helpers/chat-session-spawner-helpers.js";
 import { createTaskRecorder, END_CAUSES, pendingRunEndedNote } from "../../../../src/core/chat/session/ended-note.js";
 import { createLiveTasks } from "../../../../src/core/chat/session/run/live-tasks.js";
 import { consoleLines } from "../../../helpers/console-lines.js";
@@ -272,4 +272,93 @@ void test("A message sent while a restart closes the run reaches the fresh run",
     fresh: [[{ type: "text", text: str`<chat-app narration="off" prose="on" local-time="${any(String)}"/>
 sent during the restart` }]],
   });
+});
+
+// ## A message queued behind a turn whose run is lost reaches one fresh run
+//
+// The Codex app-server backend reports a lost process by marking the run
+// closed, then publishing a failed result, then ending its messages
+// (plan:codex-chat-app-server, Track 3). The result handler must not drain the
+// queue into that run: its drain would take the queue before the close handler
+// looks at it, and then fail to start a run on a session still closing. The
+// close handler drains instead, once, into a fresh run that resumes the chat.
+void test("A message queued behind a lost turn is delivered once, to a fresh run", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  const backend = createFakeChatBackend();
+  const session = new ChatSession(box.root, { backend, skipBootstrap: true, systemPrompt: async () => "test", initialSessionId: "sess-1" });
+  t.teardown(async () => { session.stop(); await box.cleanup(); });
+  // The session's own log says which path drained the queue.
+  const previousLog = process.env["BBX_CHAT_SESSION_LOG"];
+  process.env["BBX_CHAT_SESSION_LOG"] = "on";
+  t.teardown(() => {
+    if (previousLog === undefined) delete process.env["BBX_CHAT_SESSION_LOG"];
+    else process.env["BBX_CHAT_SESSION_LOG"] = previousLog;
+  });
+  const logged = consoleLines(t, "log");
+  const results: boolean[] = [];
+  const order: string[] = [];
+  session.on("done", (msg: { is_error: boolean }) => { results.push(msg.is_error); });
+  session.on("close", () => { order.push("close"); });
+  const start = backend.start.bind(backend);
+  backend.start = (opts) => { order.push("start"); return start(opts); };
+  await session.send("first");
+  const first = backend.lastRun();
+  assert.ok(first);
+  session.enqueue("queued during the turn");
+  const closed = once(session, "close");
+  first.emitLoss("Codex app-server connection lost");
+  await closed;
+  await waitForRuns(backend, { count: 2, timeoutMs: 3000 });
+  await eventually(() => backend.lastRun()?.sent.length === 1, { label: "fresh run got the queued message" });
+  await tick();
+  t.check({
+    results,
+    order,
+    drains: logged().filter((entry) => entry.includes("Draining")),
+    runs: backend.runs.map((run) => ({ resume: run.startOptions.resumeSessionId, sent: run.sent.map((content) => content.map((block) => block.type === "text" ? block.text.split("\n").at(-1) : block.type)) })),
+  }, {
+    results: [true],
+    // The fresh run comes from the close handler's drain, after the close.
+    order: ["start", "close", "start"],
+    drains: ["[ChatSession:close] Draining 1 queued message(s) into fresh run"],
+    runs: [
+      { resume: "sess-1", sent: [["first"]] },
+      { resume: "sess-1", sent: [["queued during the turn"]] },
+    ],
+  });
+});
+
+// ## A child registered after the server chose close is recorded with that cause
+//
+// The registry closes a run only when no task is live, but a Codex sub-agent
+// spawned by the turn still running registers after that choice
+// (plan:codex-chat-app-server, Track 3). The recorder keeps the end cause and
+// reconciles at the actual close: a task still live then is stamped with the
+// cause; one that settled before the run ended is not, since a stamped record
+// would tell the next turn it did not finish.
+void test("A task registered after the end was chosen and still live at close is stamped with the cause", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(async () => { await box.cleanup(); });
+  let clock = Date.parse("2026-11-24T20:00:00.000Z");
+  const tasks = createLiveTasks(() => clock, { boxRoot: box.root, sessionId: () => "sess-1" });
+  tasks.recordEnd(END_CAUSES.restartRequested);
+  clock += 1_000;
+  tasks.observe([{ taskId: "child", description: "Build the view" }]);
+  clock += 1_000;
+  tasks.closed();
+  t.check(JSON.parse(await box.read(NOTE)), {
+    tasks: ["Build the view"], lastSeenAt: "2026-11-24T20:00:02.000Z", writer: uuid(), at: "2026-11-24T20:00:02.000Z", cause: "a restart was requested", wake: false,
+  });
+});
+
+void test("A task registered after the end was chosen that settles before close leaves no record", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(async () => { await box.cleanup(); });
+  const clock = Date.parse("2026-11-24T20:00:00.000Z");
+  const tasks = createLiveTasks(() => clock, { boxRoot: box.root, sessionId: () => "sess-1" });
+  tasks.recordEnd(END_CAUSES.restartRequested);
+  tasks.observe([{ taskId: "child", description: "Build the view" }]);
+  tasks.observe([]);
+  tasks.closed();
+  t.check(await box.list(".beebox/chat-run-ended"), "");
 });

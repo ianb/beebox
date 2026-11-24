@@ -278,7 +278,8 @@ export class ChatSession extends EventEmitter {
         // can call setFeature etc. without hitting the in-flight check.
         applyAgentTurnDeltas(this.features, completedText);
       }
-      this.drainQueue();
+      // A run that reads closed is ending (a lost Codex app-server): its close handler drains the queue into a fresh run.
+      if (this.liveRun() !== null) this.drainQueue();
     }
   }
 
