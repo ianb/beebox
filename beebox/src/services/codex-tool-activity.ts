@@ -104,15 +104,36 @@ export interface CodexToolContent extends ChatMessageContent {
 
 const TOOL_ITEM_TYPES = new Set<string>(codexToolItemSchema.options.map((option) => option.shape.type.value));
 
-const collabToolCallSchema = z.looseObject({
-  id: z.string().min(1),
-  type: z.literal("collab_tool_call"),
-  tool: z.string(),
-  receiver_thread_ids: z.array(z.string()).optional(),
-  prompt: z.string().nullable().optional(),
-  agents_states: z.record(z.string(), z.unknown()).optional(),
-  status: z.string(),
-});
+/**
+ * A sub-agent tool call. `codex exec` history writes it snake_case
+ * (`collab_tool_call`); the live app-server writes `collabAgentToolCall` with
+ * camelCase fields. Both normalize to the snake_case shape.
+ */
+const collabToolCallSchema = z.union([
+  z.looseObject({
+    id: z.string().min(1),
+    type: z.literal("collab_tool_call"),
+    tool: z.string(),
+    receiver_thread_ids: z.array(z.string()).optional(),
+    prompt: z.string().nullable().optional(),
+    agents_states: z.record(z.string(), z.unknown()).optional(),
+    status: z.string(),
+  }),
+  z.looseObject({
+    id: z.string().min(1),
+    type: z.literal("collabAgentToolCall"),
+    tool: z.string(),
+    receiverThreadIds: z.array(z.string()),
+    prompt: z.string().nullable(),
+    agentsStates: z.record(z.string(), z.unknown()),
+    status: z.string(),
+  }).transform(({ receiverThreadIds, agentsStates, ...rest }) => ({
+    ...rest,
+    type: "collab_tool_call" as const,
+    receiver_thread_ids: receiverThreadIds,
+    agents_states: agentsStates,
+  })),
+]);
 
 function record(value: unknown): Record<string, unknown> {
   if (isRecord(value)) return value;
