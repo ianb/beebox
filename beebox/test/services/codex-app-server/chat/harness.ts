@@ -52,8 +52,8 @@ export function line(message: ChatMessage): string {
     case "result":
       return `result ${message.subtype} error=${String(message.is_error)}${message.phase === undefined ? "" : ` phase=${message.phase}`}${message.result === undefined ? "" : `: ${message.result}`}`;
     case "task": {
-      const { phase, taskId, status, summary, description } = message.task;
-      return `task ${phase} ${taskId}${status === undefined ? "" : ` ${status}`} "${description ?? ""}"${summary === undefined ? "" : ` (${summary})`}`;
+      const { phase, taskId, status, summary, description, wake } = message.task;
+      return `task ${phase} ${taskId}${status === undefined ? "" : ` ${status}`} "${description ?? ""}"${summary === undefined ? "" : ` (${summary})`}${wake === true ? " wake" : ""}`;
     }
     case "task-level":
       return `level [${message.tasks.map((task) => task.taskId).join(", ")}]`;
