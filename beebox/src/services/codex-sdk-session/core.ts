@@ -205,7 +205,8 @@ export function prepareCodexEnvironment(
   return definedEnv(env);
 }
 
-async function materializeInput(
+/** Chat content as Codex input: images become files in a temp directory that `cleanup` removes. */
+export async function materializeInput(
   input: string | ChatContentBlock[],
 ): Promise<{ input: Input; cleanup(): Promise<void> }> {
   if (typeof input === "string") return { input, cleanup: async () => {} };

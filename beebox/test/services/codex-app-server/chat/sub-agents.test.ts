@@ -16,7 +16,7 @@ import {
   type SubAgentMessage,
   type SubAgentNotification,
   type SubAgentStep,
-} from "../../../src/services/codex-app-server/sub-agents.js";
+} from "../../../../src/services/codex-app-server/chat/sub-agents.js";
 
 const PARENT = "thread-parent";
 

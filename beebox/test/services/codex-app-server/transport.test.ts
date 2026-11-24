@@ -95,3 +95,12 @@ void test("Abandoning the connection fails what is pending and reports the loss 
   await new Promise((resolve) => setImmediate(resolve));
   t.check(losses.map((error) => error.detail.split(" stderr=")[0]), ["abandoned: turn/start timed out"]);
 });
+
+// A request after the connection is lost fails at once with the loss, rather
+// than going to a dead process and waiting out its timeout.
+void test("A request after loss fails at once with the loss", async (t) => {
+  const { transport } = await withFake(t, "echo");
+  await transport.initialize(hello);
+  transport.abandon("gone");
+  await t.checkThrows(() => transport.request({ operation: "turn/start", params: {}, timeoutMs: 60_000 }), "AppServerExitError");
+});

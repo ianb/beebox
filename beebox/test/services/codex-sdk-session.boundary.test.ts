@@ -26,7 +26,8 @@ void test("line 19", async (t) => {
   ]);
 
   // The raw app-server transport has exactly its two intended clients: the
-  // history/admin client and (plan:codex-chat-app-server) the chat backend.
+  // history/admin client and (plan:codex-chat-app-server) the chat backend,
+  // which lives beside it in `codex-app-server/`. Nothing else reaches it.
   t.check(importers('codex-app-server/transport.js"'), [
     "src/services/codex-history-server.ts",
   ]);

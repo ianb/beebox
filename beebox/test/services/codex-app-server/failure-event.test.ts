@@ -9,7 +9,7 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
-import { codexFailureEvent } from "../../../src/services/claude-chat/codex-chat.js";
+import { codexFailureEvent } from "../../../src/services/codex-app-server/failure-event.js";
 import { warnErroredTurn } from "../../../src/core/chat/session/messages.js";
 import type { ChatMessageResult } from "../../../src/core/chat/message-types.js";
 
@@ -96,7 +96,7 @@ void test("The frame carries a message only, so the stack — the part that loca
   });
   // The stack holds machine paths, so only its start and the test file's name are fixed.
   t.check(logged, [
-    str`[codex-chat] turn failure: no id here${any(String).includes("codex-chat.failure-reporting")}`,
+    str`[codex-chat] turn failure: no id here${any(String).includes("failure-event.test")}`,
   ]);
 });
 
