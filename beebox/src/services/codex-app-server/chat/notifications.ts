@@ -43,10 +43,12 @@ export function routeChatNotification({ run, now, newId }: { run: ChatRunContext
         const { threadId, turnId, item } = notification.params;
         if (isParent) onParentItem(run, notification.params);
         else if (item.kind === "fileChange" && item.status === "completed") settler.noteFileChange({ threadId, turnId, paths: item.paths });
+        else if (item.kind === "agentMessage") settler.noteAgentMessage({ threadId, text: item.text });
         break;
       }
       case "turn/completed":
-        if (isParent) onParentTurnCompleted(run, notification.params.turn);
+        // The turn's usage total is taken now, before a later turn's updates can replace it.
+        if (isParent) onParentTurnCompleted(run, { turn: notification.params.turn, total: run.usage?.take(run.threadId) ?? null });
         break;
       case "turn/started":
       case "thread/status/changed":
@@ -56,8 +58,10 @@ export function routeChatNotification({ run, now, newId }: { run: ChatRunContext
     if (forTracker === null) return;
     const step = tracker.handle(forTracker);
     for (const message of step.messages) run.publish(message);
-    if (step.nativeEnd !== null) {
-      void settler.settle(step.nativeEnd).catch((error: unknown) => { abandon(`settling sub-agent ${step.nativeEnd?.threadId ?? ""}: ${errorMessage(error)}`); });
+    const end = step.nativeEnd;
+    if (end !== null) {
+      const total = run.usage?.take(end.threadId) ?? null;
+      void settler.settle(end, total).catch((error: unknown) => { abandon(`settling sub-agent ${end.threadId}: ${errorMessage(error)}`); });
     }
   }
 

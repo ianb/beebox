@@ -8,15 +8,18 @@ import type { ChatBackendStartOptions } from "../../claude-chat-types.js";
 import type { ChatMessage } from "../../../core/chat/message-types.js";
 import type { AppServerConnection } from "../transport.js";
 import type { ChatTurn } from "./protocol.js";
+import type { CodexTokenUsage } from "../../../core/codex-usage.js";
 import type { ThreadUsage } from "./thread-usage.js";
 
-/** How a parent turn ended: Codex completed it, or the connection was lost first. */
-export type ParentTurnOutcome = { kind: "completed"; turn: ChatTurn } | { kind: "lost" };
+/** How a parent turn ended: Codex completed it (with the usage total taken then), or it was lost or stopped first. */
+export type ParentTurnOutcome = { kind: "completed"; turn: ChatTurn; total: CodexTokenUsage | null } | { kind: "lost" };
 
 /** The parent turn in flight. Only one runs at a time: `send` chains turns. */
 export interface ParentTurn {
   /** Known once `turn/start` answers. */
   turnId: string | null;
+  /** The turn's result frame (its own or the loss path's) has gone out. */
+  resultPublished: boolean;
   /** Stop was pressed before the turn id was known; interrupt as soon as it is. */
   interruptRequested: boolean;
   /** Paths the parent's completed `fileChange` items touched, validated at the end. */
@@ -28,7 +31,7 @@ export interface ParentTurn {
 export function createParentTurn(): ParentTurn {
   let resolve: (outcome: ParentTurnOutcome) => void = () => {};
   const ended = new Promise<ParentTurnOutcome>((r) => { resolve = r; });
-  return { turnId: null, interruptRequested: false, changedPaths: new Set(), ended, end: (outcome) => { resolve(outcome); } };
+  return { turnId: null, resultPublished: false, interruptRequested: false, changedPaths: new Set(), ended, end: (outcome) => { resolve(outcome); } };
 }
 
 export interface ChatRunContext {
@@ -51,5 +54,6 @@ export interface ChatRunContext {
   lastErrors: Map<string, string>;
   /** The run is ending or has ended; nothing more is published or started. */
   terminated: boolean;
-  readonly turnStartTimeoutMs: number;
+  /** How long `turn/start` or `turn/interrupt` may go unanswered before the connection counts as lost. */
+  readonly controlTimeoutMs: number;
 }

@@ -10,6 +10,9 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any, str, uuid, isoDate } from "@ianbicking/tap-check/check";
 import { readCodexTurnUsage } from "../../../../src/core/codex-usage.js";
+import { clearBoxConfigCache } from "../../../../src/core/box/config.js";
+import { codexCliArgs } from "../../../../src/services/codex-binary.js";
+import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { consoleLines } from "../../../helpers/console-lines.js";
 import { defaultAnswers, PARENT, startChat } from "./harness.js";
 import { agentMessage, commandItem, spawnItem, threadStatus, tokenUsage, turnCompleted, turnResponse, turnStarted } from "./frames.js";
@@ -66,12 +69,43 @@ void test("One turn publishes init, the person's message, the steps, the reply a
   t.check({ closed: chat.run.closed, reaped: chat.connection.closedByOwner() }, { closed: true, reaped: true });
 });
 
-void test("A resumed chat resumes its thread with the same settings", async (t) => {
+// Resume reads back only the thread id, so it asks for no history.
+void test("A resumed chat resumes its thread with the same settings and without its history", async (t) => {
   const chat = await startChat(t, { resumeSessionId: "thr-old" });
   await chat.waitForLines(1);
-  t.check(chat.lines, ["init thr-old"]);
-  t.check(chat.connection.requests[1]?.operation, "thread/resume");
-  t.check(chat.connection.requests[1]?.params["threadId"], "thr-old");
+  t.check({ lines: chat.lines, resume: chat.connection.requests[1] }, {
+    lines: ["init thr-old"],
+    resume: {
+      operation: "thread/resume",
+      params: {
+        threadId: "thr-old", model: "gpt-test", cwd: chat.box.root, approvalPolicy: "never", sandbox: "danger-full-access",
+        developerInstructions: str`Be brief.${any(String)}`,
+        config: { analytics: { enabled: false }, feedback: { enabled: false }, check_for_update_on_startup: false },
+        excludeTurns: true,
+      },
+    },
+  });
+});
+
+// The chat's app-server follows the box's `codexTelemetry` on its command
+// line, where the process-level setting lives; the history client and other
+// direct calls keep analytics off.
+void test("The chat process follows the box's telemetry setting on its command line", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_config/box.json", JSON.stringify({ codexTelemetry: "on" }));
+  clearBoxConfigCache(box.root);
+  const chat = await startChat(t, { box });
+  await chat.waitForLines(1);
+  t.check({
+    connection: chat.connection.options.analytics,
+    chatArgs: codexCliArgs(["app-server"], { analytics: true }).slice(0, 2),
+    otherArgs: codexCliArgs(["plugin", "list"]).slice(0, 2),
+  }, {
+    connection: true,
+    chatArgs: ["-c", "analytics.enabled=true"],
+    otherArgs: ["-c", "analytics.enabled=false"],
+  });
 });
 
 // Stop pressed before `turn/start` answered still stops the turn: the

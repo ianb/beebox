@@ -42,31 +42,33 @@ export function createLiveTasks(now: () => number, record?: { boxRoot: string; s
   let tasks: LiveTaskEntry[] = [];
   let lastRunMessageAt = now();
   let endRecorded = false;
-  /** The cause given at `recordEnd`, and whether a record was stamped then (tasks were live). */
-  let endCause: EndCause | undefined;
-  let stampedAtEnd = false;
+  /** The cause and time given at `recordEnd`; the close reconciles the record against them. */
+  let end: { cause: EndCause | undefined; at: Date } | null = null;
   const descriptions = (): string[] => tasks.map((task) => task.description);
   return {
-    set(next) { tasks = next; endRecorded = false; endCause = undefined; stampedAtEnd = false; },
+    set(next) { tasks = next; endRecorded = false; end = null; },
     // Once an end is stamped, a task update still in flight must not overwrite the cause.
     observe(next) { tasks = next; if (!endRecorded) recorder?.observe(descriptions(), new Date(now())); },
     noteRunMessage() { lastRunMessageAt = now(); if (!endRecorded) recorder?.heartbeat(descriptions(), new Date(now())); },
     recordEnd(cause) {
       endRecorded = true;
-      endCause = cause;
-      stampedAtEnd = cause !== undefined && tasks.length > 0;
-      if (stampedAtEnd && cause !== undefined) recorder?.ended({ tasks: descriptions(), cause, now: new Date(now()) });
+      end = { cause, at: new Date(now()) };
+      if (cause !== undefined && tasks.length > 0) recorder?.ended({ tasks: descriptions(), cause, now: end.at });
     },
     closed() {
-      // A task that registered after the end was chosen (a Codex sub-agent
-      // spawned by the running turn) and is still live now gets the cause;
-      // one that settled meanwhile is not recorded.
-      const cause = endRecorded ? (stampedAtEnd ? undefined : endCause) : END_CAUSES.processEnded;
-      if (cause !== undefined && tasks.length > 0) recorder?.ended({ tasks: descriptions(), cause, now: new Date(now()) });
+      if (!endRecorded) {
+        if (tasks.length > 0) recorder?.ended({ tasks: descriptions(), cause: END_CAUSES.processEnded, now: new Date(now()) });
+      } else if (end?.cause !== undefined && tasks.length > 0) {
+        // The tasks still live at the actual close keep the cause and time the
+        // server ended the run with: a task registered after that choice (a
+        // Codex sub-agent spawned by the running turn) is included; one that
+        // settled before the close is not. With none live, a record stamped
+        // at the end stays as it was.
+        recorder?.ended({ tasks: descriptions(), cause: end.cause, now: new Date(now()), at: end.at });
+      }
       tasks = [];
       endRecorded = false;
-      endCause = undefined;
-      stampedAtEnd = false;
+      end = null;
     },
     ending: () => endRecorded,
     count: () => tasks.length,

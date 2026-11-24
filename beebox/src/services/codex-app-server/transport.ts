@@ -14,14 +14,13 @@ import { z } from "zod";
 import { codexBinaryPath, codexCliArgs } from "../codex-binary.js";
 import { jsonlLines } from "../../lib/jsonl-lines.js";
 import { toError } from "../../shared/error-guards.js";
+import { isRecord } from "../../shared/is-record.js";
 
-const rpcResponseSchema = z.looseObject({
-  id: z.number(),
-  result: z.unknown().optional(),
-  error: z.looseObject({ code: z.number(), message: z.string() }).optional(),
-});
+const rpcErrorSchema = z.looseObject({ code: z.number(), message: z.string() });
+/** `RequestId` of the pinned protocol: the server may use strings; Bee Box's own ids are numbers. */
+const requestIdSchema = z.union([z.number(), z.string()]);
 const rpcMessageSchema = z.looseObject({
-  id: z.number().optional(),
+  id: requestIdSchema.optional(),
   method: z.string().optional(),
   params: z.unknown().optional(),
 });
@@ -60,7 +59,8 @@ export class AppServerClosedError extends Error {
 
 /** A request the server sent us; the handler's return value is the JSON-RPC answer. */
 export interface ServerRequest {
-  id: number;
+  /** Echoed back unchanged in the answer. */
+  id: number | string;
   method: string;
   params: unknown;
 }
@@ -73,6 +73,7 @@ const STDERR_TAIL_BYTES = 16 * 1024;
 const KILL_GRACE_MS = 2_000;
 
 interface PendingRequest {
+  id: number;
   operation: string;
   resolve(value: unknown): void;
   reject(error: Error): void;
@@ -86,11 +87,15 @@ export interface AppServerTransportOptions {
   label: string;
   /** Answers server requests; without it every one gets "method not supported". */
   onServerRequest?: ((request: ServerRequest) => ServerRequestAnswer) | undefined;
+  /** The box's `codexTelemetry` choice, on the command line; off when omitted (a client that belongs to no box). */
+  analytics?: boolean | undefined;
 }
 
 export class AppServerTransport {
   private readonly child: ChildProcessWithoutNullStreams;
   private readonly pending = new Map<number, PendingRequest>();
+  /** Requests that timed out: a late answer to one is not an uncorrelated frame. */
+  private readonly expired = new Set<number>();
   private readonly events = new EventEmitter();
   private readonly label: string;
   private readonly onServerRequest: AppServerTransportOptions["onServerRequest"];
@@ -106,7 +111,7 @@ export class AppServerTransport {
   constructor(options: AppServerTransportOptions) {
     this.label = options.label;
     this.onServerRequest = options.onServerRequest;
-    this.child = spawn(codexBinaryPath(), codexCliArgs(["app-server", "--listen", "stdio://"]), {
+    this.child = spawn(codexBinaryPath(), codexCliArgs(["app-server", "--listen", "stdio://"], { analytics: options.analytics === true }), {
       cwd: options.cwd,
       stdio: ["pipe", "pipe", "pipe"],
       env: options.env,
@@ -150,9 +155,10 @@ export class AppServerTransport {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
+        this.expired.add(id);
         reject(new AppServerRpcError({ operation, rpcMessage: "Operation timed out", rpcCode: null }));
       }, timeoutMs);
-      this.pending.set(id, { operation, resolve, reject, timer });
+      this.pending.set(id, { id, operation, resolve, reject, timer });
       this.write({ id, method: operation, params });
     });
   }
@@ -164,6 +170,17 @@ export class AppServerTransport {
   onNotification(listener: (method: string, params: unknown) => void): () => void {
     this.events.on("notification", listener);
     return () => this.events.off("notification", listener);
+  }
+
+  /**
+   * Fires once, synchronously, the moment the connection is declared lost and
+   * before the process is reaped. From then on no frame is dispatched. An
+   * owner closes admission here and waits on {@link exited} before letting
+   * anything resume the same thread. Not fired after {@link close}.
+   */
+  onLoss(listener: (error: AppServerExitError) => void): () => void {
+    this.events.on("loss", listener);
+    return () => this.events.off("loss", listener);
   }
 
   /**
@@ -219,6 +236,7 @@ export class AppServerTransport {
     const error = new AppServerExitError({ label: this.label, detail: `${detail} stderr=${this.stderr.trim()}` });
     this.lostError = error;
     this.failPending(error);
+    this.events.emit("loss", error);
     this.terminate();
     void this.exited.then(() => { this.events.emit("exit", error); });
   }
@@ -242,7 +260,8 @@ export class AppServerTransport {
   }
 
   private handleLine(line: string): void {
-    if (line.trim() === "") return;
+    // Frames buffered behind a loss (or after close) are not dispatched.
+    if (this.closing || this.lostError !== null || line.trim() === "") return;
     let raw: unknown;
     try {
       raw = JSON.parse(line);
@@ -257,7 +276,7 @@ export class AppServerTransport {
     }
     // A response carries no method; it is matched to its request by id.
     const { id, method, params } = message.data;
-    if (id !== undefined && method === undefined) this.handleResponse(raw);
+    if (id !== undefined && method === undefined) this.handleResponse(id, raw);
     else if (id !== undefined && method !== undefined) this.answerServerRequest({ id, method, params });
     else if (method !== undefined) this.events.emit("notification", method, params);
     else this.lose("protocol message with neither id nor method");
@@ -269,25 +288,29 @@ export class AppServerTransport {
     this.write({ id: request.id, ...answer });
   }
 
-  private handleResponse(raw: unknown): void {
-    const parsed = rpcResponseSchema.safeParse(raw);
-    if (!parsed.success) {
-      this.lose(`invalid response: ${parsed.error.message}`);
+  /** A response: matched to a pending request by id, carrying exactly one of `result` (null included) and `error`. */
+  private handleResponse(id: number | string, raw: unknown): void {
+    const pending = typeof id === "number" ? this.pending.get(id) : undefined;
+    if (pending === undefined) {
+      // A late answer to a request that timed out is known, not uncorrelated.
+      if (typeof id === "number" && this.expired.delete(id)) return;
+      this.lose(`response to no pending request (id ${String(id)})`);
       return;
     }
-    const pending = this.pending.get(parsed.data.id);
-    if (pending === undefined) return;
-    this.pending.delete(parsed.data.id);
-    clearTimeout(pending.timer);
-    if (parsed.data.error !== undefined) {
-      pending.reject(new AppServerRpcError({
-        operation: pending.operation,
-        rpcMessage: parsed.data.error.message,
-        rpcCode: parsed.data.error.code,
-      }));
-    } else {
-      pending.resolve(parsed.data.result);
+    const hasResult = isRecord(raw) && "result" in raw;
+    const error = isRecord(raw) && "error" in raw ? rpcErrorSchema.safeParse(raw["error"]) : null;
+    if (hasResult === (error !== null)) {
+      this.lose(`response ${String(id)} must carry exactly one of result and error`);
+      return;
     }
+    if (error?.success === false) {
+      this.lose(`invalid error response: ${error.error.message}`);
+      return;
+    }
+    this.pending.delete(pending.id);
+    clearTimeout(pending.timer);
+    if (error === null) pending.resolve(isRecord(raw) ? raw["result"] : undefined);
+    else pending.reject(new AppServerRpcError({ operation: pending.operation, rpcMessage: error.data.message, rpcCode: error.data.code }));
   }
 
   private failPending(error: Error): void {
@@ -302,7 +325,7 @@ export class AppServerTransport {
 /** The part of {@link AppServerTransport} the chat backend uses; its tests pass an in-process fake. */
 export type AppServerConnection = Pick<
   AppServerTransport,
-  "initialize" | "request" | "notify" | "onNotification" | "onExit" | "close" | "abandon" | "exited"
+  "initialize" | "request" | "notify" | "onNotification" | "onLoss" | "close" | "abandon" | "exited"
 >;
 
 export type ConnectAppServer = (options: AppServerTransportOptions) => AppServerConnection;

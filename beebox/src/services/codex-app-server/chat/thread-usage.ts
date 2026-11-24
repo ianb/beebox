@@ -26,8 +26,14 @@ export type ChatUsageTask = "web-chat" | "web-chat-subagent";
 export interface ThreadUsage {
   /** The latest cumulative total a thread reported. */
   note(threadId: string, total: CodexTokenUsage): void;
-  /** Write the thread's turn since its last ledger row; nothing when it reported no usage. */
-  record(threadId: string, task: ChatUsageTask): Promise<void>;
+  /** Take the thread's latest total at the end of its turn; null when it reported none since. */
+  take(threadId: string): CodexTokenUsage | null;
+  /**
+   * Write the turn's row: `total` against the thread's ledger rows so far.
+   * Rows of one thread are written one at a time, so two turns ending close
+   * together cannot both read the same previous total.
+   */
+  record(row: { threadId: string; task: ChatUsageTask; total: CodexTokenUsage | null }): Promise<void>;
 }
 
 export function createThreadUsage(options: {
@@ -37,28 +43,38 @@ export function createThreadUsage(options: {
   env: Record<string, string | undefined>;
 }): ThreadUsage {
   const totals = new Map<string, CodexTokenUsage>();
+  const writes = new Map<string, Promise<void>>();
   const warn = (text: string): void => { console.warn(`[codex-app-chat:usage] ${text}`); };
+  const write = async ({ threadId, task, total }: { threadId: string; task: ChatUsageTask; total: CodexTokenUsage }): Promise<void> => {
+    if (options.boxRoot === null) return;
+    try {
+      const previous = await totalCodexSessionUsage(options.boxRoot, threadId);
+      await appendCodexTurnUsage(options.boxRoot, {
+        sessionId: threadId,
+        turnId: randomUUID(),
+        task,
+        timestamp: new Date().toISOString(),
+        model: await codexUsageModel({ threadId, requested: options.requested, env: options.env, warn }),
+        usage: codexUsageDelta(total, previous),
+      });
+    } catch (error) {
+      warn(`Could not record token usage for thread ${threadId}: ${errorMessage(error)}`);
+    }
+  };
   return {
     note(threadId, total) {
       totals.set(threadId, total);
     },
-    async record(threadId, task) {
-      const total = totals.get(threadId);
+    take(threadId) {
+      const total = totals.get(threadId) ?? null;
       totals.delete(threadId);
-      if (total === undefined || options.boxRoot === null) return;
-      try {
-        const previous = await totalCodexSessionUsage(options.boxRoot, threadId);
-        await appendCodexTurnUsage(options.boxRoot, {
-          sessionId: threadId,
-          turnId: randomUUID(),
-          task,
-          timestamp: new Date().toISOString(),
-          model: await codexUsageModel({ threadId, requested: options.requested, env: options.env, warn }),
-          usage: codexUsageDelta(total, previous),
-        });
-      } catch (error) {
-        warn(`Could not record token usage for thread ${threadId}: ${errorMessage(error)}`);
-      }
+      return total;
+    },
+    record({ threadId, task, total }) {
+      if (total === null) return Promise.resolve();
+      const next = (writes.get(threadId) ?? Promise.resolve()).then(() => write({ threadId, task, total }));
+      writes.set(threadId, next);
+      return next;
     },
   };
 }

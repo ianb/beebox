@@ -7,7 +7,8 @@
 // session's close handler still sees the live tasks to stamp. `close` waits
 // for the running turn; `abort` ends at once.
 
-import { test } from "tap";
+import { test, type Test } from "tap";
+import { createServer } from "node:http";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
 import { consoleLines } from "../../../helpers/console-lines.js";
@@ -95,7 +96,7 @@ void test("A failed thread/resume publishes one session-start failure, reaps the
 void test("A turn/start timeout abandons the connection and fails the turn once", async (t) => {
   const errors = consoleLines(t, "error");
   const answers = defaultAnswers({ "turn/start": () => "hang" });
-  const chat = await startChat(t, { answer: answers, turnStartTimeoutMs: 20 });
+  const chat = await startChat(t, { answer: answers, controlTimeoutMs: 20 });
   chat.send("hello");
   await chat.ended;
   t.check(chat.lines, [
@@ -158,4 +159,83 @@ void test("A child spawned while close waits for the turn is published, then the
     "result completed error=false",
   ]);
   t.check(chat.connection.closedByOwner(), true);
+});
+
+/** An image server that holds its answer until `release` is called. */
+async function heldImage(t: Test): Promise<{ url: string; release: () => void }> {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const server = createServer((_request, response) => {
+    void held.then(() => { response.writeHead(200, { "content-type": "image/png" }).end(Buffer.from([0x89, 0x50, 0x4e, 0x47])); });
+  });
+  await new Promise<void>((resolve) => { server.listen(0, "127.0.0.1", resolve); });
+  t.teardown(() => { release(); server.close(); });
+  const address = server.address();
+  const port = address !== null && typeof address === "object" ? address.port : 0;
+  return { url: `http://127.0.0.1:${String(port)}/image.png`, release };
+}
+
+const imageSend = (url: string) => [{ type: "text" as const, text: "what is this?" }, { type: "image" as const, source: { type: "url" as const, url } }];
+
+// The backend owns a turn from the moment it accepts the send: a loss while
+// the image is still downloading ends that turn with the one failure, the
+// download is cleaned up when it lands, and `close` does not wait on it.
+void test("Loss while an image downloads fails the accepted turn once and nothing waits on it", async (t) => {
+  consoleLines(t, "error");
+  const chat = await startChat(t, {});
+  const image = await heldImage(t);
+  chat.run.send(imageSend(image.url));
+  await chat.waitForLines(2);
+  chat.connection.lose("code=1 signal=null");
+  await chat.ended;
+  image.release();
+  await chat.run.close();
+  t.check({ lines: chat.lines, requests: chat.connection.requests.map((r) => r.operation) }, {
+    lines: [
+      "init thr-parent",
+      "user what is this? | image",
+      "result failed error=true phase=turn: Codex turn threw before completing: Codex app-server connection lost (code=1 signal=null)",
+    ],
+    requests: ["initialize", "thread/start"],
+  });
+});
+
+// Stop while the image downloads: the turn is never started and ends interrupted.
+void test("Stop while an image downloads ends the turn interrupted without starting it", async (t) => {
+  const chat = await startChat(t, {});
+  const image = await heldImage(t);
+  chat.run.send(imageSend(image.url));
+  await chat.waitForLines(2);
+  await chat.run.interrupt();
+  image.release();
+  await chat.waitForLines(3);
+  t.check({ lines: chat.lines, requests: chat.connection.requests.map((r) => r.operation) }, {
+    lines: ["init thr-parent", "user what is this? | image", "result interrupted error=true: Codex turn was interrupted"],
+    requests: ["initialize", "thread/start"],
+  });
+});
+
+// Once the connection is declared lost, frames still buffered behind the bad
+// line are not dispatched: a completion read after the loss cannot turn the
+// lost turn into a success, and the run reads closed before the process is reaped.
+void test("A completion arriving after loss is dropped; the turn fails once and the run ends after the reap", async (t) => {
+  consoleLines(t, "error");
+  const chat = await startChat(t, {});
+  chat.send("hello");
+  await chat.connection.requested("turn/start");
+  chat.emit(turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }));
+  const reap = chat.connection.lose("invalid JSON from subprocess", { holdExit: true });
+  chat.emit(turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }));
+  const closedBeforeReap = chat.run.closed;
+  await chat.waitForLines(3);
+  reap();
+  await chat.ended;
+  t.check({ closedBeforeReap, lines: chat.lines }, {
+    closedBeforeReap: true,
+    lines: [
+      "init thr-parent",
+      "user hello",
+      "result failed error=true phase=turn: Codex turn threw before completing: Codex app-server connection lost (invalid JSON from subprocess)",
+    ],
+  });
 });

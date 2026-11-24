@@ -10,8 +10,8 @@ import { ensureCodexPluginInstalled } from "../../../core/agent/ensure-codex-plu
 import { startCodexAppChatRun, type CodexAppChatDeps } from "./run.js";
 import { AppServerTransport } from "../transport.js";
 
-/** `turn/start` answers at once in the probe; two minutes unanswered means the connection is gone. */
-const TURN_START_TIMEOUT_MS = 120_000;
+/** `turn/start` and `turn/interrupt` answer at once in the probe; two minutes unanswered means the connection is gone. */
+const CONTROL_TIMEOUT_MS = 120_000;
 
 /**
  * Tests replace the connection and the plugin install. With a replaced
@@ -24,7 +24,7 @@ export function createCodexAppChatBackend(deps?: Partial<CodexAppChatDeps>): Cha
     ensurePlugin: deps?.ensurePlugin ?? ensureCodexPluginInstalled,
     now: deps?.now ?? Date.now,
     newId: deps?.newId ?? randomUUID,
-    turnStartTimeoutMs: deps?.turnStartTimeoutMs ?? TURN_START_TIMEOUT_MS,
+    controlTimeoutMs: deps?.controlTimeoutMs ?? CONTROL_TIMEOUT_MS,
   };
   return { requiresCodexAuth: deps?.connect === undefined, start: (opts) => startCodexAppChatRun(opts, resolved) };
 }

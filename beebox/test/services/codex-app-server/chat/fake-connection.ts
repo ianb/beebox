@@ -24,9 +24,14 @@ export interface FakeConnection extends AppServerConnection {
   /** Every request, in order, with `initialize` included. */
   readonly requests: { operation: string; params: Record<string, unknown> }[];
   readonly closedByOwner: () => boolean;
+  /** Deliver a notification, unless the connection is already lost or closed (as the transport does). */
   emit(method: string, params: unknown): void;
-  /** The process died: pending requests fail now, `onExit` fires on the next turn of the event loop. */
-  lose(detail: string): void;
+  /**
+   * The connection is lost: pending requests fail and `onLoss` fires now; the
+   * process exits at once, or when the returned function is called with
+   * `holdExit`.
+   */
+  lose(detail: string, options?: { holdExit?: boolean }): () => void;
   /** Resolve once `operation` has been requested `count` times. */
   requested(operation: string, count?: number): Promise<void>;
 }
@@ -47,13 +52,15 @@ export function createFakeConnection(
     for (const reject of pending) reject(error);
     pending.clear();
   };
-  const lose = (detail: string): void => {
-    if (ended !== null) return;
+  const lose = (detail: string, loseOptions?: { holdExit?: boolean }): (() => void) => {
+    if (ended !== null) return () => {};
     const error = new AppServerExitError({ label: options.label, detail: `${detail} stderr=` });
     ended = error;
     failPending(error);
+    events.emit("loss", error);
+    if (loseOptions?.holdExit === true) return exit;
     exit();
-    setImmediate(() => { events.emit("exit", error); });
+    return () => {};
   };
 
   const request: AppServerConnection["request"] = ({ operation, params, timeoutMs }) => {
@@ -88,9 +95,9 @@ export function createFakeConnection(
       events.on("notification", listener);
       return () => events.off("notification", listener);
     },
-    onExit(listener) {
-      events.on("exit", listener);
-      return () => events.off("exit", listener);
+    onLoss(listener) {
+      events.on("loss", listener);
+      return () => events.off("loss", listener);
     },
     close() {
       if (ended !== null || closed) return;
@@ -100,7 +107,7 @@ export function createFakeConnection(
       exit();
     },
     abandon(reason) { lose(`abandoned: ${reason}`); },
-    emit(method, params) { events.emit("notification", method, params); },
+    emit(method, params) { if (ended === null) events.emit("notification", method, params); },
     lose,
     async requested(operation, count) {
       await eventually(

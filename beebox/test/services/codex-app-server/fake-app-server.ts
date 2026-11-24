@@ -25,16 +25,23 @@ export type FakeAppServerMode =
   /** Write 40 KB of stderr, then exit with code 4. */
   | "stderr-flood"
   /** Answer each method from the JSON script in `FAKE_APP_SERVER_SCRIPT`. */
-  | "script";
+  | "script"
+  /**
+   * After `initialize`, write a line that is not JSON and a valid
+   * notification in one write, and ignore SIGTERM so the exit waits for SIGKILL.
+   */
+  | "garbage-then-frame";
 
-const FAKE_MODES: readonly FakeAppServerMode[] = ["echo", "garbage", "exit-on-request", "server-request", "stderr-flood", "script"];
+const FAKE_MODES: readonly FakeAppServerMode[] = ["echo", "garbage", "exit-on-request", "server-request", "stderr-flood", "script", "garbage-then-frame"];
 
 /** One scripted answer: a result or an error, then notifications, then optionally an exit. */
 export interface FakeReply {
+  /** Sent as the whole answer, merged over `{ id }`: for malformed or uncorrelated responses. */
+  answer?: Record<string, unknown>;
   result?: unknown;
   error?: { code: number; message: string };
-  /** Frames written after the answer, each `{ method, params }`. */
-  then?: { method: string; params: unknown }[];
+  /** Frames written after the answer, each `{ method, params }`; one with an `id` is a server request. */
+  then?: { method: string; params: unknown; id?: number | string }[];
   exit?: number;
 }
 
@@ -68,7 +75,8 @@ function scripted(script: FakeScript, { id, method }: { id: unknown; method: str
     send({ id, error: { code: -32601, message: `fake: no script for ${method}` } });
     return;
   }
-  send(reply.error === undefined ? { id, result: reply.result ?? {} } : { id, error: reply.error });
+  if (reply.answer !== undefined) send({ id, ...reply.answer });
+  else send(reply.error === undefined ? { id, result: reply.result ?? {} } : { id, error: reply.error });
   for (const frame of reply.then ?? []) send(frame);
   if (reply.exit !== undefined) process.exit(reply.exit);
 }
@@ -97,6 +105,10 @@ function serve(mode: FakeAppServerMode): void {
       initialized = true;
       send({ id, result: { userAgent: "fake" } });
       if (mode === "garbage") process.stdout.write("this is not json\n");
+      if (mode === "garbage-then-frame") {
+        process.on("SIGTERM", () => { /* ignore: the transport must not wait on a polite exit */ });
+        process.stdout.write(`this is not json\n${JSON.stringify({ method: "turn/completed", params: { threadId: "t" } })}\n`);
+      }
       if (mode === "server-request") send({ id: 900, method: "item/permissions/requestApproval", params: {} });
       return;
     }

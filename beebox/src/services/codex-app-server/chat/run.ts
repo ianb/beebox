@@ -42,8 +42,8 @@ export interface CodexAppChatDeps {
   now: () => number;
   /** Ids for task messages. */
   newId: () => string;
-  /** How long `turn/start` may go unanswered before the connection is treated as lost. */
-  turnStartTimeoutMs: number;
+  /** How long `turn/start` or `turn/interrupt` may go unanswered before the connection is treated as lost. */
+  controlTimeoutMs: number;
 }
 
 const THREAD_REQUEST_TIMEOUT_MS = 180_000;
@@ -57,7 +57,7 @@ class CodexAppServerLostError extends Error {
   }
 }
 
-async function threadParams(opts: ChatBackendStartOptions, boxRoot: string | null): Promise<AppServerThreadParams> {
+async function threadParams(opts: ChatBackendStartOptions, boxRoot: string | null): Promise<{ params: AppServerThreadParams; analytics: boolean }> {
   const included = boxRoot === null ? "" : await expandInstructionIncludes({
     instructionPath: join(boxRoot, await instructionFilePath(boxRoot, "")),
     boxRoot,
@@ -67,7 +67,7 @@ async function threadParams(opts: ChatBackendStartOptions, boxRoot: string | nul
   const analytics = boxRoot !== null && (await loadCodexTelemetry(boxRoot)) === "on";
   const { developer_instructions: developerInstructions, ...config } = codexSdkConfig({ systemPrompt, analytics });
   // `additionalDirectories` has no app-server field; the box sandbox is full access, so it adds nothing.
-  return {
+  const params: AppServerThreadParams = {
     ...(opts.model === undefined ? {} : { model: opts.model }),
     cwd: opts.cwd,
     approvalPolicy: "never",
@@ -75,6 +75,7 @@ async function threadParams(opts: ChatBackendStartOptions, boxRoot: string | nul
     developerInstructions,
     config,
   };
+  return { params, analytics };
 }
 
 export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexAppChatDeps): ChatBackendRun {
@@ -90,25 +91,35 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     pendingNotes: [],
     lastErrors: new Map(),
     terminated: false,
-    turnStartTimeoutMs: deps.turnStartTimeoutMs,
+    controlTimeoutMs: deps.controlTimeoutMs,
   };
   let router: NotificationRouter | null = null;
   const isEnded = (): boolean => run.terminated;
   let started = false;
 
-  /** The one ending path: closed first, then at most one failure frame, then the process reaped, then `messages` ends. */
+  /**
+   * The one ending path: closed first, then at most one failure frame (none
+   * when the running turn already published its result), then the process
+   * reaped, then `messages` ends. Nothing else is published once it starts.
+   */
   async function end(failure: { phase: ChatResultPhase; error: unknown } | null): Promise<void> {
     if (run.terminated) return;
     run.terminated = true;
     handle.closed = true;
-    if (failure !== null) queue.push(codexFailureEvent({ phase: failure.phase, sessionId: run.threadId, error: failure.error }));
-    run.activeTurn?.end({ kind: "lost" });
+    const turn = run.activeTurn;
+    const owed = failure !== null && (failure.phase === "session-start" || (turn !== null && !turn.resultPublished));
+    if (owed) {
+      if (turn !== null) turn.resultPublished = true;
+      queue.push(codexFailureEvent({ phase: failure.phase, sessionId: run.threadId, error: failure.error }));
+    }
+    turn?.end({ kind: "lost" });
     const connection = run.connection;
     connection?.close();
     await connection?.exited;
     queue.end();
   }
 
+  /** The transport declared loss: no further frame arrives, so the run ends here, and its messages end once the process is reaped. */
   function onLost(error: AppServerExitError): void {
     console.error(`[codex-app-chat] ${error.message} (thread ${run.threadId || "not started"}): ${error.detail}`);
     const lost = new CodexAppServerLostError(error);
@@ -121,19 +132,20 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
   async function startup(): Promise<void> {
     await deps.ensurePlugin();
     run.boxRoot = await findBoxRoot(opts.cwd);
-    const params = await threadParams(opts, run.boxRoot);
+    const { params, analytics } = await threadParams(opts, run.boxRoot);
     if (isEnded()) return;
     const env = prepareCodexEnvironment(opts.env) ?? {};
-    const connection = deps.connect({ cwd: opts.cwd, env, label: "chat", onServerRequest: answerChatServerRequest });
+    const connection = deps.connect({ cwd: opts.cwd, env, label: "chat", onServerRequest: answerChatServerRequest, analytics });
     run.connection = connection;
     run.usage = createThreadUsage({ boxRoot: run.boxRoot, requested: opts.model, env: opts.env });
-    connection.onExit(onLost);
+    connection.onLoss(onLost);
     connection.onNotification((method, notification) => { router?.route(method, notification); });
     await connection.initialize(CLIENT_INFO);
     const resume = opts.resumeSessionId;
     const response = resume === undefined
       ? await connection.request({ operation: "thread/start", params: { ...params }, timeoutMs: THREAD_REQUEST_TIMEOUT_MS })
-      : await connection.request({ operation: "thread/resume", params: { threadId: resume, ...params }, timeoutMs: THREAD_REQUEST_TIMEOUT_MS });
+      // Only the thread id is read back: the history stays out of the answer.
+      : await connection.request({ operation: "thread/resume", params: { threadId: resume, ...params, excludeTurns: true }, timeoutMs: THREAD_REQUEST_TIMEOUT_MS });
     // abort() may have ended the run while the thread request was out.
     if (isEnded()) return;
     run.threadId = threadIdOf(resume === undefined ? "thread/start" : "thread/resume", response);
