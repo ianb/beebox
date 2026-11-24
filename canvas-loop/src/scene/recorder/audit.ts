@@ -3,15 +3,16 @@
 // (text-checks.ts), and the call site of each brushed mark the renderer may
 // find too faint to see (its readback happens after the frame's render).
 import type { CallSite } from "../call-site.js";
-import type { ShapeNode } from "../nodes.js";
+import type { Mat, ShapeNode } from "../nodes.js";
 import { OffCanvas } from "./off-canvas.js";
 import { TextChecks } from "./text-checks.js";
 import type { GlyphMissing } from "./text-checks.js";
 
-/** A brushed mark's call, and the picture version whose body drew it (undefined at the top level). */
+/** A brushed mark's call, the picture version whose body drew it (undefined at the top level), and the transform to that picture's coordinates (or the canvas's). */
 export interface MarkSite {
   readonly line: CallSite;
   readonly picture: string | undefined;
+  readonly matrix: Mat;
 }
 
 export class Audit {
@@ -41,12 +42,12 @@ export class Audit {
    * stencil). A brushed stroke that is drawn, not erased and not marked
    * `gesture({ faint: true })` keeps its call site for the faint-mark check.
    */
-  shape(node: ShapeNode, a: { seen: boolean; site: CallSite; picture: string | undefined }): void {
+  shape(node: ShapeNode, a: { seen: boolean; site: CallSite; picture: string | undefined; matrix: Mat }): void {
     const s = node.style;
-    if (a.seen && s.brush !== undefined && s.stroke !== undefined && !s.erase && s.brush.gesture.faint !== true) this.#marks.set(node, { line: a.site, picture: a.picture });
+    if (a.seen && s.brush !== undefined && s.stroke !== undefined && !s.erase && s.brush.gesture.faint !== true) this.#marks.set(node, { line: a.site, picture: a.picture, matrix: a.matrix });
   }
 
-  /** Where the sketch drew brushed mark `node`, and the picture version whose body drew it, when its strength is judged. */
+  /** Where the sketch drew brushed mark `node`, the picture version whose body drew it, and its transform, when its strength is judged. */
   markSite(node: ShapeNode): MarkSite | undefined {
     return this.#marks.get(node);
   }

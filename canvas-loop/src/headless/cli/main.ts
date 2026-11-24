@@ -10,7 +10,7 @@ import type { RunResult } from "../recorder/frame-recorder.js";
 import { toTeaModule } from "../tea-load.js";
 import { parseTeaEvents } from "../tea-events.js";
 import { teaRun } from "../tea-runtime/runner.js";
-import { encodeZoomPng, parseZoom } from "../recorder/zoom.js";
+import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { sceneArgs } from "./args.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
@@ -104,9 +104,10 @@ async function zoomFile(args: readonly string[]): Promise<void> {
   const ctx = canvas.getContext("2d");
   ctx.drawImage(image, 0, 0);
   const pixels = ctx.getImageData(0, 0, image.width, image.height);
-  for (const [index, spec] of specs.entries()) {
-    const out = join(dirname(resolve(file)), `${basename(file, ".png")}-crop${index + 1}.png`);
-    writeFileSync(out, encodeZoomPng(pixels, { zoom: parseZoom(spec), ratio: 1 }));
+  for (const spec of specs) {
+    const zoom = parseZoom(spec);
+    const out = join(dirname(resolve(file)), cropName(basename(file), zoom));
+    writeFileSync(out, encodeZoomPng(pixels, { zoom, ratio: 1 }));
     console.log(out);
   }
 }
