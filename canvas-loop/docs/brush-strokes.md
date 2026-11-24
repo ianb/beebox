@@ -79,7 +79,7 @@ variable needs the `BrushPreset` type:
 | `scatter`, `sizeJitter` | stamp | random sideways offset and size variation |
 | `bristles` | bristle | number of bristles |
 | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
-| `spread` | bristle | random variation between bristles |
+| `spread` | bristle | random variation between bristle lines; a paint body (`medium`) keeps its own |
 | `medium` | bristle | `"oil"`, `"acrylic"` or `"gouache"`: one opaque paint body with that medium's relief, rims and sheen; absent, separate bristle lines |
 | `pickup` | bristle | with a `medium`: how much of the colour under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0.1, `gouache` 0) |
 | `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
@@ -126,8 +126,9 @@ at the top level). Lower it with `pickup`:
 
 - A paint brush needs a solid stroke colour, not a gradient.
 - The light is fixed, from the upper left, and baked into the stroke's
-  colour. It is not a lit group's light, and `material.relief` is a
-  different setting that works only inside a lit group.
+  colour, so a kept picture that is turned turns its light with it. It
+  is not a lit group's light, and `material.relief` is a different
+  setting that works only inside a lit group.
 - A mark shorter than one sample step (an eighth of its width, at most
   3 px) draws as a flat dot.
 - Each stroke has its own relief: a stroke over another hides the rims
