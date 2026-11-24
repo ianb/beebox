@@ -46,7 +46,7 @@
   why: "inventory unknown unknowns: brushes for painterly work (diagnostics-inventory.md:118)."
   source: BRUSHES.md#brushes
   text: |
-    `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `smudge`, `wet`
+    `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet`
 
 - id: brushes-brush
   kind: feature
@@ -69,6 +69,9 @@
     | `airbrush` | stamp | soft, even spray with no texture: glows and gradients | 20–80 |
     | `wash` | stamp | broad, soft-edged, translucent tone with a little paper texture: shadows | 20–80 |
     | `bristle` | bristle | a loaded paint brush; separate bristle lines that dry out on long strokes | 12–40 |
+    | `oil` | bristle | thick opaque paint: soft raised rims, grooves, a gloss on the ridges; drags the colour under its start | 6–40 |
+    | `acrylic` | bristle | the same body with crisp rims, little gloss, and paint that runs dry sooner | 6–40 |
+    | `gouache` | bristle | flat, matte, opaque paint with almost no relief | 6–40 |
     | `smudge` | smear | drags the paint already under it along the stroke; adds no colour | 10–40 |
     | `wet` | smear | wet paint: lays down the stroke colour mixed with the paint it crosses | 10–40 |
 
@@ -128,6 +131,7 @@
     | `bristles` | bristle | number of bristles |
     | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
     | `spread` | bristle | random variation between bristles |
+    | `medium` | bristle | `"oil"`, `"acrylic"` or `"gouache"`: one opaque paint body with that medium's relief, rims and sheen; absent, separate bristle lines |
     | `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
     | `lightJitter` | stamp, bristle | each dab or bristle shifts its lightness by up to ± this much, 0..1 |
     | `tip`, `spacing`, `flow`, `sizeByPressure`, `opacityByPressure` | smear | as for stamp brushes |
@@ -140,6 +144,62 @@
   source: BRUSHES.md#brushes
   text: |
     Example: [`brushes`](./src/examples/brushes-tea.ts) — every preset under every pressure, chosen with params.
+
+- id: paint-media
+  kind: feature
+  tier: topic
+  evidence: ["seen: scratch/oil-impl/sheet (the preset sheet): oil dabs 6-16 px wide show a lit upper rim, a dark lower rim and grooves at 4x; gouache dabs are flat and matte", "diagnostic: test/gpu/mark-atlas.paint.gpu.test.ts, a 24 px stroke: alpha 230 or more on every body pixel for oil, none for bristle lines; the top rim 23 levels lighter than the middle and the bottom rim 41 darker for oil, 6 and 3 for gouache"]
+  source: new
+  text: |
+    `oil`, `acrylic` and `gouache` are paint: each stroke is one opaque body
+    of paint with raised rims along its edges, grooves left by the bristles,
+    a loaded start and a ragged, cut end. A fixed light from the upper left
+    lights the rims, so each mark reads as raised paint at any size. Detail
+    scales with the mark: a 10 px dab shows a lit rim and a dark rim, a 40 px
+    stroke shows its grooves.
+
+    - `oil` invites wet blending and glazing: soft rims, a gloss on the
+      ridges, and strokes that drag the colour under their start.
+    - `acrylic` invites layering and hard edges: crisp rims, little gloss,
+      and paint that runs dry and breaks up sooner.
+    - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
+
+    ```ts
+    v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", weight: 14, brush: "oil" })
+    ```
+
+- id: paint-limits
+  kind: rule
+  tier: topic
+  evidence: ["audit: src/scene/brush/expand.ts baseColour refuses a gradient for a paint medium", "audit: src/gpu/mark-atlas.ts bristleDots, a one-sample contour is a flat stamp dot", "audit: src/gpu/shader-paint.ts, the light is a constant; src/gpu/lower.ts, material layers draw a mark as flat material"]
+  source: new
+  text: |
+    - A paint brush needs a solid stroke colour, not a gradient.
+    - The light is fixed, from the upper left, and baked into the stroke's
+      colour. It is not a lit group's light, and `material.relief` is a
+      different setting that works only inside a lit group.
+    - A mark shorter than one sample step (an eighth of its width, at most
+      3 px) draws as a flat dot.
+    - Each stroke has its own relief: a stroke over another hides the rims
+      under it.
+
+- id: paint-approach
+  kind: rule
+  tier: topic
+  evidence: ["seen: scratch/oil-plan/round5/final-b.png against final-a.png, the night canal painted with the same brush: a dark underpainting with gaps, slabs under dabs and dark accents gave the largest visible change"]
+  source: new
+  text: |
+    How the marks are laid matters more than the brush. To paint a scene in
+    oil or acrylic:
+
+    1. Lay a dark, flat underpainting and leave 10–15% of it showing, in
+       clusters, between the marks.
+    2. Mix sizes: a few big slabs first (about twice as long and wide), then
+       many small dabs over them.
+    3. Add dark accent marks (4–8% of the marks) in the shadows and among the
+       light ones.
+    4. Keep thin long strokes rare: for rays and edges only. Many of them read
+       as scribbles.
 
 - id: brushes-fading-trail
   kind: feature

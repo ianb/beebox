@@ -28,6 +28,18 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 - **What we took:** marimba, bell and kalimba as decaying sine partials at measured ratios; the electric piano as one carrier with a decaying modulation index.
 - **Where it landed:** `canvas-loop/src/core/sound/instruments.ts`
 
+### IMPaSTo, by William Baxter, Jeremy Wendt and Ming C. Lin
+
+- **Source:** "IMPaSTo: A Realistic, Interactive Model for Paint", NPAR 2004 ([paper](https://gamma.cs.unc.edu/IMPASTO/publications/Baxter-IMPaSTo_Print-NPAR04.pdf)).
+- **What we took:** Its idea that a brush pressed into paint pushes it out into ridges along the stroke's edges, as a closed-form height profile with a raised bead on each side instead of a simulation.
+- **Where it landed:** `canvas-loop/src/gpu/shader-paint.ts`
+
+### aibrush, by neokrasav4ik
+
+- **Source:** [neokrasav4ik/aibrush](https://github.com/neokrasav4ik/aibrush) (AGPL-3.0; ideas only, no code copied).
+- **What we took:** Bristles grouped into strands that share their paint and their lift-off, paint that runs out as breaks instead of a fade, and a fixed light from the upper left on the paint's relief.
+- **Where it landed:** `canvas-loop/src/gpu/shader-bristle.ts`, `canvas-loop/src/gpu/shader-paint.ts`
+
 ### perfect-freehand, by Steve Ruiz
 
 - **Source:** [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT).
