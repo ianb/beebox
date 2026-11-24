@@ -15,7 +15,8 @@
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, eventually } from "@ianbicking/tap-check/check";
+import { any, eventually, str } from "@ianbicking/tap-check/check";
+import { isRecord } from "../../../../src/shared/is-record.js";
 import { existsSync } from "node:fs";
 import { randomInt } from "node:crypto";
 import { userInfo } from "node:os";
@@ -30,7 +31,8 @@ import { line } from "./harness.js";
 import { ChatSessionRegistry } from "../../../../src/core/chat/session/registry/core.js";
 import { createEventBus } from "../../../../src/core/event-bus/core.js";
 import type { ChatMessage, ChatMessageResult, TaskEvent } from "../../../../src/core/chat/message-types.js";
-import { wakeForSubagent } from "../../../../src/webapp/routes/chat/subagent-wake.js";
+import { wakeOnSettledSubagents } from "../../../../src/webapp/routes/chat/subagent-wake.js";
+import { AppServerTransport, type ConnectAppServer } from "../../../../src/services/codex-app-server/transport.js";
 import { createCodexSdkSession } from "../../../../src/services/codex-sdk-session/core.js";
 
 const realCodexHome = join(userInfo().homedir, ".codex");
@@ -97,6 +99,32 @@ async function startRealChat(t: Test, opts: { box: TmpBox; resumeSessionId?: str
   };
 }
 
+/** The text parts of a `turn/start` input, joined. */
+function inputText(params: object): string {
+  const input = isRecord(params) ? params["input"] : undefined;
+  return Array.isArray(input) ? input.map((part: unknown) => (isRecord(part) && typeof part["text"] === "string" ? part["text"] : "")).join("\n") : "";
+}
+
+/** A real connection that also records the text of each `turn/start` input. */
+function recordingTurnInputs(turnInputs: string[]): ConnectAppServer {
+  return (options) => {
+    const transport = new AppServerTransport(options);
+    return {
+      exited: transport.exited,
+      initialize: (clientInfo) => transport.initialize(clientInfo),
+      notify: (method, params) => { transport.notify(method, params); },
+      onNotification: (listener) => transport.onNotification(listener),
+      onLoss: (listener) => transport.onLoss(listener),
+      close: () => { transport.close(); },
+      abandon: (reason) => { transport.abandon(reason); },
+      request: (request) => {
+        if (request.operation === "turn/start") turnInputs.push(inputText(request.params));
+        return transport.request(request);
+      },
+    };
+  };
+}
+
 async function closeChat(chat: RealChat): Promise<void> {
   await chat.run.close();
   await chat.ended;
@@ -106,19 +134,21 @@ const text = (value: string): ChatContentBlock => ({ type: "text", text: value }
 
 // ## A sub-agent outlives its parent's turn, and its result wakes the chat
 //
-// Through a real chat session, wired as the chat routes wire it: a settled
-// task marked `wake` starts a self-started turn (`subagent-wake.ts`). The
-// parent starts a sub-agent and ends its turn; its result comes first. The
-// sub-agent waits, then writes a number of its own choosing to a file and
-// replies with it. With no further message, the chat takes one turn by
-// itself, and its reply names the number the test reads from the file: only
-// the sub-agent's result could have told the parent.
+// Through a real chat session with the chat routes' own wake wiring
+// (`wakeOnSettledSubagents`, which `register.ts` calls). The parent starts a
+// sub-agent and ends its turn; its result comes first. The sub-agent waits,
+// then writes a number of its own choosing to a file and replies with it.
+// With no further message, the chat takes one turn by itself. That turn's
+// input to Codex, recorded at the connection, carries the sub-agent's note
+// with the number the test reads from the file, so the note is the source;
+// and the reply names it.
 void test("A sub-agent outlives its parent's turn, and its result wakes the chat with a value only it knew", { skip, timeout: 600_000 }, async (t) => {
   const box = await makeTmpBox({ git: true });
   const previousHome = process.env["CODEX_HOME"];
   // The session's preflight checks the Codex login in this process's Codex home.
   process.env["CODEX_HOME"] = realCodexHome;
-  const backend = createCodexAppChatBackend({ ensurePlugin: async () => {} });
+  const turnInputs: string[] = [];
+  const backend = createCodexAppChatBackend({ ensurePlugin: async () => {}, connect: recordingTurnInputs(turnInputs) });
   const registry = new ChatSessionRegistry(box.root, {
     backend,
     buildSessionOptions: () => ({ systemPrompt: async () => SYSTEM_PROMPT, skipBootstrap: true, extraEnv: { CODEX_HOME: realCodexHome } }),
@@ -139,11 +169,8 @@ void test("A sub-agent outlives its parent's turn, and its result wakes the chat
     if (msg.type === "assistant") turnText += msg.message.content.map((block) => block.text ?? "").join("");
   });
   session.on("done", (msg: ChatMessageResult) => { events.push(`result ${msg.subtype}`); replies.push(turnText); turnText = ""; });
-  // The chat routes' listener (`webapp/routes/chat/register.ts`).
-  session.on("task", (task: TaskEvent) => {
-    events.push(`task ${task.phase}${task.status === undefined ? "" : ` ${task.status}`}`);
-    if (task.wake === true) void wakeForSubagent({ registry, eventBus, session, task });
-  });
+  session.on("task", (task: TaskEvent) => { events.push(`task ${task.phase}${task.status === undefined ? "" : ` ${task.status}`}`); });
+  wakeOnSettledSubagents({ registry, eventBus, session });
 
   await session.send(
     "Use spawn_agent to start one sub-agent whose whole task is: run `sleep 20`, then choose a random 8-digit number, " +
@@ -157,6 +184,8 @@ void test("A sub-agent outlives its parent's turn, and its result wakes the chat
   t.check(events.filter((event) => event.startsWith("result") || event.startsWith("task started") || event.startsWith("task settled")), [
     "task started running", "result completed", "task settled completed", "result completed",
   ]);
+  // The wake turn's input opens with the sub-agent's note, which holds the number.
+  t.check(turnInputs[1], str`<chat-app>\n<subagent-result thread="${any(String)}" status="completed">${any(String)}${number}${any(String)}`);
   t.check(replies[1], any(String).includes(number));
 });
 
