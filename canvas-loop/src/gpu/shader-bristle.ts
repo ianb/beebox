@@ -86,6 +86,8 @@ fn paintOn(w: Walk, c: Sample) -> f32 {
   let thin = film(w, c.s, c.p) < 0.1 + 0.32 * (0.65 * n + 0.35 * r);
   return select(1.0, 0.0, thin || c.s < w.br.start || c.s > w.br.end);
 }
+// A paint body swells a little where it touches down: the loaded start.
+fn swellAt(w: Walk, s: f32) -> f32 { return 1.0 + 0.12 * exp(-max(s - w.br.start, 0.0) / (0.3 * w.width)); }
 fn bpoint(w: Walk, j: u32) -> BPoint {
   let c = smp[w.s0 + j];
   let paint = isPaint(w.st);
@@ -102,8 +104,7 @@ fn bpoint(w: Walk, j: u32) -> BPoint {
     alpha = contact * dry * gap * w.br.strength * load;
   }
   let drift = driftAt(w, c.s);
-  // A paint body swells a little where it touches down: the loaded start.
-  let swell = select(1.0, 1.0 + 0.12 * exp(-max(c.s - w.br.start, 0.0) / (0.3 * w.width)), paint);
+  let swell = select(1.0, swellAt(w, c.s), paint);
   let spread = ((w.br.offset + drift) * w.width * (0.35 + 0.65 * c.p)) / 2.0 * swell;
   var q = vec2f(c.x + c.nx * spread, c.y + c.ny * spread);
   // A paint-body bristle may reach past the path's ends (start < 0, end > total): its first or last
@@ -156,7 +157,7 @@ fn cornerAt(w: Walk, j: u32, run: vec2u) -> Corner {
   // offset is mirrored too: every strip then reconstructs the same position across (runFs: o = offset − u / half).
   let e = sv(w.st, 0u);
   let flip = select(1.0, -1.0, e.x * e.w - e.z * e.y < 0.0);
-  return Corner(vec4f(flip * (w.br.offset + driftAt(w, c.s)), px / 2.0 * (0.35 + 0.65 * c.p), c.s / w.width, f), vec4f(taper, 0.0, px, sf(w.st, 12u)));
+  return Corner(vec4f(flip * (w.br.offset + driftAt(w, c.s)) * swellAt(w, c.s), px / 2.0 * (0.35 + 0.65 * c.p), c.s / w.width, f), vec4f(taper, 0.0, px, sf(w.st, 12u)));
 }
 fn putVertex(o: u32, v: array<f32, ${RUN_FLOATS}>) {
   var held = v;

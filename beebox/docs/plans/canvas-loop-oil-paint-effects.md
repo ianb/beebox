@@ -260,3 +260,9 @@ Cross-model code review, round 1: `codex gpt-6.2-sol`, `scratch/cross-model/oil-
 5. **A source translated near 2^58 px could hang the grid insertion.** Accepted: sources with cell numbers past 2^30 go to the broad list.
 6. **Tiny curved sources flattened coarser than their half width could be missed.** Accepted: the flattening step has a floor of half a pixel instead of two.
 
+Round 2 (`codex gpt-6.2-sol`, `scratch/cross-model/oil-r5-impl.r2.md`) confirmed fixes 2-6 by tracing them, and raised four findings:
+1. **A start within about half a pixel of a curved source's edge can miss it** (the index flattens every half of the half width; brush preparation flattens finer), and a tiny source can hit at 2× and miss at 1×. Accepted as a residual: sharing preparation's 0.5-unit flattening brings back most of the 100 ms the coarse step removed, for a difference only at the edge.
+2. **The swollen start was in the strip geometry but not in the shading offset**, so strips disagreed slightly over the first third of a width. Accepted: `cornerAt` writes the swollen offset (one shared `swellAt`). The look change is under 0.02 of the width.
+3. **A turned kept picture turns its baked light.** Accepted as a docs clarification in the paint-limits fact.
+4. **`spread` does nothing on a paint body.** Accepted as a docs clarification in the field table.
+
