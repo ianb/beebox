@@ -1,11 +1,14 @@
 ---
 title: "canvas-loop: three run-tool fixes from the night demo (dotting warning, faint-mark position, zoom crop names)"
-workstream: unattached
+workstream: canvas-brushes
 area: canvas-loop
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-canvas-brushes — moved out of the oil paint plan (2026-11-23)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-23):** abff3f39d, d116ee889, review fixes f7787e491 and 487cae006. Accepted residuals: reused drawings can report the other copy's position; dotting ignores clips; same-rectangle zooms at different scales share a file name.
 
 Three small `cli` problems came up while repainting the night demo. They were in the oil paint plan (`beebox/docs/implemented-plans/canvas-loop-oil-paint-effects.md`) and the boxholder moved them out of it as one follow-up.
 
