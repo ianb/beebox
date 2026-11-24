@@ -26,7 +26,7 @@ import {
 import { createTurnDurabilityGate } from "./transcript-sync.js";
 import { recordTurnMarkerForSession } from "../../turn-marker.js";
 import {
-  assertDrainHeld, captureAssignedSessionId, drainSessionQueue, deleteSessionFile,
+  assertDrainHeld, captureAssignedSessionId, notifyAssigned, drainSessionQueue, deleteSessionFile,
   loadCurrentModel, loadSessionId, saveCurrentModel,
 } from "../state.js";
 import { pumpSessionRun } from "./consume.js";
@@ -244,14 +244,15 @@ export class ChatSession extends EventEmitter {
 
   private handleMessage(msg: ChatMessage): void {
     // Capture the SDK-assigned session id on the first message.
-    const assigned = captureAssignedSessionId({ msg, current: this.sessionId, sessionFile: this.sessionFile, boxRoot: this.boxRoot, onAssigned: this.options.onSessionIdAssigned });
+    const assigned = captureAssignedSessionId({ msg, current: this.sessionId, sessionFile: this.sessionFile, boxRoot: this.boxRoot });
     if (assigned !== null) {
       this.sessionId = assigned;
       this.modelFile = this.options.modelFileForSession?.(assigned) ?? this.modelFile;
       // Only an explicit choice is promoted: a chat that never chose stays a
       // follower rather than freezing onto the default of its first turn.
       if (this.modelFile !== null && this.explicitModel !== null) saveCurrentModel(this.boxRoot, { modelFile: this.modelFile, model: this.explicitModel });
-      log("session", `Got session ID: ${assigned}`);
+      // After the id is adopted: the registry's callback finds this session by it.
+      log("session", `Got session ID: ${assigned}`); notifyAssigned(assigned, this.options.onSessionIdAssigned);
     }
     // Background-task events fire between turns (no per-turn SSE attached), so
     // wireSession bridges them to the global event bus, not the per-turn stream.

@@ -136,28 +136,31 @@ export function loadSessionId(boxRoot: string, sessionFile: string | null): stri
  */
 /**
  * Capture the session id the SDK assigns on the first message of a run, if the
- * session doesn't already have one. Persists it and fires the optional
- * callback; returns the newly assigned id, or null when nothing changed. Pulled
- * out of ChatSession.handleMessage so that method stays a thin dispatcher.
+ * session doesn't already have one. Persists it; returns the newly assigned id,
+ * or null when nothing changed. Pulled out of ChatSession.handleMessage so that
+ * method stays a thin dispatcher. The caller adopts the id, then calls
+ * `notifyAssigned`: the registry's callback finds the session by its id.
  */
 export function captureAssignedSessionId(opts: {
   msg: ChatMessage;
   current: string | null;
   sessionFile: string | null;
   boxRoot: string;
-  onAssigned?: ((id: string) => void | Promise<void>) | undefined;
 }): string | null {
-  const { msg, current, sessionFile, boxRoot, onAssigned } = opts;
+  const { msg, current, sessionFile, boxRoot } = opts;
   if (current !== null) return null;
   if (msg.type === "unknown" || !msg.session_id) return null;
   const sessionId = msg.session_id;
   saveSessionId(boxRoot, { sessionFile, sessionId });
-  if (onAssigned !== undefined) {
-    void Promise.resolve(onAssigned(sessionId)).catch((e: unknown) => {
-      log("session", `onSessionIdAssigned error: ${e instanceof Error ? e.message : String(e)}`);
-    });
-  }
   return sessionId;
+}
+
+/** Fire the optional assigned-id callback; its failure is logged, never thrown. */
+export function notifyAssigned(sessionId: string, onAssigned: ((id: string) => void | Promise<void>) | undefined): void {
+  if (onAssigned === undefined) return;
+  void Promise.resolve(onAssigned(sessionId)).catch((e: unknown) => {
+    log("session", `onSessionIdAssigned error: ${e instanceof Error ? e.message : String(e)}`);
+  });
 }
 
 function saveSessionId(
