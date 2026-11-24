@@ -224,6 +224,38 @@
     4. Keep thin long strokes rare: for rays and edges only. Many of them read
        as scribbles.
 
+- id: paint-buildings
+  kind: rule
+  tier: topic
+  evidence: ["seen: scratch/oil-scene/exhibit2/bakery-and-tower-2x.png, the Thimble Quay repaint (scratch/oil-scene/paint/town-tea.ts, `painted`): walls in staggered horizontal courses, roofs in rows down the slope, tower boards in vertical strokes, each face clipped under its ink outline"]
+  source: new
+  text: |
+    Sky and foliage take loose, varied dabs with clustered gaps. Architecture
+    takes strokes that follow the surface:
+
+    - Walls: horizontal courses, staggered like brickwork. Roofs: strokes
+      down the slope, alternate rows slightly darker. Boards and columns:
+      vertical strokes.
+    - Size the mark from the face, about the face's smaller side ÷ 14, and
+      overlap the dabs to near-full cover.
+    - Give each face its own light: lighter toward the upper left, shaded
+      under the eaves.
+    - Clip the dabs to each face, so its edge stays crisp under the outline.
+    - Keep dark accents subtle, and paint every face, small ones too: one
+      flat fill next to impasto stands out.
+
+- id: dotting-warning
+  kind: pitfall
+  tier: topic
+  evidence: ["diagnostic: research/aibrush/monotony-experiment.md, \"Calibration\" and \"Per-piece results\": a dotted sketch 100% dots, every real piece at most 11%", "diagnostic: scratch/run-fixes/batch.log, src/headless/scene/dotting.ts over the same pieces, the night canal and the Thimble Quay repaint: only the dotted sketch warns (100% of 1800 marks, 77% of the canvas); among the other frames with at least 30 marks the most is 13% dots (thimble-quay)"]
+  source: new
+  text: |
+    Marks shorter than about 1.5 of their width read as dots, not strokes.
+    Headless runs warn once when 30% or more of a frame's brushed marks (at
+    least 30 of them) are that short and they cover at least 2% of the
+    canvas: `dotting: 100% of 1800 brushed marks are shorter than 1.5× their
+    width and cover 77% of the canvas`.
+
 - id: brushes-fading-trail
   kind: feature
   tier: topic

@@ -393,7 +393,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-mark",
     mistake: "a brushed mark too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture\({ faint: true }\)/, CASE_FILE],
+    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centred at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture\({ faint: true }\)/, CASE_FILE],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", weight: 3, brush: "pencil" }),
   },
   {
@@ -488,7 +488,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-ink",
     mistake: "a translucent ink line too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
+    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centred at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", weight: 3, brush: "ink" }),
   },
   {
@@ -511,5 +511,14 @@ export const CASES: readonly DevLoopCase[] = [
     channel: "none",
     names: [],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", weight: 3, brush: "pencil", gesture: { faint: true } }),
+  },
+  {
+    id: "dotting",
+    mistake: "a scene painted in dabs shorter than 1.5 of their width, on every frame (the warning comes once per run)",
+    channel: "warning",
+    // Once: the second frame draws the same dots and does not warn again.
+    names: [/^(?![\S\s]*dotting[\S\s]*dotting)[\S\s]*\*\*\[frame 0]\*\* warn: dotting: 100% of 40 brushed marks are shorter than 1\.5× their width/],
+    frames: 2,
+    draw: (v) => Array.from({ length: 40 }, (_, i) => v.line(6 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, 9 + (i % 10) * 7, 6 + Math.floor(i / 10) * 12, { stroke: "#334", weight: 5, brush: "ink" })),
   },
 ];

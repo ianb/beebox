@@ -19,8 +19,9 @@ art in a picture, clip to a simple shape) are in [start.md](start.md#performance
 
 A mark whose strongest pixel lands below about 8% opacity (after its paint,
 brush and paper grain) is too faint to see. Headless runs warn with the
-mark's line: `faint mark (curve): its paint, brush and paper grain reach only
-5% opacity, so it will barely show`. For a mark that is meant to be that
+mark's line and its centre, in its picture's coordinates or the canvas's:
+`faint mark (curve centred at (120,80) in canvas coordinates): its paint,
+brush and paper grain reach only 5% opacity, so it will barely show`. For a mark that is meant to be that
 faint, give its style `gesture: { faint: true }`. The `opacity` of the groups
 and placements around a mark is not counted, so fading a stain or a banner
 out with `place(…, { opacity })` does not warn.
