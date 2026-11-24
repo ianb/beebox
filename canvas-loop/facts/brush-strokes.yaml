@@ -247,7 +247,7 @@
 - id: dotting-warning
   kind: pitfall
   tier: topic
-  evidence: ["diagnostic: research/aibrush/monotony-experiment.md, \"Calibration\" and \"Per-piece results\": a dotted sketch 100% dots, every real piece at most 11%", "diagnostic: scratch/run-fixes/batch.log, src/headless/scene/dotting.ts over the same pieces, the night canal and the Thimble Quay repaint: only the dotted sketch warns (100% of 1800 marks, 77% of the canvas); the most among the rest is 11% dots"]
+  evidence: ["diagnostic: research/aibrush/monotony-experiment.md, \"Calibration\" and \"Per-piece results\": a dotted sketch 100% dots, every real piece at most 11%", "diagnostic: scratch/run-fixes/batch.log, src/headless/scene/dotting.ts over the same pieces, the night canal and the Thimble Quay repaint: only the dotted sketch warns (100% of 1800 marks, 77% of the canvas); among the other frames with at least 30 marks the most is 13% dots (thimble-quay)"]
   source: new
   text: |
     Marks shorter than about 1.5 of their width read as dots, not strokes.
