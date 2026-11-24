@@ -88,6 +88,8 @@ void test("A declared token takes its surrounding spaces with it — no stranded
 // sees.
 void test("A wake the server started itself shows nothing", async (t) => {
   t.check(stripUserDisplayTags('<chat-app narration="off"/>\n<interrupted-wake at="2026-11-02T20:00:00.000Z">The Bee Box started this turn by itself.</interrupted-wake>').trim(), "");
+  // A finished sub-agent's wake turn is the Bee Box's, not the person's (plan:codex-chat-app-server).
+  t.check(stripUserDisplayTags('<background-wake at="2026-11-24T20:00:00.000Z" task="Build the view">The Bee Box started this turn by itself.</background-wake>').trim(), "");
 });
 
 // The chip shows the file's own name. Uploads land in one directory per

@@ -66,6 +66,12 @@ export interface TaskEvent {
   elapsedMs?: number;
   /** Most recent tool the task ran (progress ticks only). */
   lastToolName?: string;
+  /**
+   * Settled only: the backend will not tell the agent itself, so the chat
+   * should take a turn when it is idle (a Codex sub-agent, which Codex does
+   * not report to its parent; `webapp/routes/chat/subagent-wake.ts`).
+   */
+  wake?: true;
 }
 
 /**
