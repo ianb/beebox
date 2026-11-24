@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: oil paint strokes"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
@@ -8,7 +8,16 @@ issues: []
 
 This plan lands the round-5 prototype brush as three presets of the `bristle` brush: `oil`, `acrylic` and `gouache`. A stroke drawn with one of them reads as physical paint: an opaque body with displaced-paint rims, irregular grooves, highlights on the crests only, and colour picked up from the stroke under its start. An agent writes `brush: "oil"`.
 
-**Status:** implemented on the `worktree-canvas-brushes` branch (both tracks, with their docs, and two rounds of cross-model code review); not merged. Renders: `scratch/oil-impl/night-oil.png`, `night-acrylic.png`, `night-gouache.png`, `presets-sheet.png`.
+**Status:** implemented (both tracks, with their docs, and two rounds of cross-model code review). Renders: `scratch/oil-impl/night-oil.png`, `night-acrylic.png`, `night-gouache.png`, `presets-sheet.png`.
+
+**Accepted decisions (boxholder):**
+
+- Pickup takes the latest eligible stroke under a stroke's start. Clips and masks are never sources, and erasers are not tracked.
+- The longest bristle stroke falls from 116,509 to 87,382 samples. A longer path fails with the existing "split the path" error.
+
+**Accepted residuals (near nil):** a stroke start within about half a pixel of a curved source's edge can miss it; a nested lit group's emissive replay does no pickup for its own top-level strokes.
+
+**Not done:** the shared height layer, deferred to a later plan.
 
 **Issues addressed:** none. I searched `issues/` (open and closed) for `oil`, `impasto`, `aibrush`, `bristle`, `pickup`, `gouache` and `acrylic`. The hits were unrelated (todo "pickup" items, and closed items that use "oil" or "bristle" in other senses).
 
