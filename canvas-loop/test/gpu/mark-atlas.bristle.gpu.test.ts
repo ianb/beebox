@@ -20,7 +20,7 @@ import { bristleDots } from "../../src/gpu/mark-atlas.js";
 import { gpuBox } from "../../src/gpu/marks.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { RUN_FLOATS, RUN_VERTICES } from "../../src/gpu/shader-bristle.js";
-import { DAB_FLOATS } from "../../src/gpu/shader-brush.js";
+import { CONTOUR_WORDS, DAB_FLOATS, RECORD_HEAD, STROKE_WORDS } from "../../src/gpu/shader-brush.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
 import type { ExpandRequest } from "../../src/scene/brush/expand.js";
 import { BrushExpander } from "../../src/scene/brush/expand.js";
@@ -129,7 +129,7 @@ function compareRun(w: StripWorst, a: { got: Float32Array; want: Float32Array | 
     [w.pos, w.hw, w.alpha, w.rgb] = [Math.max(w.pos, dp), Math.max(w.hw, dh), Math.max(w.alpha, at(7)), Math.max(w.rgb, dc)];
     const [x = NaN, y = NaN] = got.subarray(o, o + 2);
     w.inside = Math.min(w.inside, x - sx0, y - sy0, sx1 - x, sy1 - y);
-    const exact = [3, 8, 9, 10, 11, 21, 22, 23].every((j) => got[o + j] === want[o + j]);
+    const exact = [3, 8, 9, 10, 11, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31].every((j) => got[o + j] === want[o + j]);
     if (!(dp <= 2e-3 && dh <= 1e-4 && at(7) <= 1e-6 && dc <= 1 / 255 + 1e-6 && exact)) {
       const show = (v: Float32Array): string => [...v.subarray(o, o + RUN_FLOATS)].map((n) => n.toFixed(4)).join(",");
       a.fail(`${a.where} vertex ${k}: [${show(got)}] against [${show(want)}]`);
@@ -272,7 +272,7 @@ test("the bristles entry gives each bristle its hue and light jitter as the CPU 
 
 /** The smallest buffer limit (a multiple of 256 bytes) that holds every bristle's strip and every contour's inputs. */
 function bristleLimit(jobs: readonly BrushJob[]): number {
-  const bytes = Math.max(...jobs.flatMap((j) => j.prepared.contours.map((c) => Math.max(bristleBytes(c.count), c.geom.length * 4, (4 + 16 + 24) * 4))));
+  const bytes = Math.max(...jobs.flatMap((j) => j.prepared.contours.map((c) => Math.max(bristleBytes(c.count), c.geom.length * 4, (RECORD_HEAD + CONTOUR_WORDS + STROKE_WORDS) * 4))));
   return Math.ceil(bytes / 256) * 256;
 }
 
