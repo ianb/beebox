@@ -63,3 +63,10 @@ export async function wakeForSubagent(deps: { registry: ChatSessionRegistry; eve
     console.error(`[subagent-wake] Wake turn for ${sessionId} failed: ${errorMessage(error)}`);
   } finally { releasePin(); }
 }
+
+/** The chat routes' wiring: each settled task marked `wake` on this session starts a wake turn when the chat is idle. */
+export function wakeOnSettledSubagents(deps: { registry: ChatSessionRegistry; eventBus: EventBus; session: ChatSession }): void {
+  deps.session.on("task", (task: TaskEvent) => {
+    if (task.wake === true) void wakeForSubagent({ ...deps, task });
+  });
+}

@@ -27,7 +27,7 @@ import type { FastifyInstance } from "fastify";
 import { type ChatSendInput, type ChatSession, type TaskEvent } from "../../../core/chat/session/run/core.js";
 import type { LiveTaskEntry } from "../../../core/chat/message-types.js";
 import { ChatSessionRegistry } from "../../../core/chat/session/registry/core.js";
-import { wakeForSubagent } from "./subagent-wake.js";
+import { wakeOnSettledSubagents } from "./subagent-wake.js";
 import type { ChatBackend } from "../../../services/claude-chat-types.js";
 import { getMostActive } from "../../../core/chat/session/history.js";
 import { runBackfillIfNeeded } from "../../../core/chat/session/backfill.js";
@@ -213,9 +213,9 @@ export async function registerChatRoutes(options: RegisterChatRoutesOptions): Pr
         sessionId: session.getSessionId(),
         task,
       });
-      // A sub-agent the backend will not report to the agent: take a turn when idle.
-      if (task.wake === true) void wakeForSubagent({ registry, eventBus, session, task });
     });
+    // A sub-agent the backend will not report to the agent: take a turn when idle.
+    wakeOnSettledSubagents({ registry, eventBus, session });
 
     // The level signal for the same strip: the full live set, which the
     // client swaps in wholesale so a missed `settled` cannot wedge a pill.

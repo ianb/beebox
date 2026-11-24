@@ -24,7 +24,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { codexBinaryPath, codexCliArgs } from "../services/codex-binary.js";
 import { PACKAGE_ROOT } from "../lib/package-root.js";
 import { isRecord } from "../shared/is-record.js";
@@ -132,33 +132,44 @@ function check(dir: string): string[] {
   return problems;
 }
 
-/** A module that assigns each builder's output to the generated type it must fit. */
-function builderCheck(requests: string): string {
-  return `import type { ThreadStartParams } from "./v2/ThreadStartParams";
-import type { ThreadResumeParams } from "./v2/ThreadResumeParams";
-import type { TurnStartParams } from "./v2/TurnStartParams";
-import type { TurnInterruptParams } from "./v2/TurnInterruptParams";
-import type { CommandExecutionRequestApprovalResponse } from "./v2/CommandExecutionRequestApprovalResponse";
-import type { FileChangeRequestApprovalResponse } from "./v2/FileChangeRequestApprovalResponse";
-import type { PermissionsRequestApprovalResponse } from "./v2/PermissionsRequestApprovalResponse";
+/** A module that assigns each builder's output to the generated type (under `dir`) it must fit. */
+function builderCheck({ dir, requests, transport }: { dir: string; requests: string; transport: string }): string {
+  const generated = (name: string): string => JSON.stringify(join(dir, name));
+  return `import type { InitializeParams } from ${generated("InitializeParams")};
+import type { ThreadStartParams } from ${generated("v2/ThreadStartParams")};
+import type { ThreadResumeParams } from ${generated("v2/ThreadResumeParams")};
+import type { TurnStartParams } from ${generated("v2/TurnStartParams")};
+import type { TurnInterruptParams } from ${generated("v2/TurnInterruptParams")};
+import type { CommandExecutionRequestApprovalResponse } from ${generated("v2/CommandExecutionRequestApprovalResponse")};
+import type { FileChangeRequestApprovalResponse } from ${generated("v2/FileChangeRequestApprovalResponse")};
+import type { PermissionsRequestApprovalResponse } from ${generated("v2/PermissionsRequestApprovalResponse")};
 import { APPROVAL_ANSWERS, threadResumeParams, threadStartParams, turnInterruptParams, turnStartParams, type AppServerUserInput } from ${JSON.stringify(requests)};
+import { initializeParams } from ${JSON.stringify(transport)};
 
 const thread = threadStartParams({ cwd: "/box", model: "m", systemPrompt: "p", analytics: false });
 const input: AppServerUserInput[] = [{ type: "text", text: "t", text_elements: [] }, { type: "localImage", path: "/i.png" }];
 export const checked: [
-  ThreadStartParams, ThreadResumeParams, TurnStartParams, TurnInterruptParams,
+  InitializeParams, ThreadStartParams, ThreadResumeParams, TurnStartParams, TurnInterruptParams,
   CommandExecutionRequestApprovalResponse, FileChangeRequestApprovalResponse, PermissionsRequestApprovalResponse,
 ] = [
-  thread, threadResumeParams("t", thread), turnStartParams({ threadId: "t", input }), turnInterruptParams({ threadId: "t", turnId: "u" }),
+  initializeParams({ name: "n", title: "t", version: "1" }), thread, threadResumeParams("t", thread), turnStartParams({ threadId: "t", input }), turnInterruptParams({ threadId: "t", turnId: "u" }),
   APPROVAL_ANSWERS.commandExecution, APPROVAL_ANSWERS.fileChange, APPROVAL_ANSWERS.permissions,
 ];
 `;
 }
 
-/** Typecheck the builders against the generated tree; the compiler's report on failure. */
+/**
+ * Typecheck the builders against the generated tree; the compiler's report on
+ * failure. The check module goes in its own temp dir, never into the tree.
+ */
 function typecheckBuilders(dir: string): string[] {
-  const file = join(dir, "beebox-builders.check.ts");
-  writeFileSync(file, builderCheck(fileURLToPath(new URL("../services/codex-app-server/chat/requests.ts", import.meta.url))));
+  const checkDir = mkdtempSync(join(tmpdir(), "codex-protocol-check-"));
+  const file = join(checkDir, "builders.check.ts");
+  writeFileSync(file, builderCheck({
+    dir: resolve(dir),
+    requests: fileURLToPath(new URL("../services/codex-app-server/chat/requests.ts", import.meta.url)),
+    transport: fileURLToPath(new URL("../services/codex-app-server/transport.ts", import.meta.url)),
+  }));
   try {
     // The package's own compiler, as `pnpm typecheck` runs it.
     execFileSync("pnpm", ["exec", "tsc", "--ignoreConfig", "--noEmit", "--strict", "--target", "esnext", "--module", "esnext", "--moduleResolution", "bundler",
@@ -167,6 +178,8 @@ function typecheckBuilders(dir: string): string[] {
   } catch (error) {
     const output = isRecord(error) && typeof error["stdout"] === "string" ? error["stdout"] : String(error);
     return [`- the request builders no longer fit the generated types:\n${output}`];
+  } finally {
+    rmSync(checkDir, { recursive: true, force: true });
   }
 }
 

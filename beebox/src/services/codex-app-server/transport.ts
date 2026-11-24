@@ -25,6 +25,19 @@ const rpcMessageSchema = z.looseObject({
   params: z.unknown().optional(),
 });
 
+export interface ClientInfo { name: string; title: string; version: string }
+
+/**
+ * The `initialize` params (`InitializeParams.ts`; `pnpm codex-protocol`
+ * typechecks this builder). `experimentalApi` is on because the backend reads
+ * experimental fields (`rootTurnId`, `collabAgentToolCall`). The protocol
+ * requires `requestAttestation`; it is off because Bee Box answers no
+ * `attestation/generate` request.
+ */
+export function initializeParams(clientInfo: ClientInfo): { clientInfo: ClientInfo; capabilities: { experimentalApi: true; requestAttestation: false } } {
+  return { clientInfo, capabilities: { experimentalApi: true, requestAttestation: false } };
+}
+
 /** A JSON-RPC error answer, or a request the client gave up on (`rpcCode` null). */
 export class AppServerRpcError extends Error {
   readonly operation: string;
@@ -150,8 +163,8 @@ export class AppServerTransport {
   }
 
   /** The `initialize` handshake, then the `initialized` notification. */
-  async initialize(clientInfo: { name: string; title: string; version: string }): Promise<void> {
-    await this.request({ operation: "initialize", params: { clientInfo, capabilities: { experimentalApi: true } }, timeoutMs: 180_000 });
+  async initialize(clientInfo: ClientInfo): Promise<void> {
+    await this.request({ operation: "initialize", params: initializeParams(clientInfo), timeoutMs: 180_000 });
     this.notify("initialized");
   }
 

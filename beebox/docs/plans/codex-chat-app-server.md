@@ -473,6 +473,7 @@ None.
 | Approval request arrives | Track 1 test, per method incl. permissions `scope` | per-method reply; turn observed settling | Clear |
 | Late spawn during a chosen `close` | Track 3 ordered test | child killed; recorder stamps it with the end cause | Clear |
 | Child validation fails after Codex says done | Track 3 + Track 4 tests | settle `failed`; reason in next parent input | Clear |
+| Rare orderings with a small worst case (review round 3; accepted 2026-11-24): a person's message sent after a childless Stop's result while that turn's cleanup still runs; a person's message queued after a wake was admitted, then the wake withdrawing at dispatch; a stopped turn's late item while its cleanup still runs, or after two Stops before the next turn's id; a cancelled image download leaving the images already written; a late completion for another turn taking its usage total; Codex's error text crossing a child's turns; a process exit during a stopped turn's cleanup losing a pending note | No | No | Accepted. The developer: "weird ass termination orders and not huge errors (like a lost message, not real corruption) isn't something we should protect against." The worst outcome of each is a lost or stuck message, a stray temp file, wrong text or a wrong per-turn usage split, never corruption |
 
 ## Agent-flow / user-flow edge cases
 
