@@ -27,7 +27,7 @@ import type { BrushJob, BrushOutputs } from "../../src/gpu/brush-pass.js";
 import { gpuBox } from "../../src/gpu/marks.js";
 import type { R } from "../../src/gpu/jobs.js";
 import { MIX_WGSL } from "../../src/gpu/shader-paper.js";
-import { DAB_FLOATS, SAMPLE_FLOATS } from "../../src/gpu/shader-brush.js";
+import { CONTOUR_WORDS, DAB_FLOATS, RECORD_HEAD, SAMPLE_FLOATS, STROKE_WORDS } from "../../src/gpu/shader-brush.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
 import type { ExpandRequest, Prepared } from "../../src/scene/brush/expand.js";
@@ -433,7 +433,7 @@ function placeJobs(reqs: readonly ExpandRequest[], ratio: number): BrushJob[] {
 
 /** The smallest buffer limit (a multiple of 256 bytes) that holds every contour of `prepared` on its own: its geometry, and its records with keyframes and a stroke record; and, for a bristle stroke, one bristle's strip, when `strips` (a frame draws them). */
 function smallLimit(prepared: readonly Prepared[], strips?: "strips"): number {
-  const words = Math.max(...prepared.flatMap((p) => p.contours.map((c) => Math.max(c.geom.length, 4 + 16 + 24 + (Array.isArray(c.pressure) ? 2 * c.pressure.length : 0)))));
+  const words = Math.max(...prepared.flatMap((p) => p.contours.map((c) => Math.max(c.geom.length, RECORD_HEAD + CONTOUR_WORDS + STROKE_WORDS + (Array.isArray(c.pressure) ? 2 * c.pressure.length : 0)))));
   const strip = Math.max(0, ...prepared.flatMap((p) => (strips === "strips" && p.kind === "bristle" ? p.contours.map((c) => bristleBytes(c.count)) : [])));
   return Math.ceil(Math.max(words * 4, strip) / 256) * 256;
 }

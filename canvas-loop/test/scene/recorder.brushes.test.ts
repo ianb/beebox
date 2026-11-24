@@ -136,6 +136,13 @@ test("ink takes opacityByPressure in 0..1; bristle refuses it; a fading ink stro
   assert.equal(record((v) => v.line(0, 0, 10, 0, { stroke: "#000", cap: "butt", brush: { preset: "ink" } })).length, 1, "the same style without the fade is accepted");
 });
 
+test("a paint medium is one of three; pickup needs one", () => {
+  assert.equal(record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "oil", pickup: 0 } })).length, 1);
+  // @ts-expect-error -- not a medium; the runtime must refuse it
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "bristle", medium: "tempera" } })), usage(/brush medium must be one of "oil", "acrylic", "gouache", got "tempera"/));
+  assert.throws(() => record((v) => v.line(0, 0, 10, 0, { stroke: "#000", brush: { preset: "bristle", pickup: 0.5 } })), usage(/brush pickup needs a medium/));
+});
+
 test("a whole brush object changed after a call does not change the stroke already recorded", () => {
   const ink = { kind: "ink" as const, opacity: 1, grain: 0, thinning: 0, opacityByPressure: 0 };
   const [first, second] = record((v) => {

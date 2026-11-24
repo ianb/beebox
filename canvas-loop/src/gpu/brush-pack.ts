@@ -6,6 +6,7 @@
 // a bristle whose strip exceeds it (`checkBristles`) and a smear that cannot be
 // one batch (`checkSmear`). A bristle stroke's batches are cut between
 // bristles (`bristleUnits`, then `planBatches` over whole units).
+import { PAINT_MEDIA } from "../core/brush/presets.js";
 import type { BristleBrush, Envelope, InkBrush, SmearBrush, StampBrush } from "../core/brush/types.js";
 import type { Prepared, PreparedContour } from "../scene/brush/expand.js";
 import { POINT_WORDS } from "../scene/brush/expand.js";
@@ -60,7 +61,12 @@ function strokeWords(j: BrushJob): number[] {
   if (b.kind === "smear") return [...head, b.sizeByPressure, b.flow, b.opacityByPressure];
   const base = j.prepared.base;
   const colour = [b.hueJitter ?? 0, b.lightJitter ?? 0, base?.r ?? 0, base?.g ?? 0, base?.b ?? 0, base === undefined ? 0 : 1];
-  if (b.kind === "bristle") return [...head, Math.round(b.bristles), b.flow, b.load, b.spread, 0, 0, ...colour];
+  if (b.kind === "bristle") {
+    // Words 16, 17 and 24: the paint medium (0 for bristle lines), the pickup amount (0 without an under colour, so a miss never mixes toward black), the under colour.
+    const under = j.prepared.under;
+    const medium = b.medium === undefined ? 0 : PAINT_MEDIA.indexOf(b.medium) + 1;
+    return [...head, Math.round(b.bristles), b.flow, b.load, b.spread, medium, under === undefined ? 0 : (b.pickup ?? 0), ...colour, under ?? 0];
+  }
   const soft = b.tip === "soft" ? 1 : 0;
   return [...head, b.sizeJitter, b.sizeByPressure, b.flow, b.opacityByPressure, b.scatter, soft, ...colour];
 }

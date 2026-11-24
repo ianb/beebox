@@ -82,7 +82,17 @@ export interface BristleBrush extends BrushCommon {
   readonly hueJitter?: number;
   /** Each bristle shifts its lightness by up to ± this much, 0..1 (default 0). Needs a solid stroke colour. */
   readonly lightJitter?: number;
+  /**
+   * The paint the bristles lay as one opaque body, with that medium's relief, rims and sheen
+   * under a fixed light from the upper left. Absent: separate bristle lines. Needs a solid stroke colour.
+   */
+  readonly medium?: PaintMedium;
+  /** How much of the colour under the stroke's start it drags along, 0..1 (default 0). Needs a `medium`. */
+  readonly pickup?: number;
 }
+
+/** A bristle brush's paint body (`BristleBrush.medium`). */
+export type PaintMedium = "oil" | "acrylic" | "gouache";
 
 /**
  * Dabs that pick up the drawing under the brush and carry it along the path:
