@@ -90,8 +90,10 @@ effect (1 real impl `real-effects.ts`, test fakes in
   key is opt-in (`server/listener.ts:318` loads it only when the main `.env`
   has it). The router builds each backend's env (`core/worktree-start.ts:80`
   `childEnv`), so it can hand the backend a secret of its own. New: the router
-  generates `BBX_WORK_PROBE_KEY` once per router process and puts it in
-  `childEnv`. The hub process receives it; hub-spawned box children do not
+  generates `BBX_WORK_PROBE_KEY` once per router process and adds it to the
+  backend spawn's env only (`core/generation.ts` fastify spawn), not Vite's.
+  It joins `SERVER_SECRET_NAMES` (`lib/server-secrets.ts:17`), so a direct-mode
+  box server seals it away from schema code and agent children. The hub process receives it; hub-spawned box children do not
   (`hub/supervisor/child-env.ts` is an allowlist), and they answer only the
   hub secret.
 - Hub diag routes: `hub/server/health-routes.ts` `requireDiagKey`,
@@ -168,17 +170,23 @@ No decision depends on an external premise; the mechanism is internal.
 - Direction: `Supervisor.workHold(slug): Promise<WorkHold | null>` fetches the
   child's `/healthz/work` with `x-bbx-hub-secret` and a 2 s absolute deadline
   (new `deadlineMs` option on `fetchEndpoint`: a timer that destroys the
-  request, so a trickling body cannot outlast it); `null` on
+  request, so a trickling body cannot outlast it; the promise also settles on a
+  response `aborted`/`error`, so a cut-off reply cannot leave it pending);
+  `null` on
   any error, non-200, or a body that fails a zod parse (an old child build
   answers 404 → null → current behavior). `evaluateIdle` checks it after the
   keep-set and schedule checks. Before the first await it captures the box's
   `idleTimer` and `generation`; after the probe it proceeds only if both are
   unchanged and the box is still running (a request during the probe re-armed
-  the timer; a restart replaced the child). Held → log
+  the timer; a restart replaced the child). The same check guards the existing
+  `kept-schedule` re-arm. A `null` answer logs
+  `[hub] box "<slug>" gave no work answer (<why>); stopping as idle`. Held → log
   `[hub] keeping box "<slug>" alive: agent work running (<reasons>)`, re-arm,
   return `"kept-work"`. Hub route `GET /healthz/work` (Bearer
   `BBX_WORK_PROBE_KEY` only): probes every `status === "running"` box
-  concurrently and merges into one `WorkHold`. The route is registered only
+  concurrently and answers as soon as one says `held: true`; otherwise it
+  waits for all (each bounded by its 2 s deadline) and merges into one
+  `WorkHold`. The route is registered only
   when the endpoint provider offers `workHold` (the supervisor); the
   production socket provider does not, so production has no such route.
 - Depends on: `fetchEndpoint` returns status and body without throwing on 4xx
