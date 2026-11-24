@@ -1,4 +1,8 @@
-/** Interactive box chat through the official Codex SDK. */
+/**
+ * Interactive box chat through the official Codex SDK. Not wired: the chat
+ * backend is the app-server one (plan:codex-chat-app-server); this stays only
+ * until that plan's step 8 deletes it.
+ */
 
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
