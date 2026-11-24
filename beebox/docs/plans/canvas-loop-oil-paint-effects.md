@@ -33,7 +33,7 @@ The success measure is the boxholder's verdict on round 5 (`scratch/oil-plan/rou
 | Record words, base colour and cache key (`brush-pack.ts`, `shader-brush.ts`, `expand.ts`) | 30 | — |
 | Paint body in the `bristles` entry (`shader-bristle.ts`) | 100 | — |
 | Relief, grooves, pickup mask, medium table, `runFs` (`shader-mark.ts`, `mark-atlas.ts`) | 170 | — |
-| Pickup index and wiring (new `scene/brush/pickup.ts`, `lower.ts`, `marks.ts`) | 100 | 50 |
+| Pickup index and wiring (new `scene/pickup.ts`, `lower.ts`, `marks.ts`) | 100 | 50 |
 | GPU checks (new `test/gpu/mark-atlas.paint.gpu.test.ts`) | — | 140 |
 | `brushes` example | 5 | — |
 | **Total** | **470** | **210** → **680** |
@@ -65,7 +65,7 @@ The success measure is the boxholder's verdict on round 5 (`scratch/oil-plan/rou
 - **Baked colour** (`expand.ts:197`): `const base = brush.kind !== "smear" && jitterOf(brush) !== undefined ? baseColour(req.paint, req.colors) : undefined;`, and the cache key leaves the paint out unless tinted (`expand.ts:239-241`). A tinted mark is drawn from its slot's own colour (`src/gpu/records.ts:88`, `src: it.tinted ? 4 : 3`). **Reuse:** one predicate, "bakes its colour" (jitter or a medium), decides both.
 - **Bristle reach** (`src/scene/brush-reach.ts:14-19`) bounds a bristle mark's box from `bristles`, `spread` and a drift of 0.12. **Extend:** a paint body drifts up to 0.145, swells 12% at the start, and reaches up to 0.25 width past the path's ends.
 - **Lowering** (`src/gpu/lower.ts`): `lower(scene)` walks `scene.children` (line 112); a kept picture's tile lowers `v.children` (line 84); a picture in a lit group lowers them in place (line 297). Every brushed shape goes through `#brushed` (line 248) to `brushDraw` (`src/gpu/marks.ts:118`). **Reuse:** pickup is indexed per children array at those three places.
-- **The prototype's pickup choice** (`scratch/oil-plan/round5/pickup.ts`, 56 lines): a 32 px grid of marks in draw order; the latest earlier mark whose centre polyline passes within its half width of the start. It ran in the sketch. **Rebuild** in `scene/brush/pickup.ts` over scene nodes, with numeric grid keys.
+- **The prototype's pickup choice** (`scratch/oil-plan/round5/pickup.ts`, 56 lines): a 32 px grid of marks in draw order; the latest earlier mark whose centre polyline passes within its half width of the start. It ran in the sketch. **Rebuild** in `scene/pickup.ts` over scene nodes, with a draw ordinal and string cell keys.
 
 ## Prior art (external)
 
@@ -113,13 +113,13 @@ The success measure is the boxholder's verdict on round 5 (`scratch/oil-plan/rou
 - **Scope.** A pickup index is made fresh, with sources allowed, at `lower(scene)` and at each picture tile's lowering, whatever `Here` the caller had. Lowering a tile walks every child of the picture through `#brushed` whatever the tile's window (visibility is checked inside `brushDraw`), and the index step comes before that check, so every tile makes the same choices. Inside a lit group pickup is off (`Here.pickup` is undefined from the group inward, nested groups and material passes included): its children are lowered once per layer, and a nested lit group's emissive replay clears `mat` (`lower.ts:184-196`), so `here.mat` alone cannot tell a replay; its pictures are not kept tiles (`lower.ts:286`).
 - **Why.** The boxholder: real code chooses pickup "in the renderer, deterministically: the colour of the topmost earlier stroke under the stroke's start, chosen on the CPU per picture". Choosing it during the lowering walk keys it by draw occurrence, not by node object: the recorder can put one `ShapeNode` in two places (`src/scene/recorder/children.ts:69`, `a.out.push(x);` pushes the drawing value it is given, so one value placed twice is one node), and a `Map<ShapeNode, …>` would give both the same colour.
 - **Direction.**
-  - New `src/scene/brush/pickup.ts`: `class PickupIndex { add(source): void; under(point): number | undefined }`. `add` only queues the source (its geometry, matrix, half width, colour) with the next draw ordinal. Every `under` call first flattens the queued sources (`geomContours`) into a 32 px grid; a source whose box spans more than 64 cells goes into a broad list instead, so a huge stroke costs one entry, not millions of cells. A query takes the highest ordinal that hits among the point's cell and the broad list (broad sources rejected by their box first). A scope with no pickup stroke never flattens anything.
+  - New `src/scene/pickup.ts`: `class PickupIndex { add(source): void; under(point): number | undefined }`. `add` only queues the source (its geometry, matrix, half width, colour) with the next draw ordinal. Every `under` call first flattens the queued sources (`geomContours`) into a 32 px grid; a source whose box spans more than 64 cells goes into a broad list instead, so a huge stroke costs one entry, not millions of cells. A query takes the highest ordinal that hits among the point's cell and the broad list (broad sources rejected by their box first). A scope with no pickup stroke never flattens anything.
   - `Here` gains `pickup: PickupIndex | undefined` and `source: boolean`. `#brushed` passes the under colour to `brushDraw`, which passes it in the `ExpandRequest`; it is part of the expansion cache key and of `Prepared`; `strokeWords` writes it.
 - **Vocabulary lock-ins.** None public.
 - **Depends on.**
   - Every brushed stroke goes through `#brushed` (`lower.ts:248-251`), in draw order within its job; `at` composes `here.matrix` (`lower.ts:146`); a clip and a mask lower their children under new `Here` values (`lower.ts:151-162`), where the flag is set.
   - A kept picture's tile is lowered only when drawn afresh (`src/gpu/place-pictures.ts:142-145`: `const kept = this.#rasters.kept(v, key); if (kept !== undefined) { … return {…} }` before `this.#lower(v, a)`), so the pickup cost is paid once per kept tile. Top-level strokes pay it every frame, and only when some stroke asks for pickup.
-  - Cost: the prototype's choice took 21-24 ms for 13,778 marks with string keys (`round5/bench-pickup.txt`). Chunk 3 measures the renderer's version on the night demo, flattening included.
+  - Cost: the prototype's choice took 21-24 ms for 13,778 marks with string keys (`round5/bench-pickup.txt`). Chunk 3 measures the renderer's version on the night demo, flattening included. (Measured: on the night demo, 12,838 strokes, cold CPU lowering is 256-258 ms with `oil` against 200-229 ms with `gouache`, which asks for no pickup, over three runs each; offline, the index's flush and queries take 33-47 ms and finding the starts 2-3 ms. Sources are flattened every half of their half width.)
 - **First implementation chunk.** `PickupIndex` with a pure-function test (add broad red, query, add local blue, query, add broad green, query: red, blue, green; no hit gives none; a closed contour's closing edge counts); the lowering wiring and source flag; the pickup GPU check.
 
 ### Verification
@@ -213,7 +213,7 @@ No new box-agent concept. canvas-loop guidance is produced from `canvas-loop/fac
 3. **Track 2 code:** `pickup.ts`, the lowering wiring and source flag, the cache key; the unit test and the pickup check; the pickup cost on the night demo. Commit.
 4. **Track 2 docs and tuning:** the pickup fact; the preset sheet (with one swatch at the default `taper` pressure, to judge the plain `brush: "oil"` call) and the three night renders; tune the acrylic and gouache values. Commit.
 
-Layout: `pnpm --dir beebox layout-check --explain canvas-loop/src/scene/brush` before adding `pickup.ts`.
+Layout (implementation finding): a second entry in `src/scene/brush` made `expand.ts` and `prepare.ts` a unit that would need its own directory. So `pickup.ts` lives in `src/scene/` (a flat directory of entries), and `geomContours` moves from `src/scene/brush/contours.ts` to `src/scene/geom-contours.ts`, which both `expand.ts` and `pickup.ts` import.
 
 ## Rollout shape
 

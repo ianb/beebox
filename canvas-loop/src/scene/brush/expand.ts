@@ -25,7 +25,7 @@ import type { BristleBrush, Brush, BrushKind, Envelope, InkBrush, SmearBrush, St
 import type { ColorParser } from "../colors.js";
 import { IDENTITY, det } from "../mat.js";
 import type { BrushStroke, Geom, Mat } from "../nodes.js";
-import { geomContours } from "./contours.js";
+import { geomContours } from "../geom-contours.js";
 import { prepareContour } from "./prepare.js";
 import { paintBristles } from "../brush-reach.js";
 import { geomKey, gestureKey, keyOf, linearKey } from "../hash.js";
@@ -108,7 +108,7 @@ export interface Prepared {
   readonly width: number;
   readonly wobble: number;
   readonly base: { r: number; g: number; b: number; a: number } | undefined;
-  /** A paint body's under colour (`0xRRGGBB`): the earlier stroke under its start that it picks up (scene/brush/pickup.ts). */
+  /** A paint body's under colour (`0xRRGGBB`): the earlier stroke under its start that it picks up (scene/pickup.ts). */
   readonly under: number | undefined;
   /** Every sample lies inside, wobble included (brush space). */
   readonly box: { x0: number; y0: number; x1: number; y1: number };

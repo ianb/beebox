@@ -23,6 +23,7 @@ import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { EMPTY, cutOf, inter, isEmpty, pad, union } from "./jobs.js";
 import type { BrushFrame } from "./marks.js";
 import { brushDraw } from "./marks.js";
+import { PickupIndex, sourceOf, startOf, wantsPickup } from "../scene/pickup.js";
 import type { PaintRec } from "./paint.js";
 import { imageRec, paintRec } from "./paint.js";
 import { boundsOf, clipBox, fillRings } from "./rings.js";
@@ -54,6 +55,10 @@ interface Here {
   readonly ground: readonly (readonly number[])[];
   /** The transform `background`'s paint uses: the base at the top level, the placement inside a picture. */
   readonly groundMatrix: Mat;
+  /** The scope's pickup sources (scene/pickup.ts): undefined inside a lit group, which lowers its children once per layer. */
+  readonly pickup: PickupIndex | undefined;
+  /** Whether a brushed stroke here is a pickup source: not inside a clip, a mask, or a group with a clip or opacity 0. */
+  readonly source: boolean;
   /** Inside a lit group's colour lowering, where its lights go; undefined outside one and in mask artwork (R8). */
   readonly lights: LightOut[] | undefined;
   /** Inside a lit group's material lowering: which layer, and the materials in force. */
@@ -81,7 +86,7 @@ export class Lowering {
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#pictures = new PicturePlacer<Here>({
       rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas,
-      lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false }, body: (inner) => this.#nodes(v.children, inner) }),
+      lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);
     this.#colors = options.colors;
@@ -110,7 +115,7 @@ export class Lowering {
     const root: Job = { name: "canvas", rect: this.#canvas, items: [], clips: [], fx: undefined };
     const c = this.#canvas;
     const ground = [[c.x0, c.y0, c.x1, c.y0, c.x1, c.y1, c.x0, c.y1]];
-    this.#nodes(scene.children, { job: root, matrix: this.#base, clip: null, visible: this.#canvas, seen: this.#canvas, ground, groundMatrix: this.#base, lights: undefined, mat: undefined, top: true });
+    this.#nodes(scene.children, { job: root, matrix: this.#base, clip: null, visible: this.#canvas, seen: this.#canvas, ground, groundMatrix: this.#base, lights: undefined, mat: undefined, top: true, pickup: new PickupIndex(), source: true });
     return root;
   }
 
@@ -152,13 +157,13 @@ export class Lowering {
         const clip = this.#clip(n.shapes, here);
         // Nothing inside a clip that cannot be seen draws; only lights for the lit group are still gathered.
         if (isEmpty(clip.box) && here.lights === undefined) return;
-        this.#nodes(n.children, { ...here, clip });
+        this.#nodes(n.children, { ...here, clip, source: false });
         return;
       }
       case "mask": {
-        const body = this.#job("mask body", { effects: undefined, here, body: (inner) => this.#nodes(n.body, inner) });
+        const body = this.#job("mask body", { effects: undefined, here: { ...here, source: false }, body: (inner) => this.#nodes(n.body, inner) });
         // Mask artwork contributes no material: its colour alpha cuts colour and material alike (R8).
-        const mask = this.#job("mask", { effects: undefined, here: { ...here, lights: undefined, mat: undefined }, body: (inner) => this.#path.part("mask", () => this.#nodes(n.mask, inner)) });
+        const mask = this.#job("mask", { effects: undefined, here: { ...here, lights: undefined, mat: undefined, source: false }, body: (inner) => this.#path.part("mask", () => this.#nodes(n.mask, inner)) });
         this.#layer({ job: body, mask, opacity: 1, mode: 0, erase: false }, here);
         return;
       }
@@ -185,12 +190,13 @@ export class Lowering {
     // included, drawn as emissive, so it is not lit again (R8).
     const nested = lighting !== undefined && here.mat !== undefined;
     // A nested lit group's emissive replay keeps its pictures on their exact transforms, as its colour lowering does.
-    const inner = lighting === undefined ? here : nested ? { ...here, lights: undefined, mat: undefined, top: false } : { ...here, lights };
+    const own = { ...here, source: here.source && n.clip === undefined && n.opacity > 0, pickup: lighting === undefined ? here.pickup : undefined };
+    const inner = lighting === undefined ? own : nested ? { ...own, lights: undefined, mat: undefined, top: false } : { ...own, lights };
     const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
     if (lighting !== undefined && here.mat === undefined) {
       const unit = Math.sqrt(Math.abs(det(here.matrix)));
       const tallest = { height: 0 };
-      const mat = (layer: MaterialLayer, encodeMax: number): Job => this.#job(`${name} material ${layer}`, { effects: undefined, here: { ...here, visible: job.rect, lights: undefined, mat: { layer, fallback: undefined, unit, tallest, encodeMax } }, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
+      const mat = (layer: MaterialLayer, encodeMax: number): Job => this.#job(`${name} material ${layer}`, { effects: undefined, here: { ...own, visible: job.rect, lights: undefined, mat: { layer, fallback: undefined, unit, tallest, encodeMax } }, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
       const layer0 = mat(0, MAX_CASTER_HEIGHT);
       let layer1 = mat(1, MAX_CASTER_HEIGHT);
       // A transform can make a caster taller than the encoding holds: encode against the tallest instead.
@@ -248,7 +254,8 @@ export class Lowering {
   #brushed(n: ShapeNode, a: { here: Here; mode: number; erase: boolean; mat: Rgba | undefined }): void {
     const { here } = a;
     const t0 = performance.now();
-    const d = this.#sources.brushed(n, () => brushDraw(n, { frame: this.#brush, matrix: here.matrix, visible: here.visible }));
+    const under = this.#pickup(n, here);
+    const d = this.#sources.brushed(n, () => brushDraw(n, { frame: this.#brush, matrix: here.matrix, visible: here.visible, under }));
     this.#brushMs += performance.now() - t0;
     if (d === undefined) return;
     const box = clipBox(here.clip, d.box);
@@ -258,6 +265,17 @@ export class Lowering {
       if (a.mat === undefined) here.job.items.push({ ...d, box, mode: 0, erase: false, clip: here.clip });
     }
     else here.job.items.push({ ...d, box, mode: a.mode, erase: a.erase, clip: here.clip, mat: a.mat, node: a.mat === undefined ? n : undefined });
+  }
+
+  /** Stroke `n`'s under colour when it asks for pickup; then `n` joins the scope's sources if it leaves paint. Before any visibility test, so every tile of a picture agrees. */
+  #pickup(n: ShapeNode, here: Here): number | undefined {
+    const index = here.pickup;
+    if (index === undefined) return undefined;
+    const start = wantsPickup(n) ? startOf(n, here.matrix) : undefined;
+    const under = start === undefined ? undefined : index.under(start);
+    const source = here.source ? sourceOf(n, { matrix: here.matrix, colors: this.#colors }) : undefined;
+    if (source !== undefined) index.add(source);
+    return under;
   }
 
   /** Text: per line, the halo's glyphs and then the fill's, as today's strokeText then fillText. */

@@ -98,14 +98,14 @@ function smear(set: SmearSet, a: { e: Mat; ratio: number; visible: R; paper: Pap
   return { k: "smear", smear: { prepared: p, lin: [e[0], e[1], e[2], e[3]], tx: e[4], ty: e[5], ratio: a.ratio, reach, size, brush: set.brush, paint: straight, paper: a.paper }, box };
 }
 
-/** The draw for brushed stroke `n` under device transform `matrix`, or undefined when nothing can be seen. */
-export function brushDraw(n: ShapeNode, a: { frame: BrushFrame; matrix: Mat; visible: R }): BrushDraw | undefined {
+/** The draw for brushed stroke `n` under device transform `matrix` (with its pickup `under` colour, chosen by lowering), or undefined when nothing can be seen. */
+export function brushDraw(n: ShapeNode, a: { frame: BrushFrame; matrix: Mat; visible: R; under?: number | undefined }): BrushDraw | undefined {
   const stroke = n.style.brush;
   const paint = n.style.stroke;
   if (stroke === undefined || paint === undefined || n.style.weight <= 0) return undefined;
   const { ratio, colors } = a.frame;
   const m = a.matrix;
-  const ex = a.frame.expander.expand({ geom: n.geom, weight: n.style.weight, stroke, paint, linear: [m[0] / ratio, m[1] / ratio, m[2] / ratio, m[3] / ratio, 0, 0], colors });
+  const ex = a.frame.expander.expand({ geom: n.geom, weight: n.style.weight, stroke, paint, linear: [m[0] / ratio, m[1] / ratio, m[2] / ratio, m[3] / ratio, 0, 0], colors, under: a.under });
   if (ex === undefined) return undefined;
   const q = ex.q;
   const e: Mat = [ratio * q[0], ratio * q[1], ratio * q[2], ratio * q[3], m[4], m[5]];
