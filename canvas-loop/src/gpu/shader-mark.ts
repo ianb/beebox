@@ -10,7 +10,10 @@
 // "Ink: capsule geometry") are drawn by their own pipeline with a \`max\` blend:
 // each pixel keeps the largest coverage of any capsule over it, whatever the
 // order, so a mark does not darken where it crosses itself.
+import { PAINT_WGSL } from "./shader-paint.js";
+
 export const MARK_WGSL = /* wgsl */ `
+${PAINT_WGSL}
 struct U { size: vec4f };
 @group(0) @binding(0) var<uniform> u: U;
 fn ndc(p: vec2f) -> vec4f { return vec4f(p.x / u.size.x * 2.0 - 1.0, 1.0 - p.y / u.size.y * 2.0, 0.0, 1.0); }
@@ -51,22 +54,30 @@ struct RunOut {
   @location(3) @interpolate(flat) ab: vec4f,
   @location(4) @interpolate(flat) cu: vec4f,
   @location(5) @interpolate(flat) uc: vec4f,
+  @location(6) iv: vec4f,
+  @location(7) iw: vec4f,
 };
 // ph: the vertex on the page, and the run's half width. c: r, g, b, alpha. ab, cu.xy: the
-// triangle's corners in the mark's pixels; cu.zw, uc.x: their signed distances across.
-@vertex fn runVs(@location(0) ph: vec4f, @location(1) c: vec4f, @location(2) slot: vec4f, @location(3) ab: vec4f, @location(4) cu: vec4f, @location(5) uc: vec4f) -> RunOut {
-  var o: RunOut; o.pos = ndc(ph.xy); o.ph = ph; o.c = c; o.slot = slot; o.ab = ab; o.cu = cu; o.uc = uc; return o;
+// triangle's corners in the mark's pixels; cu.zw, uc.x: their signed distances across. A paint
+// body's ph.w, uc.yzw, iv and iw: shader-bristle.ts \`RUN_FLOATS\` lists them; zeros for bristle lines.
+@vertex fn runVs(@location(0) ph: vec4f, @location(1) c: vec4f, @location(2) slot: vec4f, @location(3) ab: vec4f, @location(4) cu: vec4f, @location(5) uc: vec4f, @location(6) iv: vec4f, @location(7) iw: vec4f) -> RunOut {
+  var o: RunOut; o.pos = ndc(ph.xy); o.ph = ph; o.c = c; o.slot = slot; o.ab = ab; o.cu = cu; o.uc = uc; o.iv = iv; o.iw = iw; return o;
 }
 fn cross2(a: vec2f, b: vec2f) -> f32 { return a.x * b.y - a.y * b.x; }
 @fragment fn runFs(i: RunOut) -> @location(0) vec4f {
-  if (!inSlot(i.pos.xy, i.slot)) { discard; }
   // The signed distance across at this pixel: the triangle's affine u, from the mark's own pixels.
   let q = local(i.pos.xy, i.slot);
   let pa = i.ab.xy; let pb = i.ab.zw; let pc = i.cu.xy;
   let area = cross2(pb - pa, pc - pa);
-  if (abs(area) < 1e-12) { discard; }
-  let la = cross2(pb - q, pc - q) / area; let lb = cross2(pc - q, pa - q) / area;
+  let sa = select(area, 1.0, abs(area) < 1e-12);
+  let la = cross2(pb - q, pc - q) / sa; let lb = cross2(pc - q, pa - q) / sa;
   let u = la * i.cu.z + lb * i.cu.w + (1.0 - la - lb) * i.uc.x;
+  // A paint body's position across the stroke, and the screen derivatives of it and of t, taken
+  // before any discard so they are in uniform control flow.
+  let o = i.iv.x - u / max(i.iv.y, 0.5);
+  let d = mat2x2f(vec2f(dpdx(o), dpdy(o)), vec2f(dpdx(i.iv.z), dpdy(i.iv.z)));
+  if (!inSlot(i.pos.xy, i.slot) || abs(area) < 1e-12) { discard; }
+  if (i.uc.y > 0.0) { return paintFs(i, u, o, d); }
   let hw = i.ph.z;
   let cov = max(0.0, min(u + 0.5, hw) - max(u - 0.5, -hw));
   let a = i.c.w * cov;

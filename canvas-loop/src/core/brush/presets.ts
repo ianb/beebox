@@ -1,7 +1,7 @@
 // Named brush presets and brush validation.
 import { SketchUsageError } from "../errors.js";
 import { BLEND_MODES, type BlendMode } from "../compose.js";
-import type { BristleBrush, Brush, BrushKind, BrushOverrides, InkBrush, SmearBrush, StampBrush } from "./types.js";
+import type { BristleBrush, Brush, BrushKind, BrushOverrides, InkBrush, PaintMedium, SmearBrush, StampBrush } from "./types.js";
 
 const INK: InkBrush = { kind: "ink", opacity: 1, grain: 0, thinning: 0.75 };
 
@@ -27,6 +27,15 @@ const BRISTLE: BristleBrush = {
   load: 1,
   spread: 0.9,
 };
+
+/**
+ * Paint bodies (`medium`): opaque, no paper grain (it would let the ground through), bristle
+ * count chosen by width up to `bristles`. Oil is the round-5 prototype's brush (plan:canvas-loop-oil-paint-effects).
+ */
+const PAINT = { kind: "bristle", opacity: 1, grain: 0, bristles: 22, flow: 1, spread: 0.45 } as const;
+const OIL: BristleBrush = { ...PAINT, medium: "oil", load: 1.4, pickup: 0.5 };
+const ACRYLIC: BristleBrush = { ...PAINT, medium: "acrylic", load: 0.9, pickup: 0.1 };
+const GOUACHE: BristleBrush = { ...PAINT, medium: "gouache", load: 2, pickup: 0 };
 
 /** Broad, flat, slightly see-through; multiplies over what is under it. */
 const MARKER: InkBrush = { kind: "ink", opacity: 0.7, grain: 0.1, thinning: 0.15, blend: "multiply" };
@@ -108,6 +117,9 @@ export const BRUSH_PRESETS = {
   airbrush: AIRBRUSH,
   wash: WASH,
   bristle: BRISTLE,
+  oil: OIL,
+  acrylic: ACRYLIC,
+  gouache: GOUACHE,
   smudge: SMUDGE,
   wet: WET,
 } as const satisfies Record<string, Brush>;
@@ -146,10 +158,13 @@ const KIND_FIELDS: Record<BrushKind, Record<string, readonly [number, number] | 
     strength: UNIT,
     color: UNIT,
   },
-  bristle: { opacity: UNIT, grain: UNIT, blend: undefined, bristles: [1, 64], flow: UNIT, load: [0.01, 10], spread: UNIT, hueJitter: [0, 180], lightJitter: UNIT },
+  bristle: { opacity: UNIT, grain: UNIT, blend: undefined, bristles: [1, 64], flow: UNIT, load: [0.01, 10], spread: UNIT, hueJitter: [0, 180], lightJitter: UNIT, medium: undefined, pickup: UNIT },
 };
 
 const BLENDS: readonly BlendMode[] = BLEND_MODES;
+/** The paint media, in the order the shaders number them from 1 (shader-bristle.ts, shader-mark.ts). */
+export const PAINT_MEDIA: readonly PaintMedium[] = ["oil", "acrylic", "gouache"];
+const MEDIA_LIST = PAINT_MEDIA.map((m) => `"${m}"`).join(", ");
 
 function isBrushName(name: string): name is BrushName {
   return Object.hasOwn(BRUSH_PRESETS, name);
@@ -165,6 +180,9 @@ function checkField(kind: BrushKind, entry: readonly [string, unknown]): void {
   const range = fields[key];
   if (key === "blend" && !new Set<unknown>(BLENDS).has(value)) {
     throw new SketchUsageError({ detail: `brush blend "${String(value)}" is not one of: ${BLENDS.join(", ")}` });
+  }
+  if (key === "medium" && !new Set<unknown>(PAINT_MEDIA).has(value)) {
+    throw new SketchUsageError({ detail: `brush medium must be one of ${MEDIA_LIST}, got ${JSON.stringify(value)}` });
   }
   if (key === "tip" && value !== "hard" && value !== "soft") {
     throw new SketchUsageError({ detail: 'brush tip must be "hard" or "soft"' });
@@ -188,5 +206,8 @@ export function resolveBrush(base: BrushName | Brush, overrides: BrushOverrides 
   // A copy: a whole brush object the sketch changes later does not change a stroke already recorded.
   const merged: Brush = { ...brush, ...overrides };
   for (const entry of Object.entries(merged)) checkField(merged.kind, entry);
+  if (merged.kind === "bristle" && merged.medium === undefined && (merged.pickup ?? 0) > 0) {
+    throw new SketchUsageError({ detail: `brush pickup needs a medium (${MEDIA_LIST}), or a paint preset: "oil", "acrylic" or "gouache"` });
+  }
   return merged;
 }

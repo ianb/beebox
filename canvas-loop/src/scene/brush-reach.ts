@@ -8,11 +8,25 @@ import type { BristleBrush, Brush } from "../core/brush/types.js";
 const BRISTLE_DRIFT = 0.12;
 
 /**
+ * The bristles a stroke of `width` (brush space) draws with: `bristles`, or for a
+ * paint body (`medium`) one per 2 units of width, 3 to `bristles`, so detail
+ * scales with the mark and no strip is thinner than about a pixel.
+ */
+export function paintBristles(brush: BristleBrush, width: number): number {
+  const n = Math.max(1, Math.round(brush.bristles));
+  return brush.medium === undefined ? n : Math.min(n, Math.max(3, Math.round(width / 2)));
+}
+
+/**
  * How far past the centreline a bristle mark can reach: the outermost
- * bristle's offset (with spread and drift) plus half its thickest line.
+ * bristle's offset (with spread and drift) plus half its thickest line. A
+ * paint body (shader-bristle.ts) spreads by 0.25 of a spacing, drifts up to
+ * 0.145 of the half width, swells 12% at its start and draws strips up to
+ * 2.16 spacings thick.
  */
 export function bristleReach(width: number, brush: BristleBrush): number {
-  const n = Math.max(1, Math.round(brush.bristles));
+  const n = paintBristles(brush, width);
+  if (brush.medium !== undefined) return ((1 + 0.5 / n + 0.145) * 1.12 * width) / 2 + (width / n) * 1.1;
   const offset = 1 + (brush.spread * 2) / n + BRISTLE_DRIFT;
   const thickest = (width / n) * 2.2 * (1 + brush.spread / 2);
   return (offset * width) / 2 + thickest / 2;
@@ -33,7 +47,7 @@ export function brushGrowth(brush: Brush, width: number): number {
     case "stamp":
       return (width / 2) * (1 + brush.sizeJitter / 2) + (brush.scatter * width) / 2;
     case "bristle":
-      return bristleReach(width, brush) + (width / Math.max(1, Math.round(brush.bristles))) * 1.1 * (1 + brush.spread / 2);
+      return bristleReach(width, brush) + (width / paintBristles(brush, width)) * 1.1 * (1 + brush.spread / 2);
     case "smear":
       return width;
   }
