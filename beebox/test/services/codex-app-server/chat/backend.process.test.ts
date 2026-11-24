@@ -8,6 +8,7 @@
 
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
+import { eventually } from "@ianbicking/tap-check/check";
 import { createCodexAppChatBackend } from "../../../../src/services/codex-app-server/chat/backend.js";
 import type { ChatBackendRun } from "../../../../src/services/claude-chat-types.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
@@ -27,16 +28,16 @@ async function withFakeBinary(t: Test): Promise<TmpBox> {
   return box;
 }
 
-function start(t: Test, { box, env }: { box: TmpBox; env: Record<string, string> }): { run: ChatBackendRun; lines: Promise<string[]> } {
+function start(t: Test, { box, env }: { box: TmpBox; env: Record<string, string> }): { run: ChatBackendRun; lines: Promise<string[]>; seen: string[] } {
   const backend = createCodexAppChatBackend({ ensurePlugin: async () => {} });
   const run = backend.start({ cwd: box.root, systemPrompt: "Be brief.", model: "gpt-test", env: { ...env, CODEX_HOME: process.env["CODEX_HOME"] } });
   t.teardown(() => run.abort());
+  const seen: string[] = [];
   const lines = (async () => {
-    const out: string[] = [];
-    for await (const message of run.messages) if ("provider" in message) out.push(line(message.message));
-    return out;
+    for await (const message of run.messages) if ("provider" in message) seen.push(line(message.message));
+    return seen;
   })();
-  return { run, lines };
+  return { run, lines, seen };
 }
 
 const P = "thr-parent";
@@ -82,4 +83,27 @@ void test("A process that dies during startup fails the run; the next run starts
   fresh.run.send([{ type: "text", text: "again" }]);
   await fresh.run.close();
   t.check(await fresh.lines, ["init thr-parent", "user again", "assistant Hello from the fake", "result completed error=false"]);
+});
+
+// `turn/interrupt` ends the turn but not a command it started; with no
+// sub-agent live the run closes normally, so the process (and the command)
+// goes away. `messages` ends only after the process has exited, and no
+// failure frame is published: the result is the turn's own.
+void test("Stop with no sub-agent ends the run and its process, with no failure frame", async (t) => {
+  consoleLines(t, "warn");
+  const box = await withFakeBinary(t);
+  const stopped: FakeScript = {
+    "thread/start": [{ result: threadResponse(P) }],
+    "turn/start": [{ result: turnResponse("turn-1"), then: [turnStarted(P, { id: "turn-1", rootTurnId: "turn-1" })] }],
+    "turn/interrupt": [{ result: {}, then: [turnCompleted(P, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" })] }],
+  };
+  const { run, lines, seen } = start(t, { box, env: fakeScriptEnv(stopped) });
+  run.send([{ type: "text", text: "sleep 30" }]);
+  // Stop once the turn is running (before its id is known, the interrupt waits for it).
+  await eventually(() => seen.includes("user sleep 30"), { label: "turn running" });
+  await run.interrupt();
+  t.check({ lines: await lines, closed: run.closed }, {
+    lines: ["init thr-parent", "user sleep 30", "result interrupted error=true: Codex turn was interrupted"],
+    closed: true,
+  });
 });

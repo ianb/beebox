@@ -19,12 +19,14 @@ import { prepareTurnInput, textInput } from "./turn-input.js";
 import { AppServerClosedError, AppServerExitError, AppServerRpcError, type AppServerConnection } from "../transport.js";
 
 /** A parent `item/completed`: agent text and tool steps become chat messages; completed edits are kept for validation. */
-export function onParentItem(run: ChatRunContext, { item, raw }: { item: ThreadItemView; raw: unknown }): void {
+export function onParentItem(run: ChatRunContext, { item, raw, turnId }: { item: ThreadItemView; raw: unknown; turnId: string }): void {
   const turn = run.activeTurn;
   if (turn === null) {
-    // A child's lifecycle reaches the parent between turns (its `completed`
-    // activity); the tracker reads it, and it is no step of any turn.
-    if (item.kind !== "subAgentActivity") {
+    // Known between turns, so no warning: a child's lifecycle reaches the
+    // parent (its `completed` activity, which the tracker reads), and a
+    // command a stopped turn started can still finish (`turn/interrupt`
+    // does not stop it).
+    if (item.kind !== "subAgentActivity" && turnId !== run.interruptedTurnId) {
       console.warn(`[codex-app-chat] Dropping a parent item of type ${item.kind === "other" ? item.type : item.kind} on thread ${run.threadId}: no turn is running`);
     }
     return;
@@ -119,6 +121,7 @@ async function finishParentTurn(run: ChatRunContext, options: { turn: ParentTurn
   const { turn, outcome, startedAt } = options;
   const { status } = outcome.turn;
   invariant(status !== "inProgress", "a parent turn ends with a final status");
+  if (status === "interrupted") run.interruptedTurnId = outcome.turn.id;
   const validation = await validateHookPathsResult([...turn.changedPaths]);
   if (validation.feedback !== null && !validation.hasErrors) {
     console.warn(`[codex-app-chat:validation-warning] ${validation.feedback}`);
@@ -145,7 +148,8 @@ async function finishParentTurn(run: ChatRunContext, options: { turn: ParentTurn
 }
 
 /** The prepared turn: started, then waited on to its result. */
-async function startAndFinish(run: ChatRunContext, options: { connection: AppServerConnection; turn: ParentTurn; input: AppServerUserInput[]; startedAt: number }): Promise<void> {
+/** True when Codex ended the started turn `interrupted`. */
+async function startAndFinish(run: ChatRunContext, options: { connection: AppServerConnection; turn: ParentTurn; input: AppServerUserInput[]; startedAt: number }): Promise<boolean> {
   const { turn, startedAt } = options;
   const notes = run.pendingNotes.splice(0);
   let started: boolean;
@@ -155,10 +159,11 @@ async function startAndFinish(run: ChatRunContext, options: { connection: AppSer
     run.pendingNotes.unshift(...notes);
     throw error;
   }
-  if (!started) return;
+  if (!started) return false;
   const outcome = await turn.ended;
-  if (outcome.kind === "lost") return;
+  if (outcome.kind === "lost") return false;
   await finishParentTurn(run, { turn, outcome, startedAt });
+  return outcome.turn.status === "interrupted";
 }
 
 /**
@@ -167,9 +172,9 @@ async function startAndFinish(run: ChatRunContext, options: { connection: AppSer
  * through the loss path's one failure, and Stop then ends it with an
  * interrupted result without starting it.
  */
-export async function runParentTurn(run: ChatRunContext, content: ChatContentBlock[]): Promise<void> {
+export async function runParentTurn(run: ChatRunContext, content: ChatContentBlock[]): Promise<{ interrupted: boolean }> {
   const connection = run.connection;
-  if (run.terminated || connection === null) return;
+  if (run.terminated || connection === null) return { interrupted: false };
   const turn = createParentTurn();
   run.activeTurn = turn;
   run.lastErrors.delete(run.threadId);
@@ -177,13 +182,14 @@ export async function runParentTurn(run: ChatRunContext, content: ChatContentBlo
   const startedAt = performance.now();
   try {
     const prepared = await prepareTurnInput(content, turn.ended);
-    if (prepared === null) return;
+    if (prepared === null) return { interrupted: false };
     try {
       if (turn.interruptRequested) {
+        // Never started, so nothing of it is left running.
         publishResult(run, { turn, result: { subtype: "interrupted", is_error: true, duration_ms: Math.round(performance.now() - startedAt), num_turns: 0, result: "Codex turn was interrupted" } });
-        return;
+        return { interrupted: false };
       }
-      await startAndFinish(run, { connection, turn, input: prepared.input, startedAt });
+      return { interrupted: await startAndFinish(run, { connection, turn, input: prepared.input, startedAt }) };
     } finally {
       await prepared.cleanup();
     }

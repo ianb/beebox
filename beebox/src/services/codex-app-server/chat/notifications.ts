@@ -20,6 +20,8 @@ import { trackSubAgents } from "./sub-agents.js";
 
 export interface NotificationRouter {
   route(method: string, params: unknown): void;
+  /** Sub-agents not yet settled. */
+  liveChildren(): number;
 }
 
 export function routeChatNotification({ run, now, newId }: { run: ChatRunContext; now: () => number; newId: () => string }): NotificationRouter {
@@ -66,6 +68,7 @@ export function routeChatNotification({ run, now, newId }: { run: ChatRunContext
   }
 
   return {
+    liveChildren: () => tracker.liveCount(),
     route(method, params) {
       if (run.terminated) return;
       try {

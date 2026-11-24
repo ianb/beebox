@@ -117,6 +117,8 @@ export interface SubAgentSettleResult {
 export interface SubAgentTracker {
   handle(notification: SubAgentNotification): SubAgentStep;
   settle(options: SubAgentSettleOptions): SubAgentSettleResult;
+  /** Children not yet settled: running, or ended and awaiting their settle. */
+  liveCount(): number;
 }
 
 export interface SubAgentTrackerOptions {
@@ -310,6 +312,12 @@ export function trackSubAgents(options: SubAgentTrackerOptions): SubAgentTracker
         default:
           return assertNever(notification);
       }
+    },
+
+    liveCount(): number {
+      let live = 0;
+      for (const child of children.values()) if (child.phase !== "settled") live += 1;
+      return live;
     },
 
     settle({ threadId, turnId, status, summary }: SubAgentSettleOptions): SubAgentSettleResult {

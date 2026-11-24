@@ -90,6 +90,7 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     activeTurn: null,
     pendingNotes: [],
     lastErrors: new Map(),
+    interruptedTurnId: null,
     terminated: false,
     controlTimeoutMs: deps.controlTimeoutMs,
   };
@@ -154,6 +155,23 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     run.publish({ type: "system", subtype: "init", session_id: run.threadId });
   }
 
+  /**
+   * After Stop ended a parent turn. `turn/interrupt` ends the turn but not a
+   * command it started (app-server has no method to stop one), and the SDK
+   * path ended such a command with its process. With no sub-agent live, the
+   * run closes normally, taking the command with it; the next send starts a
+   * fresh run on the same thread. Live sub-agents survive Stop by design, so
+   * then the process stays.
+   */
+  async function afterStop(): Promise<void> {
+    const live = router?.liveChildren() ?? 0;
+    if (live === 0) {
+      await end(null);
+      return;
+    }
+    console.info(`[codex-app-chat] Stop ended the turn on thread ${run.threadId}; ${String(live)} sub-agent(s) keep the process, so a command the stopped turn started may still finish`);
+  }
+
   // A lost connection reads the same whichever path reports it first.
   let chain: Promise<void> = startup().catch((error: unknown) => end({
     phase: "session-start",
@@ -167,7 +185,10 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     // prompt text, so there is nothing to suppress.
     send(content): void {
       if (handle.closed) return;
-      chain = chain.then(() => runParentTurn(run, content)).catch((error: unknown) => {
+      chain = chain.then(async () => {
+        const { interrupted } = await runParentTurn(run, content);
+        if (interrupted) await afterStop();
+      }).catch((error: unknown) => {
         if (!run.terminated) run.publish(codexFailureEvent({ phase: "turn", sessionId: run.threadId, error }).message);
       });
     },
