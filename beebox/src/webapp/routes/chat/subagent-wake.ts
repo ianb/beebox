@@ -49,10 +49,14 @@ export async function wakeForSubagent(deps: { registry: ChatSessionRegistry; eve
     const stillWanted = (): void => {
       if (registry.deletion.isBlocked(sessionId) || !session.wakeEligible(true)) throw new WakeOvertakenError(sessionId);
     };
+    // Once the wake has started preparing its turn, a message the person sends
+    // queues behind it and drains after its result; withdrawing at dispatch
+    // would leave that message queued with nothing to drain it.
+    const notDeleted = (): void => { if (registry.deletion.isBlocked(sessionId)) throw new WakeOvertakenError(sessionId); };
     const outcome = await sendFiredTurn({
       session, eventBus,
       firedMessage: subagentWakeMessage({ description: task.description ?? "sub-agent", at: new Date() }),
-      checks: { onAdmitted: stillWanted, onDispatch: stillWanted },
+      checks: { onAdmitted: stillWanted, onDispatch: notDeleted },
     });
     if (outcome !== "delivered") console.warn(`[subagent-wake] Wake turn for ${sessionId} did not complete (${outcome})`);
   } catch (error) {
