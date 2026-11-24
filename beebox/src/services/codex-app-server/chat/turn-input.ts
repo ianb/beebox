@@ -9,7 +9,7 @@ import { errorMessage } from "../../../shared/error-guards.js";
 import type { ChatContentBlock } from "../../claude-chat-types.js";
 import { materializeInput } from "../../codex-sdk-session/core.js";
 import type { ParentTurn } from "./context.js";
-import type { AppServerUserInput } from "./protocol.js";
+import type { AppServerUserInput } from "./requests.js";
 
 type CodexSdkInput = Awaited<ReturnType<typeof materializeInput>>["input"];
 

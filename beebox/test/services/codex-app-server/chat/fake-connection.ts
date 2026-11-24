@@ -7,6 +7,7 @@
  */
 
 import { EventEmitter } from "node:events";
+import { isRecord } from "../../../../src/shared/is-record.js";
 import { eventually } from "@ianbicking/tap-check/check";
 import type { AppServerConnection, ConnectAppServer } from "../../../../src/services/codex-app-server/transport.js";
 import {
@@ -63,8 +64,11 @@ export function createFakeConnection(
     return () => {};
   };
 
-  const request: AppServerConnection["request"] = ({ operation, params, timeoutMs }) => {
+  const request: AppServerConnection["request"] = ({ operation, params: sent, timeoutMs }) => {
     if (ended !== null) return Promise.reject(ended);
+    // As it goes over the wire: a plain JSON object.
+    const wire: unknown = JSON.parse(JSON.stringify(sent));
+    const params = isRecord(wire) ? wire : {};
     requests.push({ operation, params });
     const reply = answer(operation, params);
     if (reply === "hang") {

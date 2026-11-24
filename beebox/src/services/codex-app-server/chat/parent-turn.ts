@@ -15,7 +15,8 @@ import { normalizeCodexToolItem } from "../../codex-tool-activity.js";
 import { publishTurnResult, type ChatRunContext, type ParentTurn } from "./context.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import type { CodexTokenUsage } from "../../../core/codex-usage.js";
-import { turnIdOf, type AppServerUserInput, type ChatTurn, type ThreadItemView } from "./protocol.js";
+import { turnIdOf, type ChatTurn, type ThreadItemView } from "./protocol.js";
+import { turnInterruptParams, turnStartParams, type AppServerUserInput } from "./requests.js";
 import { prepareTurnInput, textInput } from "./turn-input.js";
 import { AppServerClosedError, AppServerExitError, AppServerRpcError, type AppServerConnection } from "../transport.js";
 
@@ -86,7 +87,7 @@ export async function interruptParentTurn(run: ChatRunContext): Promise<void> {
     return;
   }
   try {
-    await connection.request({ operation: "turn/interrupt", params: { threadId: run.threadId, turnId: turn.turnId }, timeoutMs: run.controlTimeoutMs });
+    await connection.request({ operation: "turn/interrupt", params: turnInterruptParams({ threadId: run.threadId, turnId: turn.turnId }), timeoutMs: run.controlTimeoutMs });
   } catch (error) {
     if (!(error instanceof AppServerRpcError && error.rpcCode === null && run.activeTurn === turn)) throw error;
     connection.abandon(`turn/interrupt got no answer in ${String(run.controlTimeoutMs)} ms`);
@@ -102,7 +103,7 @@ async function startTurn(run: ChatRunContext, options: { connection: AppServerCo
   const { connection, turn, input } = options;
   let response: unknown;
   try {
-    response = await connection.request({ operation: "turn/start", params: { threadId: run.threadId, input }, timeoutMs: run.controlTimeoutMs });
+    response = await connection.request({ operation: "turn/start", params: turnStartParams({ threadId: run.threadId, input }), timeoutMs: run.controlTimeoutMs });
   } catch (error) {
     const timedOut = error instanceof AppServerRpcError && error.rpcCode === null;
     if (timedOut) connection.abandon(`turn/start got no answer in ${String(run.controlTimeoutMs)} ms`);
