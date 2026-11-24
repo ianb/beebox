@@ -89,6 +89,13 @@ export interface AppServerTransportOptions {
   onServerRequest?: ((request: ServerRequest) => ServerRequestAnswer) | undefined;
   /** The box's `codexTelemetry` choice, on the command line; off when omitted (a client that belongs to no box). */
   analytics?: boolean | undefined;
+  /**
+   * Whether an answer to a request that already timed out is loss, like any
+   * other uncorrelated response. The chat sets it: its timeouts already end
+   * the connection. The history client leaves it off, so a slow read that
+   * answers after its timeout does not take down a server other reads share.
+   */
+  lateAnswerIsLoss?: boolean | undefined;
 }
 
 export class AppServerTransport {
@@ -99,6 +106,7 @@ export class AppServerTransport {
   private readonly events = new EventEmitter();
   private readonly label: string;
   private readonly onServerRequest: AppServerTransportOptions["onServerRequest"];
+  private readonly lateAnswerIsLoss: boolean;
   private nextId = 1;
   private stderr = "";
   private closing = false;
@@ -111,6 +119,7 @@ export class AppServerTransport {
   constructor(options: AppServerTransportOptions) {
     this.label = options.label;
     this.onServerRequest = options.onServerRequest;
+    this.lateAnswerIsLoss = options.lateAnswerIsLoss === true;
     this.child = spawn(codexBinaryPath(), codexCliArgs(["app-server", "--listen", "stdio://"], { analytics: options.analytics === true }), {
       cwd: options.cwd,
       stdio: ["pipe", "pipe", "pipe"],
@@ -292,8 +301,8 @@ export class AppServerTransport {
   private handleResponse(id: number | string, raw: unknown): void {
     const pending = typeof id === "number" ? this.pending.get(id) : undefined;
     if (pending === undefined) {
-      // A late answer to a request that timed out is known, not uncorrelated.
-      if (typeof id === "number" && this.expired.delete(id)) return;
+      // A late answer to a request that timed out is known; only an owner that does not treat it as loss skips it.
+      if (typeof id === "number" && this.expired.delete(id) && !this.lateAnswerIsLoss) return;
       this.lose(`response to no pending request (id ${String(id)})`);
       return;
     }

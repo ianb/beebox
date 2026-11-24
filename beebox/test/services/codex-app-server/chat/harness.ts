@@ -6,6 +6,7 @@
 import type { Test } from "tap";
 import { eventually } from "@ianbicking/tap-check/check";
 import { createCodexAppChatBackend } from "../../../../src/services/codex-app-server/chat/backend.js";
+import type * as Backend from "../../../../src/services/codex-app-server/chat/backend.js";
 import type { ChatBackendRun } from "../../../../src/services/claude-chat-types.js";
 import type { ChatMessage, ChatMessageContent } from "../../../../src/core/chat/message-types.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
@@ -87,13 +88,15 @@ export async function startChat(
     box?: TmpBox;
     now?: () => number;
     controlTimeoutMs?: number;
+    /** A backend factory to use instead of the real one (`backendWithCleanup`). */
+    create?: typeof createCodexAppChatBackend;
   },
 ): Promise<ChatHarness> {
   const box = options.box ?? await makeTmpBox();
   if (options.box === undefined) t.teardown(() => box.cleanup());
   const { connect, connections } = fakeConnector(options.answer ?? defaultAnswers());
   let ids = 0;
-  const backend = createCodexAppChatBackend({
+  const backend = (options.create ?? createCodexAppChatBackend)({
     connect,
     ensurePlugin: async () => {},
     newId: () => { ids += 1; return `msg-${String(ids)}`; },
@@ -124,4 +127,22 @@ export async function startChat(
     emit: (...frames) => { for (const frame of frames) connection.emit(frame.method, frame.params); },
     waitForLines: async (count) => { await eventually(() => lines.length >= count, { label: `${String(count)} lines published` }); },
   };
+}
+
+/**
+ * The backend with each turn's input cleanup replaced by `cleanup`: a test
+ * holds it (the turn's result is out, its cleanup is not) or makes it fail.
+ */
+export async function backendWithCleanup(t: Test, cleanup: () => Promise<void>): Promise<typeof createCodexAppChatBackend> {
+  const actual = await import("../../../../src/services/codex-sdk-session/core.js");
+  const mocked = await t.mockImport<typeof Backend>("../../../../src/services/codex-app-server/chat/backend.ts", {
+    "../../../../src/services/codex-sdk-session/core.ts": {
+      ...actual,
+      materializeInput: async (...args: Parameters<typeof actual.materializeInput>) => {
+        const materialized = await actual.materializeInput(...args);
+        return { input: materialized.input, cleanup: async () => { await cleanup(); await materialized.cleanup(); } };
+      },
+    },
+  });
+  return mocked.createCodexAppChatBackend;
 }
