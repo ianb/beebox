@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-24T05:10:19Z
+Generated: 2026-11-24T07:07:56Z
 Total documents: 735
 
 ## Issues
@@ -57,6 +57,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/finish-preflight-tested-delta.md** — "finish-preflight reports the delta since a tested revision" (212 lines) · shipped history · implemented
 - **docs/implemented-plans/heic-in-chat-composer.md** — "Accept HEIC photos in the chat composer" (143 lines) · shipped history · implemented
 - **docs/implemented-plans/heic-intake-conversion.md** — "Convert HEIC photos to WebP where they enter a box" (509 lines) · shipped history · implemented
+- **docs/implemented-plans/idle-stop-spares-agent-work.md** — "Idle stops spare a box's running agent work" (354 lines) · shipped history · implemented
 - **docs/implemented-plans/input-extraction.review.md** — "Plan Engineering Review — input-extraction (codex cross-model pass)" (86 lines) · implementation review
 - **docs/implemented-plans/interrupted-chat-wake.md** — "An interrupted chat wakes itself to decide about its unfinished work" (180 lines) · shipped history · implemented
 - **docs/implemented-plans/local-password-auth.review.md** — "Cross-model review — local-password-auth (Codex, 2026-07-19)" (81 lines) · implementation review
@@ -130,8 +131,6 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using canvas-loop's helper modules and images" (14 lines)
@@ -256,6 +255,7 @@ Referenced by:
 - docs/implemented-plans/frontend-unify-formatters-refresh-storage.md:59 (mention) — - Root `AGENTS.md`, "Implement and verify": reuse the platform mechanism
 - docs/implemented-plans/frontend-visual-near-duplicates.md:61 (mention) — - Root `AGENTS.md`: reuse the existing primitive before inventing one. A, C, E,
 - docs/implemented-plans/heic-in-chat-composer.md:28 (mention) — - Root `AGENTS.md`: "Treat unsolicited tool output … as a bug." The choice of libheif build was decided by build output:
+- docs/implemented-plans/idle-stop-spares-agent-work.md:68 (mention) — - Root `AGENTS.md`: "Do not restart or `panic` the shared router from a
 - docs/implemented-plans/ios-audio-session-routing.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/ios-per-box-device-lock.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/knowledge-audit-plugins.md:43 (mention) — - Root `AGENTS.md`, knowledge-audit guidance: "When fixing failures, prefer
@@ -978,7 +978,7 @@ Referenced by:
 - docs/server.md:7 (link) — in `beebox/deploy/` ([map](../deploy/README.md)); nothing there runs until a
 - docs/user-stories/catalog/2026-08-21.md:4618 (mention) — **Code check** — NotificationsSection.tsx (rendered from src/frontend/src/pages/AdminPage.tsx line 44) runs detectSuppor
 - ../AGENTS.md:72 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
-- ../bin/AGENTS.md:211 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
+- ../bin/AGENTS.md:212 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
 - ../issues/bugs/2026-08-17-add-box-script-targets-a-service-that-no-longer-exists.md:40 (mention) — the box. `deploy/README.md:119-126` documents this as a known gap and says to
 - ../issues/closed/bugs/2026-07-18-canvas-loop-figure-post-merge-followup.md:90 (mention) — succeeded via `deploy/README.md`'s health runbook).
 - ../issues/closed/bugs/2026-08-21-trpc-errors-return-a-server-stack-trace.md:43 (mention) — (`beebox/deploy/README.md:91-101`, `:243-248`). The hub copies
@@ -4840,7 +4840,7 @@ References:
 Title: "canvas-loop: oil paint strokes" | 280 lines | shipped history | implemented
 
 Referenced by:
-- ../issues/features/2026-11-23-canvas-loop-run-tool-fixes-from-the-night-demo.md:10 (mention) — Three small `cli` problems came up while repainting the night demo. They were in the oil paint plan (`beebox/docs/implem
+- ../issues/closed/features/2026-11-23-canvas-loop-run-tool-fixes-from-the-night-demo.md:13 (mention) — Three small `cli` problems came up while repainting the night demo. They were in the oil paint plan (`beebox/docs/implem
 - ../research/oil-stroke-rendering/README.md:3 (mention) — Dated snapshot, 2026-11-23. Research for canvas-loop's oil brush (plan `beebox/docs/plans/canvas-loop-oil-paint-effects.
 
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
@@ -6397,7 +6397,7 @@ Title: "Make the shared dev router safely exposable over Tailscale" | 566 lines 
 Referenced by:
 - docs/implemented-plans/expose-dev-router.review.md:4 (mention) — `expose-dev-router.md`, 2026-07-21. **Verdict: unsafe as written — do not
 - docs/install/docker.md:297 (mention) — router's auth model and `docs/implemented-plans/expose-dev-router.md` for the
-- ../bin/docs/router-operations.md:157 (link) — Background: [router exposure design](../../beebox/docs/implemented-plans/expose-dev-router.md).
+- ../bin/docs/router-operations.md:167 (link) — Background: [router exposure design](../../beebox/docs/implemented-plans/expose-dev-router.md).
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:59 (mention) — - **Lives in:** `bin/docs/router-operations.md` "Authentication and exposure"; `beebox/docs/implemented-plans/expose-dev
 - ../issues/closed/bugs/2026-07-20-dev-router-login-page-broken.md:11 (mention) — `expose-dev-router` plan (`beebox/docs/implemented-plans/expose-dev-router.md`),
 - ../issues/closed/features/2026-07-21-expose-dev-checkout-over-tailscale.md:13 (mention) — (`beebox/docs/implemented-plans/expose-dev-router.md`): the shared
@@ -6791,6 +6791,14 @@ References:
 - → ../issues/decisions/2026-08-25-chat-stop-and-background-subagents.md (link)
 - → docs/chat.md (mention)
 - → code-style.md (mention)
+
+#### docs/implemented-plans/idle-stop-spares-agent-work.md **[ORPHAN]**
+
+Title: "Idle stops spare a box's running agent work" | 354 lines | shipped history | implemented
+
+References:
+- → docs/server/health-checks.md (mention)
+- → AGENTS.md (mention)
 
 #### docs/implemented-plans/input-extraction.md
 
@@ -7837,7 +7845,7 @@ References:
 Title: "Private issues: a shadow repo mounted at `<checkout>/private-issues/`" | 447 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/AGENTS.md:194 (mention) — `beebox/docs/implemented-plans/private-issues-shadow-repo.md`.
+- ../bin/AGENTS.md:195 (mention) — `beebox/docs/implemented-plans/private-issues-shadow-repo.md`.
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:239 (mention) — - **Lives in:** `bin/private-issues`, `bin/CLAUDE.md` "Private-issues shadow repo", `issues/CLAUDE.md`, `beebox/docs/imp
 
 References:
@@ -10513,7 +10521,7 @@ Title: "Document comments: a communication medium in the workstreams app" | 947 
 Referenced by:
 - docs/implemented-plans/exhibit-comments.md:55 (mention) — about (the plan's job to be done in `document-comments.md`), and it can be
 - docs/plans/general-browser.md:19 (mention) — This plan is a dependency of `document-comments.md`. Comments attach to whatever
-- ../bin/AGENTS.md:112 (link) — Background: [document comments design](../beebox/docs/plans/document-comments.md).
+- ../bin/AGENTS.md:113 (link) — Background: [document comments design](../beebox/docs/plans/document-comments.md).
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:94 (mention) — - **Lives in:** cited in plans, e.g. `beebox/docs/plans/document-comments.md:636`, `implemented-plans/doc-structure.md:7
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:179 (mention) — - **Lives in:** `bin/comments`, `bin/comments.ts`, `workstreams-app/src/server/comments-service.ts`, `workstreams-app/sr
 - ../issues/closed/code-quality/2026-08-22-memo-source-vs-emission-origin-vocabulary.md:42 (link) — [document-comments](../../../beebox/docs/plans/document-comments.md) plan
@@ -12420,6 +12428,7 @@ Referenced by:
 - docs/implemented-plans/drive-docs-api-health.md:116 (mention) — - `docs/server/health-checks.md` gets a `google-docs-api` section, and its stale claim that connector episodes send push
 - docs/implemented-plans/google-auth-reauth-health.md:129 (mention) — 7. **Docs** — `docs/connectors/google-auth.md` troubleshooting, `docs/server/health-checks.md`.
 - docs/implemented-plans/hub-healthz-box-aggregation.md:408 (mention) — `deploy/README.md`, and `docs/server/health-checks.md`.
+- docs/implemented-plans/idle-stop-spares-agent-work.md:55 (mention) — comment, `docs/server/health-checks.md`); generated 0.
 - docs/implemented-plans/node-sqlite.md:184 (mention) — dated history, such as `health-checks.md` and the `health.ts` incident
 - docs/implemented-plans/small-dependency-sweep.md:108 (mention) — `beebox/docs/server/health-checks.md:195`. The web flow is
 - docs/implemented-plans/tailscale-expose-and-protect.md:408 (mention) — on the server plus a short runbook note in `docs/server/health-checks.md`'s style
@@ -13239,21 +13248,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 

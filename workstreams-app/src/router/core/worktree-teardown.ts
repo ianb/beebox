@@ -92,30 +92,12 @@ export function killChildren(state: CoreState, { vitePid, fastifyPid }: ChildPid
   });
 }
 
-// Record activity and (re)arm the idle timer. Only a `ready` handle has an
-// idle timer; other phases are a no-op. Mutates the ready variant's idle
-// bookkeeping in place — a within-phase field update, not a transition.
-export function touch(state: CoreState, handle: WorktreeHandle): void {
-  const { effects, config, log } = state;
-  const ready = readyLifecycle(handle);
-  if (!ready) return;
-  ready.lastActivity = effects.now();
-  if (ready.idleTimer) effects.clearTimer(ready.idleTimer);
-  ready.idleTimer = effects.setTimer(config.idleTimeoutMs, () => {
-    log(`[${handle.name}] idle for ${config.idleTimeoutMs}ms, shutting down`);
-    stopWorktree(state, handle.name).catch((err: unknown) =>
-      log(`[${handle.name}] idle shutdown error: ${errMessage(err)}`),
-    );
-  });
-  config.onStateChange?.();
-}
-
 /**
  * Notice, and say, that a ready generation is running source that has since
  * changed on disk.
  *
  * Detection only — nothing here stops or replaces anything. The router's
- * activity signal (`touch`, above) records HTTP requests and nothing else, so
+ * activity signal (`touch`, ./idle-stop.ts) records HTTP requests and nothing else, so
  * a worktree carrying a live chat over a WebSocket is indistinguishable from
  * an idle one; there is no moment this code could prove is safe to cut. What
  * it can do is stop the staleness being invisible, which is what actually

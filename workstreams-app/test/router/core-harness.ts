@@ -20,6 +20,7 @@ import type {
   SpawnOptions,
   SpawnedChild,
   ResolvedWorktree,
+  RouterWorkHold,
 } from "../../src/router/effects.js";
 import type { PidExpectation } from "../../src/router/pidfile.js";
 import type { TimerHandle, WorktreeHandle } from "../../src/router/lifecycle.js";
@@ -245,12 +246,18 @@ export interface Harness {
   /** When set, `resolveBoxEntries` rejects with this (a box entry that does
    *  not resolve, e.g. a missing or unreadable box directory). */
   failBoxResolution: { value: unknown | undefined };
+  /** Every line the core logged, in order. */
+  logs: string[];
+  /** Every `workHold` ask, in order. */
+  workHoldCalls: { backendPort: number; probeKey: string }[];
+  /** What the next `workHold` ask resolves to; replace `next` to script it. */
+  workHoldAnswer: { next: () => Promise<RouterWorkHold | null> };
   /** Every `writeHubConfig` call, in order. */
   hubConfigs: Parameters<RouterEffects["writeHubConfig"]>[0][];
   cleanup(): Promise<void>;
 }
 
-export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string[]; testBoxes?: string[] }): Promise<Harness> {
+export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string[]; testBoxes?: string[]; maxWorkHoldMs?: number }): Promise<Harness> {
   const hubConfigs: Harness["hubConfigs"] = [];
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "router-core-test-"));
   const clock = new FakeClock();
@@ -260,6 +267,10 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
   const unknownNames = new Set<string>();
   const logStreams: WriteStream[] = [];
   const failBoxResolution: { value: unknown | undefined } = { value: undefined };
+  const workHoldCalls: Harness["workHoldCalls"] = [];
+  const logs: string[] = [];
+  // No answer by default: the idle stop behaves as it did before work holds.
+  const workHoldAnswer: Harness["workHoldAnswer"] = { next: () => Promise.resolve(null) };
 
   let probeMode: "auto" | "manual" = "auto";
   let pendingProbes: Deferred[] = [];
@@ -329,20 +340,32 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
     // resolution itself is unit-tested in backend-entry.test.ts.
     pathExists: () => Promise.resolve(true),
     sourceToken: () => Promise.resolve(sourceToken.value),
+    workHold: (backendPort, probeKey) => {
+      workHoldCalls.push({ backendPort, probeKey });
+      return workHoldAnswer.next();
+    },
   };
 
   const core = createRouterCore(effects, {
     idleTimeoutMs: 300_000,
+    maxWorkHoldMs: options?.maxWorkHoldMs ?? 8 * 60 * 60 * 1000,
+    workProbeKey: "router-probe-key",
     killGraceMs: 2_000,
     logDir: path.join(tmp, "logs"),
     browseDir: path.join(tmp, "browse"),
     devNoHub: options?.devNoHub === true,
     routerPid: 4242,
     appOrigin: "http://localhost:3210",
-    log: LOG ? (m) => console.log(m) : () => {},
+    log: (m) => {
+      logs.push(m);
+      if (LOG) console.log(m);
+    },
   });
 
   return {
+    logs,
+    workHoldCalls,
+    workHoldAnswer,
     hubConfigs,
     logStreams,
     failBoxResolution,

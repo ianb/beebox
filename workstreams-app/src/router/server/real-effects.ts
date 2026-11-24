@@ -22,6 +22,7 @@ import { resolveBoxEntries, type ResolvedBoxEntry } from "../box-entry.js";
 import { createPidStore, type PidRecord } from "../pidfile.js";
 import type { TimerHandle } from "../lifecycle.js";
 import { errMessage, errnoCode, type RouterEffects, type ResolvedWorktree } from "../effects.js";
+import { workHold } from "./work-hold.js";
 import {
   BOXES_ROOT,
   HUB_CONFIG_DIR,
@@ -392,5 +393,6 @@ export function createRealEffects(): RouterEffects {
     resolveBoxEntries,
     pathExists,
     sourceToken: backendSourceToken,
+    workHold,
   };
 }

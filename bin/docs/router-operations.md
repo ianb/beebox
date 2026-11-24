@@ -130,8 +130,18 @@ the no-hub mode refuses to start with it.
 
 Only HTTP cold-starts or refreshes activity. WS upgrades to a cold worktree
 return 503 and clients retry. Visible pages send a one-minute HTTP heartbeat;
-hidden tabs go quiet and stop after five minutes, including active chat, then
-reload and recover history on focus. HMR uses the page origin.
+hidden tabs go quiet, then reload and recover history on focus. HMR uses the
+page origin.
+
+Before an idle stop, the router asks the worktree's backend whether agent
+work is running (`GET /healthz/work` on the hub, which asks each running box).
+A chat turn in flight, a live background task, a local backup, or a wakeup
+child keeps the worktree up; the router logs the keep and asks again one idle
+period later. No answer (an older build, a wedged backend) stops it as before,
+and so does work that has held it eight hours past its last request. The hub
+asks the same question before it idle-stops one box. The router mints the
+probe key per process and hands it to the backend only
+(`workstreams-app/src/router/core/idle-stop.ts`).
 
 Frontend code uses Vite HMR. If an edit does not show, compare `curl` of the
 module URL with and without `?t=<now>`; a difference means the file watcher
