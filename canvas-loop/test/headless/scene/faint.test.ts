@@ -78,3 +78,8 @@ test("a path's trailing move draws nothing and does not move the centre; an outl
   const [out] = faintWarnings([{ call: "polygon", alpha: 0.02, line: "a.ts:3:5", centre: empty }], faintState());
   assert.ok(out?.startsWith("faint mark (polygon): "), out);
 });
+
+test("a small circle scaled up gets its centre within a pixel", () => {
+  const [x, y] = markCentre({ kind: "ellipse", x: 0, y: 0, rx: 0.5, ry: 0.5 }, [1000, 0, 0, 1000, 500, 500]);
+  assert.ok(Math.abs(x - 500) < 1 && Math.abs(y - 500) < 1, `${x},${y}`);
+});

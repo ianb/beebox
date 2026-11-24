@@ -10,7 +10,7 @@
 // coordinates or the canvas's, since a helper's line does not say which of its
 // marks is the faint one.
 import { polylines } from "../../scene/geometry/flatten.js";
-import { apply } from "../../scene/mat.js";
+import { apply, maxScale } from "../../scene/mat.js";
 import type { Geom, Mat } from "../../scene/nodes.js";
 
 /** A mark whose strongest pixel is under this opacity counts as too faint to see. */
@@ -31,7 +31,8 @@ export interface MeasuredMark {
 /** The centre of the box around `geom`'s drawn outline under `matrix` (a path's trailing `move` draws nothing and is left out). */
 export function markCentre(geom: Geom, matrix: Mat): [number, number] {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const poly of polylines(geom, 1)) {
+  // Flattened fine enough for the coordinates the warning prints.
+  for (const poly of polylines(geom, Math.max(1, maxScale(matrix)))) {
     for (let i = 0; i + 1 < poly.pts.length; i += 2) {
       const [x, y] = apply(matrix, [poly.pts[i] ?? 0, poly.pts[i + 1] ?? 0]);
       x0 = Math.min(x0, x);
