@@ -88,8 +88,8 @@ export class PickupIndex {
   #flush(): void {
     for (const { source, ord } of this.#queued) {
       const r = source.half;
-      // Flattened every half of the half width: the test is "within the half width", so finer adds nothing.
-      const lines = deviceLines(source.geom, { m: source.matrix, step: Math.max(2, r / 2) });
+      // Flattened every half of the half width (at least half a pixel): the test is "within the half width", so finer adds little.
+      const lines = deviceLines(source.geom, { m: source.matrix, step: Math.max(0.5, r / 2) });
       const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
       for (const line of lines) {
         for (const [x, y] of line) {
@@ -102,7 +102,9 @@ export class PickupIndex {
       const e: Entry = { ord, colour: source.colour, half: r, lines, box };
       const [cx0, cy0, cx1, cy1] = [box.x0, box.y0, box.x1, box.y1].map((v) => Math.floor(v / CELL));
       if (cx0 === undefined || cy0 === undefined || cx1 === undefined || cy1 === undefined || !Number.isFinite(cx0 + cy0 + cx1 + cy1)) continue;
-      if ((cx1 - cx0 + 1) * (cy1 - cy0 + 1) > BROAD) {
+      // Far from the origin, cell numbers stop being exact integers (a loop over them would not end): test such a source directly.
+      const far = Math.max(Math.abs(cx0), Math.abs(cy0), Math.abs(cx1), Math.abs(cy1)) > 2 ** 30;
+      if (far || (cx1 - cx0 + 1) * (cy1 - cy0 + 1) > BROAD) {
         this.#broad.push(e);
         continue;
       }

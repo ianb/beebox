@@ -120,8 +120,7 @@ at the top level). Lower it with `pickup`:
 - Only brushed strokes are picked up. Paint an underpainting meant to be
   dragged with a brush; a flat fill or a background is not picked up.
 - A stroke inside a clip, a mask, or a group with a `clip` or opacity 0
-  is never picked up, and an eraser does not stop it. Inside a lit group
-  nothing is picked up.
+  is never picked up, and an eraser does not stop it.
 - One drawing picks up one colour, at its first point, for all its
   contours.
 
