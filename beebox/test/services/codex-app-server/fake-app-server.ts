@@ -36,6 +36,8 @@ const FAKE_MODES: readonly FakeAppServerMode[] = ["echo", "garbage", "exit-on-re
 
 /** One scripted answer: a result or an error, then notifications, then optionally an exit. */
 export interface FakeReply {
+  /** Wait this long before answering. */
+  delayMs?: number;
   /** Sent as the whole answer, merged over `{ id }`: for malformed or uncorrelated responses. */
   answer?: Record<string, unknown>;
   result?: unknown;
@@ -71,6 +73,15 @@ function send(message: Record<string, unknown>): void {
 function scripted(script: FakeScript, { id, method }: { id: unknown; method: string }): void {
   const replies = script[method] ?? [];
   const reply = replies.length > 1 ? replies.shift() : replies[0];
+  if (reply?.delayMs !== undefined) {
+    const { delayMs, ...now } = reply;
+    setTimeout(() => { answer(now, { id, method }); }, delayMs);
+    return;
+  }
+  answer(reply, { id, method });
+}
+
+function answer(reply: FakeReply | undefined, { id, method }: { id: unknown; method: string }): void {
   if (reply === undefined) {
     send({ id, error: { code: -32601, message: `fake: no script for ${method}` } });
     return;

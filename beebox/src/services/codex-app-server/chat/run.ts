@@ -27,7 +27,7 @@ import { findBoxRoot } from "../../../lib/paths/core.js";
 import { codexFailureEvent } from "./failure-event.js";
 import { codexSdkConfig, prepareCodexEnvironment } from "../../codex-sdk-session/core.js";
 import { CODEX_BOX_SANDBOX } from "../../codex-sdk-session/sandbox.js";
-import type { ChatRunContext } from "./context.js";
+import { createParentTurn, publishTurnResult, type ChatRunContext } from "./context.js";
 import { routeChatNotification, type NotificationRouter } from "./notifications.js";
 import { interruptParentTurn, runParentTurn } from "./parent-turn.js";
 import { threadIdOf, type AppServerThreadParams } from "./protocol.js";
@@ -44,6 +44,11 @@ export interface CodexAppChatDeps {
   newId: () => string;
   /** How long `turn/start` or `turn/interrupt` may go unanswered before the connection is treated as lost. */
   controlTimeoutMs: number;
+  /**
+   * Pending notes a run closed by Stop leaves for the next run on the same
+   * thread, by thread id. Held by the backend, which outlives its runs.
+   */
+  carriedNotes: Map<string, string[]>;
 }
 
 const THREAD_REQUEST_TIMEOUT_MS = 180_000;
@@ -88,6 +93,9 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     boxRoot: null,
     usage: null,
     activeTurn: null,
+    accepted: [],
+    liveChildren: () => router?.liveChildren() ?? 0,
+    closeForStop: () => { stopClosing = true; handle.closed = true; },
     pendingNotes: [],
     lastErrors: new Map(),
     interruptedTurnId: null,
@@ -95,28 +103,36 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     controlTimeoutMs: deps.controlTimeoutMs,
   };
   let router: NotificationRouter | null = null;
+  /** Stop ended a turn with no sub-agent live: the run closes once that turn is done. */
+  let stopClosing = false;
   const isEnded = (): boolean => run.terminated;
   let started = false;
 
   /**
-   * The one ending path: closed first, then at most one failure frame (none
-   * when the running turn already published its result), then the process
-   * reaped, then `messages` ends. Nothing else is published once it starts.
+   * The one ending path: closed first; on a failure, one failure frame for
+   * each accepted message still owed a result (a failed start owes one even
+   * before any); then the process reaped and reserved usage rows written;
+   * then `messages` ends. Nothing else is published once it starts.
    */
   async function end(failure: { phase: ChatResultPhase; error: unknown } | null): Promise<void> {
     if (run.terminated) return;
     run.terminated = true;
     handle.closed = true;
-    const turn = run.activeTurn;
-    const owed = failure !== null && (failure.phase === "session-start" || (turn !== null && !turn.resultPublished));
-    if (owed) {
-      if (turn !== null) turn.resultPublished = true;
-      queue.push(codexFailureEvent({ phase: failure.phase, sessionId: run.threadId, error: failure.error }));
+    if (failure !== null) {
+      const owed = run.accepted.filter((turn) => !turn.resultPublished);
+      const frames = failure.phase === "session-start" && owed.length === 0 ? [null] : owed;
+      for (const [index, turn] of frames.entries()) {
+        if (turn !== null) turn.resultPublished = true;
+        queue.push(codexFailureEvent({ phase: index === 0 ? failure.phase : "turn", sessionId: run.threadId, error: failure.error }));
+      }
     }
-    turn?.end({ kind: "lost" });
+    run.accepted = [];
+    run.activeTurn?.end({ kind: "lost" });
     const connection = run.connection;
     connection?.close();
     await connection?.exited;
+    // A resumed run reads the ledger: rows this run reserved are written first.
+    await run.usage?.idle();
     queue.end();
   }
 
@@ -124,10 +140,7 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
   function onLost(error: AppServerExitError): void {
     console.error(`[codex-app-chat] ${error.message} (thread ${run.threadId || "not started"}): ${error.detail}`);
     const lost = new CodexAppServerLostError(error);
-    let phase: ChatResultPhase | null = null;
-    if (!started) phase = "session-start";
-    else if (run.activeTurn !== null) phase = "turn";
-    void end(phase === null ? null : { phase, error: lost });
+    void end({ phase: started ? "turn" : "session-start", error: lost });
   }
 
   async function startup(): Promise<void> {
@@ -136,7 +149,7 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     const { params, analytics } = await threadParams(opts, run.boxRoot);
     if (isEnded()) return;
     const env = prepareCodexEnvironment(opts.env) ?? {};
-    const connection = deps.connect({ cwd: opts.cwd, env, label: "chat", onServerRequest: answerChatServerRequest, analytics });
+    const connection = deps.connect({ cwd: opts.cwd, env, label: "chat", onServerRequest: answerChatServerRequest, analytics, lateAnswerIsLoss: true });
     run.connection = connection;
     run.usage = createThreadUsage({ boxRoot: run.boxRoot, requested: opts.model, env: opts.env });
     connection.onLoss(onLost);
@@ -150,26 +163,22 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     // abort() may have ended the run while the thread request was out.
     if (isEnded()) return;
     run.threadId = threadIdOf(resume === undefined ? "thread/start" : "thread/resume", response);
+    run.pendingNotes.unshift(...(deps.carriedNotes.get(run.threadId) ?? []));
+    deps.carriedNotes.delete(run.threadId);
     router = routeChatNotification({ run, now: deps.now, newId: deps.newId });
     started = true;
     run.publish({ type: "system", subtype: "init", session_id: run.threadId });
   }
 
   /**
-   * After Stop ended a parent turn. `turn/interrupt` ends the turn but not a
-   * command it started (app-server has no method to stop one), and the SDK
-   * path ended such a command with its process. With no sub-agent live, the
-   * run closes normally, taking the command with it; the next send starts a
-   * fresh run on the same thread. Live sub-agents survive Stop by design, so
-   * then the process stays.
+   * Stop ended a parent turn and no sub-agent was live (`noteStopped`,
+   * `parent-turn.ts`): `turn/interrupt` does not stop a command the turn
+   * started, so the run closes normally and takes the command with it. Notes
+   * still pending carry over to the next run on this thread.
    */
-  async function afterStop(): Promise<void> {
-    const live = router?.liveChildren() ?? 0;
-    if (live === 0) {
-      await end(null);
-      return;
-    }
-    console.info(`[codex-app-chat] Stop ended the turn on thread ${run.threadId}; ${String(live)} sub-agent(s) keep the process, so a command the stopped turn started may still finish`);
+  async function closeAfterStop(): Promise<void> {
+    if (run.pendingNotes.length > 0) deps.carriedNotes.set(run.threadId, run.pendingNotes.splice(0));
+    await end(null);
   }
 
   // A lost connection reads the same whichever path reports it first.
@@ -183,13 +192,17 @@ export function startCodexAppChatRun(opts: ChatBackendStartOptions, deps: CodexA
     messages: queue.iterable,
     // Ignores `clientComposed`: Codex does not expand `@path` mentions in
     // prompt text, so there is nothing to suppress.
+    // The message is accepted here, synchronously: from now the run owes it
+    // exactly one result, whatever happens to the run before its turn starts.
     send(content): void {
       if (handle.closed) return;
+      const turn = createParentTurn();
+      run.accepted.push(turn);
       chain = chain.then(async () => {
-        const { interrupted } = await runParentTurn(run, content);
-        if (interrupted) await afterStop();
+        await runParentTurn(run, { turn, content });
+        if (stopClosing) await closeAfterStop();
       }).catch((error: unknown) => {
-        if (!run.terminated) run.publish(codexFailureEvent({ phase: "turn", sessionId: run.threadId, error }).message);
+        publishTurnResult(run, { turn, message: codexFailureEvent({ phase: "turn", sessionId: run.threadId, error }).message });
       });
     },
     interrupt: () => interruptParentTurn(run),

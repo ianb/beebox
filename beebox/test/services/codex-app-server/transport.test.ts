@@ -13,7 +13,7 @@ import { AppServerTransport, type AppServerExitError } from "../../../src/servic
 import { fakeScriptEnv, installFakeCodexAppServer, type FakeAppServerMode, type FakeScript } from "./fake-app-server.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 
-async function withFake(t: Test, { mode, script }: { mode: FakeAppServerMode; script?: FakeScript }) {
+async function withFake(t: Test, { mode, script, lateAnswerIsLoss }: { mode: FakeAppServerMode; script?: FakeScript; lateAnswerIsLoss?: boolean }) {
   const box = await makeTmpBox();
   const previous = installFakeCodexAppServer(box.root);
   t.teardown(async () => {
@@ -28,6 +28,7 @@ async function withFake(t: Test, { mode, script }: { mode: FakeAppServerMode; sc
     env: { ...process.env, ...(script === undefined ? { FAKE_APP_SERVER_MODE: mode } : fakeScriptEnv(script)) },
     label: "test",
     onServerRequest: (request) => ({ result: { permissions: {}, scope: "turn", for: request.method } }),
+    lateAnswerIsLoss,
   });
   transport.onExit((error) => { losses.push(error); });
   transport.onNotification((method, params) => { notifications.push({ method, params }); });
@@ -153,4 +154,25 @@ void test("A server request with a string id is answered with that id", async (t
   t.check(notifications, [
     { method: "fake/answer", params: { id: "approval-1", result: { permissions: {}, scope: "turn", for: "item/permissions/requestApproval" } } },
   ]);
+});
+
+// An answer to a request that already timed out: the chat transport treats it
+// as loss like any uncorrelated response; the history client, whose reads may
+// be slow, skips it and keeps the server.
+void test("A late answer to a timed-out request is loss only where the owner asks for it", async (t) => {
+  // The late answer is followed by a marker notification, so the test knows it arrived.
+  const script: FakeScript = { probe: [{ delayMs: 300, result: { late: true }, then: [{ method: "fake/late-answer-sent", params: {} }] }, { result: { prompt: true } }] };
+  const strict = await withFake(t, { mode: "script", script, lateAnswerIsLoss: true });
+  const lenient = await withFake(t, { mode: "script", script });
+  const outcome = async (fake: typeof strict): Promise<string> => {
+    await fake.transport.initialize(hello);
+    await t.checkThrows(() => fake.transport.request({ operation: "probe", params: {}, timeoutMs: 50 }), "AppServerRpcError");
+    await eventually(() => fake.notifications.length > 0 || fake.losses.length > 0, { label: "late answer arrived" });
+    try {
+      return JSON.stringify(await fake.transport.request({ operation: "probe", params: {}, timeoutMs: 5_000 }));
+    } catch (error) {
+      return error instanceof Error ? error.name : String(error);
+    }
+  };
+  t.check({ strict: await outcome(strict), lenient: await outcome(lenient) }, { strict: "AppServerExitError", lenient: '{"prompt":true}' });
 });

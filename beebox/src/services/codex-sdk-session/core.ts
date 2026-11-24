@@ -205,9 +205,9 @@ export function prepareCodexEnvironment(
   return definedEnv(env);
 }
 
-/** Chat content as Codex input: images become files in a temp directory that `cleanup` removes. */
+/** Chat content as Codex input: images become files in a temp directory that `cleanup` removes; `signal` cancels a download. */
 export async function materializeInput(
-  input: string | ChatContentBlock[],
+  input: string | ChatContentBlock[], signal?: AbortSignal,
 ): Promise<{ input: Input; cleanup(): Promise<void> }> {
   if (typeof input === "string") return { input, cleanup: async () => {} };
   const sdkInput: Input = [];
@@ -222,7 +222,7 @@ export async function materializeInput(
     const extension = block.source.media_type?.split("/")[1]?.replace(/[^\dA-Za-z]/g, "") || "png";
     const imagePath = path.join(tempDir, `image-${String(index)}.${extension}`);
     if (block.source.type === "url") {
-      const response = await fetch(block.source.url ?? "");
+      const response = await fetch(block.source.url ?? "", signal === undefined ? {} : { signal });
       if (!response.ok) throw new CodexImageInputError(response.status);
       await fs.writeFile(imagePath, Buffer.from(await response.arrayBuffer()));
     } else {

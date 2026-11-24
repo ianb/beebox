@@ -34,6 +34,8 @@ export interface ThreadUsage {
    * together cannot both read the same previous total.
    */
   record(row: { threadId: string; task: ChatUsageTask; total: CodexTokenUsage | null }): Promise<void>;
+  /** Settles once every row reserved so far is written; a run's teardown waits on it before the thread can resume. */
+  idle(): Promise<void>;
 }
 
 export function createThreadUsage(options: {
@@ -75,6 +77,9 @@ export function createThreadUsage(options: {
       const next = (writes.get(threadId) ?? Promise.resolve()).then(() => write({ threadId, task, total }));
       writes.set(threadId, next);
       return next;
+    },
+    async idle() {
+      await Promise.allSettled([...writes.values()]);
     },
   };
 }

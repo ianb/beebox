@@ -25,6 +25,7 @@ export function createCodexAppChatBackend(deps?: Partial<CodexAppChatDeps>): Cha
     now: deps?.now ?? Date.now,
     newId: deps?.newId ?? randomUUID,
     controlTimeoutMs: deps?.controlTimeoutMs ?? CONTROL_TIMEOUT_MS,
+    carriedNotes: deps?.carriedNotes ?? new Map(),
   };
   return { requiresCodexAuth: deps?.connect === undefined, start: (opts) => startCodexAppChatRun(opts, resolved) };
 }

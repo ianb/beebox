@@ -30,10 +30,15 @@ const LAST_MESSAGE_MAX_CHARS = 2_000;
 
 export interface ChildSettler {
   noteFileChange(change: { threadId: string; turnId: string; paths: readonly string[] }): void;
-  /** A child's agent message; the last one before its settle goes into the note. */
-  noteAgentMessage(message: { threadId: string; text: string }): void;
-  /** Validate the ended turn, settle, then install the note and publish. `total` is the usage taken at the native end. */
-  settle(end: SubAgentNativeEnd, total: CodexTokenUsage | null): Promise<void>;
+  /** A child's agent message; the last one of the turn goes into that turn's note. */
+  noteAgentMessage(message: { threadId: string; turnId: string; text: string }): void;
+  /**
+   * Validate the ended turn, settle, then install the note and publish. Called
+   * at the native end: what the turn said and touched is taken then. `total`
+   * is the usage taken at that end; `failure` is Codex's own error text for a
+   * turn that did not complete.
+   */
+  settle(end: SubAgentNativeEnd, snapshot: { total: CodexTokenUsage | null; failure: string | null }): Promise<void>;
 }
 
 interface Verdict {
@@ -57,9 +62,10 @@ async function validateChildTurn(end: SubAgentNativeEnd, paths: string[]): Promi
 }
 
 /** The hidden note the next parent turn reads. */
-function subAgentNote(options: { threadId: string; status: SubAgentFinalStatus; lastMessage: string | null; feedback: string | null }): string {
+function subAgentNote(options: { threadId: string; status: SubAgentFinalStatus; lastMessage: string | null; failure: string | null; feedback: string | null }): string {
   const parts = [
-    ...(options.lastMessage === null ? [] : [`Its last message:\n${options.lastMessage}`]),
+    ...(options.lastMessage === null ? ["It sent no message."] : [`Its last message:\n${options.lastMessage}`]),
+    ...(options.failure === null ? [] : [`Codex reported: ${options.failure}`]),
     ...(options.feedback === null ? [] : [options.feedback]),
   ];
   const body = escapeXmlAttr(parts.join("\n\n"));
@@ -81,12 +87,16 @@ export function createChildSettler({ run, tracker }: { run: ChatRunContext; trac
       for (const path of paths) set.add(path);
       changed.set(key(threadId, turnId), set);
     },
-    noteAgentMessage({ threadId, text }) {
-      if (text.trim() !== "") lastMessages.set(threadId, bounded(text));
+    noteAgentMessage({ threadId, turnId, text }) {
+      if (text.trim() !== "") lastMessages.set(key(threadId, turnId), bounded(text));
     },
-    async settle(end, total) {
+    async settle(end, { total, failure }) {
+      // Taken synchronously at the native end, keyed by turn: a newer turn of
+      // the same child cannot lend this one its words or its edits.
       const paths = [...(changed.get(key(end.threadId, end.turnId)) ?? [])];
       changed.delete(key(end.threadId, end.turnId));
+      const lastMessage = lastMessages.get(key(end.threadId, end.turnId)) ?? null;
+      lastMessages.delete(key(end.threadId, end.turnId));
       await run.usage?.record({ threadId: end.threadId, task: "web-chat-subagent", total });
       const verdict = await validateChildTurn(end, paths);
       const result = tracker.settle({
@@ -97,11 +107,17 @@ export function createChildSettler({ run, tracker }: { run: ChatRunContext; trac
       });
       // A newer turn of the child superseded this one: no note, nothing published.
       if (!result.settled) return;
-      // Only a direct child's result belongs to the parent; a descendant's goes to its own parent.
-      const lastMessage = end.direct ? lastMessages.get(end.threadId) ?? null : null;
-      lastMessages.delete(end.threadId);
-      if (lastMessage !== null || verdict.feedback !== null) {
-        run.pendingNotes.push(subAgentNote({ threadId: end.threadId, status: verdict.status, lastMessage, feedback: verdict.feedback }));
+      // A direct child's settle always leaves its result for the parent (the
+      // wake points at it); a descendant's result belongs to its own parent,
+      // so only validator feedback about its edits is passed on.
+      if (end.direct || verdict.feedback !== null) {
+        run.pendingNotes.push(subAgentNote({
+          threadId: end.threadId,
+          status: verdict.status,
+          lastMessage: end.direct ? lastMessage : null,
+          failure: end.direct ? failure : null,
+          feedback: verdict.feedback,
+        }));
       }
       // Codex tells the parent nothing when its sub-agent finishes, so a direct
       // child's settle asks the chat routes for a wake turn

@@ -11,7 +11,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { consoleLines } from "../../../helpers/console-lines.js";
 import { PARENT, startChat, type ChatHarness } from "./harness.js";
-import { agentMessage, fileChangeItem, spawnItem, subAgentActivityItem, tokenUsage, turnCompleted, turnStarted } from "./frames.js";
+import { agentMessage, commandItem, fileChangeItem, spawnItem, subAgentActivityItem, tokenUsage, turnCompleted, turnStarted } from "./frames.js";
 import { eventually } from "@ianbicking/tap-check/check";
 import { stripChatAppTags } from "../../../../src/shared/chat-tags.js";
 import { readCodexTurnUsage } from "../../../../src/core/codex-usage.js";
@@ -122,7 +122,7 @@ void test("A file a child moves is validated where it now is", async (t) => {
 });
 
 // A turn superseded by the child's next turn is not settled, so its failed
-// validation does not reach the parent either; the newer turn decides.
+// validation does not reach the parent either; the newer turn's own result does.
 void test("A superseded child turn's failed validation leaves no note", async (t) => {
   consoleLines(t, "warn");
   const chat = await startChat(t, {});
@@ -139,7 +139,14 @@ void test("A superseded child turn's failed validation leaves no note", async (t
   await chat.connection.requested("turn/start", 2);
   t.check({ lines: chat.lines.slice(SPAWNED.length), next: parentInput(chat, 1) }, {
     lines: ['task progress thr-child "Build the reading-log view"', 'task settled thr-child completed "Build the reading-log view" wake', "level []", "user and?"],
-    next: { input: [{ type: "text", text: "and?", text_elements: [] }], reloaded: "and?" },
+    // Only the newer turn's own result: completed, and no validation reason from the superseded one.
+    next: {
+      input: [
+        { type: "text", text: '<chat-app>\n<subagent-result thread="thr-child" status="completed">\nSub-agent thr-child ended (completed).\nIt sent no message.\n</subagent-result>\n</chat-app>', text_elements: [] },
+        { type: "text", text: "and?", text_elements: [] },
+      ],
+      reloaded: "and?",
+    },
   });
 });
 
@@ -245,4 +252,34 @@ void test("A descendant seen before its spawn item holds the run", async (t) => 
     'task settled thr-grandchild completed "Codex sub-agent"',
     "level [thr-child]",
   ]);
+});
+
+// Stop with a live child keeps the process, so the stopped turn's command
+// can finish while a newer turn runs. Its item belongs to the stopped turn:
+// it is not shown as a step of the running one, and draws no warning.
+void test("A stopped turn's late command is not shown in the turn running now", async (t) => {
+  const warnings = consoleLines(t, "warn");
+  consoleLines(t, "info");
+  const chat = await startChat(t, {});
+  await spawnChild(chat);
+  chat.send("sleep 30");
+  await chat.connection.requested("turn/start", 2);
+  chat.emit(turnStarted(PARENT, { id: "turn-2", rootTurnId: "turn-2" }));
+  await chat.run.interrupt();
+  await chat.connection.requested("turn/interrupt");
+  chat.emit(turnCompleted(PARENT, { id: "turn-2", rootTurnId: "turn-2", status: "interrupted" }));
+  await chat.waitForLines(SPAWNED.length + 2);
+  chat.send("next");
+  await chat.connection.requested("turn/start", 3);
+  chat.emit(
+    turnStarted(PARENT, { id: "turn-3", rootTurnId: "turn-3" }),
+    commandItem(PARENT, { turnId: "turn-2", id: "cmd-late", command: "sleep 30" }),
+    agentMessage(PARENT, { turnId: "turn-3", id: "m-3", text: "Here." }),
+    turnCompleted(PARENT, { id: "turn-3", rootTurnId: "turn-3", status: "completed" }),
+  );
+  await chat.waitForLines(SPAWNED.length + 5);
+  t.check({ lines: chat.lines.slice(SPAWNED.length), warnings: warnings().filter((entry) => entry.startsWith("[codex-app-chat]")) }, {
+    lines: ["user sleep 30", "result interrupted error=true: Codex turn was interrupted", "user next", "assistant Here.", "result completed error=false"],
+    warnings: [],
+  });
 });

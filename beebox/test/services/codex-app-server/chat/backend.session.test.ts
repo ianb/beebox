@@ -15,13 +15,19 @@ import { createCodexAppChatBackend } from "../../../../src/services/codex-app-se
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { consoleLines } from "../../../helpers/console-lines.js";
 import { fakeConnector, type FakeConnection } from "./fake-connection.js";
-import { defaultAnswers, PARENT } from "./harness.js";
+import { backendWithCleanup, defaultAnswers, PARENT } from "./harness.js";
 import { agentMessage, commandItem, spawnItem, turnCompleted, turnStarted, type Frame } from "./frames.js";
 
-async function sessionWith(t: Test, options: { answers: ReturnType<typeof defaultAnswers>; initialSessionId?: string; now?: () => number; controlTimeoutMs?: number }) {
+async function sessionWith(t: Test, options: {
+  answers: ReturnType<typeof defaultAnswers>;
+  initialSessionId?: string;
+  now?: () => number;
+  controlTimeoutMs?: number;
+  create?: typeof createCodexAppChatBackend;
+}) {
   const box = await makeTmpBox({ git: true });
   const { connect, connections } = fakeConnector(options.answers);
-  const backend = createCodexAppChatBackend({
+  const backend = (options.create ?? createCodexAppChatBackend)({
     connect, ensurePlugin: async () => {},
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.controlTimeoutMs === undefined ? {} : { controlTimeoutMs: options.controlTimeoutMs }),
@@ -192,5 +198,71 @@ void test("After Stop with a live sub-agent, the run and the child stay and the 
     reaped: false,
     warnings: [],
     info: ["[codex-app-chat] Stop ended the turn on thread thr-parent; 1 sub-agent(s) keep the process, so a command the stopped turn started may still finish"],
+  });
+});
+
+/** The last text part of the `n`th turn/start input on a connection. */
+function lastText(connection: FakeConnection | undefined, n: number): string {
+  const input = connection?.requests.filter((r) => r.operation === "turn/start")[n]?.params["input"];
+  const last: unknown = Array.isArray(input) ? input.at(-1) : undefined;
+  return typeof last === "object" && last !== null && "text" in last && typeof last.text === "string" ? last.text.split("\n").at(-1) ?? "" : "";
+}
+
+// The close a childless Stop causes is decided before the stopped turn's
+// result goes out, so a message queued behind that turn is not sent into the
+// closing run (where it would get no result): the close handler delivers it
+// to a fresh run instead, with no further action. The stopped turn's cleanup
+// is held here, keeping the old run open while the message waits.
+void test("A message queued behind a childless Stop goes to the fresh run, not the closing one", async (t) => {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const create = await backendWithCleanup(t, () => held);
+  const { session, connections, emit } = await sessionWith(t, { answers: defaultAnswers(), create });
+  await session.send("sleep 30");
+  const first = await eventually(() => connections[0], { label: "connection" });
+  await first.requested("turn/start");
+  emit(first, turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }));
+  session.enqueue("queued behind the stop");
+  const done = once(session, "done");
+  session.interrupt();
+  await first.requested("turn/interrupt");
+  emit(first, turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" }));
+  await done;
+  await new Promise((resolve) => setImmediate(resolve));
+  const sentToFirst = first.requests.filter((r) => r.operation === "turn/start").length;
+  release();
+  const fresh = await eventually(() => connections[1], { label: "fresh connection" });
+  await fresh.requested("turn/start");
+  t.check({ sentToFirst, fresh: lastText(fresh, 0) }, { sentToFirst: 1, fresh: "queued behind the stop" });
+});
+
+// A sub-agent's result note waiting for the next parent turn survives the
+// close a childless Stop causes: the resumed run's first turn carries it.
+void test("A pending sub-agent note carries over a childless Stop into the resumed run", async (t) => {
+  const { session, connections, emit } = await sessionWith(t, { answers: defaultAnswers() });
+  await session.send("build, then wait");
+  const first = await eventually(() => connections[0], { label: "connection" });
+  await first.requested("turn/start");
+  emit(first,
+    turnStarted(PARENT, { id: "turn-1", rootTurnId: "turn-1" }),
+    spawnItem(PARENT, { turnId: "turn-1", id: "spawn-1", receivers: ["thr-child"], prompt: "Build" }),
+    turnStarted("thr-child", { id: "c-1", rootTurnId: "turn-1" }),
+    agentMessage("thr-child", { turnId: "c-1", id: "c-msg", text: "Built it." }),
+    turnCompleted("thr-child", { id: "c-1", rootTurnId: "turn-1", status: "completed" }),
+  );
+  await eventually(() => session.liveTaskList().length === 0, { label: "child settled" });
+  const closed = once(session, "close");
+  session.interrupt();
+  await first.requested("turn/interrupt");
+  emit(first, turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" }));
+  await closed;
+  await session.send("what happened?");
+  const fresh = await eventually(() => connections[1], { label: "fresh connection" });
+  await fresh.requested("turn/start");
+  const input = fresh.requests.find((r) => r.operation === "turn/start")?.params["input"];
+  t.check(Array.isArray(input) ? input[0] : undefined, {
+    type: "text",
+    text: '<chat-app>\n<subagent-result thread="thr-child" status="completed">\nSub-agent thr-child ended (completed).\nIts last message:\nBuilt it.\n</subagent-result>\n</chat-app>',
+    text_elements: [],
   });
 });

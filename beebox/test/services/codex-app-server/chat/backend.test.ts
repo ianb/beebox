@@ -12,6 +12,7 @@ import { any, str, uuid, isoDate } from "@ianbicking/tap-check/check";
 import { readCodexTurnUsage } from "../../../../src/core/codex-usage.js";
 import { clearBoxConfigCache } from "../../../../src/core/box/config.js";
 import { codexCliArgs } from "../../../../src/services/codex-binary.js";
+import type * as Backend from "../../../../src/services/codex-app-server/chat/backend.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { consoleLines } from "../../../helpers/console-lines.js";
 import { defaultAnswers, PARENT, startChat } from "./harness.js";
@@ -209,4 +210,41 @@ void test("Usage is recorded per thread: parent, then child, then the resumed pa
     row(PARENT, { task: "web-chat", input: 80, output: 4 }),
     row(PARENT, { task: "web-chat", input: 70, output: 3 }),
   ]);
+});
+
+// A lost run's usage row is reserved when its turn completes, and the run's
+// messages end only once it is written. A resumed run on the same thread
+// then reads it: its row is the delta from it (100, then 40), not a second
+// 140 against an empty ledger.
+void test("A resumed run's usage follows the lost run's row even when that row was slow to write", async (t) => {
+  consoleLines(t, "warn");
+  consoleLines(t, "error");
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const usage = await import("../../../../src/core/codex-usage.js");
+  const { createCodexAppChatBackend: create } = await t.mockImport<typeof Backend>("../../../../src/services/codex-app-server/chat/backend.ts", {
+    "../../../../src/core/codex-usage.ts": {
+      ...usage,
+      appendCodexTurnUsage: async (...args: Parameters<typeof usage.appendCodexTurnUsage>) => { await held; await usage.appendCodexTurnUsage(...args); },
+    },
+  });
+  const lost = await startChat(t, { create });
+  lost.send("first");
+  await lost.connection.requested("turn/start");
+  lost.emit(tokenUsage(PARENT, { turnId: "turn-1", input: 100, output: 1 }), turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }));
+  lost.connection.lose("code=1 signal=null");
+  let endedEarly = false;
+  void lost.ended.then(() => { endedEarly = true; });
+  await new Promise((resolve) => setImmediate(resolve));
+  const endedBeforeWrite = endedEarly;
+  release();
+  await lost.ended;
+
+  const resumed = await startChat(t, { create, box: lost.box, resumeSessionId: PARENT });
+  resumed.send("second");
+  await resumed.connection.requested("turn/start");
+  resumed.emit(tokenUsage(PARENT, { turnId: "turn-1", input: 140, output: 2 }), turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }));
+  await resumed.waitForLines(3);
+  await resumed.run.close();
+  t.check({ endedBeforeWrite, rows: (await readCodexTurnUsage(lost.box.root)).map((row) => row.usage.inputTokens) }, { endedBeforeWrite: false, rows: [100, 40] });
 });

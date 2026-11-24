@@ -12,7 +12,7 @@ import { createServer } from "node:http";
 import "@ianbicking/tap-check/tap";
 import { any, str } from "@ianbicking/tap-check/check";
 import { consoleLines } from "../../../helpers/console-lines.js";
-import { defaultAnswers, PARENT, startChat, type ChatHarness } from "./harness.js";
+import { backendWithCleanup, defaultAnswers, PARENT, startChat, type ChatHarness } from "./harness.js";
 import { spawnItem, turnCompleted, turnStarted } from "./frames.js";
 
 const CHILD = "thr-child";
@@ -200,18 +200,62 @@ void test("Loss while an image downloads fails the accepted turn once and nothin
   });
 });
 
-// Stop while the image downloads: the turn is never started and ends interrupted.
-void test("Stop while an image downloads ends the turn interrupted without starting it", async (t) => {
+// Stop while the image downloads: the turn ends at once, interrupted and
+// never started, while the download is still held; the download is
+// cancelled rather than waited for.
+void test("Stop while an image downloads ends the turn at once, interrupted, without starting it", async (t) => {
   const chat = await startChat(t, {});
   const image = await heldImage(t);
   chat.run.send(imageSend(image.url));
   await chat.waitForLines(2);
   await chat.run.interrupt();
-  image.release();
   await chat.waitForLines(3);
-  t.check({ lines: chat.lines, requests: chat.connection.requests.map((r) => r.operation) }, {
+  const beforeRelease = [...chat.lines];
+  image.release();
+  t.check({ lines: beforeRelease, requests: chat.connection.requests.map((r) => r.operation) }, {
     lines: ["init thr-parent", "user what is this? | image", "result interrupted error=true: Codex turn was interrupted"],
     requests: ["initialize", "thread/start"],
+  });
+});
+
+// A message accepted while the previous turn is still finishing (its result
+// is out, its cleanup is not) is owed its own result: a loss then gives it a
+// failure rather than silence.
+void test("A message accepted behind a finishing turn gets one failure when the connection is lost", async (t) => {
+  consoleLines(t, "error");
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const create = await backendWithCleanup(t, () => held);
+  const chat = await startChat(t, { create });
+  chat.send("first");
+  await chat.connection.requested("turn/start");
+  chat.emit(turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }));
+  await chat.waitForLines(3);
+  chat.send("second");
+  chat.connection.lose("code=1 signal=null");
+  await chat.ended;
+  release();
+  t.check(chat.lines, [
+    "init thr-parent",
+    "user first",
+    "result completed error=false",
+    "result failed error=true phase=turn: Codex turn threw before completing: Codex app-server connection lost (code=1 signal=null)",
+  ]);
+});
+
+// A cleanup that fails after the turn's result only logs: one result per turn.
+void test("A cleanup failure after the result is logged, not a second result", async (t) => {
+  const warnings = consoleLines(t, "warn");
+  const create = await backendWithCleanup(t, async () => { throw new TypeError("rm failed"); });
+  const chat = await startChat(t, { create });
+  chat.send("hello");
+  await chat.connection.requested("turn/start");
+  chat.emit(turnCompleted(PARENT, { id: "turn-1", rootTurnId: "turn-1", status: "completed" }));
+  await chat.waitForLines(3);
+  await chat.run.close();
+  t.check({ lines: chat.lines, warnings: warnings().filter((entry) => entry.startsWith("[codex-app-chat]")) }, {
+    lines: ["init thr-parent", "user hello", "result completed error=false"],
+    warnings: ["[codex-app-chat] Removing the turn's images failed: rm failed"],
   });
 });
 
