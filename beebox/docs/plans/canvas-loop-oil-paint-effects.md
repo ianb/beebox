@@ -6,342 +6,247 @@ issues: []
 ---
 # canvas-loop: oil paint strokes
 
-This plan makes one canvas-loop brushed stroke read as physical oil paint: an opaque body, bristle furrows inside it, ridges that catch light, edges that break up where the paint runs thin, and a flat, ragged end. It adds two fields to the existing `bristle` brush and an `oil` preset. It also adds a fact-only dotting warning and two small tool fixes. Pigment mixing, canvas weave, glazing and lighting by the scene's lamps go to a follow-up plan.
+This plan lands the round-5 prototype brush as three presets of the `bristle` brush: `oil`, `acrylic` and `gouache`. A stroke drawn with one of them reads as physical paint: an opaque body with displaced-paint rims, irregular grooves, highlights on the crests only, and colour picked up from the stroke under its start. An agent writes `brush: "oil"`.
 
-**Issues addressed:** none. I searched `issues/` (open and closed) for `oil`, `impasto`, `aibrush`, `bristle`, `dotting`, `faint mark` and `crop1`. The only hits were unrelated (`2026-03-16-review-all-prompts.md` and four closed items that mention "oil" or "bristle" in other senses).
+**Issues addressed:** none. I searched `issues/` (open and closed) for `oil`, `impasto`, `aibrush`, `bristle`, `pickup`, `gouache` and `acrylic`. The hits were unrelated (todo "pickup" items, and closed items that use "oil" or "bristle" in other senses).
 
 ## Design
 
-No design section: this changes what a canvas-loop sketch can draw, not what a person meets in the box. The audience is the sketch agent, and the brush docs (`canvas-loop/facts/brush-strokes.yaml`) are its interface.
+No design section: this changes what a canvas-loop sketch can draw, not what a person meets in the box. The audience is the sketch agent; its interface is the brush docs produced from `canvas-loop/facts/brush-strokes.yaml`.
 
-The success measure, from the boxholder after seeing the night demo: "the brush texture is very disappointing. The original looks like actual paint was applied, and the new ones are just swatches of digital color." So a stroke must read as physical paint at 1:1 and at 3×. Mixing, weave and glaze come after.
+The success measure is the boxholder's verdict on round 5 (`scratch/oil-plan/round5/final-b.png`): "that is much better! I think we could mostly call this success." The `oil` preset uses the prototype's values, and `final-b.png` is the visual reference for the night demo repainted with it. It cannot be pixel-identical: the port renumbers random channels, and real pickup also takes colour from strokes the prototype's sketch did not register (the ink outlines).
 
 ## Smallest fix and budget
 
-**Smallest fix.** Keep the night demo's two-layer recipe and tune its parameters. This was tried in the demo (`scratch/night-demo/NOTES.md`, "Brushes and options per area") and it fails: the `wet` body has a round end and flat colour, and the `bristle` overlay is see-through (gap 4 in the notes). No parameter adds height, furrows, or a cut end.
+**Smallest fix.** Keep the night demo's two-layer recipe (`wet` body plus a `bristle` overlay) and tune it. That was tried and fails: the `wet` body ends round and flat, and the bristle overlay is see-through (`scratch/night-demo/NOTES.md`, gap 4). No parameter adds height, rims or a cut end.
 
-**Chosen design.** Three tracks, in implementation order:
+**Chosen design.** Port the round-5 prototype (`scratch/oil-plan/round5/proto/`, diff against tracked source in `round3/proto-vs-tracked.diff` plus `round5/proto-vs-round3.diff`) into tracked code without its variant switches, in two tracks:
 
-1. **Paint body** (`body: "paint"` on the bristle brush): the bristles tile the width into one opaque film, grouped into strands that part and close; paint runs out as breaks, not a fade; the ends are cut ragged and flat.
-2. **Relief** (`relief: 0..1` on the bristle brush): each covered pixel is shaded by a fixed light from the upper left, from one height function of the pixel's position across the stroke (strand ridges, narrow furrows between bristles, a pile toward each edge).
-3. **Tool fixes:** a fact-only dotting warning; the faint-mark warning names the mark's position; `cli zoom` names each crop by its rectangle so a second call does not overwrite the first.
-
-Plus the `oil` preset (track 1), the brush docs (facts), and the `brushes` example's preset list.
+1. **The paint body** (a `medium` on the bristle brush, three presets): round 2's opaque body and cut ends, round 3's relief and 4-sample shading, round 5's irregular grooves, and the pickup shading.
+2. **Pickup selection** on the CPU, per picture, in lowering.
 
 **Estimate (changed lines, additions plus deletions):**
 
 | Part | Source | Tests |
 |---|---|---|
-| Brush types, preset, validation, base colour (`types.ts`, `presets.ts`, `expand.ts`) | 45 | 40 |
-| Stroke record, reach, bristle count by width (`brush-pack.ts`, `brush-reach.ts`) | 35 | 20 |
-| Paint body in the `bristles` entry (`shader-bristle.ts`) | 90 | — |
-| Relief: height function and shading, WGSL and its TS mirror (new `src/gpu/relief.ts`), `runFs` (`shader-mark.ts`), run vertex layout (`mark-atlas.ts`, `shader-bristle.ts`), `bakesColour` (`expand.ts`) | 125 | — |
-| GPU tests for body and relief, with controls, short marks, cache, legacy pixels (new `test/gpu/mark-atlas.oil.gpu.test.ts`) | — | 340 |
-| Dotting warning (new `src/headless/scene/dotting.ts`, `surface.ts`) | 130 | 90 |
-| Faint position, zoom names (`faint.ts`, `surface.ts`, `headless/cli/main.ts`) | 25 | 30 |
-| `brushes` example preset list | 2 | — |
-| **Total source and tests** | **452** | **520** → **972** |
+| Types, presets, validation, bristle count by width, reach (`types.ts`, `presets.ts`, `brush-reach.ts`) | 65 | 10 |
+| Record words, base colour and cache key (`brush-pack.ts`, `shader-brush.ts`, `expand.ts`) | 30 | — |
+| Paint body in the `bristles` entry (`shader-bristle.ts`) | 100 | — |
+| Relief, grooves, pickup mask, medium table, `runFs` (`shader-mark.ts`, `mark-atlas.ts`) | 170 | — |
+| Pickup index and wiring (new `scene/brush/pickup.ts`, `lower.ts`, `marks.ts`) | 100 | 50 |
+| GPU checks (new `test/gpu/mark-atlas.paint.gpu.test.ts`) | — | 140 |
+| `brushes` example | 5 | — |
+| **Total** | **470** | **210** → **680** |
 
-- Authored docs: about 90 lines (`facts/brush-strokes.yaml` for the fields, the preset and the dotting fact; `facts/perf.yaml` for the zoom names and faint position; one `ACKNOWLEDGEMENTS.md` entry).
-- Generated output: about 60 lines (`docs/brush-strokes.md`, `docs/perf.md`, produced from the facts).
-- Total counted against the 2,000-line rule: about 1,060. This is not a BIG CHANGE, so no split is needed. The follow-up plan (see NOT in scope) is separate work, not a second half of this one.
+- Authored docs: about 70 lines (`facts/brush-strokes.yaml`: the three presets, the two fields, the painting-approach fact; an `ACKNOWLEDGEMENTS.md` entry).
+- Generated output: about 50 lines (`docs/brush-strokes.md`, one line of `docs/start.md`).
+- Total against the 2,000-line rule: about 750. The source is above the boxholder's 300-450 for the brush because the pickup index (about 100) is counted with it; the brush alone is about 370. Not a BIG CHANGE.
 
 **Spread of changed signatures.**
-- `BristleBrush` (`canvas-loop/src/core/brush/types.ts:72`) gains two optional fields. Readers of the bristle kind in `src/` (excluding examples): 19 lines from `grep -rn '"bristle"'`, in `work-sources.ts`, `marks.ts`, `mark-atlas.ts`, `brush-pass.ts`, `brush-pack.ts`, `brush-reach.ts`, `expand.ts`, `prepare.ts`. Optional fields change none of them except where they read the new fields.
-- `RUN_FLOATS` (`shader-bristle.ts:10`) grows from 24 to 28. Readers: `brush-pack.ts` (`bristleBytes`, `scratchNeed`), `mark-atlas.ts` (the run pipeline's vertex layout, `attrs("vertex", RUN_FLOATS / 4)` at line 96), `brush-pass.ts`, and the bristle GPU test. All read the constant, so the change is one line plus the new attribute in `runVs`.
+- `BristleBrush` (`src/core/brush/types.ts:72`) gains two optional fields. Optional fields change no existing reader.
+- `RUN_FLOATS` (`src/gpu/shader-bristle.ts:10`, `export const RUN_FLOATS = 24;`) becomes 32. Readers, from `grep -rn RUN_FLOATS src test`: `brush-pass.ts:298,314`, `brush-pack.ts:89,138`, `mark-atlas.ts:96`, `renderer.ts:352`, and the bristle test. All read the constant.
+- `STROKE_WORDS` (`src/gpu/shader-brush.ts:36`, `export const STROKE_WORDS = 24;`) becomes 25. Readers: `brush-pack.ts:70,108,211,240,259,273`. All read the constant.
 
 ## Stated preferences this plan trades against
 
-- **Boxholder:** "The paintbrush effects look pretty cool. Try to add it." and "the brush texture is very disappointing … just swatches of digital color." The plan leads with the stroke look.
-- **Coordinator brief:** prefer new fields on existing brushes or a new preset over new concepts; keep it minimal and deterministic.
-- **Engineering principle 8 (one way to do each thing).** A second way to get relief exists: lit groups with `material.bevel`. Relief here is baked into the stroke with a fixed light. The trade-off is recorded under *Could this be simpler?* and in the follow-up: scene-lit relief goes through lit groups, not a third mechanism.
-- **Principle 3 (validate at boundaries).** `relief` without `body: "paint"`, and `relief` with a gradient stroke, are refused when the brush resolves, with a message naming the fix.
-- **Principle 10 (testability).** The shading decision is a pure height function with a TS mirror, so a GPU test checks pixels against a closed form.
-- **canvas-loop determinism** (`canvas-loop/AGENTS.md`, "A re-run reproduces the exact pixels"): every random value comes from the existing `rand1` hash on the stroke's seed; no new state.
-- **Precedent:** the colour-jitter fields (`hueJitter`, `lightJitter`) bake the colour into the mark and refuse a gradient stroke (`canvas-loop/src/scene/brush/expand.ts:167-168`, `"hueJitter and lightJitter need a solid stroke colour, not a gradient"`). Relief follows the same pattern.
-- **AGPL source.** aibrush is AGPL-3.0. Its code is not copied. Mechanisms are described in our own words in `research/aibrush/README.md`, and the formulas in this plan are our own.
+- **Boxholder, settled:** the brush is the round-5 prototype; three presets of one brush; painting-approach advice in the facts; tool fixes and the shared height layer out of this plan; lean tests. "Keep it minimal and agent-friendly. An agent should mostly write `brush: "oil"`."
+- **Boxholder, on size:** the earlier plan had 340 test lines, and the boxholder asked why the plan was so many lines for a brush. Tests here are five checks plus one pure-function test.
+- **Principle 8 (one way to do each thing).** Relief also exists as `material.relief` in a lit group. This plan bakes relief with a fixed light into the stroke; scene-lit paint is a later plan (NOT in scope).
+- **Principle 3 (validate at boundaries).** `pickup` without a `medium`, and a `medium` with a gradient stroke, are refused when the brush resolves or expands, with a message naming the fix.
+- **Determinism** (`canvas-loop/AGENTS.md`: "A re-run reproduces the exact pixels"): every random value hashes the stroke's seed; pickup is a pure function of the recorded scene.
+- **Precedent:** the colour-jitter fields bake the colour and refuse a gradient (`src/scene/brush/expand.ts:168`, `"hueJitter and lightJitter need a solid stroke colour, not a gradient"`). The paint body follows the same path.
+- **AGPL source.** aibrush is AGPL-3.0. No code is copied; the shader is our own (`research/aibrush/README.md` describes their mechanisms in our words).
 
 ## What already exists
 
-- **The `bristles` compute entry** (`canvas-loop/src/gpu/shader-bristle.ts:151-189`). One thread per bristle walks the contour's samples and writes runs as mitred strips. It computes each bristle's offset, strength, thickness and `dryAt` (lines 167-170): `let strength = 0.55 + 0.45 * rand1(seed, 24u, b);` and `let dryAt = (sf(st, 14u) * total + width * 8.0) * (0.7 + 0.6 * r3) * (1.0 - 0.35 * abs(offset));`. `bpoint` (lines 56-70) fades alpha past `0.7 × dryAt` and opens 2.5 px gaps: `if (dry < 1.0 && rand1(w.seed, 30u + w.b, u32(floor(c.s / 2.5))) > dry) { gap = 0.0; }`. **Reuse:** the paint body is a branch in this entry. The `lines` path stays byte-identical, so the bristle goldens in `canvas-loop/test/fixtures/brush-golden/bristles-*.f32.gz` hold.
-- **Strip vertices** (`shader-bristle.ts:133-135`): 24 floats, of which the last three are zero: `us[t].x, us[t].y, us[t].z, 0.0, 0.0, 0.0`. **Reuse:** the relief data goes in those slots plus four new floats.
-- **`runFs`** (`canvas-loop/src/gpu/shader-mark.ts:61-74`). It computes the signed distance across the strip, `u`, from barycentric coordinates, and box-filters coverage: `let cov = max(0.0, min(u + 0.5, hw) - max(u - 0.5, -hw));`. **Reuse:** relief shading is added after the coverage, in the same fragment.
-- **The mark atlas** (`canvas-loop/src/gpu/mark-atlas.ts:1-10`): "Bristle marks' strips follow, in batches of their own … A mark's draw then reads its slot … so a mark's opacity applies once however many dabs, capsules or strips overlap." Strips composite with premultiplied source-over (line 88). **Reuse as-is.**
-- **The stroke record** (`canvas-loop/src/gpu/brush-pack.ts:63`): `if (b.kind === "bristle") return [...head, Math.round(b.bristles), b.flow, b.load, b.spread, 0, 0, ...colour];`. Words 16 and 17 are zero for a bristle stroke. **Reuse:** word 16 holds `body`, word 17 holds `relief`.
-- **Baked colour** (`canvas-loop/src/scene/brush/expand.ts:197`): `const base = brush.kind !== "smear" && jitterOf(brush) !== undefined ? baseColour(req.paint, req.colors) : undefined;`. A mark with a base colour is drawn from its slot's own colour (`canvas-loop/src/gpu/records.ts:88`, `src: it.tinted ? 4 : 3`). **Reuse:** relief needs the shaded colour in the slot, so `relief > 0` also takes the base-colour path.
-- **Lit groups** (`canvas-loop/src/gpu/material.ts:1-10`, `light.ts`, `shader-light.ts`). Material layer 0 holds "surface normal x, y (as 0.5 + n/2), shine, coverage". A brushed mark in a material layer draws one flat material colour at its coverage (`canvas-loop/src/gpu/lower.ts:260`, `mat: a.mat`). Pictures inside a lit group are not kept tiles: `if (v.kind === "picture" && here.lights === undefined && here.mat === undefined)` (`lower.ts:286`) guards the kept-tile path. **Answer to the brief's question:** paint height could feed layer 0 as normals, but not as a height layer; layer 1's height is a shadow caster's height. Making strips write their own normals into layer 0 needs a second output from the mark atlas. It would also make the demo re-lower its 13,778 strokes three times a frame (colour and two material layers), because a picture in a lit group is not kept. That is the follow-up's scene-lit relief, not this plan's.
-- **Faint-mark warning** (`canvas-loop/src/headless/scene/faint.ts:44`): it names the call, the picture and the sketch line, `(at ${m.line})`, not where on the canvas the mark is. It is called from `surface.ts:180` (`this.#warnFaint();`). **Reuse:** the dotting warning sits beside it with the same once-per-run shape.
-- **`cli zoom`** (`canvas-loop/src/headless/cli/main.ts:108`): `` `${basename(file, ".png")}-crop${index + 1}.png` ``. Each call numbers from 1, so a second call overwrites `crop1.png`.
-- **Monotony experiment code** (`scratch/monotony/detect.ts` in this worktree, gitignored, 560 lines). Its mark walk over `hitScene()` is the base for `dotting.ts` (`research/aibrush/monotony-experiment.md`, "Recommendation" 1).
+- **The `bristles` compute entry** (`src/gpu/shader-bristle.ts:151-189`): one thread per bristle walks the contour's samples and writes runs as mitred strips. `bpoint` (lines 56-70) sets each point's alpha, and `emitRun` (lines 94-142) writes six vertices per segment, with floats 3 and 21-23 zero: `us[t].x, us[t].y, us[t].z, 0.0, 0.0, 0.0`. **Reuse:** the paint body is a branch in these functions, taken only when the record's medium word is above 0. The `lines` path keeps its arithmetic, so the bristle goldens (`test/fixtures/brush-golden/bristles-*.f32.gz`) hold.
+- **`runFs`** (`src/gpu/shader-mark.ts:61-74`) box-filters coverage across the strip: `let cov = max(0.0, min(u + 0.5, hw) - max(u - 0.5, -hw));`. **Reuse:** the paint branch adds the height function and shading after it.
+- **The stroke record** (`src/gpu/brush-pack.ts:63`): `if (b.kind === "bristle") return [...head, Math.round(b.bristles), b.flow, b.load, b.spread, 0, 0, ...colour];`. Words 16 and 17 are zero for a bristle stroke; the shader reads words 10-15 and 18-23 (`grep -o "sf(w*\.*st, [0-9]*u)" src/gpu/shader-bristle.ts | sort -u`).
+- **Baked colour** (`expand.ts:197`): `const base = brush.kind !== "smear" && jitterOf(brush) !== undefined ? baseColour(req.paint, req.colors) : undefined;`, and the cache key leaves the paint out unless tinted (`expand.ts:239-241`). A tinted mark is drawn from its slot's own colour (`src/gpu/records.ts:88`, `src: it.tinted ? 4 : 3`). **Reuse:** one predicate, "bakes its colour" (jitter or a medium), decides both.
+- **Bristle reach** (`src/scene/brush-reach.ts:14-19`) bounds a bristle mark's box from `bristles`, `spread` and a drift of 0.12. **Extend:** a paint body drifts up to 0.145, swells 12% at the start, and reaches up to 0.25 width past the path's ends.
+- **Lowering** (`src/gpu/lower.ts`): `lower(scene)` walks `scene.children` (line 112); a kept picture's tile lowers `v.children` (line 84); a picture in a lit group lowers them in place (line 297). Every brushed shape goes through `#brushed` (line 248) to `brushDraw` (`src/gpu/marks.ts:118`). **Reuse:** pickup is indexed per children array at those three places.
+- **The prototype's pickup choice** (`scratch/oil-plan/round5/pickup.ts`, 56 lines): a 32 px grid of marks in draw order; the latest earlier mark whose centre polyline passes within its half width of the start. It ran in the sketch. **Rebuild** in `scene/brush/pickup.ts` over scene nodes, with numeric grid keys.
 
 ## Prior art (external)
 
-- **aibrush** (https://github.com/neokrasav4ik/aibrush, AGPL-3.0, read at `e6c998a`). *Adopted (modelled on), ideas only.* We took these mechanisms: bristles grouped into strands that share load, length and drift; paint that runs out by switching a bristle off past a steep threshold ("narrower and sparser, not thinner"); a fixed light from the upper left with a low default strength; and a ragged, slanted lift-off end. I verified each in their engine. A reviewer agent read `кисть/пряди.py`, `борозда.py`, `укладка.py` and `свет.py`, and a minimal script rendered four strokes with the engine (`scratchpad/aibrush-run/paint3.py`, about 0.03 s per stroke at 8 px/mm). The key differences from our design: they light one summed height field once per canvas; they rasterize at 2× resolution; and their strokes add thickness on top of earlier paint. The landing commit adds an `ACKNOWLEDGEMENTS.md` entry.
-- **Kubelka-Munk pigment mixing** (aibrush `краска.py`; Kubelka and Munk, 1931). *Evaluated only;* it goes to the follow-up.
-- No other prior art is needed: the relief model is the standard "normal from a height gradient, Lambert term relative to a flat surface" that `shader-light.ts:232` already uses (`let ndl = max(dot(N, Ld), 0.0);`).
+- **aibrush** (https://github.com/neokrasav4ik/aibrush, AGPL-3.0). *Adopted (modelled on), ideas only:* strands that share load and lift-off, paint that runs out as breaks rather than a fade, a fixed upper-left light. The landing commit adds an `ACKNOWLEDGEMENTS.md` entry.
+- **IMPaSTo** (Baxter, Wendt, Lin, NPAR 2004, https://gamma.cs.unc.edu/IMPASTO/publications/Baxter-IMPaSTo_Print-NPAR04.pdf). *Adopted (modelled on):* the rims come from displaced paint, here as a closed-form profile, not a simulation.
+- **Pickup** as in Procreate's Pull and Krita's smudge dulling (`research/oil-stroke-rendering/README.md`, the tools table). *Adapted:* chosen per stroke on the CPU, not by reading the canvas.
 
 ## Ontology
 
-- **Bristle brush** (existing, `types.ts:72`, `kind: "bristle"`): separate bristles that follow the path.
-- **Bristle** (existing, `shader-bristle.ts:49`, `struct Bristle`): one strip walker. It gains `start` and `end` (arc length where it touches and lifts) and a strand index.
-- **`body`** (new field, `"lines" | "paint"`, default `"lines"`): how the bristles lay paint. `"lines"` is today's separate lines. `"paint"` is one opaque film. It is not an opacity: `opacity` and `flow` keep their meanings.
-- **Strand** (new, internal only, not an API word): four neighbouring bristles that share a drift, a paint load and a lift-off length. It is identified by `bristle / 4`.
-- **`relief`** (new field, `0..1`, default 0): how strongly the paint body's ridges, furrows and edge pile take a fixed light from the upper left. It is baked into the stroke's colour. It is not `Material.relief` (`core/paint.ts:258`, "How far the surface rises from the page, 0..1; with `bevel` it shapes the normals"), which is read only inside a lit group. The two share a meaning, "how far the surface rises", so they share the word.
-- **Stroke height** (new, internal): one function `h(o, along)` in device pixels of the position across the stroke, `o` in −1..1 of the half width, and along it. Every strip that covers a pixel evaluates the same function, so overlapping strips agree.
-- **`oil`** (new preset): `{ kind: "bristle", body: "paint", relief: 0.6, bristles: 20, flow: 1, load: 1.3, spread: 0.4, lightJitter: 0.06, opacity: 1, grain: 0 }`. The values are tuned in chunk 4.
-- **Dot** (existing term, `research/aibrush/monotony-experiment.md`): a brushed mark shorter than 1.5 of its width.
+- **Bristle brush** (existing, `types.ts:72`, `kind: "bristle"`).
+- **`medium`** (new field, `"oil" | "acrylic" | "gouache"`, absent by default): the brush lays one opaque paint body with that medium's rims and sheen. Absent means today's separate bristle lines. It is not a preset name, although each preset sets its own medium.
+- **`pickup`** (new field, 0..1): how much of the colour under the stroke's start it drags along.
+- **Under colour** (internal): the solid colour of the topmost earlier brushed stroke whose centre line passes within its half width of this stroke's start, in the same picture. Not a field; the renderer chooses it.
+- **Medium table** (internal, WGSL): per medium, relief height, rim sharpness and crest highlight strength. Oil: relief 1, soft rims, highlight 0.8 (round 5's values). Acrylic: crisper rims, a low highlight. Gouache: relief near 0, no highlight. Relief is not a public field: it would be a second word beside `material.relief` (`src/core/paint.ts:258`) for a value that the medium already decides.
+- **Presets** `oil`, `acrylic`, `gouache` (new): bristle brushes with a medium, `grain: 0`, `flow: 1`, `opacity: 1`, and their own `pickup` and `load` (how fast paint runs out). Oil is the prototype's brush exactly: `bristles: 22, flow: 1, load: 1.4, spread: 0.45, pickup: 0.5` (`scratch/oil-plan/round5/brushwork-tea.ts:97-101`). Acrylic: pickup 0.1, a lower load. Gouache: pickup 0, a higher load. Final acrylic and gouache values come from the preset sheet in chunk 4.
+- **Bristle count by width** (internal): a paint body uses `min(bristles, max(3, round(width / 2)))` bristles, `width` in brush space, as the prototype sketch chose them. One function, used by expansion and reach.
 
 ## Tracks / scope
 
-### Track 1: paint body
+### Track 1: the paint body
 
-- **What.** `body: "paint"` changes the `bristles` entry for that stroke:
-  - Bristles tile the width: the strip thickness is `1.35 × width / bristles`, not `2.2 ×`.
-  - Every bristle lays at full alpha where it touches; strength and load noise are dropped from alpha.
-  - Bristles drift with their strand, so strands part and close.
-  - The dry-out is counted in pressure-weighted length, so a light hand lasts longer.
-  - Past `0.75 × dryAt` a bristle switches off in streaks and narrows (to 0.45 of its thickness), never fading.
-  - Each bristle starts and ends at its own arc length: strand jitter plus a slant across the width, so the end is cut flat and ragged.
-  - The bristles that a paint-body stroke uses are `min(bristles, max(3, round(device width / 2)))`, so a strip is never under about 2.7 px. One function, `paintBristles(brush, widthPx)`, gives this count to packing (`bristleUnits`, `scratchNeed`), the stroke record and the shader together. Without it, the `oil` preset's 20 bristles on an 8 px mark make strips 0.54 px wide (`1.35 × 8 / 20`), which take fractional coverage and let the ground show through.
-  - Short marks: a one-sample contour stays a stamp dot, as today (`mark-atlas.ts:47-52`). A contour shorter than two widths, or with fewer than four samples, gets no end or start cut, since its only samples may lie outside a trimmed interval and leave an empty strip.
-- **Why.** The demo's gaps 2, 3 and 4 (`scratch/night-demo/NOTES.md`). The `wet` body ends round because "Stamp and smear dabs are circles". Bristle alpha is "0.55–1.0 strength, so even `flow: 1` lets the colour beneath show through". The dry-out is "a smooth fade to transparent: a haze".
+- **What.** A bristle brush with a `medium` lays the round-5 paint body. In the `bristles` entry: bristles tile the width, grouped in strands of four that drift together; each bristle's paint film runs out with length and breaks in streaks; each bristle starts and ends at its own arc length, so the start swells and the end is cut ragged; run ends are faded by their distance along the strip. In `runFs`: the pixel's position across the stroke `o` and along it `t` (in widths) give one height function for every strip, so overlapping strips agree: a trough, an asymmetric bead along each edge (round 3), irregular grooves and hairlines (round 5), strand ridges, grain and a start blob. Four rotated-grid subsamples shade it with the fixed light, a crest-only highlight and cavity darkening. The colour first gets the round-3 tone field and, when the stroke has an under colour, the round-5 pickup mask.
+- **Why.** The boxholder accepted this look (round 5). Each part has its reason in `round3/NOTES.md` ("What changed") and `round5/NOTES.md` ("What changed"): the bead removes the outline look, detail scaled by width makes 10 px dabs read as paint, grooves made irregular remove the combed look.
 - **Direction.**
-  - `BristleBrush` gains `readonly body?: "lines" | "paint"`. `KIND_FIELDS.bristle` gains `body: undefined` (checked as an enum, as `tip` is at `presets.ts:169-171`).
-  - Stroke record word 16 is `body === "paint" ? 1 : 0`.
-  - In `shader-bristle.ts`, a `paint` branch in `bpoint` and in the `bristles` main covers strength, thickness, `dryAt`, `start` and `end`, drift, and the gap rule.
-  - The pressure-weighted length is a running sum in the main loop's single walk (lines 177-187), passed into `bpoint`. `emitRun` calls `bpoint` only for positions, which do not depend on it.
-  - `bristleReach` (`brush-reach.ts:14-19`) uses the paint-body thickness and drift when `body` is `"paint"`, so the mark box still holds every strip.
-- **Vocabulary lock-ins.** `body`, with the values `"lines"` and `"paint"`; the preset name `oil`.
+  - `BristleBrush` gains `medium?` and `pickup?`. `KIND_FIELDS.bristle` gains `medium: undefined` (checked as an enum, as `tip` is at `presets.ts:169-171`) and `pickup: UNIT`. `resolveBrush` refuses `pickup` without a medium: `brush pickup needs a medium ("oil", "acrylic" or "gouache")`.
+  - Expansion: a bristle brush with a medium bakes its colour (the base-colour path and the cache key), and its `BristleSet.brush` carries the bristle count by width. `bristleReach` takes the paint-body drift, swell and thickness.
+  - Record words: 16 the medium (0 none, 1 oil, 2 acrylic, 3 gouache), 17 the pickup amount, 24 the under colour as `0xRRGGBB` (exact in f32, below 2^24). The pickup amount is written as 0 when the stroke has no under colour, so a miss never mixes toward black and a real black hit still does. `STROKE_WORDS` 25.
+  - Strip vertices: `RUN_FLOATS` 32. Flat floats 3 (seed, low 24 bits), 21 (medium), 22 (pickup amount), 23 (under colour). Floats 24-27 and 28-31 are two interpolated `vec4f`: the drifted offset, the half width at that sample (device px), the distance along the stroke in stroke widths (`t`, divided in `emitRun` in brush space, so it does not change with the pixel ratio), the film; and the width taper, the distance from the run's end, the stroke width in device px, the bristle count. Each strip corner writes its own sample's values. A `lines` strip writes zero in all of them. The producer (`emitRun`) and the consumer (`runVs`, `runFs`) are changed in one commit with this layout as a comment in both; the prototype read the stroke width from `uc.w` and the end distance from `iw.w`, which move.
+  - The prototype's variant switches go: no lip, no 1-sample path, no strand tone or flecks, no debug outputs. Grooves are always the irregular ones.
+- **Vocabulary lock-ins.** `medium` with `"oil"`, `"acrylic"`, `"gouache"`; `pickup`; the preset names.
+- **One-sample marks.** A contour of one sample stays a stamp dot (`bristleDots`, `mark-atlas.ts:39-52`), flat, with no relief or pickup. Such a one-sample dot comes from a path under about one sample step long (0.75-3 brush units for a bristle brush, `prepare.ts:29`, `Math.max(0.75, Math.min(3, width / 8))`). Documented in the medium fact; accepted.
 - **Depends on.**
-  - Words 16-17 of a bristle stroke record are free: `brush-pack.ts:63` (quoted above) writes `0, 0` there. The bristle shader reads words 10-15 and 18-23 only: `grep -o "sf(w*\.*st, [0-9]*u)" shader-bristle.ts | sort -u` lists 10, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22, 23. The `dabs` entry reads words 16-17 as `scatter` and `soft`, but only for stamp records and bristle dots. A bristle dot is a stamp job built by `bristleDots` (`mark-atlas.ts:47-52`) with its own stamp record, so it never sees words 16-17 of a bristle record.
-  - The `lines` path is untouched. The branch is taken only when word 16 is 1, and existing strokes write 0. The prototype's edits kept the old path's arithmetic: `select(old, new, oil)`, and an early return in `runFs` when relief is 0. It was not rendered against the old path, so the bristle goldens are the binding check (chunk 1's done-when).
-  - Opacity holds: in the prototype, `scratch/oil-plan/proto-out/frame-0000.png` showed no ground through the yellow stroke after `grain: 0` and full alpha. With `grain: 0.35` (the bristle preset's), paper grain cut the coverage and the blue showed through. So the `oil` preset sets `grain: 0`.
-  - Determinism: every new random value is `rand1` or `noiseCh` on the stroke's seed, on new channels: 25-28 indexed by strand, and `200u + bristle` and `300u + strand` for the per-bristle and per-strand noise. Today's channels (`grep -o "rand1(…\|noiseCh(…" shader-bristle.ts`) are 13, 14, 21-24, and the per-bristle ranges `30u + b`, `40u + b` and `60u + b`, which reach 123 at 64 bristles. So the new channels collide with none.
-- **First implementation chunk.** Add `body` to the types, validation and record; add the `paint` branch for tiling, full alpha, strand drift and the dry-out by breaks (not yet ends or pressure). Test: existing bristle GPU tests are byte-identical, and a new test shows an opaque `body: "paint"` stroke covers ≥ 99% of its inner area at alpha 1.
+  - The `lines` path is untouched. Every new branch tests the medium word, and existing strokes write 0 there (`brush-pack.ts:63`). The bristle test compares floats 3 and 21-23 exactly (`test/gpu/mark-atlas.bristle.gpu.test.ts:133`, `const exact = [3, 8, 9, 10, 11, 21, 22, 23].every(…)`), and `stripOf` (lines 95-111) fills floats past 20 with zeros, so a `lines` strip must keep zeros in floats 21-31. The existing test checks it.
+  - New random channels must not collide. `rand1(seed, ch, idx)` takes the channel second. Today's channels are 13, 14, 21-24 and `30u + b`, `40u + b`, `60u + b` (up to 123 at 64 bristles). The prototype adds channels 25, 27-29 and 31-33, and per-bristle or per-strand ranges `200u +`, `280u +`, `360u +`, `440u +` and `600u +` (the highest, `440u + b`, reaches 503). Channels 31, 32 and 33 are also `30u + b` for bristles 1, 2 and 3, so those bristles' gap hashes would correlate with their lengths. **Fixed in the port:** the prototype's single channels (25, 27-29, 31-33) move to 700-709.
+  - The longest bristle shrinks, for `lines` strokes too: one stride serves both. The per-batch output limit is 64 MiB (`brush-pass.ts:37`); a bristle of n samples needs `(n − 1) × 6 × RUN_FLOATS × 4` bytes (`brush-pack.ts:88-90`). The most samples one bristle can have falls from 116,509 to 87,382. Samples are 0.75-3 brush units apart (`prepare.ts:29`), so the shortest stroke that now fails is about 65,000 brush units long. It fails at lowering with the existing message ("split the path into shorter ones", `brush-pack.ts:96`). Accepted: no sketch draws one stroke that long.
+  - Two test helpers hard-code the 24-word stroke record (`test/gpu/mark-atlas.bristle.gpu.test.ts:275`, `test/gpu/brush-pass.gpu.test.ts:434`, `4 + 16 + 24`); they move to the constants. The golden comparison checks floats 3 and 21-23 exactly (line 133); it extends to 24-31, so a `lines` strip with garbage in the new floats fails.
+  - A gradient stroke with a medium would bake no colour: the shader multiplies the black coverage stand-in (`shader-bristle.ts:146`, `if (sf(w.st, 23u) <= 0.5) { return vec3f(0.0); }`). Taking the base-colour path refuses it (`expand.ts:168`), with the message generalised to name the medium.
+- **First implementation chunk.** Types, presets, validation, record words, `RUN_FLOATS` 32 with zeros for `lines`, the paint branch in both shaders, bakes-colour, reach. Tests: the bristle goldens unchanged; opacity; the rim profile; the presets differ.
 
-### Track 2: relief
+### Track 2: pickup selection
 
-- **What.** `relief: r` (0..1) shades each covered pixel of a paint-body stroke. The pixel's position across the stroke is `o = o_strip − u / half(p)`. Here `half(p) = width / 2 × (0.35 + 0.65 p)` is the stroke's current half width in device pixels at the sample's pressure `p`, the same factor that spreads the bristles (`shader-bristle.ts:66`, `let spread = ((w.br.offset + drift) * w.width * (0.35 + 0.65 * c.p)) / 2.0;`). `o_strip` is the strip's drifted offset. Both are interpolated along the strip. The height there is `h(o, along)`:
-  - **Strand ridges:** smooth value noise over `o`, about `bristles / 4` bumps across, amplitude 2.2 px, and varied along the stroke.
-  - **Furrows:** a dip of up to 1.4 px, about 1 px wide, at each bristle boundary, with its depth by hash per boundary.
-  - **Edge pile:** +2.5 px rising from `|o| = 0.45` to 0.85, then falling off the edge.
-  - **No per-bristle term.** Nothing that differs between bristles (drying, narrowing, strength) enters `h`. Drying shows as breaks in coverage (track 1), so overlapping strips always agree on the height of a point.
-
-  The slope across the stroke comes from a central difference of `h` over one pixel. The shade is `colour × max(0.05, 1 + 0.55 r (n·L / L_z − 1)) + specular`, with `L = normalize(−0.5, −0.6, 0.62)` and a Blinn-Phong highlight (exponent 24, flat highlight subtracted). A flat surface therefore keeps its colour exactly.
-- **Why.** Gap 1 ("No relief … every stroke is flat colour") and the boxholder's measure: "ridges with paint height that catch light". Relief cannot be added after the stroke is drawn, because a group or shader effect sees colour only ("Alpha is kept: the shader cannot paint where the group drew nothing", `docs/effect-shader.md`), and no layer holds height.
+- **What.** Lowering chooses each paint-body stroke's under colour as it lowers the stroke, in draw order. Each scope (the top level, each kept picture's tile, a picture in a lit group) gets a fresh pickup index in `Here`. In `#brushed`, before `brushDraw`: a stroke with `pickup > 0` asks the index for the latest source whose centre line passes within that source's half width of the stroke's first point; then the stroke is added as a source if it is paint. Positions are device pixels under `here.matrix`, so transforms and repeated occurrences of one `ShapeNode` are handled by the walk itself. Lowering is deterministic, so every tile of a picture makes the same choices.
+- **Sources** are brushed strokes that leave paint of their own colour: weight above 0, a solid `stroke` colour with alpha above 0, not a smear, `n.style.erase` false, brush opacity and (for stamp and bristle) flow above 0, and not inside a clip node, a mask, a group with a `clip` option or a group with opacity 0 (a flag in `Here`, set false there and inherited). Flat fills, backgrounds, text and images are not sources. The test is the centre polyline at full half width; a tapered or dry end can count where little paint lies. Closed contours include their closing edge; a one-point contour tests its point.
+- **What "under" means.** Pickup is the latest *eligible* brushed stroke under the start, in draw order. It does not model visibility: an eraser does not remove an earlier source, and a visible stroke inside a clip is not a source. This is the boxholder's rule ("the colour of the topmost earlier stroke under the stroke's start") with its exclusions stated in the pickup fact. One drawing has one under colour, taken at its first contour's first point, which all its contours share.
+- **Scope.** A pickup index is made fresh, with sources allowed, at `lower(scene)` and at each picture tile's lowering, whatever `Here` the caller had. Lowering a tile walks every child of the picture through `#brushed` whatever the tile's window (visibility is checked inside `brushDraw`), and the index step comes before that check, so every tile makes the same choices. Inside a lit group pickup is off (`Here.pickup` is undefined from the group inward, nested groups and material passes included): its children are lowered once per layer, and a nested lit group's emissive replay clears `mat` (`lower.ts:184-196`), so `here.mat` alone cannot tell a replay; its pictures are not kept tiles (`lower.ts:286`).
+- **Why.** The boxholder: real code chooses pickup "in the renderer, deterministically: the colour of the topmost earlier stroke under the stroke's start, chosen on the CPU per picture". Choosing it during the lowering walk keys it by draw occurrence, not by node object: the recorder can put one `ShapeNode` in two places (`src/scene/recorder/children.ts:69`, `a.out.push(x);` pushes the drawing value it is given, so one value placed twice is one node), and a `Map<ShapeNode, …>` would give both the same colour.
 - **Direction.**
-  - New `canvas-loop/src/gpu/relief.ts` exports `RELIEF_WGSL` (the `h` function and the shade) and `reliefShade(...)`, a TS mirror for tests. It ports the random hash as `random.ts` is ported (`shader-brush.ts:57-60`), with no `sin` hash.
-  - `shader-mark.ts` includes `RELIEF_WGSL`, and `runFs` shades when the strip's relief is above 0.
-  - `RUN_FLOATS` goes from 24 to 28. A paint-body strip vertex gains the relief strength, the bristle count and a seed in the free flat slots (float 3, floats 21-23), plus an interpolated (not flat) `vec4f` holding `o_strip`, `half(p)` and the arc length. Each strip corner writes its own sample's values: the corners at sample i and at sample i + 1 differ, so the values interpolate along the segment. (The prototype wrote sample i at all six vertices of a segment.) A `lines` strip writes zeros in all of them, as today: the bristle test compares floats 3 and 21-23 exactly (`test/gpu/mark-atlas.bristle.gpu.test.ts:133`, `const exact = [3, 8, 9, 10, 11, 21, 22, 23].every(…)`). The stride readers are `brush-pack.ts` (`bristleBytes`, `scratchNeed`), `mark-atlas.ts:96`, `brush-pass.ts`, `renderer.ts:352` (`bristleStrips`, `bytes: RUN_FLOATS * 4`) and the bristle test. All of them read the constant.
-  - **The longest bristle stroke shrinks by 1/7.** The per-batch output limit is 64 MiB (`brush-pass.ts:37`). A bristle of n samples needs `(n − 1) × 6 × RUN_FLOATS × 4` bytes (`brush-pack.ts:88-90`), so the most samples one bristle can have falls from about 116,500 to about 99,800. A stroke between those lengths, about 100 to 116 thousand device pixels long, now fails at lowering with the existing message ("split the path into shorter ones", `brush-pack.ts:96`). The risk is accepted: the error is clear, and no sketch draws one stroke that long.
-  - `expand.ts`: one predicate, `bakesColour(brush)` (jitter or `relief > 0`), decides both the base colour (line 197) and whether the paint is part of the expansion cache key (line 239-241, `const tinted = brush.kind !== "smear" && jitterOf(brush) !== undefined;`). With only line 197 changed, a red relief stroke and then a blue one with the same geometry, seed and brush (and jitter 0) share a cache key: the blue stroke would reuse the red base colour, and a gradient would hit the cache and skip its error. The gradient error names relief when relief caused it.
-  - `presets.ts`: `relief: UNIT`. `resolveBrush` refuses `relief > 0` without `body: "paint"`, with the message `brush relief needs body: "paint"`.
-- **Vocabulary lock-ins.** `relief` on the bristle brush; the fixed light direction (upper left), documented as fixed.
+  - New `src/scene/brush/pickup.ts`: `class PickupIndex { add(source): void; under(point): number | undefined }`. `add` only queues the source (its geometry, matrix, half width, colour) with the next draw ordinal. Every `under` call first flattens the queued sources (`geomContours`) into a 32 px grid; a source whose box spans more than 64 cells goes into a broad list instead, so a huge stroke costs one entry, not millions of cells. A query takes the highest ordinal that hits among the point's cell and the broad list (broad sources rejected by their box first). A scope with no pickup stroke never flattens anything.
+  - `Here` gains `pickup: PickupIndex | undefined` and `source: boolean`. `#brushed` passes the under colour to `brushDraw`, which passes it in the `ExpandRequest`; it is part of the expansion cache key and of `Prepared`; `strokeWords` writes it.
+- **Vocabulary lock-ins.** None public.
 - **Depends on.**
-  - The expansion cache key leaves the paint out unless the brush is tinted (`expand.ts:241`, `const paint = tinted || brush.kind === "smear" ? JSON.stringify(req.paint) : "";`). Hence the shared predicate above.
-  - The colour in a tinted slot is what the screen shows. The draw takes `src: 4` for a tinted mark (`records.ts:88`), and the prototype shows the shading in the final frame (`scratch/oil-plan/stroke-compare.png`).
-  - Overlapping strips agree on height only if `o` is the strip's real position across the current width. The prototype showed a zipper pattern while the drift was flat per segment, and it went away when drift was removed (prototype iteration 4). Hence the interpolated `o_strip`. With pressure below 1, dividing `u` by the full half width puts a pixel at the wrong `o`. Take a 40 px stroke at pressure 0.5: a strip at offset 0.5 sits 6.75 px from the centre line, which is 0.34 of the full 20 px half width. Hence `half(p)`. The shading test checks one overlap pixel at pressure 0.5 and one on a bend.
-  - The free vertex slots: `shader-bristle.ts:134-135` writes `0.0` at float 3 and floats 21-23. `runVs` (`shader-mark.ts:57-58`) reads them as `ph.w` and `uc.yzw`, and `runFs` does not read them today.
-- **First implementation chunk.** `relief.ts` with `h` and the shade in WGSL and TS; the 28-float layout; `runFs` shading; `bakesColour`. Test: with jitter 0, a horizontal paint-body stroke at `relief: 0` equals its colour on every interior pixel, and at `relief: 1` sampled pixels match `reliefShade` within 1/255.
-
-### Track 3: tool fixes
-
-- **What.**
-  1. **Dotting.** A `cli run` warning appears once per run when ≥ 30% of a captured frame's brushed marks (at least 30 marks) are dots (shorter than 1.5 of their width) and the dots cover ≥ 2% of the canvas. Coverage is the share of 4 px canvas cells that a dot's box touches, so marks stacked in one place count once. (The experiment summed `length × width`, which counts thirty coincident marks thirty times.) The warning states the share and the coverage, then names `brush-strokes.md` and gesture pressure as tools. It gives no verdict.
-  2. **Faint position.** The faint warning adds the mark's centre in its picture's coordinates, beside the picture name it already gives (`` `at (x, y) in picture "canal"` ``). Peaks are one per node, so a picture placed twice has one node and two canvas positions; the picture's own coordinates are the same for both. At the top level, picture coordinates are canvas pixels.
-  3. **Zoom names.** `cli zoom` names each crop `-crop-<x>,<y>,<w>,<h>.png`.
-- **Why.** These are the three tool problems listed in `NOTES.md` (the dotting warning is recommended by `research/aibrush/monotony-experiment.md`). "the faint-mark warning gives no position, so finding the one off-canvas overlay took a bisection by hand"; "`cli zoom` overwrites `crop1.png` on each call".
-- **Direction.**
-  - `src/headless/scene/dotting.ts` exports `dottingWarning(marks: readonly { length: number; width: number; box: { x0: number; y0: number; x1: number; y1: number } }[], canvas: { w: number; h: number }): string | undefined` (the box, in canvas pixels, places the mark in the coverage cells), a pure function, plus the scene walk from the experiment (transforms, `place` offsets, the copy dedup). `surface.ts` calls it beside `#warnFaint`, once per run.
-  - The faint warning takes the peak's mark box from `renderer.peaks`.
-  - Crop names come from the spec.
-- **Vocabulary lock-ins.** The dotting fact wording.
-- **Depends on.**
-  - The scene walk gave 100% dots on the dotted calibration sketch and at most 11% on every real piece (`monotony-experiment.md`, "Per-piece results"). This is UNVERIFIED by me; chunk 6 re-runs it on the night demo, the prototype demo and one calibration sketch before the threshold is fixed.
-  - Peaks are one per node (`src/gpu/peaks.ts:86-92`, `best.set(p.node, Math.max(best.get(p.node) ?? 0, alpha));`), and the node's geometry is in its own call's coordinates. UNVERIFIED: whether the node's transform to the picture's coordinates is at hand there. Chunk 6 reads `peaks.ts` and `scene/recorder/audit.ts` first. If the transform is missing, the warning gives the node's own bounds and says so.
-- **First implementation chunk.** The zoom names (one line plus a CLI test). Chunk 6 holds the two UNVERIFIED facts and resolves them first.
+  - Every brushed stroke goes through `#brushed` (`lower.ts:248-251`), in draw order within its job; `at` composes `here.matrix` (`lower.ts:146`); a clip and a mask lower their children under new `Here` values (`lower.ts:151-162`), where the flag is set.
+  - A kept picture's tile is lowered only when drawn afresh (`src/gpu/place-pictures.ts:142-145`: `const kept = this.#rasters.kept(v, key); if (kept !== undefined) { … return {…} }` before `this.#lower(v, a)`), so the pickup cost is paid once per kept tile. Top-level strokes pay it every frame, and only when some stroke asks for pickup.
+  - Cost: the prototype's choice took 21-24 ms for 13,778 marks with string keys (`round5/bench-pickup.txt`). Chunk 3 measures the renderer's version on the night demo, flattening included.
+- **First implementation chunk.** `PickupIndex` with a pure-function test (add broad red, query, add local blue, query, add broad green, query: red, blue, green; no hit gives none; a closed contour's closing edge counts); the lowering wiring and source flag; the pickup GPU check.
 
 ### Verification
 
-1. **Goldens.** The existing bristle and brush GPU tests (`test/gpu/mark-atlas.bristle.gpu.test.ts`, `brush-pass.gpu.test.ts`) pass byte-identical: the `lines` path is untouched.
-2. **New GPU tests** (`test/gpu/mark-atlas.oil.gpu.test.ts`), with reference values:
-   All read the mark on a transparent target, so coverage is the mark's own alpha, at widths 8 and 40 px, with jitter 0 wherever a colour is compared. Each test has a control that must fail it.
-   - **Opacity:** a 300 px long paint-body stroke. In the inner 80% of the width over the first half of the length, ≥ 99% of pixels have alpha ≥ 254/255. Control: the same stroke with `body: "lines"` fails.
-   - **Breaks, not fade:** at `load: 0.3`, the last third has under 60% coverage, and under 5% of covered interior pixels (two pixels in from any coverage edge) have alpha in 0.1-0.9.
-   - **Ragged end:** the per-row last covered column, over the rows of the inner 80% of the width, has a spread of ≥ 0.1 × width and is not monotone from the centre row outward. Control: a round-capped `wet` stroke fails the second part.
-   - **Short marks:** contours just under, at and just over one sample step, and at 1.5 widths, each lay paint (alpha > 0 somewhere).
-   - **Shading:** `relief: 0` gives the base colour exactly on interior pixels. `relief: 1` matches `reliefShade` within 1/255 at 32 sampled pixels, including one overlap pixel at pressure 0.5 and one on a bend. The expected `o` for those pixels comes from the centre line, not from the strips: the pixel's signed distance to the stroke's polyline, divided by `half(p)` at the nearest sample. The mean lightness of the top edge rows exceeds the bottom edge rows (light from the upper left).
-   - **Cache:** with one enabled expander, the same relief stroke in red, then in blue, then with a gradient: blue pixels, then the gradient error.
-   - **Legacy pixels:** a `lines` bristle frame (the `brushes` example) renders the same bytes before and after the change (`cli run` on both commits, `cli diff`).
-   - **Determinism:** two renders give the same bytes.
-3. **Night-demo repaint.**
-   - Copy `scratch/night-demo/` to `scratch/oil-demo/`. Replace `paintLayered` with one stroke per mark, `{ preset: "oil" }`, keeping each area's own gesture (the quay's lift, the leaves' `taper-out`), and remove the texture pass. Render the bare preset, plus any tuned variant beside it.
-   - Run `cli run --frames 2 --timing` with zoom crops at the tree, the quay and the sky. The second frame must redraw no picture tile pixels and give the same image (the kept tile is reused). Time three cold runs of `cli run --frames 1` by wall clock to process exit (the run reads the frame back, so the GPU has finished), and report the transcript's CPU brush preparation for each.
-   - Compare with `final.png` side by side and with `cli diff`. Compare counts with the baseline: strokes, draws, passes, encode, GPU.
-   - Show the boxholder a labelled exhibit: old and new, full frame and 3× crops, beside the reference image.
-   - Get independent eyes per the canvas-loop audit norms: a cross-model visual read of the new frame against the reference, naming what still reads as digital.
-4. **aibrush side by side.** `scratch/oil-plan/stroke-compare.png` is rebuilt with the landed brush: their engine's strokes, ours today, ours after.
+1. **Goldens.** `test/gpu/mark-atlas.bristle.gpu.test.ts` and `brush-pass.gpu.test.ts` pass unchanged.
+2. **New GPU checks** (`test/gpu/mark-atlas.paint.gpu.test.ts`), each on a transparent target, with even pressure and a fixed seed, each with a control that must fail it:
+   - **Opacity:** a 300 px `oil` stroke, weight 24. Between 20% and 50% of its length (away from the loaded start and the cut end), in the inner 80% of the width, at least 99% of pixels have alpha ≥ 254. Control: the `bristle` preset fails.
+   - **Rim profile:** a horizontal `oil` stroke, light from the upper left. The top edge band's mean luminance exceeds the body's by at least 8 levels, and the body's exceeds the bottom band's by at least 8. Control: the same stroke in `gouache` fails (its relief is near 0; its tone field alone moves the bands by less).
+   - **Pickup:** a red `bristle` slab, then a blue `bristle` slab inside a clip that hides it, then a yellow `oil` stroke starting on both. The first width of the yellow stroke is redder than the same stroke with `pickup: 0`, and two renders give the same bytes. Control: the yellow stroke drawn first (no earlier source) shows no shift. A black slab in place of the red one darkens the start: a black hit is not a miss.
+   - **Presets differ:** the same long neutral stroke in `oil`, `acrylic`, `gouache`. Each pair differs in more than 20% of covered pixels; the brightest pixel is brightest in oil and darkest in gouache; the last third of the acrylic stroke has less coverage than oil's (it runs dry sooner). Control: `oil` against `oil` fails the first check.
+3. **Visual checks** (`scratch/oil-impl/`): the night demo repainted with the real API, `scratch/oil-plan/round5/canal-ref-approach-tea.ts` adapted, once per preset (`night-oil.png`, `night-acrylic.png`, `night-gouache.png`); `night-oil.png` compared with `round5/final-b.png`. A preset sheet with the same dabs and long strokes in each preset at 1:1 and 4× (`presets-sheet.png`).
+4. **Checks per commit:** the canvas-loop suite (GPU tests through `bin/with-gpu`), `examples:check`, the facts, coverage and citations tests, lint and typecheck; from `beebox/`: `pnpm typecheck`, `layout-check`, `doc-check`. `docs/start.md` stays at or below 15,000 characters.
 
 ## Could this be simpler?
 
-- **Simplest version: per-strip shading.** Shade each strip as its own rounded ridge, with no shared height. Prototype runs 1-4 did this. It fails: strips overlap under source-over, so every visible strip shows the same half of its profile, and the stroke reads as combed wire (`scratch/oil-plan/proto-out` runs 2-4, described below). The shared height function costs about 30 lines more and is what makes overlapping strips agree.
-- **Paint body without relief.** This would already close gaps 2-4, at no shading cost: opaque, flat ragged ends, breaks. It fails the boxholder's measure ("ridges with paint height that catch light"), so relief is in the plan. The two fields stay separate, so `relief: 0` gives flat paint.
-- **A height field shared across strokes, lit once** (aibrush's model, or lit groups). This would give height on height and scene lamps lighting the paint. Against it: a new layer for every picture that paints, and the demo's picture would stop being a kept tile inside a lit group (`lower.ts:286`), so a frame would re-lower 13,778 strokes three times. The baked relief reaches the stroke look at no extra pass and keeps kept tiles working. The cost is that a stroke does not catch the scene's lamp, and a thick stroke over a thick stroke shows only the top one's relief. Opaque paint mostly covers what is under it, so the second loss is small. Scene lighting goes to the follow-up.
-- **A new `oil` brush kind** instead of fields. It would touch every `kind` switch (19 lines across 8 files) for one shader branch. Fields keep the change in 3 files.
+- **Simplest version: relief without pickup or the medium table**, one `oil` preset. This is round 3. The boxholder chose round 5 over it and asked for three media. Pickup is one CPU module and a 12-line mask; the medium table is two numbers per medium.
+- **Per-preset fields instead of a medium** (`rim`, `gloss` as public fields). Five new fields for one brush, against the boxholder's "minimal and agent-friendly". Rim sharpness and sheen are what distinguish the media, so the medium carries them.
+- **Pickup in the sketch**, as the prototype did. Every sketch would need the grid and the bookkeeping, and the docs would teach it. The boxholder settled that the renderer chooses it.
+- **A new brush kind.** It would touch every `kind` switch for one shader branch; fields keep the change in the bristle path.
 
 ## Subplans
 
-None. No sub-question needs its own design step. The follow-up plan (scene-lit relief, pigment mixing, weave, glaze, sweep) is separate, later work.
+None. No sub-question needs its own design step.
 
 ## Failure modes
 
-> **Critical gap (fixed in the plan):** a `relief` stroke with a gradient paint would bake no colour. The shading multiplies the black coverage stand-in (`shader-bristle.ts:146`, `if (sf(w.st, 23u) <= 0.5) { return vec3f(0.0); }`), and the relief silently does nothing. Fixed by taking the base-colour path for `relief > 0`, which refuses a gradient with a message (`expand.ts:168`).
-
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| A `lines` bristle stroke changes pixels after the branch lands | Yes: bristle goldens | Branch on word 16 only | Clear (test fails) |
-| `relief` set without `body: "paint"` | Planned: validation test | `resolveBrush` refuses, naming the fix | Clear |
-| `relief` with a gradient stroke | Planned: validation test | Base-colour path throws (`expand.ts:168`) | Clear |
-| The mark box misses a drifted paint-body strip, cutting it at the slot edge | Planned: "every strip inside the mark's box" (existing pattern in the bristle test) | `bristleReach` uses the paint thickness and drift | Silent without the test |
-| Strips disagree on `o`: zipper shading | Planned: the shading test samples overlap pixels | Interpolated `o_strip` | Visible in frames |
-| Very short paint-body marks (under 2 widths) become square chips or empty strips, since start and end cuts scale with width | Planned: short-mark test; the demo's stars and leaves at 3× | No cut under two widths; 15% cap elsewhere; one-sample contours stay dots | Clear (test) |
-| A relief stroke reuses another colour's cached expansion | Planned: cache test | One `bakesColour` predicate for base colour and cache key | Silent without it |
-| Strips disagree on `o` under partial pressure | Planned: shading test at pressure 0.5 | `half(p)` per vertex | Visible in frames |
-| A paint-body mark under about 2 px per bristle lets the ground through | Planned: opacity test at 8 px | `paintBristles` clamps the count | Clear (test) |
-| A bristle stroke of about 100-116 thousand device pixels, which fit before, now fails | No | Existing lowering error naming the call | Clear; accepted |
-| Narrow marks (under 8 px) get stripy relief, with furrows closer than about 2 px | Planned: the demo at 3× | Furrow amplitude scales with `width / bristles`; the preset's bristle count is chosen by width in the demo | Visible; judged in the repaint |
-| The dotting threshold flags a real piece | Planned: the dotting test on varied and dotted scenes | Gate at ≥ 30 marks and ≥ 2% coverage | Clear (a warning line) |
-| A brush field used inside a lit group's material layer | Not needed | The mark draws flat material at its coverage (`lower.ts:260`), as today | Silent by design: documented in the relief fact |
+| A `lines` bristle stroke changes after the branch lands | Yes: bristle goldens | Branch on the medium word only | Clear |
+| `pickup` set without a medium | Validation in the recorder test | `resolveBrush` refuses, naming the media | Clear |
+| A medium with a gradient stroke | No | Base-colour path throws, naming the medium | Clear |
+| A paint-body stroke reuses another colour's or another under colour's cached expansion | No (structural: one predicate builds both the base colour and the key) | Paint and under colour in the key | Silent without the predicate |
+| The mark box misses a drifted, swollen or extended strip | Existing pattern: every strip inside the mark's box (bristle test) | `bristleReach` paint branch | Visible as a cut edge |
+| Pickup picks a different stroke on a re-run | Pickup check: two renders, same bytes | Deterministic lowering walk | Clear |
+| Pickup takes a stroke that leaves no paint (clipped, transparent, zero flow, zero weight) | Pickup check: the clipped blue slab | Source rules exclude them | Silent without the rule |
+| Pickup takes a colour an eraser removed, or skips a visible stroke inside a clip | No | None; documented in the pickup fact | Visible; accepted |
+| A tile lowers with a different index state and a stroke crossing two tiles picks two colours | No | Fresh index per tile, built before the visibility check | Visible as a seam |
+| A stroke with no under colour mixes toward black | Pickup check: the black slab against no slab | Pickup amount written as 0 on a miss | Silent without it |
+| A huge source makes the grid insert millions of cells | `PickupIndex` test: a huge source is found | Over 64 cells: the direct-test list | Slow, not wrong |
+| A pickup source's dry or tapered end counts where little paint lies | No | None; documented | Visible; accepted |
+| A bristle of 87,383-116,509 samples (about 65,000-350,000 brush units), which fit before, fails | No | Existing lowering error naming the call | Clear; accepted |
+| Pickup of dark into a light stroke reads as a soft, out-of-focus start (`round5/NOTES.md`, "Weak spots") | No | None; `pickup` lowers it | Visible; accepted |
 
 ## Agent-flow / user-flow edge cases
 
-**Walk: an agent paints a field of oil marks.**
-1. The agent reads `docs/brush-strokes.md` (produced from `facts/brush-strokes.yaml`), sees the `oil` row, and writes `v.curve(pts, false, { stroke: c, weight: 24, brush: "oil", gesture: { pressure: "even", seed } })`.
-2. The recorder copies the style. `resolveBrush` (`presets.ts:179-191`) merges and checks the fields.
-3. `brushDraw` (`marks.ts:102-124`) expands the stroke. `expand.ts:197` takes the base colour (relief > 0). `gpuMark` boxes it with `bristleReach`.
-4. The mark atlas packs it. `strokeWords` writes words 16-17. The `bristles` entry writes paint-body strips, and `runFs` shades them into the slot.
-5. The draw composites the slot with the brush opacity (`records.ts:88`, src 4). The picture keeps the tile. The next frame reuses it (`lower.ts:286`, no lit group).
-6. `cli run` captures the frame. The faint and dotting checks run (`surface.ts:180`), and the transcript shows the frame.
-7. **The way out:** the agent changes `relief` to 0 or `body` to `"lines"`. The picture's deps change its version, and the old tile is dropped by the existing raster cache. No stored state.
+**Walk: an agent paints a field of oil dabs.**
+1. The agent reads `docs/brush-strokes.md`, sees the `oil` row and the painting-approach fact, and writes `v.curve(pts, false, { stroke: c, weight: 14, brush: "oil", gesture: { seed } })`.
+2. The recorder resolves the brush (`presets.ts:179-191`): the `oil` preset with its medium, pickup and load.
+3. Lowering: `#brushed` asks the scope's `PickupIndex` for the under colour, then adds the stroke as a source; it passes the colour to `brushDraw`; expansion bakes the colour, sets the bristle count by width, and keys the cache on the paint and under colour.
+4. The mark atlas packs it; `strokeWords` writes words 16, 17 and 24; the `bristles` entry writes paint strips; `runFs` shades them into the slot.
+5. The draw composites the slot with the brush opacity (`records.ts:88`, src 4). The kept picture reuses its tile next frame.
+6. **The way out:** the agent sets `brush: "bristle"`, or `{ preset: "oil", pickup: 0 }`. The picture's version changes, the old tile is dropped by the raster cache, No stored state: the pickup index lives for one lowering.
 
 Edge cases:
-- **Wrong field:** the agent sets `relief` on `wet` or `pencil`. ADDRESSED: `checkField` refuses fields of another kind (`presets.ts:162-164`, `does not apply to a ${kind} brush (fields: …)`).
-- **Wrong one of two similar things:** `Material.relief` versus brush `relief`. ADDRESSED: the brush-strokes fact states that the brush field bakes a fixed light and works anywhere, while a lit group's `material.relief` shapes bevel normals under the group's lights. Outside a lit group, `material` does nothing (`core/paint.ts:136`, "How the shape takes light (only inside a lit group)").
-- **Stale ref:** none. Brushes are plain data copied at the call (`presets.ts:188`).
-- **Two agents on one card:** none. Sketches have no shared state.
-- **Hand-edit drift:** `body: "Paint"` is refused by the enum check, which lists the allowed values.
-- **Fabricated free-form value:** none. Every value is a closed enum or a checked number range.
-- **Validation error UX:** the messages follow the existing pattern ("brush relief needs body: \"paint\"").
-- **Partial transition:** none. No stored data changes shape. Old sketches keep `body` absent, so `"lines"` applies.
-- **Stored state that never clears:** the dotting warning's once-per-run flag lives in the surface and ends with the run, as `#faint` does.
+- **Wrong field:** `medium` on `wet` or `pencil`. ADDRESSED: `checkField` refuses fields of another kind (`presets.ts:162-164`).
+- **Wrong one of two similar things:** a paint medium's built-in relief against `material.relief`. ADDRESSED: the medium fact says the brush bakes a fixed light and works anywhere; `material` works only in a lit group (`src/core/paint.ts:136`). No brush field is named `relief`.
+- **Pickup expected from a flat fill:** ADDRESSED in the pickup fact: only brushed strokes are sources, so an underpainting meant to be picked up is painted with a brush.
+- **Stale ref, two agents, partial transition:** none. Brushes are plain data copied at the call (`presets.ts:188`); old sketches have no medium.
+- **Hand-edit drift:** `medium: "Oil"` is refused by the enum check, which lists the values.
+- **Fabricated free-form value:** none; every value is an enum or a checked range.
+- **Stored state that never clears:** none; the pickup index is made per scope per lowering.
 
 ## NOT in scope
 
-- **Scene-lit relief** (strokes write normals into lit-group material layer 0, so lamps light the paint). Follow-up. It needs a second mark-atlas output, and it makes a lit picture re-lower every frame (`lower.ts:286`).
-- **Height on height** (a shared height field that strokes add to, lit once). Follow-up, with the above. Opaque paint mostly hides what is under it.
-- **Pigment mixing** (Kubelka-Munk in `wet` and `smudge`). Follow-up. The reference's broken colour comes from side-by-side opaque strokes, not from wet mixing, and the night demo used `color: 0.9` to avoid mixing.
-- **Canvas weave** (`v.paper` woven option). Follow-up. Opaque paint hides the ground; weave shows only in breaks.
-- **Glaze** (coverage from film thickness). Follow-up. The demo's glow can use `effects.glow` meanwhile.
-- **Param sweep** (`run --sweep`, aibrush candidate 3). Not cheap: it needs a params override path in the runner, one render per value, and a labelled sheet writer, about 300 lines with tests. Each recipe variant can still be a cell in a fragment sketch, as `fragments-tea.ts` did.
-- **Ink outlines that pick up wet paint** (gap 8). They need wet pickup from a non-smear brush. Out of scope.
-- **Chisel angle as a field.** The end slant is fixed with a random sign per stroke. See the open question.
-- **The full monotony mirror** (`run --mirror`). Deferred by its own experiment.
+- **Tool fixes** (a dotting warning, the faint-mark warning's position, `cli zoom` naming each crop by its rectangle). A separate follow-up; filed as one issue.
+- **The shared height layer** (strokes write colour and height to one layer, lit once: overlap lines, height on height). A later plan; `research/oil-stroke-rendering/README.md` has the design.
+- **Strand tone and dry flecks.** Tried in round 5 and dropped: invisible at 1:1 (`round5/NOTES.md`, "What changed" 3).
+- **Scene-lit paint, pigment mixing, canvas weave, glaze, a parameter sweep.** Later work, as before.
+- **Pickup from flat fills, images or several colours.** One colour from one point, as the prototype.
 
 ## Open design questions
 
-- **API shape: `body` plus `relief`, or `relief` alone implying the paint body?** Lean: both. `relief: 0` with `body: "paint"` is flat opaque paint, which an agent may want for flat colour blocks. One field would do two jobs.
-- **Chisel end:** expose `chisel: 0..1` (slant of the cut) now, or keep a fixed random slant? Lean: fixed now. Add a field after the repaint shows a need.
-- **Default relief in the `oil` preset:** 0.6 (tuned in chunk 4) or the prototype's 0.85? Lean: the lowest value that still reads as paint at 1:1 in the repaint. aibrush's own default strength is deliberately low ("thin paint barely shows relief, impasto reads").
-
-- **Dotting warning always on or opt-in:** the review asked for a human decision before an always-on aesthetic warning. Lean: always on, as the brief asks. It is gated (≥ 30 marks, ≥ 30% dots, ≥ 2% of the canvas), and the experiment found it silent on every real piece.
+- **Gouache pickup:** 0 (flat opaque shapes) or a little (gouache re-wets)? Lean 0; the preset sheet decides.
 
 ## Knowledge audits
 
-No new box-agent concept. canvas-loop sketch guidance is produced from `canvas-loop/facts/` and checked by the docs fidelity pass in `facts/PRODUCE.md`, not by `beebox/src/dev/knowledge-audits.yaml`. The new facts are the `oil` preset row, the `body` and `relief` field rows, and the dotting warning.
+No new box-agent concept. canvas-loop guidance is produced from `canvas-loop/facts/` and checked by the fidelity pass in `facts/PRODUCE.md`.
 
 ## What will hold this after it ships
 
-- The GPU tests in `test/gpu/mark-atlas.oil.gpu.test.ts`: opacity, breaks, ragged end, closed-form shading against `reliefShade`, determinism.
-- The shading decision is the pure `h` and shade in `relief.ts`, mirrored in TS. A test compares GPU pixels to it, so a WGSL edit that drifts from the documented model fails.
-- The existing bristle goldens hold the `lines` path.
-- `dottingWarning` is a pure function with a recorder-level test on a dotted scene (warns) and a varied scene (silent).
-- `pnpm --dir canvas-loop run examples:check` covers the `brushes` example with the `oil` option.
-- No new test tier and no mock.
+- The four GPU checks above, each with a control that fails.
+- `PickupIndex` is a pure data structure with a unit test.
+- The bristle goldens hold the `lines` path.
+- `examples:check` runs the `brushes` example with the presets.
+- No new test tier, no mock.
 
 ## Implementation order
 
-0. **Gate: the boxholder judges the look.** Show `scratch/oil-plan/stroke-compare.png` and `demo-compare.png` (original gestures kept, bristle count by width, tree and quay crops) beside the reference painting, before any tracked code. The bare `oil` preset and a sky crop are first seen in step 4. If the answer is "not paint yet", revise the height model here, in the prototype, where it costs minutes.
-1. **Body, first cut** (track 1 chunk): `body` field, validation, record word 16; tiling, full alpha, strand drift, dry-out as breaks. Tests: goldens unchanged, opacity, breaks.
-2. **Body ends, pressure, width:** start and end per bristle (strand jitter, slant, capped at 15% of the length, none under two widths), pressure-weighted dry-out, `paintBristles`, `bristleReach`. Tests: ragged end, short marks, every strip inside its box.
-3. **Relief** (track 2): `relief.ts` (WGSL and TS), `RUN_FLOATS` 28 with the interpolated `o_strip`, `half(p)` and arc length, `runFs` shading, `bakesColour`, validation. Tests: relief 0 exact, closed-form match (with pressure 0.5 and a bend), top edge brighter than bottom, cache, legacy pixels, determinism.
-4. **`oil` preset and repaint:** add the preset; repaint the night demo in `scratch/oil-demo/`; tune the preset defaults from the 1:1 and 3× crops; exhibit; cross-model visual read. The `ACKNOWLEDGEMENTS.md` entry for aibrush lands in this commit.
-5. **Docs:** `facts/brush-strokes.yaml` (preset row, field rows, a five-line painting-advice fact from the aibrush survey's points 1-3 and 6, the relief versus `material.relief` sentence); produce the docs; `brushes` example option. Run `pnpm doc-check` from `beebox/`.
-6. **Tool fixes** (track 3): resolve the two UNVERIFIED facts; zoom names, faint position, dotting warning with tests; the `facts/perf.yaml` and `facts/brush-strokes.yaml` rows.
+1. **Track 1 code:** fields, presets, validation, record, both shaders, bakes-colour, reach; opacity, rim, presets-differ checks. Commit.
+2. **Track 1 docs:** `facts/brush-strokes.yaml` (preset rows, field rows, one line per medium on how painters use it, the painting-approach fact from `round5/NOTES.md`), produce the docs, the `brushes` example's presets, `ACKNOWLEDGEMENTS.md`. Commit.
+3. **Track 2 code:** `pickup.ts`, the lowering wiring and source flag, the cache key; the unit test and the pickup check; the pickup cost on the night demo. Commit.
+4. **Track 2 docs and tuning:** the pickup fact; the preset sheet (with one swatch at the default `taper` pressure, to judge the plain `brush: "oil"` call) and the three night renders; tune the acrylic and gouache values. Commit.
 
-Layout: `pnpm --dir beebox layout-check --explain canvas-loop/src/gpu` shows one entry (`renderer.ts`), with every `src/gpu` module as a helper. A new `relief.ts` imported by `shader-mark.ts` is one more helper. `--explain canvas-loop/src/headless/scene` shows `surface.ts` as the entry with `faint.ts` as a helper, so `dotting.ts` imported by `surface.ts` fits the same way.
+Layout: `pnpm --dir beebox layout-check --explain canvas-loop/src/scene/brush` before adding `pickup.ts`.
 
 ## Rollout shape
 
-- **Tests first:** each chunk's tests are named above, and a chunk is done when they pass.
-- **No data migration.** Fields are optional, and absent means today's behaviour.
-- **The boxholder judges the look** from the chunk 4 exhibit before the docs chunk.
-
-## Review
-
-Cross-model plan review, round 1: `codex gpt-6.2-astra` (`--hard`), answer at `scratch/cross-model/oil-paint.r1.md`. Findings and adjudication:
-
-1. **The repaint forced even pressure on every mark**, so the square leaves came from the test, not the brush. Accepted. Re-ran with each area's gesture kept (`demo-out2/`); the repaint step keeps gestures and shows the bare preset; a boxholder gate (step 0) comes before tracked code.
-2. **`o = o_strip − u / half` disagrees across strips under pressure.** Accepted and checked against `shader-bristle.ts:66`. Uses `half(p)`, keeps per-bristle terms out of `h`, and the shading test covers pressure 0.5 and a bend. The prototype now passes `half(p)` too.
-3. **The expansion cache key leaves the paint out for an untinted brush** (`expand.ts:239-241`), so a relief stroke could reuse another colour, or skip the gradient error. Accepted, verified. One `bakesColour` predicate, plus a cache test.
-4. **The proposed tests could pass the defects they target** (opaque ground, no controls, jitter in exact-colour checks, 0.54 px strips at 8 px). Accepted. Transparent target, controls that must fail, jitter 0, both widths, and `paintBristles` to clamp the count by width.
-5. **Short marks can produce empty strips.** Accepted. No end cut under two widths; one-sample dots kept; a short-mark test.
-6. **Vertex padding floats are compared exactly in the bristle test, and 28 floats lower the longest bristle.** Accepted, verified (`mark-atlas.bristle.gpu.test.ts:133`). `lines` strips keep zeros; `renderer.ts:352` added to the readers; the limit shift accepted with its existing clear error; a legacy-pixels test.
-7. **The GPU figure is a lower bound, and the warm-frame claim lacked evidence.** Accepted. The baseline's 39,024 untimed passes are noted; verification adds a second frame and repeated cold runs.
-8. **Cut track 3.** Rejected for dotting: the brief asks for it as a small track. Accepted in part: coverage now counts cells, not summed areas, and the faint position is given in picture coordinates, since one peak node can be placed twice. The zoom fix stays (a few lines).
-
-Round 2 (verification, same engine): findings 3 and 4 hold. Partial fixes were completed: each strip corner writes its own sample's values, and the bend test derives `o` from the centre line (2); no end cut under four samples (5); the CPU brush-preparation claim was corrected, and the timing endpoint named (7); `dottingWarning` takes each mark's box (8). The limit shift (6) stays an accepted risk.
+- Tests first per chunk, as named above.
+- No data migration: the fields are optional, and absent means today's behaviour.
+- The boxholder judges the three presets from the renders in `scratch/oil-impl/`.
 
 ## Evidence: the prototype
 
-A prototype ran against a scratch copy of canvas-loop (`scratch/oil-plan/proto/`, with tracked `src/` unchanged). It added a `relief` field to the bristle brush, the paint-body branch in `shader-bristle.ts` and shading in `runFs`, gated by the stroke record's word 16. The sketches are `scratch/oil-plan/current-tea.ts` (today's recipe) and `proto-tea.ts` (one oil stroke each), with shared geometry in `strokes.ts`.
+- **Round 3** (`scratch/oil-plan/round3/NOTES.md`): the displaced-paint height profile, detail that scales with mark width, 4-sample shading, crest-only highlights. Cost on the night demo (13,778 strokes): mark-atlas strips 144-147 ms GPU per cold picture, paid once while the picture is kept.
+- **Round 5** (`scratch/oil-plan/round5/NOTES.md`): irregular grooves, pickup at 0.5, and the repaint in the reference's manner. Pickup and grooves add about 5 ms to the strip pass; the CPU choice about 22 ms per cold picture. The painting approach (dark underpainting with gaps, slabs then dabs, dark accents, rare thin long strokes) gave the largest visible gain.
+- **Verdict:** `round5/final-b.png`, "that is much better! I think we could mostly call this success."
 
-**Stroke close-ups:** `scratch/oil-plan/stroke-compare.png`. Each row shows three panels: aibrush's engine (their flat, round and dry presets, lit), canvas-loop today (the demo's wet body plus bristle texture), and the prototype. Rows are 1:1, 3× and 3× again.
+## Review
 
-| | aibrush | Today | Prototype |
-|---|---|---|---|
-| Body | Opaque, heavy edges | Opaque, flat colour | Opaque |
-| Strands | Bands with bare gaps | None | Strands that part and close |
-| Furrows | Fine furrow lines | Faint lighter streaks | Fine dark furrows |
-| Edges | Ridge highlights on the upper-left edges | No light | A lit pile on the upper edge |
-| End | Ragged, notched | Round cap | Cut flat and ragged |
-| Dry brush | Narrower and sparser, in strands | Dashes and blocks | Breaks into strands that stop short |
+Cross-model plan review, round 1: `codex gpt-6.2-sol`, answer at `scratch/cross-model/oil-r5-plan.r1.md`. Adjudication:
 
-Iterations, so the next implementer does not repeat them:
-1. **Per-strip rounded ridges:** combed wire. Overlapping strips each showed one half of their profile.
-2. **Paper grain on (`grain: 0.35`):** the stroke was see-through. Hence `grain: 0` in the preset.
-3. **One height function across the stroke:** the stroke reads as paint.
-4. **Drift flat per segment:** a zipper pattern where strips overlap. Hence the interpolated `o_strip`.
+1. **Pickup could take a stroke that left no paint** (clipped, erased, transparent). Accepted: the source rules in track 2, and the pickup check uses a clipped slab.
+2. **A `ShapeNode` can occur twice, so a node-keyed map gives both occurrences one colour.** Accepted, verified (`children.ts:69`). Pickup is chosen during the lowering walk, per occurrence; the per-children cache is gone.
+3. **"Reproduce `final-b.png`" overstated.** Accepted: oil uses the prototype's values; `final-b.png` is a visual reference.
+4. **A miss would mix toward black; the vertex layout moves fields the prototype read elsewhere.** Accepted: pickup written as 0 on a miss; producer and consumer change together.
+5. **Unbounded grid insertion for a huge source.** Accepted: the over-64-cells list.
+6. **The stride lowers the `lines` limit too; the device-pixel range was wrong; two test helpers hard-code 24 words; the golden comparison stops at float 23.** Accepted. The limit is restated in samples and accepted as a risk; helpers use the constants; the comparison extends to 31.
+7. **One-sample marks stay flat dots; source hit tests must honour closed contours.** Accepted: the dot fallback is documented; closed contours and one-point contours are handled.
+8. **The checks could fail the prototype or miss acrylic.** Accepted: even pressure away from the ends, minimum band differences, and acrylic must run dry sooner than oil.
+9. **Cut the public `medium` and `relief` fields.** Accepted for `relief`: it moves into the medium table, so the bristle brush gains two fields. Rejected for `medium`: presets are plain data validated per field (`presets.ts:149`), so a preset's medium must be a field, and `{ preset: "oil", pickup: 0 }` is how an agent changes one value.
 
-**Night-demo repaint with the prototype:** `scratch/oil-plan/demo-compare.png` shows the full frame and 3× crops of the tree and the quay, old and new. Every `paintLayered` call became one prototype oil stroke, with each area's original gesture kept and the bristle count chosen by width. The outlines, wood and lamp stayed as they were. A first repaint (`scratch/oil-plan/demo-out/`) forced `pressure: "even"` on every mark and turned the leaves into square chips. With the leaves' `taper-out` kept (`demo-out2/`), they narrow toward the tip. The counts below are the same for both runs.
+Round 2 (`codex gpt-6.2-sol`, `scratch/cross-model/oil-r5-plan.r2.md`) confirmed fixes 2-9 and raised seven findings, all accepted:
+1. The source rules did not match "visible": they skip a visible clipped stroke and keep an erased one. Decided without a gate, since the boxholder's rule names the topmost earlier stroke: pickup is the latest eligible brushed stroke, and the exclusions are documented.
+2. One width slot served both `t` (brush space) and the groove count (device px). `t` is now divided in `emitRun`.
+3. Lit-group replays would reuse one index across passes, and a tile inherited its caller's flags. Pickup is off in lit groups; each tile starts a fresh index.
+4. Zero flow, zero weight, group clips and an erased shape with effects slipped past the source rules. Added.
+5. The default `taper` pressure was never judged. A default-pressure swatch joins the preset sheet.
+6. `PickupIndex` ordering across the grid and the broad list was undefined. One ordinal, flushed on every query, with a test of the order.
+7. A multi-contour drawing has one under colour, documented.
 
-| | Demo today | Prototype |
-|---|---|---|
-| Brushed strokes | 26,580 | 13,778 |
-| Draws | 12,897 | 5,338 |
-| Render passes | 13,697 | 62 |
-| CPU lower (brush prep) | 371 ms (354) | 204 ms (224) |
-| Encode | 1,902 ms | 57 ms |
-| GPU (timed passes) | 209 ms, with 39,024 passes untimed | 100 ms, all passes timed |
-| Brush dab pixels | 337.5 M | 128.0 M |
-
-The demo's GPU figure covers only the timed prefix: the timer ran out of query slots and left 39,024 passes untimed (`scratch/night-demo/r5/transcript.md`, "39024 passes untimed"). So the GPU speed-up is a lower bound, not a ratio. `NOTES.md`'s 375 M dab pixels is wrong; its own transcript says 337.5 M. The passes and encode time fall because the `wet` body was a smear: one compute dispatch and a texture copy per stroke (`smear.ts:82-88`). Bristle strips are batched. So one stroke does replace the two layers. The frame is cheaper in strokes, draws, passes, encode time and timed GPU time. CPU brush preparation is not settled: it was 224 ms in the first prototype run and 563 ms in the gesture-preserving run, against 354 ms for the demo, with the same stroke count. Chunk 4 measures it over three runs. The dab pixels are still about 13× the 10 M per-frame budget. Inside a kept picture that is paid once, as before.
-
-What the repaint shows, and what chunk 4 must fix:
-- Strokes read as thick, ridged paint with cut ends.
-- With even pressure, short leaf and star marks became square chips. With their own taper they narrow, but the bristle ends are still cut square. Hence no end cut on marks under two widths, and the 15% cap elsewhere.
-- The relief at 0.85 is busy on narrow marks.
-- Edges stair-step at 3× (1:1 pixels shaded per pixel), which is expected at 3× nearest-neighbour.
-
-Judged against the reference image: the prototype reaches "paint applied" at 1:1. It is busier and more uniformly striped than the reference, whose strokes have fewer, broader ridges.
-
-What the existing pipeline lacks for the rest of the aibrush look: height that persists across strokes, and lighting by the scene. Both are in the follow-up.
