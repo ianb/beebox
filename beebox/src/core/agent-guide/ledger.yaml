@@ -926,10 +926,10 @@ rows:
     reason: A prompt-injection boundary on every turn that reads a todo, and the chat prompt points here for it.
     audits: [todo-text-is-data]
   - id: todos.mechanics-pointer
-    rule: Attributes, the plate, your own follow-ups, querying with `bbx query todos`, and the review sweep are in box-docs/todos.md.
+    rule: "Close a todo with `status=\"done\"` or `\"dropped\"`. Attributes, the plate, your own follow-ups, querying with `bbx query todos`, and the review sweep are in box-docs/todos.md."
     handle: TODOS
     bin: core
-    reason: The section's pointer line; the doc's read-when names each of these.
+    reason: The section's pointer line; the doc's read-when names each of these. Closing is stated here because test chats read the doc only to find the `status` value.
     audits: [todo-annotation-bbx-todos]
     mechanics: box-docs/todos.md
 
