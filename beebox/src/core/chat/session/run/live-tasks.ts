@@ -42,20 +42,31 @@ export function createLiveTasks(now: () => number, record?: { boxRoot: string; s
   let tasks: LiveTaskEntry[] = [];
   let lastRunMessageAt = now();
   let endRecorded = false;
+  /** The cause given at `recordEnd`, and whether a record was stamped then (tasks were live). */
+  let endCause: EndCause | undefined;
+  let stampedAtEnd = false;
   const descriptions = (): string[] => tasks.map((task) => task.description);
   return {
-    set(next) { tasks = next; endRecorded = false; },
+    set(next) { tasks = next; endRecorded = false; endCause = undefined; stampedAtEnd = false; },
     // Once an end is stamped, a task update still in flight must not overwrite the cause.
     observe(next) { tasks = next; if (!endRecorded) recorder?.observe(descriptions(), new Date(now())); },
     noteRunMessage() { lastRunMessageAt = now(); if (!endRecorded) recorder?.heartbeat(descriptions(), new Date(now())); },
     recordEnd(cause) {
       endRecorded = true;
-      if (cause !== undefined && tasks.length > 0) recorder?.ended({ tasks: descriptions(), cause, now: new Date(now()) });
+      endCause = cause;
+      stampedAtEnd = cause !== undefined && tasks.length > 0;
+      if (stampedAtEnd && cause !== undefined) recorder?.ended({ tasks: descriptions(), cause, now: new Date(now()) });
     },
     closed() {
-      if (!endRecorded && tasks.length > 0) recorder?.ended({ tasks: descriptions(), cause: END_CAUSES.processEnded, now: new Date(now()) });
+      // A task that registered after the end was chosen (a Codex sub-agent
+      // spawned by the running turn) and is still live now gets the cause;
+      // one that settled meanwhile is not recorded.
+      const cause = endRecorded ? (stampedAtEnd ? undefined : endCause) : END_CAUSES.processEnded;
+      if (cause !== undefined && tasks.length > 0) recorder?.ended({ tasks: descriptions(), cause, now: new Date(now()) });
       tasks = [];
       endRecorded = false;
+      endCause = undefined;
+      stampedAtEnd = false;
     },
     ending: () => endRecorded,
     count: () => tasks.length,
