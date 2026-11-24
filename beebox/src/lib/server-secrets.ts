@@ -19,6 +19,8 @@ const SERVER_SECRET_NAMES = [
   "BBX_HUB_SECRET",
   "BBX_DIAG_API_KEY",
   "BBX_BROWSE_API_KEY",
+  // The dev router's key for asking a backend whether agent work is running (`webapp/server/work-hold.ts`).
+  "BBX_WORK_PROBE_KEY",
   "BBX_VAPID_PRIVATE_KEY",
   "GOOGLE_OAUTH_CLIENT_SECRET",
 ] as const;

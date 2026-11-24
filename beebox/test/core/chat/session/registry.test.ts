@@ -15,6 +15,7 @@ import { once } from "node:events";
 import "@ianbicking/tap-check/tap";
 import { any, is, str } from "@ianbicking/tap-check/check";
 import { ChatSessionRegistry } from "../../../../src/core/chat/session/registry/core.js";
+import type { ChatSession } from "../../../../src/core/chat/session/run/core.js";
 import { createFakeChatBackend } from "../../../../src/services/claude-chat/core.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 import { tick, plainTestPrompt } from "../../../helpers/chat-session-spawner-helpers.js";
@@ -38,6 +39,16 @@ function makeRegistry(box: { root: string }, backend: ReturnType<typeof createFa
     buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
     now,
   });
+}
+
+// Send, then finish the turn, so the session is idle between turns. A turn in
+// flight is held against the sweep and the cap (`registry/cap.ts` `isHeld`).
+async function sendAndEndTurn({ session, backend }: { session: ChatSession; backend: ReturnType<typeof createFakeChatBackend> }, text: string): Promise<void> {
+  await session.send(text);
+  await tick();
+  const done = once(session, "done");
+  backend.lastRun()?.emitResult();
+  await done;
 }
 
 // Poll until a condition holds — the registry's re-warm is fire-and-forget
@@ -158,10 +169,10 @@ void test("Two sessions spawn under a cap of 2; starting a third evicts the one 
 
   clock = 1_000;
   const s1 = registry.getOrCreate("s1");
-  await s1.send("hi");
+  await sendAndEndTurn({ session: s1, backend }, "hi");
   clock = 2_000;
   const s2 = registry.getOrCreate("s2");
-  await s2.send("hi");
+  await sendAndEndTurn({ session: s2, backend }, "hi");
   await tick();
   t.check({ size: registry.size(), live: registry.liveCount() }, {
     size: 2,
@@ -194,7 +205,7 @@ void test("Two sessions spawn under a cap of 2; starting a third evicts the one 
 
   // Respawn s1 (clock 4000) so s2 (clock 2000) is now the LRU.
   clock = 4_000;
-  await s1.send("again");
+  await sendAndEndTurn({ session: s1, backend }, "again");
   registry.touch("s1", { subprocessUse: true });
   await tick();
 
@@ -210,7 +221,7 @@ void test("Two sessions spawn under a cap of 2; starting a third evicts the one 
   // logs and declines rather than killing an in-flight stream:
 
   clock = 5_000;
-  await s1.send("respawn");
+  await sendAndEndTurn({ session: s1, backend }, "respawn");
   const releaseS1 = registry.pin("s1");
   await tick();
   registry.enforceLiveCap("s3");
@@ -247,6 +258,8 @@ void test("Two sessions spawn under a cap of 2; starting a third evicts the one 
   const releaseS2Again = registry.pin("s2");
   clock = 16_500; // s1/s2 last touched at ≤5_000 → idle; s3 touched at 3_000 → also idle
   registry.touch("s3");
+  // An evicted run is busy until its close handler runs (`run/core.ts` `isBusy`), and a busy entry is held.
+  await waitFor(() => !s1.isBusy());
   registry.sweepIdle();
   t.check({ size: registry.size(), s1: registry.get("s1"), s2: registry.get("s2"), s3: registry.get("s3") }, {
     size: 2,
@@ -472,7 +485,7 @@ void test("the sweep keeps a chat with a live background task until it settles o
   const warnings = consoleLines(t, "warn");
   clock = 1_000;
   const session = registry.getOrCreate("s1");
-  await session.send("go");
+  await sendAndEndTurn({ session: session, backend }, "go");
   await tick();
   const run = backend.lastRun();
   run?.emitBackgroundTasks(["collect sources"]);
@@ -514,7 +527,7 @@ void test("the sweep keeps a chat with a live background task until it settles o
   clock += BACKGROUND_STALL_MS;
   t.check({ working: quiet.isWorkingInBackground(), snapshot: registry.snapshotAll().find((entry) => entry.sessionId === "s-quiet") }, {
     working: false,
-    snapshot: { sessionId: "s-quiet", running: true, busy: false, liveTasks: 1 },
+    snapshot: { sessionId: "s-quiet", running: true, busy: false, working: false, liveTasks: 1 },
   });
   quiet.stop();
   await tick();
@@ -523,7 +536,7 @@ void test("the sweep keeps a chat with a live background task until it settles o
 
   // A run that has gone quiet past the limit is hung. It goes, and ends outright.
   const hung = registry.getOrCreate("s2");
-  await hung.send("go");
+  await sendAndEndTurn({ session: hung, backend }, "go");
   await tick();
   const hungRun = backend.lastRun();
   hungRun?.emitBackgroundTasks(["stuck"]);
@@ -565,7 +578,7 @@ void test("the live cap passes over a chat with background work", async (t) => {
   const warnings = consoleLines(t, "warn");
   clock = 1_000;
   const working = registry.getOrCreate("working");
-  await working.send("go");
+  await sendAndEndTurn({ session: working, backend }, "go");
   await tick();
   const workingRun = backend.lastRun();
   workingRun?.emitBackgroundTasks(["collect sources"]);
@@ -573,7 +586,7 @@ void test("the live cap passes over a chat with background work", async (t) => {
   registry.touch("working", { subprocessUse: true });
   clock = 2_000;
   const plain = registry.getOrCreate("plain");
-  await plain.send("go");
+  await sendAndEndTurn({ session: plain, backend }, "go");
   await tick();
   registry.touch("plain", { subprocessUse: true });
   clock = 3_000;
@@ -586,7 +599,7 @@ void test("the live cap passes over a chat with background work", async (t) => {
 
   // With only working chats left to choose from, the cap declines.
   const quiet = registry.getOrCreate("quiet");
-  await quiet.send("go");
+  await sendAndEndTurn({ session: quiet, backend }, "go");
   await tick();
   backend.lastRun()?.emitBackgroundTasks(["more"]);
   await tick();
