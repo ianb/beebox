@@ -146,6 +146,26 @@ oil or acrylic:
 4. Keep thin long strokes rare: for rays and edges only. Many of them read
    as scribbles.
 
+Sky and foliage take loose, varied dabs with clustered gaps. Architecture
+takes strokes that follow the surface:
+
+- Walls: horizontal courses, staggered like brickwork. Roofs: strokes
+  down the slope, alternate rows slightly darker. Boards and columns:
+  vertical strokes.
+- Size the mark from the face, about the face's smaller side ÷ 14, and
+  overlap the dabs to near-full cover.
+- Give each face its own light: lighter toward the upper left, shaded
+  under the eaves.
+- Clip the dabs to each face, so its edge stays crisp under the outline.
+- Keep dark accents subtle, and paint every face, small ones too: one
+  flat fill next to impasto stands out.
+
+Marks shorter than about 1.5 of their width read as dots, not strokes.
+Headless runs warn once when 30% or more of a frame's brushed marks (at
+least 30 of them) are that short and they cover at least 2% of the
+canvas: `dotting: 100% of 1800 brushed marks are shorter than 1.5× their
+width and cover 77% of the canvas`.
+
 ## A fading trail
 
 A fading trail is one ink stroke along a moving point's history, oldest
