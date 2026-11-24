@@ -195,13 +195,15 @@ void test("A broken view through the installed shell hook exits 2 (the nudge con
     }
   });
   const viewsDir = await makeViews();
+  // esbuild names the failing file relative to the hook's working directory
+  // (here the views directory), so the agent can open it from where it runs.
   const broken = await runShellHook(join(viewsDir, "broken.tsx"));
   t.check(broken, {
     code: 2,
     stdout: "",
     stderr: str`View compile error for ${any(String)}/src/views/broken.tsx:
 Build failed with 1 error:
-${any(String)}/src/views/broken.tsx:1:46: ERROR: Expected ">" but found end of file
+broken.tsx:1:46: ERROR: Expected ">" but found end of file
 `,
   });
 
