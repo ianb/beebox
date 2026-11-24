@@ -1,10 +1,13 @@
 ---
 title: "canvas-loop fullscreen: a figure control and a full-view page mode"
-status: draft
+status: superseded
 workstream: canvas-brushes
-issues: []
+issues:
+  - ../../../issues/features/2026-11-24-box-fullscreen-container.md
 ---
 # canvas-loop fullscreen
+
+Superseded on 2026-11-24 before implementation. The boxholder judged fullscreen a box feature: a container that can go fullscreen, whose children are responsive. See `issues/features/2026-11-24-box-fullscreen-container.md`. The letterbox design and the review findings below carry over to that work.
 
 A canvas-loop figure can be shown only inside its page today. This plan adds two ways to show just the sketch, as large as the screen allows: a fullscreen button on the figure (the browser's Fullscreen API), and a `?full` mode of the live page (`cli page`) and of exhibits built on it, where the sketch fills the window.
 
