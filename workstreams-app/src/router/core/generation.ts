@@ -145,6 +145,7 @@ export async function spawnGeneration(
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
       cleanup: true,
+      extendEnv: false,
     },
   });
   // Invariant #3 of bin/docs/router-protocol.md: swallow the execa rejection at
@@ -196,6 +197,7 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
       cleanup: true,
+      extendEnv: false,
     },
   });
   vite.catch(() => {

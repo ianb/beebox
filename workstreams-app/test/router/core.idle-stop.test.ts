@@ -85,6 +85,27 @@ test("work that holds past the cap since the last request is stopped anyway", as
   }
 });
 
+// A cap that is not a whole number of idle periods: the last keep checks again
+// exactly at the cap, not a full period past it.
+test("the check after a keep never lands past the cap", async () => {
+  const h = await makeHarness({ maxWorkHoldMs: 400_000 });
+  try {
+    await startReady(h, "wt");
+    h.workHoldAnswer.next = () => Promise.resolve(working);
+    h.clock.advance(IDLE);
+    await ticks(20);
+    h.clock.advance(100_000);
+    await ticks(20);
+    assert.equal(h.core.getHandle("wt"), undefined);
+    assert.deepEqual(h.logs.filter((l) => l.includes("agent work")), [
+      "[wt] idle for 300000ms but agent work is running (test1: background-task); checking again in 100000ms",
+      "[wt] agent work has held this worktree 400000ms past its last request, over the 400000ms cap; shutting down anyway (test1: background-task)",
+    ]);
+  } finally {
+    await h.cleanup();
+  }
+});
+
 // A request while the router waits for the answer re-arms the timer; the
 // stale "no work" verdict must not stop the worktree under that request.
 test("a request during the ask wins over a stale idle verdict", async () => {
@@ -112,9 +133,10 @@ test("the probe key goes to the backend only", async () => {
   try {
     await startReady(h, "wt");
     const [backend, vite] = h.spawner.lifecycleCalls();
+    // `extendEnv: false`, or Execa would merge the shell's copy back into Vite's env.
     assert.deepEqual(
-      [backend?.options.env?.BBX_WORK_PROBE_KEY, vite?.options.env?.BBX_WORK_PROBE_KEY],
-      ["router-probe-key", undefined],
+      [backend?.options.env?.BBX_WORK_PROBE_KEY, vite?.options.env?.BBX_WORK_PROBE_KEY, backend?.options.extendEnv, vite?.options.extendEnv],
+      ["router-probe-key", undefined, false, false],
     );
   } finally {
     delete process.env.BBX_WORK_PROBE_KEY;

@@ -45,7 +45,8 @@ export function boxWorkHold(boxRoots: readonly string[]): WorkHold {
   let workingChats = 0;
   for (const boxRoot of boxRoots) {
     const sessions = getChatRuntime(boxRoot)?.registry.snapshotAll() ?? [];
-    busyChats += sessions.filter((session) => session.busy).length;
+    // An opening send (a queued follow-up being admitted) is a turn too.
+    busyChats += sessions.filter((session) => session.busy || session.opening).length;
     workingChats += sessions.filter((session) => session.working).length;
   }
   return decideWorkHold({ busyChats, workingChats, backup: localBackupCommandActive(), wakeups: liveWakeups() });

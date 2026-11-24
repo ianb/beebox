@@ -40,6 +40,9 @@ export interface SpawnOptions {
   stdio?: ["ignore", "pipe", "pipe"];
   detached?: boolean;
   cleanup?: boolean;
+  /** `false`: `env` is the whole environment. Execa's default merges
+   *  `process.env` back in, which undoes any variable the caller removed. */
+  extendEnv?: boolean;
 }
 
 /** A resolved worktree: where its checkout lives and which boxes it serves.

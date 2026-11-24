@@ -32,7 +32,9 @@ export function verifyWorkProbeKey(request: Pick<FastifyRequest, "headers">): bo
   const key = serverSecret("BBX_WORK_PROBE_KEY");
   if (key === undefined || key === "") return false;
   const auth = request.headers.authorization;
-  const expected = `Bearer ${key}`;
-  if (typeof auth !== "string" || auth.length !== expected.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(auth), Buffer.from(expected));
+  if (typeof auth !== "string") return false;
+  // Compare bytes: a non-ASCII header can match in string length and not in bytes.
+  const given = Buffer.from(auth);
+  const expected = Buffer.from(`Bearer ${key}`);
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
 }
