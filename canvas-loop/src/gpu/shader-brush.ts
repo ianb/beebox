@@ -33,7 +33,7 @@ export const SAMPLES_WORKGROUP = 64;
 export const ENVELOPE_KINDS = { constant: 0, even: 1, taper: 2, "taper-in": 3, "taper-out": 4, swell: 5, press: 6, keyframes: 7 } as const;
 
 /** Words per stroke record (the `dabs`, `capsules` and `bristles` entries' parameters), and floats per dab or capsule instance (mark-atlas.ts's layouts). */
-export const STROKE_WORDS = 24;
+export const STROKE_WORDS = 25;
 export const DAB_FLOATS = 12;
 
 
@@ -217,7 +217,8 @@ fn shiftColour(base: vec3f, hue: f32, light: f32) -> vec3f {
 // 16 scatter, 17 soft, 18 hueJitter, 19 lightJitter, 20-22 the base colour
 // (0..255), 23 jittered; ink: 12 thinning, 13 opacityByPressure; smear: 12 sizeByPressure, 13 flow,
 // 14 opacityByPressure; bristle: 12 bristles (rounded), 13 flow, 14 load,
-// 15 spread, 18-23 as a stamp's.
+// 15 spread, 16 the paint medium (0 lines, 1 oil, 2 acrylic, 3 gouache), 17 the pickup amount,
+// 18-23 as a stamp's, 24 the under colour (0xRRGGBB).
 //
 // The \`capsules\` entry: sample i of an ink contour of n samples is written as
 // capsule instance i, from sample i to sample i + 1 (mark-atlas.ts's layout: ax,

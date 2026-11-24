@@ -1,9 +1,9 @@
 // A shape's outline as brush contours, as the Canvas2D painter handed them to a
 // brush: rectangles and polygons by their corners,
 // round shapes and paths flattened every `step` units of their own coordinates.
-import type { Contour } from "../../core/contours.js";
-import { ellipseContour, pathContours } from "../../core/contours.js";
-import type { Geom } from "../nodes.js";
+import type { Contour } from "../core/contours.js";
+import { ellipseContour, pathContours } from "../core/contours.js";
+import type { Geom } from "./nodes.js";
 
 export function geomContours(g: Geom, step: number): Contour[] {
   switch (g.kind) {

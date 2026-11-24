@@ -3,7 +3,7 @@
 import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Style, Util, View } from "@ianbicking/canvas-loop";
 
 export const params = {
-  brush: { type: "select", options: ["ink", "marker", "pencil", "chalk", "airbrush", "wash", "bristle"] as const, default: "bristle" },
+  brush: { type: "select", options: ["ink", "marker", "pencil", "chalk", "airbrush", "wash", "bristle", "oil", "acrylic", "gouache"] as const, default: "bristle" },
   pressure: { type: "select", options: ["taper", "even", "swell", "press", "taper-out"] as const, default: "taper" },
   weight: { type: "number", min: 1, max: 60, step: 1, default: 18 },
   wobble: { type: "number", min: 0, max: 8, step: 0.5, default: 1.5 },
