@@ -1,0 +1,421 @@
+---
+title: "Codex chat runs on a long-lived app-server, so background sub-agents finish"
+status: draft
+workstream: agent-work-idle
+issues:
+  - ../../../issues/features/2026-11-24-codex-chat-sub-agents-end-with-the-turn.md
+---
+# Codex chat runs on a long-lived app-server, so background sub-agents finish
+
+A Codex chat runs each turn as one `codex exec` process, so a sub-agent the turn
+starts dies when the turn ends. This plan moves Codex *chat* (not batch work) to
+one `codex app-server` process per chat run, reports each sub-agent as a
+background task, and wakes the chat when a sub-agent finishes, the way a Claude
+chat's background task does.
+
+**Issues addressed:** `issues/features/2026-11-24-codex-chat-sub-agents-end-with-the-turn.md`.
+Related, not resolved: `issues/watch/2026-09-12-codex-thread-projection-stalls-mid-rollout.md`
+(history projection; this plan does not change history reads) and
+`issues/bugs/2026-08-24-codex-thread-start-failure-is-intermittent.md` (start
+failures; this plan keeps the same failure frame). Searched `bin/issues search`
+for "codex sub-agent spawn_agent", "codex chat latency exec startup resume",
+"codex reload history tool calls missing".
+
+## Design
+
+The person-facing change is small and copies Claude chat behavior already in
+the product.
+
+- **Who and when.** A person asks a Codex box to build something. The chat
+  prompt tells the agent to "start a background subagent … and end your turn
+  with one line that says what is being built", and "When its result arrives,
+  check the result yourself, then tell the person what they can now do"
+  (`src/core/chat/session/prompts.ts:32`).
+- **What they see today.** The one line, then nothing. The sub-agent is killed
+  with the turn (issue above). No task strip entry, no notice.
+- **What they see after.** The task strip shows the sub-agent while it runs,
+  with the description the agent gave it, exactly as for a Claude background
+  task. When it finishes, the chat takes a turn on its own: the agent checks the
+  result and tells the person. A person who keeps talking meanwhile gets normal
+  replies; the sub-agent is not affected (probe, Prior art).
+- **Stop button.** Stops the current reply only, as for Claude: running
+  sub-agents continue and stay in the strip.
+- **Leaving.** Closing the tab does not stop sub-agents. The registry, the
+  idle stop and the work hold already keep a chat with live tasks
+  (`registry/cap.ts` `isHeld`, `isWorkingInBackground`; `webapp/server/work-hold.ts`).
+- **A restart or deploy during a build.** The sub-agent is lost, as it is for
+  Claude. The existing run-ended note tells the agent on its next turn which
+  tasks stopped (`core/chat/session/ended-note.ts`), because the tasks reach
+  the same live-task recorder.
+- **Wake turn wording.** The wake turn's input is the same kind of
+  client-composed nudge the box already uses for interrupted wakes; it is not
+  shown as a message from the person (`stripChatAppTags` removes `<chat-app>`).
+
+No new surface, card type or setting.
+
+## Smallest fix and budget
+
+**Smallest fix:** change the Codex prompt to stop saying "build in the
+background". It removes the loss but also the capability; the developer chose
+the long-lived process instead (2026-11-24, answer to "Codex builds").
+
+**Chosen design:** one new chat backend over app-server, reusing the existing
+JSON-RPC transport and the existing app-server item mapper; batch work stays on
+the SDK.
+
+Estimate (additions plus deletions):
+
+- Source and tests: about 1,300. Transport extraction 150; backend 400;
+  sub-agent tracker 150; mapping glue 100; tests 500.
+- Authored docs: about 80 (this plan excluded): `docs/` Codex engine notes, the
+  prompt note if wording changes.
+- Generated output: 0 checked in (see Track 1).
+
+Uses of changed seams: `createCodexChatBackend` has one constructor call
+(`src/services/claude-chat/core.ts:354`). `ChatBackendRun` and `ChatBackend`
+do not change. `CodexHistoryServer`'s transport gains one new user.
+
+## Stated preferences this plan trades against
+
+- **The developer's decision:** "Long-lived Codex process" — move Codex chat to
+  a persistent `codex app-server`, as a separate plan after the idle-stop fix
+  (answer recorded in `issues/features/2026-11-24-codex-chat-sub-agents-end-with-the-turn.md`).
+- **The SDK migration's preference** "Prefer a supported typed dependency over
+  Bee Box tracking raw protocol updates" (`docs/implemented-plans/codex-sdk-backend.md`,
+  "Stated preferences"). This plan reverses it for chat only. What makes that
+  acceptable now: the SDK has no long-lived mode (each `run` is one `codex exec`,
+  `src/services/codex-sdk-session/core.ts`), and the pinned binary generates
+  typed protocol definitions itself (`codex app-server generate-ts`, Track 1),
+  so the protocol is versioned by OpenAI, not reverse-engineered.
+- **Engineering principle 8, one way to do each thing.** Chat and batch would
+  use different Codex transports. Batch keeps the SDK because a batch run has
+  no person waiting and no later turn to deliver a sub-agent's result to; moving
+  it buys nothing today. Recorded as a NOT-in-scope item, not a hidden split.
+- **Principle 4, failures visible.** Every protocol parse failure, unexpected
+  exit and unanswered request ends the turn with the existing failure frame
+  (`codexFailureEvent`, `codex-chat.ts:57`), never a silent hang.
+- **Keep provider differences behind one adapter.** All Codex knowledge stays in
+  the backend; chat, registry and UI see only `ChatMessage`s they already
+  handle (`task`, `task-level`, `assistant`, `result`).
+
+## What already exists
+
+- `ChatBackend` / `ChatBackendRun` (`src/services/claude-chat-types.ts:102-127`):
+  `send`, `messages`, `interrupt`, `close` ("End the conversation gracefully"),
+  `abort` ("End the backend process now, background tasks included"). Reuse
+  unchanged. Implementers: Claude (`claude-run.ts`), Codex
+  (`claude-chat/codex-chat.ts`), Pi (`pi-chat.ts`), fake (`fake.ts`).
+- Native messages: `NativeChatBackendMessage { provider: "codex" | "pi"; message: ChatMessage }`
+  (`claude-chat-types.ts:17-20`), and `ChatMessage` includes `ChatMessageTask`
+  and `ChatMessageTaskLevel` (`src/core/chat/message-types.ts:81-89`). A Codex
+  backend can emit task events and the level signal directly. Reuse.
+- Live tasks downstream of those messages: `run/live-tasks.ts` (level signal,
+  run-ended recorder), `registry/cap.ts` (`isHeld`), the work hold
+  (`webapp/server/work-hold.ts`), the task strip
+  (`frontend/.../InteractiveChat/BackgroundTasks.tsx`). Reuse; no change.
+- Current Codex chat backend, `src/services/claude-chat/codex-chat.ts:92-243`:
+  plugin install, include expansion into the system prompt, per-turn
+  `session.run`, file-change validation after the turn, usage ledger write,
+  engine-unavailability notes, failure frames. Its per-turn steps move into the
+  new backend; the SDK calls are replaced.
+- JSON-RPC transport over app-server stdio: `src/services/codex-history-server.ts`
+  (spawn with `codexBinaryPath()`/`codexCliArgs`, request correlation,
+  timeouts, exit errors). Its header says "This client deliberately cannot
+  start or control turns." Extract the transport; keep the history client's
+  restriction by giving it the read-only wrapper.
+- App-server item mapping: `normalizeCodexToolItem` (`src/services/codex-tool-activity.ts:159`)
+  maps raw app-server items, including collab (sub-agent) tool calls
+  (`normalizeCollabToolCall`, `:225`), for history. Reuse it for live items.
+- History reads list `sourceKinds: ["cli", "vscode", "exec", "appServer"]`
+  (`src/core/chat/session/codex-transcript/core.ts:70`), so threads created by
+  app-server (`source: "vscode"`, probe) stay listed. No change.
+- Usage: `codexUsageDelta` and `totalCodexSessionUsage` (`src/core/codex-usage.ts`)
+  already turn cumulative counters into a per-turn delta. Reuse.
+
+## Prior art (external)
+
+- Probe of the pinned binary, codex-cli 0.171.0, 2026-11-24 (script and logs in
+  the worktree's `scratch/appserver-probe/`; adopted as the basis of every
+  protocol fact below; re-run in Track 1 as a committed test-time probe):
+  - A sub-agent started with `spawn_agent` keeps running after the parent's
+    `turn/completed`, and finishes its work, while the app-server process lives.
+  - SIGTERM or closing stdin ends the process in about 40 ms and the sub-agent
+    with it (`turn_aborted`, `interrupted`). There is no draining shutdown.
+  - The parent sees the spawn as a `collabAgentToolCall` item (`tool: "spawnAgent"`,
+    `receiverThreadIds`). The child gets no `thread/started`; it streams its own
+    `thread/status/changed`, `turn/started`, items and `turn/completed` under
+    its own thread id. Its turn's `rootTurnId` is the parent's turn id.
+  - The parent's thread status goes `idle` when its turn ends, even with a
+    running child. `ThreadActiveFlag` has only `waitingOnApproval` and
+    `waitingOnUserInput`. No server signal means "has running sub-agents".
+  - When the child finishes, the parent gets no notification and no turn; the
+    parent's rollout gains a `<subagent_notification>` that its next turn reads.
+    `wake_on_agent_messages` exists but is off and "under development".
+  - A second `turn/start` on the parent while a child runs works; the child is
+    unaffected.
+  - Resume works both ways between `codex exec` threads and app-server threads.
+  - `developerInstructions` is a first-class `thread/start`/`thread/resume` param.
+  - Token usage arrives only in `thread/tokenUsage/updated`, per model call,
+    with a thread-cumulative `total`.
+  - Spawn to first turn item: 2.7–3.0 s, about the same as one exec turn today.
+- `codex app-server generate-ts --out <dir>` emits the protocol's TypeScript
+  definitions for the pinned binary (701 files under `v2/`). Adopted as the
+  type source in Track 1.
+- OpenAI's app-server documentation (https://developers.openai.com/codex/app-server)
+  describes the JSON-RPC protocol and its thread/turn model. Evaluated only;
+  the probe and generated types are the authority for the pinned version.
+
+## Ontology
+
+- **Codex chat run** — one `ChatBackendRun` from the Codex backend; owns one
+  app-server process. Existing noun (`ChatBackendRun`). Not a thread.
+- **Thread** — Codex's conversation, identified by thread id; the chat's
+  session id (`sessionId`, as today). The parent thread is the chat.
+- **Sub-agent** — a child thread spawned by the parent, identified by its thread
+  id. It is a *background task* in beebox's vocabulary (`TaskEvent.taskId` =
+  child thread id; `LiveTaskEntry`). Not a separate chat, not listed in history.
+- **Wake turn** — a parent turn the backend starts because a sub-agent finished
+  while the parent was idle. Not a person's message.
+- **App-server transport** — the JSON-RPC-over-stdio client extracted from
+  `CodexHistoryServer`. Not a backend; it knows no chat nouns.
+
+## Tracks / scope
+
+### Track 1 — Transport and protocol types
+
+- **What.** Extract the JSON-RPC process client from `codex-history-server.ts`
+  into `src/services/codex-app-server/transport.ts` (spawn, initialize, request
+  with timeout, notification dispatch, server-request reply, exit). The history
+  client becomes a thin read-only user. Add narrow zod schemas for the messages
+  the chat uses, typed against definitions generated from the pinned binary.
+- **Why.** Two clients would duplicate correlation and exit handling.
+  Hand-written loose schemas were the SDK plan's complaint; generated types
+  answer it.
+- **Direction.**
+  - `class AppServerTransport { static start(opts: { env; cwd; args? }): Promise<AppServerTransport>; request<T>(method, params, schema, { timeoutMs }); onNotification(handler); onServerRequest(handler); close(): Promise<void> /* SIGTERM */; exited: Promise<ExitInfo> }`.
+  - Schemas for: `thread/start`, `thread/resume`, `turn/start`, `turn/interrupt`
+    responses; notifications `turn/started`, `turn/completed`, `item/completed`,
+    `thread/status/changed`, `thread/tokenUsage/updated`, `error`.
+  - Type source: a script `pnpm codex-protocol` runs `generate-ts` into
+    `node_modules/.cache/codex-protocol/` and a typecheck-time test asserts each
+    zod schema's output type is assignable to the generated type. Nothing
+    generated is committed.
+  - Server requests (approvals) are answered "decline" and logged, since chat
+    runs with `approvalPolicy: "never"`; one arriving is a bug to see.
+- **Vocabulary lock-ins.** `AppServerTransport`; module dir `codex-app-server/`.
+- **Depends on.**
+  - `CodexHistoryServer` holds the full transport: `codex-history-server.ts:1-80`
+    read; the remaining lines (80-229) are UNVERIFIED as complete until the
+    extraction.
+  - `generate-ts` exists on 0.171.0: run 2026-11-24, exit 0, 701 `v2/` files.
+- **First implementation chunk.** Move the transport out of
+  `codex-history-server.ts` with no behavior change; history tests pass
+  unchanged.
+
+### Track 2 — Sub-agent tracker
+
+- **What.** A pure state machine, `trackSubAgents`, that consumes protocol
+  notifications and yields beebox task messages.
+- **Why.** No server signal says "this chat has running sub-agents" (probe);
+  beebox has to derive it.
+- **Direction.**
+  - Input: parent `item/completed` with `collabAgentToolCall`/`spawnAgent` →
+    register each `receiverThreadIds` entry with the item's prompt as its
+    description. Child `thread/status/changed` → `active`/`idle`. A child
+    `turn/started` whose `rootTurnId` is a known parent turn and whose thread is
+    unknown → register (covers a spawn item that arrived out of order).
+  - Output: `ChatMessageTask` `started` on register; `settled`, status
+    `completed`, when a registered child goes idle after being active; a
+    `ChatMessageTaskLevel` with every child not yet settled, after each change.
+  - `systemError` status → `settled`, status `failed`.
+- **Vocabulary lock-ins.** `taskId` is the child thread id.
+- **Depends on.** Probe facts above (adopted). `TaskEvent` is
+  `{ phase: "started" | "progress" | "updated" | "settled"; taskId; toolUseId?; description?; summary?; … }`
+  and `LiveTaskEntry` is `{ taskId; description }`
+  (`src/core/chat/message-types.ts:46-56, 171-174`, read 2026-11-24).
+- **First implementation chunk.** The tracker with table tests over notification
+  sequences copied from the probe logs (structure only, synthetic text).
+
+### Track 3 — App-server chat backend
+
+- **What.** `createCodexAppChatBackend()` implementing `ChatBackend` over one
+  `AppServerTransport` per run; replaces `createCodexChatBackend` at
+  `claude-chat/core.ts:354`.
+- **Direction.**
+  - Start: plugin install and include expansion as today; spawn; `initialize`;
+    `thread/resume` when `resumeSessionId` is set, else `thread/start`, with
+    `developerInstructions`, `model`, `cwd`, `approvalPolicy: "never"`, the
+    sandbox the SDK path uses today, `config` with `CODEX_FIXED_CONFIG` and the
+    telemetry setting. Emit `system/init` with the thread id.
+  - `send`: queue behind the current turn as today (the chain); `turn/start`;
+    map parent `item/completed` through `normalizeCodexToolItem` and agent
+    messages as today; at the parent's `turn/completed`, run file-change
+    validation, write the usage delta from the last `thread/tokenUsage/updated`
+    total, note engine unavailability, emit `result`.
+  - Child notifications go only to the tracker (Track 2); child items are not
+    shown in the parent chat. Child usage is written to the ledger under the
+    parent session with `task: "web-chat-subagent"` (per-child cumulative
+    deltas).
+  - Wake turn: when a tracked child settles, the parent has no turn running
+    and nothing is queued, start a parent turn with a client-composed input
+    that says which sub-agent finished. Emitted to the chat as a normal turn;
+    the input is wrapped so display hides it.
+  - `interrupt`: `turn/interrupt` for the parent's running turn.
+  - `close`: wait for the send chain, then close the transport. The registry
+    calls `close()` only when no task is live and `abort()` otherwise
+    (`endRun`, `src/core/chat/session/run/live-tasks.ts:73-78`), and the
+    tracker's level signal is what feeds that count, so `close` never has
+    children to keep.
+  - `abort`: close the transport now (SIGTERM).
+  - Unexpected exit: if a turn is running, end it with `codexFailureEvent`
+    phase `turn`; settle every live child as `failed`; end `messages`.
+- **Depends on.**
+  - `endRun` closes with no live tasks and aborts with any:
+    `run/live-tasks.ts:73-78`, read 2026-11-24.
+  - Task messages reach the live-task set between turns:
+    `run/core.ts:259-260` (`if (msg.type === "task-level") { this.liveTasks.observe(msg.tasks); …`),
+    read 2026-11-24.
+  - Who starts the wake turn: open question 1 below. The first chunk does not
+    depend on it.
+  - `turn/start` during an active parent turn steers instead of queuing
+    (UNVERIFIED; generated type doc). The backend never sends one: `send`
+    chains after the running turn.
+- **First implementation chunk.** Backend with start, one turn, result and
+  failure frames against a fake transport; no sub-agents yet.
+
+### Track 4 — Verification against the real binary
+
+- Committed opt-in probe test (real model, cheapest model, skipped by default
+  like other real-model tests): spawn → turn ends → strip entry → child
+  finishes → wake turn → result mentions it. Run once before landing.
+- End-to-end on the worktree's test1 clone switched to Codex: a build request,
+  tab closed, the work hold keeps the box, the build lands.
+
+## Could this be simpler?
+
+- **Simplest:** prompt change only (above). Fails the developer's decision.
+- **Next:** keep exec per turn, but run sub-agents' work as detached shell
+  jobs. Fails principle "keep Claude Code and Codex intact as native harnesses"
+  (SDK plan preferences): it replaces Codex's own sub-agents.
+- **Without the wake turn:** sub-agents finish, but the agent learns only at
+  the person's next message. Fails the prompt's contract ("When its result
+  arrives, check the result yourself") and differs from Claude chat.
+- **Without the tracker:** no strip entry, and the work hold and sweep see an
+  idle chat and stop the process, killing the sub-agent (probe: stop kills it).
+  The tracker is what makes the long-lived process actually live.
+
+## Subplans
+
+None.
+
+## Failure modes
+
+| What can fail | Test exists? | Handling exists? | Clear-or-silent? |
+| --- | --- | --- | --- |
+| App-server exits mid-turn | Track 3 test | failure frame, children settled failed | Clear |
+| App-server exits while only children run | Track 3 test | children settled failed; run-ended note on next turn | Clear |
+| Notification fails schema parse | Track 1 test | turn failure frame naming the method | Clear |
+| Request times out (`thread/start`) | existing history-client pattern | failure frame phase `session-start` | Clear |
+| Approval request arrives | Track 1 test | decline and warn | Clear |
+| Child spawned but its status never goes active | Track 2 test | stays live until stall rule (`BACKGROUND_STALL_MS`) | Clear (strip shows it) |
+| Wake turn races a person's send | Track 3 test | both go through the send chain in order | Clear |
+| Registry evicts while children run | existing `isHeld` tests | `isWorkingInBackground` holds it | Clear |
+| Binary upgrade changes the protocol | Track 1 type test | typecheck fails on the generated types | Clear |
+
+## Agent-flow / user-flow edge cases
+
+**Walk 1: a build in the background, the person closes the tab.**
+
+1. The person sends "build me a reading-log view". `ChatSession.send` →
+   backend `send` → `turn/start` on the parent thread (Track 3).
+2. The agent calls `spawn_agent`. The parent's `item/completed` carries a
+   `collabAgentToolCall` with `receiverThreadIds: [child]` (probe). The tracker
+   emits `task` `started` and `task-level` `[child]`.
+3. `run/core.ts:259-260` routes both: the strip shows the task, and
+   `liveTasks.observe` makes `isWorkingInBackground()` true.
+4. The parent's turn ends with one line. `turn/completed` → `result`; the
+   session goes ready (`run/core.ts:266-281`).
+5. The person closes the tab. No HTTP arrives. The registry sweep holds the
+   chat (`registry/cap.ts` `isHeld` includes `isWorkingInBackground()`); the
+   hub and router idle stops ask `/healthz/work` and get `background-task`
+   (`webapp/server/work-hold.ts`). The app-server process stays up.
+6. The child's turn completes and its status goes `idle`. The tracker emits
+   `settled` and `task-level` `[]`. The strip clears; the hold lifts.
+7. Wake turn (open question 1): the parent takes a turn, reads the
+   `<subagent_notification>` in its history, checks the result, replies.
+8. Later the box idles out: `endRun` sees zero tasks and calls `close()`; the
+   transport ends the process.
+
+**Walk 2: the person keeps talking.** Between steps 4 and 6 the person sends
+a message: a normal parent turn (probe: a second `turn/start` while a child
+runs works). If the child settles during that turn, the wake waits for the
+send chain and runs after it, or is dropped if the turn already read the
+notification (open question 1).
+
+**Walk 3: a restart during the build.** The server stops; the process dies
+with the child (probe). The live-task recorder already wrote the task; the
+next turn's run-ended note says it stopped (`ended-note.ts`). Same as Claude.
+
+**Walk 4: the stop button during step 2.** `interrupt` → `turn/interrupt` for
+the parent turn. A child already spawned keeps running (UNVERIFIED for
+interrupt specifically; the probe did not exercise `turn/interrupt`). Track 4
+probes it.
+
+**Walk 5: an existing Codex chat made by `codex exec`.** `thread/resume` on its
+id works (probe, both directions). Nothing to migrate.
+
+## NOT in scope
+
+- Batch Codex runs (`core/agent/codex-run/`): stay on the SDK.
+- Showing a sub-agent's own steps in the chat.
+- History reload of sub-agent items (`thread/read`).
+- Surviving restarts and deploys: lost as for Claude; separate issue
+  `issues/features/2026-11-16-deploy-resumes-the-chats-it-cut-short.md`.
+
+## Open design questions
+
+1. **Who starts the wake turn.** The backend could start a parent `turn/start`
+   itself when a child settles while the parent is idle, the way the Claude CLI
+   runs a turn when a background task completes; or the session could send a
+   client-composed nudge through `ChatSession.send`, the way interrupted wakes
+   do (`core/chat/session/interrupted-wake.ts`). Lean: the session path, so the
+   turn is a normal send with a busy state, a queue position and an SSE stream,
+   and nothing in the session has to handle a turn it did not start. To verify
+   before Track 3's wake chunk: how the session and routes treat a Claude turn
+   the CLI starts on its own (messages arriving in `ready` state,
+   `run/core.ts:257-265`), and whether the nudge can reuse the interrupted-wake
+   wrapper or needs its own tag.
+2. **Child usage in the ledger.** Write it under the parent session with a
+   distinct `task`, or under the child thread id. Lean: parent session, so a
+   chat's cost includes its sub-agents.
+
+## Knowledge audits
+
+None needed: the agent's instructions do not change. The prompt's "Build in
+the background" contract (`prompts.ts:32`) becomes true for Codex.
+
+## What will hold this after it ships
+
+- Unit tier: tracker table tests (Track 2) and backend tests against a fake
+  transport (Track 3), in the change-selected set for any edit to these files.
+- Type tier: the generated-type assignability test fails on a binary bump that
+  changes a used message (Track 1).
+- Real tier: the opt-in probe test (Track 4), run when bumping
+  `@openai/codex`.
+
+## Implementation order
+
+1. Track 1 chunk: extract the transport (no behavior change).
+2. Track 1: schemas and the generated-type test.
+3. Track 2: tracker.
+4. Track 3: backend without sub-agents; switch the constructor at
+   `claude-chat/core.ts:354`.
+5. Track 3: tracker wired; wake turn after open question 1 is settled.
+6. Track 4: real probe test and the test1 end-to-end.
+
+## Rollout shape
+
+Tests first per chunk. The SDK chat backend stays in the tree until step 6
+passes, then is deleted in the same landing; no runtime switch. Dev boxes run
+it on merge; production gets it with the normal deploy. A Codex chat in
+production that misbehaves falls back to the failure frame, not a hang.
