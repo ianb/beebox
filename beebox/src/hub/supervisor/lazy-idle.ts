@@ -56,6 +56,11 @@ export async function evaluateLazyIdle(box: IdleBoxView, hooks: LazyIdleHooks): 
     hooks.armIdleTimer();
     return "kept-work";
   }
+  // Another box may have left the keep-set while this one was asked.
+  if (hooks.keepSet().includes(box.slug)) {
+    hooks.armIdleTimer();
+    return "kept";
+  }
   if (answer.kind === "none") console.log(`[hub] box "${box.slug}" gave no work answer (${answer.why}); stopping as idle`);
   await hooks.stopBox();
   return "stopped";

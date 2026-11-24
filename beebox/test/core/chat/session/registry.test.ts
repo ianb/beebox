@@ -527,7 +527,7 @@ void test("the sweep keeps a chat with a live background task until it settles o
   clock += BACKGROUND_STALL_MS;
   t.check({ working: quiet.isWorkingInBackground(), snapshot: registry.snapshotAll().find((entry) => entry.sessionId === "s-quiet") }, {
     working: false,
-    snapshot: { sessionId: "s-quiet", running: true, busy: false, working: false, liveTasks: 1 },
+    snapshot: { sessionId: "s-quiet", running: true, busy: false, opening: false, working: false, liveTasks: 1 },
   });
   quiet.stop();
   await tick();

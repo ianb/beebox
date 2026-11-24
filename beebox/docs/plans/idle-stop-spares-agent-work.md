@@ -302,6 +302,19 @@ Walk 3 — idle tab open, nothing running: hold false; stopped as today.
 - The 8 h cap is measured from the last HTTP request, not from the start of
   the current work.
 
+- A promotion race in the chat registry can orphan a fresh streaming session
+  (filed: `issues/bugs/2026-11-24-registry-promotion-can-orphan-a-streaming-session.md`);
+  it predates this plan and would also hide that turn from the work hold.
+
+## Diff review adjustments (2026-11-24)
+
+The diff review (codex gpt-6.2-astra) led to: an opening send (a queued
+follow-up awaiting admission, `ChatSession.isOpeningTurn()`) counts as a turn
+for the work hold and `isHeld`; a keep re-arms for at most the time left to the
+cap; lifecycle spawns pass `extendEnv: false` so a removed variable stays
+removed; the hub re-checks the keep-set before it stops a box; the probe-key
+check compares bytes.
+
 ## Open design questions
 
 None. Cap value 8 h is a lean; `BACKGROUND_STALL_MS` is 4 h, so a task that is

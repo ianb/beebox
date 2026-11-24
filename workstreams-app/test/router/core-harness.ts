@@ -257,7 +257,7 @@ export interface Harness {
   cleanup(): Promise<void>;
 }
 
-export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string[]; testBoxes?: string[] }): Promise<Harness> {
+export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string[]; testBoxes?: string[]; maxWorkHoldMs?: number }): Promise<Harness> {
   const hubConfigs: Harness["hubConfigs"] = [];
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "router-core-test-"));
   const clock = new FakeClock();
@@ -348,7 +348,7 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
 
   const core = createRouterCore(effects, {
     idleTimeoutMs: 300_000,
-    maxWorkHoldMs: 8 * 60 * 60 * 1000,
+    maxWorkHoldMs: options?.maxWorkHoldMs ?? 8 * 60 * 60 * 1000,
     workProbeKey: "router-probe-key",
     killGraceMs: 2_000,
     logDir: path.join(tmp, "logs"),

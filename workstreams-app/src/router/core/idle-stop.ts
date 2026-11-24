@@ -34,17 +34,17 @@ export function touch(state: CoreState, handle: WorktreeHandle): void {
   const ready = readyLifecycle(handle);
   if (!ready) return;
   ready.lastActivity = state.effects.now();
-  armIdleTimer(state, handle);
+  armIdleTimer(state, { handle });
   state.config.onStateChange?.();
 }
 
-/** Arm (or re-arm) the idle timer without recording activity. */
-export function armIdleTimer(state: CoreState, handle: WorktreeHandle): void {
+/** Arm (or re-arm) the idle timer without recording activity; `delayMs` defaults to the idle period. */
+export function armIdleTimer(state: CoreState, { handle, delayMs }: { handle: WorktreeHandle; delayMs?: number }): void {
   const { effects, config } = state;
   const ready = readyLifecycle(handle);
   if (!ready) return;
   if (ready.idleTimer) effects.clearTimer(ready.idleTimer);
-  const timer: TimerHandle = effects.setTimer(config.idleTimeoutMs, () => {
+  const timer: TimerHandle = effects.setTimer(delayMs ?? config.idleTimeoutMs, () => {
     onIdleTimer(state, { handle, timer }).catch((err: unknown) =>
       state.log(`[${handle.name}] idle shutdown error: ${errMessage(err)}`),
     );
@@ -68,8 +68,10 @@ export async function onIdleTimer(state: CoreState, { handle, timer }: { handle:
   const verdict = decideIdleStop({ hold, lastActivity: ready.lastActivity, now, maxHoldMs: config.maxWorkHoldMs });
   const reasons = hold?.reasons.join(", ") ?? "";
   if (verdict === "keep") {
-    log(`[${handle.name}] idle for ${idleFor}ms but agent work is running (${reasons}); checking again in ${config.idleTimeoutMs}ms`);
-    armIdleTimer(state, handle);
+    // Never past the cap: the last check lands on it, not up to a period beyond.
+    const next = Math.min(config.idleTimeoutMs, config.maxWorkHoldMs - idleFor);
+    log(`[${handle.name}] idle for ${idleFor}ms but agent work is running (${reasons}); checking again in ${next}ms`);
+    armIdleTimer(state, { handle, delayMs: next });
     config.onStateChange?.();
     return;
   }
