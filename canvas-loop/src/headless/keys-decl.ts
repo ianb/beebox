@@ -4,7 +4,7 @@
 import { CliError } from "./errors.js";
 import type { KeysCorner, KeysDecl } from "../core/tea.js";
 
-/** Longest hint: it shows on one line under the figure. */
+/** Longest hint: it shows on one line in a corner over the figure. */
 export const HINT_MAX = 48;
 
 /** The named (multi-character) keys a sketch may declare. */
