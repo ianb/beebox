@@ -7,7 +7,7 @@ discovered-by: boxholder
 discovered-in: worktree-canvas-brushes — the cavern saucer game, where space paged the screen down (2026-11-24)
 ---
 
-Direction agreed in discussion; needs a plan before code.
+Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/plans/canvas-loop-figure-keys.md`. Other figure types are deferred to `issues/features/2026-11-24-figure-keys-other-figure-types.md`.
 
 The problem: whether keys reach an interactive figure depends on DOM focus, which is invisible and moves with any click elsewhere. In the cavern game, space paged the screen down. The boxholder: "I hate opaque and fragile keyboard focus issues."
 
