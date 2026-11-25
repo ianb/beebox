@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.330`, Codex `0.171.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.331`, Codex `0.171.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -41,9 +41,9 @@ Codex entries here are labeled as such; they carry their own pin.
 - **Latest reviewed upstream version:** `0.3.332` (SDK), `2.1.332` (Claude Code), `0.172.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
-  to `0.3.330`, Codex to `0.171.0`. Next: `0.3.331` (settles 2026-11-25T18:35Z), `0.3.332`
-  (2026-11-26T22:09Z, changelog unpublished at review), Codex `0.172.0`
-  (2026-11-26T00:03Z). Codex memory v2
+  to `0.3.330`, Codex to `0.171.0`; Agent SDK then to `0.3.331` on 2026-11-25.
+  Next: Codex `0.172.0` (settles 2026-11-26T00:03Z), `0.3.332`
+  (2026-11-26T22:09Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -89,16 +89,24 @@ Nothing beebox must adjust.
 - **Action:** Settled path; takeable 2026-11-26T00:03Z.
 - **Sources:** [rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
 
-### 0.3.332 / Claude Code 2.1.332 — pending; changelog UNPUBLISHED at this turn (re-read next turn)
+### 0.3.332 / Claude Code 2.1.332 — pending (published 2026-11-24T22:09Z); re-read 2026-11-25
 
-Published 2026-11-24T22:09Z, ~40 minutes before this turn. Bound from the
-`sdk.d.ts` diff against 0.3.331 (bundled CLI 2.1.332): a new
-`PreSkillShellCommand` hook event (input carries `tool_name`, `tool_input.command`,
-`tool_use_id`). beebox's hook callbacks (`core/sdk-hooks.ts`) return early on
-any other `hook_event_name`, so the wider union does not break them.
-- **Action:** Settled path; takeable 2026-11-26T22:09Z, after the re-read.
+- **SDK, breaking for some callers:** `Query.setPermissionMode()` resolves with
+  `{ mode }` (code typed `Promise<void>` stops compiling); beebox does not call
+  it. New `PreSkillShellCommand` hook event (beebox's callbacks return early on
+  other events). Auto mode no longer misses mid-turn user messages where
+  feature flags aren't fetched.
+- **RUNTIME:** turns no longer end in "Prompt is too long" after repeated
+  auto-compaction failures; compaction asks for a shorter summary after three
+  cut-off replies; Read no longer hangs on a named pipe nothing writes to; no
+  freeze when a hook prints without end or with very large output; SSE MCP
+  servers recover after their stream is cut.
+- **HARNESS:** CLAUDE.md and rules are no longer sent twice after entering a
+  worktree under `.claude/worktrees`; skills from MCP servers (beta).
+- **Action:** Settled path; takeable 2026-11-26T22:09Z.
+- **Sources:** [SDK 0.3.332](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03332), [Claude Code 2.1.332](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21332)
 
-### 0.3.331 / Claude Code 2.1.331 — pending (published 2026-11-23T18:35Z)
+### 0.3.331 / Claude Code 2.1.331 — APPLIED 2026-11-25 (published 2026-11-23T18:35Z)
 
 - **SDK:** Edit/Write results now report a `canUseTool` `updatedInput` change
   (beebox passes no `canUseTool`); `listSessions()` with no limit no longer
@@ -114,7 +122,7 @@ any other `hook_event_name`, so the wider union does not break them.
   terminal was active; a Workflow agent's shells and MCP servers stop when it
   reports; `@file#10-12` attaches those lines. From 2026-11-30, managed
   `extraKnownMarketplaces` auto-update by default.
-- **Action:** Settled path; takeable 2026-11-25T18:35Z.
+- **Action:** Applied 2026-11-25. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.331, `pnpm -C beebox test` (16,097 pass, 1 fail, 8 skip on a quiet host; the failure is the agent-browser os error 35 in `card-shot/run.e2e.test.ts`, see `issues/closed/bugs/2026-07-10-agent-browser-screenshot-flake.md`).
 - **Sources:** [SDK 0.3.331](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03331), [Claude Code 2.1.331](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21331)
 
 ### Codex 0.171.0 — APPLIED 2026-11-22 (published 2026-11-20T00:44Z)
