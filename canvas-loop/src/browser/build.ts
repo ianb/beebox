@@ -73,7 +73,7 @@ summary { cursor: pointer; color: #93c5fd; }
 
 async function main(): Promise<void> {
   // The figure stylesheet carries the key states (ring, chip) the playground's canvas shows.
-  const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}\n:root { --cl-keys-chip-ink: #cbd5e1; }`;
+  const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}`;
   const html = htmlPage({ title: "canvas-loop examples", css, js: await bundleEntry(ENTRY) });
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(OUT_FILE, html);

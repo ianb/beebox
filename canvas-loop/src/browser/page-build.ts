@@ -29,7 +29,6 @@ main { padding: 8px 16px 16px; }
   nav a { color: #9bd; }
   nav a[aria-current] { color: #fff; }
   .errors { color: #fca5a5; }
-  :root { --cl-keys-wants: #64748b; --cl-keys-chip-ink: #cbd5e1; }
 }
 `;
 

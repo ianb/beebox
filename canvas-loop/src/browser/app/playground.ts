@@ -145,7 +145,6 @@ class Playground {
       module: entry.module,
       // The sketch the playground opens with is the page; one picked later engages when pressed.
       engage: this.#session === undefined ? "page" : "press",
-      keyChipAfter: this.#canvasWrap,
       seed: this.#readSeed(),
       paused: false,
       costWarnings: true,

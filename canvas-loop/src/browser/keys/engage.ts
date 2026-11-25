@@ -1,12 +1,13 @@
 // Key engagement on a figure's canvas (plan:canvas-loop-figure-keys): the DOM
-// half of state.ts. A sketch with no `keys` gets no tab stop, no chip and
-// no key input. One that declares keys gets a tab stop, a chip under the
-// canvas, and its declared keys while engaged: each keydown is kept from the
+// half of state.ts. A sketch with no `keys` gets no tab stop, no overlay and
+// no key input. One that declares keys gets a tab stop, corner brackets and a
+// hint over the canvas (overlay.ts), and its declared keys while engaged: each keydown is kept from the
 // page (repeats too) and sent once; its keyup is paired by the physical key,
 // whatever the modifiers are by then.
 import type { KeysDecl } from "../../core/tea.js";
 import { declaresKey } from "../../headless/keys-decl.js";
 import type { Runtime } from "../runtime/engine.js";
+import { buildOverlay, PILL_ID } from "./overlay.js";
 import { cue, initialKeyState, nextKeyState, shownState, VISIBLE_ENOUGH, type KeyEffect, type KeyEvent, type KeyState } from "./state.js";
 
 export interface KeysHandle {
@@ -32,8 +33,6 @@ function thresholds(canvasHeight: number, viewportHeight: number): number[] {
   return [...new Set([...steps, Math.min(1, Math.max(0, cut))])].toSorted((a, b) => a - b);
 }
 
-let chipCount = 0;
-const CHIP_ID = "cl-keys-chip-";
 
 /** The visible share of the canvas, out of what the viewport could show of it. */
 function visibleShare(entry: IntersectionObserverEntry): number {
@@ -41,32 +40,15 @@ function visibleShare(entry: IntersectionObserverEntry): number {
   return full <= 0 ? 0 : Math.min(1, entry.intersectionRect.height / full);
 }
 
-function buildChip(): { chip: HTMLElement; hint: HTMLElement; cueText: HTMLElement } {
-  const chip = document.createElement("div");
-  chip.className = "cl-keys-chip";
-  chip.setAttribute("id", `${CHIP_ID}${String(++chipCount)}`);
-  const hint = document.createElement("span");
-  hint.className = "cl-keys-hint";
-  const cueText = document.createElement("span");
-  cueText.className = "cl-keys-cue";
-  chip.append(hint, cueText);
-  return { chip, hint, cueText };
-}
-
-/**
- * Wire key engagement onto `canvas` for a sketch declaring `keys`; the chip
- * goes right after `chipAfter` (default: the canvas). Returns the handle the
- * figure drives with its running state.
- */
 /**
  * Clear what an earlier key engagement left on a reused canvas (a React
  * figure swapping sketches). Only engagement's own marks: a host's tabindex
  * or description on a canvas never engaged stays.
  */
 function clearCanvas(canvas: HTMLCanvasElement): void {
-  if (canvas.getAttribute("aria-describedby")?.startsWith(CHIP_ID) === true) canvas.removeAttribute("aria-describedby");
+  if (canvas.getAttribute("aria-describedby")?.startsWith(PILL_ID) === true) canvas.removeAttribute("aria-describedby");
   if (canvas.getAttribute("data-cl-keys") === null) return;
-  for (const name of ["tabindex", "data-cl-keys", "data-cl-keys-all"]) canvas.removeAttribute(name);
+  for (const name of ["tabindex", "data-cl-keys"]) canvas.removeAttribute(name);
 }
 
 /**
@@ -96,25 +78,27 @@ export function noticeWithKeys(keys: () => KeysHandle | undefined, onNotice: ((m
   };
 }
 
-export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; engage: "press" | "page"; chipAfter?: HTMLElement; actedBefore?: boolean }): KeysHandle {
+/**
+ * Wire key engagement onto `canvas` for a sketch declaring `keys`; its overlay
+ * goes right after the canvas. Returns the handle the figure drives with its
+ * running state.
+ */
+export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; engage: "press" | "page"; actedBefore?: boolean }): KeysHandle {
   const { runtime, keys } = opts;
   clearCanvas(canvas);
   if (keys === undefined) return NOOP;
   let state: KeyState = initialKeyState({ all: keys.use === "all", engage: opts.engage });
   if (opts.actedBefore === true) state = nextKeyState(state, { type: "userActed" }).state;
   const held = new Map<string, string>();
-  const { chip, hint, cueText } = buildChip();
-  hint.textContent = keys.hint === undefined ? "⌨" : `⌨ ${keys.hint}`;
-  (opts.chipAfter ?? canvas).after(chip);
-  canvas.setAttribute("aria-describedby", chip.getAttribute("id") ?? "");
+  // The pill's press engages, as a press on the canvas does; `send` is defined below and runs later.
+  const overlay = buildOverlay(canvas, { corner: keys.hintCorner ?? "bottom-left", onPillPress: () => send({ type: "press" }) });
+  canvas.setAttribute("aria-describedby", overlay.pillId);
 
   const render = (): void => {
     const shown = shownState(state);
     canvas.setAttribute("data-cl-keys", shown);
-    if (state.all && shown === "engaged") canvas.setAttribute("data-cl-keys-all", "");
-    else canvas.removeAttribute("data-cl-keys-all");
-    chip.setAttribute("data-cl-keys", shown);
-    cueText.textContent = cue(state);
+    // Engaged, the pill shows the sketch's hint; otherwise how to start.
+    overlay.render({ shown, all: state.all, text: shown === "engaged" ? (keys.hint ?? cue(state)) : cue(state) });
   };
   const release = (): void => {
     for (const key of held.values()) runtime.key({ type: "keyup", key });
@@ -205,7 +189,10 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     }, { threshold: thresholds(heights[0] ?? 0, heights[1] ?? 0) });
     observer.observe(canvas);
   };
-  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(observe);
+  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => {
+    observe();
+    overlay.place();
+  });
   resized?.observe(canvas);
   win?.addEventListener("resize", observe);
   observe();
@@ -230,7 +217,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       resized?.disconnect();
       observer?.disconnect();
       held.clear();
-      chip.remove();
+      overlay.remove();
       if (document.activeElement === canvas) canvas.blur();
       clearCanvas(canvas);
     },

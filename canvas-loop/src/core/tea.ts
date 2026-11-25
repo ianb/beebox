@@ -347,7 +347,11 @@ export interface CanvasSize {
 export interface KeysDecl {
   use: readonly string[] | "all";
   hint?: string;
+  /** Which corner of the canvas the key hint sits in (default `"bottom-left"`); move it off a `v.control` input there. */
+  hintCorner?: KeysCorner;
 }
+
+export type KeysCorner = "bottom-left" | "bottom-right" | "top-left" | "top-right";
 
 /**
  * The shape of a TEA sketch module. Sketches don't have to name this type —

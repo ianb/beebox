@@ -47,7 +47,7 @@ function key(k: string, more?: { code?: string; repeat?: boolean; ctrlKey?: bool
 test("a sketch with no keys gets no tab stop, no chip and no keys", async () => {
   const { canvas, seen, teardown } = await attach(undefined);
   assert.equal(canvas.getAttribute("tabindex"), null);
-  assert.equal(canvas.parent?.children.length, 1, "no chip");
+  assert.equal(canvas.parent?.children.length, 1, "no overlay");
   canvas.fire("focus", {});
   const space = key(" ");
   canvas.fire("keydown", space);
@@ -75,13 +75,16 @@ test("engaged: a held key is kept from the page on every repeat and reaches upda
   assert.deepEqual(presses.map((e) => e.prevented), [true, true, true]);
   assert.equal(other.prevented, false);
   assert.deepEqual(seen, ["keydown  ", "keyup  "]);
-  const chip = canvas.parent?.children[1];
-  assert.equal(chip?.className, "cl-keys-chip");
-  assert.equal(chip?.children.map((c) => c.textContent).join("|"), "⌨ Hold Space|Keys on");
+  const overlay = canvas.parent?.children[1];
+  assert.equal(overlay?.className, "cl-keys");
+  assert.equal(overlay?.getAttribute("data-cl-keys"), "engaged");
+  const pill = overlay?.children.find((c) => c.className === "cl-keys-pill");
+  assert.deepEqual(pill?.children.map((c) => c.textContent), ["", "Hold Space", "Esc"], "icon, the hint, the Esc keycap");
+  assert.equal(canvas.getAttribute("aria-describedby"), pill?.getAttribute("id"));
   const added = canvas.addedListeners;
   teardown();
   assert.equal(canvas.removedListeners, added, "teardown removes every listener, pointer and key");
-  assert.equal(canvas.parent?.children.length, 1, "teardown removes the chip");
+  assert.equal(canvas.parent?.children.length, 1, "teardown removes the overlay");
 });
 
 test("a release pairs with its press by physical key, whatever the modifiers became", async () => {
@@ -126,15 +129,18 @@ test("a frame that throws while engaged stops the keys: no tab stop, and the nex
   teardown();
 });
 
-test("mountSketch puts the chip under the stage, and an invalid keys export throws before mounting", async () => {
-  const { raw } = sketch({ use: ["ArrowLeft"], hint: "Steer" });
+test("mountSketch lays the overlay over the canvas inside the stage, in the corner the sketch names; an invalid keys export throws before mounting", async () => {
+  const { raw } = sketch({ use: ["ArrowLeft"], hint: "Steer", hintCorner: "top-right" });
   const mount = new FakeElement("div");
   const handle = mountSketch(asHTMLElement(mount), { module: raw, gpu: fakeGpu() });
   await settle();
   runFrames(1);
   await settle();
   const figure = mount.children[0];
-  assert.deepEqual(figure?.children.slice(0, 2).map((c) => c.className), ["cl-stage", "cl-keys-chip"]);
+  const stage = figure?.children[0];
+  assert.deepEqual(stage?.children.slice(0, 2).map((c) => c.className), ["cl-canvas", "cl-keys"]);
+  assert.equal(stage?.children[1]?.getAttribute("data-corner"), "top-right");
+  assert.equal(figure?.children.some((c) => c.className.startsWith("cl-keys")), false, "nothing below the canvas");
   handle.dispose();
   const bad = sketch(undefined).raw;
   assert.throws(() => mountSketch(asHTMLElement(new FakeElement("div")), { module: { ...bad, keys: { use: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
@@ -172,4 +178,20 @@ test("a sketch without keys leaves the host's own description and tab stop on it
   await attached.ready;
   assert.deepEqual([canvas.getAttribute("aria-describedby"), canvas.getAttribute("tabindex")], ["instructions", "0"]);
   attached.teardown();
+});
+
+test("a press on the pill while the figure waits engages it; once engaged the pill takes no press", async () => {
+  const { canvas, seen, teardown } = await attach({ use: [" "] });
+  const pill = canvas.parent?.children[1]?.children.find((c) => c.className === "cl-keys-pill");
+  const press = { isPrimary: true, prevented: false, preventDefault: () => void (press.prevented = true) };
+  pill?.fire("pointerdown", press);
+  assert.equal(press.prevented, true);
+  assert.equal(canvas.calls.at(-1), "focus");
+  canvas.fire("focus", {});
+  const later = { isPrimary: true, prevented: false, preventDefault: () => void (later.prevented = true) };
+  pill?.fire("pointerdown", later);
+  assert.equal(later.prevented, false);
+  runFrames(1);
+  assert.deepEqual(seen, [], "the pill's press is not a sketch input");
+  teardown();
 });

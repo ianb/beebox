@@ -599,8 +599,14 @@ Where the implementation differs from the tracks above:
   write the figures; it passes on a throwaway box.
 - The chat scroll tracker change (`defaultPrevented`) has no kept test: no
   test covers that hook, and the change is one condition.
-- A live page whose canvas fills 90% of the window height puts the chip just
-  below the fold; the ring still shows the state.
+- Restyled after the boxholder tried it ("the key hints are too far from the
+  interactive … the focus indicator is not very good"): the dashed outline,
+  ring and chip under the canvas became an overlay (`keys/overlay.ts`):
+  corner brackets, dim and short while waiting, bright and longer when
+  engaged, and a pill with a keyboard icon in a corner of the canvas
+  ("Click to use keys", then the hint and an Esc keycap). A press on the pill
+  while waiting engages. `hintCorner` moves the pill off a `v.control` input;
+  the inputs stay above the overlay. Nothing sits below the canvas.
 
 ## Rollout shape
 

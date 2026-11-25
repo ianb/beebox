@@ -12,6 +12,7 @@ test("keys: a list of key values, or all, with an optional hint; duplicates coll
   assert.equal(parseKeysDecl(undefined), undefined);
   assert.deepEqual(parseKeysDecl({ use: [" ", "ArrowUp", "w", "W", "w"], hint: "Hold Space to fly" }), { use: [" ", "ArrowUp", "w", "W"], hint: "Hold Space to fly" });
   assert.deepEqual(parseKeysDecl({ use: "all" }), { use: "all" });
+  assert.deepEqual(parseKeysDecl({ use: ["a"], hintCorner: "top-right" }), { use: ["a"], hintCorner: "top-right" });
   assert.deepEqual(toTeaModule({ ...base, keys: { use: ["r"] } }).keys, { use: ["r"] });
   assert.equal("keys" in toTeaModule(base), false);
 });
@@ -25,6 +26,7 @@ test("keys: each mistake is an error naming the fix", () => {
     [{ use: ["Meta"] }, /belongs to the page/u],
     [{ use: ["Up"] }, /one character or one of ArrowUp/u],
     [{ use: [] }, /non-empty array/u],
+    [{ use: ["a"], hintCorner: "middle" }, /"hintCorner" must be one of bottom-left/u],
     [{ use: ["a"], hint: "x".repeat(49) }, /at most 48 characters/u],
     [["a"], /must be \{ use/u],
   ];

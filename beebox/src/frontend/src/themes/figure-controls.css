@@ -7,12 +7,11 @@
    classes outrank figure.css, which loads later. */
 .bbx-figure-mount .cl-figure {
   color: var(--bbx-ink, #2e2720);
-  /* A figure that takes keys shows its state in the theme's focus colour
-     (canvas-loop's figure.css, plan:canvas-loop-figure-keys). */
-  --cl-keys-ring: var(--bbx-focus-ring, #2563eb);
-  --cl-keys-wants: var(--bbx-edge, #94a3b8);
-  --cl-keys-chip-ink: var(--bbx-ink-soft, var(--bbx-ink, #6b5d4b));
-  --cl-keys-chip-paper: transparent;
+  /* A figure that takes keys draws its engaged brackets in the theme's focus
+     colour (canvas-loop's figure.css, plan:canvas-loop-figure-keys). The
+     waiting brackets and the hint pill keep canvas-loop's defaults: they sit
+     on the canvas, whose colours the theme does not know. */
+  --cl-keys-ring: var(--bbx-focus-ring, #3b82f6);
 }
 .bbx-figure-mount :is(.cl-param-name, .cl-frame, .cl-muted) {
   color: var(--bbx-ink-soft, var(--bbx-ink, #6b5d4b));

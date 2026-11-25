@@ -92,8 +92,6 @@ export interface AttachSketchOptions {
    * a figure that is the whole page (a live page). See keys/engage.ts.
    */
   engage?: "press" | "page";
-  /** Where the key chip goes: right after this element (default: the canvas). */
-  keyChipAfter?: HTMLElement;
 }
 
 export interface AttachedSketch {
@@ -173,7 +171,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // Input after the runtime exists; a throw here undoes the figure.
     try {
       state.detachInput = wireInput(canvas, runtime);
-      state.keys = wireKeys(canvas, { runtime, keys, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, ...(opts.keyChipAfter === undefined ? {} : { chipAfter: opts.keyChipAfter }) });
+      state.keys = wireKeys(canvas, { runtime, keys, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true });
       acted?.stop();
     } catch (error) {
       state.detachInput?.();
@@ -323,7 +321,6 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
     ...(opts.engage === undefined ? {} : { engage: opts.engage }),
-    keyChipAfter: shell.stage,
     onNotice: notice,
     inspect: (f) => {
       figure = f;
