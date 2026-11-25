@@ -48,11 +48,12 @@ or transcripts.
 ## Before a commit that adds or moves a module
 
 The pre-commit layout check refuses a test or helper in the wrong directory.
-A module imported from outside its directory is an entry. An entry plus the
-helpers only it reaches is a unit; beside another entry, the unit must move to
-`<subject>/` with the prefix dropped and the entry not named after the
-directory. A library file at the 300-line cap needs an extraction first, which
-can create such a unit. Before a plan names a path, run
+A module imported from outside its directory is an entry. An entry with at
+least one helper only it reaches is a unit; beside another entry, the unit
+moves to `<subject>/` with the prefix dropped and the entry not named after
+the directory (a registry-fixed entry stays put). A library file near the
+300-line cap has no room, and the extraction it needs can create such a unit.
+Before a plan names a path, run
 `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>` on the
 destination with the new importer in mind.
 
