@@ -136,7 +136,7 @@ ceilings started at the numbers measured on the test1 clone on 2026-09-26 and
 come down as sections are binned. Bare `pnpm lint:guide` (the fresh-box
 render) is the check to pass; `--box` on a clone checks the same ceilings but
 measures higher. A new guide pointer usually moves both ceilings. The commit hook does not run
-`pnpm lint:guide`: run it after an edit to always-loaded prompt text, or a
+`pnpm --dir beebox lint:guide` (a beebox script; the root has none): run it after an edit to always-loaded prompt text, or a
 merge that touches one, rather than waiting for `test:changed`.
 
 ## What changed
