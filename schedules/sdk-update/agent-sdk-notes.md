@@ -38,10 +38,12 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.331` (SDK), `2.1.331` (Claude Code), `0.171.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.332` (SDK), `2.1.332` (Claude Code), `0.172.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
-  to `0.3.330`, Codex to `0.171.0`. Next: `0.3.331` (settles 2026-11-25T18:35Z). Codex memory v2
+  to `0.3.330`, Codex to `0.171.0`. Next: `0.3.331` (settles 2026-11-25T18:35Z), `0.3.332`
+  (2026-11-26T22:09Z, changelog unpublished at review), Codex `0.172.0`
+  (2026-11-26T00:03Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -76,6 +78,25 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### Codex 0.172.0 — pending (published 2026-11-24T00:03Z)
+
+`codex exec resume` restores saved sandbox permissions, working directory and
+workspace roots; provider errors are reported as soon as they arrive, naming
+the spend limit hit; interrupting a parent turn keeps child agents' queued
+replies; optional stdio MCP servers with cached tool lists start on first call.
+Nothing beebox must adjust.
+- **Action:** Settled path; takeable 2026-11-26T00:03Z.
+- **Sources:** [rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
+
+### 0.3.332 / Claude Code 2.1.332 — pending; changelog UNPUBLISHED at this turn (re-read next turn)
+
+Published 2026-11-24T22:09Z, ~40 minutes before this turn. Bound from the
+`sdk.d.ts` diff against 0.3.331 (bundled CLI 2.1.332): a new
+`PreSkillShellCommand` hook event (input carries `tool_name`, `tool_input.command`,
+`tool_use_id`). beebox's hook callbacks (`core/sdk-hooks.ts`) return early on
+any other `hook_event_name`, so the wider union does not break them.
+- **Action:** Settled path; takeable 2026-11-26T22:09Z, after the re-read.
 
 ### 0.3.331 / Claude Code 2.1.331 — pending (published 2026-11-23T18:35Z)
 
