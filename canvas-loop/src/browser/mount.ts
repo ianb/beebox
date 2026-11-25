@@ -412,6 +412,7 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     init: loaded.init,
     update: loaded.update,
     draw: loaded.draw,
+    ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
     ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
     ...(loaded.images === undefined ? {} : { images: loaded.images }),

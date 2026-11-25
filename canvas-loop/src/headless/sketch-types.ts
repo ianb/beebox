@@ -68,7 +68,7 @@ export interface SketchTypeError {
 }
 
 /** The exports the boundary file checks, each on its own line so an error names the export. */
-const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export "draw"', "the params, canvas, images, sound or activity export"] as const;
+const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export "draw"', "the params, canvas, keys, images, sound or activity export"] as const;
 
 /**
  * The boundary file for one sketch: its exports, typed by the contract. The
@@ -78,7 +78,7 @@ const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { CanvasSize, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
+    'import type { CanvasSize, KeysDecl, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
@@ -90,7 +90,7 @@ function boundarySource(importPath: string): string {
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
     "",
   ].join("\n");
 }

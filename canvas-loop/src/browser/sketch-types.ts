@@ -3,12 +3,14 @@
 // dynamically-loaded) modules. A sketch's own `update`/`draw` are typed against
 // `DeepReadonly<Model>`; the runtime treats the model as opaque `unknown`, so the
 // registry adapts each module across that one variance boundary (see registry.ts).
-import type { CanvasSize, Msg, ParamsDecl, ParamValues, Util, View, Voice } from "../core/tea.js";
+import type { CanvasSize, KeysDecl, Msg, ParamsDecl, ParamValues, Util, View, Voice } from "../core/tea.js";
 
 /** A sketch module as the runtime folds it: params/canvas optional, model opaque. */
 export interface PlaygroundModule {
   params?: ParamsDecl;
   canvas?: CanvasSize;
+  /** The keys the sketch uses in a page; validated again by `attachSketch`. */
+  keys?: KeysDecl;
   /** Image files `v.image` draws, as bytes; checked and decoded before `init`. */
   images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<ParamsDecl>): unknown;
