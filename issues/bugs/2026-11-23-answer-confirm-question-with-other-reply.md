@@ -14,3 +14,10 @@ In one production chat turn the agent read `bbx answer --help`, hit this error, 
 `bbx dismiss <question>` and `bbx question decide` exist, but neither takes the person's words, and the error does not name them.
 
 Open point: what the card should record when the person's reply to a yes/no question is neither. Options seen: accept free text on a confirm question as a note beside a dismissal; or keep the rule and have the error name `bbx dismiss`. The first keeps the person's words on the card.
+
+## 2026-11-25 note (retrospective)
+
+Flagged as an escaped bug with no prevention. The fix waits on the open point
+above. `beebox/test/core/commands/answer.test.ts` already asserts that a
+`maybe` reply is rejected; the fix should change that test to assert the chosen
+behavior (the reply kept on the card, or an error naming `bbx dismiss`).

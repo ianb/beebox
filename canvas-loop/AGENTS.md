@@ -47,9 +47,15 @@ or transcripts.
 
 ## Before a commit that adds or moves a module
 
-The pre-commit layout check refuses a test or helper in the wrong directory,
-and a module imported from outside its directory becomes an entry. Inspect a
-destination's unit graph first: `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>`.
+The pre-commit layout check refuses a test or helper in the wrong directory.
+A module imported from outside its directory is an entry. An entry with at
+least one helper only it reaches is a unit; beside another entry, the unit
+moves to `<subject>/` with the prefix dropped and the entry not named after
+the directory (a registry-fixed entry stays put). A library file near the
+300-line cap has no room, and the extraction it needs can create such a unit.
+Before a plan names a path, run
+`pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>` on the
+destination with the new importer in mind.
 
 ## Changing what a sketch exports or imports
 
@@ -72,6 +78,10 @@ helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
   including a `bin/browse` visit to a live page.
 - A test that opens a GPU device goes in a `*.gpu.test.ts` file. `pnpm test`
   runs those one at a time, after the rest.
+- A one-off probe or renderer prototype goes in the root `scratch/` (ignored;
+  `canvas-loop/scratch/` is not) and runs under `bin/with-gpu`. To try a shader
+  change without touching `src/`, copy `canvas-loop/src` and its
+  `tsconfig.json` there and symlink `canvas-loop/node_modules` beside them.
 
 ## Live page
 
