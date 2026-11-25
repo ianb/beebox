@@ -109,6 +109,10 @@ export const CREDENTIAL_ENV: Readonly<Record<string, CredentialRule>> = {
     visibility: DENY_ALL,
     why: "The dev browse-service bearer: full app access machine-wide. A dev box server verifies it in process (core/browse-key.ts); no box subprocess reads it.",
   },
+  BBX_WORK_PROBE_KEY: {
+    visibility: DENY_ALL,
+    why: "Minted per dev-router process and set on a worktree's backend only, so the router can ask whether agent work is running (webapp/server/work-hold.ts). The hub verifies it; hub-spawned children answer the hub secret instead.",
+  },
   BBX_AGENT_TOKEN: {
     visibility: { ...DENY_ALL, agent: "inject", tooling: "inject" },
     why: "The box's own loopback token, injected from `.beebox/agent-token` so subprocess `bbx` calls pass its auth wall (core/agent/token.ts). Never inherited: a parent's copy may belong to another box.",

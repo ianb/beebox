@@ -34,7 +34,7 @@ import {
 import { buildRunFromQuery } from "./claude-run.js";
 import { resolveHarnessPluginPath } from "../../core/agent/plugin-paths.js";
 import { boxSessionSettings } from "../../core/agent/box-session-settings.js";
-import { createCodexChatBackend } from "./codex-chat.js";
+import { createCodexAppChatBackend } from "../codex-app-server/chat/backend.js";
 import { createPiChatBackend } from "./pi-chat.js";
 import type { AgentEngine } from "../../shared/agent-models.js";
 import { injectedCredentials } from "../../lib/credential-env.js";
@@ -351,7 +351,7 @@ function createClaudeChatBackend(): ChatBackend {
 /** Dispatch each engine-pinned chat to its native harness backend. */
 export function createChatBackend(): ChatBackend {
   const claude = createClaudeChatBackend();
-  const codex = createCodexChatBackend();
+  const codex = createCodexAppChatBackend();
   const pi = createPiChatBackend();
   return {
     requiresClaudeAuth: true,

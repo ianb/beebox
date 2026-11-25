@@ -26,7 +26,7 @@ import {
 import { createTurnDurabilityGate } from "./transcript-sync.js";
 import { recordTurnMarkerForSession } from "../../turn-marker.js";
 import {
-  assertDrainHeld, captureAssignedSessionId, drainSessionQueue, deleteSessionFile,
+  assertDrainHeld, captureAssignedSessionId, notifyAssigned, drainSessionQueue, deleteSessionFile,
   loadCurrentModel, loadSessionId, saveCurrentModel,
 } from "../state.js";
 import { pumpSessionRun } from "./consume.js";
@@ -203,7 +203,10 @@ export class ChatSession extends EventEmitter {
   }
 
   /** Settles once every send now preparing a turn or starting its run has finished or failed. */
-  whenStarted(): Promise<unknown> { return Promise.allSettled(this.opening); }
+  // `isOpeningTurn`: a send holds the turn but still awaits admission or readiness, before `isBusy()` turns true.
+  // `wakeEligible`: a self-started turn (a sub-agent wake) may go now: a ready live run, nothing queued, no drain or send under way, so it overtakes no message of the person's.
+  // `ownSend`: asked from the wake's own admission and dispatch checks, where its send is the one opening send.
+  whenStarted(): Promise<unknown> { return Promise.allSettled(this.opening); } isOpeningTurn(): boolean { return this.opening.size > 0; } wakeEligible(ownSend: boolean): boolean { return this.liveRun() !== null && this.state.phase === "ready" && this.messageQueue.length === 0 && this.draining === null && this.opening.size === (ownSend ? 1 : 0) && (ownSend || !this.preparingTurn); }
 
   /**
    * Return to `idle` after a run failed to start, and deal with anything that
@@ -243,14 +246,15 @@ export class ChatSession extends EventEmitter {
 
   private handleMessage(msg: ChatMessage): void {
     // Capture the SDK-assigned session id on the first message.
-    const assigned = captureAssignedSessionId({ msg, current: this.sessionId, sessionFile: this.sessionFile, boxRoot: this.boxRoot, onAssigned: this.options.onSessionIdAssigned });
+    const assigned = captureAssignedSessionId({ msg, current: this.sessionId, sessionFile: this.sessionFile, boxRoot: this.boxRoot });
     if (assigned !== null) {
       this.sessionId = assigned;
       this.modelFile = this.options.modelFileForSession?.(assigned) ?? this.modelFile;
       // Only an explicit choice is promoted: a chat that never chose stays a
       // follower rather than freezing onto the default of its first turn.
       if (this.modelFile !== null && this.explicitModel !== null) saveCurrentModel(this.boxRoot, { modelFile: this.modelFile, model: this.explicitModel });
-      log("session", `Got session ID: ${assigned}`);
+      // After the id is adopted: the registry's callback finds this session by it.
+      log("session", `Got session ID: ${assigned}`); notifyAssigned(assigned, this.options.onSessionIdAssigned);
     }
     // Background-task events fire between turns (no per-turn SSE attached), so
     // wireSession bridges them to the global event bus, not the per-turn stream.
@@ -276,7 +280,8 @@ export class ChatSession extends EventEmitter {
         // can call setFeature etc. without hitting the in-flight check.
         applyAgentTurnDeltas(this.features, completedText);
       }
-      this.drainQueue();
+      // A run that reads closed is ending (a lost Codex app-server): its close handler drains the queue into a fresh run.
+      if (this.liveRun() !== null) this.drainQueue();
     }
   }
 

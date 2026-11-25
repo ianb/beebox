@@ -26,10 +26,13 @@ import { errorMessage } from "../../shared/error-guards.js";
 import { buildChildEnv } from "./child-env.js";
 import { forwardChildOutput } from "./child-output-log.js";
 import { boxHasPendingSchedules } from "./pending-schedules.js";
+import { evaluateLazyIdle, keepSetSlugs, type IdleOutcome } from "./lazy-idle.js";
 // prettier-ignore
 import { MAX_CONSECUTIVE_FAILURES, BASE_BACKOFF_MS, UNHEALTHY_RETRY_MS, retryAfterClosure, retryAfterFailure, unhealthyWarning, type RetryTiming } from "./crash-backoff.js";
 // prettier-ignore
 import { type ChildProc, type SpawnChildFn, type CheckReadyFn, defaultSpawnChild, defaultCheckReady, spawnBoxChild } from "./child-spawn.js";
+import { probeChildWorkHold, relayWorkHold, type ChildWorkAnswer } from "./work-hold-probe.js";
+import type { WorkHold } from "../../lib/work-hold-contract.js";
 import { runtimeStatus, type BoxRunStatus, type BoxRuntimeStatus, type LaunchTiming } from "../box-status.js";
 
 // `buildChildEnv` (env allowlist) and the child-spawn primitives moved to
@@ -109,6 +112,8 @@ export interface SupervisorOptions {
   baseBackoffMs?: number;
   /** Retry interval for an unhealthy box, defaulting to {@link UNHEALTHY_RETRY_MS}. */
   unhealthyRetryMs?: number;
+  /** Injectable work-hold probe -- a real HTTP ask (`probeChildWorkHold`) unless a test overrides it. */
+  probeWorkHold?: (endpoint: Endpoint, hubSecret: string) => Promise<ChildWorkAnswer>;
 }
 
 /**
@@ -126,8 +131,10 @@ export class Supervisor implements EndpointProvider {
   private readonly now: () => number;
   private readonly retryTiming: RetryTiming;
   private readonly hubState: HubState;
+  private readonly probeWorkHold: (endpoint: Endpoint, hubSecret: string) => Promise<ChildWorkAnswer>;
 
   constructor(options: SupervisorOptions) {
+    this.probeWorkHold = options.probeWorkHold ?? probeChildWorkHold;
     this.config = options.config;
     this.hubSecret = options.hubSecret;
     this.spawnChild = options.spawnChild ?? defaultSpawnChild;
@@ -293,42 +300,30 @@ export class Supervisor implements EndpointProvider {
   }
 
   /**
-   * The idle-timer's decision, factored out of the timer callback so tests
-   * can drive it deterministically (the real `setTimeout` just calls this).
-   * A running box that's in the keep-set -- the `config.keepRecent`
-   * most-recently-active running boxes -- stays alive and re-arms its timer,
-   * so it only stops once displaced by more-recently-used boxes. A box holding
-   * pending chat schedules is likewise kept (`kept-schedule`) and re-armed --
-   * its timers live in this process and a missed alarm is unacceptable, so it
-   * stays up until the last schedule fires and the file empties. Otherwise it
-   * stops as a plain lazy hub would. Returns which branch it took.
+   * The idle-timer's decision (`./lazy-idle.ts`), factored out of the timer
+   * callback so tests can drive it deterministically. Returns which branch it took.
    */
-  async evaluateIdle(slug: string): Promise<"stopped" | "kept" | "kept-schedule" | "not-running"> {
+  async evaluateIdle(slug: string): Promise<IdleOutcome> {
     const box = this.boxes.get(slug);
-    if (!box || box.status !== "running") return "not-running";
-    if (this.keepSetSlugs().includes(slug)) {
-      this.armIdleTimer(box);
-      return "kept";
-    }
-    if (await boxHasPendingSchedules({ slug: box.slug, entryPath: box.entry.path })) {
-      console.debug(`[hub] keeping box "${slug}" alive: it has pending chat schedule(s)`);
-      this.armIdleTimer(box);
-      return "kept-schedule";
-    }
-    await this.stopBox(box);
-    return "stopped";
+    if (!box) return "not-running";
+    // prettier-ignore
+    return evaluateLazyIdle(box, { keepSet: () => this.keepSetSlugs(), armIdleTimer: () => { this.armIdleTimer(box); }, stopBox: () => this.stopBox(box), askWork: () => this.workHold(slug) });
   }
 
-  /** The current keep-set: the `config.keepRecent` most-recently-active
-   *  running boxes (by in-memory `lastActivity`). Empty when `keepRecent` is
-   *  0. Exposed for `evaluateIdle` and its tests. */
+  /** Ask a running box's child whether agent work is running. Injectable through `probeWorkHold`. */
+  workHold(slug: string): Promise<ChildWorkAnswer> {
+    const endpoint = this.get(slug);
+    return endpoint ? this.probeWorkHold(endpoint, this.hubSecret) : Promise.resolve({ kind: "none", why: "not running" });
+  }
+
+  /** Every running box's answer, merged for the dev router (`GET /healthz/work`). */
+  relayWorkHold(): Promise<WorkHold> {
+    return relayWorkHold(Array.from(this.boxes.values()).filter((box) => box.status === "running").map((box) => ({ slug: box.slug, answer: this.workHold(box.slug) })));
+  }
+
+  /** The current keep-set (`./lazy-idle.ts`). Exposed for `evaluateIdle` and its tests. */
   keepSetSlugs(): string[] {
-    if (this.config.keepRecent <= 0) return [];
-    return Array.from(this.boxes.values())
-      .filter((box) => box.status === "running")
-      .toSorted((a, b) => (b.lastActivity ?? 0) - (a.lastActivity ?? 0))
-      .slice(0, this.config.keepRecent)
-      .map((box) => box.slug);
+    return keepSetSlugs(this.boxes.values(), this.config.keepRecent);
   }
 
   /**

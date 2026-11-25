@@ -31,9 +31,9 @@ import { READY_BUDGET_MS, resolveGenerationBoxes, spawnGeneration, type Generati
 import {
   isolatedSecretsFileFor,
   killChildren,
-  touch,
   type CoreState,
 } from "./worktree-teardown.js";
+import { touch } from "./idle-stop.js";
 
 /** Everything resolved before a single child is spawned. */
 export interface StartPlan {
@@ -107,6 +107,9 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
   // its operator's store to use, but never a throwaway one: the isolation
   // assertion is the router's to make, and it makes it only for worktrees.
   if (isolatedSecretsFile === undefined) delete childEnv.BBX_SECRETS_STORE_ISOLATED;
+  // Only the router mints this key, and only the backend gets it (generation.ts);
+  // a copy from the shell or a `.env` must not reach Vite.
+  delete childEnv.BBX_WORK_PROBE_KEY;
 
   log(`[${name}] frontend=${frontendPort} backend=${backendPort} base=${baseUrl}`);
 

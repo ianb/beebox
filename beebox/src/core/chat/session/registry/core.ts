@@ -201,9 +201,9 @@ export class ChatSessionRegistry extends EventEmitter {
   /** Running/busy snapshot of every session held — entries plus the pre-id
    *  `pending` ones, which a single-session `status` query cannot name. Touches
    *  nothing: an observer that kept sessions warm would change what it measures. */
-  snapshotAll(): { sessionId: string | null; running: boolean; busy: boolean; liveTasks: number }[] {
+  snapshotAll(): { sessionId: string | null; running: boolean; busy: boolean; opening: boolean; working: boolean; liveTasks: number }[] {
     const held = [...[...this.entries.values()].map((e) => e.session), ...this.pending];
-    return held.map((s) => ({ sessionId: s.getSessionId(), running: s.isRunning(), busy: s.isBusy(), liveTasks: s.liveTaskList().length }));
+    return held.map((s) => ({ sessionId: s.getSessionId(), running: s.isRunning(), busy: s.isBusy(), opening: s.isOpeningTurn(), working: s.isWorkingInBackground(), liveTasks: s.liveTaskList().length }));
   }
 
   /** Number of entries with a live subprocess. */
@@ -355,13 +355,10 @@ export class ChatSessionRegistry extends EventEmitter {
   }): (sessionId: string) => Promise<void> {
     const { knownId, chained, contextDir, seedFeatures, engine } = params;
     return async (sessionId: string): Promise<void> => {
-      await this.recordSessionStart(sessionId, {
-        ...(contextDir !== undefined ? { contextDir } : {}),
-        ...(seedFeatures !== undefined ? { seedFeatures } : {}),
-        ...(engine !== undefined ? { engine } : {}),
-      });
-
-      // Re-key pending "new" sessions into the entries map under the real id.
+      // Re-key pending "new" sessions into the entries map under the real id,
+      // before the first await: the start record publishes this id as
+      // most-active, and a lookup by it during the writes below must find this
+      // session, not build a second one under the same id.
       if (knownId === null) {
         const promoted = [...this.pending].find((s) => s.getSessionId() === sessionId);
         if (promoted) {
@@ -381,6 +378,12 @@ export class ChatSessionRegistry extends EventEmitter {
           }
         }
       }
+
+      await this.recordSessionStart(sessionId, {
+        ...(contextDir !== undefined ? { contextDir } : {}),
+        ...(seedFeatures !== undefined ? { seedFeatures } : {}),
+        ...(engine !== undefined ? { engine } : {}),
+      });
 
       this.emit("session-assigned", { sessionId });
       if (chained) {

@@ -323,7 +323,7 @@ void test("When only some clips transcribe, the capture is delivered anyway with
   // The log names the clip that failed and why, so a boxholder can fix the script:
   t.check(warnings(), [
     noTargetWarning(box),
-    `[capture] 1 clip(s) failed to transcribe for ${cardPaths(id).basename}: audio-002.audio.card: Fake transcription script at ${box.root}/_config/fake-transcription.json has no entry for "audio-002.webm" or "*"`,
+    `[capture] 1 clip(s) failed to transcribe for ${cardPaths(id).basename}: audio-002.audio.card: Fake transcription script at _config/fake-transcription.json has no entry for "audio-002.webm" or "*"`,
   ]);
 
   const doc = await box.read(docRel);
