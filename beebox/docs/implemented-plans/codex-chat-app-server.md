@@ -1,9 +1,9 @@
 ---
 title: "Codex chat runs on a long-lived app-server, so background sub-agents finish"
-status: draft
+status: implemented
 workstream: agent-work-idle
 issues:
-  - ../../../issues/features/2026-11-24-codex-chat-sub-agents-end-with-the-turn.md
+  - ../../../issues/closed/features/2026-11-24-codex-chat-sub-agents-end-with-the-turn.md
 ---
 # Codex chat runs on a long-lived app-server, so background sub-agents finish
 

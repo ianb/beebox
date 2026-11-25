@@ -1,12 +1,15 @@
 ---
 title: "Codex chat sub-agents end with the turn that started them, and nothing says so"
-workstream: unattached
+workstream: agent-work-idle
 area: beebox
 labels: [codex, chat]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-agent-work-idle — tracing a lost background build in a Codex chat
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-24):** Codex chat runs on a long-lived codex app-server per chat run; sub-agents survive the turn and a settled one wakes the chat (landed on main with this merge).
 
 A Codex chat runs each turn as one `codex exec` process through the Codex SDK
 (`beebox/src/services/claude-chat/codex-chat.ts`, `session.run(...)` per
