@@ -137,13 +137,15 @@ class Playground {
     const canvas = document.createElement("canvas");
     sizeCanvas(canvas, size);
     canvas.className = "sketch-canvas";
-    canvas.tabIndex = 0;
     this.#canvasWrap.replaceChildren(canvas);
     // The last sketch's controls go at once; this one's appear when its device is ready.
     this.#controlsHost.replaceChildren();
     this.#applyScale(canvas);
     const attached = attachSketch(canvas, {
       module: entry.module,
+      // The sketch the playground opens with is the page; one picked later engages when pressed.
+      engage: this.#session === undefined ? "page" : "press",
+      keyChipAfter: this.#canvasWrap,
       seed: this.#readSeed(),
       paused: false,
       costWarnings: true,
