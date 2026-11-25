@@ -14,7 +14,7 @@ export const params = {
 } as const satisfies ParamsDecl;
 
 export const canvas = { width: 500, height: 400 };
-// The keys the sketch uses in a page; the hint shows under the figure.
+// The keys the sketch uses in a page; the hint shows in a corner over the figure.
 export const keys: KeysDecl = { use: ["ArrowUp", "ArrowDown"], hint: "↑ ↓ change a selected planet's speed" };
 type Params = ParamValues<typeof params>;
 

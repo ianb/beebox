@@ -338,7 +338,7 @@ export interface CanvasSize {
 
 /**
  * Optional `keys` export: the keys the sketch uses in a page, and a short hint
- * shown under the figure. Each entry of `use` is an exact `KeyboardEvent.key`
+ * shown in a corner over the figure. Each entry of `use` is an exact `KeyboardEvent.key`
  * value (space is `" "`; `"r"` and `"R"` are different keys); `"all"` takes
  * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the sketch,
  * and are kept from the page, only while its figure is engaged. Replay
