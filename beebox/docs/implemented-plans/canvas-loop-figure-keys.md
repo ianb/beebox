@@ -1,9 +1,9 @@
 ---
 title: "canvas-loop figure keys: declared keys, visible engagement"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-11-24-figure-key-engagement.md
+  - ../../../issues/closed/features/2026-11-24-figure-key-engagement.md
   - ../../../issues/features/2026-11-24-figure-keys-other-figure-types.md
 ---
 # canvas-loop figure keys: declared keys, visible engagement

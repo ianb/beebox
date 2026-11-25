@@ -12,7 +12,7 @@ Needs a design pass with the boxholder before any plan.
 The boxholder: "make an issue about figures deserving hybrid HTML/embed-canvas layers or something. Or at least... maybe that's specific to canvas-loop, and should become part of canvas-loop, I'm not sure (the concept of an HTML wrapper around the canvas-loop code)".
 
 Today:
-- A box figure's module runs in the page, not in an iframe (`beebox/src/frontend/src/components/FigureView/FigureMount.tsx`, the `FigureSketch` factory). It gets a mount element and may build any DOM around its drawing, by hand and outside any contract: the box cannot see what that DOM does (it cannot tell, for example, whether the figure wants keys; see `issues/features/2026-11-24-figure-key-engagement.md`).
+- A box figure's module runs in the page, not in an iframe (`beebox/src/frontend/src/components/FigureView/FigureMount.tsx`, the `FigureSketch` factory). It gets a mount element and may build any DOM around its drawing, by hand and outside any contract: the box cannot see what that DOM does (it cannot tell, for example, whether the figure wants keys; see `issues/closed/features/2026-11-24-figure-key-engagement.md`).
 - canvas-loop has one HTML layer: `v.control(name, box)` places a param's native input over the canvas for a frame, with a drawn stand-in in headless renders (`canvas-loop/docs/input-params.md`, "Inputs over the canvas"). Everything else is drawn into the canvas.
 - This session's sketches drew HTML-shaped things into the canvas: the fence-weaving palette and buttons, the cavern game's score and restart card, all the text of the Registry plate. That text cannot be selected, found, translated or read by a screen reader, and the buttons are not real buttons.
 

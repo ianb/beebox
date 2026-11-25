@@ -1,13 +1,16 @@
 ---
 title: "box: figures declare the keys they want; the figure container shows and routes key engagement (replaces hidden DOM focus)"
-workstream: unattached
+workstream: canvas-brushes
 area: frontend
 filed-by: agent
 discovered-by: boxholder
 discovered-in: worktree-canvas-brushes — the cavern saucer game, where space paged the screen down (2026-11-24)
+resolution: implemented
 ---
 
-Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/plans/canvas-loop-figure-keys.md`. Other figure types are deferred to `issues/features/2026-11-24-figure-keys-other-figure-types.md`.
+**Closed (implemented, 2026-11-25):** Resolved for canvas-loop figures by the figure-keys branch (see implemented plan). Other figure types deferred to 2026-11-24-figure-keys-other-figure-types, which stays open.
+
+Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`. Other figure types are deferred to `issues/features/2026-11-24-figure-keys-other-figure-types.md`.
 
 The problem: whether keys reach an interactive figure depends on DOM focus, which is invisible and moves with any click elsewhere. In the cavern game, space paged the screen down. The boxholder: "I hate opaque and fragile keyboard focus issues."
 
