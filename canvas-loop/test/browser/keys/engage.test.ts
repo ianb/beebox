@@ -60,7 +60,7 @@ test("a sketch with no keys gets no tab stop, no chip and no keys", async () => 
 test("engaged: a held key is kept from the page on every repeat and reaches update once; an undeclared key passes", async () => {
   const { canvas, seen, teardown } = await attach({ use: [" "], hint: "Hold Space" });
   assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
-  assert.equal(canvas.tabIndex, 0);
+  assert.equal(canvas.getAttribute("tabindex"), "0");
   const before = key(" ");
   canvas.fire("keydown", before);
   assert.equal(before.prevented, false, "not engaged yet: space scrolls");
@@ -119,7 +119,7 @@ test("a frame that throws while engaged stops the keys: no tab stop, and the nex
   await settle();
   assert.equal(errors.length, 1);
   assert.equal(canvas.getAttribute("data-cl-keys"), "none");
-  assert.equal(canvas.tabIndex, -1);
+  assert.equal(canvas.getAttribute("tabindex"), null, "no tab stop, and a press cannot focus it");
   const space = key(" ");
   canvas.fire("keydown", space);
   assert.equal(space.prevented, false);
@@ -138,4 +138,25 @@ test("mountSketch puts the chip under the stage, and an invalid keys export thro
   handle.dispose();
   const bad = sketch(undefined).raw;
   assert.throws(() => mountSketch(asHTMLElement(new FakeElement("div")), { module: { ...bad, keys: { use: ["Space"] } }, gpu: fakeGpu() }), /the space bar is " "/u);
+});
+
+test("teardown leaves a reused canvas with no key state: no ring, no description, no tab stop", async () => {
+  const { canvas, teardown } = await attach({ use: [" "] });
+  canvas.fire("focus", {});
+  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  teardown();
+  assert.deepEqual(["data-cl-keys", "aria-describedby", "tabindex"].map((n) => canvas.getAttribute(n)), [null, null, null]);
+});
+
+test("all keys: Ctrl+Enter and a repeated Enter do not start it; a plain Enter does", async () => {
+  const { canvas, teardown } = await attach({ use: "all" });
+  canvas.fire("focus", {});
+  const chord = { ...key("Enter"), ctrlKey: true };
+  canvas.fire("keydown", chord);
+  canvas.fire("keydown", key("Enter", { repeat: true }));
+  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  assert.equal(chord.prevented, false);
+  canvas.fire("keydown", key("Enter"));
+  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  teardown();
 });

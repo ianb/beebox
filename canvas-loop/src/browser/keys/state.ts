@@ -38,7 +38,7 @@ export type KeyEvent =
   | { type: "windowBlur" }
   | { type: "hidden" };
 
-export type KeyEffect = "focus" | "focusQuietly" | "blur" | "scrollIntoView" | "releaseHeld" | "dropHeld" | "tabStop" | "noTabStop";
+export type KeyEffect = "focus" | "focusQuietly" | "blur" | "scrollIntoView" | "releaseHeld" | "tabStop" | "noTabStop";
 
 export function initialKeyState(opts: { all: boolean; engage: "press" | "page" }): KeyState {
   return { all: opts.all, engage: opts.engage, running: false, focused: false, visible: undefined, armed: false, pageStart: opts.engage === "page" ? "pending" : "settled" };
@@ -68,8 +68,11 @@ function step(s: KeyState, event: KeyEvent): { state: KeyState; effects: KeyEffe
     case "running":
       return { state: { ...s, running: true }, effects: s.running ? [] : ["tabStop"] };
     case "stopped":
-      return { state: { ...s, running: false, armed: false }, effects: ["dropHeld", "noTabStop", ...(s.focused ? ["blur" as const] : [])] };
+      // Held keys are released into the runtime's queue: a recovered figure resumes its model, so it must hear them go up.
+      return { state: { ...s, running: false, armed: false }, effects: ["releaseHeld", "noTabStop", ...(s.focused ? ["blur" as const] : [])] };
     case "press":
+      // A stopped figure takes no press: recovery must not find it focused and armed.
+      if (!s.running) return { state: s, effects: [] };
       return { state: { ...s, armed: s.all ? true : s.armed }, effects: s.focused ? [] : ["focus"] };
     case "focus":
       return { state: { ...s, focused: true }, effects: inView(s) ? [] : ["scrollIntoView"] };
@@ -102,8 +105,9 @@ function startPage(s: KeyState): { state: KeyState; effects: KeyEffect[] } {
 }
 
 /**
- * The next state and what to do. Leaving "engaged" while the figure runs
- * releases held keys; a stop forgets them (the runtime takes no more input).
+ * The next state and what to do. Leaving "engaged" releases held keys, a
+ * stop included (they queue for a recovered runtime; a failed one never
+ * reads them).
  * Switching window or tab releases them and keeps the state.
  */
 export function nextKeyState(s: KeyState, event: KeyEvent): { state: KeyState; effects: KeyEffect[] } {
@@ -112,7 +116,7 @@ export function nextKeyState(s: KeyState, event: KeyEvent): { state: KeyState; e
   const effects = [...stepped.effects, ...started.effects];
   const left = shownState(s) === "engaged" && shownState(started.state) !== "engaged";
   const away = event.type === "windowBlur" || event.type === "hidden";
-  if ((left || away) && started.state.running && !effects.includes("dropHeld")) effects.unshift("releaseHeld");
+  if ((left || away) && started.state.running && !effects.includes("releaseHeld")) effects.unshift("releaseHeld");
   // A blur effect will also arrive as a blur event, which leaves nothing more to release.
   return { state: started.state, effects };
 }

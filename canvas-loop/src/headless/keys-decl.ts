@@ -66,8 +66,13 @@ export function undeclaredKeyEvents(events: readonly { type: string; key?: strin
   const warnings: string[] = [];
   for (const event of events) {
     if ((event.type !== "keydown" && event.type !== "keyup") || event.key === undefined) continue;
-    if (declaresKey(keys, event.key) || seen.has(event.key)) continue;
+    const site = SITE_KEYS.has(event.key);
+    if ((!site && declaresKey(keys, event.key)) || seen.has(event.key)) continue;
     seen.add(event.key);
+    if (site) {
+      warnings.push(`${event.type} ${JSON.stringify(event.key)}: this key belongs to the page (Esc leaves a figure, Tab moves focus), so in a page it never reaches the sketch`);
+      continue;
+    }
     const why = keys === undefined ? "the sketch exports no keys" : `the sketch's keys do not include it (${JSON.stringify(keys.use)})`;
     warnings.push(`${event.type} ${JSON.stringify(event.key)}: ${why}, so in a page this key would not reach the sketch; add it to the "keys" export`);
   }

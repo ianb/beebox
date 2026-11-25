@@ -192,10 +192,13 @@ void test("the named keys export reaches the mounted module; a disagreeing liter
   const keys = { use: [" "], hint: "Hold Space" };
   const wrapped = wrapCanvasLoopLib(lib, { onError, declared: [], moduleKeys: keys });
   wrapped.mountSketch(mount, { module: { params: {} }, engage: "page" });
-  wrapped.mountSketch(mount, { module: { params: {}, keys: { use: [" "], hint: "Hold Space" } } });
+  wrapped.mountSketch(mount, { module: { params: {}, keys: { hint: "Hold Space", use: [" "] } } });
   t.check(calls.map((c) => [c.module, c.engage]), [[{ params: {}, keys }, undefined], [{ params: {}, keys }, undefined]]);
   await t.checkThrows(() => wrapped.mountSketch(mount, { module: { keys: { use: ["x"] } } }), "FigureKeysMismatchError");
   const plain = fakeLib();
-  wrapCanvasLoopLib(plain.lib, { onError, declared: [] }).mountSketch(mount, { module: { params: {} } });
+  const unexported = wrapCanvasLoopLib(plain.lib, { onError, declared: [] });
+  unexported.mountSketch(mount, { module: { params: {} } });
   t.check(plain.calls[0]?.module, { params: {} });
+  // Keys only in the literal would reach the browser but not bbx figure run.
+  await t.checkThrows(() => unexported.mountSketch(mount, { module: { keys: { use: [" "] } } }), "FigureKeysMismatchError: the module literal has keys but the sketch exports none: move them to export const keys, which bbx figure run reads");
 });

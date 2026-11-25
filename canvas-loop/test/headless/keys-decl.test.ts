@@ -40,4 +40,5 @@ test("replay warns once per undeclared key, and not for a declared one or for al
   assert.match(undeclaredKeyEvents(events, { use: ["ArrowUp"] })[0] ?? "", /keydown "r": the sketch's keys do not include it/u);
   assert.match(undeclaredKeyEvents(events, undefined)[0] ?? "", /keydown "ArrowUp": the sketch exports no keys/u);
   assert.deepEqual(undeclaredKeyEvents(events, { use: "all" }), []);
+  assert.match(undeclaredKeyEvents([{ type: "keydown", key: "Escape" }], { use: "all" })[0] ?? "", /belongs to the page/u);
 });

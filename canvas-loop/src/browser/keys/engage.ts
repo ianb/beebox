@@ -7,7 +7,7 @@
 import type { KeysDecl } from "../../core/tea.js";
 import { declaresKey } from "../../headless/keys-decl.js";
 import type { Runtime } from "../runtime/engine.js";
-import { cue, initialKeyState, nextKeyState, shownState, type KeyEffect, type KeyEvent, type KeyState } from "./state.js";
+import { cue, initialKeyState, nextKeyState, shownState, VISIBLE_ENOUGH, type KeyEffect, type KeyEvent, type KeyState } from "./state.js";
 
 export interface KeysHandle {
   /** The figure drew a frame, or recovered after a lost device. */
@@ -19,8 +19,16 @@ export interface KeysHandle {
 
 const NOOP: KeysHandle = { running: () => {}, stopped: () => {}, teardown: () => {} };
 
-/** Visibility thresholds: every 5%, so a partly visible canvas keeps reporting while it scrolls. */
-const THRESHOLDS = Array.from({ length: 21 }, (_, i) => i / 20);
+/**
+ * The observer's thresholds, as shares of the canvas's area: 0, 1, and the
+ * one where the visible height crosses the engagement cutoff for this canvas
+ * and viewport, so a scroll across the cutoff is always reported.
+ */
+function thresholds(canvasHeight: number, viewportHeight: number): number[] {
+  if (canvasHeight <= 0) return [0, 1];
+  const cut = (VISIBLE_ENOUGH * Math.min(canvasHeight, viewportHeight)) / canvasHeight;
+  return [0, Math.min(1, Math.max(0, cut)), 1];
+}
 
 let chipCount = 0;
 
@@ -47,13 +55,44 @@ function buildChip(): { chip: HTMLElement; hint: HTMLElement; cueText: HTMLEleme
  * goes right after `chipAfter` (default: the canvas). Returns the handle the
  * figure drives with its running state.
  */
-export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; engage: "press" | "page"; chipAfter?: HTMLElement }): KeysHandle {
+/** The attributes key engagement owns on a canvas; cleared when a sketch without keys, or none, takes it over. */
+function clearCanvas(canvas: HTMLCanvasElement): void {
+  for (const name of ["tabindex", "data-cl-keys", "data-cl-keys-all", "aria-describedby"]) canvas.removeAttribute(name);
+}
+
+/**
+ * Watch for anything the person does on the page before a figure that is the
+ * page starts: started before the figure's async start, so a Tab or a click
+ * during it cancels the page start (keys.ts's `userActed`).
+ */
+export function watchActed(): { acted: () => boolean; stop: () => void } {
+  let acted = false;
+  const mark = (): void => void (acted = true);
+  const types = ["pointerdown", "keydown", "focusin"] as const;
+  for (const type of types) document.addEventListener(type, mark, true);
+  return { acted: () => acted, stop: () => { for (const type of types) document.removeEventListener(type, mark, true); } };
+}
+
+/**
+ * A figure's device notice that also drives its keys: a lost device stops
+ * them, its recovery (no message) starts them again. Without a host
+ * `onNotice`, a notice is a console warning.
+ */
+export function noticeWithKeys(keys: () => KeysHandle | undefined, onNotice: ((message: string | undefined) => void) | undefined): (message: string | undefined) => void {
+  return (message) => {
+    if (message === undefined) keys()?.running();
+    else keys()?.stopped();
+    if (onNotice !== undefined) onNotice(message);
+    else if (message !== undefined) console.warn(`canvas-loop: ${message}`);
+  };
+}
+
+export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; engage: "press" | "page"; chipAfter?: HTMLElement; actedBefore?: boolean }): KeysHandle {
   const { runtime, keys } = opts;
-  if (keys === undefined) {
-    canvas.removeAttribute("tabindex");
-    return NOOP;
-  }
+  clearCanvas(canvas);
+  if (keys === undefined) return NOOP;
   let state: KeyState = initialKeyState({ all: keys.use === "all", engage: opts.engage });
+  if (opts.actedBefore === true) state = nextKeyState(state, { type: "userActed" }).state;
   const held = new Map<string, string>();
   const { chip, hint, cueText } = buildChip();
   hint.textContent = keys.hint === undefined ? "⌨" : `⌨ ${keys.hint}`;
@@ -78,9 +117,9 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     blur: () => canvas.blur(),
     scrollIntoView: () => canvas.scrollIntoView({ block: "nearest" }),
     releaseHeld: release,
-    dropHeld: () => held.clear(),
-    tabStop: () => void (canvas.tabIndex = 0),
-    noTabStop: () => void (canvas.tabIndex = -1),
+    tabStop: () => canvas.setAttribute("tabindex", "0"),
+    // No tabindex at all: a stopped canvas cannot take focus, by Tab or by a press.
+    noTabStop: () => canvas.removeAttribute("tabindex"),
   };
   const send = (event: KeyEvent): void => {
     const next = nextKeyState(state, event);
@@ -93,11 +132,12 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     // A key that confirms IME composition (Safari reports keyCode 229) is the input method's, not the sketch's.
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") return send({ type: "escape" });
-    if (state.all && state.focused && !state.armed && e.key === "Enter") {
+    if (e.ctrlKey || e.metaKey) return;
+    if (state.all && state.focused && !state.armed && e.key === "Enter" && !e.repeat) {
       e.preventDefault();
       return send({ type: "enter" });
     }
-    if (shownState(state) !== "engaged" || e.ctrlKey || e.metaKey || e.key === "Tab" || !declaresKey(keys, e.key)) return;
+    if (shownState(state) !== "engaged" || e.key === "Tab" || !declaresKey(keys, e.key)) return;
     // Before the repeat check: a held key's auto-repeats would scroll the page too.
     e.preventDefault();
     const id = e.code === "" ? e.key : e.code;
@@ -136,12 +176,27 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   document.addEventListener("visibilitychange", onVisibility);
   document.addEventListener("pointerdown", onActed, true);
   document.addEventListener("keydown", onActed, true);
-  const observer = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver((entries) => {
-    const last = entries.at(-1);
-    if (last !== undefined) send({ type: "visible", fraction: visibleShare(last) });
-  }, { threshold: THRESHOLDS });
-  observer?.observe(canvas);
-  canvas.tabIndex = -1;
+  document.addEventListener("focusin", onActed, true);
+  // The cutoff threshold depends on the canvas and viewport heights: rebuild the observer when either changes.
+  let observer: IntersectionObserver | undefined;
+  let observedFor = "";
+  const observe = (): void => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const heights = [canvas.getBoundingClientRect().height, win?.innerHeight ?? 0];
+    const key = heights.map((h) => h.toFixed(0)).join("x");
+    if (key === observedFor) return;
+    observedFor = key;
+    observer?.disconnect();
+    observer = new IntersectionObserver((entries) => {
+      const last = entries.at(-1);
+      if (last !== undefined) send({ type: "visible", fraction: visibleShare(last) });
+    }, { threshold: thresholds(heights[0] ?? 0, heights[1] ?? 0) });
+    observer.observe(canvas);
+  };
+  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(observe);
+  resized?.observe(canvas);
+  win?.addEventListener("resize", observe);
+  observe();
   render();
 
   return {
@@ -157,9 +212,14 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("pointerdown", onActed, true);
       document.removeEventListener("keydown", onActed, true);
+      document.removeEventListener("focusin", onActed, true);
+      win?.removeEventListener("resize", observe);
+      resized?.disconnect();
       observer?.disconnect();
       held.clear();
       chip.remove();
+      if (document.activeElement === canvas) canvas.blur();
+      clearCanvas(canvas);
     },
   };
 }
