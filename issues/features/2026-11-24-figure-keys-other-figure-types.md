@@ -7,7 +7,7 @@ discovered-by: boxholder
 discovered-in: worktree-canvas-brushes — figure key engagement planning (2026-11-24)
 ---
 
-Deferred from `beebox/docs/plans/canvas-loop-figure-keys.md`, which gives canvas-loop figures declared keys and three visible key states (no keys / wants keys / engaged). The boxholder: "Let's mostly defer supporting other figure types for now, but keep track of the pending work for that in an issue. In many cases they might put the data in the card frontmatter, like a way of forcing the figure to be treated as wanting or not wanting keyboard focus."
+Deferred from `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`, which gives canvas-loop figures declared keys and three visible key states (no keys / wants keys / engaged). The boxholder: "Let's mostly defer supporting other figure types for now, but keep track of the pending work for that in an issue. In many cases they might put the data in the card frontmatter, like a way of forcing the figure to be treated as wanting or not wanting keyboard focus."
 
 Pending work:
 - **Frontmatter override.** A figure card field forcing the figure to be treated as wanting keys (with a hint) or wanting none, for runtimes that cannot declare keys themselves (p5, three, d3). It might also override a canvas-loop declaration.
