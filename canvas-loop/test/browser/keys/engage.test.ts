@@ -160,3 +160,16 @@ test("all keys: Ctrl+Enter and a repeated Enter do not start it; a plain Enter d
   assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
   teardown();
 });
+
+test("a sketch without keys leaves the host's own description and tab stop on its canvas", async () => {
+  const { raw } = sketch(undefined);
+  const parent = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  canvas.setAttribute("aria-describedby", "instructions");
+  canvas.setAttribute("tabindex", "0");
+  parent.append(canvas);
+  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  await attached.ready;
+  assert.deepEqual([canvas.getAttribute("aria-describedby"), canvas.getAttribute("tabindex")], ["instructions", "0"]);
+  attached.teardown();
+});

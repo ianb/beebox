@@ -127,6 +127,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     else opts.onError(error);
   };
   const report = (error: unknown): void => {
+    acted?.stop();
     state.started?.fail();
     inform(error);
   };

@@ -27,10 +27,13 @@ const NOOP: KeysHandle = { running: () => {}, stopped: () => {}, teardown: () =>
 function thresholds(canvasHeight: number, viewportHeight: number): number[] {
   if (canvasHeight <= 0) return [0, 1];
   const cut = (VISIBLE_ENOUGH * Math.min(canvasHeight, viewportHeight)) / canvasHeight;
-  return [0, Math.min(1, Math.max(0, cut)), 1];
+  // Every 2% as well: a canvas also clipped sideways crosses the height cutoff at a smaller area share.
+  const steps = Array.from({ length: 51 }, (_, i) => i / 50);
+  return [...new Set([...steps, Math.min(1, Math.max(0, cut))])].toSorted((a, b) => a - b);
 }
 
 let chipCount = 0;
+const CHIP_ID = "cl-keys-chip-";
 
 /** The visible share of the canvas, out of what the viewport could show of it. */
 function visibleShare(entry: IntersectionObserverEntry): number {
@@ -41,7 +44,7 @@ function visibleShare(entry: IntersectionObserverEntry): number {
 function buildChip(): { chip: HTMLElement; hint: HTMLElement; cueText: HTMLElement } {
   const chip = document.createElement("div");
   chip.className = "cl-keys-chip";
-  chip.setAttribute("id", `cl-keys-chip-${String(++chipCount)}`);
+  chip.setAttribute("id", `${CHIP_ID}${String(++chipCount)}`);
   const hint = document.createElement("span");
   hint.className = "cl-keys-hint";
   const cueText = document.createElement("span");
@@ -55,9 +58,15 @@ function buildChip(): { chip: HTMLElement; hint: HTMLElement; cueText: HTMLEleme
  * goes right after `chipAfter` (default: the canvas). Returns the handle the
  * figure drives with its running state.
  */
-/** The attributes key engagement owns on a canvas; cleared when a sketch without keys, or none, takes it over. */
+/**
+ * Clear what an earlier key engagement left on a reused canvas (a React
+ * figure swapping sketches). Only engagement's own marks: a host's tabindex
+ * or description on a canvas never engaged stays.
+ */
 function clearCanvas(canvas: HTMLCanvasElement): void {
-  for (const name of ["tabindex", "data-cl-keys", "data-cl-keys-all", "aria-describedby"]) canvas.removeAttribute(name);
+  if (canvas.getAttribute("aria-describedby")?.startsWith(CHIP_ID) === true) canvas.removeAttribute("aria-describedby");
+  if (canvas.getAttribute("data-cl-keys") === null) return;
+  for (const name of ["tabindex", "data-cl-keys", "data-cl-keys-all"]) canvas.removeAttribute(name);
 }
 
 /**
@@ -121,7 +130,10 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     // No tabindex at all: a stopped canvas cannot take focus, by Tab or by a press.
     noTabStop: () => canvas.removeAttribute("tabindex"),
   };
+  let torn = false;
   const send = (event: KeyEvent): void => {
+    // An observer entry queued before teardown must not mark a canvas that has moved on.
+    if (torn) return;
     const next = nextKeyState(state, event);
     state = next.state;
     render();
@@ -203,6 +215,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     running: () => send({ type: "running" }),
     stopped: () => send({ type: "stopped" }),
     teardown: () => {
+      torn = true;
       canvas.removeEventListener("keydown", onKeyDown);
       canvas.removeEventListener("keyup", onKeyUp);
       canvas.removeEventListener("pointerdown", onPress);
