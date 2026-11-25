@@ -88,6 +88,8 @@ async function loadRuntimeLib(runtime: FigureRuntime, harness: CanvasLoopHarness
 /** What the canvas-loop `mountSketch` wrapper adds for this figure (`lib/figure-canvas-loop.ts`). */
 interface CanvasLoopHarness {
   declared: readonly FigureParamDecl[];
+  /** The module's named `keys` export (canvas-loop), set on the mounted module. */
+  moduleKeys?: unknown;
   report?: ReportActivity;
   onError: (error: unknown) => void;
 }
@@ -102,9 +104,11 @@ interface FigureMountProps {
   declaredParams?: readonly FigureParamDecl[];
   /** Logs this figure's actions (a no-op outside the companion pane). */
   report?: ReportActivity;
+  /** A canvas-loop module's named `keys` export: the keys its figure takes (plan:canvas-loop-figure-keys). */
+  moduleKeys?: unknown;
 }
 
-export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report }: FigureMountProps) {
+export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, moduleKeys }: FigureMountProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   // Hold the latest figure context in a ref so the mount effect can read it at
   // mount time without taking it as a dependency — rebuilding the context object
@@ -118,10 +122,10 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
   // Same pattern for the mount-time harness inputs: a new reporter or param
   // list identity must not remount the sketch. The reporter is called through
   // the ref, so a re-bound reporter takes effect without a remount.
-  const harnessRef = useRef({ declaredParams, report });
+  const harnessRef = useRef({ declaredParams, report, moduleKeys });
   useEffect(() => {
-    harnessRef.current = { declaredParams, report };
-  }, [declaredParams, report]);
+    harnessRef.current = { declaredParams, report, moduleKeys };
+  }, [declaredParams, report, moduleKeys]);
 
   useEffect(() => {
     const el = mountRef.current;
@@ -139,9 +143,10 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
 
     void (async () => {
       try {
-        const { declaredParams: declared, report: reporter } = harnessRef.current;
+        const { declaredParams: declared, report: reporter, moduleKeys: keys } = harnessRef.current;
         const lib = await loadRuntimeLib(runtime, {
           declared: declared ?? [],
+          ...(keys === undefined ? {} : { moduleKeys: keys }),
           ...(reporter !== undefined ? { report: (...args: Parameters<ReportActivity>) => { harnessRef.current.report?.(...args); } } : {}),
           onError: fail,
         });

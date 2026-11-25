@@ -16,7 +16,11 @@
  *   (`figureNotice`);
  * - drops the `inspect` and `gpu` options, which hand over or replace the
  *   page's shared GPU device: sketch code builds scenes and never holds the
- *   device (FigureMount also leaves `attachSketch` out of the library).
+ *   device (FigureMount also leaves `attachSketch` out of the library);
+ * - sets the module's `keys` from the sketch's named `keys` export, so the
+ *   factory's module literal need not repeat it (a literal that disagrees is
+ *   an error), and drops `engage`: a card figure never takes keys on load
+ *   (plan:canvas-loop-figure-keys).
  */
 
 import type * as CanvasLoopBrowser from "@ianbicking/canvas-loop/browser";
@@ -71,6 +75,21 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
 
 type MountSketch = CanvasLoopLib["mountSketch"];
 
+/** A factory's module literal carries `keys` that differ from the sketch's named `keys` export. */
+export class FigureKeysMismatchError extends Error {
+  name = "FigureKeysMismatchError";
+  constructor() {
+    super("the module literal's keys differ from the sketch's keys export: drop keys from the literal, the export is enough");
+  }
+}
+
+/** The module the figure mounts: the sketch's named `keys` export set on it (see the module comment). */
+function withKeys(module: unknown, moduleKeys: unknown): unknown {
+  if (moduleKeys === undefined || !isRecord(module)) return module;
+  if (module.keys !== undefined && JSON.stringify(module.keys) !== JSON.stringify(moduleKeys)) throw new FigureKeysMismatchError();
+  return { ...module, keys: moduleKeys };
+}
+
 /** Return `lib` with its `mountSketch` wrapped for this figure (see the module comment). */
 export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(lib: L, harness: {
   declared: readonly FigureParamDecl[];
@@ -80,6 +99,8 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
   onError: (error: unknown) => void;
   /** The dev build: the figure logs canvas-loop's cost warnings (a frame whose work passes its budget). */
   costWarnings?: boolean;
+  /** The sketch module's named `keys` export, if any. */
+  moduleKeys?: unknown;
 }): L {
   const warned = new Set<string>();
   const { report } = harness;
@@ -110,9 +131,10 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
       if (detail === null) return;
       report("explored", detail, event.activity);
     };
-    const { inspect: _inspect, gpu: _gpu, ...sketchOpts } = opts;
+    const { inspect: _inspect, gpu: _gpu, engage: _engage, ...sketchOpts } = opts;
     return inner(mount, {
       ...sketchOpts,
+      module: withKeys(opts.module, harness.moduleKeys),
       ...(onEvent !== undefined ? { onEvent } : {}),
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),
