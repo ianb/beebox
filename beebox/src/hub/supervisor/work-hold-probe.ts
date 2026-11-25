@@ -15,7 +15,7 @@ import type { Endpoint } from "../endpoints.js";
 import { errorMessage } from "../../shared/error-guards.js";
 
 /** Per-child budget. The router allows 3 s for the whole relay. */
-export const CHILD_PROBE_DEADLINE_MS = 2_000;
+const CHILD_PROBE_DEADLINE_MS = 2_000;
 
 export type ChildWorkAnswer = { kind: "answer"; hold: WorkHold } | { kind: "none"; why: string };
 

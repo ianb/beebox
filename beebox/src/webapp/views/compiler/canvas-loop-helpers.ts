@@ -15,10 +15,10 @@ import path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 
 /** Where a packed install keeps the bundled helpers. */
-export const SHIPPED_HELPERS = path.join(PACKAGE_ROOT, "dist", "canvas-loop", "helpers");
+const SHIPPED_HELPERS = path.join(PACKAGE_ROOT, "dist", "canvas-loop", "helpers");
 
 /** The file a helper name means here, or undefined when neither the workspace source nor the shipped copy exists. */
-export function helperFile(name: string): string | undefined {
+function helperFile(name: string): string | undefined {
   try {
     return createRequire(path.join(PACKAGE_ROOT, "package.json")).resolve(`@ianbicking/canvas-loop/${name}`);
   } catch (_e) {
