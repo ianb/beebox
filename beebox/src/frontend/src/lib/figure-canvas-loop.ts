@@ -88,7 +88,8 @@ export class FigureKeysMismatchError extends Error {
 /** A keys declaration as a comparable string: the key set in order, and the hint. */
 function keysIdentity(keys: unknown): string {
   if (!isRecord(keys)) return JSON.stringify(keys);
-  const use = Array.isArray(keys.use) ? [...new Set(keys.use.map(String))].toSorted() : keys.use;
+  // Entries as JSON, so a number is never taken for the string the export declares.
+  const use = Array.isArray(keys.use) ? [...new Set(keys.use.map((k: unknown) => JSON.stringify(k)))].toSorted() : keys.use;
   return JSON.stringify({ use, hint: keys.hint });
 }
 

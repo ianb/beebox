@@ -33,3 +33,35 @@ Round-1 fixes: 1, 3, 9 adequate; 4, 10 adequate with notes; 2, 5, 6, 7, 8 partia
 | 8 | Helper needs the headless entry; `wireInput` behaviour change implicit | Accepted | Re-exported from `exports/headless.ts`; the `wireInput` change is stated and logged in the CHANGELOG |
 
 Stopped at two rounds per the brief. No human decision remains from the review.
+
+## Implementation review (diff), codex gpt-6-sol
+
+### Round 1
+
+All ten findings accepted and fixed (commit d916f71f3):
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | A slow live figure steals focus after the person tabbed away during the device start | `watchActed` from attach start cancels the page start |
+| 2 | A reused React canvas keeps the engaged ring after swapping to a keyless sketch | teardown blurs and clears engagement's attributes |
+| 3 | A held key stays down across GPU recovery | a stop releases held keys into the runtime queue |
+| 4 | The observer's area thresholds can miss the height cutoff | an exact cutoff threshold, rebuilt on resize |
+| 5 | Ctrl/Meta+Enter starts an all-keys figure | modifiers checked first; a repeated Enter is ignored |
+| 6 | A press on a stopped figure re-engages it on recovery | presses ignored while stopped; no tabindex |
+| 7 | Keys only in a box factory literal bypass the named export; JSON order compare | literal-only keys are an error; compare by key set and hint |
+| 8 | Replay is silent about Esc under `use: "all"` | site keys warn in replay |
+| 9 | The dim chip is unreadable on the dark live page | dark ink for the live page |
+| 10 | The tracked React demo is stale | rebuilt |
+
+### Round 2 (verification)
+
+Seven held; 2, 4 and 7 partial; three fresh findings. All fixed:
+
+- 2: a queued observer entry after teardown re-marked the canvas: `send` ignores events after teardown.
+- 4: a canvas clipped sideways crosses the height cutoff at a smaller area share: thresholds every 2% plus the exact cutoff. Residual: the cutoff can be detected up to 2% of the area late for such a canvas.
+- 7: `[1]` compared equal to `["1"]`: entries compare as JSON.
+- Fresh: clearing a keyless canvas removed a host's own `aria-describedby` and tabindex: only engagement's own marks are cleared.
+- Fresh: a failed start left the page-start watcher attached: stopped on failure.
+- Fresh: the shared dark-mode chip ink made light embeds unreadable: the dark ink moved to the live page's own dark-mode CSS.
+
+Stopped at two rounds, per the cross-model skill's verify-only rule after round 2.

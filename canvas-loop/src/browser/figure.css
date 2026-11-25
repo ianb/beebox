@@ -16,9 +16,6 @@
   --cl-keys-ring: #2563eb; --cl-keys-ring-all: #c2410c; --cl-keys-wants: #94a3b8;
   --cl-keys-chip-ink: #475569; --cl-keys-chip-paper: transparent;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --cl-keys-wants: #64748b; --cl-keys-chip-ink: #cbd5e1; }
-}
 canvas[data-cl-keys="wants"] { outline: 1px dashed var(--cl-keys-wants); outline-offset: 2px; }
 canvas[data-cl-keys="engaged"] { outline: 2px solid var(--cl-keys-ring); outline-offset: 2px; }
 canvas[data-cl-keys-all] { outline: 3px solid var(--cl-keys-ring-all); }
