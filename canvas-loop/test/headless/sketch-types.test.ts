@@ -160,7 +160,7 @@ test("examples check fails an example with no events file, or one that does not 
   for (const name of ["none", "empty", "late", "unsorted"]) writeFileSync(join(examples, `${name}-tea.ts`), readFileSync(clean, "utf8"));
   writeFileSync(join(examples, "empty-tea-events.json"), "[]");
   // An input listed after the closing snapshot, on its frame, would change what the snapshot's label describes.
-  writeFileSync(join(examples, "late-tea-events.json"), '[{ "frame": 5, "type": "snapshot" }, { "frame": 5, "type": "keydown", "key": "r" }]');
+  writeFileSync(join(examples, "late-tea-events.json"), '[{ "frame": 5, "type": "snapshot" }, { "frame": 5, "type": "mousedown", "x": 1, "y": 1 }]');
   // The run length comes from the largest frame, not the last entry.
   writeFileSync(join(examples, "unsorted-tea-events.json"), '[{ "frame": 9, "type": "mousedown", "x": 1, "y": 1 }, { "frame": 2, "type": "snapshot" }]');
   const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
@@ -168,6 +168,15 @@ test("examples check fails an example with no events file, or one that does not 
   assert.deepEqual(result.entries.map((e) => e.ok), [false, false, false, false]);
   assert.equal(detail.get("none"), "canvas-loop: no events file: add none-tea-events.json beside the sketch");
   for (const name of ["empty", "late", "unsorted"]) assert.equal(detail.get(name), "canvas-loop: end the events file with a snapshot at its last frame", name);
+});
+
+test("examples check fails an example whose events file sends a key the sketch does not declare", async () => {
+  const examples = join(dir, "examples-keys");
+  mkdirSync(examples, { recursive: true });
+  writeFileSync(join(examples, "keyed-tea.ts"), readFileSync(clean, "utf8"));
+  writeFileSync(join(examples, "keyed-tea-events.json"), '[{ "frame": 1, "type": "keydown", "key": "r" }, { "frame": 2, "type": "snapshot" }]');
+  const result = await checkExamples({ examplesDir: pathToFileURL(`${examples}/`) });
+  assert.match(result.entries.find((e) => e.name === "keyed")?.detail ?? "", /keyed: keydown "r": the sketch exports no keys/u);
 });
 
 test("examples check fails when it finds no examples", async () => {

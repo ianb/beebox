@@ -13,8 +13,9 @@ const BUTTONS: readonly MouseButton[] = ["left", "middle", "right", "back", "for
 const buttonName = (n: number): MouseButton => BUTTONS[n] ?? "left";
 
 /**
- * Wire pointer/key listeners on the canvas straight into the runtime's input
- * methods — the same dispatch path scripted events take. Pointer events cover
+ * Wire pointer listeners on the canvas straight into the runtime's input
+ * methods — the same dispatch path scripted events take. Keys are wired by
+ * `wireKeys` (keys/engage.ts), from the sketch's `keys` export. Pointer events cover
  * mouse, touch and pen; each reaches the sketch as `mousedown`/`mousemove`/
  * `mouseup`/`mouseleave`, so sketches and events files are the same for every
  * device.
@@ -38,7 +39,6 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     pressedButton = buttonName(e.button);
     // Keep this pointer's moves and its release even when it slides off the canvas.
     canvas.setPointerCapture(e.pointerId);
-    canvas.focus({ preventScroll: true });
     send("mousedown", e);
   };
   // Every move of the primary pointer is sent, pressed or not (as in a scripted
@@ -62,13 +62,6 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     if (!e.isPrimary || pressedId !== undefined) return;
     runtime.pointer({ type: "mouseleave" });
   };
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.repeat) return;
-    runtime.enableSound();
-    if (e.key.startsWith("Arrow")) e.preventDefault();
-    runtime.key({ type: "keydown", key: e.key });
-  };
-  const onKeyUp = (e: KeyboardEvent): void => runtime.key({ type: "keyup", key: e.key });
   const listeners = [
     ["pointerdown", onDown],
     ["pointermove", onMove],
@@ -78,12 +71,8 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     ["pointerleave", onLeave],
   ] as const;
   for (const [type, fn] of listeners) canvas.addEventListener(type, fn);
-  canvas.addEventListener("keydown", onKeyDown);
-  canvas.addEventListener("keyup", onKeyUp);
   return () => {
     for (const [type, fn] of listeners) canvas.removeEventListener(type, fn);
-    canvas.removeEventListener("keydown", onKeyDown);
-    canvas.removeEventListener("keyup", onKeyUp);
   };
 }
 
@@ -129,7 +118,6 @@ export function buildShell(size: { width: number; height: number }): Shell {
   // The layout keeps the declared shape whatever the backing store's rounding.
   canvas.style.aspectRatio = `${size.width} / ${size.height}`;
   setDensity(canvas, size);
-  canvas.tabIndex = 0;
   stage.append(canvas);
   container.append(stage);
   const frameLabel = document.createElement("span");

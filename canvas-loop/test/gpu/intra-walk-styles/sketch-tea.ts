@@ -3,7 +3,7 @@
 // their own speed), twelve acted walks, a jog, a run and two blends.
 // sheet=clothes: a skirt, a long coat walking and running, a person drawn without
 // limbs, crossing a room at the rooms' scale; below, the garments' skeletons.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, KeysDecl, Msg, ParamValues, ParamsDecl, RootDrawing, View } from "@ianbicking/canvas-loop";
 import { CLIPS } from "./clips-tea.js";
 import type { ClipName } from "./clips-tea.js";
 import { cadence, progress, stepBody, strideLength } from "./gait-tea.js";
@@ -25,6 +25,7 @@ export const params = {
 } as const satisfies ParamsDecl;
 
 export const canvas = { width: 1280, height: 1000 };
+export const keys: KeysDecl = { use: ["ArrowLeft", "ArrowRight", "a", "d"], hint: "← → or A D to walk; tap twice to run" };
 
 type Dir = "left" | "right";
 export interface Model {
@@ -328,8 +329,8 @@ function play(v: View, m: DeepReadonly<Model>, outfit: string, fast: boolean): D
     drawn.push(v.rect(80, y - 8, 200, 16, { fill: "rgba(0,0,0,0.12)" }));
     drawn.push(v.rect(80, y - 8, 200 * w, 16, { fill: "#3a6a9a" }));
   }
-  const keys = `${m.left ? "←" : "  "} ${m.right ? "→" : "  "}${m.run ? "  running" : ""}`;
-  drawn.push(v.text(keys, { x: 300, y: 760 }, { size: 15, fill: "#2a2420", align: "left", valign: "middle", style: "bold" }));
+  const held = `${m.left ? "←" : "  "} ${m.right ? "→" : "  "}${m.run ? "  running" : ""}`;
+  drawn.push(v.text(held, { x: 300, y: 760 }, { size: 15, fill: "#2a2420", align: "left", valign: "middle", style: "bold" }));
   drawn.push(v.text(`${(Math.abs(m.v) * 60).toFixed(1)} m/s`, { x: 300, y: 790 }, { size: 13, fill: "#2a2420", align: "left", valign: "middle" }));
   return drawn;
 }

@@ -10,7 +10,44 @@
 .cl-figure { display: flex; flex-direction: column; width: 100%; max-width: 100%; gap: 10px; font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1e293b; }
 .cl-figure * { box-sizing: border-box; }
 .cl-canvas { display: block; width: 100%; max-width: 100%; height: auto; outline: none; cursor: default; border-radius: 6px; background: #05070d; }
-.cl-canvas:focus { box-shadow: 0 0 0 2px #2563eb; }
+/* Key states (plan:canvas-loop-figure-keys), drawn by keys/overlay.ts over a canvas whose sketch declares keys:
+   corner brackets like a viewfinder, and a small pill with a keyboard icon and the hint. The overlay takes
+   no pointer input (but a press on the pill while it waits engages). Theme it with these variables. */
+:root {
+  --cl-keys-wants: #a3b1c6;                      /* brackets while the figure waits for keys */
+  --cl-keys-ring: #3b82f6;                       /* brackets while engaged */
+  --cl-keys-ring-all: #f97316;                   /* engaged, taking every key */
+  --cl-keys-bracket: 12px;                       /* bracket arm length, waiting */
+  --cl-keys-bracket-engaged: 20px;               /* bracket arm length, engaged */
+  --cl-keys-bracket-width: 1.5px;
+  --cl-keys-bracket-width-engaged: 3px;
+  --cl-keys-pill-inset: 12px;                    /* the pill's distance from its corner */
+  --cl-keys-pill-ink: #f8fafc;
+  --cl-keys-pill-paper: rgba(15, 23, 42, 0.55);
+}
+.cl-keys { position: absolute; pointer-events: none; --cl-keys-arm: var(--cl-keys-bracket); --cl-keys-w: var(--cl-keys-bracket-width); --cl-keys-color: var(--cl-keys-wants); }
+.cl-keys[data-cl-keys="none"] { display: none; }
+.cl-keys[data-cl-keys="engaged"] { --cl-keys-arm: var(--cl-keys-bracket-engaged); --cl-keys-w: var(--cl-keys-bracket-width-engaged); --cl-keys-color: var(--cl-keys-ring); }
+.cl-keys[data-cl-keys-all] { --cl-keys-color: var(--cl-keys-ring-all); }
+/* A thin shadow keeps the brackets visible on a light canvas and a dark one. */
+.cl-keys-corner { position: absolute; width: var(--cl-keys-arm); height: var(--cl-keys-arm); border: 0 solid var(--cl-keys-color); filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.55)); transition: width 140ms ease-out, height 140ms ease-out, border-color 140ms ease-out, border-width 140ms ease-out; }
+.cl-keys-corner[data-at="tl"] { top: 3px; left: 3px; border-top-width: var(--cl-keys-w); border-left-width: var(--cl-keys-w); border-top-left-radius: 3px; }
+.cl-keys-corner[data-at="tr"] { top: 3px; right: 3px; border-top-width: var(--cl-keys-w); border-right-width: var(--cl-keys-w); border-top-right-radius: 3px; }
+.cl-keys-corner[data-at="bl"] { bottom: 3px; left: 3px; border-bottom-width: var(--cl-keys-w); border-left-width: var(--cl-keys-w); border-bottom-left-radius: 3px; }
+.cl-keys-corner[data-at="br"] { bottom: 3px; right: 3px; border-bottom-width: var(--cl-keys-w); border-right-width: var(--cl-keys-w); border-bottom-right-radius: 3px; }
+.cl-keys-pill { position: absolute; left: var(--cl-keys-pill-inset); bottom: var(--cl-keys-pill-inset); display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 2 * var(--cl-keys-pill-inset)); padding: 3px 9px 3px 7px; border-radius: 999px; font: 500 12px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--cl-keys-pill-ink); background: var(--cl-keys-pill-paper); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0.8; transition: opacity 140ms ease-out; }
+.cl-keys[data-corner="bottom-right"] .cl-keys-pill { left: auto; right: var(--cl-keys-pill-inset); }
+.cl-keys[data-corner="top-left"] .cl-keys-pill { bottom: auto; top: var(--cl-keys-pill-inset); }
+.cl-keys[data-corner="top-right"] .cl-keys-pill { bottom: auto; left: auto; top: var(--cl-keys-pill-inset); right: var(--cl-keys-pill-inset); }
+.cl-keys[data-cl-keys="wants"] .cl-keys-pill { pointer-events: auto; cursor: pointer; }
+.cl-keys[data-cl-keys="engaged"] .cl-keys-pill { opacity: 1; }
+.cl-keys-icon { flex: 0 0 auto; width: 16px; height: 12px; }
+.cl-keys-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-keys-cap { flex: 0 0 auto; display: none; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font: 600 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; opacity: 0.85; }
+.cl-keys[data-cl-keys="engaged"] .cl-keys-cap { display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .cl-keys-corner, .cl-keys-pill { transition: none; }
+}
 .cl-placeholder { border-radius: 6px; background: #0b0e17; }
 .cl-toolbar { display: flex; align-items: center; gap: 8px; }
 .cl-frame { font-variant-numeric: tabular-nums; color: #64748b; min-width: 72px; }

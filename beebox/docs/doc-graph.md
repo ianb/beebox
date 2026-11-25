@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-25T00:11:27Z
-Total documents: 736
+Generated: 2026-11-25T06:23:10Z
+Total documents: 739
 
 ## Issues
 
@@ -21,6 +21,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/box-schema-reload.md** — "Box-local schema reload — design & implementation plan" (360 lines) · shipped history · implemented
 - **docs/implemented-plans/browse-per-command-cost.md** — "bin/browse per-command cost" (338 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: colour variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-loop-figure-keys.review.md** — "Plan review — canvas-loop figure keys" (76 lines) · implementation review
 - **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-small-api-additions.md** — "canvas-loop: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
@@ -131,6 +132,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using canvas-loop's helper modules and images" (14 lines)
@@ -3154,7 +3157,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 38 lines | current reference
+Title: "What's new in Bee Box" | 39 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3966,6 +3969,7 @@ Referenced by:
 - docs/plans/chat-typing-indicators.md:107 (mention) — active: { email, doing }[] }`, everyone else in the room composing. Named "composing", not "activity", so it is never mi
 - docs/security-report.md:677 (mention) — `docs/implemented-plans/activity-log.md` Track A) is API hygiene, not enforcement.
 - ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md:23 (mention) — Removing write helpers from figures (`beebox/docs/implemented-plans/activity-log.md`,
+- ../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md:15 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a canvas-lo
 
 References:
 - → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
@@ -4759,6 +4763,24 @@ References:
 - → AGENTS.md (mention)
 - → README.md (mention)
 - → ../research/agent-doc-compression/README.md (link)
+
+#### docs/implemented-plans/canvas-loop-figure-keys.md
+
+Title: "canvas-loop figure keys: declared keys, visible engagement" | 617 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/features/2026-11-24-figure-key-engagement.md:13 (mention) — Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`
+- ../issues/features/2026-11-24-figure-keys-other-figure-types.md:10 (mention) — Deferred from `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`, which gives canvas-loop figures declared keys
+
+References:
+- → ../issues/closed/features/2026-11-24-figure-key-engagement.md (frontmatter)
+- → ../issues/features/2026-11-24-figure-keys-other-figure-types.md (frontmatter)
+
+#### docs/implemented-plans/canvas-loop-figure-keys.review.md **[ORPHAN]**
+
+Title: "Plan review — canvas-loop figure keys" | 76 lines | implementation review
+
+No references in or out.
 
 #### docs/implemented-plans/canvas-loop-figure.md
 
@@ -13261,14 +13283,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 

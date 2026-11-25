@@ -58,6 +58,8 @@ export function livePage(entries: readonly LivePageEntry[]): void {
       module: chosen.module,
       panel: true,
       costWarnings: true,
+      // The figure is what the page is for: a sketch with keys takes them from the start.
+      engage: "page",
       onError: (e) => {
         failed = true;
         fps.textContent = "stopped";

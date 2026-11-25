@@ -27,6 +27,8 @@ import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtim
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
+import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
+import { parseKeysDecl } from "../headless/keys-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 
@@ -84,6 +86,12 @@ export interface AttachSketchOptions {
   gpu?: FigureGpu;
   /** Development (the playground, live pages, dev figures): log a warning when a frame's work passes its budget. Default off: a published figure says nothing. */
   costWarnings?: boolean;
+  /**
+   * How a figure whose sketch declares `keys` engages: `"press"` (default)
+   * when it is pressed, tapped or tabbed to; `"page"` also once at start, for
+   * a figure that is the whole page (a live page). See keys/engage.ts.
+   */
+  engage?: "press" | "page";
 }
 
 export interface AttachedSketch {
@@ -103,15 +111,21 @@ export interface AttachedSketch {
  * and again whenever that changes.
  */
 export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOptions): AttachedSketch {
-  const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; stopBuilding: (() => void) | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, stopBuilding: undefined };
+  const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined };
+  // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
+  const keys = parseKeysDecl(opts.module.keys);
+  // A page start waits for the device; anything the person does meanwhile cancels it.
+  const acted = keys !== undefined && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
   const inform = (error: unknown): void => {
+    state.keys?.stopped();
     if (state.reported || state.torn) return;
     state.reported = true;
     if (opts.onError === undefined) console.error("canvas-loop: figure failed", error);
     else opts.onError(error);
   };
   const report = (error: unknown): void => {
+    acted?.stop();
     state.started?.fail();
     inform(error);
   };
@@ -134,8 +148,10 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
     // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
     if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
+    // A lost device stops the figure's keys; its recovery (no message) starts them again.
+    const onNotice = noticeWithKeys(() => state.keys, opts.onNotice);
     const started = await startFigure(canvas, {
-      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images },
+      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images, onNotice },
       report,
       inform,
       torn,
@@ -155,7 +171,10 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // Input after the runtime exists; a throw here undoes the figure.
     try {
       state.detachInput = wireInput(canvas, runtime);
+      state.keys = wireKeys(canvas, { runtime, keys, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true });
+      acted?.stop();
     } catch (error) {
+      state.detachInput?.();
       started.teardown();
       state.started = undefined;
       throw error;
@@ -167,6 +186,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     const ended = started.figure.surface.state;
     if (torn() || ended === "failed" || ended === "destroyed") return;
     state.runtime = runtime;
+    // Set beside the input wiring above, before the first frame.
+    state.keys.running();
     resolveReady(runtime);
   };
   run().catch(report);
@@ -179,6 +200,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       if (state.torn) return;
       state.torn = true;
       state.detachInput?.();
+      acted?.stop();
+      state.keys?.teardown();
       state.stopBuilding?.();
       state.started?.teardown();
       state.runtime = undefined;
@@ -205,6 +228,8 @@ export interface MountSketchOptions {
   panel?: boolean;
   /** Show the play/pause + restart toolbar. Default false — embeds are frameless. */
   transport?: boolean;
+  /** How a figure with `keys` engages (`AttachSketchOptions.engage`). Default `"press"`; a page that is the figure passes `"page"`. */
+  engage?: "press" | "page";
   /**
    * Partial override of declared param defaults. Validated against the
    * module's declaration: an unknown name or a type-mismatched value warns
@@ -295,6 +320,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
+    ...(opts.engage === undefined ? {} : { engage: opts.engage }),
     onNotice: notice,
     inspect: (f) => {
       figure = f;
@@ -412,6 +438,7 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     init: loaded.init,
     update: loaded.update,
     draw: loaded.draw,
+    ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
     ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
     ...(loaded.images === undefined ? {} : { images: loaded.images }),

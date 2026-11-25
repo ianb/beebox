@@ -13195,6 +13195,14 @@ box:
       peak: 29807
       added: 0
       turns: 2
+  figure-keys-export:
+    - date: 2026-11-25T05:31:46.601Z
+      boxCommit: f2bf54ad0eb72993c69f93f6e657c6e58596d405
+      repoCommit: 5e13d632eda9a45738d50c95d6f23df8adb80164
+      initial: 18116
+      peak: 24601
+      added: 6485
+      turns: 5
 audit-box:
   quick-chat-rubric-maintenance:
     - date: 2026-10-06T18:18:41.782Z

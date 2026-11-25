@@ -134,6 +134,16 @@ export default (cl, { mount, figure }) =>
   \`canvas\` are both optional (defaults: no controls, 400×300), and
   \`initialParams\` only applies to params the module declares.
 
+- **A sketch that reads keys exports \`keys\`:**
+  \`export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }\`
+  (exact \`KeyboardEvent.key\` values: space is \`" "\`; or \`use: "all"\`).
+  The figure shows that it takes keys (corner brackets and a small "Click to
+  use keys" pill over it); keys reach \`update\` only once the person clicks
+  or tabs to it, when the pill shows your hint, and Esc leaves. If a
+  \`v.control\` input sits in the bottom-left corner, move the pill with
+  \`hintCorner: "bottom-right"\` (or a top corner). Without the export, no key reaches the sketch. The named export
+  is enough: the module literal need not list it.
+
 - **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` itself — the package
   is not resolvable inside a box, so a value import from it fails the compile
   (type-only imports are erased). The runtime API arrives as the factory's
@@ -284,7 +294,8 @@ before frame N's draw (canvas coordinates, 60 frames a second):
 \`\`\`
 
 Input types are \`mousedown\`, \`mouseup\`, \`mousemove\`, \`mouseleave\` (no
-position), \`keydown\`, \`keyup\`;
+position), \`keydown\`, \`keyup\` (a key the \`keys\` export does not declare
+still runs, with a warning: in the card it would not reach the sketch);
 \`param\` and \`trigger\` names must be declared in the module's \`params\`;
 \`snapshot\` captures that frame.
 
