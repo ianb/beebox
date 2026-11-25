@@ -52,6 +52,14 @@ const config: KnipConfig = {
         "test/**/*.ts",
         "src/scripts/**/*.ts",
       ],
+      ignore: [
+        // A box, not Bee Box code: src/scripts/smoke-external-box.ts copies it
+        // into the smoke box, where `@/` resolves to the box root. Knip has no
+        // box `@/` alias (tsconfig.typecheck.json excludes it for the same
+        // reason). An `entry`/`project` negation is not enough: the Node test
+        // runner plugin's own `**/test/**/*.ts` pattern still reaches it.
+        "test/fixtures/smoke-figure-helpers/**",
+      ],
       ignoreDependencies: [
         // Resolved dynamically, so no static import exists to find:
         // gmail-gws.ts does createRequire().resolve("@googleworkspace/cli/run.js").
