@@ -24,6 +24,9 @@ case "mousedown": {
 
 ## Rules and gaps
 
+- `msg.target` is the innermost name under the pointer; `msg.targets` lists
+  every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
+  `targets.includes(…)` for a name that can hold named drawings.
 - `hitPad` (canvas pixels, 0..64) goes wherever `name` goes: a style and the
   options of `v.text`, `v.at`, `v.group`, `v.place`, `v.row` and `v.column`. A
   point that hits no named drawing is tried again with the pads: each hit area

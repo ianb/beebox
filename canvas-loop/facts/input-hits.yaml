@@ -47,8 +47,8 @@
 
 - id: hits-targets
   kind: api
-  tier: core
-  why: "target versus targets decides whether a click on a named child reaches its parent."
+  tier: topic
+  why: "target versus targets decides whether a click on a named child reaches its parent. Moved from core to topic on 2026-11-24 to make room in start.md for keys-export (a sketch that reads keys without declaring them gets none in a page, a silent failure; this one is not silent: a click on a child that misses the parent shows at once). start.md keeps `msg.target` in the Msg union, and its index line for input-hits names `msg.targets`."
   needs: ["hits-need-names"]
   source: TEA.md#names-and-hits
   text: |
