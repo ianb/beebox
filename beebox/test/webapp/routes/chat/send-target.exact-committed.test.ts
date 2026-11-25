@@ -1,7 +1,9 @@
-// # Exact sends wait for committed assignment, not transcript enumeration
+// # Exact sends admit a committed assignment, not transcript enumeration
 //
-// A Codex init can arrive before the registry records and promotes its session.
-// The exact target becomes admissible at promotion even if engine history has not
+// A fresh chat is promoted into the registry the moment its id is assigned,
+// before its start record (history, husk) is written, so a lookup by the id
+// finds the streaming session (`registry/core.ts` `makeOnAssigned`). The exact
+// target is admissible from then on, even though engine history has not
 // appeared. Deletion still wins over that live entry.
 
 import { test } from "tap";
@@ -38,7 +40,8 @@ void test("line 16", async (t) => {
   const committed = once(registry, "session-assigned");
   backend.lastRun()?.emitSessionInit(id);
   await committed;
-  t.check(await earlyCheck, "ExactSessionTargetError");
+  // Seen from the init frame itself: already promoted, so already admitted.
+  t.check(await earlyCheck, "accepted");
 
   t.check(await assertExactSessionTarget(ctx, id), undefined);
 

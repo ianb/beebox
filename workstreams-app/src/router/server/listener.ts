@@ -39,6 +39,7 @@
 //   - On clean SIGTERM/SIGINT, every active worktree is killed before exit.
 //   - On idle (5 min default), individual worktrees self-shutdown.
 
+import crypto from "node:crypto";
 import http from "node:http";
 import path from "node:path";
 import os from "node:os";
@@ -74,6 +75,7 @@ import {
   DEV_NO_HUB,
   IDLE_TIMEOUT_MS,
   KILL_GRACE_MS,
+  MAX_WORK_HOLD_MS,
   LOG_DIR,
   MAIN_ROOT,
   ROUTER_PID_FILE,
@@ -325,6 +327,10 @@ async function main(): Promise<void> {
   const effects = createRealEffects();
   const core = createRouterCore(effects, {
     idleTimeoutMs: IDLE_TIMEOUT_MS,
+    maxWorkHoldMs: MAX_WORK_HOLD_MS,
+    // Minted here, never read from the env or a file: only this router and the
+    // backends it spawns hold it (core/idle-stop.ts).
+    workProbeKey: crypto.randomBytes(32).toString("hex"),
     killGraceMs: KILL_GRACE_MS,
     logDir: LOG_DIR,
     browseDir: BROWSE_DIR,

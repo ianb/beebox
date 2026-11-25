@@ -40,6 +40,9 @@ export interface SpawnOptions {
   stdio?: ["ignore", "pipe", "pipe"];
   detached?: boolean;
   cleanup?: boolean;
+  /** `false`: `env` is the whole environment. Execa's default merges
+   *  `process.env` back in, which undoes any variable the caller removed. */
+  extendEnv?: boolean;
 }
 
 /** A resolved worktree: where its checkout lives and which boxes it serves.
@@ -111,12 +114,29 @@ export interface RouterEffects {
    *  Returns `null` when it cannot be computed — which disables the comparison
    *  for that generation rather than reporting a false mismatch. */
   sourceToken(root: string): Promise<string | null>;
+  /** Ask a ready generation's backend whether agent work is running
+   *  (`GET /healthz/work` with the router's probe key; ./core/idle-stop.ts).
+   *  `null` when it gave no usable answer: an old build, an error, a timeout.
+   *  Never rejects, and settles within a few seconds. */
+  workHold(backendPort: number, probeKey: string): Promise<RouterWorkHold | null>;
+}
+
+/** A backend's work-hold answer (beebox/src/lib/work-hold-contract.ts). */
+export interface RouterWorkHold {
+  held: boolean;
+  reasons: string[];
+  unanswered: string[];
 }
 
 /** Static configuration + hooks the lifecycle needs (non-impure values, plus the
  *  tab-title state-change hook that replaces router.ts's old monkey-patching). */
 export interface RouterCoreConfig {
   idleTimeoutMs: number;
+  /** The longest agent work may keep a worktree up past its last request. */
+  maxWorkHoldMs: number;
+  /** Minted per router process; set on each backend (never Vite) as
+   *  `BBX_WORK_PROBE_KEY`, and sent back when asking it for its work hold. */
+  workProbeKey: string;
   killGraceMs: number;
   /** Where per-worktree log files are written (real streams, per the plan; tests
    *  point this at a tmp dir). */

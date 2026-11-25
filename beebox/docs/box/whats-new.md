@@ -6,6 +6,8 @@ see or use), **Changed** (something that works differently), or **Agent**
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
 - 2026-11-24 **Changed**: A figure that uses keys now shows corner brackets and a key hint. Click or tab to it to use its keys; Esc leaves. Until then, space scrolls the page.
+- 2026-11-24 **Agent**: In a Codex chat, work the agent hands to a helper keeps going after its reply, and the chat answers on its own with the result when it finishes.
+- 2026-11-24 **Changed**: When chat says a background task stopped but the notice arrives later, after a restart, it now says when the task stopped, in your own time.
 - 2026-11-23 **Agent**: Interactive figures can now be painted with oil, acrylic or gouache brushes: thick strokes with raised edges that drag colour from the paint beneath. Ask the box for a painting.
 - 2026-11-23 **Changed**: A piece of writing in a doc has one Copy… button. It lists your copy choices and anything to fix before publishing, then reads Copied when done.
 - 2026-11-22 **Agent**: When you ask in chat for something bigger, such as a new view, the agent builds it in the background and you can keep talking meanwhile.

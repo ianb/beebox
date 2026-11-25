@@ -139,10 +139,13 @@ export async function spawnGeneration(
     args: [`--import=${tsxPreload}`, "--import", "tsx", ...backendArgs],
     options: {
       cwd: wt.backendCwd,
-      env: childEnv,
+      // The probe key goes to the backend only: it answers the router's
+      // work-hold question (core/idle-stop.ts). Vite has no use for it.
+      env: { ...childEnv, BBX_WORK_PROBE_KEY: config.workProbeKey },
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
       cleanup: true,
+      extendEnv: false,
     },
   });
   // Invariant #3 of bin/docs/router-protocol.md: swallow the execa rejection at
@@ -194,6 +197,7 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
       stdio: ["ignore", "pipe", "pipe"],
       detached: true,
       cleanup: true,
+      extendEnv: false,
     },
   });
   vite.catch(() => {

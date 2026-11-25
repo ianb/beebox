@@ -9,7 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { isRecord } from "../../shared/is-record.js";
 
-import { buildEntry } from "./session-entry.js";
+import { buildEntry, TaskNoticeTimes } from "./session-entry.js";
 import { oversizeEntry } from "./session-oversize.js";
 import { readTranscriptLines } from "./session-lines.js";
 import {
@@ -273,6 +273,7 @@ export async function parseSessionLog(
   // caller — CLI renderers, review, retro — unchanged.
   const sessionId = path.basename(logPath, ".jsonl");
   const scan = new SessionScan(slice);
+  const noticeTimes = new TaskNoticeTimes();
 
   for await (const line of readTranscriptLines(logPath)) {
     // A pathologically long line is never parsed — see `session-oversize.ts`.
@@ -287,6 +288,7 @@ export async function parseSessionLog(
     }
     const raw = parseJsonlLine(line.text, "parseSessionLog");
     if (!raw) continue;
+    noticeTimes.observe(raw);
     // Non-null once this line's image payloads have been dropped: the entry's
     // image blocks then carry a reference back to the bytes still sitting in
     // this file, instead of a placeholder (`shared/session-media.ts`).
@@ -294,7 +296,7 @@ export async function parseSessionLog(
       recent: scan.recent(),
       mediaSessionId: line.mediaStripped ? sessionId : null,
     });
-    if (entry) scan.record(entry);
+    if (entry) scan.record(noticeTimes.stamp(entry));
   }
 
   return scan.result();

@@ -56,14 +56,18 @@ class FakeTranscriptionNoBoxError extends Error implements TranscriptionError {
   }
 }
 
+const FAKE_SCRIPT_REL_PATH = "_config/fake-transcription.json";
+
 class FakeTranscriptionScriptError extends Error implements TranscriptionError {
   readonly permanent = true;
   readonly code = "fake_script_missing";
   constructor(context: { configPath: string; filename: string; ioError?: string }) {
+    // The message is stored in the clip card's `transcription-error`, and card lint
+    // rejects absolute machine paths, so name the script by its box-relative path.
     super(
       context.ioError !== undefined
-        ? `Fake transcription script at ${context.configPath} unreadable: ${context.ioError}`
-        : `Fake transcription script at ${context.configPath} has no entry for "${context.filename}" or "*"`,
+        ? `Fake transcription script at ${FAKE_SCRIPT_REL_PATH} unreadable: ${context.ioError}`
+        : `Fake transcription script at ${FAKE_SCRIPT_REL_PATH} has no entry for "${context.filename}" or "*"`,
     );
     this.name = "FakeTranscriptionScriptError";
   }
@@ -79,7 +83,7 @@ export async function transcribeAudioFake(
 ): Promise<DetailedTranscriptionResult> {
   const { boxRoot, filename } = params;
   if (!boxRoot) throw new FakeTranscriptionNoBoxError();
-  const configPath = path.join(boxRoot, "_config/fake-transcription.json");
+  const configPath = path.join(boxRoot, FAKE_SCRIPT_REL_PATH);
   let script: z.infer<typeof fakeTranscriptionScriptSchema>;
   try {
     script = fakeTranscriptionScriptSchema.parse(JSON.parse(await fs.readFile(configPath, "utf-8")));

@@ -1,20 +1,7 @@
 /** Narrow app-server compatibility client for SDK-unsupported history operations. */
 
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
-import { Socket } from "node:net";
-import { EventEmitter } from "node:events";
-import { z } from "zod";
-import { codexBinaryPath, codexCliArgs } from "./codex-binary.js";
 import { agentAllowlistEnv } from "../core/script-env/core.js";
-import { jsonlLines } from "../lib/jsonl-lines.js";
-import { toError } from "../shared/error-guards.js";
-
-const rpcResponseSchema = z.looseObject({
-  id: z.number(),
-  result: z.unknown().optional(),
-  error: z.looseObject({ code: z.number(), message: z.string() }).optional(),
-});
-const rpcMessageSchema = z.looseObject({ id: z.number().optional(), method: z.string().optional() });
+import { AppServerRpcError, AppServerTransport, type AppServerExitError } from "./codex-app-server/transport.js";
 
 /**
  * Codex reports "no such thread" as an ordinary JSON-RPC error, distinguished
@@ -52,69 +39,18 @@ export class CodexHistoryRpcError extends Error {
   }
 }
 
-class CodexHistoryServerExitError extends Error {
-  readonly detail: string;
+const HISTORY_REQUEST_TIMEOUT_MS = 180_000;
 
-  constructor(options: { detail: string }) {
-    super("Codex history app-server exited unexpectedly");
-    this.name = "CodexHistoryServerExitError";
-    this.detail = options.detail;
-  }
-}
-
-class CodexHistoryServerClosedError extends Error {
-  constructor() {
-    super("Codex history app-server was closed by Bee Box");
-    this.name = "CodexHistoryServerClosedError";
-  }
-}
-
-interface PendingRequest {
-  operation: string;
-  resolve(value: unknown): void;
-  reject(error: Error): void;
-  timer: NodeJS.Timeout;
-}
-
-/** This client deliberately cannot start or control turns. */
+/** This client deliberately cannot start or control turns: it reads, lists and deletes threads only. */
 export class CodexHistoryServer {
-  private readonly child: ChildProcessWithoutNullStreams;
-  private readonly pending = new Map<number, PendingRequest>();
-  private readonly events = new EventEmitter();
-  private nextId = 1;
-  private stderr = "";
-  private closing = false;
+  private readonly transport: AppServerTransport;
 
   constructor(cwd: string) {
-    this.child = spawn(codexBinaryPath(), codexCliArgs(["app-server", "--listen", "stdio://"]), {
-      cwd,
-      stdio: ["pipe", "pipe", "pipe"],
-      env: agentAllowlistEnv(),
-    });
-    this.child.stderr.on("data", (chunk: Buffer) => { this.stderr += chunk.toString(); });
-    this.readStdout().catch((error: unknown) => { this.failPending(toError(error)); });
-    this.child.on("error", (error) => {
-      this.failPending(new CodexHistoryServerExitError({ detail: error.message }));
-    });
-    this.child.stdin.on("error", (error) => {
-      this.failPending(new CodexHistoryServerExitError({ detail: error.message }));
-    });
-    this.child.on("exit", (code, signal) => {
-      if (this.closing) return;
-      const error = new CodexHistoryServerExitError({
-        detail: `code=${String(code)} signal=${String(signal)} stderr=${this.stderr.trim()}`,
-      });
-      this.failPending(error);
-      this.events.emit("exit", error);
-    });
+    this.transport = new AppServerTransport({ cwd, env: agentAllowlistEnv(), label: "history" });
   }
 
   async initialize(): Promise<void> {
-    await this.request("initialize", {
-      clientInfo: { name: "beebox-history", title: "Bee Box History", version: "1" },
-      capabilities: { experimentalApi: true },
-    });
-    this.child.stdin.write(`${JSON.stringify({ method: "initialized" })}\n`);
+    await historyErrors("initialize", this.transport.initialize({ name: "beebox-history", title: "Bee Box History", version: "1" }));
   }
 
   readThread(threadId: string): Promise<unknown> {
@@ -129,9 +65,8 @@ export class CodexHistoryServer {
     return this.request("thread/delete", { threadId }).then(() => {});
   }
 
-  onExit(listener: (error: CodexHistoryServerExitError) => void): () => void {
-    this.events.on("exit", listener);
-    return () => this.events.off("exit", listener);
+  onExit(listener: (error: AppServerExitError) => void): () => void {
+    return this.transport.onExit(listener);
   }
 
   /**
@@ -140,90 +75,26 @@ export class CodexHistoryServer {
    * without waiting for the idle close.
    */
   keepProcessAlive(keep: boolean): void {
-    if (keep) this.child.ref();
-    else this.child.unref();
-    // The pipes are sockets at runtime; each holds the process open as well.
-    for (const stream of [this.child.stdin, this.child.stdout, this.child.stderr]) {
-      if (!(stream instanceof Socket)) continue;
-      if (keep) stream.ref();
-      else stream.unref();
-    }
+    this.transport.keepProcessAlive(keep);
   }
 
   close(): void {
-    if (this.closing) return;
-    this.closing = true;
-    this.child.kill("SIGTERM");
-    this.failPending(new CodexHistoryServerClosedError());
+    this.transport.close();
   }
 
   private request(operation: string, params: Record<string, unknown>): Promise<unknown> {
-    const id = this.nextId;
-    this.nextId += 1;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new CodexHistoryRpcError({ operation, rpcMessage: "Operation timed out", rpcCode: null }));
-      }, 180_000);
-      this.pending.set(id, { operation, resolve, reject, timer });
-      this.child.stdin.write(`${JSON.stringify({ id, method: operation, params })}\n`);
-    });
+    return historyErrors(operation, this.transport.request({ operation, params, timeoutMs: HISTORY_REQUEST_TIMEOUT_MS }));
   }
+}
 
-  /** Feed each stdout line to {@link handleLine}; a read failure fails every pending request. */
-  private async readStdout(): Promise<void> {
-    for await (const line of jsonlLines(this.child.stdout)) this.handleLine(line);
-  }
-
-  private handleLine(line: string): void {
-    if (line.trim() === "") return;
-    let raw: unknown;
-    try {
-      raw = JSON.parse(line);
-    } catch (error) {
-      console.error("[codex-history] invalid JSON from subprocess:", error);
-      return;
+/** Callers branch on {@link CodexHistoryRpcError} (`isNotFound`); the transport's RPC error becomes one. */
+async function historyErrors<T>(operation: string, pending: Promise<T>): Promise<T> {
+  try {
+    return await pending;
+  } catch (error) {
+    if (error instanceof AppServerRpcError) {
+      throw new CodexHistoryRpcError({ operation, rpcMessage: error.rpcMessage, rpcCode: error.rpcCode });
     }
-    const message = rpcMessageSchema.safeParse(raw);
-    if (!message.success) {
-      console.error("[codex-history] invalid protocol message:", message.error);
-      return;
-    }
-    if (message.data.id !== undefined && message.data.method === undefined) this.handleResponse(raw);
-    else if (message.data.id !== undefined && message.data.method !== undefined) {
-      this.child.stdin.write(`${JSON.stringify({
-        id: message.data.id,
-        error: { code: -32601, message: "Bee Box history client does not accept server requests" },
-      })}\n`);
-    }
-  }
-
-  private handleResponse(raw: unknown): void {
-    const parsed = rpcResponseSchema.safeParse(raw);
-    if (!parsed.success) {
-      console.error("[codex-history] invalid response:", parsed.error);
-      return;
-    }
-    const pending = this.pending.get(parsed.data.id);
-    if (pending === undefined) return;
-    this.pending.delete(parsed.data.id);
-    clearTimeout(pending.timer);
-    if (parsed.data.error !== undefined) {
-      pending.reject(new CodexHistoryRpcError({
-        operation: pending.operation,
-        rpcMessage: parsed.data.error.message,
-        rpcCode: parsed.data.error.code,
-      }));
-    } else {
-      pending.resolve(parsed.data.result);
-    }
-  }
-
-  private failPending(error: Error): void {
-    for (const pending of this.pending.values()) {
-      clearTimeout(pending.timer);
-      pending.reject(error);
-    }
-    this.pending.clear();
+    throw error;
   }
 }

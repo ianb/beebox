@@ -75,8 +75,8 @@ export interface TaskRecorder {
   observe(tasks: string[], now: Date): void;
   /** The run produced a message; refresh `lastSeenAt` at most once a minute. */
   heartbeat(tasks: string[], now: Date): void;
-  /** The server ended the run while `tasks` were live, for `cause`. */
-  ended(end: { tasks: string[]; cause: EndCause; now: Date }): void;
+  /** The server ended the run while `tasks` were live, for `cause`; `at` is when it chose to (default `now`). */
+  ended(end: { tasks: string[]; cause: EndCause; now: Date; at?: Date }): void;
 }
 
 const HEARTBEAT_MS = 60_000;
@@ -102,8 +102,8 @@ export function createTaskRecorder(boxRoot: string, sessionId: () => string | nu
     heartbeat(tasks, now) {
       if (tasks.length > 0 && now.getTime() - lastWrite >= HEARTBEAT_MS) put({ tasks, lastSeenAt: now.toISOString() }, now);
     },
-    ended({ tasks, cause, now }) {
-      put({ tasks, lastSeenAt: now.toISOString(), at: now.toISOString(), cause: cause.text, wake: cause.wake }, now);
+    ended({ tasks, cause, now, at }) {
+      put({ tasks, lastSeenAt: now.toISOString(), at: (at ?? now).toISOString(), cause: cause.text, wake: cause.wake }, now);
     },
   };
 }
@@ -139,7 +139,7 @@ export function render(record: TaskRecord): string | undefined {
   // Unstamped and written by this process: the run is live, or its close has not been stamped yet.
   if (record.writer === WRITER) return undefined;
   const seen = record.lastSeenAt ?? "an unknown time";
-  return `<run-ended last-seen="${escapeXmlAttr(seen)}" cause="unknown">\nYour previous run ended while ${count} running; it was last seen working at ${escapeXmlAttr(seen)}. No cause was recorded, and the Bee Box server restarted since (at ${SERVER_STARTED_AT}), so the server most likely crashed or was killed, for example for running out of memory. They did not finish; restart any that are still needed.\n${listed}\n</run-ended>`;
+  return `<run-ended last-seen="${escapeXmlAttr(seen)}" cause="unknown">\nYour previous run ended while ${count} running; it was last seen working at ${escapeXmlAttr(seen)}. No cause was recorded, and the Bee Box server has restarted since (most recently at ${SERVER_STARTED_AT}), so the server most likely crashed or was killed, for example for running out of memory. They did not finish; restart any that are still needed.\n${listed}\n</run-ended>`;
 }
 
 export interface PendingRunEndedNote {
