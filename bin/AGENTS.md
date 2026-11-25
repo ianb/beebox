@@ -16,7 +16,8 @@ suite, under its home and secret isolation: `cd beebox && pnpm exec tap
 
 ## Commit safety
 
-Tracked files use repo-relative or `~/` paths. Never widen the home-path
+Tracked files use repo-relative or `~/` paths; examples and test fixtures
+too, which may use `/home/user/` or `/srv/`. Never widen the home-path
 allowlist to fix a leak. The personal blocklist is optional when absent, but a
 malformed or tracked list fails closed; diagnostics never print matched private
 values. Read [commit guards](docs/commit-guards.md) before changing the guards
