@@ -134,3 +134,15 @@ The gap now also covers `bloom-inherited.doc.card` and `bloom-explicit.doc.card`
 failed their heading and material expectations; `card-themes` and
 `system-themes` failed as before. After running the installer on the
 worktree's clone, all five walked without those misses.
+
+## 2026-11-25 (tour check run 20261125-161600)
+
+Same four fixtures missing (`markdown-note.md`, `Theme_Tour.landmark.card`,
+`bloom-inherited.doc.card`, `bloom-explicit.doc.card`). `card-themes`,
+`bloom-theme`, `deck-theme`, `ribbon-theme` and `system-themes` missed for
+this reason. After running the installer on the worktree's clone, those
+misses were gone. The two misses that remained are filed in
+`issues/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
+The clone's `comparison.doc.card` also kept a `post-it` theme that an aborted
+`card-themes` pass saved, so the next run started from a themed card. The
+installer reports it as a conflict and does not reset it.
