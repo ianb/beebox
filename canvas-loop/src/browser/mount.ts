@@ -27,7 +27,7 @@ import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtim
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";
 import type { PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
-import { wireKeys, type KeysHandle } from "./keys/engage.js";
+import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
 import { parseKeysDecl } from "../headless/keys-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
@@ -116,6 +116,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined };
   // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
   const keys = parseKeysDecl(opts.module.keys);
+  // A page start waits for the device; anything the person does meanwhile cancels it.
+  const acted = keys !== undefined && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
   const inform = (error: unknown): void => {
     state.keys?.stopped();
@@ -148,12 +150,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
     if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
     // A lost device stops the figure's keys; its recovery (no message) starts them again.
-    const onNotice = (message: string | undefined): void => {
-      if (message === undefined) state.keys?.running();
-      else state.keys?.stopped();
-      if (opts.onNotice !== undefined) opts.onNotice(message);
-      else if (message !== undefined) console.warn(`canvas-loop: ${message}`);
-    };
+    const onNotice = noticeWithKeys(() => state.keys, opts.onNotice);
     const started = await startFigure(canvas, {
       opts: { ...opts, size, ratio: pixelRatioOf(canvas), images, onNotice },
       report,
@@ -175,7 +172,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // Input after the runtime exists; a throw here undoes the figure.
     try {
       state.detachInput = wireInput(canvas, runtime);
-      state.keys = wireKeys(canvas, { runtime, keys, engage: opts.engage ?? "press", ...(opts.keyChipAfter === undefined ? {} : { chipAfter: opts.keyChipAfter }) });
+      state.keys = wireKeys(canvas, { runtime, keys, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, ...(opts.keyChipAfter === undefined ? {} : { chipAfter: opts.keyChipAfter }) });
+      acted?.stop();
     } catch (error) {
       state.detachInput?.();
       started.teardown();
@@ -203,6 +201,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       if (state.torn) return;
       state.torn = true;
       state.detachInput?.();
+      acted?.stop();
       state.keys?.teardown();
       state.stopBuilding?.();
       state.started?.teardown();

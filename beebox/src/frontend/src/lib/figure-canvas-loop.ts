@@ -75,18 +75,29 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
 
 type MountSketch = CanvasLoopLib["mountSketch"];
 
-/** A factory's module literal carries `keys` that differ from the sketch's named `keys` export. */
+/** A factory's module literal carries `keys` the sketch's named `keys` export does not: `bbx figure run` would not see them. */
 export class FigureKeysMismatchError extends Error {
   name = "FigureKeysMismatchError";
-  constructor() {
-    super("the module literal's keys differ from the sketch's keys export: drop keys from the literal, the export is enough");
+  constructor(options: { exported: boolean }) {
+    super(options.exported
+      ? "the module literal's keys differ from the sketch's keys export: drop keys from the literal, the export is enough"
+      : "the module literal has keys but the sketch exports none: move them to export const keys, which bbx figure run reads");
   }
+}
+
+/** A keys declaration as a comparable string: the key set in order, and the hint. */
+function keysIdentity(keys: unknown): string {
+  if (!isRecord(keys)) return JSON.stringify(keys);
+  const use = Array.isArray(keys.use) ? [...new Set(keys.use.map(String))].toSorted() : keys.use;
+  return JSON.stringify({ use, hint: keys.hint });
 }
 
 /** The module the figure mounts: the sketch's named `keys` export set on it (see the module comment). */
 function withKeys(module: unknown, moduleKeys: unknown): unknown {
-  if (moduleKeys === undefined || !isRecord(module)) return module;
-  if (module.keys !== undefined && JSON.stringify(module.keys) !== JSON.stringify(moduleKeys)) throw new FigureKeysMismatchError();
+  if (!isRecord(module)) return module;
+  if (module.keys !== undefined && moduleKeys === undefined) throw new FigureKeysMismatchError({ exported: false });
+  if (moduleKeys === undefined) return module;
+  if (module.keys !== undefined && keysIdentity(module.keys) !== keysIdentity(moduleKeys)) throw new FigureKeysMismatchError({ exported: true });
   return { ...module, keys: moduleKeys };
 }
 

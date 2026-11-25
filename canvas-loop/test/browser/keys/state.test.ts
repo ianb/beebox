@@ -54,10 +54,12 @@ test("a figure focused by Tab while out of view scrolls into view, and engages o
   assert.equal(shownState(shown.state), "engaged");
 });
 
-test("a failure drops held keys, leaves the tab order and blurs; recovery returns to wants without focus", () => {
+test("a failure releases held keys, leaves the tab order and blurs; recovery returns to wants without focus", () => {
   const engaged = run(press, [running, { type: "focus" }]).state;
   const failed = run(engaged, [{ type: "stopped" }]);
-  assert.deepEqual(failed.effects, [["dropHeld", "noTabStop", "blur"]]);
+  assert.deepEqual(failed.effects, [["releaseHeld", "noTabStop", "blur"]]);
+  // A press while stopped neither focuses nor arms it.
+  assert.deepEqual(run(failed.state, [{ type: "press" }]).effects, [[]]);
   assert.equal(shownState(failed.state), "none");
   const back = run(failed.state, [{ type: "blur" }, running]);
   assert.deepEqual(back.effects, [[], ["tabStop"]]);
