@@ -75,8 +75,8 @@ export interface TaskRecorder {
   observe(tasks: string[], now: Date): void;
   /** The run produced a message; refresh `lastSeenAt` at most once a minute. */
   heartbeat(tasks: string[], now: Date): void;
-  /** The server ended the run while `tasks` were live, for `cause`. */
-  ended(end: { tasks: string[]; cause: EndCause; now: Date }): void;
+  /** The server ended the run while `tasks` were live, for `cause`; `at` is when it chose to (default `now`). */
+  ended(end: { tasks: string[]; cause: EndCause; now: Date; at?: Date }): void;
 }
 
 const HEARTBEAT_MS = 60_000;
@@ -102,8 +102,8 @@ export function createTaskRecorder(boxRoot: string, sessionId: () => string | nu
     heartbeat(tasks, now) {
       if (tasks.length > 0 && now.getTime() - lastWrite >= HEARTBEAT_MS) put({ tasks, lastSeenAt: now.toISOString() }, now);
     },
-    ended({ tasks, cause, now }) {
-      put({ tasks, lastSeenAt: now.toISOString(), at: now.toISOString(), cause: cause.text, wake: cause.wake }, now);
+    ended({ tasks, cause, now, at }) {
+      put({ tasks, lastSeenAt: now.toISOString(), at: (at ?? now).toISOString(), cause: cause.text, wake: cause.wake }, now);
     },
   };
 }

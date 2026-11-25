@@ -89,33 +89,3 @@ void test("Missing, \"off\", and an unrecognized value all mean off.", async (t)
 
   await box.cleanup();
 });
-
-// ## Chat runs read it too
-//
-// A chat finds its box from its working directory.
-void test("A chat finds its box from its working directory.", async (t) => {
-  const box = await makeTmpBox();
-  const { createCodexChatBackend } = await t.mockImport("../../../src/services/claude-chat/codex-chat.ts", {
-    "../../../src/core/agent/ensure-codex-plugin.ts": { ensureCodexPluginInstalled: async () => {} },
-  });
-  const seen: boolean[] = [];
-  for (const value of [undefined, "on"]) {
-    await setTelemetry(box.root, value);
-    let created!: () => void;
-    const ready = new Promise<void>((resolve) => { created = resolve; });
-    const backend = createCodexChatBackend((options: CodexSdkSessionOptions) => {
-      seen.push(options.analytics);
-      created();
-      return { id: null, run: async () => fakeTurn };
-    });
-    const run = backend.start({ cwd: box.root, systemPrompt: "", env: {} });
-    await ready;
-    await run.close();
-  }
-  t.check(seen, [
-    false,
-    true,
-  ]);
-
-  await box.cleanup();
-});

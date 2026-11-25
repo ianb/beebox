@@ -19,9 +19,11 @@ export const CODEX_FIXED_CONFIG = { feedback: { enabled: false }, check_for_upda
 
 /**
  * Arguments for a direct CLI call (plugin, login, app-server), prefixed with
- * the fixed config. These calls belong to no box, so analytics are off too;
- * model turns go through the SDK and follow the box's `codexTelemetry`.
+ * the fixed config. Analytics are off unless the caller passes the box's
+ * `codexTelemetry` choice: a call that belongs to no box has none to follow,
+ * and a chat's app-server follows its box.
  */
-export function codexCliArgs(args: readonly string[]): string[] {
-  return ["-c", "analytics.enabled=false", "-c", "feedback.enabled=false", "-c", "check_for_update_on_startup=false", ...args];
+export function codexCliArgs(args: readonly string[], options?: { analytics: boolean }): string[] {
+  const analytics = options?.analytics === true ? "true" : "false";
+  return ["-c", `analytics.enabled=${analytics}`, "-c", "feedback.enabled=false", "-c", "check_for_update_on_startup=false", ...args];
 }

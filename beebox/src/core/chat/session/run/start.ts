@@ -142,7 +142,7 @@ export async function buildBackendStartOptions(
   });
   // A Claude landmark chat starts below the box root, where the root's `@`
   // includes (agent guide, briefing) do not load, so they ride the system
-  // prompt. Codex already gets them: codex-chat appends the root's includes.
+  // prompt. Codex already gets them: the Codex chat backend appends the root's includes.
   const landmarkBoxContext = contextDir && engine === "claude" ? await landmarkBoxContextOrEmpty(ctx.boxRoot) : "";
   const systemPrompt = contextDir
     ? baseSystemPrompt + landmarkBoxContext + buildLandmarkSessionNote(contextDir)
