@@ -10,7 +10,7 @@
  * `data-question-beside`; `data-chat-side` says where the notch points.
  */
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "../../ui/Button";
 import { Text } from "../../ui/Text";
 import { MaterialContext } from "../../ui/material";
@@ -44,9 +44,16 @@ function BoxDecided({ decision, reasoning }: { decision: string; reasoning: stri
  * The patch the question sits on. It lies on the card's paper, so the text,
  * hints and ghost buttons on it take the card's ink (`MaterialContext`).
  */
-export function QuestionPatch({ path, chatSide, children }: { path: string; chatSide: BesideActions["chatSide"]; children: ReactNode }) {
+export function QuestionPatch({ path, chatSide, labelledBy, children }: {
+  path: string;
+  chatSide: BesideActions["chatSide"];
+  /** The prompt heading's id, so the patch is a group named by its question. */
+  labelledBy?: string;
+  children: ReactNode;
+}) {
+  const groupProps = labelledBy === undefined ? {} : { role: "group", "aria-labelledby": labelledBy };
   return (
-    <div className="bbx-question-patch" data-question-beside="" data-chat-side={chatSide} {...bbxSource("card", path)}>
+    <div className="bbx-question-patch" data-question-beside="" data-chat-side={chatSide} {...groupProps} {...bbxSource("card", path)}>
       <MaterialContext.Provider value>{children}</MaterialContext.Provider>
     </div>
   );
@@ -57,9 +64,11 @@ export function QuestionBeside({ question, actions }: { question: QuestionInfo; 
   const choices = question.inputType === "select" ? optionsLine(question.options) : null;
   const decided = question.provisional;
   const pending = question.state === "pending";
+  // The prompt names the patch, so each question's "Later" is that question's.
+  const headingId = useId();
   return (
-    <QuestionPatch path={question.relativePath} chatSide={actions.chatSide}>
-      <QuestionContext question={question} />
+    <QuestionPatch path={question.relativePath} chatSide={actions.chatSide} labelledBy={headingId}>
+      <QuestionContext question={question} headingId={headingId} />
       {choices === null ? null : <Text as="p" className="bbx-question-choices mb-3">{choices}</Text>}
       {decided === undefined ? null : <BoxDecided decision={decided.decision} reasoning={decided.reasoning} />}
       <div className="bbx-question-row">
