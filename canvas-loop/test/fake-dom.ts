@@ -71,8 +71,27 @@ export class FakeElement {
   removeAttribute(name: string): void {
     this.attributes.delete(name);
   }
+  /** Calls recorded, so key-engagement tests can assert what the controller asked for. */
+  calls: string[] = [];
   focus(): void {
-    // Focus is irrelevant to these tests; the listener wiring calls it.
+    // No real focus here: the call is recorded, and a test fires "focus" itself.
+    this.calls.push("focus");
+  }
+  blur(): void {
+    this.calls.push("blur");
+  }
+  scrollIntoView(): void {
+    this.calls.push("scrollIntoView");
+  }
+  /** Insert `kid` right after this element in its parent. */
+  after(kid: FakeElement): void {
+    const parent = this.parent;
+    if (parent === null) return;
+    kid.parent = parent;
+    parent.children.splice(parent.children.indexOf(this) + 1, 0, kid);
+  }
+  getAttribute(name: string): string | null {
+    return this.attributes.get(name) ?? null;
   }
   /** Pointers captured by this element (pointer ids). */
   captured = new Set<number>();

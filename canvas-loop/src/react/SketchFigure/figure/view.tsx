@@ -318,7 +318,6 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
         width={canvas.width}
         height={canvas.height}
         className="cl-canvas"
-        tabIndex={0}
         style={display}
       />
       {error !== null ? (

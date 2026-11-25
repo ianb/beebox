@@ -5,7 +5,7 @@
 // with this file's inline CSS. The output is the TRACKED dev/canvas-loop-examples.html,
 // served at /<worktree>/dev/canvas-loop-examples.html. Regenerate after
 // changing an example with `pnpm --dir canvas-loop run build:playground`.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
@@ -40,7 +40,6 @@ body {
   padding: 10px; display: inline-flex;
 }
 .sketch-canvas { display: block; image-rendering: pixelated; outline: none; cursor: default; }
-.sketch-canvas:focus { box-shadow: 0 0 0 2px #2563eb; }
 .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .frame-readout { font-variant-numeric: tabular-nums; color: #94a3b8; min-width: 84px; }
 .ctl-btn {
@@ -73,7 +72,9 @@ summary { cursor: pointer; color: #93c5fd; }
 `;
 
 async function main(): Promise<void> {
-  const html = htmlPage({ title: "canvas-loop examples", css: CSS, js: await bundleEntry(ENTRY) });
+  // The figure stylesheet carries the key states (ring, chip) the playground's canvas shows.
+  const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}\n:root { --cl-keys-chip-ink: #cbd5e1; }`;
+  const html = htmlPage({ title: "canvas-loop examples", css, js: await bundleEntry(ENTRY) });
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(OUT_FILE, html);
   const kib = (Buffer.byteLength(html) / 1024).toFixed(1);

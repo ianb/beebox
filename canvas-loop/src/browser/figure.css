@@ -10,7 +10,20 @@
 .cl-figure { display: flex; flex-direction: column; width: 100%; max-width: 100%; gap: 10px; font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1e293b; }
 .cl-figure * { box-sizing: border-box; }
 .cl-canvas { display: block; width: 100%; max-width: 100%; height: auto; outline: none; cursor: default; border-radius: 6px; background: #05070d; }
-.cl-canvas:focus { box-shadow: 0 0 0 2px #2563eb; }
+/* Key states (plan:canvas-loop-figure-keys), set by keys.ts on a sketch that declares keys.
+   Outlines, so a state never changes the canvas's box. Override the variables to theme them. */
+:root {
+  --cl-keys-ring: #2563eb; --cl-keys-ring-all: #c2410c; --cl-keys-wants: #94a3b8;
+  --cl-keys-chip-ink: #475569; --cl-keys-chip-paper: transparent;
+}
+canvas[data-cl-keys="wants"] { outline: 1px dashed var(--cl-keys-wants); outline-offset: 2px; }
+canvas[data-cl-keys="engaged"] { outline: 2px solid var(--cl-keys-ring); outline-offset: 2px; }
+canvas[data-cl-keys-all] { outline: 3px solid var(--cl-keys-ring-all); }
+.cl-keys-chip { display: flex; gap: 8px; align-items: baseline; min-height: 1.5em; max-width: 100%; padding: 0 2px; font-size: 12px; line-height: 1.5; color: var(--cl-keys-chip-ink); background: var(--cl-keys-chip-paper); opacity: 0.6; }
+.cl-keys-chip[data-cl-keys="engaged"] { opacity: 1; }
+.cl-keys-chip[data-cl-keys="none"] { visibility: hidden; }
+.cl-keys-hint { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-keys-cue { flex: 0 0 auto; white-space: nowrap; font-weight: 600; }
 .cl-placeholder { border-radius: 6px; background: #0b0e17; }
 .cl-toolbar { display: flex; align-items: center; gap: 8px; }
 .cl-frame { font-variant-numeric: tabular-nums; color: #64748b; min-width: 72px; }

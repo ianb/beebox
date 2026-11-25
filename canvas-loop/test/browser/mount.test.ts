@@ -119,11 +119,11 @@ test("teardown cancels the rAF loop, removes listeners, and unmounts the DOM", a
   const canvas = container?.find((el) => el.tagName === "canvas");
   assert.ok(canvas !== null && canvas !== undefined, "canvas present before teardown");
   assert.ok(rafState.pending.size > 0, "the loop has a pending frame before teardown");
-  assert.equal(canvas.addedListeners, 8, "input wiring attached its listeners");
+  assert.equal(canvas.addedListeners, 6, "pointer wiring attached its listeners (a sketch without keys gets no key listeners)");
 
   teardown();
   assert.equal(rafState.pending.size, 0, "teardown cancels the pending animation frame");
-  assert.equal(canvas.removedListeners, 8, "teardown removes every input listener");
+  assert.equal(canvas.removedListeners, 6, "teardown removes every input listener");
   assert.equal(mount.children.length, 0, "teardown removes the container from the mount");
 });
 
@@ -314,31 +314,6 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
     runFrames(1);
   }
   assert.deepEqual(seen, ["mousedown back mouse", "mouseup back mouse", "mousedown right shift mouse", "mouseup right mouse", "mousedown left mouse", "mouseup left mouse", "mousedown left mouse", "mouseup left mouse"]);
-  attached.teardown();
-});
-
-test("a held key sends one keydown: the browser's auto-repeats reach no update", async () => {
-  const seen: string[] = [];
-  const raw = {
-    params: {},
-    canvas: { width: 50, height: 50 },
-    init: (): null => null,
-    update: (model: null, msg: Msg): null => {
-      if (msg.type === "keydown" || msg.type === "keyup") seen.push(`${msg.type} ${msg.key}`);
-      return model;
-    },
-    draw: () => null,
-  };
-  const canvas = new FakeElement("canvas");
-  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
-  await attached.ready;
-  const key = (k: string, repeat: boolean): object => ({ key: k, repeat, preventDefault: () => {} });
-  canvas.fire("keydown", key(" ", false));
-  canvas.fire("keydown", key(" ", true));
-  canvas.fire("keydown", key(" ", true));
-  canvas.fire("keyup", key(" ", false));
-  runFrames(2);
-  assert.deepEqual(seen, ["keydown  ", "keyup  "]);
   attached.teardown();
 });
 
