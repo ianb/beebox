@@ -100,7 +100,7 @@ export async function classifyHeifSource({ head, source }: { head: Uint8Array; s
  * test before asking sharp: the major brand alone misses a HEIC whose major
  * brand is generic (`miaf`) and lists `heic` only among its compatible brands.
  */
-export function hasFtypBox(head: Uint8Array): boolean {
+function hasFtypBox(head: Uint8Array): boolean {
   return head.length >= 8 && String.fromCodePoint(...head.subarray(4, 8)) === "ftyp";
 }
 

@@ -76,7 +76,7 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
 type MountSketch = CanvasLoopLib["mountSketch"];
 
 /** A factory's module literal carries `keys` the sketch's named `keys` export does not: `bbx figure run` would not see them. */
-export class FigureKeysMismatchError extends Error {
+class FigureKeysMismatchError extends Error {
   name = "FigureKeysMismatchError";
   constructor(options: { exported: boolean }) {
     super(options.exported

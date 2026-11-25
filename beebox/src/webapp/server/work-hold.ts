@@ -40,7 +40,7 @@ export function decideWorkHold(signals: WorkSignals): WorkHold {
 }
 
 /** Read the signals for the boxes this process serves. In-memory reads only. */
-export function boxWorkHold(boxRoots: readonly string[]): WorkHold {
+function boxWorkHold(boxRoots: readonly string[]): WorkHold {
   let busyChats = 0;
   let workingChats = 0;
   for (const boxRoot of boxRoots) {

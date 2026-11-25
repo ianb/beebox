@@ -16,7 +16,7 @@ import {
   type BrowserSpeechAvailability,
 } from "../../../lib/audio/live-engine";
 
-export const DEVICE_OPTION_LABEL = "This device (Chrome, on-device)";
+const DEVICE_OPTION_LABEL = "This device (Chrome, on-device)";
 /** The root panel's "Live:" summary when this device's choice is on. */
 export const DEVICE_OPTION_SUMMARY = "This device";
 
