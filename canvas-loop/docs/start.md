@@ -78,6 +78,11 @@ A `keydown` is one per press: a held key does not repeat. For a held action,
 keep the key down from keydown to keyup and act on tick.
 An events file sends exactly the `keydown` lines it lists.
 
+A sketch that reads keys exports them:
+`export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }`.
+In a page only these reach `update`, while its figure is engaged; `cli
+run` warns about others.
+
 Time comes on every `tick` twice: `frame` counts steps, and `t` is seconds
 since the run began (`frame / 60` in a browser; `frame / fps` headless, so a
 `--fps 30` run plays motion at real speed). Write durations, periods and
@@ -150,9 +155,6 @@ Give a drawing a `name`, and a mouse message says when the pointer is on it.
 goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 `v.place`, `v.row` and `v.column`; it adds no layer.
 
-- `msg.target` is the innermost name under the pointer; `msg.targets` lists
-  every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
-  `targets.includes(…)` for a name that can hold named drawings.
 - A shape hits where it paints: its fill, and the band its stroke draws. A
   ring with only a stroke misses in its hole; add `fill: "transparent"` to
   fill it. Text hits in its `textBounds` box.
@@ -166,7 +168,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **input-messages**: mouse, touch and pen messages, activity, the engagement verdict per input. Names: `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
 - **input-params**: declaring each param kind with its options, and inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
 - **input-hits**: which frame a click hits, naming a clip, and where headless and browser hits differ. Names: `msg.targets`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
-- **embed-html**: the default export, mounting in an HTML page, page controls that drive params, the log, page keys and canvas focus. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`); the figure's `setParam(name, value)`, `trigger(name)` → [embed-html.md](embed-html.md)
+- **embed-html**: the default export, mounting in an HTML page, page controls that drive params, the log, key states. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)` → [embed-html.md](embed-html.md)
 - **draw-basics**: what a returned drawing may hold, common mistakes and what you see, the other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, colour strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, and the outline helpers `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)

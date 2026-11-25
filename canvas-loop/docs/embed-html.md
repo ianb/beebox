@@ -1,7 +1,7 @@
 # Embedding a sketch in a page
 <!-- Produced from canvas-loop/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`); the figure's `setParam(name, value)`, `trigger(name)`.
+Covers `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`.
 
 ## The default export
 
@@ -55,9 +55,26 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 
 ## Keys
 
-- An embedded sketch gets `keydown` and `keyup` only while its canvas has
-  focus. The canvas is in the tab order (`tabIndex` 0) and takes focus when
-  it is pressed. For keys anywhere on the page, keep the figure from
-  `inspect` and forward them from a page listener:
-  `figure.runtime.key({ type: "keydown", key: e.key })` (and `"keyup"`).
-  Skip `e.repeat`, and skip keys typed into a page field.
+- `keys.use` lists exact `KeyboardEvent.key` values: space is `" "`, and
+  `"r"` and `"R"` are different keys. Esc, Tab, Control and Meta belong to
+  the page and cannot be declared. `hint` (at most 48 characters) shows
+  under the canvas.
+- A sketch with no `keys` export gets no key input, no tab stop and no
+  key state: a press or Tab does nothing keyboard-related.
+- A sketch with `keys` shows one of two states on its canvas
+  (`data-cl-keys`): `"wants"` (a dashed outline; the chip under the canvas
+  shows the hint dimmed, with "Click to use keys") or `"engaged"` (a solid
+  ring; "Keys on"). Its declared keys reach `update`, and are kept from the
+  page (space does not scroll, repeats included), only while engaged.
+- It engages when pressed, tapped or tabbed to; Esc, Tab, a click
+  elsewhere, scrolling it mostly out of view, or a failure leave, and each
+  held key gets its `keyup`. Ctrl and Meta combinations stay with the
+  browser.
+- `use: "all"` engages only by a press or Enter, shows "Esc to leave", and
+  Esc stops it while keeping focus.
+- `mountSketch(mount, { engage: "page" })` engages once at start, for a
+  figure that is the whole page (`cli page` does this); anything the
+  person does first cancels it.
+- Theme the states with CSS variables: `--cl-keys-ring`,
+  `--cl-keys-ring-all`, `--cl-keys-wants`, `--cl-keys-chip-ink`,
+  `--cl-keys-chip-paper`.
