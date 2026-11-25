@@ -337,6 +337,19 @@ export interface CanvasSize {
 }
 
 /**
+ * Optional `keys` export: the keys the sketch uses in a page, and a short hint
+ * shown under the figure. Each entry of `use` is an exact `KeyboardEvent.key`
+ * value (space is `" "`; `"r"` and `"R"` are different keys); `"all"` takes
+ * every key but Esc, Tab and Ctrl/Meta combinations. Keys reach the sketch,
+ * and are kept from the page, only while its figure is engaged. Replay
+ * (events files) delivers every key, and warns about undeclared ones.
+ */
+export interface KeysDecl {
+  use: readonly string[] | "all";
+  hint?: string;
+}
+
+/**
  * The shape of a TEA sketch module. Sketches don't have to name this type —
  * exporting `init`, `update`, `draw` (and optionally `params`/`canvas`) is
  * enough — and `cli run` checks the exports against it, with `M` taken from
@@ -346,6 +359,8 @@ export interface CanvasSize {
 export interface TeaModule<D extends ParamsDecl, M> {
   params?: D;
   canvas?: CanvasSize;
+  /** Optional: the keys the sketch uses in a page, and the hint shown for them. */
+  keys?: KeysDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<D>): M;

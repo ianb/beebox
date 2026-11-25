@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { CliError } from "./errors.js";
 import type { RunResult } from "./recorder/frame-recorder.js";
 import { parseTeaEvents } from "./tea-events.js";
+import { undeclaredKeyEvents } from "./keys-decl.js";
 import type { TeaScriptEvent } from "./tea-events.js";
 import { checkSketchTypes, formatSketchTypeError } from "./sketch-types.js";
 import type { SketchTypeError } from "./sketch-types.js";
@@ -84,6 +85,9 @@ async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
   const module = toTeaModule(imported);
   const raw: unknown = JSON.parse(readFileSync(eventsUrl, "utf8"));
   const events = parseTeaEvents(raw, module.params);
+  // An example teaches: one whose keys would not reach it in a page fails the check.
+  const [undeclared] = undeclaredKeyEvents(events, module.keys);
+  if (undeclared !== undefined) throw new CliError({ detail: `${name}: ${undeclared}` });
   return { module, events, frames: runFrames(events) };
 }
 

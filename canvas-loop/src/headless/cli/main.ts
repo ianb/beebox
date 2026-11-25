@@ -9,6 +9,7 @@ import type { ExampleCheckResult } from "../examples-check.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
 import { toTeaModule } from "../tea-load.js";
 import { parseTeaEvents } from "../tea-events.js";
+import { undeclaredKeyEvents } from "../keys-decl.js";
 import { teaRun } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { sceneArgs } from "./args.js";
@@ -204,6 +205,7 @@ async function main(): Promise<void> {
 
   const module = toTeaModule(imported);
   const events = eventsPath === undefined ? [] : parseTeaEvents(readEventsJson(resolve(eventsPath)), module.params);
+  for (const warning of undeclaredKeyEvents(events, module.keys)) console.error(`warning: ${warning}`);
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);
   finishRun(await teaRun({ module, events, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
