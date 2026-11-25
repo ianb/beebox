@@ -189,12 +189,14 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     }, { threshold: thresholds(heights[0] ?? 0, heights[1] ?? 0) });
     observer.observe(canvas);
   };
-  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => {
+  // The overlay copies the canvas's place: a window resize can move the canvas (a host row wrapping) without resizing it.
+  const relayout = (): void => {
     observe();
     overlay.place();
-  });
+  };
+  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(relayout);
   resized?.observe(canvas);
-  win?.addEventListener("resize", observe);
+  win?.addEventListener("resize", relayout);
   observe();
   render();
 
@@ -213,7 +215,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       document.removeEventListener("pointerdown", onActed, true);
       document.removeEventListener("keydown", onActed, true);
       document.removeEventListener("focusin", onActed, true);
-      win?.removeEventListener("resize", observe);
+      win?.removeEventListener("resize", relayout);
       resized?.disconnect();
       observer?.disconnect();
       held.clear();
