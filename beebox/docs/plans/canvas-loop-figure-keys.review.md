@@ -65,3 +65,11 @@ Seven held; 2, 4 and 7 partial; three fresh findings. All fixed:
 - Fresh: the shared dark-mode chip ink made light embeds unreadable: the dark ink moved to the live page's own dark-mode CSS.
 
 Stopped at two rounds, per the cross-model skill's verify-only rule after round 2.
+
+## Restyle verification (diff), codex gpt-6-sol
+
+Verify-only round on the overlay restyle:
+- Brackets, pill, reduced motion, hint corner, `v.control` stacking, coordinates and the fact's fidelity: met.
+- Alignment could drift in the React figure and the playground when the canvas moves without resizing: the overlay now re-places on window resize as well as canvas resize. Residual: a host reflow that moves the canvas with no resize of either is not seen until the next state change.
+- The waiting pill takes hover over its own small area, not only the press: kept, since the spec lets the pill engage.
+- The box maps only the engaged colour to its focus ring; the waiting brackets and the pill keep canvas-loop's defaults because they sit on the canvas, whose colours the theme does not know: kept.
