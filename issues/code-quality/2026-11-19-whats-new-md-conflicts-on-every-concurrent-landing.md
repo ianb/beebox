@@ -31,3 +31,11 @@ Two more landings stopped on the same conflict:
 `code-file-card/20261119T174018Z-landed.md` (resolved by keeping both lines;
 it also suggests one file per entry or a merge driver) and
 `canvas-brushes/20261120T013255Z-landed.md` (both sides prepended a line).
+
+## 2026-11-25 re-encounter
+
+Two more: `canvas-brushes/20261125T062330Z-landed.md` (two new top lines,
+kept both; asks for a per-line file) and
+`chat-turn-speed/20261122T224322Z-landed.md` (the conflict arrived during
+preflight; main moved again during a 24-minute `test:changed`, forcing a second
+merge and re-land).
