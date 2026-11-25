@@ -34,6 +34,19 @@
     keep the key down from keydown to keyup and act on tick.
     An events file sends exactly the `keydown` lines it lists.
 
+- id: keys-export
+  kind: api
+  tier: core
+  why: "the cavern saucer game (2026-11-24): space paged the screen down, and no fact said how keys reach a figure in a page. From that date a sketch must declare its keys (plan:canvas-loop-figure-keys); an undeclared key never reaches update in a page, so a sketch that reads keys without this export silently gets none."
+  needs: ["msg-union"]
+  evidence: ["seen: cavern saucer, space scrolled the exhibit page during play", "seen: stages A–E music boxes searched src for key focus (embed-key-focus evidence)"]
+  source: new
+  text: |
+    A sketch that reads keys exports them:
+    `export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }`.
+    In a page only these reach `update`, while its figure is engaged; `cli
+    run` warns about others.
+
 - id: msg-union-mouse
   kind: rule
   tier: topic

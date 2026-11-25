@@ -183,3 +183,22 @@ void test("cost warnings are asked for only when the harness says so (the dev bu
   wrapCanvasLoopLib(published.lib, { declared: [], onError: () => {} }).mountSketch(mount, { module: {} });
   t.check([dev.calls[0]?.costWarnings, published.calls[0]?.costWarnings], [true, undefined]);
 });
+
+// The sketch's named `keys` export is what the browser uses: the factory's
+// module literal need not repeat it, one that disagrees is an error, and a
+// card figure never engages on load (plan:canvas-loop-figure-keys).
+void test("the named keys export reaches the mounted module; a disagreeing literal throws; engage is dropped", async (t) => {
+  const { calls, lib } = fakeLib();
+  const keys = { use: [" "], hint: "Hold Space" };
+  const wrapped = wrapCanvasLoopLib(lib, { onError, declared: [], moduleKeys: keys });
+  wrapped.mountSketch(mount, { module: { params: {} }, engage: "page" });
+  wrapped.mountSketch(mount, { module: { params: {}, keys: { hint: "Hold Space", use: [" "] } } });
+  t.check(calls.map((c) => [c.module, c.engage]), [[{ params: {}, keys }, undefined], [{ params: {}, keys }, undefined]]);
+  await t.checkThrows(() => wrapped.mountSketch(mount, { module: { keys: { use: ["x"] } } }), "FigureKeysMismatchError");
+  const plain = fakeLib();
+  const unexported = wrapCanvasLoopLib(plain.lib, { onError, declared: [] });
+  unexported.mountSketch(mount, { module: { params: {} } });
+  t.check(plain.calls[0]?.module, { params: {} });
+  // Keys only in the literal would reach the browser but not bbx figure run.
+  await t.checkThrows(() => unexported.mountSketch(mount, { module: { keys: { use: [" "] } } }), "FigureKeysMismatchError: the module literal has keys but the sketch exports none: move them to export const keys, which bbx figure run reads");
+});

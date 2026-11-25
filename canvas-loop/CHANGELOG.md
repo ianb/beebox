@@ -5,6 +5,16 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **Keys are declared and shown.** A sketch that reads keys exports
+  `keys = { use: [...] | "all", hint?, hintCorner? }`. Its figure shows
+  "wants keys" (dim corner brackets and a "Click to use keys" pill over the
+  canvas) or "engaged" (bright brackets; the pill shows the hint and an Esc
+  keycap); keys reach it, and are kept from the page, only while engaged.
+  A press, tap or Tab engages; Esc, Tab, a click elsewhere, scrolling away
+  or a failure leave. `engage: "page"` (`cli page`, the playground) engages
+  once at start. A sketch without `keys` gets no key input and no tab stop.
+  `wireInput` is now pointer-only. Replay still delivers every key; `cli
+  run` warns about an undeclared one, and the examples check fails on it.
 - **Sketch docs in small files.** `docs/start.md` (the contract, core rules
   and an index) and one topic file per feature replace TEA.md and BRUSHES.md.
   They are produced from the facts base in `facts/`. Runtime messages cite a

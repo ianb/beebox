@@ -1,6 +1,7 @@
 import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
-import type { Voice, CanvasSize, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
+import { parseKeysDecl } from "./keys-decl.js";
+import type { Voice, CanvasSize, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
 
 /**
  * A TEA sketch module after validation; the model is opaque to the runtime.
@@ -12,6 +13,8 @@ import type { Voice, CanvasSize, Msg, ParamDecl, ParamsDecl, ParamValues, Util, 
 export interface LoadedTeaModule {
   params: ParamsDecl;
   canvas: CanvasSize | undefined;
+  /** The keys the sketch uses in a page (`undefined`: none). */
+  keys?: KeysDecl;
   /** The image files `v.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
   images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<ParamsDecl>): unknown;
@@ -173,9 +176,10 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   const read = readImagesExport(mod["images"]);
   if ("problem" in read) throw new CliError({ detail: read.problem });
   const { images } = read;
+  const keys = parseKeysDecl(mod["keys"]);
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
   return {
     params: parseParamsDecl(mod["params"]), canvas: parseCanvas(mod["canvas"]), init, update, draw,
-    ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }), ...(images === undefined ? {} : { images }),
+    ...(keys === undefined ? {} : { keys }), ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }), ...(images === undefined ? {} : { images }),
   };
 }
