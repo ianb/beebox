@@ -110,8 +110,8 @@ not every file and symbol in the diff, nor a reconciled candidate unless later w
 affects it. For each issue this work **actually resolves**: `bin/issues close <issue>
 --resolution implemented|wontfix|superseded --workstream <name> --note "<resolving
 commit; any divergence from what the issue proposed>"`; stage the paths it prints and
-fix any `check by hand` line. After the last move and close, run `pnpm --dir beebox
-doc-graph` and commit its output with them, not as a later commit.
+fix any `check by hand` line. After the last public move or close, run `pnpm --dir
+beebox doc-graph` and commit its output with them, not as a later commit.
 Never close an issue with `needs: [manual-testing]` — only the boxholder clears
 that. Ambiguous, or a deliberate punch-list → leave open and name it. **Private
 issues** close with the same command; commit them inside `private-issues/`.

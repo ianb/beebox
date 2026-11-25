@@ -48,10 +48,11 @@ or transcripts.
 ## Before a commit that adds or moves a module
 
 The pre-commit layout check refuses a test or helper in the wrong directory.
-A module imported from outside its directory is an entry; an entry plus a
-helper only it imports is a unit, which must become `<subject>/` with the
-prefix dropped and the entry not named after the directory. A file at the
-300-line cap forces the same split. Before a plan names a path, run
+A module imported from outside its directory is an entry. An entry plus the
+helpers only it reaches is a unit; beside another entry, the unit must move to
+`<subject>/` with the prefix dropped and the entry not named after the
+directory. A library file at the 300-line cap needs an extraction first, which
+can create such a unit. Before a plan names a path, run
 `pnpm --dir beebox layout-check --explain canvas-loop/src/<dir>` on the
 destination with the new importer in mind.
 
@@ -78,8 +79,8 @@ helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
   runs those one at a time, after the rest.
 - A one-off probe or renderer prototype goes in the root `scratch/` (ignored;
   `canvas-loop/scratch/` is not) and runs under `bin/with-gpu`. To try a shader
-  change without touching `src/`, copy `canvas-loop/src` there and symlink
-  `canvas-loop/node_modules` beside it.
+  change without touching `src/`, copy `canvas-loop/src` and its
+  `tsconfig.json` there and symlink `canvas-loop/node_modules` beside them.
 
 ## Live page
 

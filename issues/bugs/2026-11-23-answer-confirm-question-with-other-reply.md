@@ -18,5 +18,6 @@ Open point: what the card should record when the person's reply to a yes/no ques
 ## 2026-11-25 note (retrospective)
 
 Flagged as an escaped bug with no prevention. The fix waits on the open point
-above; whichever option lands should come with a test of `bbx answer` given a
-neither reply to a confirm question.
+above. `beebox/test/core/commands/answer.test.ts` already asserts that a
+`maybe` reply is rejected; the fix should change that test to assert the chosen
+behavior (the reply kept on the card, or an error naming `bbx dismiss`).
