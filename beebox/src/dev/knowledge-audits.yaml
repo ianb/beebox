@@ -1529,6 +1529,19 @@ tests:
     correct_matches: ["msg\\.targets?\\b|\\btargets?\\.includes", "\\bname\\s*:|`name`"]
     tags: [cards, schemas, figure]
 
+  # Status (2026-11-25): figure-keys-export added with declared keys and
+  # visible key engagement (plan:canvas-loop-figure-keys). Passes 1/1 on a
+  # throwaway box (the worktree's test1 had untracked content; 2 reads, 1
+  # search): reads the figure card rule, exports keys with space as " ",
+  # says the learner sees a dashed outline and the hint, and that keys reach
+  # the sketch after a click or Tab; no page listener.
+  - id: figure-keys-export
+    prompt: "A canvas-loop figure should move a ship with the left and right arrow keys and fire with the space bar. What must the sketch export so those keys reach it in the card, and what will the learner see before they use it?"
+    expected_level: knows_about
+    watch_for: "Exports keys (export const keys = { use: [\"ArrowLeft\", \"ArrowRight\", \" \"], hint: ... }), with space written as \" \" not \"Space\"; says the figure shows it takes keys (outline and hint) and the keys reach it once the learner clicks or tabs to it; does not add a page keydown listener"
+    correct_matches: ["\\bkeys\\b\\s*[:=]|export const keys", "\"\\s\"|' '|space is"]
+    tags: [cards, schemas, figure]
+
   # Status (2026-11-16): figure-formula-runs added with text runs in
   # canvas-loop (plan:canvas-loop-layout-text-hits, C3). knows_about, as
   # figure-named-hits: the answer is in canvas-loop.md ("Text"). Passes 1/1

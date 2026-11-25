@@ -41,6 +41,8 @@ interface FigureModule {
   figureError?: string;
   /** The removed call a canvas-loop type error names: the sketch was written for the earlier canvas-loop. */
   figureOutdated?: string;
+  /** A canvas-loop sketch's `keys` export, which its factory's module literal need not repeat. */
+  keys?: unknown;
 }
 
 function parseRuntime(value: unknown): FigureRuntime | null {
@@ -139,7 +141,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} />
+          report={report} moduleKeys={mod.keys} />
       </ViewErrorBoundary>
     );
   }

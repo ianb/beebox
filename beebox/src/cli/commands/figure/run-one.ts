@@ -6,7 +6,7 @@
  */
 import { promises as fs } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { NoGpuAdapterError, parseTeaEvents, teaRun, toTeaModule } from "@ianbicking/canvas-loop/headless";
+import { NoGpuAdapterError, parseTeaEvents, teaRun, toTeaModule, undeclaredKeyEvents } from "@ianbicking/canvas-loop/headless";
 import type { ParamsDecl } from "@ianbicking/canvas-loop";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
@@ -89,6 +89,7 @@ export async function runFigureOne(jobFile: string): Promise<void> {
     warnings = undeclaredCardParams(module.params, job.cardParams);
     const rawEvents: unknown = job.events === undefined ? [] : JSON.parse(await fs.readFile(job.events, "utf8"));
     const events = parseTeaEvents(rawEvents, module.params);
+    warnings = [...warnings, ...undeclaredKeyEvents(events, module.keys)];
     const last = Math.max(-1, ...events.map((event) => event.frame));
     const frames = job.frames ?? (events.length > 0 ? last + 1 + TAIL_FRAMES : DEFAULT_FRAMES);
     const result = await teaRun({

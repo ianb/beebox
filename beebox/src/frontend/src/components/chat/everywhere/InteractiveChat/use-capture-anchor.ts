@@ -81,7 +81,8 @@ function useReaderScrolled(contentElRef: React.RefObject<HTMLDivElement | null>)
     // scroller yet when this mounts.
     const inChat = (e: Event) => e.target instanceof Node && contentElRef.current?.parentElement?.contains(e.target) === true;
     const mark = (e: Event) => { if (inChat(e)) scrolled.current = true; };
-    const onKey = (e: KeyboardEvent) => { if (SCROLL_KEYS.has(e.key)) mark(e); };
+    // A key a figure kept from the page (its declared keys while engaged) did not scroll the chat.
+    const onKey = (e: KeyboardEvent) => { if (SCROLL_KEYS.has(e.key) && !e.defaultPrevented) mark(e); };
     // A scrollbar drag fires no wheel or touch; it starts on the scroller
     // element itself, which a press on any message never does.
     const onPointer = (e: PointerEvent) => { if (e.target === contentElRef.current?.parentElement) scrolled.current = true; };

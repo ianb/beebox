@@ -301,8 +301,10 @@ through.
 
 ### B. The engagement controller
 
-- **What:** `src/browser/keys.ts`: a pure reducer for the key state, and
-  `wireKeys(canvas, runtime, opts)` that applies it to the canvas.
+- **What:** `src/browser/keys/state.ts`, a pure reducer for the key state,
+  and `src/browser/keys/engage.ts`, `wireKeys(canvas, opts)` that applies it
+  to the canvas. (Implementation: the layout check makes helpers used only by
+  `mount.ts` one unit, so they live in their own `keys/` directory.)
 - **Why:** keys must go where the visible state says, and the state must
   change only on a fixed set of events.
 - **Direction:**
@@ -582,6 +584,23 @@ evidence in its `why` (PRODUCE.md step 3).
 8. Courseware `keys` exports (box repository); rebuild the cavern exhibit;
    browser checks (Tab in, Esc out, scroll away, the Pause button, an
    all-keys figure by Tab and Enter, a figure in chat); knowledge audit.
+
+## Implementation notes
+
+Where the implementation differs from the tracks above:
+
+- The examples check fails, rather than warns, when an example's events file
+  sends an undeclared key: an example teaches.
+- The core fact moved to make room in `start.md` is `hits-targets` (to
+  `topic`, in `input-hits.md`); its `why` records the reason.
+- `wireKeys` also ignores a key that confirms IME composition (the preset's
+  `ime-safe-enter` rule).
+- The knowledge audit is a box audit, `figure-keys-export`, since box agents
+  write the figures; it passes on a throwaway box.
+- The chat scroll tracker change (`defaultPrevented`) has no kept test: no
+  test covers that hook, and the change is one condition.
+- A live page whose canvas fills 90% of the window height puts the chip just
+  below the fold; the ring still shows the state.
 
 ## Rollout shape
 
