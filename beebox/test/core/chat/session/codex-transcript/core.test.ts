@@ -92,6 +92,12 @@ void test("The same provider adapter feeds live chat.", async (t) => {
       normalizeCodexToolItem({ type: "mcpToolCall", id: "m", server: "calendar", tool: "list", arguments: '{"days":7}' }),
       normalizeCodexToolItem({ type: "subAgentActivity", id: "a", kind: "started", agentPath: "/root/review", agentThreadId: "thread-1" }),
       normalizeCodexToolItem({ type: "collab_tool_call", id: "c", tool: "wait", receiver_thread_ids: [], status: "completed" }),
+      // The live app-server spelling of a spawn (camelCase, plan:codex-chat-app-server).
+      normalizeCodexToolItem({
+        type: "collabAgentToolCall", id: "s", tool: "spawnAgent", status: "completed", senderThreadId: "parent",
+        receiverThreadIds: ["child"], prompt: "Build the view.", model: null, reasoningEffort: null,
+        agentsStates: { child: { status: "pendingInit", message: null } },
+      }),
     ],
     [
       { type: "tool_use", id: "c", name: "Bash", input: { command: "bbx status" } },
@@ -100,6 +106,10 @@ void test("The same provider adapter feeds live chat.", async (t) => {
       { type: "tool_use", id: "m", name: "calendar.list", input: { days: 7 } },
       { type: "tool_use", id: "a", name: "Agent", input: { description: "/root/review", kind: "started", thread_id: "thread-1" } },
       { type: "tool_use", id: "c", name: "Agent", input: { action: "wait", status: "completed", thread_ids: [] } },
+      {
+        type: "tool_use", id: "s", name: "Agent",
+        input: { action: "spawnAgent", status: "completed", thread_ids: ["child"], prompt: "Build the view.", agents: { child: { status: "pendingInit", message: null } } },
+      },
     ],
   );
 });

@@ -50,6 +50,12 @@ export interface FakeChatBackendRun extends ChatBackendRun {
   emitBackgroundTasks(descriptions: string[]): void;
   /** Push an end-of-turn `result` message. */
   emitResult(opts?: { isError?: boolean; result?: string }): void;
+  /**
+   * The backend lost its process mid-turn, as the Codex app-server backend
+   * reports it: the run reads closed, then a failed `result`, then the
+   * messages end.
+   */
+  emitLoss(result: string): void;
   /** Whether `interrupt()` was called. */
   interrupted: boolean;
   /** Whether `abort()` was called. */
@@ -225,6 +231,11 @@ export function createFakeChatBackend(): FakeChatBackend {
             permission_denials: [],
             session_id: opts.resumeSessionId ?? "",
           }));
+        },
+        emitLoss(result: string): void {
+          run.closed = true;
+          run.emitResult({ isError: true, result });
+          messageQueue.end();
         },
       };
 
