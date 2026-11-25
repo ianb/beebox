@@ -252,3 +252,51 @@ in `bin/land` covers this case.
 
 No bug filed in this window is traced to an unwalked landing. The hourly
 full-suite run caught no regressions on `main`.
+
+## Evidence, seventh window (2026-11-25 review)
+
+Window 2026-11-18T22:10Z to 2026-11-25T22:12Z. A landing counts as code when
+its first-parent diff has a path that matches `DEPLOYED_PATHS_PATTERN` and
+does not match `NOT_SHIPPED_PATTERN`. A landing counts as walked when the
+smoke log has a run on the same branch in the minutes before the merge, or on
+a commit with the same tree as the merged tip.
+
+- 68 landings; 42 code landings (38 merges, 4 direct commits); 21 walked;
+  21 not walked. The walked share is 50%. This is the lowest share in the
+  seven recorded windows (72%, 73%, 80%, 76%, 73%, 62%).
+- The smoke log has 24 runs in the window. 22 are green. The 2 red runs are
+  on `36dd781d8`, an issues-only commit (see below).
+- Schedule merges with no walk: `worktree-sdk-update` 3 times (`4a10a6eac`,
+  `379e347d5`, `3b8ee8e8a`, each `beebox/package.json` + `pnpm-lock.yaml`),
+  `worktree-knip-sweep` once (`10ab27931`, 9 files, including
+  `beebox/src/frontend` components), and `worktree-retrospective` 3 times
+  (`6989c00d1`, `556462803`, `fe1099c54`, each `canvas-loop/AGENTS.md`
+  only).
+- Interactive worktree merges with no walk: 10.
+  - `worktree-canvas-brushes` 4 times: `3b766ea07` (102 files), `85cd52e92`
+    (56 files), `f67eea5c8` (34 files) and `46114008d` (39 files, including
+    `beebox/src/cli/commands/figure/run-one.ts`). The branch has 7 runs in the
+    window. Each one is directly before one of the other 6 canvas-brushes
+    merges. This is the same pattern as the sixth window.
+  - `worktree-agent-work-idle` once: `fa306c439` (7 files, including
+    `beebox/src/cli/lib/session.ts`). The branch's other 3 merges are walked.
+  - `worktree-attach-guard-bin-text` (`c138240fc`, 9 files in
+    `beebox/src/connectors/gmail` and `beebox/src/core/annex`). The log has no
+    run on this branch.
+  - `worktree-code-file-card` second merge (`fa48f51ba`, CodeText
+    components), `worktree-tour-check` (`929e40cf9`, Markdown body and a
+    ThemeStudio harness; the branch's only run is 19 hours earlier),
+    `worktree-chat-turn-speed` second merge (`703670a7a`, agent-guide files
+    only), and `worktree-agent-changes` (`5b68656d4`,
+    `beebox/docs/box/agent-changes.md` only).
+- Direct commits on `main` with no walk: 4, down from 13. `73bc9e2c2` (code
+  file panel CSS and `CodeText/view.tsx`), `c1f970587` (transcription
+  dispatch), `8c83495c6` (Codex SDK bump to 0.169.0, `beebox/package.json` +
+  `pnpm-lock.yaml`) and `4e35b8d1b` (`core/migrations.ts` and box-structure
+  migration).
+- With the SDK schedule, 4 agent-SDK or Codex-SDK bumps landed in this window
+  with no walk. An SDK whose state breaks the app is one of the three escapes
+  that the smoke tier was built for (`beebox/docs/testing/smoke.md`).
+
+No bug filed in this window is traced to an unwalked landing. The hourly
+full-suite run caught no regressions on `main`.
