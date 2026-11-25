@@ -6,9 +6,10 @@ us more. Every change lands here — hand-written and terse.
 ## 0.2.0
 
 - **Keys are declared and shown.** A sketch that reads keys exports
-  `keys = { use: [...] | "all", hint? }`. Its figure shows "wants keys"
-  (a dashed outline and a dim chip under the canvas) or "engaged" (a solid
-  ring); keys reach it, and are kept from the page, only while engaged.
+  `keys = { use: [...] | "all", hint?, hintCorner? }`. Its figure shows
+  "wants keys" (dim corner brackets and a "Click to use keys" pill over the
+  canvas) or "engaged" (bright brackets; the pill shows the hint and an Esc
+  keycap); keys reach it, and are kept from the page, only while engaged.
   A press, tap or Tab engages; Esc, Tab, a click elsewhere, scrolling away
   or a failure leave. `engage: "page"` (`cli page`, the playground) engages
   once at start. A sketch without `keys` gets no key input and no tab stop.

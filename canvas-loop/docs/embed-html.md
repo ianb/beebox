@@ -58,23 +58,31 @@ canvas keeps its aspect ratio and pointer input stays accurate.
 - `keys.use` lists exact `KeyboardEvent.key` values: space is `" "`, and
   `"r"` and `"R"` are different keys. Esc, Tab, Control and Meta belong to
   the page and cannot be declared. `hint` (at most 48 characters) shows
-  under the canvas.
+  over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
+  or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
+  `v.control` input in that corner.
 - A sketch with no `keys` export gets no key input, no tab stop and no
   key state: a press or Tab does nothing keyboard-related.
-- A sketch with `keys` shows one of two states on its canvas
-  (`data-cl-keys`): `"wants"` (a dashed outline; the chip under the canvas
-  shows the hint dimmed, with "Click to use keys") or `"engaged"` (a solid
-  ring; "Keys on"). Its declared keys reach `update`, and are kept from the
-  page (space does not scroll, repeats included), only while engaged.
+- A sketch with `keys` shows one of two states over its canvas
+  (`data-cl-keys`): `"wants"` (thin, dim corner brackets and a pill with a
+  keyboard icon and "Click to use keys"; a press on the pill engages) or
+  `"engaged"` (bright, longer brackets; the pill shows the hint and an Esc
+  keycap). The overlay takes no pointer input and does not move the canvas.
+  Its declared keys reach `update`, and are kept from the page (space does
+  not scroll, repeats included), only while engaged.
 - It engages when pressed, tapped or tabbed to; Esc, Tab, a click
   elsewhere, scrolling it mostly out of view, or a failure leave, and each
   held key gets its `keyup`. Ctrl and Meta combinations stay with the
   browser.
-- `use: "all"` engages only by a press or Enter, shows "Esc to leave", and
-  Esc stops it while keeping focus.
+- `use: "all"` engages only by a press or Enter (the pill says "Enter to
+  start" when tabbed to), draws its brackets in its own colour, and Esc
+  stops it while keeping focus.
 - `mountSketch(mount, { engage: "page" })` engages once at start, for a
   figure that is the whole page (`cli page` does this); anything the
   person does first cancels it.
-- Theme the states with CSS variables: `--cl-keys-ring`,
-  `--cl-keys-ring-all`, `--cl-keys-wants`, `--cl-keys-chip-ink`,
-  `--cl-keys-chip-paper`.
+- Theme the states with CSS variables: colours `--cl-keys-wants`,
+  `--cl-keys-ring`, `--cl-keys-ring-all`, `--cl-keys-pill-ink`,
+  `--cl-keys-pill-paper`; sizes `--cl-keys-bracket`,
+  `--cl-keys-bracket-engaged`, `--cl-keys-bracket-width`,
+  `--cl-keys-bracket-width-engaged`, `--cl-keys-pill-inset`. The brackets
+  ease between states, except under reduced motion.

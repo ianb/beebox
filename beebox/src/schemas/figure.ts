@@ -137,9 +137,11 @@ export default (cl, { mount, figure }) =>
 - **A sketch that reads keys exports \`keys\`:**
   \`export const keys: KeysDecl = { use: [" ", "ArrowUp"], hint: "Hold Space to fly" }\`
   (exact \`KeyboardEvent.key\` values: space is \`" "\`; or \`use: "all"\`).
-  The figure shows that it takes keys (a dashed outline and the hint under
-  it); keys reach \`update\` only once the person clicks or tabs to it, and
-  Esc leaves. Without the export, no key reaches the sketch. The named export
+  The figure shows that it takes keys (corner brackets and a small "Click to
+  use keys" pill over it); keys reach \`update\` only once the person clicks
+  or tabs to it, when the pill shows your hint, and Esc leaves. If a
+  \`v.control\` input sits in the bottom-left corner, move the pill with
+  \`hintCorner: "bottom-right"\` (or a top corner). Without the export, no key reaches the sketch. The named export
   is enough: the module literal need not list it.
 
 - **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` itself — the package

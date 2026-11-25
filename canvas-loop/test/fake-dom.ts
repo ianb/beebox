@@ -28,6 +28,10 @@ export class FakeElement {
   tabIndex = -1;
   title = "";
   clientWidth = 0;
+  offsetLeft = 0;
+  offsetTop = 0;
+  offsetWidth = 0;
+  offsetHeight = 0;
   attributes = new Map<string, string>();
   width = 0;
   height = 0;
@@ -168,6 +172,7 @@ const documentEvents = new FakeElement("#document");
 Object.assign(globalThis, {
   document: {
     createElement: (tag: string) => new FakeElement(tag),
+    createElementNS: (_ns: string, tag: string) => new FakeElement(tag),
     activeElement: null,
     visibilityState: "visible",
     addEventListener: (type: string, fn: Listener) => documentEvents.addEventListener(type, fn),
