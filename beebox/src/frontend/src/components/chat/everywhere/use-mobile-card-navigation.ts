@@ -29,7 +29,10 @@ export function createChatViewportStore(env: ViewportEnvironment) {
   // The store lives as long as the page, so these listeners stay attached:
   // a print that ends while no component is subscribed still unfreezes it.
   let printEvent = false;
+  let value = narrow.matches;
   env.addEventListener("beforeprint", () => {
+    // Freeze the screen's answer, which may have changed while unsubscribed.
+    if (!print.matches) value = narrow.matches;
     printEvent = true;
     notify();
   });
@@ -39,7 +42,6 @@ export function createChatViewportStore(env: ViewportEnvironment) {
   });
   narrow.addEventListener("change", notify);
   print.addEventListener("change", notify);
-  let value = narrow.matches;
   const snapshot = () => {
     if (!printEvent && !print.matches) value = narrow.matches;
     return value;

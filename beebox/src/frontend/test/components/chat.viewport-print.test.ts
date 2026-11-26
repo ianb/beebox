@@ -99,3 +99,13 @@ test("A print that ends with no subscribers still unfreezes the layout", async (
   narrow.set(true);
   t.check(seen, [false, true]);
 });
+
+// The window can be resized while no chat component listens; the print
+// freezes the width at the moment printing starts.
+test("A print freezes the width the window had when printing started", async (t) => {
+  const { env, narrow, fire } = fakeWindow(false);
+  const store = createChatViewportStore(env);
+  narrow.set(true);
+  fire("beforeprint");
+  t.check(store.snapshot(), true);
+});
