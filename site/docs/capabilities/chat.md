@@ -48,7 +48,18 @@ box. Chat is the everyday way you talk to it.
   ask about the unfinished work without waiting for you to write first. A
   message you send while the box restarts is queued, not dropped, and a chat
   you return to after a long absence says "Catching up…" until its history
-  loads.
+  loads. A notice that a task stopped, arriving late after a restart, now says
+  when it stopped, in your own time.
+- Builds bigger things in the background. When you ask for something that
+  takes a while, such as a new view or figure, a schema change, or a change
+  across several files, the agent hands it to a helper and ends its turn with
+  one line saying what is being built, so you can keep talking meanwhile.
+  Short scripts and follow-up edits stay in the turn. The build can finish later
+  than it would inside the turn, because the helper starts without the chat's
+  context. In a Codex chat the helper keeps going after the reply ends, shows
+  as a background task, and when it finishes the chat takes a turn on its own
+  to check the result and tell you; before 24 November 2026 a Codex chat's
+  helper ended with the turn.
 - Titles chats for you, starting right after the first exchange or two
   rather than overnight, retitling as they grow, and keeps a title you set by
   hand.
@@ -104,7 +115,11 @@ box. Chat is the everyday way you talk to it.
   the message box, first adding any text you selected on the page, and while
   the microphone is on, Enter sends what you said.
 - Attaches iPhone photos in HEIC format in Chrome and Firefox as well as
-  Safari, by decoding them in the browser; the box keeps the original photo.
+  Safari, by decoding them in the browser for the preview. A HEIC photo that
+  reaches the box by chat, capture, sharing, upload, or email is saved as a WebP
+  file, so previews show and the agent can read it; the date, place, and camera
+  data stay with it. If the box cannot convert one, it keeps the original under
+  its `.heic` name and logs a warning.
 - Keeps other conversations quiet. They no longer get a row above the message
   box; when one replies with a callout (the agent's flag that something is
   worth your attention) while you are in another chat, only the callout shows
