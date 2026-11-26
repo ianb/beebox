@@ -25,7 +25,12 @@ phone, not a bolt-on to typing.
   live text on screen is sent only when that pass cannot run or fails, and it is
   marked as live text so the agent knows. If live transcription drops partway
   through, the live text shows […] where words are missing until the
-  better transcript fills them in.
+  better transcript fills them in. In desktop Chrome, Voice settings → While you
+  speak also offers "This device": the live text is made in the browser, so it
+  needs no key and no provider hears the live audio (the recording still goes to
+  the box for the final transcript). First use downloads about 220 MB. It is
+  chosen per device, and does not appear in Safari or on a phone. The project's
+  plan lists a real-microphone check and a stall guard as still open.
 - A narration mode for long, loose voice dumps: the box stays quiet,
   transcribes, and files what you said rather than chatting back line by
   line.
@@ -46,7 +51,8 @@ phone, not a bolt-on to typing.
   first speak. A recording sent to the Mistral service (Voxtral) comes back as
   one transcript for up to an hour; other services still transcribe in
   five-minute pieces, so on those a long recording can name the same person
-  differently in each part.
+  differently in each part. A recording with only one speaker comes back as
+  plain text, without a "Speaker 1" label on every line.
 - Your exact spoken words are kept as a quote when the agent turns them into
   a card or note, not smoothed into the agent's own phrasing. See
   [provenance.md](provenance.md).

@@ -203,7 +203,11 @@ valid only in that type. Figures, animated or interactive graphics the agent
 writes, draw in the browser on WebGPU, and the agent can render one without a
 screen and look at it. Activity triggers (November 2026) let the agent write a
 small watcher that reads what the person does in a view or figure and speaks up
-when they are stuck or done.
+when they are stuck or done. Figures also take images, textures and colour effects, and
+oil, acrylic and gouache brushes (November 2026), and a figure that reads keys
+declares them and shows corner brackets until the person clicks or tabs in. In
+chat, bigger builds (a view, a figure, a schema change) go to a background
+helper so the person can keep talking.
 
 **Where it is thin.** Building these is agent work with real capability, so
 the quality is the agent's. Nothing gates a badly-built view, but the agent
@@ -215,7 +219,11 @@ unexercised on a deployed box. Views and figures run in the app's own page with
 the person's session and nothing isolates them from the rest of the box; the
 security review accepted that on 2026-11-13 and marks it a high priority to
 revisit, so agent-written code is the one place the extensibility theme and the
-safety page pull against each other. A figure needs WebGPU and says so on a
+safety page pull against each other. A figure that reads keys and was written before the keys declaration gets none
+in a page until the agent adds it; the key hint covers only the main drawing
+library, not other figure kinds. The background helper makes the first reply
+fast and the finished build slower and dearer, by the project's own
+measurements (200 s against 79 s for a view). A figure needs WebGPU and says so on a
 device without it, and the drawing library changed shape twice that month, so
 older figures can show "being updated" until rewritten. There are two
 plugins, both written by the project; the stated position is no registry and
@@ -242,7 +250,10 @@ sources. On the iPhone, Siri, the Action Button, a Lock Screen control, and the
 share sheet (with optional instructions) save a thought, a voice note, or
 shared material to a chosen capture-default box, kept on the phone until it
 uploads. Every dictated message also gets the higher-quality transcription
-pass, with the live text as the marked fallback. Shared items with no words are
+pass, with the live text as the marked fallback. An iPhone photo (HEIC) from any intake path is
+stored as WebP, keeping date and place. In desktop Chrome, "This device" in Voice
+settings makes live text in the browser with no key (about 220 MB on first use);
+its real-microphone check and a stall guard are still open. Shared items with no words are
 filed by the box's agent a couple of minutes after a burst ends, placing and
 titling without acting on them. The browser extension's Send to box routes the
 page you are on through quick chat. Quick chat is the other newer
