@@ -23,7 +23,14 @@ richer look than plain markdown, such as a chart, a table, or a form
   such as a diagram you can drag or an experiment you can run. A figure is its
   own card type. Its drawing and animation run in your browser on the graphics
   chip through WebGPU, and the agent can run one without a screen and look at
-  the frames before it hands the figure over. What you do in a figure beside
+  the frames before it hands the figure over. A figure can show your pictures
+  and photos (PNG, JPEG, WebP, or AVIF files), use custom textures and colour
+  effects such as paper grain, and paint with oil, acrylic, or gouache brushes:
+  thick strokes with raised edges that drag colour from the paint beneath. A
+  figure fills its card's width, up to the window's height, and stays sharp at
+  any size. A figure that uses the keyboard shows corner brackets and a hint;
+  click or tab to it to use its keys, and Esc leaves, so until then space
+  still scrolls the page. What you do in a figure beside
   the chat is logged, so the agent can see it and can arm a watcher that speaks
   up when you are stuck or done ([chat.md](chat.md)).
 - Runs on any card page by its web address, letting you switch between
@@ -56,7 +63,10 @@ A figure needs a browser and device with WebGPU; without it the figure's place
 says it cannot draw on this device. A figure written for an earlier version of
 the drawing library shows "This figure is being updated" until the agent
 rewrites it; the drawing library changed in November 2026, so older figures
-are the likeliest to show that. Views and figures run inside the app's
+are the likeliest to show that. The key brackets and hint apply to figures
+made with that library only; the other figure kinds are not covered yet, and a
+figure written before the change that reads keys gets none in a page until the
+agent declares which keys it uses. Views and figures run inside the app's
 own page with your signed-in session, and nothing isolates them from the rest
 of the box (see [your data and safety](../10-your-data-and-safety.md)).
 
