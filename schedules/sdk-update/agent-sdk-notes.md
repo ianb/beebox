@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.331`, Codex `0.171.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.332`, Codex `0.172.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -41,9 +41,8 @@ Codex entries here are labeled as such; they carry their own pin.
 - **Latest reviewed upstream version:** `0.3.332` (SDK), `2.1.332` (Claude Code), `0.172.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
-  to `0.3.330`, Codex to `0.171.0`; Agent SDK then to `0.3.331` on 2026-11-25.
-  Next: Codex `0.172.0` (settles 2026-11-26T00:03Z), `0.3.332`
-  (2026-11-26T22:09Z). Codex memory v2
+  to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
+  to `0.3.332` / `0.172.0` on 2026-11-26. Nothing newer is published. Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -79,17 +78,17 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### Codex 0.172.0 — pending (published 2026-11-24T00:03Z)
+### Codex 0.172.0 — APPLIED 2026-11-26 (published 2026-11-24T00:03Z)
 
 `codex exec resume` restores saved sandbox permissions, working directory and
 workspace roots; provider errors are reported as soon as they arrive, naming
 the spend limit hit; interrupting a parent turn keeps child agents' queued
 replies; optional stdio MCP servers with cached tool lists start on first call.
 Nothing beebox must adjust.
-- **Action:** Settled path; takeable 2026-11-26T00:03Z.
+- **Action:** Applied 2026-11-26; the deploy gate passed on `codex-cli 0.172.0`.
 - **Sources:** [rust-v0.172.0](https://github.com/openai/codex/releases/tag/rust-v0.172.0)
 
-### 0.3.332 / Claude Code 2.1.332 — pending (published 2026-11-24T22:09Z); re-read 2026-11-25
+### 0.3.332 / Claude Code 2.1.332 — APPLIED 2026-11-26 (published 2026-11-24T22:09Z); re-read 2026-11-25
 
 - **SDK, breaking for some callers:** `Query.setPermissionMode()` resolves with
   `{ mode }` (code typed `Promise<void>` stops compiling); beebox does not call
@@ -103,7 +102,7 @@ Nothing beebox must adjust.
   servers recover after their stream is cut.
 - **HARNESS:** CLAUDE.md and rules are no longer sent twice after entering a
   worktree under `.claude/worktrees`; skills from MCP servers (beta).
-- **Action:** Settled path; takeable 2026-11-26T22:09Z.
+- **Action:** Applied 2026-11-26. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.332, `pnpm -C beebox test` (16,097 pass, 1 fail, 8 skip on a quiet host; the known agent-browser os error 35 in `card-shot/run.e2e.test.ts`).
 - **Sources:** [SDK 0.3.332](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03332), [Claude Code 2.1.332](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21332)
 
 ### 0.3.331 / Claude Code 2.1.331 — APPLIED 2026-11-25 (published 2026-11-23T18:35Z)
