@@ -20,11 +20,13 @@ import { errorMessage, errnoCode } from "../../../../shared/error-guards.js";
 import type { DocumentStructure, DocumentTab, DriveFile, GoogleDriveService } from "../../../../services/google-drive/core.js";
 import type { FileState } from "../../types.js";
 import { flattenTabs, lossyToTemplateItems, tallyTab } from "./lossy.js";
-import { recordParked } from "./sync-state.js";
+import { recordParked, type RemoteState } from "./sync-state.js";
 import { checkTabExports, tabText } from "./tab-export-check.js";
 import { planTabFiles, tabFileMap, type TabPlan } from "./tab-layout.js";
 import {
+  forgetParkedTabFiles,
   isDirty,
+  readParkedTabFiles,
   readStaleTabFiles,
   readTabFiles,
   TABS_EXPORTED_REVISION,
@@ -98,7 +100,7 @@ async function exportAll(
 }
 
 export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult> {
-  const { file, doc, state, localDir, boxRoot } = input;
+  const { file, doc, state, localDir } = input;
   const flat = flattenTabs(doc.tabs);
   const byId = new Map(flat.map((tab) => [tab.tabProperties.tabId, tab]));
   const previous = readTabFiles(state);
@@ -107,6 +109,9 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
   for (const relPath of [...Object.keys(previous), singleFile]) {
     if (await isDirty({ state, localDir, relPath })) dirty.add(relPath);
   }
+  // A file a copy was parked for that is clean again was reverted, not
+  // merged: it no longer has a merge to push.
+  forgetParkedTabFiles(state, [...readParkedTabFiles(state)].filter((rel) => !dirty.has(rel)));
   const plan = planTabFiles({
     tabs: flat.map((tab) => ({ id: tab.tabProperties.tabId, title: tab.tabProperties.title, parentId: tab.tabProperties.parentTabId })),
     previous,
@@ -142,22 +147,43 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
     };
   }
 
+  const remote = { modifiedTime: file.modifiedTime, revisionId: doc.revisionId ?? null };
+  const applied = await applyExports({ input, plan, exports: exported.exports, dirty, remote });
+  const written = [...applied.written, ...(await removeObsolete({ input, plan, dirty, singleFile }))];
+
+  writeTabFiles(state, tabFileMap(plan));
+  writeStaleTabFiles(state, applied.skipped);
+  state.extra[TABS_EXPORTED_REVISION] = exportKey;
+  return { written, changed: written.length > 0, tabs, problem: null, dirty: dirty.size > 0 };
+}
+
+
+/** Write each clean tab's export; skip (and report) the ones holding an edit. `dirty` gains them. */
+async function applyExports(opts: {
+  input: TabPullInput;
+  plan: TabPlan;
+  exports: Map<string, string>;
+  dirty: Set<string>;
+  remote: RemoteState;
+}): Promise<{ written: string[]; skipped: string[] }> {
+  const { input, plan, dirty, remote } = opts;
+  const { state, localDir, boxRoot } = input;
   const written: string[] = [];
   const skipped: string[] = [];
-  const remote = { modifiedTime: file.modifiedTime, revisionId: doc.revisionId ?? null };
   for (const { tab, file: rel } of plan.assignments) {
-    // Checked again here, not only before the exports: an edit made while
-    // the paced exports ran must not be overwritten.
-    if (dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) {
+    const markdown = opts.exports.get(tab.id) ?? "";
+    const abs = path.join(localDir, rel);
+    // Read once, after the exports, and decide on these bytes: an edit made
+    // while the paced exports ran must not be overwritten.
+    const existing = await readOptional(abs);
+    const stored = state.contentHashes[rel];
+    if (dirty.has(rel) || (stored !== undefined && existing !== null && contentHash(existing) !== stored)) {
       dirty.add(rel);
       skipped.push(rel);
       continue;
     }
-    const markdown = exported.exports.get(tab.id) ?? "";
-    const abs = path.join(localDir, rel);
-    const existing = await readOptional(abs);
     await fs.mkdir(path.dirname(abs), { recursive: true });
-    if (state.contentHashes[rel] === undefined && existing !== null && existing !== markdown) {
+    if (stored === undefined && existing !== null && existing !== markdown) {
       // Unknown provenance: keep it, park the export, and treat the file as
       // an edit made against this export.
       written.push(await parkBeside({ localDir, boxRoot, relPath: rel, markdown }));
@@ -167,27 +193,41 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
       await fs.writeFile(abs, markdown);
       written.push(path.relative(boxRoot, abs));
     }
+    // Only after the write: a failed write must not leave a hash claiming it.
     state.contentHashes[rel] = contentHash(markdown);
+    forgetParkedTabFiles(state, [rel]);
   }
 
+  return { written, skipped };
+}
+
+/** Delete the files the plan leaves behind; their box-relative paths. */
+async function removeObsolete(opts: {
+  input: TabPullInput;
+  plan: TabPlan;
+  dirty: ReadonlySet<string>;
+  singleFile: string;
+}): Promise<string[]> {
+  const { input, plan, dirty, singleFile } = opts;
+  const { state, localDir, boxRoot } = input;
+  const written: string[] = [];
   // Old paths to delete: moved-from files, removed tabs' files, and the
   // single-file copy the tab files replace. Never a path another tab now
   // uses (two tabs swapping titles), never one holding an edit.
-  const destinations = new Set(plan.assignments.map((a) => a.file));
+  // Compared case-insensitively: on macOS `Menu.md` and `menu.md` are one
+  // file, so a case-only rename must not delete the file it just wrote.
+  const destinations = new Set(plan.assignments.map((a) => a.file.toLowerCase()));
   const obsolete = [
     ...plan.assignments.flatMap((a) => (a.movedFrom === undefined ? [] : [a.movedFrom])),
     ...plan.removed,
     ...(state.contentHashes[singleFile] === undefined ? [] : [singleFile]),
   ];
   for (const rel of obsolete) {
-    if (destinations.has(rel) || dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) continue;
+    if (destinations.has(rel.toLowerCase()) || dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) continue;
     if (await removeClean({ state, localDir, relPath: rel })) written.push(path.relative(boxRoot, path.join(localDir, rel)));
   }
 
-  writeTabFiles(state, tabFileMap(plan));
-  writeStaleTabFiles(state, skipped);
-  state.extra[TABS_EXPORTED_REVISION] = exportKey;
-  return { written, changed: written.length > 0, tabs, problem: null, dirty: dirty.size > 0 };
+  return written;
 }
 
 /** Write `markdown` as the `.remote.md` beside a connector file; its box-relative path. */

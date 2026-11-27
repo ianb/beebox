@@ -180,3 +180,19 @@ void test("A read-only tabbed doc, with no revision, still refreshes when it cha
   await connector.sync();
   t.check(await box.read("_content/drive/Party.attach/tabs/Guests.md"), "Priya and Juni.\n");
 });
+
+// On a case-insensitive filesystem (macOS) a case-only rename writes the same
+// file it would otherwise clean up; the file must survive.
+void test("A tab renamed only in case keeps its file", async (t) => {
+  const { box, document, connector } = await docBox({ id: "doc-p", name: "Party", stem: "Party", document: partyDoc() });
+  await connector.sync();
+  document.tabs![0]!.title = "menu";
+  document.structure.revisionId = "rev-2";
+  await connector.sync();
+  t.check(await box.read("_content/drive/Party.attach/tabs/menu.md"), "Soup.\n");
+  t.check((await card(box))?.["tabs"], [
+    { id: "t.0", title: "menu", ref: "attach/tabs/menu.md" },
+    { id: "t.1", title: "Guests", ref: "attach/tabs/Guests.md", lossy: [{ type: "footnotes", count: 1 }] },
+    { id: "t.2", title: "Seating", ref: "attach/tabs/Guests/Seating.md", parent: "t.1" },
+  ]);
+});
