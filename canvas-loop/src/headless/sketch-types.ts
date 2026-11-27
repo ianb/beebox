@@ -68,7 +68,13 @@ export interface SketchTypeError {
 }
 
 /** The exports the boundary file checks, each on its own line so an error names the export. */
-const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export "draw"', "the params, canvas, keys, images, sound or activity export"] as const;
+const CHECKED_EXPORTS = [
+  'the export "init"',
+  'the export "update"',
+  'the export "draw"',
+  "the params, canvas, keys, gestures, images, sound or activity export",
+  'the export "gestures" (an update that takes a wheel or pinch message needs export const gestures = { use: [...] }, or a page never sends it)',
+] as const;
 
 /**
  * The boundary file for one sketch: its exports, typed by the contract. The
@@ -78,19 +84,26 @@ const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { CanvasSize, KeysDecl, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
+    'import type { CanvasSize, GestureMsg, GesturesDecl, KeysDecl, ParamsDecl, PinchMsg, TeaModule, WheelMsg } from "@ianbicking/canvas-loop";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
-    "type Contract = TeaModule<D, M>;",
+    // A sketch that exports gestures takes the whole GestureMsg union, whatever `use` lists.
+    "type G = typeof sketch extends { readonly gestures: unknown } ? GestureMsg : never;",
+    "type Contract = TeaModule<D, M, G>;",
+    // The reverse rule: an update whose msg takes either gesture message needs the export. An `unknown` or `any` msg says nothing about gestures.
+    "type MsgIn = typeof sketch extends { readonly update: (model: never, msg: infer A, ...rest: never[]) => unknown } ? A : never;",
+    "type Takes<V> = unknown extends MsgIn ? false : [V] extends [MsgIn] ? true : false;",
+    "type NeedsGestures = Takes<WheelMsg> extends true ? true : Takes<PinchMsg>;",
     // These four lines match CHECKED_EXPORTS, in order.
     'export const init: Fn<Contract["init"]> = sketch.init;',
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    "export const gestures: NeedsGestures extends true ? { readonly gestures: GesturesDecl } : unknown = sketch;",
     "",
   ].join("\n");
 }
@@ -221,7 +234,8 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         const sketch = boundaryOf.get(file);
         if (sketch !== undefined) {
           const which = CHECKED_EXPORTS[locate(textOf(file), d.pos).line - FIRST_CHECKED_LINE] ?? "an export";
-          return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the sketch contract (TeaModule, with the model init returns and the declared params): ${message}` };
+          const fix = which === CHECKED_EXPORTS[1] && /WheelMsg|PinchMsg|GestureMsg/u.test(message) ? "\n  a sketch that exports gestures types update's msg as Msg | GestureMsg" : "";
+          return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the sketch contract (TeaModule, with the model init returns and the declared params): ${message}${fix}` };
         }
         const at = locate(textOf(file), d.pos);
         return { file, line: at.line, column: at.column, code: d.code, message };
