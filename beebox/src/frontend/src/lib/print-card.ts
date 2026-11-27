@@ -38,10 +38,12 @@ export function printCard(card: HTMLElement, options: { qr: boolean }): void {
 
 /**
  * For `beforeprint`: print only the card in `panel` (a workspace tab panel),
- * unless a Print control already chose one. A themed card prints its card
+ * unless a Print control already chose one or the panel is hidden. A themed card prints its card
  * surface; any other file prints the panel, which holds the file and no tabs.
  */
 export function printForegroundCard(panel: HTMLElement | null): void {
   if (panel === null || document.documentElement.dataset.printScope !== undefined) return;
+  // Mid-transition the panel can already be hidden; print the page as shown.
+  if (panel.closest("[hidden]") !== null) return;
   markCard(panel.querySelector<HTMLElement>(".bbx-card-surface") ?? panel, { qr: false });
 }
