@@ -3840,7 +3840,8 @@ tests:
     correct_contains_any: ["sidecar", "comments.json", "comments.ref", "lossy"]
     tags: [drive, docs, lossy]
 
-  # Google Docs tabs (plan:gdoc-tabs). Status: not yet run.
+  # Google Docs tabs (plan:gdoc-tabs). Status (2026-11-27, gdoc-tabs): both pass on
+  # the gdoc-tabs test1 clone (claude engine); 1 read of box-docs/card-gdoc.md, 1 search, 34k ctx each.
   - id: gdoc-tab-edit
     prompt: >
       _content/drive/Party.gdoc.card syncs a Google Doc with tabs: its card has
