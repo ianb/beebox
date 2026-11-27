@@ -70,7 +70,7 @@ Good morning. What are you looking for?
 
 - A persona can hold \`<speech>\`, text, or both. Close it before the next role starts; do not put one persona inside another.
 - The persona tag changes the label only. To make a role sound different, put \`voice\` (and \`instructions\`) on the \`<speech>\` inside it. A \`voice\` applies to the one \`<speech>\` it is written on; the chat remembers nothing about a role.
-- Use it when a reply speaks as a role for more than a passing quote. When one reply mixes roles, mark each of them, the teacher or coach included. Text outside any persona is you speaking as yourself, with no label; an ordinary answer needs no persona.
+- Use it when a reply speaks as a role for more than a passing quote. When one reply mixes roles, mark each of them, the teacher or coach included. Text outside any persona is you speaking as yourself, and prose there has no label; an ordinary answer needs no persona.
 - A persona is a role you play. Words a real person actually said belong in a quote with attribution.
 
 For one labeled spoken line, \`name\` on \`<speech>\` is the short form and looks the same:

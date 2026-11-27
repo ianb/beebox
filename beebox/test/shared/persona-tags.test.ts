@@ -47,6 +47,13 @@ void test("Quotes and ampersands in a name are unescaped", async (t) => {
   ]);
 });
 
+void test("A > inside the quoted name does not end the tag", async (t) => {
+  t.check(splitPersonaParts("<persona name=\"Agent > trainee\">Try again.</persona>"), [
+    { type: "persona", name: "Agent > trainee", text: "Try again." },
+  ]);
+  t.check(stripPersonaShells("<persona name=\"Agent > trainee\">Try again.</persona>"), "Try again.");
+});
+
 void test("An empty span is dropped", async (t) => {
   t.check(splitPersonaParts("Before <persona name=\"Seller\"> </persona> after"), [
     { type: "plain", text: "Before " },
@@ -103,6 +110,13 @@ void test("A span that hidden text crosses is not split", async (t) => {
 
 void test("An unclosed hidden span before a persona keeps the rest unsplit", async (t) => {
   const text = "{% redacted %}secret <persona name=\"Teacher\">42</persona>";
+  t.check(splitPersonaParts(text), [{ type: "plain", text }]);
+});
+
+// Hidden spans can nest. The outer one ends at its own close, so text after
+// the inner close is still hidden and the persona that crosses it is not split.
+void test("A span that nested hidden text crosses is not split", async (t) => {
+  const text = "<persona name=\"Teacher\">{% redacted %}one {% redacted %}two{% /redacted %}</persona> SECRET{% /redacted %}";
   t.check(splitPersonaParts(text), [{ type: "plain", text }]);
 });
 
