@@ -21,3 +21,16 @@ Questions:
 - **What goes in it.** Real text (selectable, accessible), buttons and palettes that are not params, overlays (a game's score, a restart card), the key-engagement chip, and page chrome such as a title or caption.
 - **Layering.** HTML under and over the canvas, positioned in the sketch's logical pixels, and how it scales with the figure.
 - **Relation to other issues:** the box fullscreen container (`issues/features/2026-11-24-box-fullscreen-container.md`), the param panel restyle (`issues/features/2026-11-24-canvas-loop-param-panel-controls.md`), and the tab order of `v.control` inputs (`issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md`).
+
+## Anchored HTML popups (2026-11-27)
+
+The boxholder, on the Powderhorn picture-book map's info cards: "it would be nice if when you click on something, it's HTML that shows the little popup. Then links or whatever work nicely, it can flow, etc. But it would need some positioning hints, because the size is unknown until the HTML renders it."
+
+Shape discussed (not decided):
+- The sketch declares a popup with an anchor point in logical canvas pixels, a preferred side, fallbacks (flip, shift), and a max width. It never needs the popup's size.
+- The runtime places an invisible anchor element over the canvas and lays the popup out with CSS anchor positioning (`position-anchor`, `position-try-fallbacks`), or Floating UI where unsupported. Pan and zoom move the anchor only; the popup hides when its anchor leaves the view.
+- Content is structured (title, lines, links, image) or a sanitized HTML subset, never raw markup, because box figures run in the page.
+- Link and button clicks and "closed" come back to `update` as messages, so the model knows a card is open and replays stay complete. The measured size is not recorded unless a sketch asks for it (for example to pan so the card does not cover its target), in which case it arrives as a recorded message.
+- Headless renders draw a stand-in box at an estimated size, as `v.control` does.
+
+Related: `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (a page handle for params and triggers).
