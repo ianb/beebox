@@ -15,6 +15,8 @@ import type {
   GoogleDriveService,
   SpreadsheetMetadata,
 } from "./types.js";
+import { createExportPacer, exportDocTab } from "./doc-tab-export.js";
+import { batchUpdateDocument, importMarkdownAsDocument, listScratchDocuments } from "./doc-writes.js";
 import {
   driveGetFileSchema,
   driveFileListSchema,
@@ -38,6 +40,9 @@ export type {
   DocumentTextRun,
   DocumentParagraphElement,
   DocumentStructuralElement,
+  DocumentBody,
+  DocumentTab,
+  DocumentTable,
   DocumentStructure,
   GoogleDriveService,
 } from "./types.js";
@@ -51,7 +56,7 @@ export type {
  */
 const DRIVE_FILE_FIELDS =
   "id,name,mimeType,modifiedTime,trashed,owners(emailAddress,displayName),parents,webViewLink," +
-  "shortcutDetails(targetId,targetMimeType)";
+  "shortcutDetails(targetId,targetMimeType),appProperties";
 
 /**
  * Shared-drive params. Without them a file or folder that lives on a shared
@@ -62,10 +67,15 @@ const DRIVE_FILE_FIELDS =
 const SHARED_DRIVE_GET = { supportsAllDrives: "true" };
 const SHARED_DRIVE_LIST = { supportsAllDrives: "true", includeItemsFromAllDrives: "true" };
 
-function createAuthedApi(prefixUrl: string, auth: GoogleAuthService): KyInstance {
+function createAuthedApi(
+  prefixUrl: string,
+  opts: { auth: GoogleAuthService; manualStatus?: boolean },
+): KyInstance {
+  const { auth } = opts;
   return ky.create({
     prefixUrl,
-    retry: 2,
+    // `manualStatus`: the caller reads every status itself (no retry, no throw).
+    ...(opts.manualStatus === true ? { retry: 0, throwHttpErrors: false } : { retry: 2 }),
     hooks: {
       beforeRequest: [
         async (request) => {
@@ -78,10 +88,12 @@ function createAuthedApi(prefixUrl: string, auth: GoogleAuthService): KyInstance
 }
 
 export function createGoogleDriveService(auth: GoogleAuthService): GoogleDriveService {
-  const driveApi = createAuthedApi("https://www.googleapis.com/drive/v3", auth);
-  const sheetsApi = createAuthedApi("https://sheets.googleapis.com/v4", auth);
-  const docsApi = createAuthedApi("https://docs.googleapis.com/v1", auth);
-  const uploadApi = createAuthedApi("https://www.googleapis.com/upload/drive/v3", auth);
+  const driveApi = createAuthedApi("https://www.googleapis.com/drive/v3", { auth });
+  const sheetsApi = createAuthedApi("https://sheets.googleapis.com/v4", { auth });
+  const docsApi = createAuthedApi("https://docs.googleapis.com/v1", { auth });
+  const uploadApi = createAuthedApi("https://www.googleapis.com/upload/drive/v3", { auth });
+  const editorApi = createAuthedApi("https://docs.google.com/document/d", { auth, manualStatus: true });
+  const paceTabExports = createExportPacer();
 
   return {
     async getFile(fileId) {
@@ -190,10 +202,30 @@ export function createGoogleDriveService(auth: GoogleAuthService): GoogleDriveSe
 
     async getDocument(fileId) {
       const data = await docsApi
-        .get(`documents/${encodeURIComponent(fileId)}`)
+        .get(`documents/${encodeURIComponent(fileId)}`, { searchParams: { includeTabsContent: "true" } })
         .json<DocumentStructure>();
       validateResponse(data, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
       return data;
+    },
+
+    async exportDocTab(fileId, tabId) {
+      return exportDocTab(editorApi, { fileId, tabId, pace: paceTabExports });
+    },
+
+    async importMarkdownAsDocument(opts) {
+      return importMarkdownAsDocument(uploadApi, opts);
+    },
+
+    async listScratchDocuments(before) {
+      return listScratchDocuments(driveApi, before);
+    },
+
+    async deleteFile(fileId) {
+      await driveApi.delete(`files/${encodeURIComponent(fileId)}`, { searchParams: SHARED_DRIVE_GET });
+    },
+
+    async batchUpdateDocument(fileId, opts) {
+      await batchUpdateDocument(docsApi, { fileId, ...opts });
     },
 
     async listComments(fileId) {
@@ -227,7 +259,10 @@ export function createGoogleDriveService(auth: GoogleAuthService): GoogleDriveSe
 export type {
   FakeSpreadsheet,
   FakeDocument,
+  FakeDocumentStructure,
+  FakeTab,
   FakeGoogleDriveOptions,
   FakeGoogleDriveService,
 } from "./fake.js";
 export { createFakeGoogleDrive } from "./fake.js";
+export { isScratchDocument, RevisionMismatchError } from "./doc-writes.js";

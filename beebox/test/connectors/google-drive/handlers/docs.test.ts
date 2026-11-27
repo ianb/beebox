@@ -8,99 +8,17 @@ import { join } from "node:path";
 import ky from "ky";
 import { execSync } from "node:child_process";
 import { access, unlink } from "node:fs/promises";
-import { makeTmpBox } from "../../../helpers/test-helpers.js";
-import { initBox } from "../../../../src/core/box/structure/core.js";
-import {
-  createFakeGoogleDrive,
-  type FakeDocument,
-} from "../../../../src/services/google-drive/core.js";
-import { createGoogleDriveConnector } from "../../../../src/connectors/google-drive/connector.js";
+import type { FakeDocument } from "../../../../src/services/google-drive/core.js";
+import { docBox, docDrive, makeDoc } from "./gdoc-box.js";
 import { docsHandler } from "../../../../src/connectors/google-drive/handlers/docs/handler.js";
-import { createGdocTemplate } from "../../../../src/schemas/gdoc.js";
 import { loadDocsApiDiagnosis } from "../../../../src/connectors/google-drive/docs-api-status.js";
 import { any } from "@ianbicking/tap-check/check";
+import { parseFrontmatterObject } from "../../../../src/cards/frontmatter.js";
 
 // Several assertions exercise conflict/error paths that log to console.
 // Silence so they don't pollute test output.
 console.warn = () => {};
 console.error = () => {};
-
-function makeDoc(opts: {
-  id: string;
-  title: string;
-  markdown: string;
-  revisionId?: string;
-  inlineObjects?: number;
-  footnotes?: number;
-  comments?: number;
-}): FakeDocument {
-  const inlineObjects: Record<string, unknown> = {};
-  for (let i = 0; i < (opts.inlineObjects ?? 0); i++) inlineObjects[`io-${i}`] = {};
-  const footnotes: Record<string, unknown> = {};
-  for (let i = 0; i < (opts.footnotes ?? 0); i++) footnotes[`fn-${i}`] = {};
-
-  return {
-    structure: {
-      documentId: opts.id,
-      title: opts.title,
-      revisionId: opts.revisionId ?? "rev-1",
-      body: { content: [] },
-      inlineObjects,
-      footnotes,
-    },
-    exports: new Map([["text/markdown", opts.markdown]]),
-    comments: Array.from({ length: opts.comments ?? 0 }, (_, i) => ({
-      id: `c-${i}`,
-      content: `comment ${i}`,
-    })),
-  };
-}
-
-/** A fake Drive holding one Google Doc. */
-function docDrive(opts: { id: string; name: string; document: FakeDocument }) {
-  return createFakeGoogleDrive({
-    files: [{
-      id: opts.id,
-      name: opts.name,
-      mimeType: "application/vnd.google-apps.document",
-      modifiedTime: "2026-04-26T10:00:00Z",
-      trashed: false,
-      owners: [{ emailAddress: "test@example.com" }],
-      webViewLink: `https://docs.google.com/document/d/${opts.id}/edit`,
-    }],
-    documents: new Map([[opts.id, opts.document]]),
-  });
-}
-
-/**
- * A box with a `<stem>.gdoc.card` mounting one fake Google Doc, committed but
- * not yet synced. `doc` describes the remote document; pass `document` to
- * supply a hand-built one.
- */
-async function docBox(opts: {
-  id: string;
-  name: string;
-  stem: string;
-  doc?: { markdown: string; inlineObjects?: number; footnotes?: number; comments?: number };
-  document?: FakeDocument;
-}) {
-  const box = await makeTmpBox({ git: true });
-  await initBox(box.root);
-  box.commitAll("init box");
-  const document = opts.document ?? makeDoc({ id: opts.id, title: opts.name, ...opts.doc! });
-  const drive = docDrive({ id: opts.id, name: opts.name, document });
-  await box.seed(`_content/drive/${opts.stem}.gdoc.card`, createGdocTemplate({
-    driveId: opts.id,
-    title: opts.name,
-    modified: "2026-04-26T10:00:00Z",
-    revision: "rev-1",
-    link: `https://docs.google.com/document/d/${opts.id}/edit`,
-    owner: "test@example.com",
-    contentFile: `${opts.stem}.md`,
-  }));
-  box.commitAll(`add ${opts.stem}`);
-  return { box, drive, document, connector: createGoogleDriveConnector(box.root, drive) };
-}
 
 // ## Pull — creates card and markdown file from a Google Doc
 //
@@ -476,7 +394,8 @@ void test("The inspect() preview (used by bbx drive inspect) reports the comment
   const info7 = await docsHandler.inspect(file7, drive7);
   t.check(info7.details, {
     revisionId: "rev-1",
-    lossy: { comments: 0, footnotes: 1, images: 0, equations: 0, suggestions: 0, tables: 0 },
+    tabs: 1,
+    lossy: { footnotes: 1, images: 0, equations: 0, suggestions: 0, tables: 0 },
     comments: 4,
   });
 });
@@ -652,16 +571,26 @@ void test("A disabled Docs API is stored as the box's diagnosis; the next sync t
     since: any(String),
   });
 
-  // A locally edited Doc pushes (the push's own Docs API read is only its
-  // conflict check) and the pull after it keeps the diagnosis open.
+  // A locally edited Doc is not pushed: without the Docs API the push cannot
+  // tell whether the doc has other tabs, which a whole-doc upload would
+  // delete (plan:gdoc-tabs, the boxholder's fail-safe rule). The card says
+  // why, and the pull after it keeps the diagnosis open.
   await box.seed("_content/drive/Disabled.attach/Disabled.md", "Edited.\n");
   box.commitAll("local edit");
   await connector.sync();
-  t.check(drive.contentUpdateLog, [{ fileId: "doc-d", mimeType: "text/markdown", content: "Edited.\n" }]);
+  t.check(drive.contentUpdateLog, []);
+  t.check(parseFrontmatterObject(await box.read("_content/drive/Disabled.gdoc.card"))?.["sync_problem"],
+    "Could not confirm this Google Doc has only one tab (the Google Docs API is disabled " +
+      "for the Google Cloud project the box's Google sign-in uses, and reauthorizing will not fix that. " +
+      `Enable the API in Cloud Console, wait a few minutes, and try again: ${ENABLE_LINK}); ` +
+      "a push could delete its other tabs.");
   t.check((await loadDocsApiDiagnosis(box.root))?.docs, 1);
 
+  // Once the API answers, the pending edit pushes and the card's reason clears.
   drive.getDocument = realGetDocument;
   await connector.sync();
+  t.check(drive.contentUpdateLog, [{ fileId: "doc-d", mimeType: "text/markdown", content: "Edited.\n" }]);
+  t.check(parseFrontmatterObject(await box.read("_content/drive/Disabled.gdoc.card"))?.["sync_problem"], undefined);
   t.check(await loadDocsApiDiagnosis(box.root), null);
 });
 

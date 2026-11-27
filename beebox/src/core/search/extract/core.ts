@@ -92,19 +92,31 @@ export function effectiveContains(kind: string, fields: Record<string, unknown>)
   return str(fields[fallbackField]) ?? "";
 }
 
+/** A gdoc's content files in order: its one `content` file, or one per tab with the tab's title. */
+function gdocContentFiles(input: { path: string; card: LoadedCard }): Array<{ path: string; title: string | null }> {
+  const { path, card } = input;
+  const content = card.fields["content"];
+  const refs: Array<{ ref: string; title: string | null }> = isRefObject(content)
+    ? [{ ref: content.ref, title: null }]
+    : (Array.isArray(card.fields["tabs"]) ? card.fields["tabs"] : [])
+        .filter(isRefObject)
+        .map((tab) => ({ ref: tab.ref, title: str(Reflect.get(tab, "title")) ?? null }));
+  const files: Array<{ path: string; title: string | null }> = [];
+  for (const { ref, title } of refs) {
+    const resolved = resolveAttachRef(path, ref);
+    if (resolved !== null) files.push({ path: resolved, title });
+  }
+  return files;
+}
+
 /**
  * Extra files this card's documents are built from (box-relative paths).
- * Currently only gdocs declare one: the markdown content snapshot in the
- * card's attach scope.
+ * Currently only gdocs declare them: the Markdown content snapshot in the
+ * card's attach scope, one file per tab for a doc with tabs.
  */
 export function declareInputFiles(input: { path: string; card: LoadedCard }): string[] {
-  const { path, card } = input;
-  if (card.schema.type !== "gdoc") return [];
-  const content = card.fields["content"];
-  const ref = isRefObject(content) ? content.ref : undefined;
-  if (ref === undefined) return [];
-  const resolved = resolveAttachRef(path, ref);
-  return resolved === null ? [] : [resolved];
+  if (input.card.schema.type !== "gdoc") return [];
+  return gdocContentFiles(input).map((file) => file.path);
 }
 
 export interface ExtractInput {
@@ -213,10 +225,14 @@ export function extractMarkdownFileDocs(input: {
 /** The markdown text a card's content documents are built from. */
 function bodyTextFor(card: FrontmatterLoadedCard, input: ExtractInput): string {
   if (card.schema.type === "gdoc") {
-    const declared = declareInputFiles({ path: input.path, card });
-    const first = declared[0];
-    if (first === undefined) return "";
-    return input.inputContents?.get(first) ?? "";
+    // A tabbed doc reads as its tabs in order, each under a heading with the
+    // tab's title, so search sections carry the tab name.
+    return gdocContentFiles({ path: input.path, card })
+      .map(({ path, title }) => {
+        const text = input.inputContents?.get(path) ?? "";
+        return title === null ? text : `# ${title}\n\n${text}`;
+      })
+      .join("\n\n");
   }
   const bodyName = card.schema.bodyFieldName;
   if (bodyName === null) return "";

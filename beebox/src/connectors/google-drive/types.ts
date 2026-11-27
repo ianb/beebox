@@ -37,8 +37,13 @@ export interface PullResult {
 }
 
 export interface PushResult {
-  /** Files pushed back to Drive */
+  /** Files pushed back to Drive, plus any upstream copy parked beside them */
   pushed: string[];
+  /**
+   * The push changed the file on Drive. The pull that follows must then read
+   * fresh metadata: the `DriveFile` it was handed predates the write.
+   */
+  wroteUpstream?: boolean;
 }
 
 export interface FileState {

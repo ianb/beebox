@@ -39,6 +39,24 @@ const LossyItem = z.object({
   count: z.coerce.number(),
 });
 
+/** One tab of a tabbed doc: its Google tab id, title, file, and parent tab. */
+const TabEntry = z.object({
+  id: z.string(),
+  title: z.string(),
+  ref: z.string(),
+  parent: z.string().optional(),
+  lossy: z.array(LossyItem).optional(),
+});
+
+export type GdocTabEntry = z.infer<typeof TabEntry>;
+
+/** A doc syncs either as one file (`content`) or as one file per tab (`tabs`). */
+function refineLayout(fields: Record<string, unknown>, ctx: z.core.$RefinementCtx): void {
+  if ((fields["content"] === undefined) === (fields["tabs"] === undefined)) {
+    ctx.addIssue({ code: "custom", path: ["content"], message: "a gdoc card has exactly one of content or tabs" });
+  }
+}
+
 export const GdocSchema = cardSchema("gdoc", {
   brief: "A synced Google Doc",
   description: "A Google Doc synced by the drive connector — connector-managed metadata plus the document as an attached .md (unlike the in-box doc type)",
@@ -53,13 +71,20 @@ export const GdocSchema = cardSchema("gdoc", {
       modified: z.string(),
       revision: z.string().optional(),
     }),
-    content: z.object({ ref: z.string() }),
+    // A single-tab doc: its one Markdown file.
+    content: z.object({ ref: z.string() }).optional(),
+    // A doc with several tabs: one Markdown file per tab, in document order.
+    tabs: z.array(TabEntry).optional(),
     comments: z.object({ ref: z.string() }).optional(),
     lossy: z.array(LossyItem).optional(),
     // Present (true) while an unresolved `.remote.md` sits beside the local
     // copy; recomputed on every pull.
     conflict: z.boolean().optional(),
+    // Why the last sync could not push a local edit (or could not read the
+    // doc's tabs). Connector-written and recomputed on every sync.
+    sync_problem: z.string().optional(),
   },
+  superRefine: refineLayout,
   instructions: `# Gdoc Cards
 
 **Location:** Anywhere in the box, commonly \`_content/drive/\`.
@@ -98,6 +123,17 @@ version is written next to the local \`.md\` as \`{basename}.remote.md\`
 (inside the attach scope). Resolve by merging the two files, deleting
 the \`.remote.md\`, and committing — the next sync will push the
 resolved version. The next pull then drops \`conflict\`.
+
+## Sync problems
+\`sync_problem:\` says why the last sync did not push your edit. The edit
+stays in the \`.md\`, nothing is parked, and the connector retries on every
+sync, so the field clears itself once the cause is gone. Two causes:
+- "Could not confirm this Google Doc has only one tab": the Google Docs API
+  is unavailable to this box (\`bbx health\` has the fix). A push without it
+  could delete the doc's other tabs.
+- "This Google Doc now has N tabs": the doc gained tabs in Google Docs. A push
+  of the one \`.md\` would delete all but the first. Tell the boxholder.
+Never edit \`sync_problem:\` yourself.
 
 ## Comments
 Collaborative feedback from the upstream Doc is captured as a sidecar
@@ -142,11 +178,14 @@ export function createGdocTemplate(options: {
   revision?: string;
   link: string;
   owner: string;
-  contentFile: string;
+  /** One of: the single Markdown file, or the tab entries of a tabbed doc. */
+  layout: { contentFile: string } | { tabs: GdocTabEntry[] };
   commentsFile?: string | undefined;
   lossy?: Array<{ type: GdocLossyType; count: number }>;
   /** An unresolved `.remote.md` sits beside the local copy. */
   conflict?: boolean;
+  /** Why the last sync could not push (or read) the doc. */
+  syncProblem?: string | undefined;
 }): string {
   const drive: Record<string, unknown> = {
     id: options.driveId,
@@ -160,8 +199,9 @@ export function createGdocTemplate(options: {
   const fields: Record<string, unknown> = {
     drive,
     title: options.title,
-    content: { ref: `attach/${options.contentFile}` },
   };
+  if ("contentFile" in options.layout) fields["content"] = { ref: `attach/${options.layout.contentFile}` };
+  else fields["tabs"] = options.layout.tabs;
   if (options.commentsFile !== undefined) {
     fields["comments"] = { ref: `attach/${options.commentsFile}` };
   }
@@ -169,5 +209,6 @@ export function createGdocTemplate(options: {
     fields["lossy"] = options.lossy;
   }
   if (options.conflict === true) fields["conflict"] = true;
+  if (options.syncProblem !== undefined) fields["sync_problem"] = options.syncProblem;
   return `---\n${stringifyYaml(fields)}---\n`;
 }

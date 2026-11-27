@@ -184,8 +184,8 @@ void test("Status reports live YAML and legacy cards, but it does not report a t
   );
 
   // The health fields come from the current YAML form, not just the legacy XML
-  // form: title, Drive's last-modified time, a conflict, sheet tabs, and the lossy
-  // summary all print. A synced file's `drive.modified` is when it last changed on
+  // form: title, Drive's last-modified time, a conflict, a sync problem, sheet
+  // and doc tabs, and the lossy summary all print. A synced file's `drive.modified` is when it last changed on
   // Drive, not when the box synced it.
 
   const conflicted = createGdocTemplate({
@@ -194,8 +194,14 @@ void test("Status reports live YAML and legacy cards, but it does not report a t
     modified: "2026-04-26T12:00:00Z",
     link: "https://docs.google.com/document/d/doc-id/edit",
     owner: "test@example.com",
-    contentFile: "Contended.md",
+    layout: {
+      tabs: [
+        { id: "t.0", title: "Menu", ref: "attach/tabs/Menu.md" },
+        { id: "t.1", title: "Guests", ref: "attach/tabs/Guests.md" },
+      ],
+    },
     conflict: true,
+    syncProblem: "Edits to tab files cannot be pushed yet.",
     lossy: [{ type: "images", count: 2 }, { type: "footnotes", count: 1 }],
   });
   await box.seed("_content/drive/Contended.gdoc.card", conflicted);
@@ -211,6 +217,8 @@ void test("Status reports live YAML and legacy cards, but it does not report a t
     Drive ID: doc-id
     Modified on Drive: 2026-04-26T12:00:00Z
     Conflict: merge the .remote.md beside the local copy, then delete it
+    Not pushed: Edits to tab files cannot be pushed yet.
+    Tabs: Menu, Guests
     Lossy: images=2, footnotes=1
 
   _content/drive/Legacy.gsheet.card
@@ -245,6 +253,8 @@ void test("Status reports live YAML and legacy cards, but it does not report a t
     Drive ID: doc-id
     Modified on Drive: 2026-04-26T12:00:00Z
     Conflict: merge the .remote.md beside the local copy, then delete it
+    Not pushed: Edits to tab files cannot be pushed yet.
+    Tabs: Menu, Guests
     Lossy: images=2, footnotes=1
 
   _content/drive/Legacy.gsheet.card
