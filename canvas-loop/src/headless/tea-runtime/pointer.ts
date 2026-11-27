@@ -11,6 +11,20 @@ import type { TeaScriptEvent } from "../tea-events.js";
 import { aimAt } from "./aim.js";
 
 type MouseEntry = Extract<TeaScriptEvent, { type: "mousedown" | "mouseup" | "mousemove" }>;
+type GestureEntry = Extract<TeaScriptEvent, { type: "wheel" | "pinch" }>;
+
+/**
+ * The message for a wheel or pinch line over `scene`: at its point, or aimed
+ * at its target. It does not move the scripted pointer, as a browser wheel
+ * does not move the mouse.
+ */
+export function gestureMsg(event: GestureEntry, scene: Scene | undefined): InteractionMsg {
+  const aimed = event.target === undefined ? undefined : aimAt(scene, { frame: event.frame, type: event.type, target: event.target });
+  const [x, y] = aimed?.point ?? [event.x ?? 0, event.y ?? 0];
+  const hit = aimed?.hit ?? (scene === undefined ? { target: undefined, targets: [] } : hitTest(scene, [x, y]));
+  const at = { x, y, target: hit.target, targets: hit.targets };
+  return event.type === "wheel" ? { type: "wheel", ...at, dx: event.dx, dy: event.dy } : { type: "pinch", ...at, scale: event.scale };
+}
 
 export class ScriptedPointer {
   #x = 0;
@@ -18,7 +32,7 @@ export class ScriptedPointer {
   #clicks: ClickState = NO_CLICKS;
 
   /** The message for `event` over `scene`, frame N−1's (undefined at frame 0). */
-  msg(event: MouseEntry, scene: Scene | undefined): InteractionMsg {
+  msg(event: MouseEntry, scene: Scene | undefined): Extract<InteractionMsg, { type: "mousedown" | "mouseup" | "mousemove" }> {
     let hit: { target: string | undefined; targets: readonly string[] };
     if (event.target === undefined) {
       if (event.x !== undefined) this.#x = event.x;
@@ -31,6 +45,7 @@ export class ScriptedPointer {
     }
     const { details, state } = pointerDetails(this.#clicks, { ...event, x: this.#x, y: this.#y });
     this.#clicks = state;
-    return { type: event.type, x: this.#x, y: this.#y, ...hit, ...details };
+    const msg = { type: event.type, x: this.#x, y: this.#y, ...hit, ...details };
+    return event.type === "mouseup" && event.cancelled === true ? { ...msg, type: "mouseup", cancelled: true } : msg;
   }
 }

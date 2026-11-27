@@ -171,7 +171,8 @@ export type Msg =
   /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
   | { type: "tick"; frame: number; t: number }
   | ({ type: "mousedown" } & Pointer & Press)
-  | ({ type: "mouseup" } & Pointer & Press)
+  /** `cancelled: true` when the press ended without the person lifting it (the browser took the touch, capture was lost, or a second finger turned it into a pinch): not a click. */
+  | ({ type: "mouseup"; cancelled?: true } & Pointer & Press)
   | ({ type: "mousemove" } & Pointer)
   /** The pointer left the canvas (a mouse moved off it, a finger lifted); a press that slides off keeps sending moves until `mouseup`, then this. */
   | { type: "mouseleave" }
@@ -180,6 +181,25 @@ export type Msg =
   | { type: "keyup"; key: string }
   | { type: "param"; name: string; value: number | boolean | string }
   | { type: "trigger"; name: string };
+
+/**
+ * The scroll wheel (or a trackpad's two-finger scroll) over an engaged
+ * figure. `x`, `y`, `target` and `targets` are where the pointer is, as for a
+ * mouse message; `dx`, `dy` are how far the page would have scrolled, in
+ * canvas pixels (positive `dy` scrolls down). It does not move the pointer.
+ * Reaches only a sketch whose `gestures` export lists `"wheel"`.
+ */
+export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
+/**
+ * A pinch (a trackpad pinch, or two fingers on a touch screen): `scale` is the
+ * zoom factor since the last pinch message (above 1 zooms in), about the
+ * point `x`, `y`. Reaches only a sketch whose `gestures` export lists `"pinch"`.
+ */
+export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
+/** Where a gesture is: the pointer's place and the named drawings under it, as for a mouse message. */
+export type GesturePoint = Pick<Pointer, "x" | "y" | "target" | "targets">;
+/** The messages a sketch that exports `gestures` also takes: its `update` is typed `(model, msg: Msg | GestureMsg, u)`. */
+export type GestureMsg = WheelMsg | PinchMsg;
 
 // ── Injected capabilities ────────────────────────────────────────────
 /**
@@ -353,22 +373,41 @@ export interface KeysDecl {
 
 export type KeysCorner = "bottom-left" | "bottom-right" | "top-left" | "top-right";
 
+/** A gesture a sketch can take: the scroll wheel, or a pinch. */
+export type GestureName = "wheel" | "pinch";
+
+/**
+ * Optional `gestures` export: the gestures the sketch takes in a page. A pinch
+ * over the figure always goes to the sketch; the wheel only while the figure
+ * is engaged (after a click), as keys do. A sketch that exports it types
+ * `update`'s message as `Msg | GestureMsg`; one that does not never gets them.
+ * The hint and its corner are written once, here or in `keys`.
+ */
+export interface GesturesDecl {
+  use: readonly GestureName[];
+  hint?: string;
+  hintCorner?: KeysCorner;
+}
+
 /**
  * The shape of a TEA sketch module. Sketches don't have to name this type —
  * exporting `init`, `update`, `draw` (and optionally `params`/`canvas`) is
  * enough — and `cli run` checks the exports against it, with `M` taken from
  * `init`'s return type and `D` from `typeof params`, and each member's
- * parameters compared strictly (headless/sketch-types.ts).
+ * parameters compared strictly (headless/sketch-types.ts). `G` is
+ * `GestureMsg` for a sketch that exports `gestures`, else `never`.
  */
-export interface TeaModule<D extends ParamsDecl, M> {
+export interface TeaModule<D extends ParamsDecl, M, G extends GestureMsg = never> {
   params?: D;
   canvas?: CanvasSize;
   /** Optional: the keys the sketch uses in a page, and the hint shown for them. */
   keys?: KeysDecl;
+  /** Optional: the wheel and pinch gestures the sketch takes in a page. */
+  gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<D>): M;
-  update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
+  update(model: DeepReadonly<M>, msg: Msg | G, u: Util<D>): M;
   draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
   /**
    * Optional: the sounds the model holds, as voices. Called after every tick.

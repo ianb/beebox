@@ -180,7 +180,7 @@ test("a sketch without keys leaves the host's own description and tab stop on it
   attached.teardown();
 });
 
-test("a press on the pill while the figure waits engages it; once engaged the pill takes no press", async () => {
+test("a press on the pill while the figure waits engages it; once engaged a press on it leaves", async () => {
   const { canvas, seen, teardown } = await attach({ use: [" "] });
   const pill = canvas.parent?.children[1]?.children.find((c) => c.className === "cl-keys-pill");
   const press = { isPrimary: true, prevented: false, preventDefault: () => void (press.prevented = true) };
@@ -190,7 +190,8 @@ test("a press on the pill while the figure waits engages it; once engaged the pi
   canvas.fire("focus", {});
   const later = { isPrimary: true, prevented: false, preventDefault: () => void (later.prevented = true) };
   pill?.fire("pointerdown", later);
-  assert.equal(later.prevented, false);
+  assert.equal(later.prevented, true);
+  assert.equal(canvas.calls.at(-1), "blur", "the engaged pill leaves, as Esc does");
   runFrames(1);
   assert.deepEqual(seen, [], "the pill's press is not a sketch input");
   teardown();

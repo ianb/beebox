@@ -12,7 +12,7 @@
 .cl-canvas { display: block; width: 100%; max-width: 100%; height: auto; outline: none; cursor: default; border-radius: 6px; background: #05070d; }
 /* Key states (plan:canvas-loop-figure-keys), drawn by keys/overlay.ts over a canvas whose sketch declares keys:
    corner brackets like a viewfinder, and a small pill with a keyboard icon and the hint. The overlay takes
-   no pointer input (but a press on the pill while it waits engages). Theme it with these variables. */
+   no pointer input, but the pill does: a press on it while waiting engages, and while engaged leaves. Theme it with these variables. */
 :root {
   --cl-keys-wants: #a3b1c6;                      /* brackets while the figure waits for keys */
   --cl-keys-ring: #3b82f6;                       /* brackets while engaged */
@@ -39,7 +39,7 @@
 .cl-keys[data-corner="bottom-right"] .cl-keys-pill { left: auto; right: var(--cl-keys-pill-inset); }
 .cl-keys[data-corner="top-left"] .cl-keys-pill { bottom: auto; top: var(--cl-keys-pill-inset); }
 .cl-keys[data-corner="top-right"] .cl-keys-pill { bottom: auto; left: auto; top: var(--cl-keys-pill-inset); right: var(--cl-keys-pill-inset); }
-.cl-keys[data-cl-keys="wants"] .cl-keys-pill { pointer-events: auto; cursor: pointer; }
+.cl-keys[data-cl-keys="wants"] .cl-keys-pill, .cl-keys[data-cl-keys="engaged"] .cl-keys-pill { pointer-events: auto; cursor: pointer; }
 .cl-keys[data-cl-keys="engaged"] .cl-keys-pill { opacity: 1; }
 .cl-keys-icon { flex: 0 0 auto; width: 16px; height: 12px; }
 .cl-keys-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
