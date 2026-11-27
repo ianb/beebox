@@ -54,11 +54,20 @@ function stem(file: string): string {
   return file.endsWith(".md") ? file.slice(0, -".md".length) : file;
 }
 
-/** The first of `<dir>/<name>.md`, `<dir>/<name>_2.md`, … not in `taken`. */
+/**
+ * The collision key of a path. Box filesystems can be case-insensitive
+ * (macOS by default), where `Menu.md` and `menu.md` are one file; two tabs
+ * must never share one, or an edit would push into both.
+ */
+function pathKey(file: string): string {
+  return file.toLowerCase();
+}
+
+/** The first of `<dir>/<name>.md`, `<dir>/<name>_2.md`, … whose key is not in `taken`. */
 function freePath(dir: string, opts: { name: string; taken: ReadonlySet<string> }): string {
   for (let n = 1; ; n++) {
     const candidate = n === 1 ? `${dir}/${opts.name}.md` : `${dir}/${opts.name}_${String(n)}.md`;
-    if (!opts.taken.has(candidate)) return candidate;
+    if (!opts.taken.has(pathKey(candidate))) return candidate;
   }
 }
 
@@ -86,7 +95,7 @@ export function planTabFiles(input: {
     if (tab !== undefined && tab.title === record.title && tab.parentId === record.parentId) kept.add(file);
   }
 
-  const taken = new Set(kept);
+  const taken = new Set([...kept].map(pathKey));
   const fileOf = new Map<string, string>();
   const assignments: TabAssignment[] = [];
   for (const tab of tabs) {
@@ -98,7 +107,7 @@ export function planTabFiles(input: {
       const parentFile = tab.parentId === undefined ? undefined : fileOf.get(tab.parentId);
       const dir = parentFile === undefined ? TABS_DIR : stem(parentFile);
       file = freePath(dir, { name: safeFilename(tab.title, "tab"), taken });
-      taken.add(file);
+      taken.add(pathKey(file));
     }
     fileOf.set(tab.id, file);
     assignments.push({

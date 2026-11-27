@@ -134,6 +134,7 @@ void test("A scratch doc is deleted even when reading it back fails", async (t) 
   await connector.sync();
   t.check(drive.batchUpdateLog, []);
   t.check(drive.files.map((f) => f.id), ["doc-p"]);
+  t.check(await syncProblem(box), "Could not push the edited tabs (socket hang up); retrying on the next sync.");
 });
 
 void test("Stripped trailing whitespace in a nested list on the second tab parks that tab", async (t) => {
@@ -187,4 +188,42 @@ void test("A checked box refuses the push; a remote change meanwhile parks once 
   box.commitAll("merged");
   await connector.sync();
   t.check(drive.batchUpdateLog.map((entry) => entry.tabIds), [["t.0"]]);
+});
+
+// Throwing away an edit that was parked must not leave the file at the old
+// text with a baseline that says it is current: the next pull re-exports it.
+void test("A conflicted edit that is reverted instead of merged gets the remote text back", async (t) => {
+  const { box, drive, document, connector } = await syncedParty();
+  await editMenu(box, "Local soup.\n");
+  document.structure.revisionId = "rev-2";
+  document.tabs![0]!.markdown = "Remote soup.\n";
+  await connector.sync();
+  t.check(await box.read("_content/drive/Party.attach/tabs/Menu.remote.md"), "Remote soup.\n");
+
+  await editMenu(box, "Soup.\n");
+  await unlink(join(box.root, "_content/drive/Party.attach/tabs/Menu.remote.md"));
+  box.commitAll("discard the edit");
+  await connector.sync();
+  t.check(await box.read("_content/drive/Party.attach/tabs/Menu.md"), "Remote soup.\n");
+  t.check(drive.batchUpdateLog, []);
+});
+
+// A doc that drops to one tab while two tab files hold edits: the kept tab
+// files are still pending, so the baseline must not move past them.
+void test("Dropping to one tab with edits pending keeps them pending against the old revision", async (t) => {
+  const { box, drive, document, connector } = await syncedParty();
+  await editMenu(box, "Local soup.\n");
+  await box.write("_content/drive/Party.attach/tabs/Guests.md", "Local guests.\n");
+  box.commitAll("edit both");
+  document.tabs = [{ id: "t.0", title: "Menu", markdown: "Remote soup.\n" }];
+  document.exports.set("text/markdown", "Remote soup.\n");
+  document.structure.revisionId = "rev-2";
+  await connector.sync();
+  // Guests is gone upstream: refused. Delete it as told; the Menu edit was made
+  // against rev-1, so it parks rather than overwriting rev-2.
+  await unlink(join(box.root, "_content/drive/Party.attach/tabs/Guests.md"));
+  box.commitAll("drop guests");
+  await connector.sync();
+  t.check(drive.batchUpdateLog, []);
+  t.check(await box.read("_content/drive/Party.attach/tabs/Menu.remote.md"), "Remote soup.\n");
 });

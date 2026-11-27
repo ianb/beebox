@@ -35,7 +35,8 @@ export interface FakeSpreadsheet {
 export interface FakeDocumentStructure {
   documentId: string;
   title: string;
-  revisionId: string;
+  /** Absent models a read-only share, where Google reports no revision. */
+  revisionId?: string;
   body?: DocumentBody;
   inlineObjects?: Record<string, unknown>;
   footnotes?: Record<string, unknown>;

@@ -86,7 +86,7 @@ const docsHandler: DriveTypeHandler = {
     // (see sync-state.ts); not at all when the content could not be read.
     if (content.baselineMayMove) {
       reconcileBaseline(state, {
-        remote: { modifiedTime: file.modifiedTime, revisionId: doc ? doc.revisionId : null },
+        remote: { modifiedTime: file.modifiedTime, revisionId: doc?.revisionId ?? null },
         parkedCopyExists: hasRemoteFile,
         dirty: content.dirty,
       });
@@ -98,7 +98,7 @@ const docsHandler: DriveTypeHandler = {
       // Without the Docs API, fall back to Drive metadata (no revision).
       title: doc ? doc.title : file.name,
       modified: file.modifiedTime,
-      revision: doc ? doc.revisionId : "",
+      revision: doc?.revisionId ?? "",
       link: file.webViewLink ?? `https://docs.google.com/document/d/${file.id}/edit`,
       owner: file.owners?.[0]?.emailAddress ?? "unknown",
       layout: content.layout,

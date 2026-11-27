@@ -166,7 +166,7 @@ async function run(service: GoogleDriveService, docId: string): Promise<boolean>
   const doc = await service.getDocument(docId);
   ok = report("the doc still has its tabs", doc.tabs.length === 2 && doc.tabs[1]?.childTabs?.length === 1) && ok;
 
-  const before = (await service.getDocument(docId)).revisionId;
+  const before = (await service.getDocument(docId)).revisionId ?? "";
   const nudge = [{ insertText: { location: { index: 1, tabId: "t.0" }, text: "x" } }];
   await service.batchUpdateDocument(docId, { requests: nudge, requiredRevisionId: before });
   try {

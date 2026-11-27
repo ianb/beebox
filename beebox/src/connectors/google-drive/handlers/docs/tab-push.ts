@@ -127,7 +127,21 @@ function clearTab(tab: DocumentTab): unknown[] {
   return [{ deleteContentRange: { range: { startIndex: 1, endIndex: end - 1, tabId: tab.tabProperties.tabId } } }];
 }
 
+/**
+ * Push the edited tab files. Any failure before the batch is applied — an
+ * export, a scratch import, a Docs read — leaves Google untouched (the batch
+ * is atomic and is sent last), so it becomes a refusal: the pull that follows
+ * still runs and the card says why, and the next sync retries.
+ */
 export async function pushTabLayout(input: TabPushInput): Promise<PushResult> {
+  try {
+    return await pushTabEdits(input);
+  } catch (e) {
+    return refuse(input, `Could not push the edited tabs (${errorMessage(e)}); retrying on the next sync.`);
+  }
+}
+
+async function pushTabEdits(input: TabPushInput): Promise<PushResult> {
   const { file, service, state } = input;
   const read = await tryGetDocument(service, { fileId: file.id, fileName: file.name });
   if (read.doc === null) {
@@ -159,7 +173,7 @@ export async function pushTabLayout(input: TabPushInput): Promise<PushResult> {
   if (doc.revisionId !== base) {
     return park(input, {
       edits,
-      remote: { modifiedTime: file.modifiedTime, revisionId: doc.revisionId },
+      remote: { modifiedTime: file.modifiedTime, revisionId: doc.revisionId ?? null },
       why: "remote changed since last pull",
     });
   }

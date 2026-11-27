@@ -5,7 +5,8 @@
  * Drive's import replaces the whole document and leaves one tab, so the
  * push must know the doc has exactly one tab. Order (plan:gdoc-tabs, Track 2):
  * 1. Only when no Docs revision is stored (the last pull could not read the
- *    Docs API): divergence by `modifiedTime` → park upstream as `.remote.md`.
+ *    Docs API): divergence by `modifiedTime` or by an export that differs
+ *    from the last pulled one → park upstream as `.remote.md`.
  *    With a revision, the revision decides (step 3): Drive's `modifiedTime`
  *    settles a moment after a write (measured 2026-11-27), so the pull right
  *    after this connector's own upload records a time that then moves.
@@ -66,21 +67,29 @@ function refuse(input: SinglePushInput, reason: string): PushResult {
 export async function pushSingleLayout(input: SinglePushInput): Promise<PushResult> {
   const { file, service, state, cardBasename } = input;
 
-  // 1. Divergence by modifiedTime, when there is no revision to go by. Read
-  // the revision before exporting, so the parked copy is at least as new as
-  // the revision recorded for it.
+  // 1. Without a revision to go by (the last pull could not read the Docs
+  // API), divergence is a moved modifiedTime or an export that differs from
+  // the one the local file was pulled as. The content comparison catches an
+  // edit Drive's lagging modifiedTime does not show yet. Read the revision
+  // before exporting, so the parked copy is at least as new as the revision
+  // recorded for it.
   const storedRevision = baselineRevision(state);
-  if (storedRevision === undefined && file.modifiedTime !== state.lastModified) {
+  let remoteMarkdown: string;
+  if (storedRevision === undefined) {
     const read = await tryGetDocument(service, { fileId: file.id, fileName: file.name });
-    const markdown = await service.exportFile(file.id, MARKDOWN_MIME);
-    const remote = { modifiedTime: file.modifiedTime, revisionId: read.doc?.revisionId ?? null };
-    return parkUpstream(input, { markdown, remote, why: "remote changed since last pull" });
+    remoteMarkdown = await service.exportFile(file.id, MARKDOWN_MIME);
+    const pulledAs = state.contentHashes[`${cardBasename}.md`];
+    if (file.modifiedTime !== state.lastModified || contentHash(remoteMarkdown) !== pulledAs) {
+      const remote = { modifiedTime: file.modifiedTime, revisionId: read.doc?.revisionId ?? null };
+      return parkUpstream(input, { markdown: remoteMarkdown, remote, why: "remote changed since last pull" });
+    }
+  } else {
+    remoteMarkdown = await service.exportFile(file.id, MARKDOWN_MIME);
   }
 
   // 2. The remote is at the baseline, so its export is the text the local
   // file was edited from. Stripped trailing whitespace is lint damage that
   // would flatten nested lists upstream.
-  const remoteMarkdown = await service.exportFile(file.id, MARKDOWN_MIME);
   if (stripsUpstreamTrailingWhitespace(input.localContent, remoteMarkdown)) {
     return parkUpstream(input, {
       markdown: remoteMarkdown,
@@ -103,7 +112,7 @@ export async function pushSingleLayout(input: SinglePushInput): Promise<PushResu
   }
   if (storedRevision !== undefined && read.doc.revisionId !== storedRevision) {
     const markdown = await service.exportFile(file.id, MARKDOWN_MIME);
-    const remote = { modifiedTime: file.modifiedTime, revisionId: read.doc.revisionId };
+    const remote = { modifiedTime: file.modifiedTime, revisionId: read.doc.revisionId ?? null };
     return parkUpstream(input, { markdown, remote, why: "remote changed since last pull" });
   }
   const tabs = countTabs(read.doc);

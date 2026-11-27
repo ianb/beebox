@@ -9,6 +9,16 @@ import { contentHash } from "../../../../lib/content-hash.js";
 import { errnoCode } from "../../../../shared/error-guards.js";
 import type { DriveFile, GoogleDriveService } from "../../../../services/google-drive/core.js";
 import type { FileState } from "../../types.js";
+import { recordParked, type RemoteState } from "./sync-state.js";
+
+async function readOptional(filePath: string): Promise<string | null> {
+  try {
+    return await fs.readFile(filePath, "utf-8");
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return null;
+    throw e;
+  }
+}
 
 const MARKDOWN_MIME = "text/markdown";
 
@@ -19,6 +29,8 @@ export async function pullSingleLayout(input: {
   boxRoot: string;
   localDir: string;
   cardBasename: string;
+  /** The remote state this pull read, recorded if the export has to be parked. */
+  remote: RemoteState;
 }): Promise<{ written: string[]; dirty: boolean }> {
   const { state, localDir, boxRoot } = input;
   const relPath = `${input.cardBasename}.md`;
@@ -28,10 +40,20 @@ export async function pullSingleLayout(input: {
   const storedHash = state.contentHashes[relPath];
 
   if (storedHash === undefined) {
-    // First pull.
     await fs.mkdir(localDir, { recursive: true });
-    await fs.writeFile(mdPath, markdown);
     state.contentHashes[relPath] = newHash;
+    const existing = await readOptional(mdPath);
+    if (existing !== null && existing !== markdown) {
+      // A file the connector has no record of (a tab-layout card returning to
+      // one tab, or bookkeeping lost): keep it and park the export beside it,
+      // the usual merge flow. It now reads as an edit against this export.
+      const parked = path.join(localDir, `${input.cardBasename}.remote.md`);
+      await fs.writeFile(parked, markdown);
+      recordParked(state, input.remote);
+      return { written: [path.relative(boxRoot, parked)], dirty: true };
+    }
+    // First pull.
+    await fs.writeFile(mdPath, markdown);
     return { written: [path.relative(boxRoot, mdPath)], dirty: false };
   }
 

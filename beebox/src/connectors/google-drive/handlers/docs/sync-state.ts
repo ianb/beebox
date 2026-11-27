@@ -69,10 +69,11 @@ export function reconcileBaseline(
   opts: { remote: RemoteState; parkedCopyExists: boolean; dirty: boolean },
 ): void {
   if (opts.parkedCopyExists) {
+    // A `.remote.md` parked before `parked` was recorded has no known
+    // revision: hold the baseline where it is, so the push after the merge
+    // compares against it and parks again if the remote moved meanwhile.
     const parked = readParked(state);
-    // A `.remote.md` parked before `parked` was recorded keeps the old
-    // behavior: the baseline follows the remote.
-    setBaseline(state, parked ?? opts.remote);
+    if (parked !== null) setBaseline(state, parked);
     return;
   }
   delete state.extra[PARKED];
