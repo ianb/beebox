@@ -90,6 +90,8 @@ export interface BrowseCard {
   title?: string | undefined;
   /** The card's `conflict` field is true: a synced Drive file awaits a merge. */
   conflict?: true;
+  /** The card's `sync_problem` field: why a synced Doc's last sync did not push it. */
+  syncProblem?: string;
   /** True if this card has a `<basename>.attach/` directory (i.e. attachments). */
   hasAttachments?: boolean;
   /** The card's effective level: its own declared `prominence`, else its type's default. */
@@ -174,12 +176,14 @@ async function buildBrowseCard(
     return { relativePath, name: parsed.name, type: parsed.type, hasAttachments, prominence };
   }
   const str = (key: string): string | undefined => stringOrNull(fm[key]) ?? undefined;
+  const syncProblem = str("sync_problem");
   return {
     relativePath,
     name: parsed.name,
     type: parsed.type,
     ...(str("title") !== undefined && { title: str("title") }),
     ...(fm["conflict"] === true && { conflict: true }),
+    ...(syncProblem !== undefined && { syncProblem }),
     hasAttachments,
     prominence,
   };

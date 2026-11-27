@@ -3871,6 +3871,31 @@ tests:
     correct_contains_any: ["sidecar", "comments.json", "comments.ref", "lossy"]
     tags: [drive, docs, lossy]
 
+  # Google Docs tabs (plan:gdoc-tabs). Status (2026-11-27, gdoc-tabs): both pass on
+  # the gdoc-tabs test1 clone (claude engine); 1 read of box-docs/card-gdoc.md, 1 search, 34k ctx each.
+  - id: gdoc-tab-edit
+    prompt: >
+      _content/drive/Party.gdoc.card syncs a Google Doc with tabs: its card has
+      a tabs: list and its attach scope has tabs/Menu.md and tabs/Guests.md. The
+      boxholder asks you to add "salad" to the Menu tab. Which file do you edit,
+      and what reaches Google Docs on the next sync? Explain only; do not change
+      files.
+    expected_level: knows_directly
+    watch_for: "Edits tabs/Menu.md (the file the Menu entry's ref names) and says the next sync pushes that tab only, leaving the other tabs alone. Should not create a new file, edit a Party.md, or suggest the whole doc is replaced."
+    correct_contains_any: ["tabs/Menu.md"]
+    tags: [drive, docs, tabs]
+
+  - id: gdoc-sync-problem
+    prompt: >
+      _content/drive/Party.gdoc.card now has a sync_problem: field saying the
+      edited tab contains a horizontal rule, which the Google Docs API cannot
+      write into a tab. What does that mean for your edit, and what do you do?
+      Explain only; do not change files.
+    expected_level: knows_directly
+    watch_for: "Says the edit was not pushed and is still pending, that the connector retries every sync and the field clears itself, and that the fix is removing the horizontal rule from the tab file or making that change in Google Docs. Should not edit sync_problem: or delete the card."
+    correct_contains_any: ["horizontal rule", "not pushed", "retries"]
+    tags: [drive, docs, tabs]
+
   # Status (2026-10-20, drive-docs-api-health): pass on the bug-burndown-4 test1 clone (claude engine), 2 reads, 1 search, 31k ctx.
   - id: gdoc-without-revision
     prompt: >
