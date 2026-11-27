@@ -6,7 +6,10 @@ labels: [connectors, google-drive]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main session — a box agent refused to push a synced Google Doc that has tabs
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-27):** Resolved by the gdoc-tabs branch (per-tab pull and push, refuse unsafe pushes with a reason on the card); implemented as in beebox/docs/implemented-plans/gdoc-tabs.md. Existing tabbed cards convert on next sync.
 
 Google Docs can have several tabs. The Drive connector's docs handler
 (`beebox/src/connectors/google-drive/handlers/docs/handler.ts`) does not know
@@ -47,5 +50,5 @@ connector stops the push or warns about it.
 
 ## Related
 
-- [Google Docs 403 SERVICE_DISABLED crashes inspect](../closed/bugs/2026-09-21-gdoc-inspect-403-misattributed-to-scope.md)
-- [Paired documents](../exploration/2026-11-24-paired-documents-reject-one-sided-edits.md)
+- [Google Docs 403 SERVICE_DISABLED crashes inspect](2026-09-21-gdoc-inspect-403-misattributed-to-scope.md)
+- [Paired documents](../../exploration/2026-11-24-paired-documents-reject-one-sided-edits.md)

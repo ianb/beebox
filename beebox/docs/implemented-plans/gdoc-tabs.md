@@ -1,9 +1,9 @@
 ---
 title: "Google Docs tabs: pull per tab, push per tab, never flatten"
-status: draft
+status: implemented
 workstream: gdoc-tabs
 issues:
-  - ../../../issues/bugs/2026-11-26-google-docs-tabs-lost-on-push.md
+  - ../../../issues/closed/bugs/2026-11-26-google-docs-tabs-lost-on-push.md
 ---
 # Google Docs tabs: pull per tab, push per tab, never flatten
 
