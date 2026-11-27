@@ -34,3 +34,7 @@ Shape discussed (not decided):
 - Headless renders draw a stand-in box at an estimated size, as `v.control` does.
 
 Related: `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (a page handle for params and triggers).
+
+## Direction from the boxholder (2026-11-27)
+
+"I would be interested in things like the popups or buttons being part of canvas-loop. Then they really are dependent on the containers, TEA principal, etc." Leaning: canvas-loop owns an Elm-style HTML layer. `draw` returns HTML nodes beside canvas drawings from a small fixed vocabulary (text, links, buttons, toggles, chips, lists, images, small inputs, anchored panels and popups). Every meaningful state (a toggle's value, the open card, the selected chip) lives in the model, and DOM events arrive in `update` as recorded messages. Only transient browser state (focus, caret, hover, a popup's scroll position) stays in the DOM. The host page keeps everything outside the figure's mount element. The concern raised: this must not grow into a React- or Svelte-like framework, so the vocabulary needs a firm boundary.
