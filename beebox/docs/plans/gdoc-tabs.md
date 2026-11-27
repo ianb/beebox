@@ -432,16 +432,17 @@ the parser for that reason.
       deleted in Google Docs; its edit in tabs/Menu.md cannot be pushed").
     - New paths: `tabs/<safe title>.md`, child tabs under
       `tabs/<safe parent title>/<safe title>.md`; a path already reserved by
-      another tabId, or a duplicate title at one level, gets ` (2)`, ` (3)`.
+      another tabId, or a duplicate title at one level, gets `_2`, `_3`
+      (`safeFilename` already turns spaces into underscores).
       So a new tab named like a deleted one never inherits the deleted tab's
       pending edit.
   - **Export check** (`checkTabExports(tabs, exports)`, pure), aimed at
     the realistic failure: the undocumented endpoint starts ignoring `tab=`
     and returns one tab's Markdown for every tab. Two rules, either failing
-    the whole export like a 429: (a) for each tab, its plain text from the
-    Docs structure, reduced to letters and digits, appears in its export
-    reduced the same way after Markdown link targets `](…)` are removed (a
-    footnote section appended by the exporter still passes); (b) two tabs
+    the whole export like a 429: (a) for each tab, the words of its text from the
+    Docs structure appear in order among the words of its export (words,
+    not characters: the exporter inserts link URLs, footnote markers and
+    escapes between them, which a character comparison would reject); (b) two tabs
     whose structure plain text differs at all (compared unreduced, so `C++`
     and `C--` count as different) must not receive identical exports. Push
     uses rule (a) on every export it consumes (conflict park, whitespace
@@ -493,7 +494,7 @@ the parser for that reason.
   titles, clean rename moves the file, dirty rename keeps path and tabId,
   deleted tab with dirty file becomes an orphan, and: delete `Menu`, create a
   different `Menu`, two passes with the old file dirty → the new tab gets
-  `Menu (2).md`); `checkTabExports` tests (escaped `\+`, table pipes, a
+  `Menu_2.md`); `checkTabExports` tests (escaped `\+`, table pipes, a
   link `[guide](https://example.test)`, every tab given the first tab's
   Markdown → fails). Then the pull and card
   change with fake-based tests: first pull of a 3-tab doc; unchanged
@@ -679,7 +680,7 @@ its design.
 | Per-tab export returns 429 HTML | Track 3 test (fake 429) | retry ×3, then no write, state not advanced, `sync_problem` | clear |
 | Per-tab endpoint removed or changed by Google (non-Markdown content type) | Track 1 unit test on content-type check | `TabExportError`, same as 429 path | clear |
 | Tab deleted upstream while its file has a local edit | Track 5 test | file kept, push refused naming it | clear |
-| Two tabs with the same title | `planTabFiles` test | ` (2)` suffix | clear |
+| Two tabs with the same title | `planTabFiles` test | `_2` suffix | clear |
 | Edited tab contains HR / code block / image / checked box | Track 4/5 tests | push refused naming constructs | clear |
 | Remote edited between the conflict check and `batchUpdate` (including during scratch import) | Track 5 fake test | `requiredRevisionId: base` → 400 → nothing written, next pass parks | clear (log + conflict next pass) |
 | Tab added upstream between the single-tab check and the Drive upload | none (window is one HTTP round trip) | accepted residual race, boxholder decision | silent; same class as today's concurrent-edit overwrite |
