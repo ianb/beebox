@@ -10,7 +10,8 @@ import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js
 import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
-import type { ControlBox, GestureMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
 import type { TeaScriptEvent } from "../../headless/tea-events.js";
@@ -25,7 +26,7 @@ import { HitScenes } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
-import { gestureIntent, gestureMsg } from "./gesture-input.js";
+import { gestureIntent } from "./gesture-input.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
@@ -337,7 +338,7 @@ export class Runtime {
     return "targets" in msg ? { ...emitted, targets: msg.targets } : emitted;
   }
 
-  #toMsg(intent: Intent): Msg | GestureMsg {
+  #toMsg(intent: Intent): Msg {
     switch (intent.type) {
       case "mousedown":
       case "mouseup":
@@ -347,18 +348,17 @@ export class Runtime {
         const { target, targets } = this.#hits.at([this.#mouseX, this.#mouseY]);
         const { details, state } = pointerDetails(this.#clicks, { ...intent, frame: this.#frame, x: this.#mouseX, y: this.#mouseY });
         this.#clicks = state;
-        const msg = { type: intent.type, x: this.#mouseX, y: this.#mouseY, target, targets, ...details };
-        return intent.type === "mouseup" && intent.cancelled === true ? { ...msg, type: "mouseup", cancelled: true } : msg;
+        return pointerMsg(intent.type, { at: { x: this.#mouseX, y: this.#mouseY, target, targets, ...details }, cancelled: intent.cancelled === true });
       }
       case "wheel":
       case "pinch":
         // A gesture is at its own point; it does not move the pointer.
-        return gestureMsg(intent, this.#hits.at([intent.x ?? 0, intent.y ?? 0]));
+        return gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, ...this.#hits.at([intent.x ?? 0, intent.y ?? 0]) });
       case "mouseleave":
-        return { type: "mouseleave" };
+        return { type: "pointer", phase: "leave" };
       case "keydown":
       case "keyup":
-        return { type: intent.type, key: intent.key ?? "" };
+        return keyMsg(intent.type, intent.key ?? "");
       case "param":
         this.#params = Object.freeze({ ...this.#params, [intent.name]: intent.value });
         this.#dirty = true;
@@ -368,15 +368,13 @@ export class Runtime {
     }
   }
 
-  #fold(msg: Msg | GestureMsg): boolean {
+  #fold(msg: Msg): boolean {
     const next = this.#module.update(this.#model, msg, this.#util);
     // A box sketch (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    // A figure written before `mouseleave` existed has no case for it: it keeps its model (headless runs, which send it only from an events file, stay strict).
-    if (next === undefined && msg.type === "mouseleave") return false;
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type });
+    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal — compute before freezing
     // (frozen() returns the same reference it froze, so it must run first).
     const changed = next !== this.#model;

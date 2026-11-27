@@ -111,20 +111,16 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
   switch (msg.type) {
     case "tick":
       return tick(model);
-    case "keydown": {
+    case "key": {
       const d = dirOfKey(msg.key);
-      return d ? press(model, d) : { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
-    }
-    case "keyup": {
-      const d = dirOfKey(msg.key);
+      if (msg.phase === "down") return d ? press(model, d) : { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
       return d ? release(model, d) : { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
     }
     case "param":
       return withParam(model, msg.name, msg.value);
-    case "mousedown":
-    case "mouseup":
-    case "mousemove":
-    case "mouseleave":
+    case "pointer":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
   }

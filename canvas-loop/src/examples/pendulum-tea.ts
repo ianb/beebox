@@ -49,12 +49,10 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       return swing(model, u.params.length);
     case "param":
       return init(u);
-    case "mousedown":
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
-    case "mouseleave":
+    case "pointer":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

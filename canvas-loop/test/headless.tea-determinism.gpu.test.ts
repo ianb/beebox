@@ -36,8 +36,8 @@ test("a run that calls u.handled() is still byte-identical across two runs", asy
     canvas: undefined,
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: { n: number }, msg: { type: string }, u: { handled: (name: string) => void }) => {
-      if (msg.type === "mousedown") {
+    update: (model: { n: number }, msg: { type: string; phase?: string }, u: { handled: (name: string) => void }) => {
+      if (msg.type === "pointer" && msg.phase === "down") {
         u.handled("tap");
         return { n: model.n + 1 };
       }
@@ -68,8 +68,8 @@ test("param changes are logged and selection hit-tests land on moving planets", 
   await teaRun(teaRunOptions(module, { outDir: dir, frames: 120, events }));
   const transcript = readFileSync(`${dir}/transcript.md`, "utf8");
   assert.ok(transcript.includes("**[frame 70]** param: speed-scale → 2.5"), "param change auto-logged");
-  assert.match(transcript, /\*\*\[frame 30\]\*\* mousedown \(\d+,\d+\) on planet-Venus → select Venus/u, "click hit a moving planet");
-  assert.match(transcript, /\*\*\[frame 100\]\*\* mousedown \(\d+,\d+\) on planet-Earth → select Earth/u, "click hit under a changed speed-scale");
+  assert.match(transcript, /\*\*\[frame 30\]\*\* pointer down \(\d+,\d+\) on planet-Venus → select Venus/u, "click hit a moving planet");
+  assert.match(transcript, /\*\*\[frame 100\]\*\* pointer down \(\d+,\d+\) on planet-Earth → select Earth/u, "click hit under a changed speed-scale");
 });
 
 test("a different seed changes the output", async () => {

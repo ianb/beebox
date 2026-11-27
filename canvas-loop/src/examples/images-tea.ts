@@ -37,16 +37,15 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
       if (model.pending) return { pending: false, spunAt: msg.t, spun: 0 };
       if (model.spunAt === undefined || model.spun >= SPIN) return model;
       return { ...model, spun: Math.min(SPIN, msg.t - model.spunAt) };
-    case "mousedown":
+    case "pointer":
+      if (msg.phase !== "down") return model;
       if (!msg.targets.includes("badge")) return model;
       u.handled("spin");
       return { ...model, pending: true };
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

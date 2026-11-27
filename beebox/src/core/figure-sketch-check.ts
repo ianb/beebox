@@ -65,12 +65,15 @@ export type FigureSketchCheck =
     removed: string | undefined;
   };
 
+/** The box-docs name of canvas-loop's migration note for the grouped `Msg` (its `migrations/msg-categories.md`), which a type error naming an old message type points to. */
+export const CANVAS_LOOP_MSG_MIGRATION_DOC = "canvas-loop-msg-categories.md";
+
 /** The settings a box figure is checked with: DOM types, and `@/…` from the box root. */
-function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]> } {
+function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]>; migrationDoc: string } {
   // canvas-loop's helper subpaths resolve here as the figure bundler resolves
   // them (webapp/views/compiler/canvas-loop-helpers.ts): from the workspace
   // source, or a packed install's shipped declarations.
-  return { packageRoot: canvasLoopRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] } };
+  return { packageRoot: canvasLoopRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] }, migrationDoc: `${CANVAS_LOOP_MSG_MIGRATION_DOC} (box-docs)` };
 }
 
 /** Type-check a canvas-loop figure's entry (absolute path) against the sketch contract. */

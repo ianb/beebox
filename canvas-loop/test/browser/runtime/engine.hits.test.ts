@@ -29,7 +29,7 @@ const textMeasure: TextMeasure = { width: () => 0, bounds: (_content, box) => ({
 const module: PlaygroundModule = {
   canvas: { width: 10, height: 10 },
   init: () => 0,
-  update: (model: unknown, msg: Msg) => (msg.type === "mousedown" && typeof model === "number" ? model + 1 : model),
+  update: (model: unknown, msg: Msg) => (msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model),
   draw: () => null,
 };
 
@@ -152,5 +152,5 @@ test("a recorded shift double-click replays headless to the same messages, click
   const replayed = parseTeaEvents(log, {}).flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
-  assert.deepEqual(seen.map((m) => (m.type === "mousedown" || m.type === "mouseup" ? m.clicks : 0)), [1, 1, 2, 2]);
+  assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [1, 1, 2, 2]);
 });

@@ -152,6 +152,37 @@ from another agent editing them; the plan now cites them by function name.
 The reviewer suggested cutting the `keys/` → `engage/` move; cut. The new
 helpers live in `keys/`.
 
+## Revision round: message categories
+
+Codex gpt-6.2-sol (`bin/cross-model-run --engine codex`), plan mode, on the
+"Message categories (revision)" section. Prompt:
+`scratch/cross-model/wheel-pinch-msg-categories.prompt.md`. 7 findings.
+
+1. **The card hides the migration pointer.** Accepted in part. The hint's
+   `was removed:` form makes the card show "This figure is being updated",
+   as for a removed View call; that is the established path for a figure
+   written for an earlier canvas-loop, and `bbx figure run` prints the
+   line. **Change:** the figure instructions' "being updated" paragraph
+   names the note, and a beebox test checks that an unmigrated figure's
+   `removed` line names `canvas-loop-msg-categories.md (box-docs)`. Not
+   changed: the learner's notice.
+2. **The hint misses `Extract<Msg, {type: "mousedown"}>` and single
+   quotes.** Accepted. **Change:** both quote styles; a source fallback for
+   a file whose errors name no old type; a test of the `Extract` case.
+3. **Keys replay contradicts "keys only if declared".** Accepted:
+   the rule is the page's. **Change:** plan, note and `Msg` comment qualify
+   it.
+4. **`Extract` by key phase is `never`.** Accepted. **Change:** `KeyMsg` is
+   two members.
+5. **Translate after click counting; phase in diagnostics.** Accepted; the
+   checkpoint already translates after `pointerDetails`, and the unhandled
+   fold keys on kind and phase. **Change:** `UnhandledMsgError` names the
+   phase.
+6. **`default: return model` fails the lint.** Accepted. **Change:** the
+   note and the plan say to name ignored kinds in grouped cases.
+7. **Track E, order, rollout and audit still name the scratch map and the
+   old types.** Accepted. **Change:** those sections revised.
+
 ## Residual risks for the boxholder
 
 - Whether two touches under `pan-x pan-y` reach the page as two pointers on

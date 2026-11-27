@@ -39,7 +39,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
   switch (msg.type) {
     case "param":
       return { ...model, verdict: judge(u.params.answer) };
-    case "mousedown": {
+    case "pointer": {
+      if (msg.phase !== "down") return model;
       const hit = ELEMENTS.find((e) => msg.targets.includes(`tile-${e.symbol}`));
       if (hit === undefined) return model;
       u.handled(`tile-${hit.symbol}`);
@@ -47,11 +48,9 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       return { ...model, shown };
     }
     case "tick":
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

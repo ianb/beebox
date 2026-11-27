@@ -24,7 +24,8 @@ import type { TeaScriptEvent } from "../tea-events.js";
 import { TeaUtil } from "../tea-util.js";
 import { renderTranscript } from "../transcript.js";
 import type { RunMeta } from "../transcript.js";
-import type { CanvasSize, GestureMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { FrameSurface } from "../frame-surface.js";
 import type { GpuHandle } from "../../device/open.js";
@@ -271,14 +272,14 @@ class TeaRunner {
     if (json !== undefined) this.#recorder.recordLog({ level: "log", message: `activity ${json}`, quiet });
   }
 
-  #fold(msg: Msg | GestureMsg): boolean {
+  #fold(msg: Msg): boolean {
     const model = this.#model;
     const next = this.#sketch("update", () => this.#options.module.update(model, msg, this.#util));
     // A box sketch (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type });
+    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal (freezing keeps the reference).
     const changed = next !== model;
     this.#model = next;
@@ -296,10 +297,10 @@ class TeaRunner {
       case "pinch":
         return gestureMsg(event, this.#surface.hitScene());
       case "mouseleave":
-        return { type: "mouseleave" };
+        return { type: "pointer", phase: "leave" };
       case "keydown":
       case "keyup":
-        return { type: event.type, key: event.key ?? "" };
+        return keyMsg(event.type, event.key ?? "");
       case "trigger":
         return { type: "trigger", name: event.name };
     }

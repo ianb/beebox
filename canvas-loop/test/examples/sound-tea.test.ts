@@ -46,7 +46,7 @@ test("a bar clicked with nothing falling sounds on the click's frame, rings gold
   let model = init(util);
   const models: Model[] = [];
   for (let frame = 0; frame <= 20; frame++) {
-    if (frame === 5) model = update(model, { type: "mousedown", x: 0, y: 0, target: "bar-0", targets: ["bar-0"] }, util);
+    if (frame === 5) model = update(model, { type: "pointer", phase: "down", x: 0, y: 0, target: "bar-0", targets: ["bar-0"] }, util);
     const tick: Msg = { type: "tick", frame, t: frame / 60 };
     model = update(model, tick, util);
     models.push(model);

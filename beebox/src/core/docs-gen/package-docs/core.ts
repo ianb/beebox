@@ -40,7 +40,7 @@ import { generateBbxCommands } from "./bbx-commands.js";
 import { generateCardDoc, generateConnectorsDocs } from "../content.js";
 import { generateProcedureGuide } from "./procedure-guide.js";
 import { generateTriageGuide } from "./triage.js";
-import { generateCanvasLoopDoc, generateCanvasLoopExamplesDoc, generateCanvasLoopTopicDocs } from "./canvas-loop-doc.js";
+import { CANVAS_LOOP_MSG_MIGRATION_DOC, generateCanvasLoopDoc, generateCanvasLoopExamplesDoc, generateCanvasLoopMsgMigrationDoc, generateCanvasLoopTopicDocs } from "./canvas-loop-doc.js";
 import { BOX_PACKAGE_DOCS, PACKAGE_DOCS_DIR_NAME, WHATS_NEW_FILE } from "../shared.js";
 
 export interface EngineDoc {
@@ -169,7 +169,9 @@ export function engineDocEntries(options?: { packageRoot?: string }): EngineDocE
   const prose = proseDocs(packageRoot);
   const cards = builtinCardDocs();
   const canvasLoopTopics = generateCanvasLoopTopicDocs().map(({ filename, readWhen, content }) => ({ doc: { filename, content }, readWhen, unlisted: true as const }));
-  return [...statics, ...canvasLoopTopics, ...prose, ...cards];
+  // Reached from the type error that names it (figure-sketch-check.ts), not from the index.
+  const msgMigration = { doc: { filename: CANVAS_LOOP_MSG_MIGRATION_DOC, content: generateCanvasLoopMsgMigrationDoc() }, readWhen: "A canvas-loop figure fails with `msg.type \"mousedown\" was removed` (or another old message name): the mechanical migration to the grouped `Msg`.", unlisted: true as const };
+  return [...statics, ...canvasLoopTopics, msgMigration, ...prose, ...cards];
 }
 
 /** Every engine doc, computed from the running source (and `docs/box/`). */
