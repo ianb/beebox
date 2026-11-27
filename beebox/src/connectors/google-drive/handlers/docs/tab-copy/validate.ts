@@ -31,7 +31,8 @@ const ELEMENT_NAMES: Record<string, string> = {
   columnBreak: "column break",
 };
 
-const PRIVATE_USE = /[-]/;
+// Google's importer marks a fenced code block with private-use characters (U+E907).
+const PRIVATE_USE = /[\uE000-\uF8FF]/u;
 
 export interface ScanOptions {
   existingTabIds: ReadonlySet<string>;
