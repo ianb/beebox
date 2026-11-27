@@ -28,6 +28,13 @@ import { baselineRevision, currentBaseline, recordParked, recordPushRefusal } fr
 import { buildTabCopy } from "./tab-copy.js";
 import { checkTabExports, tabText } from "./tab-export-check.js";
 import type { TabFileMap } from "./tab-layout.js";
+import {
+  addParkedTabFiles,
+  forgetParkedTabFiles,
+  readParkedTabFiles,
+  readStaleTabFiles,
+  writeStaleTabFiles,
+} from "./tab-state.js";
 import { stripsUpstreamTrailingWhitespace } from "./whitespace.js";
 
 const SCRATCH_NAME = "Bee Box scratch — safe to delete";
@@ -60,10 +67,26 @@ function refuse(input: TabPushInput, reason: string): PushResult {
 
 /** Export one tab and check it is that tab's Markdown. */
 async function exportTab(input: TabPushInput, edit: TabEdit): Promise<string> {
-  const markdown = await input.service.exportDocTab(input.file.id, edit.tab.tabProperties.tabId);
+  const markdown = await forTab(edit, () => input.service.exportDocTab(input.file.id, edit.tab.tabProperties.tabId));
   const check = checkTabExports([{ title: edit.title, text: tabText(edit.tab), markdown }]);
   if (!check.ok) throw new TabExportMismatchError(check.reason);
   return markdown;
+}
+
+/** A per-tab step failed; the message names the tab. */
+class TabStepError extends Error {
+  constructor(options: { title: string; cause: unknown }) {
+    super(`tab "${options.title}": ${errorMessage(options.cause)}`, { cause: options.cause });
+    this.name = "TabStepError";
+  }
+}
+
+async function forTab<T>(edit: TabEdit, step: () => Promise<T>): Promise<T> {
+  try {
+    return await step();
+  } catch (e) {
+    throw new TabStepError({ title: edit.title, cause: e });
+  }
 }
 
 class TabExportMismatchError extends Error {
@@ -75,13 +98,19 @@ class TabExportMismatchError extends Error {
 
 /** Park each edited tab's upstream copy as `<file>.remote.md`. */
 async function park(input: TabPushInput, opts: { edits: TabEdit[]; remote: { modifiedTime: string; revisionId: string | null }; why: string }): Promise<PushResult> {
+  // Every export first: a failure partway must not leave one tab parked,
+  // which would hold back the retry of all of them.
+  const copies: Array<{ edit: TabEdit; markdown: string }> = [];
+  for (const edit of opts.edits) copies.push({ edit, markdown: await exportTab(input, edit) });
   const pushed: string[] = [];
-  for (const edit of opts.edits) {
+  for (const { edit, markdown } of copies) {
     const parked = path.join(input.localDir, `${edit.file.slice(0, -".md".length)}.remote.md`);
-    await fs.writeFile(parked, await exportTab(input, edit));
+    await fs.writeFile(parked, markdown);
     pushed.push(path.relative(input.boxRoot, parked));
   }
   recordParked(input.state, opts.remote);
+  // A parked file has the current upstream beside it; once merged it pushes.
+  addParkedTabFiles(input.state, opts.edits.map((edit) => edit.file));
   console.warn(`[google-drive] Refusing to push ${input.file.name}: ${opts.why}. Wrote upstream beside each edited tab file`);
   return { pushed };
 }
@@ -134,14 +163,42 @@ function clearTab(tab: DocumentTab): unknown[] {
  * still runs and the card says why, and the next sync retries.
  */
 export async function pushTabLayout(input: TabPushInput): Promise<PushResult> {
+  let prepared: PreparedBatch | PushResult;
   try {
-    return await pushTabEdits(input);
+    prepared = await prepareTabEdits(input);
   } catch (e) {
     return refuse(input, `Could not push the edited tabs (${errorMessage(e)}); retrying on the next sync.`);
   }
+  if (!("requests" in prepared)) return prepared;
+  // Outside the catch: once the batch is sent, a transport failure leaves
+  // its outcome unknown, which is not a refusal. It propagates like any
+  // connector error; the next pass reads the revision and sees what landed.
+  const { file, service, state } = input;
+  try {
+    await service.batchUpdateDocument(file.id, { requests: prepared.requests, requiredRevisionId: prepared.base });
+  } catch (e) {
+    if (!(e instanceof RevisionMismatchError)) throw e;
+    // Changed upstream after the check; the next sync parks the new copy.
+    console.warn(`[google-drive] Not pushing ${file.name}: ${e.message}`);
+    return { pushed: [] };
+  }
+  const pushedFiles = prepared.edits.map((edit) => edit.file);
+  for (const edit of prepared.edits) state.contentHashes[edit.file] = contentHash(edit.content);
+  writeStaleTabFiles(state, readStaleTabFiles(state).filter((stale) => !pushedFiles.includes(stale)));
+  forgetParkedTabFiles(state, pushedFiles);
+  return {
+    pushed: prepared.edits.map((edit) => path.relative(input.boxRoot, path.join(input.localDir, edit.file))),
+    wroteUpstream: true,
+  };
 }
 
-async function pushTabEdits(input: TabPushInput): Promise<PushResult> {
+interface PreparedBatch {
+  requests: unknown[];
+  base: string;
+  edits: TabEdit[];
+}
+
+async function prepareTabEdits(input: TabPushInput): Promise<PreparedBatch | PushResult> {
   const { file, service, state } = input;
   const read = await tryGetDocument(service, { fileId: file.id, fileName: file.name });
   if (read.doc === null) {
@@ -170,7 +227,12 @@ async function pushTabEdits(input: TabPushInput): Promise<PushResult> {
 
   // Diverged by Docs revision only: Drive's modifiedTime lags behind a Docs
   // API write, so it would read this connector's own last push as a remote edit.
-  if (doc.revisionId !== base) {
+  // A file the last export skipped (it held an edit) was never refreshed to
+  // `base`: its edit was made against an older revision, so it parks too,
+  // unless it is the merge of a copy parked for it.
+  const stale = new Set(readStaleTabFiles(state));
+  const parkedFor = readParkedTabFiles(state);
+  if (doc.revisionId !== base || edits.some((edit) => stale.has(edit.file) && !parkedFor.has(edit.file))) {
     return park(input, {
       edits,
       remote: { modifiedTime: file.modifiedTime, revisionId: doc.revisionId ?? null },
@@ -199,7 +261,7 @@ async function pushTabEdits(input: TabPushInput): Promise<PushResult> {
   const existingTabIds: ReadonlySet<string> = new Set(byId.keys());
   const requests: unknown[] = [];
   for (const edit of edits) {
-    const copy = await copyRequests(input, { edit, existingTabIds });
+    const copy = await forTab(edit, () => copyRequests(input, { edit, existingTabIds }));
     if ("unsupported" in copy) {
       return refuse(
         input,
@@ -209,14 +271,5 @@ async function pushTabEdits(input: TabPushInput): Promise<PushResult> {
     }
     requests.push(...clearTab(edit.tab), ...copy.requests);
   }
-  try {
-    await service.batchUpdateDocument(file.id, { requests, requiredRevisionId: base });
-  } catch (e) {
-    if (!(e instanceof RevisionMismatchError)) throw e;
-    // Changed upstream after the check; the next sync parks the new copy.
-    console.warn(`[google-drive] Not pushing ${file.name}: ${e.message}`);
-    return { pushed: [] };
-  }
-  for (const edit of edits) state.contentHashes[edit.file] = contentHash(edit.content);
-  return { pushed: edits.map((edit) => path.relative(input.boxRoot, path.join(input.localDir, edit.file))), wroteUpstream: true };
+  return { requests, base, edits };
 }

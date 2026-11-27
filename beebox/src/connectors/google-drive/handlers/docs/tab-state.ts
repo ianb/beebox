@@ -22,6 +22,7 @@ import type { TabFileMap } from "./tab-layout.js";
 
 const DOC_TABS = "docTabs";
 const STALE_TAB_FILES = "staleTabFiles";
+const PARKED_TAB_FILES = "parkedTabFiles";
 export const TABS_EXPORTED_REVISION = "tabsExportedRevision";
 
 /** The stored tab files; `{}` for a single-layout card. */
@@ -42,6 +43,7 @@ export function writeTabFiles(state: FileState, map: TabFileMap): void {
     delete state.extra[DOC_TABS];
     delete state.extra[TABS_EXPORTED_REVISION];
     delete state.extra[STALE_TAB_FILES];
+    delete state.extra[PARKED_TAB_FILES];
   } else {
     state.extra[DOC_TABS] = map;
   }
@@ -56,6 +58,26 @@ export function readStaleTabFiles(state: FileState): string[] {
 export function writeStaleTabFiles(state: FileState, files: string[]): void {
   if (files.length === 0) delete state.extra[STALE_TAB_FILES];
   else state.extra[STALE_TAB_FILES] = files;
+}
+
+/**
+ * Tab files a push parked an upstream copy for. A stale file in this set is
+ * being merged against that copy, so it pushes once merged instead of parking
+ * again. Cleared when the file is pushed or rewritten from an export.
+ */
+export function readParkedTabFiles(state: FileState): Set<string> {
+  const raw = state.extra[PARKED_TAB_FILES];
+  return new Set(Array.isArray(raw) ? raw.filter((file): file is string => typeof file === "string") : []);
+}
+
+export function addParkedTabFiles(state: FileState, files: string[]): void {
+  state.extra[PARKED_TAB_FILES] = [...new Set([...readParkedTabFiles(state), ...files])];
+}
+
+export function forgetParkedTabFiles(state: FileState, files: string[]): void {
+  const left = [...readParkedTabFiles(state)].filter((file) => !files.includes(file));
+  if (left.length === 0) delete state.extra[PARKED_TAB_FILES];
+  else state.extra[PARKED_TAB_FILES] = left;
 }
 
 /** Whether a connector file holds an unpushed edit: present, and not what was last synced. */

@@ -41,7 +41,6 @@ export async function pullSingleLayout(input: {
 
   if (storedHash === undefined) {
     await fs.mkdir(localDir, { recursive: true });
-    state.contentHashes[relPath] = newHash;
     const existing = await readOptional(mdPath);
     if (existing !== null && existing !== markdown) {
       // A file the connector has no record of (a tab-layout card returning to
@@ -49,11 +48,15 @@ export async function pullSingleLayout(input: {
       // the usual merge flow. It now reads as an edit against this export.
       const parked = path.join(localDir, `${input.cardBasename}.remote.md`);
       await fs.writeFile(parked, markdown);
+      // Hash and record only after the write: a failed write must not leave
+      // state that reads the unknown file as an ordinary edit.
+      state.contentHashes[relPath] = newHash;
       recordParked(state, input.remote);
       return { written: [path.relative(boxRoot, parked)], dirty: true };
     }
     // First pull.
     await fs.writeFile(mdPath, markdown);
+    state.contentHashes[relPath] = newHash;
     return { written: [path.relative(boxRoot, mdPath)], dirty: false };
   }
 

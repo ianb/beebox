@@ -134,7 +134,7 @@ void test("A scratch doc is deleted even when reading it back fails", async (t) 
   await connector.sync();
   t.check(drive.batchUpdateLog, []);
   t.check(drive.files.map((f) => f.id), ["doc-p"]);
-  t.check(await syncProblem(box), "Could not push the edited tabs (socket hang up); retrying on the next sync.");
+  t.check(await syncProblem(box), "Could not push the edited tabs (tab \"Menu\": socket hang up); retrying on the next sync.");
 });
 
 void test("Stripped trailing whitespace in a nested list on the second tab parks that tab", async (t) => {
@@ -226,4 +226,41 @@ void test("Dropping to one tab with edits pending keeps them pending against the
   await connector.sync();
   t.check(drive.batchUpdateLog, []);
   t.check(await box.read("_content/drive/Party.attach/tabs/Menu.remote.md"), "Remote soup.\n");
+});
+
+// A reverted tab whose refresh failed is still behind the baseline; an edit
+// made to it before a refresh succeeds parks instead of overwriting.
+void test("Editing a tab again before its missed refresh lands parks it", async (t) => {
+  const { box, drive, document, connector } = await syncedParty();
+  await editMenu(box, "Local soup.\n");
+  document.structure.revisionId = "rev-2";
+  document.tabs![0]!.markdown = "Remote soup.\n";
+  await connector.sync();
+  await editMenu(box, "Soup.\n");
+  await unlink(join(box.root, "_content/drive/Party.attach/tabs/Menu.remote.md"));
+  box.commitAll("discard the edit");
+  document.tabExportStatus = new Map([["t.0", 429]]);
+  await connector.sync();
+  document.tabExportStatus.clear();
+  await editMenu(box, "Soup and salad.\n");
+  await connector.sync();
+  t.check(drive.batchUpdateLog, []);
+  t.check(await box.read("_content/drive/Party.attach/tabs/Menu.remote.md"), "Remote soup.\n");
+});
+
+// Parking is all or nothing: one failed export leaves no `.remote.md` behind
+// that would hold back the retry of every tab.
+void test("A conflict whose second export fails parks nothing and says why", async (t) => {
+  const { box, document, connector } = await syncedParty();
+  await editMenu(box, "Local soup.\n");
+  await box.write("_content/drive/Party.attach/tabs/Guests.md", "Local guests.\n");
+  box.commitAll("edit both");
+  document.structure.revisionId = "rev-2";
+  document.tabExportStatus = new Map([["t.1", 429]]);
+  await connector.sync();
+  t.check(await syncProblem(box),
+    "Could not push the edited tabs (tab \"Guests\": Exporting Google Docs tab t.1 returned HTTP 429 (text/html) " +
+      "instead of Markdown); retrying on the next sync. Could not read every tab of this Google Doc " +
+      "(Exporting Google Docs tab t.1 returned HTTP 429 (text/html) instead of Markdown); retrying on the next sync.");
+  t.check(parseFrontmatterObject(await box.read("_content/drive/Party.gdoc.card"))?.["conflict"], undefined);
 });

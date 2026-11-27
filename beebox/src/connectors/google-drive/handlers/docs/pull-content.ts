@@ -88,13 +88,15 @@ export async function pullContent(input: {
       baselineMayMove: result.problem === null,
     };
   }
-  const dropped = inTabLayout
-    ? await dropCleanTabFiles({ state, localDir, boxRoot: input.boxRoot })
-    : { removed: [], keptDirty: false };
+  // The single file first: if its export fails, the tab files and their
+  // mappings are still there for the retry.
   const single = await pullSingleLayout({
     ...input,
     remote: { modifiedTime: input.file.modifiedTime, revisionId: doc?.revisionId ?? null },
   });
+  const dropped = inTabLayout
+    ? await dropCleanTabFiles({ state, localDir, boxRoot: input.boxRoot })
+    : { removed: [], keptDirty: false };
   const written = [...single.written, ...dropped.removed];
   return {
     written,
