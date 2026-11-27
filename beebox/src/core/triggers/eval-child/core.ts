@@ -12,7 +12,6 @@
  * command only imports the module and prints `{ label, tick }` for arming.
  */
 
-import * as fs from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -257,7 +256,13 @@ export async function runInspectChild(raw: unknown): Promise<void> {
   }
 }
 
-/** The whole of stdin, parsed as JSON. */
-export function readStdinJson(): unknown {
-  return JSON.parse(fs.readFileSync(0, "utf8"));
+/**
+ * The whole of stdin, parsed as JSON. Read as a stream to its end: the parent
+ * writes the job after spawning, and a synchronous read of a pipe that has no
+ * data yet fails with EAGAIN rather than waiting.
+ */
+export async function readStdinJson(input: AsyncIterable<Buffer | string>): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of input) chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
+  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
