@@ -2,7 +2,8 @@
  * Generate the chat-voice reference documentation for agents.
  *
  * Emitted into the package docs as chat-voice.md (docs-gen/package-docs.ts).
- * Covers per-message TTS overrides in the chat frontend. The voice list
+ * Covers per-message TTS overrides and `<persona>` role blocks in the chat
+ * frontend. The voice list
  * and base configuration live in the personality card rule
  * (card-personality.md in the package docs).
  */
@@ -10,13 +11,13 @@
 import { BOX_PACKAGE_DOCS } from "../docs-gen/shared.js";
 
 export function generateChatVoiceDoc(): string {
-  return `# Chat Voice: Per-Message TTS Overrides
+  return `# Chat Voice: Per-Message TTS Overrides and Personas
 
 Chat responses are spoken aloud when wrapped in \`<speech>\` tags. The base voice and delivery style come from the personality card's \`<speaking-voice>\` element — see \`${BOX_PACKAGE_DOCS}/card-personality.md\` for the available voices and style-instruction guidance.
 
 Speech is read as written, so say a formula in words inside \`<speech>\` ("E equals m c squared"); a TeX formula belongs in the displayed text.
 
-This doc covers **per-message overrides** — changing the voice or instructions for a single spoken segment.
+This doc covers **per-message overrides** — changing the voice or instructions for a single spoken segment — and **personas**, which label part of a reply (spoken or not) as a named role.
 
 Overrides apply only to the chat frontend. They have no effect in jobs, procedures, or non-chat contexts.
 
@@ -49,15 +50,36 @@ Typical uses:
 
 An unknown voice name logs a warning and falls back to the personality card's base voice.
 
-## Labeling the Speaker
+## Personas: Speaking as a Named Role
 
-Add a \`name\` attribute to show a small speaker label on that spoken chunk in the chat UI:
+When a reply speaks as someone other than you (a character in a role-play, a teacher beside that character), wrap that part in \`<persona name="…">\`:
+
+\`\`\`xml
+<persona name="Fruit seller">
+<speech voice="onyx">Buenos días. ¿Qué busca?</speech>
+
+Good morning. What are you looking for?
+</persona>
+
+<persona name="Teacher">
+"Busca" is the formal form. A seller uses it with a stranger.
+</persona>
+\`\`\`
+
+**What the person sees:** each persona is a block with the name in small capitals above it and a rule down the left side. Everything inside the block, written text and spoken chunks, reads as that role's words. It works the same in a typed chat with no \`<speech>\` at all.
+
+- A persona can hold \`<speech>\`, text, or both. Close it before the next role starts; do not put one persona inside another.
+- The persona tag changes the label only. To make a role sound different, put \`voice\` (and \`instructions\`) on the \`<speech>\` inside it. A \`voice\` applies to the one \`<speech>\` it is written on; the chat remembers nothing about a role.
+- Use it when a reply speaks as a role for more than a passing quote. When one reply mixes roles, mark each of them, the teacher or coach included. Text outside any persona is you speaking as yourself, with no label; an ordinary answer needs no persona.
+- A persona is a role you play. Words a real person actually said belong in a quote with attribution.
+
+For one labeled spoken line, \`name\` on \`<speech>\` is the short form and looks the same:
 
 \`\`\`xml
 <speech name="Bob" voice="onyx">Hi, I'm Bob!</speech>
 \`\`\`
 
-The label is **display-only** — it changes how the chunk looks (and reads in the replay menu), not how it sounds. Pair it with \`voice\` when role-playing or quoting distinct speakers so each line is both voiced and labeled. Omit it for ordinary narration; an unlabeled chunk shows no label.
+The label is **display-only**: it changes how the chunk looks, not how it sounds.
 
 ## Replacing Base Instructions
 
