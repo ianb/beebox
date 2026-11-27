@@ -788,6 +788,27 @@ boxholder's fail-safe rule.
 - Fixing Google's Markdown round-trip whitespace drift.
 - Paired documents (`issues/exploration/2026-11-24-paired-documents-reject-one-sided-edits.md`).
 
+## Residual risks after diff review
+
+Cross-model diff review (codex gpt-6.2-astra, two rounds; gpt-6.2-sol
+verification) found and fixed 19 defects. These remain, each needing an
+unlikely combination, accepted under "stop over-engineering rare failures":
+- A `.remote.md` parked by the old code while the remote then moved again:
+  the merge can push over the newer edit (the old code had this already).
+- First single-tab push after a Docs API outage: a collaborator edit landing
+  in the second between the export and the final read is overwritten.
+- A filesystem write or unlink failing partway through a park or a layout
+  change: a sidecar or a deletion can be left out of the sync commit.
+- A lost `batchUpdate` response: the next sync parks the connector's own
+  applied edit as a conflict (no data lost; the person deletes the copy).
+- A persistently failing tab export while a merge is pending re-parks the
+  merged tab until a pull succeeds.
+- An edit made during a rename's export window: the file survives but is no
+  longer bound to its tab.
+- Comment anchors in an edited tab are not attributed per tab: the
+  card-level comments sidecar holds them, but no per-tab warning says a push
+  can orphan them (needs the boxholder's call on how to present it).
+
 ## Open design questions
 
 1. Pacing value. Lean: 2 s between exports with the 429 retry ladder; a

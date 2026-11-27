@@ -214,20 +214,47 @@ async function removeObsolete(opts: {
   // Old paths to delete: moved-from files, removed tabs' files, and the
   // single-file copy the tab files replace. Never a path another tab now
   // uses (two tabs swapping titles), never one holding an edit.
-  // Compared case-insensitively: on macOS `Menu.md` and `menu.md` are one
-  // file, so a case-only rename must not delete the file it just wrote.
-  const destinations = new Set(plan.assignments.map((a) => a.file.toLowerCase()));
+  const destinations = plan.assignments.map((a) => a.file);
   const obsolete = [
     ...plan.assignments.flatMap((a) => (a.movedFrom === undefined ? [] : [a.movedFrom])),
     ...plan.removed,
     ...(state.contentHashes[singleFile] === undefined ? [] : [singleFile]),
   ];
   for (const rel of obsolete) {
-    if (destinations.has(rel.toLowerCase()) || dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) continue;
+    if (await isDestination({ localDir, relPath: rel, destinations })) {
+      // The same file under the new spelling: only its old hash key goes.
+      if (!destinations.includes(rel)) delete state.contentHashes[rel];
+      continue;
+    }
+    if (dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) continue;
     if (await removeClean({ state, localDir, relPath: rel })) written.push(path.relative(boxRoot, path.join(localDir, rel)));
   }
 
   return written;
+}
+
+/**
+ * Whether an old path is one of the files the plan just wrote. Compared as
+ * files, not strings: on a case-insensitive filesystem (macOS) a case-only
+ * rename's old and new paths are one file and must not be deleted; on a
+ * case-sensitive one (Linux) they are two, and the old one goes.
+ */
+async function isDestination(opts: { localDir: string; relPath: string; destinations: string[] }): Promise<boolean> {
+  if (opts.destinations.includes(opts.relPath)) return true;
+  const sameName = opts.destinations.filter((d) => d.toLowerCase() === opts.relPath.toLowerCase());
+  if (sameName.length === 0) return false;
+  let old: { ino: number; dev: number };
+  try {
+    old = await fs.stat(path.join(opts.localDir, opts.relPath));
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return false;
+    throw e;
+  }
+  for (const destination of sameName) {
+    const written = await fs.stat(path.join(opts.localDir, destination));
+    if (written.ino === old.ino && written.dev === old.dev) return true;
+  }
+  return false;
 }
 
 /** Write `markdown` as the `.remote.md` beside a connector file; its box-relative path. */
