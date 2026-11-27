@@ -1,5 +1,5 @@
 tests:
-  # === Persona blocks in chat replies (docs/plans/chat-persona.md) ===
+  # === Persona blocks in chat replies (docs/implemented-plans/chat-persona.md) ===
   # Status (2026-11-27, Claude): 2/2 passed on the chat-persona test1 clone.
   # Each agent read chat-voice.md (1 file, 0 searches). The role-play answer
   # used one persona block per role with no <speech> and described the named

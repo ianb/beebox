@@ -1,6 +1,6 @@
 ---
 title: "Persona spans in chat replies"
-status: draft
+status: implemented
 workstream: chat-persona
 issues: []
 ---
