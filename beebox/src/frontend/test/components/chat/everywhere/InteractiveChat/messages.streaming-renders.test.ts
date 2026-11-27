@@ -92,6 +92,9 @@ void test("The reply's first paragraph is already showing.", async (t) => {
     MessageErrorBoundary: 4,
     MessageListInner: 4,
     SelectionCapture: 4,
+    // The live row's prose renders through SpeechRun (inside
+    // AssistantSpeechText, which splits out persona blocks first).
+    SpeechRun: 4,
     TranscriptSelection: 4,
   });
 });

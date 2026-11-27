@@ -239,3 +239,15 @@ Forms are due Wednesday.</callout> and <callout context="later">second</callout>
     },
   }]);
 });
+
+// ## A persona block inside a callout reads as `Name: text`
+//
+// The chat draws `<persona name="…">` as a labeled block. A notification is
+// plain text, so the tag becomes a name prefix (`shared/persona-tags.ts`).
+void test("A persona block inside a callout reads as Name: text in the notification", async (t) => {
+  const box = await makeTmpBox({ git: true });
+  t.teardown(async () => { await box.cleanup(); });
+  const text = "<callout context=\"Your turn in the market scene\"><persona name=\"Fruit seller\">Son tres euros el kilo.</persona>\n\n\"El kilo\" means \"per kilo\".</callout>";
+  await notifyTurnCallouts(box.root, { text, sessionId: SESSION, services: { push: createFakePush() } });
+  t.check((await lastLogged(box))?.intent.body, "Fruit seller: Son tres euros el kilo.\n\n\"El kilo\" means \"per kilo\".");
+});

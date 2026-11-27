@@ -11,6 +11,7 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-11-27 (f82d40fb6): New: `<persona name="…">` labels part of a chat reply, text or `<speech>`, as a named role, shown as a named block. `voice` stays on `<speech>`. See `chat-voice.md`.
 - 2026-11-25 (46114008d): A sketch that reads keys must `export const keys` (`use`, `hint`), or none reach it in a page; it gets them once the person clicks or tabs in. See `canvas-loop.md`.
 - 2026-11-23 (aa4f451b4): canvas-loop brushes `oil`, `acrylic` and `gouache` paint thick opaque strokes that drag colour from beneath; `ink` with `opacityByPressure` draws a fading trail. See `canvas-loop-brush-strokes.md`.
 - 2026-11-22 (85cd52e92): canvas-loop mouse messages carry `clicks`, `button`, `shift`, `alt`, `ctrl`, `meta` and `pointerType`; `hitPad` widens a named hit area. See `canvas-loop-input-messages.md`.
