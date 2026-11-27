@@ -151,12 +151,6 @@ s {
   .max-h-96 {
     max-height: none !important;
   }
-  /* On paper the chat workspace stacks its panes at full width: the open
-     cards, then the conversation. A side-by-side split would give each half
-     a narrow page. */
-  .bbx-workspace-grid {
-    display: block !important;
-  }
 
   /* Upgrade Tailwind's .prose to a print-friendly serif layout. */
   .prose {

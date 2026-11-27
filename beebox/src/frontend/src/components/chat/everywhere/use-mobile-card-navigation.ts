@@ -14,10 +14,10 @@ interface ViewportEnvironment {
 
 /**
  * Whether the chat uses its phone layout. The answer holds still while the
- * page prints: a paper layout is narrower than the breakpoint, and flipping
- * to the phone layout then rewrites history, which makes Chrome close its
- * print dialog. Printing is between `beforeprint` and `afterprint`, or
- * whenever the `print` media type matches.
+ * page prints: a paper layout is narrower than the breakpoint, and the phone
+ * layout can hide the card that Cmd-P marked for printing
+ * (`printForegroundCard`). Printing is between `beforeprint` and
+ * `afterprint`, or whenever the `print` media type matches.
  */
 export function createChatViewportStore(env: ViewportEnvironment) {
   const narrow = env.matchMedia(NARROW_QUERY);

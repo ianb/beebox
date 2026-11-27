@@ -1,8 +1,7 @@
 // # The chat layout holds still while the page prints
 //
 // A paper layout is narrower than the chat's phone breakpoint. If the chat
-// switched to its phone layout then, it would rewrite history and Chrome would
-// close the print dialog. The viewport answer freezes from `beforeprint` (or
+// switched to its phone layout then, it could hide the card Cmd-P is printing. The viewport answer freezes from `beforeprint` (or
 // the `print` media type) until both `afterprint` and the end of the print
 // media type.
 
