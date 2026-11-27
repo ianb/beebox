@@ -1,6 +1,6 @@
 ---
 title: "Google Docs with tabs: lossy check sees only the first tab, and a push flattens the tabs"
-workstream: unattached
+workstream: gdoc-tabs
 area: beebox
 labels: [connectors, google-drive]
 filed-by: agent
