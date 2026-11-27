@@ -110,7 +110,7 @@ const evalOneCommand = new Command("eval-one")
   .option("--inspect", "Only import the module and print its label and tick")
   .action(async (options: { inspect?: boolean }) => {
     const { readStdinJson, runEvalChild, runInspectChild } = await import("../../../../core/triggers/eval-child/core.js");
-    const job = readStdinJson();
+    const job = await readStdinJson(process.stdin);
     if (options.inspect === true) await runInspectChild(job);
     else await runEvalChild(job);
     await (await import("esbuild")).stop();
