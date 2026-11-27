@@ -241,22 +241,25 @@ void test("The URL on a restored entry reflects the snapshot; replaying it as an
   t.check(decideWorkspaceNavigation({ history: undefined, scope: entry.scope, identity: entry.identity, freshCard: null }).kind, "keep-current");
 });
 
-// ## Mobile Back requires the exact adjacent return entry
+// ## Mobile Back requires the return entry directly behind it
 //
-// The show-conversation push records both the card entry's history index and its
-// workspace revision. A stale entry matching only one coordinate restores cards
-// in place instead of navigating somewhere unrelated.
-void test("The show-conversation push records both the card entry's history index and it...", async (t) => {
+// The show-conversation push records the card entry's history index and
+// revision. Back is used only while that card entry is directly behind the
+// current one; otherwise cards restore in place.
+void test("Show cards goes Back only to the card entry directly behind the conversation entry", async (t) => {
   const returnEntry = { ...entry, revision: 9, returnRevision: 8, returnIndex: 12 };
   t.check(shouldRestoreMobileWithBack(returnEntry, 13), true);
 
   t.check(shouldRestoreMobileWithBack({ ...returnEntry, returnIndex: 11 }, 13), false);
 
-  t.check(shouldRestoreMobileWithBack({ ...returnEntry, returnRevision: 7 }, 13), false);
-
   t.check(shouldRestoreMobileWithBack(returnEntry, 14), false);
 
+  // A replace rebuilds the entry without a return revision.
   t.check(shouldRestoreMobileWithBack(entry, 13), false);
+
+  // Open A (10), open B (11), Back to A, Show conversation (12, returning to
+  // 10): the revisions are not adjacent, and Back is still right.
+  t.check(shouldRestoreMobileWithBack({ ...entry, revision: 12, returnRevision: 10, returnIndex: 12 }, 13), true);
 });
 
 // ## Canonical card entry beats an inherited arrangement
