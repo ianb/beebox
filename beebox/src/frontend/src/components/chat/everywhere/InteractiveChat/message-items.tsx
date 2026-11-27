@@ -28,7 +28,7 @@ import { PendingHqMessage } from "../../PendingHqMessage";
 /**
  * Trim a streaming text buffer to the last safe boundary. Either a
  * paragraph break ("\n\n") or the end of a completed structured tag
- * (`</speech>`, `</ack>`, `</callout>`, or a self-closing `<ack/>` /
+ * (`</speech>`, `</ack>`, `</callout>`, `</persona>`, or a self-closing `<ack/>` /
  * `<chat-app/>`) counts as safe. Without the tag boundary, a turn
  * that begins with `<speech>…</speech>` plays its audio (the speech
  * dispatcher runs off closed `</speech>` tags directly) before any
@@ -40,7 +40,7 @@ import { PendingHqMessage } from "../../PendingHqMessage";
  */
 function chunkOnParagraphs(text: string): string {
   const para = text.lastIndexOf("\n\n");
-  const closeRe = /<\/(?:speech|ack|callout)\s*>|<(?:ack|chat-app)\b[^>]*?\/\s*>/gi;
+  const closeRe = /<\/(?:speech|ack|callout|persona)\s*>|<(?:ack|chat-app)\b[^>]*?\/\s*>/gi;
   let lastTagEnd = -1;
   let m: RegExpExecArray | null;
   while ((m = closeRe.exec(text)) !== null) {
