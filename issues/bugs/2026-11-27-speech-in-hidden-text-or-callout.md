@@ -1,0 +1,40 @@
+---
+title: "A `<speech>` tag inside hidden text is shown and spoken, and one inside a callout shifts the playing highlight"
+workstream: unattached
+area: beebox
+labels: [chat, speech]
+filed-by: agent
+discovered-by: agent
+discovered-in: chat-persona workstream — cross-model review of the persona block plan and diff
+---
+
+Two gaps in how the chat frontend places `<speech>` chunks in an assistant
+reply. Both were found by reading the code and by a reviewer's headless render;
+neither was seen in a real chat. The agent guidance already says `<speech>` and
+`<callout>` are siblings, so both need a reply that breaks the guidance.
+
+**Speech inside hidden text.** `{% redacted %}…{% /redacted %}` renders as
+hidden until tapped. `splitSpeechParts`
+(`beebox/src/frontend/src/lib/audio/speech-parsing/parse.ts`) cuts every
+`<speech>` chunk out of the text before Markdown sees it. For
+
+```
+{% redacted %}<speech>42</speech>{% /redacted %}
+```
+
+the chunk renders on its own, visible, and `parseAllSpeechTags` queues it for
+playback. `stripRedacted` in the same file covers the opposite nesting only
+(hidden text inside a speech chunk).
+
+**Speech inside a callout.** `AssistantTextGroup`
+(`beebox/src/frontend/src/components/chat/ChatMessages/view.tsx`) advances the
+speech index offset only over text parts (`countSpeech(part.text)`), and skips
+callout parts. Playback numbers the chunks over the whole message. A
+`<speech>` inside a callout body is therefore counted by playback and not by
+the view, and the playing highlight lands one chunk late on everything after
+it.
+
+Possible remedies: do not split a speech chunk that lies inside a hidden span,
+and skip it in `parseAllSpeechTags`; advance the view's offset by the speech
+count of a callout body. The persona splitter (`beebox/src/shared/persona-tags.ts`)
+already finds hidden spans and could share that code.
