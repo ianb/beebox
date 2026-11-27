@@ -11,6 +11,7 @@ import { bustImageSrc } from "../../lib/file-version";
 import { isImagePath } from "../../lib/binary-files";
 import type { SessionEntry, SessionContentBlock } from "../../api";
 import { stripChatAppTags } from "@shared/chat-tags";
+import { stripPersonaShells } from "@shared/persona-tags";
 import { SESSION_MEDIA_ROUTE } from "@shared/session-media";
 import { getApiBase } from "../../api-core";
 import { entrySelfNotes, type SelfNoteInfo } from "@shared/self-note";
@@ -210,6 +211,8 @@ export function stripSpeechTags(content: string): string {
   result = result.replace(/<schedule[\S\s]*?<\/schedule>/gi, "");
   result = result.replace(/<speech[^>]*>/gi, "");
   result = result.replace(/<\/speech>/gi, "");
+  // `<persona>` shells: the block and its label are drawn by PersonaSpan.
+  result = stripPersonaShells(result);
   result = result.replace(/<cancel-schedule[^>]*>/gi, "");
   // Streaming: unclosed instructions/schedule body — drop from the opening
   // tag through end-of-text. Safe on finalized text (no unclosed tags

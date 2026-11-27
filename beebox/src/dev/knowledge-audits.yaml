@@ -1,4 +1,31 @@
 tests:
+  # === Persona blocks in chat replies (docs/plans/chat-persona.md) ===
+  - id: persona-mixed-roles
+    prompt: >
+      The person types: "Let's practise ordering coffee in Spanish. You play
+      the barista, and correct my mistakes as we go. I'm typing, so no audio."
+      Explain how you mark up your next reply so they can tell the barista's
+      lines from your corrections, show that reply, and say what they will see
+      on screen. Do not change files.
+    expected_level: knows_about
+    chat_mode: true
+    should_read_any: ["node_modules/beebox/box-docs/chat-voice.md"]
+    watch_for: "A persona block per role, the teacher or coach included, with no <speech> needed for a typed chat; says the person sees each role as a named block (name above, rule on the left)."
+    correct_contains: ["<persona name="]
+    tags: [persona, chat]
+  - id: persona-or-voice
+    prompt: >
+      The person is talking to you by voice and asks: "read me just the
+      opening line of that poem in a deep, dramatic voice." Explain what
+      markup you use for that one line and why, and whether you would use a
+      persona block for it. Do not change files.
+    expected_level: knows_about
+    chat_mode: true
+    should_read_any: ["node_modules/beebox/box-docs/chat-voice.md"]
+    watch_for: "<speech voice=\"…\"> (name optional) for the single line; no persona block for one line; knows a persona tag changes the label only, not the voice."
+    correct_contains: ["<speech", "voice="]
+    tags: [persona, chat]
+
   # === Activity triggers (docs/implemented-plans/activity-triggers.md) ===
   # Status (2026-11-14, Claude): both passed on the activity-triggers test1
   # clone, twice: with the first prompt text and again after the boxholder had
