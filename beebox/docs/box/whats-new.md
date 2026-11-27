@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-11-26 **Changed**: Printing (Cmd-P) from a chat with a card open prints just that card, without the tabs or the conversation, and the print window no longer closes itself.
 - 2026-11-24 **Changed**: A figure that uses keys now shows corner brackets and a key hint. Click or tab to it to use its keys; Esc leaves. Until then, space scrolls the page.
 - 2026-11-24 **Agent**: In a Codex chat, work the agent hands to a helper keeps going after its reply, and the chat answers on its own with the result when it finishes.
 - 2026-11-24 **Changed**: When chat says a background task stopped but the notice arrives later, after a restart, it now says when the task stopped, in your own time.
