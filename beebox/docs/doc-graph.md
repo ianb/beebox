@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-27T13:29:57Z
-Total documents: 739
+Generated: 2026-11-27T13:34:10Z
+Total documents: 750
 
 ## Issues
 
@@ -135,6 +135,16 @@ These documents are not referenced by any other document.
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
+- **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
+- **test/fixtures/gdoc-tabs/lists.export.md** — "Lists" (11 lines)
+- **test/fixtures/gdoc-tabs/quote-table.export.md** — "(no title)" (10 lines)
+- **test/fixtures/gdoc-tabs/src/basic.md** — "Basic heading" (8 lines)
+- **test/fixtures/gdoc-tabs/src/lists.md** — "Lists" (13 lines)
+- **test/fixtures/gdoc-tabs/src/quote-table.md** — "(no title)" (11 lines)
+- **test/fixtures/gdoc-tabs/src/tab-link.md** — "(no title)" (2 lines)
+- **test/fixtures/gdoc-tabs/src/unsupported.md** — "(no title)" (12 lines)
+- **test/fixtures/gdoc-tabs/tab-link.export.md** — "(no title)" (1 lines)
+- **test/fixtures/gdoc-tabs/unsupported.export.md** — "(no title)" (13 lines)
 - **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using canvas-loop's helper modules and images" (14 lines)
 - **test/manual/README.md** — "Manual tests" (44 lines)
 
@@ -3157,7 +3167,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 41 lines | current reference
+Title: "What's new in Bee Box" | 42 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -6692,6 +6702,16 @@ References:
 - → ../issues/closed/code-quality/2026-10-23-frontend-visual-near-duplicates.md (frontmatter)
 - → ../issues/code-quality/2026-10-23-frontend-smaller-near-duplicates.md (frontmatter)
 - → AGENTS.md (mention)
+
+#### docs/implemented-plans/gdoc-tabs.md
+
+Title: "Google Docs tabs: pull per tab, push per tab, never flatten" | 880 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/bugs/2026-11-26-google-docs-tabs-lost-on-push.md:12 (mention) — **Closed (implemented, 2026-11-27):** Resolved by the gdoc-tabs branch (per-tab pull and push, refuse unsafe pushes with
+
+References:
+- → ../issues/closed/bugs/2026-11-26-google-docs-tabs-lost-on-push.md (frontmatter)
 
 #### docs/implemented-plans/global-point-selection.md
 
@@ -13393,6 +13413,70 @@ Referenced by:
 - docs/plans/scan-vision-claude.md:363 (mention) — `src/services/AGENTS.md` named-params + describe rules.
 - docs/testing/check.md:245 (mention) — in-memory fakes. The service layer is documented in `src/services/AGENTS.md`.
 - src/connectors/AGENTS.md:15 (mention) — See `src/services/AGENTS.md` for the full service layer documentation: interfaces, fakes, call logging, and testing patt
+
+### test/fixtures/gdoc-tabs/
+
+#### test/fixtures/gdoc-tabs/basic.export.md **[ORPHAN]**
+
+Title: "Basic heading" | 7 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/lists.export.md **[ORPHAN]**
+
+Title: "Lists" | 11 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/quote-table.export.md **[ORPHAN]**
+
+Title: "(no title)" | 10 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/tab-link.export.md **[ORPHAN]**
+
+Title: "(no title)" | 1 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/unsupported.export.md **[ORPHAN]**
+
+Title: "(no title)" | 13 lines
+
+No references in or out.
+
+### test/fixtures/gdoc-tabs/src/
+
+#### test/fixtures/gdoc-tabs/src/basic.md **[ORPHAN]**
+
+Title: "Basic heading" | 8 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/src/lists.md **[ORPHAN]**
+
+Title: "Lists" | 13 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/src/quote-table.md **[ORPHAN]**
+
+Title: "(no title)" | 11 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/src/tab-link.md **[ORPHAN]**
+
+Title: "(no title)" | 2 lines
+
+No references in or out.
+
+#### test/fixtures/gdoc-tabs/src/unsupported.md **[ORPHAN]**
+
+Title: "(no title)" | 12 lines
+
+No references in or out.
 
 ### test/fixtures/smoke-figure-helpers/
 

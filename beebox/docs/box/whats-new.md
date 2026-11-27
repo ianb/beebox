@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-11-27 **Changed**: A synced Google Doc with tabs keeps one file per tab; an edit goes back to its own tab. When a change can't go, the card says why.
 - 2026-11-27 **Agent**: When the box plays roles in chat, such as a shopkeeper and a teacher for language practice, each role's lines show in a block with its name above.
 - 2026-11-26 **Changed**: Printing (Cmd-P) from a chat with a card open prints just that card, without the tabs or the conversation, and the print window no longer closes itself.
 - 2026-11-24 **Changed**: A figure that uses keys now shows corner brackets and a key hint. Click or tab to it to use its keys; Esc leaves. Until then, space scrolls the page.

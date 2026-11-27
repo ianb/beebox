@@ -114,6 +114,27 @@ void test("Gdocs declare their content snapshot and index it as the body", async
   ]);
 });
 
+// ## A gdoc with tabs declares one file per tab and indexes each under its title
+//
+// A doc with several tabs syncs one Markdown file per tab (plan:gdoc-tabs).
+// Every tab is searchable; each tab's text follows a heading with its title.
+void test("A gdoc with tabs declares one file per tab and indexes each under its title", async (t) => {
+  const cardText = "---\ndrive:\n  id: d2\n  link: https://docs.google.com/document/d/d2/edit\n  owner: owner@example.com\n  modified: 2026-05-01\ntitle: Party\ntabs:\n  - id: t.0\n    title: Menu\n    ref: attach/tabs/Menu.md\n  - id: t.1\n    title: Guests\n    ref: attach/tabs/Guests.md\n---\n";
+  const path = "_content/drive/Party.gdoc.card";
+  const card = await loadCardFromText({ content: cardText, source: path, ctx });
+  t.check(declareInputFiles({ path, card }), [
+    "_content/drive/Party.attach/tabs/Menu.md",
+    "_content/drive/Party.attach/tabs/Guests.md",
+  ]);
+
+  const inputContents = new Map([
+    ["_content/drive/Party.attach/tabs/Menu.md", "Soup and bread."],
+    ["_content/drive/Party.attach/tabs/Guests.md", "Priya and Juni."],
+  ]);
+  const docs = extractCardDocs({ path, card, contentHash: "h2", inputContents });
+  t.check(docs.map((doc) => doc.content), ["# Menu\n\nSoup and bread.\n\n# Guests\n\nPriya and Juni."]);
+});
+
 // ## A briefing's purpose is folded in from frontmatter
 //
 // The purpose statement lives in the briefing's `purpose:` field, not its body,

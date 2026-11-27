@@ -18,6 +18,9 @@ import type { BadgeTone } from "../components/ui/Badge";
  * - `conflict` — the same, but its last sync could not reconcile the two
  *   sides. Distinguished from `synced` because a conflicted card is stale in
  *   a way the boxholder has to resolve.
+ * - `sync-problem` — the card holds a local edit the connector would not
+ *   push (it could delete tabs, or the Docs API is unavailable). The card's
+ *   own reason is the badge's hover text.
  * - `pointer` — a `.glink.card`: the box knows the item exists and nothing
  *   was copied.
  * - `subfolder` — a nested `.gfolder.card`, i.e. a mount of its own.
@@ -25,13 +28,15 @@ import type { BadgeTone } from "../components/ui/Badge";
  *   nothing about. The mirror leaves it alone; the column says so rather
  *   than implying it is synced.
  */
-export type DriveChildState = "synced" | "conflict" | "pointer" | "subfolder" | "not-drive";
+export type DriveChildState = "synced" | "conflict" | "sync-problem" | "pointer" | "subfolder" | "not-drive";
 
 /** The fields `status.browse` reports per card — all this mapping needs. */
 export interface DriveChildCard {
   type: string;
   /** The card's `conflict` frontmatter field is true. */
   conflict?: boolean | undefined;
+  /** The card's `sync_problem` frontmatter field: why its last sync did not push. */
+  syncProblem?: string | undefined;
 }
 
 /** Card types whose content the Drive connector mirrors two-way. */
@@ -48,7 +53,8 @@ export function driveChildState(card: DriveChildCard): DriveChildState {
   if (card.type === "glink") return "pointer";
   if (card.type === "gfolder") return "subfolder";
   if (!SYNCED_CARD_TYPES.has(card.type)) return "not-drive";
-  return card.conflict === true ? "conflict" : "synced";
+  if (card.conflict === true) return "conflict";
+  return card.syncProblem === undefined ? "synced" : "sync-problem";
 }
 
 export interface DriveChildBadge {
@@ -69,6 +75,11 @@ export const DRIVE_CHILD_BADGES: Record<DriveChildState, DriveChildBadge> = {
     label: "conflict",
     tone: "danger",
     title: "The last sync could not reconcile the box and Drive copies.",
+  },
+  "sync-problem": {
+    label: "not pushed",
+    tone: "warning",
+    title: "A local edit was not pushed to Drive.",
   },
   pointer: {
     label: "pointer",

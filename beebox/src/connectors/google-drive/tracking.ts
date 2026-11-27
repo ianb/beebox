@@ -198,6 +198,8 @@ export interface DriveCardSummary {
   driveModified: string | null;
   /** A synced file's last push was refused; its `.remote.md` awaits a merge. */
   conflict: boolean;
+  /** Why a synced Doc's last sync could not push (or read) it; null when it could. */
+  syncProblem: string | null;
   /** Why a folder mount's last sync failed; null when it did not. */
   error: string | null;
   tabs: string[];
@@ -223,6 +225,7 @@ function xmlSummary(content: string): DriveCardSummary {
     title: titleMatch?.[1] ?? null,
     driveModified: modifiedMatch?.[1] ?? null,
     conflict: statusMatch?.[1] === "conflict",
+    syncProblem: null,
     error: null,
     tabs,
     lossy,
@@ -240,12 +243,13 @@ export function driveCardSummary(content: string): DriveCardSummary {
   const fields = parseFrontmatterObject(content);
   if (fields === null) return xmlSummary(content);
 
+  // A gsheet lists its sheet tabs in `sheets`, a tabbed gdoc its tabs in `tabs`.
   const tabs: string[] = [];
-  const sheets = fields["sheets"];
-  if (Array.isArray(sheets)) {
-    for (const sheet of sheets) {
-      if (!isRecord(sheet)) continue;
-      const title = nonEmptyString(sheet["title"]);
+  for (const list of [fields["sheets"], fields["tabs"]]) {
+    if (!Array.isArray(list)) continue;
+    for (const tab of list) {
+      if (!isRecord(tab)) continue;
+      const title = nonEmptyString(tab["title"]);
       if (title !== null) tabs.push(title);
     }
   }
@@ -269,6 +273,7 @@ export function driveCardSummary(content: string): DriveCardSummary {
     title: nonEmptyString(fields["title"]),
     driveModified: isRecord(drive) ? nonEmptyString(drive["modified"]) : null,
     conflict: fields["conflict"] === true,
+    syncProblem: nonEmptyString(fields["sync_problem"]),
     error: nonEmptyString(fields["error"]),
     tabs,
     lossy,
