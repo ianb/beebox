@@ -92,6 +92,7 @@ void test("An unpushed edit in one tab survives a remote change to another", asy
   await box.write("_content/drive/Party.attach/tabs/Menu.md", "Soup and bread.\n");
   box.commitAll("edit menu");
   drive.files[0]!.modifiedTime = "2026-04-27T10:00:00Z";
+  document.structure.revisionId = "rev-2";
   document.tabs![1]!.markdown = "Priya and Juni.\n";
   await connector.sync();
   t.check(await box.read("_content/drive/Party.attach/tabs/Menu.md"), "Soup and bread.\n");

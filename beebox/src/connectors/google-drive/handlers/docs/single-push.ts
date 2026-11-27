@@ -4,7 +4,11 @@
  *
  * Drive's import replaces the whole document and leaves one tab, so the
  * push must know the doc has exactly one tab. Order (plan:gdoc-tabs, Track 2):
- * 1. Divergence by `modifiedTime` → park upstream as `.remote.md`.
+ * 1. Only when no Docs revision is stored (the last pull could not read the
+ *    Docs API): divergence by `modifiedTime` → park upstream as `.remote.md`.
+ *    With a revision, the revision decides (step 3): Drive's `modifiedTime`
+ *    settles a moment after a write (measured 2026-11-27), so the pull right
+ *    after this connector's own upload records a time that then moves.
  * 2. Trailing-whitespace damage → park.
  * 3. The last call before the upload reads the Docs API structure: a
  *    revision different from the baseline parks; a failed read or more than
@@ -62,9 +66,11 @@ function refuse(input: SinglePushInput, reason: string): PushResult {
 export async function pushSingleLayout(input: SinglePushInput): Promise<PushResult> {
   const { file, service, state, cardBasename } = input;
 
-  // 1. Divergence by modifiedTime. Read the revision before exporting, so the
-  // parked copy is at least as new as the revision recorded for it.
-  if (file.modifiedTime !== state.lastModified) {
+  // 1. Divergence by modifiedTime, when there is no revision to go by. Read
+  // the revision before exporting, so the parked copy is at least as new as
+  // the revision recorded for it.
+  const storedRevision = baselineRevision(state);
+  if (storedRevision === undefined && file.modifiedTime !== state.lastModified) {
     const read = await tryGetDocument(service, { fileId: file.id, fileName: file.name });
     const markdown = await service.exportFile(file.id, MARKDOWN_MIME);
     const remote = { modifiedTime: file.modifiedTime, revisionId: read.doc?.revisionId ?? null };
@@ -95,7 +101,6 @@ export async function pushSingleLayout(input: SinglePushInput): Promise<PushResu
         "a push could delete its other tabs.",
     );
   }
-  const storedRevision = baselineRevision(state);
   if (storedRevision !== undefined && read.doc.revisionId !== storedRevision) {
     const markdown = await service.exportFile(file.id, MARKDOWN_MIME);
     const remote = { modifiedTime: file.modifiedTime, revisionId: read.doc.revisionId };

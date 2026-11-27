@@ -154,7 +154,9 @@ export async function pushTabLayout(input: TabPushInput): Promise<PushResult> {
     return refuse(input, "This Google Doc's tabs have not been read completely yet; retrying on the next sync.");
   }
 
-  if (file.modifiedTime !== state.lastModified || doc.revisionId !== base) {
+  // Diverged by Docs revision only: Drive's modifiedTime lags behind a Docs
+  // API write, so it would read this connector's own last push as a remote edit.
+  if (doc.revisionId !== base) {
     return park(input, {
       edits,
       remote: { modifiedTime: file.modifiedTime, revisionId: doc.revisionId },
