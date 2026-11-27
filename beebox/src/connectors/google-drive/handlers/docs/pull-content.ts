@@ -45,15 +45,21 @@ function storedTabEntries(map: TabFileMap): GdocTabEntry[] {
  * Leaving tab layout: delete the clean tab files. Dirty ones stay, still
  * bound to their tabs, so the push refuses them by name.
  */
-async function dropCleanTabFiles(opts: { state: FileState; localDir: string }): Promise<boolean> {
+async function dropCleanTabFiles(opts: {
+  state: FileState;
+  localDir: string;
+  boxRoot: string;
+}): Promise<{ removed: string[]; keptDirty: boolean }> {
   const kept: TabFileMap = {};
-  let removed = false;
+  const removed: string[] = [];
   for (const [file, record] of Object.entries(readTabFiles(opts.state))) {
     if (await isDirty({ state: opts.state, localDir: opts.localDir, relPath: file })) kept[file] = record;
-    else removed = (await removeClean({ state: opts.state, localDir: opts.localDir, relPath: file })) || removed;
+    else if (await removeClean({ state: opts.state, localDir: opts.localDir, relPath: file })) {
+      removed.push(path.relative(opts.boxRoot, path.join(opts.localDir, file)));
+    }
   }
   writeTabFiles(opts.state, kept);
-  return removed;
+  return { removed, keptDirty: Object.keys(kept).length > 0 };
 }
 
 export async function pullContent(input: {
@@ -82,13 +88,20 @@ export async function pullContent(input: {
       baselineMayMove: result.problem === null,
     };
   }
-  const removed = inTabLayout ? await dropCleanTabFiles({ state, localDir }) : false;
-  const single = await pullSingleLayout(input);
+  const dropped = inTabLayout
+    ? await dropCleanTabFiles({ state, localDir, boxRoot: input.boxRoot })
+    : { removed: [], keptDirty: false };
+  const single = await pullSingleLayout({
+    ...input,
+    remote: { modifiedTime: input.file.modifiedTime, revisionId: doc?.revisionId ?? null },
+  });
+  const written = [...single.written, ...dropped.removed];
   return {
-    written: single.written,
-    changed: single.written.length > 0 || removed,
+    written,
+    changed: written.length > 0,
     layout: { contentFile: `${input.cardBasename}.md` },
-    dirty: single.dirty,
+    // A kept tab file with an edit is still pending: the baseline must hold.
+    dirty: single.dirty || dropped.keptDirty,
     problem: null,
     baselineMayMove: true,
   };

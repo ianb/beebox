@@ -164,3 +164,61 @@ void test("Two edits in two syncs both push, with no false conflict", async (t) 
   t.check(drive.contentUpdateLog.map((entry) => entry.content), ["One.\n", "Two.\n"]);
   t.check(await cardField(box, { stem: "Twice", field: "conflict" }), undefined);
 });
+
+// A `.remote.md` parked before this connector recorded parked revisions has no
+// known revision; the baseline holds, so a remote edit made during the merge
+// still parks.
+void test("A conflict parked before parked revisions were recorded still guards the merge", async (t) => {
+  const { box, drive, document, connector } = await docBox({ id: "doc-l", name: "Legacy", stem: "Legacy", doc: { markdown: "R1.\n" } });
+  await connector.sync();
+  await box.write("_content/drive/Legacy.attach/Legacy.md", "Local.\n");
+  await box.write("_content/drive/Legacy.attach/Legacy.remote.md", "R1.\n");
+  box.commitAll("old-style park");
+  drive.files[0]!.modifiedTime = "2026-04-28T10:00:00Z";
+  document.structure.revisionId = "rev-3";
+  document.exports.set("text/markdown", "R3.\n");
+  await connector.sync();
+  await unlink(join(box.root, "_content/drive/Legacy.attach/Legacy.remote.md"));
+  box.commitAll("merged");
+  await connector.sync();
+  t.check(drive.contentUpdateLog, []);
+  t.check(await box.read("_content/drive/Legacy.attach/Legacy.remote.md"), "R3.\n");
+});
+
+// After a pull without the Docs API there is no revision to compare. A remote
+// edit that Drive's lagging modifiedTime does not show yet is still caught by
+// comparing the export with the one the file was pulled as.
+void test("Without a stored revision, a changed export parks even when modifiedTime has not moved", async (t) => {
+  const { box, drive, document, connector } = await docBox({ id: "doc-n", name: "NoRev", stem: "NoRev", doc: { markdown: "Base.\n" } });
+  const realGetDocument = drive.getDocument.bind(drive);
+  drive.getDocument = async () => { throw new Error("socket hang up"); };
+  await connector.sync();
+  drive.getDocument = realGetDocument;
+  await box.write("_content/drive/NoRev.attach/NoRev.md", "Local.\n");
+  box.commitAll("edit");
+  document.exports.set("text/markdown", "Remote.\n");
+  document.structure.revisionId = "rev-2";
+  await connector.sync();
+  t.check(drive.contentUpdateLog, []);
+  t.check(await box.read("_content/drive/NoRev.attach/NoRev.remote.md"), "Remote.\n");
+});
+
+// A tabbed card returning to one tab finds a `<basename>.md` it has no record
+// of; it keeps it and parks the export instead of writing over it.
+void test("A single .md of unknown origin is kept when a doc returns to one tab", async (t) => {
+  const document: FakeDocument = {
+    ...makeDoc({ id: "doc-u", title: "Back", markdown: "unused\n" }),
+    tabs: [{ id: "t.0", title: "Menu", markdown: "Soup.\n" }, { id: "t.1", title: "Guests", markdown: "Priya.\n" }],
+  };
+  const { box, drive, connector } = await docBox({ id: "doc-u", name: "Back", stem: "Back", document });
+  await connector.sync();
+  await box.write("_content/drive/Back.attach/Back.md", "Someone's notes.\n");
+  box.commitAll("stray file");
+  delete document.tabs;
+  document.exports.set("text/markdown", "Just soup.\n");
+  document.structure.revisionId = "rev-2";
+  drive.files[0]!.modifiedTime = "2026-04-27T10:00:00Z";
+  await connector.sync();
+  t.check(await box.read("_content/drive/Back.attach/Back.md"), "Someone's notes.\n");
+  t.check(await box.read("_content/drive/Back.attach/Back.remote.md"), "Just soup.\n");
+});

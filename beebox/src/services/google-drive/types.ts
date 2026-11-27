@@ -121,7 +121,8 @@ export interface DocumentTab {
 export interface DocumentStructure {
   documentId: string;
   title: string;
-  revisionId: string;
+  /** Absent on a read-only share: Google reports it only with edit access. */
+  revisionId?: string;
   tabs: DocumentTab[];
 }
 

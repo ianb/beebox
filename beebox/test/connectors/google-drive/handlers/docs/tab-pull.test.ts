@@ -7,6 +7,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
+import { execSync } from "node:child_process";
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { parseFrontmatterObject } from "../../../../../src/cards/frontmatter.js";
@@ -121,4 +122,61 @@ void test("A doc back to one tab returns to a single file, and its tab files go"
   t.check(await box.read("_content/drive/Party.attach/Party.md"), "Just the menu.\n");
   t.check(await exists(join(box.root, "_content/drive/Party.attach/tabs/Menu.md")), false);
   t.check((await card(box))?.["content"], { ref: "attach/Party.md" });
+});
+
+// Two clean tabs swapping titles both move; neither cleanup deletes the
+// other's new file.
+void test("Two tabs that swap titles keep both files", async (t) => {
+  const { box, document, connector } = await docBox({ id: "doc-p", name: "Party", stem: "Party", document: partyDoc() });
+  await connector.sync();
+  document.tabs![0]!.title = "Guests";
+  document.tabs![1]!.title = "Menu";
+  document.structure.revisionId = "rev-2";
+  await connector.sync();
+  t.check(await box.read("_content/drive/Party.attach/tabs/Guests.md"), "Soup.\n");
+  t.check(await box.read("_content/drive/Party.attach/tabs/Menu.md"), "Priya.\n");
+});
+
+// The exports are paced, so a pull can run for seconds; an edit an agent
+// makes meanwhile must survive it.
+void test("An edit made while the tabs are being exported is not overwritten", async (t) => {
+  const { box, document, drive, connector } = await docBox({ id: "doc-p", name: "Party", stem: "Party", document: partyDoc() });
+  await connector.sync();
+  document.structure.revisionId = "rev-2";
+  document.tabs![0]!.markdown = "Remote soup.\n";
+  const real = drive.exportDocTab.bind(drive);
+  drive.exportDocTab = async (fileId, tabId) => {
+    await box.write("_content/drive/Party.attach/tabs/Menu.md", "Local soup.\n");
+    return real(fileId, tabId);
+  };
+  await connector.sync();
+  t.check(await box.read("_content/drive/Party.attach/tabs/Menu.md"), "Local soup.\n");
+});
+
+// The sync commits exactly the paths a pull reports, so a layout change must
+// report what it deleted, or the deletion is left uncommitted.
+void test("Converting an old single-file card to tabs commits the deletion of the old file", async (t) => {
+  const document = partyDoc();
+  const tabs = document.tabs ?? [];
+  delete document.tabs;
+  const { box, connector } = await docBox({ id: "doc-p", name: "Party", stem: "Party", document });
+  await connector.sync();
+  document.tabs = tabs;
+  document.structure.revisionId = "rev-2";
+  await connector.sync();
+  t.check(await exists(join(box.root, "_content/drive/Party.attach/Party.md")), false);
+  t.check(execSync("git status --porcelain -- _content", { cwd: box.root, encoding: "utf8" }), "");
+});
+
+// A read-only share has no Docs revision; Drive's modifiedTime is then the
+// signal that the doc changed.
+void test("A read-only tabbed doc, with no revision, still refreshes when it changes", async (t) => {
+  const document = partyDoc();
+  delete document.structure.revisionId;
+  const { box, drive, connector } = await docBox({ id: "doc-p", name: "Party", stem: "Party", document });
+  await connector.sync();
+  document.tabs![1]!.markdown = "Priya and Juni.\n";
+  drive.files[0]!.modifiedTime = "2026-04-27T10:00:00Z";
+  await connector.sync();
+  t.check(await box.read("_content/drive/Party.attach/tabs/Guests.md"), "Priya and Juni.\n");
 });

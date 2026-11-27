@@ -23,7 +23,14 @@ import { flattenTabs, lossyToTemplateItems, tallyTab } from "./lossy.js";
 import { recordParked } from "./sync-state.js";
 import { checkTabExports, tabText } from "./tab-export-check.js";
 import { planTabFiles, tabFileMap, type TabPlan } from "./tab-layout.js";
-import { isDirty, readTabFiles, TABS_EXPORTED_REVISION, writeTabFiles } from "./tab-state.js";
+import {
+  isDirty,
+  readStaleTabFiles,
+  readTabFiles,
+  TABS_EXPORTED_REVISION,
+  writeStaleTabFiles,
+  writeTabFiles,
+} from "./tab-state.js";
 import type { GdocTabEntry } from "../../../../schemas/gdoc.js";
 
 export interface TabPullInput {
@@ -110,10 +117,17 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
   const missing = await Promise.all(
     plan.assignments.map(async ({ file: rel }) => !dirty.has(rel) && (await readOptional(path.join(localDir, rel))) === null),
   );
+  // A read-only share carries no Docs revision; Drive's modifiedTime is then
+  // the only change signal there is.
+  const exportKey = doc.revisionId ?? `modified:${file.modifiedTime}`;
+  // Files an earlier export skipped because they held an edit: once clean
+  // (pushed, or reverted), they need the export they missed.
+  const stale = readStaleTabFiles(state);
   const needExport =
-    doc.revisionId !== state.extra[TABS_EXPORTED_REVISION] ||
+    exportKey !== state.extra[TABS_EXPORTED_REVISION] ||
     missing.some(Boolean) ||
     plan.removed.length > 0 ||
+    stale.some((rel) => !dirty.has(rel)) ||
     plan.assignments.some((a) => a.movedFrom !== undefined || state.contentHashes[a.file] === undefined);
   if (!needExport) return { written: [], changed: false, tabs, problem: null, dirty: dirty.size > 0 };
 
@@ -129,10 +143,16 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
   }
 
   const written: string[] = [];
-  let removedAny = false;
-  const remote = { modifiedTime: file.modifiedTime, revisionId: doc.revisionId };
-  for (const { tab, file: rel, movedFrom } of plan.assignments) {
-    if (dirty.has(rel)) continue;
+  const skipped: string[] = [];
+  const remote = { modifiedTime: file.modifiedTime, revisionId: doc.revisionId ?? null };
+  for (const { tab, file: rel } of plan.assignments) {
+    // Checked again here, not only before the exports: an edit made while
+    // the paced exports ran must not be overwritten.
+    if (dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) {
+      dirty.add(rel);
+      skipped.push(rel);
+      continue;
+    }
     const markdown = exported.exports.get(tab.id) ?? "";
     const abs = path.join(localDir, rel);
     const existing = await readOptional(abs);
@@ -140,27 +160,41 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
     if (state.contentHashes[rel] === undefined && existing !== null && existing !== markdown) {
       // Unknown provenance: keep it, park the export, and treat the file as
       // an edit made against this export.
-      const parked = path.join(localDir, `${rel.slice(0, -".md".length)}.remote.md`);
-      await fs.writeFile(parked, markdown);
+      written.push(await parkBeside({ localDir, boxRoot, relPath: rel, markdown }));
       recordParked(state, remote);
       dirty.add(rel);
-      written.push(path.relative(boxRoot, parked));
     } else if (existing !== markdown) {
       await fs.writeFile(abs, markdown);
       written.push(path.relative(boxRoot, abs));
     }
     state.contentHashes[rel] = contentHash(markdown);
-    if (movedFrom !== undefined) removedAny = (await removeClean({ state, localDir, relPath: movedFrom })) || removedAny;
   }
-  for (const rel of plan.removed) removedAny = (await removeClean({ state, localDir, relPath: rel })) || removedAny;
-  // The old single-file copy is replaced by the tab files unless it holds an edit.
-  if (!dirty.has(singleFile) && state.contentHashes[singleFile] !== undefined) {
-    removedAny = (await removeClean({ state, localDir, relPath: singleFile })) || removedAny;
+
+  // Old paths to delete: moved-from files, removed tabs' files, and the
+  // single-file copy the tab files replace. Never a path another tab now
+  // uses (two tabs swapping titles), never one holding an edit.
+  const destinations = new Set(plan.assignments.map((a) => a.file));
+  const obsolete = [
+    ...plan.assignments.flatMap((a) => (a.movedFrom === undefined ? [] : [a.movedFrom])),
+    ...plan.removed,
+    ...(state.contentHashes[singleFile] === undefined ? [] : [singleFile]),
+  ];
+  for (const rel of obsolete) {
+    if (destinations.has(rel) || dirty.has(rel) || (await isDirty({ state, localDir, relPath: rel }))) continue;
+    if (await removeClean({ state, localDir, relPath: rel })) written.push(path.relative(boxRoot, path.join(localDir, rel)));
   }
 
   writeTabFiles(state, tabFileMap(plan));
-  state.extra[TABS_EXPORTED_REVISION] = doc.revisionId;
-  return { written, changed: written.length > 0 || removedAny, tabs, problem: null, dirty: dirty.size > 0 };
+  writeStaleTabFiles(state, skipped);
+  state.extra[TABS_EXPORTED_REVISION] = exportKey;
+  return { written, changed: written.length > 0, tabs, problem: null, dirty: dirty.size > 0 };
+}
+
+/** Write `markdown` as the `.remote.md` beside a connector file; its box-relative path. */
+export async function parkBeside(opts: { localDir: string; boxRoot: string; relPath: string; markdown: string }): Promise<string> {
+  const parked = path.join(opts.localDir, `${opts.relPath.slice(0, -".md".length)}.remote.md`);
+  await fs.writeFile(parked, opts.markdown);
+  return path.relative(opts.boxRoot, parked);
 }
 
 /** Delete a clean connector file and forget its hash; whether a file was there. */

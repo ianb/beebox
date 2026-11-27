@@ -90,3 +90,10 @@ void test("A new tab named like a deleted one never inherits the deleted tab's p
   const second = planTabFiles({ tabs, previous: tabFileMap(first), dirty });
   t.check(second, first);
 });
+
+// On a case-insensitive filesystem (macOS by default) `Menu.md` and `menu.md`
+// are one file; two tabs sharing it would get one edit pushed into both.
+void test("Titles that differ only in case get different files", async (t) => {
+  const plan = planTabFiles({ tabs: [{ id: "t.0", title: "Menu" }, { id: "t.1", title: "menu" }], previous: {}, dirty: none });
+  t.check(plan.assignments.map((a) => a.file), ["tabs/Menu.md", "tabs/menu_2.md"]);
+});

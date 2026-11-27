@@ -1,7 +1,9 @@
 /**
  * The tab layout's bookkeeping in `FileState.extra`: which file mirrors which
  * tab (`docTabs`), and the Docs revision of the last complete per-tab export
- * (`tabsExportedRevision`). A card is in tab layout exactly while `docTabs`
+ * (`tabsExportedRevision`; for a read-only share, which has no revision, the
+ * Drive `modifiedTime`), and the files that export skipped because they held
+ * an edit (`staleTabFiles`). A card is in tab layout exactly while `docTabs`
  * has an entry.
  *
  * Tab layout tracks change by Docs revision, never by Drive's `modifiedTime`:
@@ -19,6 +21,7 @@ import type { FileState } from "../../types.js";
 import type { TabFileMap } from "./tab-layout.js";
 
 const DOC_TABS = "docTabs";
+const STALE_TAB_FILES = "staleTabFiles";
 export const TABS_EXPORTED_REVISION = "tabsExportedRevision";
 
 /** The stored tab files; `{}` for a single-layout card. */
@@ -38,9 +41,21 @@ export function writeTabFiles(state: FileState, map: TabFileMap): void {
   if (Object.keys(map).length === 0) {
     delete state.extra[DOC_TABS];
     delete state.extra[TABS_EXPORTED_REVISION];
+    delete state.extra[STALE_TAB_FILES];
   } else {
     state.extra[DOC_TABS] = map;
   }
+}
+
+/** Tab files the last export skipped because they held an edit. */
+export function readStaleTabFiles(state: FileState): string[] {
+  const raw = state.extra[STALE_TAB_FILES];
+  return Array.isArray(raw) ? raw.filter((file): file is string => typeof file === "string") : [];
+}
+
+export function writeStaleTabFiles(state: FileState, files: string[]): void {
+  if (files.length === 0) delete state.extra[STALE_TAB_FILES];
+  else state.extra[STALE_TAB_FILES] = files;
 }
 
 /** Whether a connector file holds an unpushed edit: present, and not what was last synced. */

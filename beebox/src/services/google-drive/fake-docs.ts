@@ -87,7 +87,7 @@ export function fakeDocumentMethods(self: () => FakeGoogleDriveService): Documen
     async getDocument(fileId) {
       const doc = docOf(fileId);
       const { documentId, title, revisionId } = doc.structure;
-      return { documentId, title, revisionId, tabs: documentTabs(doc) };
+      return { documentId, title, ...(revisionId !== undefined && { revisionId }), tabs: documentTabs(doc) };
     },
 
     async exportDocTab(fileId, tabId) {
