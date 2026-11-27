@@ -16,7 +16,7 @@ const sketch = toTeaModule({
   init: (): Model => ({ picks: 0 }),
   // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
   update: (model: DeepReadonly<Model>, msg: Msg, u: Util): Model => {
-    if (msg.type !== "mousedown") return { ...model };
+    if (msg.type !== "pointer" || msg.phase !== "down") return { ...model };
     u.handled("pick");
     return { picks: model.picks + 1 };
   },
@@ -50,7 +50,7 @@ test("an activity object that cannot be serialized leaves its line off, warns on
     init: (): Model => ({ picks: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model: DeepReadonly<Model>, msg: Msg, u: Util): Model => {
-      if (msg.type !== "mousedown") return { ...model };
+      if (msg.type !== "pointer" || msg.phase !== "down") return { ...model };
       u.handled("pick");
       return { picks: model.picks + 1 };
     },

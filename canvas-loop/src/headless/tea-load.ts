@@ -1,7 +1,7 @@
 import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
 import { parseFigureInputs } from "./gestures-decl.js";
-import type { Voice, CanvasSize, GestureMsg, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
+import type { Voice, CanvasSize, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
 
 /**
  * A TEA sketch module after validation; the model is opaque to the runtime.
@@ -20,7 +20,7 @@ export interface LoadedTeaModule {
   /** The image files `v.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
   images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<ParamsDecl>): unknown;
-  update(model: unknown, msg: Msg | GestureMsg, u: Util<ParamsDecl>): unknown;
+  update(model: unknown, msg: Msg, u: Util<ParamsDecl>): unknown;
   draw(v: View, model: unknown, p: ParamValues<ParamsDecl>): unknown;
   sound?: (model: unknown, p: ParamValues<ParamsDecl>) => readonly Voice[];
   activity?: (model: unknown) => Record<string, unknown>;

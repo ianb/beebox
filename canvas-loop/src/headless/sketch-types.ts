@@ -52,6 +52,51 @@ export interface SketchTypeOptions {
    * it. Default: none.
    */
   helpers?: readonly string[];
+  /**
+   * The migration note an error naming a removed message type points to.
+   * Default: its path in the canvas-loop checkout; a box names its box-docs copy.
+   */
+  migrationDoc?: string;
+}
+
+/** Where the note for the `Msg` regrouping lives in the canvas-loop checkout. */
+export const MSG_MIGRATION_DOC = "canvas-loop/migrations/msg-categories.md";
+
+/** The message types the regrouping removed, as a TypeScript message quotes them (`Type '"mousedown"' is not comparable …`, or `'mousedown'`). */
+const OLD_MSG_TYPE = /["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
+/**
+ * An old message type used as one in source: `case "mousedown"`, `type: "keydown"`
+ * (an `Extract<Msg, …>` that became `never`), `msg.type === "keyup"`. Read when
+ * a file's errors name none (an `Extract` that became `never` reports only `never`).
+ */
+const OLD_MSG_USE = /(?:\bcase\s+|\btype\s*:\s*|\.type\s*[!=]==?\s*)["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
+
+/** The line added to the first error that names a removed message type, in the `<call> was removed: <replacement>` form hosts look for. */
+export function msgMigrationHint(oldType: string, doc: string): string {
+  return `msg.type "${oldType}" was removed: input messages are grouped now ({ type: "pointer", phase: "down" }, { type: "key", phase: "down" }); migrate the sketch by ${doc}`;
+}
+
+/**
+ * The errors, with the migration hint appended once per file: to its first
+ * error that names a removed message type, or else, when the file's source
+ * uses one as a message type, to its first error.
+ */
+function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: (file: string) => string }): SketchTypeError[] {
+  const named = new Map<string | undefined, { index: number; old: string }>();
+  for (const [index, e] of errors.entries()) {
+    const old = OLD_MSG_TYPE.exec(e.message)?.[1];
+    if (old !== undefined && !named.has(e.file)) named.set(e.file, { index, old });
+  }
+  for (const [index, e] of errors.entries()) {
+    if (e.file === undefined || named.has(e.file)) continue;
+    const old = OLD_MSG_USE.exec(a.textOf(e.file))?.[1];
+    if (old !== undefined) named.set(e.file, { index, old });
+  }
+  const at = new Map([...named.values()].map((n) => [n.index, n.old]));
+  return errors.map((e, i) => {
+    const old = at.get(i);
+    return old === undefined ? e : { ...e, message: `${e.message}\n  ${msgMigrationHint(old, a.doc)}` };
+  });
 }
 
 /** One error the compiler reports for a sketch, its imports, or its exports. */
@@ -73,7 +118,6 @@ const CHECKED_EXPORTS = [
   'the export "update"',
   'the export "draw"',
   "the params, canvas, keys, gestures, images, sound or activity export",
-  'the export "gestures" (an update that takes a wheel or pinch message needs export const gestures = { use: [...] }, or a page never sends it)',
 ] as const;
 
 /**
@@ -84,26 +128,19 @@ const CHECKED_EXPORTS = [
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { CanvasSize, GestureMsg, GesturesDecl, KeysDecl, ParamsDecl, PinchMsg, TeaModule, WheelMsg } from "@ianbicking/canvas-loop";',
+    'import type { CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
     // TeaModule's members are methods, whose parameters TypeScript compares both ways; as function types they are compared strictly.
     "type Fn<F> = F extends (...args: infer A) => infer R ? (...args: A) => R : never;",
-    // A sketch that exports gestures takes the whole GestureMsg union, whatever `use` lists.
-    "type G = typeof sketch extends { readonly gestures: unknown } ? GestureMsg : never;",
-    "type Contract = TeaModule<D, M, G>;",
-    // The reverse rule: an update whose msg takes either gesture message needs the export. An `unknown` or `any` msg says nothing about gestures.
-    "type MsgIn = typeof sketch extends { readonly update: (model: never, msg: infer A, ...rest: never[]) => unknown } ? A : never;",
-    "type Takes<V> = unknown extends MsgIn ? false : [V] extends [MsgIn] ? true : false;",
-    "type NeedsGestures = Takes<WheelMsg> extends true ? true : Takes<PinchMsg>;",
+    "type Contract = TeaModule<D, M>;",
     // These four lines match CHECKED_EXPORTS, in order.
     'export const init: Fn<Contract["init"]> = sketch.init;',
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
     'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
-    "export const gestures: NeedsGestures extends true ? { readonly gestures: GesturesDecl } : unknown = sketch;",
     "",
   ].join("\n");
 }
@@ -227,19 +264,18 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         texts.set(file, read);
         return read;
       };
-      return diagnostics.map((d): SketchTypeError => {
+      return withMigrationHint(diagnostics.map((d): SketchTypeError => {
         const message = withReplacement(flatten(d, 0));
         const file = d.fileName;
         if (file === undefined) return { file: undefined, line: undefined, column: undefined, code: d.code, message };
         const sketch = boundaryOf.get(file);
         if (sketch !== undefined) {
           const which = CHECKED_EXPORTS[locate(textOf(file), d.pos).line - FIRST_CHECKED_LINE] ?? "an export";
-          const fix = which === CHECKED_EXPORTS[1] && /WheelMsg|PinchMsg|GestureMsg/u.test(message) ? "\n  a sketch that exports gestures types update's msg as Msg | GestureMsg" : "";
-          return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the sketch contract (TeaModule, with the model init returns and the declared params): ${message}${fix}` };
+          return { file: sketch, line: undefined, column: undefined, code: d.code, message: `${which} does not fit the sketch contract (TeaModule, with the model init returns and the declared params): ${message}` };
         }
         const at = locate(textOf(file), d.pos);
         return { file, line: at.line, column: at.column, code: d.code, message };
-      });
+      }), { doc: options?.migrationDoc ?? MSG_MIGRATION_DOC, textOf });
     } finally {
       snapshot.dispose();
     }

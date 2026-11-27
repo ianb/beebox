@@ -5,7 +5,7 @@
 // by coefficient, and tallies every element on each side. Pointing at a tally
 // row lights up that element's atoms; clicking a row keeps it lit. When every
 // element matches, the banner turns green and a few atoms burst out of it.
-import type { DeepReadonly, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
 import { analyse, REACTION_LABELS } from "./chem-tea.js";
 import type { Analysis, El } from "./chem-tea.js";
 import { paint } from "./draw-tea.js";
@@ -73,27 +73,36 @@ function onTick(model: DeepReadonly<Model>, frame: number, p: DeepReadonly<Param
   return { ...model, frame, balancedAt: frame, balancedKey: key };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
-  switch (msg.type) {
-    case "tick":
-      return onTick(model, msg.frame, u.params);
-    case "mousemove": {
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+  switch (msg.phase) {
+    case "move": {
       const hover = elementAt(u.params, msg.x, msg.y);
       if (hover !== null) u.handled(`point-at-${hover}`);
       return hover === model.hover ? model : { ...model, hover };
     }
-    case "mousedown": {
+    case "down": {
       const el = elementAt(u.params, msg.x, msg.y);
       if (el === null) return model.pinned === null ? model : { ...model, pinned: null };
       u.handled(model.pinned === el ? `unpin-${el}` : `pin-${el}`);
       return { ...model, pinned: model.pinned === el ? null : el };
     }
+    case "up":
+    case "leave":
+      return model;
+  }
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+  switch (msg.type) {
+    case "tick":
+      return onTick(model, msg.frame, u.params);
+    case "pointer":
+      return onPointer(model, msg, u);
     case "param":
       return msg.name === "reaction" ? { ...model, hover: null, pinned: null } : model;
-    case "mouseup":
-    case "keydown":
-    case "keyup":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

@@ -54,7 +54,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
       if (Math.abs(to - model.tilt) < 1e-4) return model.tilt === to ? model : { ...model, tilt: to };
       return { ...model, tilt: model.tilt + (to - model.tilt) * 0.15 };
     }
-    case "mousedown": {
+    case "pointer": {
+      if (msg.phase !== "down") return model;
       const weight = msg.targets.find((t) => t.startsWith("weight-"));
       if (weight !== undefined) {
         const id = Number(weight.slice("weight-".length));
@@ -67,12 +68,10 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
       u.handled(`add-weight-${side}`);
       return { ...model, [side]: [...model[side], model.nextId], nextId: model.nextId + 1 };
     }
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }
