@@ -56,6 +56,9 @@ void test("An edited tab is written into its tab only, and the scratch doc is de
   t.check(await syncProblem(box), undefined);
 
   // A second edit pushes cleanly: the baseline moved to the pushed revision.
+  // Drive's modifiedTime catches up with a Docs API write a moment later
+  // (measured 2026-11-27); that must not read as a remote edit.
+  drive.files[0]!.modifiedTime = "2099-01-01T00:00:00Z";
   await editMenu(box, "# Menu\n\nSoup, bread, salad.\n");
   await connector.sync();
   t.check(drive.batchUpdateLog.map((entry) => entry.requiredRevisionId), ["rev-1", "rev-batch-1"]);

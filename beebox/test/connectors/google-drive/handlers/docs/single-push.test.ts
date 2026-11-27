@@ -9,13 +9,22 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { unlink } from "node:fs/promises";
+import { access, unlink } from "node:fs/promises";
 import { join } from "node:path";
 import { parseFrontmatterObject } from "../../../../../src/cards/frontmatter.js";
 import type { FakeDocument } from "../../../../../src/services/google-drive/core.js";
 import { docBox, makeDoc } from "../gdoc-box.js";
 
 console.warn = () => {};
+
+async function exists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch (_e) {
+    return false;
+  }
+}
 
 /** A doc with three tabs, as Drive's whole-doc export runs them together. */
 function tabbedDoc(): FakeDocument {
@@ -125,24 +134,32 @@ void test("Both sides edit during a Docs API outage; after recovery the push par
   drive.files[0]!.modifiedTime = "2026-04-27T10:00:00Z";
   document.structure.revisionId = "rev-2";
   document.exports.set("text/markdown", "Remote.\n");
-  // Pushes during the outage park on modifiedTime, before the tab check.
+  // During the outage the push is refused: it cannot read the tab count, and
+  // with a stored revision it judges divergence by revision, not modifiedTime.
   await connector.sync();
-  t.check(await box.read("_content/drive/Out.attach/Out.remote.md"), "Remote.\n");
+  t.check(drive.contentUpdateLog, []);
+  t.check(await exists(join(box.root, "_content/drive/Out.attach/Out.remote.md")), false);
 
+  // The pending edit kept the baseline at rev-1, so once the API answers the
+  // remote's rev-2 is a divergence: parked, not overwritten.
   drive.getDocument = realGetDocument;
   await connector.sync();
   t.check(drive.contentUpdateLog, []);
+  t.check(await box.read("_content/drive/Out.attach/Out.remote.md"), "Remote.\n");
 });
 
-// The pull after a push records the post-push modifiedTime, so a second edit
-// pushes cleanly instead of reading the first push as a remote change.
+// A second edit pushes cleanly instead of reading the first push as a remote
+// change. Drive's modifiedTime settles a moment after a write (measured
+// 2026-11-27), so the time the pull records can move afterwards with no edit;
+// the Docs revision is what decides.
 void test("Two edits in two syncs both push, with no false conflict", async (t) => {
   const { box, drive, connector } = await docBox({ id: "doc-2", name: "Twice", stem: "Twice", doc: { markdown: "Zero.\n" } });
   await connector.sync();
-  for (const body of ["One.\n", "Two.\n"]) {
+  for (const [i, body] of ["One.\n", "Two.\n"].entries()) {
     await box.write("_content/drive/Twice.attach/Twice.md", body);
     box.commitAll(`edit ${body}`);
     await connector.sync();
+    drive.files[0]!.modifiedTime = `2099-01-0${String(i + 1)}T00:00:00Z`;
   }
   t.check(drive.contentUpdateLog.map((entry) => entry.content), ["One.\n", "Two.\n"]);
   t.check(await cardField(box, { stem: "Twice", field: "conflict" }), undefined);

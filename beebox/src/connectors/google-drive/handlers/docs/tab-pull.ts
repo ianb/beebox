@@ -1,7 +1,7 @@
 /**
  * Pull of a tabbed Google Doc: one Markdown file per tab under `tabs/`.
  *
- * Exports run only when Drive's `modifiedTime` moved past the last complete
+ * Exports run only when the Docs revision moved past the last complete
  * export, or a file is missing or moving: the per-tab export endpoint is rate
  * limited. All tabs are exported and checked before anything is written, so a
  * failed or untrustworthy export leaves the previous files and baseline as
@@ -23,7 +23,7 @@ import { flattenTabs, lossyToTemplateItems, tallyTab } from "./lossy.js";
 import { recordParked } from "./sync-state.js";
 import { checkTabExports, tabText } from "./tab-export-check.js";
 import { planTabFiles, tabFileMap, type TabPlan } from "./tab-layout.js";
-import { isDirty, readTabFiles, TABS_EXPORTED_AT, writeTabFiles } from "./tab-state.js";
+import { isDirty, readTabFiles, TABS_EXPORTED_REVISION, writeTabFiles } from "./tab-state.js";
 import type { GdocTabEntry } from "../../../../schemas/gdoc.js";
 
 export interface TabPullInput {
@@ -111,7 +111,7 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
     plan.assignments.map(async ({ file: rel }) => !dirty.has(rel) && (await readOptional(path.join(localDir, rel))) === null),
   );
   const needExport =
-    file.modifiedTime !== state.extra[TABS_EXPORTED_AT] ||
+    doc.revisionId !== state.extra[TABS_EXPORTED_REVISION] ||
     missing.some(Boolean) ||
     plan.removed.length > 0 ||
     plan.assignments.some((a) => a.movedFrom !== undefined || state.contentHashes[a.file] === undefined);
@@ -159,7 +159,7 @@ export async function pullTabLayout(input: TabPullInput): Promise<TabPullResult>
   }
 
   writeTabFiles(state, tabFileMap(plan));
-  state.extra[TABS_EXPORTED_AT] = file.modifiedTime;
+  state.extra[TABS_EXPORTED_REVISION] = doc.revisionId;
   return { written, changed: written.length > 0 || removedAny, tabs, problem: null, dirty: dirty.size > 0 };
 }
 
