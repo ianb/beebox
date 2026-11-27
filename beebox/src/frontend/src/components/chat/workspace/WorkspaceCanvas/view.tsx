@@ -27,6 +27,7 @@ import { IntentionStrip } from "../../../intention/IntentionStrip";
 import { useActivityLogger } from "../../../../lib/activity/scope";
 import { useHeadingScrollLog } from "../../../../lib/activity/scroll-heading";
 import { WorkspaceUpdating } from "../../WorkspaceUpdating";
+import { printForegroundCard } from "../../../../lib/print-card";
 
 interface CardCallbacks {
   onAddSelection?: (selection: AddSelectionInput) => void;
@@ -119,11 +120,20 @@ export function WorkspaceCanvas({ children, strip, turnActive, turnTools, onAddS
   useEffect(() => {
     setVisited((old) => visiblePaths.every((path) => old.has(path)) ? old : new Set([...old, ...visiblePaths]));
   }, [visiblePaths]);
+  const foregroundPath = workspace?.projection.foregroundPath ?? null;
+  // Cmd-P prints the card in front, as its Print control would; with no card
+  // in front, the conversation prints.
+  useEffect(() => {
+    if (foregroundPath === null) return;
+    const mark = () => printForegroundCard(document.getElementById(workspacePanelId(foregroundPath)));
+    window.addEventListener("beforeprint", mark);
+    return () => window.removeEventListener("beforeprint", mark);
+  }, [foregroundPath]);
   if (!workspace) return <>{strip}{children}</>;
   const { projection, mobile } = workspace;
   const transcript = projection.transcript;
   const split = !mobile && workspace.state.layout.kind === "split" && transcript !== "full";
-  return <><VisuallyHidden as="h1">Workspace</VisuallyHidden>{strip}<div className="bbx-workspace-grid grid flex-1 min-h-0 min-w-0" style={{ gridTemplateColumns: split ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gridTemplateRows: "auto minmax(0, 1fr)" }}>
+  return <><VisuallyHidden as="h1">Workspace</VisuallyHidden>{strip}<div className="grid flex-1 min-h-0 min-w-0" style={{ gridTemplateColumns: split ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)", gridTemplateRows: "auto minmax(0, 1fr)" }}>
     {/* Row 1 holds only the intention strip, above the cards (or above the chat when no card is open). */}
     <IntentionStrip split={split} />
     {Object.values(workspace.state.tabs).map((tab) => {
