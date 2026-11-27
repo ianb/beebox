@@ -1,11 +1,14 @@
 ---
 title: "On a phone, Show cards after going Back can leave a history step that does nothing"
-workstream: unattached
+workstream: print-viewport
 area: beebox
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-print-viewport — cross-model review of the print fix
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-26):** Fixed in cd147fe77: shouldRestoreMobileWithBack no longer requires returnRevision === revision - 1; history-index adjacency check remains.
 
 On the phone layout, Show conversation pushes a history entry that records
 the revision of the card entry it came from (`returnRevision`). Show cards
