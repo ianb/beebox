@@ -124,14 +124,15 @@ No decision depends on an external premise. The tag follows the repo's own reply
 - **Direction.**
   - New `src/shared/persona-tags.ts`:
     - `splitPersonaParts(text): PersonaPart[]`, where `PersonaPart = { type: "plain"; text: string } | { type: "persona"; name: string | undefined; text: string }`. A span runs from `<persona …>` to the next `</persona>`, or to the end of `text` when no close follows. Attributes parse with `shared/parse-attrs.js`. `&quot;` and `&amp;` unescape in `name`, as `parse.ts:30` does.
-    - A persona open tag that lies inside a `{% redacted %}` span (closed, or unclosed to the end of the text) is not a span start. Its text stays in the surrounding part, so the Markdown renderer still sees the whole hidden span.
+    - Hidden text wins over a label. The splitter finds each `{% redacted %}` span (closed, or unclosed to the end of the text). A persona span is honoured only when every hidden span is wholly inside its inner text or wholly outside it. A persona span that sits inside a hidden span, or that a hidden span crosses, is not split: its text stays in the surrounding plain part, so the Markdown renderer sees the hidden span whole, as it does today.
+    - The tag name is matched whole (`<persona` followed by whitespace or `>`), so `<personality>` and `<persona-example>` are not persona tags. `stripPersonaShells(text)` removes open and close shells with the same rule.
     - `flattenPersonaTags(text): string` (used by Track 2).
-  - `message-parsing.ts` `stripSpeechTags`: also remove `<persona[^>]*>` and `</persona>`. This covers stray closes, a second open inside a span, shells inside hidden text, and every prose path that reaches `MarkdownContent`.
+  - `message-parsing.ts` `stripSpeechTags`: also call `stripPersonaShells`. This covers stray closes, a second open inside a span, shells inside hidden text, and every prose path that reaches `MarkdownContent`.
   - `message-items.tsx` `chunkOnParagraphs`: add `persona` to the closed-tag alternatives, so a finished block shows while the turn streams.
   - New `components/chat/PersonaSpan.tsx`: the label (same classes as `SpeechChunk.tsx:48`) and a left rule around its children. No label element when `name` is empty.
-  - `SpeechChunk`: a new optional prop `inPersona`. When set, the chunk draws no idle rule; the waiting, playing and failed styles stay. The caller passes the chunk's own `name` only when it differs from the block's name.
+  - `SpeechChunk`: a new optional prop `inPersona`. When set, the chunk draws no idle rule; the waiting, playing and failed styles stay. A named block governs its content: a chunk inside it shows no label of its own. A chunk inside a block with no name shows its own `name`.
   - `view.tsx` `AssistantSpeechText`: split with `splitPersonaParts` first. A plain part renders as today. A persona part renders `<PersonaSpan>` around the same speech-split rendering of its inner text, with `inPersona`. The speech index offset advances by `countSpeech` of each earlier part, as `view.tsx:101` does for callouts.
-  - `CalloutBlock.tsx`: split `callout.body` with `splitPersonaParts`; render persona parts in `<PersonaSpan>` around `<Markdown>`.
+  - `CalloutBlock.tsx`: split `callout.body` with `splitPersonaParts`; render persona parts in `<PersonaSpan>` around `<Markdown>`. Every fragment passes through `stripPersonaShells` first, because the callout body does not go through `stripSpeechTags`.
 - **Vocabulary lock-ins.** Tag `persona`; attribute `name`. Transcripts will hold these, so they cannot be renamed later without reading the old form too.
 - **Depends on.**
   - *The callout split runs before the speech split.* `view.tsx:99` `for (const part of splitCalloutParts(text))`, then `:108`–`:111` renders text parts through `AssistantSpeechText`. Consequence: a callout written inside a persona span cuts the span in two. The first half is an unclosed span and renders with its label; the callout renders unlabeled; the rest renders plain after `stripSpeechTags` removes the stray close. Accepted and undocumented, per the boxholder.
@@ -165,7 +166,7 @@ No decision depends on an external premise. The tag follows the repo's own reply
   2. The form: `<persona name="…">`, with speech and text inside. The persona tag changes the label only. To change how a role sounds, put `voice` on the `<speech>` inside it.
   3. When to use it: a reply speaks as a role that is not the box, for more than a passing quote. When a reply mixes roles, mark each one, the teacher or coach included. Text outside any span is the box speaking as itself.
   4. `<speech name="…">` is the short form for one spoken line.
-  5. Write the same `name`, and the same `voice` on its speech, each time the role returns; the chat does not remember them.
+  5. The chat remembers nothing about a role: a `voice` applies to the one `<speech>` it is written on.
   6. A persona is a role the box plays. Words a real person said go in a quote.
   7. Do not nest persona spans.
 
@@ -193,7 +194,8 @@ None. No sub-question needs its own design step.
 | Span is not closed | Planned: `persona-tags` test | Span runs to end of the text part | Clear: content shows, labeled |
 | Persona open inside a span | Planned: `persona-tags` test | Inner shell stripped; outer span continues | Silent: one label where the agent meant two. Guidance says not to nest |
 | Persona span inside hidden (`redacted`) text | Planned: `persona-tags` test with `{% redacted %}<persona name="Teacher">42</persona>{% /redacted %}` | Not split; shell stripped; text stays hidden | Clear: hidden text stays hidden, without a label |
-| Hidden span opens inside a persona span and closes after it | Planned: `persona-tags` test records the behaviour | The persona part holds an unclosed hidden span, which hides through the end of that part; the text after the span shows | Silent: a hidden tail shows. Accepted: it needs two tags crossed, and `<speech>` has the same limit today |
+| Hidden span crosses a persona boundary | Planned: `persona-tags` test with `<persona name="Teacher">{% redacted %}Hint </persona>42{% /redacted %}` | Not split; shells stripped; text stays hidden | Clear: hidden text stays hidden, without a label |
+| `<speech>` inside hidden text | No | None, today and after: the speech split lifts the chunk out (`parse.ts:158`) | Silent, existing behaviour, not changed by this plan. Filed as an issue during implementation |
 | Callout inside a span | Planned: view-level test | Span cut at the callout, as described in Track 1 | Clear: all content shows; the callout has no label |
 | Block finishes while the turn streams | Planned: `chunkOnParagraphs` test | `</persona>` is a cut point | Clear |
 | `<persona>` text in a code sample the agent shows | Planned: `persona-tags` test records the behaviour | None: the regex does not know about code fences, as with `<speech>` and `<callout>` today | Silent: the sample renders as a block. Accepted, same as existing tags |
@@ -240,8 +242,10 @@ Scenario walk, spoken role-play: steps 1–4 as above; in parallel `speech.ts:11
 
 Two entries in `beebox/src/dev/knowledge-audits.yaml`, tag `persona`, level `knows_about`, with `chat_mode: true` and `should_read_any` naming the installed `chat-voice.md`. `chat_mode` is required: the runner loads the session prompt, which holds the pointer, only in that mode (`src/dev/lib/test-runner/runner/run-test.ts:150`). The guidance is a look-up doc reached from a pointer in the session prompt, the same shape as the activity-trigger audits at the top of that file.
 
-- `persona-mixed-roles`: a learner asks for a typed role-play with corrections. Watch for: a persona span per role, the teacher included; the person sees a named block; no `<speech>` required.
-- `persona-or-voice`: the person asks the box to read one line in a different voice. Watch for: `<speech voice="…">` with or without `name`; no persona span for a single line; knows that a persona tag does not change the voice.
+- `persona-mixed-roles`: a learner asks for a typed role-play with corrections. Watch for: a persona span per role, the teacher included; the person sees a named block; no `<speech>` required. `correct_contains: ["<persona name="]`.
+- `persona-or-voice`: the person asks the box to read one line in a different voice. Watch for: `<speech voice="…">` with or without `name`; no persona span for a single line; knows that a persona tag does not change the voice. `correct_contains: ["<speech", "voice="]`.
+
+`watch_for` is read by a person in the report; the automated verdict uses `should_read_any` and `correct_contains` (`src/dev/lib/audit-checks.ts`). Read both answers for whether they describe what the person sees.
 
 Run on `~/src/box-worktrees/chat-persona/test1` and record the status comment before landing.
 
@@ -267,4 +271,4 @@ Tests named above come first in each chunk; done is those tests passing, the exh
 
 ## Review record
 
-Cross-model plan review, codex `gpt-6.2-sol`, 2026-11-27, one round. Adopted: `voice` stays on `<speech>` and the persona tag is display only; no split inside hidden text; `</persona>` as a stream cut point; flatten at the assistant-only call sites and in the call transcript, with a line per span; `chat_mode: true` on the audits. Declined: changing chat search excerpts (existing `<speech>` shells show the same way), and teaching the audit reply mirror about an empty persona span after a tool call (an agent has no reason to write one).
+Cross-model plan review, codex `gpt-6.2-sol`, 2026-11-27, one round. Adopted: `voice` stays on `<speech>` and the persona tag is display only; no split inside hidden text; `</persona>` as a stream cut point; flatten at the assistant-only call sites and in the call transcript, with a line per span; `chat_mode: true` on the audits. Round 2, same reviewer: adopted the whole-span hidden-text rule, whole-name tag matching, shell cleanup in callout bodies, the rule that a named block governs its chunks' labels, no continuity instruction in the guidance, and `correct_contains` on the audits. Accepted as it is: a delivered call transcript joins a reply's roles on one line (`Box: Seller: … Teacher: …`), because that path collapses whitespace for every reply. Declined: changing chat search excerpts (existing `<speech>` shells show the same way), and teaching the audit reply mirror about an empty persona span after a tool call (an agent has no reason to write one).
