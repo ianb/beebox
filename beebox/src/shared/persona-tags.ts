@@ -15,19 +15,33 @@ export type PersonaPart =
   | { type: "persona"; name: string | undefined; text: string };
 
 // The tag name is matched whole: `<personality>` and `<persona-example>` are
-// not persona tags.
-const OPEN_SOURCE = "<persona(\\s[^>]*)?>";
+// not persona tags. A `>` inside a quoted attribute value does not end the tag.
+const OPEN_SOURCE = "<persona(\\s(?:\"[^\"]*\"|[^>\"])*)?>";
 const CLOSE_SOURCE = "<\\/persona\\s*>";
 const SHELL = new RegExp(`${OPEN_SOURCE}|${CLOSE_SOURCE}`, "gi");
 
 // Markdoc `{% redacted %}…{% /redacted %}` renders as hidden-until-tap. An
 // unclosed open tag hides through the end of the text.
-const REDACTED_SPAN = /{%\s*redacted\s*%}[\S\s]*?(?:{%\s*\/redacted\s*%}|$)/gi;
+const REDACTED_TAG = /{%\s*(\/?)\s*redacted\s*%}/gi;
 
 interface Range { start: number; end: number }
 
+/** Outermost hidden spans. Nested opens are counted, so a span ends at its own close. */
 function redactedRanges(text: string): Range[] {
-  return [...text.matchAll(REDACTED_SPAN)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  const ranges: Range[] = [];
+  let depth = 0;
+  let start = 0;
+  for (const m of text.matchAll(REDACTED_TAG)) {
+    if (m[1] === "") {
+      if (depth === 0) start = m.index;
+      depth++;
+    } else if (depth > 0) {
+      depth--;
+      if (depth === 0) ranges.push({ start, end: m.index + m[0].length });
+    }
+  }
+  if (depth > 0) ranges.push({ start, end: text.length });
+  return ranges;
 }
 
 function unescapeAttr(value: string): string {
