@@ -9,6 +9,7 @@
 
 import { startAwakeTimeout } from "../../../../shared/awake-timeout.js";
 import { serializeDeliveredUserMessage } from "../../../../shared/delivered-user-message.js";
+import { flattenPersonaTags } from "../../../../shared/persona-tags.js";
 import { MAX_SESSION_ENTRIES, stripSpeechWrappers, type SessionEntry } from "../../../../cli/lib/session.js";
 import { readStagingSession } from "../../../capture/staging-store/core.js";
 import type { EventBus } from "../../../event-bus/core.js";
@@ -102,7 +103,7 @@ async function settleRecordings(deps: CallFoldDeps & { clock: CallFoldClock }, o
 
 function plainText(entry: SessionEntry): string {
   return entry.content
-    .flatMap((b) => (b.type === "text" && b.text !== undefined ? [entry.type === "user" ? stripSpeechWrappers(b.text) : b.text.replace(/<[^>]*>/g, "")] : []))
+    .flatMap((b) => (b.type === "text" && b.text !== undefined ? [entry.type === "user" ? stripSpeechWrappers(b.text) : flattenPersonaTags(b.text).replace(/<[^>]*>/g, "")] : []))
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
