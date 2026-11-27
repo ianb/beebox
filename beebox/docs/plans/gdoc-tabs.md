@@ -199,6 +199,16 @@ copies were deleted).
   Links between tabs export as `?tab=<tabId>` and import as `link.tabId`, valid
   when the target is the same doc.
 
+- **Drive's `modifiedTime` lags a write by about two seconds** (found
+  2026-11-27 by the live check, probe p17: `0.1s changed=false`,
+  `1.8s changed=true` after a `batchUpdate`; the single-tab live check showed
+  the same after an import). The pull right after this connector's own push
+  records a time that then moves, which read as a remote edit at the next
+  push (a false conflict; single-tab docs had it before this work). Adopted:
+  wherever a Docs revision is stored, divergence and the per-tab export gate
+  go by revision; `modifiedTime` stays only as the fallback for a card
+  synced while the Docs API was unavailable.
+
 No prior art found for a published Markdown → Docs `batchUpdate` converter
 that matches Google's own Markdown dialect; the plan uses Google's importer as
 the parser for that reason.
@@ -322,7 +332,8 @@ the parser for that reason.
   case the per-tab path cannot help.
 - **Direction.**
   - Push order for an edited single-layout `.md` becomes: no edit → return;
-    unresolved `.remote.md` → skip (today); **conflict check → park** (today);
+    unresolved `.remote.md` → skip (today); **conflict check → park** (today;
+    by `modifiedTime` only when no revision is stored, see Prior art);
     whitespace check → park (today); **tab check** (new); upload. The conflict
     check runs before any refusal so a refusal can never hide a divergence
     (see the baseline rule below).
@@ -347,7 +358,7 @@ the parser for that reason.
     atomic alternative (single-tab docs through the Docs API path) was declined
     because it refuses horizontal rules, code blocks, checked boxes and images.
   - **Baseline rule (pull).** The baseline is `lastModified`,
-    `headRevisionId`, and Track 3's `tabsExportedAt`. Pull sets it to the
+    `headRevisionId`, and Track 3's `tabsExportedRevision`. Pull sets it to the
     remote state it just read only when every content file is clean. When a
     push parks upstream, it records `state.extra["parked"] = { modifiedTime,
     revisionId }` of the parked copy; while any `.remote.md` exists, the
@@ -450,11 +461,11 @@ the parser for that reason.
     A wrong tab whose text happens to contain the target's text passes (a);
     that needs Google to return a *different specific* tab, which no observed
     or plausible endpoint failure does. Accepted.
-  - Pull, tabbed doc: export tabs only when `file.modifiedTime !==
-    state.extra["tabsExportedAt"]`, a tab file is missing, or the tab set
+  - Pull, tabbed doc: export tabs only when the Docs `revisionId !==
+    state.extra["tabsExportedRevision"]`, a tab file is missing, or the tab set
     changed. Exports run one at a time, 2 s apart. If any export fails, the
     pull writes no tab file, keeps the baseline (`lastModified`,
-    `headRevisionId`, `tabsExportedAt`) at its old values, and records
+    `headRevisionId`, `tabsExportedRevision`) at its old values, and records
     `pullProblem` = "Could not read every tab of this Google Doc (<reason>);
     retrying on the next sync." On a first pull (`drive add`, no previous
     files) the card is still written, with `tabs:` from the structured read,
@@ -462,7 +473,7 @@ the parser for that reason.
     missing. On success it writes each tab file under the same rule as
     today's single file (never overwrite a local edit), with the baseline
     rule of Track 2, records hashes in `state.contentHashes` keyed by
-    `tabs/...`, `docTabs`, and `tabsExportedAt`.
+    `tabs/...`, `docTabs`, and `tabsExportedRevision`.
   - Unknown provenance: a tab path that exists on disk with no stored hash
     (bookkeeping lost, or a file an agent wrote there) and different content
     is not overwritten. The pull writes the export beside it as
@@ -482,7 +493,7 @@ the parser for that reason.
     optional; a refine requires exactly one of `content` or `tabs`.
 - **Vocabulary lock-ins.** `tabs/` subdirectory in the attach scope; card
   field `tabs` with `id`, `title`, `ref`, `parent`; `state.extra` keys
-  `docTabs`, `tabsExportedAt`.
+  `docTabs`, `tabsExportedRevision`.
 - **Depends on.**
   - `safeFilename` exists (`src/lib/safe-filename.ts:10`) and is what sheets
     use. Verified.
@@ -573,8 +584,8 @@ the parser for that reason.
      exported). No `base` → refuse; under Track 2's rule a tab-layout card
      only lacks `base` if it never completed a tab export, so this is the
      first-pull-failed case.
-  3. Conflict check: diverged when `modifiedTime` differs from the baseline
-     or the read's `revisionId` differs from `base`. On divergence, export
+  3. Conflict check: diverged when the read's `revisionId` differs from
+     `base` (by revision only: see "Drive's modifiedTime lags" in Prior art).
      each edited tab and park it as `tabs/<…>.remote.md`, record `parked`;
      card `conflict: true`.
   4. Refuse when: the old concatenated `<basename>.md` is dirty; an edited
@@ -755,7 +766,7 @@ boxholder's fail-safe rule.
   and refuses pushes. ADDRESSED in Track 3.
 - Stored state that never clears: `pushRefused` is deleted at the start of
   every push; `pullProblem` is computed fresh by every pull; `parked` is
-  deleted by the first pull that finds no `.remote.md`; `tabsExportedAt` advances only on a full
+  deleted by the first pull that finds no `.remote.md`; `tabsExportedRevision` advances only on a full
   successful export; `docTabs` keeps an entry only while its file exists, and
   is deleted when the doc returns to single layout with no dirty tab files.
   The baseline (`lastModified`, `headRevisionId`) stops advancing while an
@@ -795,13 +806,18 @@ landing.
 - Pure-function unit tests: `planTabFiles` (layout decisions) and
   `buildTabCopy` (request building on recorded scratch bodies). These hold the
   risky decisions.
-- Handler tests on the fake (`test/connectors/google-drive/handlers/docs.test.ts`
-  plus a new `docs-tabs.test.ts`): layout transitions, refusals, export
-  failure, per-tab push routing.
-- A live check script, `beebox/src/dev/gdoc-tabs-live.ts`, run by hand: it
-  creates a throwaway tabbed doc, runs pull and push through the real service,
-  compares per-tab exports, and deletes the doc. Not part of the suite (needs a
-  grant); the plan's verification runs it once. No new test tier.
+- Handler tests on the fake, one file per module under
+  `test/connectors/google-drive/handlers/docs/` (`single-push`, `tab-pull`,
+  `tab-push`, `tab-layout`, `tab-export-check`, `tab-copy`): layout
+  transitions, refusals, export failure, per-tab push routing, the pinned
+  baseline, and the modifiedTime lag.
+- A live check script, `pnpm gdoc-tabs-live --token-file <path>`
+  (`beebox/src/dev/gdoc-tabs-live.ts`), run by hand: a throwaway tabbed doc
+  and a throwaway single-tab doc through pull and push on the real service,
+  deleted at the end. Not part of the suite (needs a grant). Run on
+  2026-11-27: all nine checks pass, including "the pushed tab pulls back as
+  Google's own Markdown for the edit" (modulo `-`→`*` bullets) and two
+  single-tab edits in a row without a false conflict. No new test tier.
 
 ## Implementation order
 
