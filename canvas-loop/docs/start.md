@@ -58,24 +58,25 @@ paused, and a sound playing when it left is cut off.
 
 ## Messages
 
-Time is a message; input, param edits, and triggers are the rest. Switch
-exhaustively on `msg.type` (the type-aware lint enforces it):
+Time is a message; input, param edits, and triggers are the rest. Switch on
+`msg.type`, naming every kind (the type-aware lint enforces it); a kind the
+sketch ignores goes in grouped cases that return the model. `pointer` and
+`key` messages also have a `phase` to switch on:
 
 ```ts
 type Msg =
   | { type: "tick"; frame: number; t: number }
-  | { type: "mousedown"; x: number; y: number; target: string | undefined; targets: readonly string[] }
-  | { type: "mouseup"; x: number; y: number; target: string | undefined; targets: readonly string[] }
-  | { type: "mousemove"; x: number; y: number; target: string | undefined; targets: readonly string[] }
-  | { type: "mouseleave" }
-  | { type: "keydown"; key: string }
-  | { type: "keyup"; key: string }
+  | { type: "pointer"; phase: "down" | "up" | "move"; x: number; y: number; target: string | undefined; targets: readonly string[] }
+  | { type: "pointer"; phase: "leave" }
+  | { type: "key"; phase: "down" | "up"; key: string }
+  | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
+  | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
   | { type: "param"; name: string; value: number | boolean | string }
   | { type: "trigger"; name: string };
 ```
 
-A `keydown` is one per press: a held key does not repeat. For a held action,
-keep the key down from keydown to keyup and act on tick.
+A `key` `down` is one per press: a held key does not repeat. For a held action,
+keep the key down from `down` to `up` and act on tick.
 An events file sends exactly the `keydown` lines it lists.
 
 A sketch that reads keys exports them:
@@ -150,25 +151,18 @@ what you drew.
 
 ## Names and hits
 
-Give a drawing a `name`, and a mouse message says when the pointer is on it.
+Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
 `update` reads the name instead of repeating `draw`'s position math. `name`
 goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 `v.place`, `v.row` and `v.column`; it adds no layer.
 
-- A shape hits where it paints: its fill, and the band its stroke draws. A
-  ring with only a stroke misses in its hole; add `fill: "transparent"` to
-  fill it. Text hits in its `textBounds` box.
-- Only named drawings take a hit. An unnamed label drawn over a named pan
-  does not block it. To give a small control the 40-pixel area a fingertip
-  needs, add `hitPad: 14`: canvas pixels around it that take near misses.
-
 ## Index
 
 - **contract**: type checks, `Util` details, each frame, the events file, the discipline and its lint, a worked example, the types to `import type` from `@ianbicking/canvas-loop` for helper files (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; one example per technique, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../README.md#examples)
-- **input-messages**: mouse, touch and pen messages, activity, the engagement verdict per input. Names: `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
+- **input-messages**: pointer, wheel and pinch messages, the `gestures` export, activity, the engagement verdict per input. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
 - **input-params**: declaring each param kind with its options, and inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
-- **input-hits**: which frame a click hits, naming a clip, and where headless and browser hits differ. Names: `msg.targets`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
-- **embed-html**: the default export, mounting in an HTML page, page controls that drive params, the log, key states. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)` → [embed-html.md](embed-html.md)
+- **input-hits**: which frame a click hits, naming a clip, and where headless and browser hits differ. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
+- **embed-html**: the default export, mounting in an HTML page, page controls that drive params, the log, key states. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
 - **draw-basics**: what a returned drawing may hold, common mistakes and what you see, the other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, colour strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, and the outline helpers `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
