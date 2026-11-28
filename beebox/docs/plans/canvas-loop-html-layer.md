@@ -1,15 +1,15 @@
 ---
-title: "canvas-loop HTML layer: anchored Markdown popups, panels and overlay buttons from draw"
+title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw"
 status: draft
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-24-figure-html-layer-around-canvas.md
 ---
-# canvas-loop HTML layer: anchored Markdown popups, panels and overlay buttons from draw
+# canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw
 
-A sketch's `draw` can return three kinds of HTML node beside its drawing: an
-anchored popup card, an in-figure panel, and a group of overlay buttons.
-Popups and panels hold Markdown that canvas-loop renders itself. Presses,
+A sketch's `draw` can return two kinds of HTML node beside its drawing: an
+anchored popup card and a group of overlay buttons. Popups hold Markdown
+that canvas-loop renders itself. Presses,
 `#msg:` links and closes reach `update` as a new `html` message, are
 recorded in events files, and replay headless. Headless runs draw each node
 as a labelled box at an estimated size and list its full text, links and
@@ -132,10 +132,10 @@ An article card with the map figure, in a box, on a laptop:
 ## Smallest fix and budget
 
 **Smallest fix:** one call, `v.popup(key, anchor, markdown)`, with a fixed
-side and no flip, events `link` and `close`, no panels, no buttons, a grey
+side and no flip, events `link` and `close`, no buttons, a grey
 box headless. That serves the map's info cards and nothing else.
 
-**Chosen design (first delivery):** three node calls collected at resolve
+**Chosen design (first delivery):** two node calls collected at resolve
 time, one message category, a pinned Markdown lexer with a canvas-loop DOM
 builder and one shared token inventory, a placement function, a layer made
 by `attachSketch` (so the React figure and the playground show HTML nodes),
@@ -144,25 +144,32 @@ line, box theming and the docs topic, and one example. Headless Markdown
 typesetting, `v.control` on the layer and any pointer veto are left out
 (see "NOT in scope").
 
-Estimate (additions plus deletions), revised after the plan review:
+Estimate (additions plus deletions), revised after the plan review and
+again after the boxholder dropped panels (D1):
 
 | Track | Source and tests |
 |---|---|
-| A. Calls, resolve-time collection | 350 |
+| A. Calls, resolve-time collection | 300 |
 | B. `html` message, events line, both runtimes, migration | 650 |
 | C. Markdown: lexer adapter, sanitizer, DOM builder, token inventory | 500 |
-| D. Browser layer: keyed sync, placement, focus, wheel, lifetime | 850 |
-| E. Headless boxes, transcript, `--outline` | 250 |
+| D. Browser layer: keyed sync, placement, focus, wheel, lifetime | 780 |
+| E. Headless boxes, transcript, `--outline` | 230 |
 | G. Box: theme rule, docs topic, instructions | 60 |
 | H. Example `map-cards` and its assertions | 260 |
-| **Total** | **about 2,900** |
+| **Total** | **about 2,780** |
 
-Authored docs: about 400 (a facts file `html-layer.yaml`, the migration
+Dropping panels removes one call, its box spec, its placement mode (a
+fixed corner with no flip), its display scaling and their tests: about 120
+lines. Markdown tables stay inside popups: the lexer already gives table
+tokens, and the DOM builder and the transcript's inventory need about 40
+lines for them.
+
+Authored docs: about 380 (a facts file `html-layer.yaml`, the migration
 note's new section, README, CHANGELOG, one fact moved out of `start.md`).
 Generated: about 300 (the produced `docs/html-layer.md`, the `start.md`
 index line, the lockfile entry, rebuilt `dev/` pages).
 
-**BIG CHANGE** (about 2,900 lines of source and tests, against the 2,000
+**BIG CHANGE** (about 2,780 lines of source and tests, against the 2,000
 line mark). What drives it: two runtimes each need the layer (DOM in the
 browser, boxes and transcript headless); Markdown needs a sanitizer and a
 builder; focus and wheel routing must join the existing engagement; and a
@@ -173,7 +180,7 @@ two in `src/headless/tea-runtime/runner.ts`, and
 `beebox/src/templates/builtins/starters.ts:188`; from
 `grep -rn 'case "pinch"' canvas-loop/src canvas-loop/test beebox/src beebox/test`).
 
-Spread of the changed types: `View` (`src/core/tea.ts`) gains three
+Spread of the changed types: `View` (`src/core/tea.ts`) gains two
 methods (one implementer, `RecordingView`); `Msg` gains a member (the 22
 sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 (`src/browser/runtime/engine-types.ts:43-46`) gain a field each.
@@ -185,8 +192,12 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
   Then they really are dependent on the containers, TEA principal, etc."
   The layer lives in canvas-loop, driven by `draw` and `update`.
 - Boxholder (paraphrase in the issue): it must not grow into React or
-  Svelte. Three node calls, no nesting of HTML nodes, no components, no
+  Svelte. Two node calls, no nesting of HTML nodes, no components, no
   event handlers in `draw`: the vocabulary is closed (D1).
+- Boxholder, D1 decided 2026-11-27: popups and buttons only, no panels.
+  Chrome around a figure (title, key, legend, controls) belongs to the
+  host: page HTML on an exhibit page, or a figure HTML wrapper in a box,
+  driven through the page handle.
 - Boxholder: "I'm okay having full Markdown rendering … they aren't
   _required_ to be completely pure, like we couldn't enforce it … we don't
   want them to build unspecified on the parent environment." Markdown is
@@ -312,7 +323,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 
 ## Ontology
 
-- **HTML node**: what `v.popup`, `v.panel` or `v.buttons` returns: a
+- **HTML node**: what `v.popup` or `v.buttons` returns: a
   `DrawingNode` (an empty `at` node) whose spec sits in the recorder's side
   map, as a paper scope's does. Collected and removed at resolve. Not
   drawn, not hit-tested, refused in a picture body and in mask artwork.
@@ -324,8 +335,6 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
   outside the canvas hides the node.
 - **popup**: Markdown placed on a `side` of its anchor, flipped or shifted
   to fit the stage.
-- **panel**: Markdown in a box `{ x, y, w, h? }` whose top-left is the
-  anchor; no flip.
 - **button group**: plain-text buttons in a row or column, one `corner` of
   the group on the anchor.
 - **button item**: `{ key, label, pressed?, disabled? }`; `pressed`
@@ -346,7 +355,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 
 ### A. Calls and resolve-time collection
 
-- **What:** three `View` calls returning HTML nodes, and their collection
+- **What:** two `View` calls returning HTML nodes, and their collection
   during resolve into `FrameRecord.html`.
 - **Why:** a camera (`v.at`) must move a popup with its anchor
   (`src/examples/pan-zoom-tea.ts:95`, the map under `v.at({ translate,
@@ -359,7 +368,6 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
     maxWidth?: number;                             // logical px, default 280
     close?: boolean;                               // a close button; Esc in the card closes
   }): DrawingNode;
-  panel(key: string, box: { x: number; y: number; w: number; h?: number }, markdown: string): DrawingNode;
   buttons(key: string, anchor: { x: number; y: number; corner?: KeysCorner; direction?: "row" | "column" },
     items: readonly { key: string; label: string; pressed?: boolean; disabled?: boolean }[]): DrawingNode;
   ```
@@ -372,7 +380,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
   returned twice, a duplicate key (nodes and items together), and more than
   64 elements (nodes plus items) or 64 KB of Markdown in a frame. An `at`
   scale moves a node but does not resize it (D2).
-- **Vocabulary lock-ins:** `v.popup`, `v.panel`, `v.buttons`; `key`;
+- **Vocabulary lock-ins:** `v.popup`, `v.buttons`; `key`;
   `FrameRecord.html`.
 - **Depends on:** the paper side map consumed in `resolve` (`resolve.ts:113-118`),
   `ctx.picture` and `inMask` in `ResolveContext` (`resolve.ts:29-36`), read.
@@ -463,7 +471,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
   `![alt](name)` only for a name in the sketch's `images` export, shown
   from an object URL of its bytes, revoked with its element; anything else
   is its alt text, with a headless warning. Box builds load the builder
-  with a dynamic import on the first frame with a popup or panel; single-file
+  with a dynamic import on the first frame with a popup; single-file
   pages include it (D10).
 - **Why native:** sketches cannot import npm packages
   (`src/core/helper-modules.ts` lists what they may import; the parser is
@@ -523,10 +531,9 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
     frame's nodes. A late Markdown import applies only if the figure, key
     and spec revision still match. Teardown removes the layer with the
     keys overlay (`mount.ts:199-208`).
-  - **Scale (D2):** panel and button boxes scale with the display, as
-    `v.control` does; popup text does not.
-- **Vocabulary lock-ins:** `.cl-html`, `.cl-popup`, `.cl-panel`,
-  `.cl-buttons`, `.cl-button`; `--cl-card-paper`, `--cl-card-ink`,
+  - **Scale (D2):** button groups scale with the display, as `v.control`
+    does; popup text does not.
+- **Vocabulary lock-ins:** `.cl-html`, `.cl-popup`, `.cl-buttons`, `.cl-button`; `--cl-card-paper`, `--cl-card-ink`,
   `--cl-card-link`, `--cl-card-border`, `--cl-card-shadow`,
   `--cl-card-radius`, `--cl-card-font`, `--cl-button-paper`,
   `--cl-button-ink`, `--cl-button-pressed`.
@@ -541,7 +548,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 - **What:** a labelled box per node above the scene, full-text transcript
   lines, `--outline` boxes.
 - **Direction:** the box is placed by D3's function with an estimated size
-  (a width from `maxWidth` or the panel box, a height from the measured
+  (a width from `maxWidth`, a height from the measured
   line count of the plain text at a fixed size), drawn only by the headless
   surface (not behind the recorder's text-measurer guard, which the
   browser also passes, `view.ts:146`). It shows the key and the first line.
@@ -598,9 +605,9 @@ would not show cards.
 
 The first delivery above already drops what the review found unearned:
 headless Markdown typesetting, a fatal pointer check, and moving
-`v.control`. A further cut, about 2,300: drop panels (a popup covers most
-in-figure text) and tables in Markdown. Keep G: the box theme mapping is
-part of the brief.
+`v.control`; the boxholder's D1 drops panels. A further cut, about 2,500:
+drop button groups' `pressed` toggles and Markdown tables. Keep G: the box
+theme mapping is part of the brief.
 
 ## Subplans
 
@@ -643,8 +650,9 @@ None: no sub-question needs its own research step.
 `FrameRecord.html` is empty; the browser removes the element (and revokes
 its image URLs); headless draws no box. Teardown removes the layer.
 
-- **Wrong call** (panel where a popup was meant): both render Markdown; a
-  panel does not flip. ADDRESSED: distinct names, D1.
+- **Wrong call** (a sketch wants a fixed legend or title in the figure):
+  there is no panel call; the docs topic points such chrome at the host
+  page or box wrapper and the page handle. ADDRESSED: D1.
 - **Stale ref** (a script names a card closed a frame earlier): ADDRESSED:
   B's informational line.
 - **Two agents on one card:** not applicable; figures write no cards.
@@ -664,6 +672,14 @@ its image URLs); headless draws no box. Teardown removes the layer.
 
 ## NOT in scope
 
+- An HTML wrapper around figures (title, key, legend, controls). The
+  boxholder: "inside boxes we should allow for an HTML wrapper, but it'll
+  be box-specific", and later "it will probably be a generic aspect of
+  figure"; to be discussed separately. The page handle
+  (`beebox/docs/plans/canvas-loop-page-handle.md`: `setParam` and
+  `trigger` on the figure) is the seam such a wrapper would use.
+- In-figure panels (`v.panel`): dropped by D1; such chrome belongs to the
+  host or the wrapper above.
 - `v.control` on the layer: moving it would change who owns a controlled
   React figure's param edit (`view.tsx:274`; `mountSketch` writes to the
   runtime, `mount.ts:294-298`). The gap (no inputs in the playground and
@@ -681,11 +697,12 @@ its image URLs); headless draws no box. Teardown removes the layer.
 
 ## Open design questions
 
-- **D1. Vocabulary.** Three calls and Markdown inside; no nesting, no
-  handlers. Lean: as written; the further cut drops panels.
+- **D1. Vocabulary. Decided (boxholder, 2026-11-27):** `v.popup` and
+  `v.buttons` only, Markdown inside popups, no nesting, no handlers; no
+  `v.panel`, because chrome around a figure belongs to the host.
 - **D2. Scale.** A node moves with `at` but is not resized by it; popup
-  text keeps the page's size; panel and button boxes scale with the
-  display. Lean: as written.
+  text keeps the page's size; button groups scale with the display. Lean:
+  as written.
 - **D3. Placement.** One pure function in CSS pixels with the size from a
   `ResizeObserver`, over CSS anchor positioning. Why: one path, unit-tested
   on the browser case above, no Safari try-order difference; headless uses
@@ -793,3 +810,10 @@ paused export (B).
 
 Not adopted: none rejected outright. The review's preference for CSS anchor
 positioning is kept as D3's alternative for the boxholder.
+
+Boxholder revision (2026-11-27): D1 decided, popups and buttons only;
+`v.panel` removed from the API, tracks, tests and estimate (about 120
+lines); Markdown tables kept inside popups (about 40 lines). The HTML
+wrapper around figures is out of scope, with the page handle as its seam.
+D2 to D10 stay open. No cross-model round: removing a call changes no
+remaining mechanism.
