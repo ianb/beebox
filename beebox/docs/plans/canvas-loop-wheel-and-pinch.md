@@ -494,9 +494,9 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
   (above 1 is zooming in), about the point `x`, `y` (the pointer, or the
   midpoint of the two touches). No translation: a two-finger pan is not
   delivered.
-- **gesture message** (`GestureMsg`, new) = `WheelMsg | PinchMsg`. `Msg` is
-  unchanged. A sketch that declares any gesture types `update` as
-  `(model, msg: Msg | GestureMsg, u)`, whichever gestures it declares.
+- **gesture message** (revised): `WheelMsg` and `PinchMsg` are members of
+  `Msg`, beside `pointer` and `key` ("Message categories (revision)");
+  there is no `GestureMsg`.
 - **engagement** (existing, `keys/state.ts`): the state that routes declared
   keys and now the declared wheel. One state, one overlay. The directory
   keeps its name `keys/`; renaming it is not worth a move.
@@ -1015,11 +1015,11 @@ pinch. What must the sketch export and how is `update` typed?" Expected:
 in `update`'s switch, the wheel works after a click. Run before landing on a throwaway box.
 
 Docs, produced per `canvas-loop/facts/PRODUCE.md`:
-- `input-messages.yaml`: new topic facts `gesture-msgs` (the two message
-  shapes, units and signs), `gestures-export` (the export, the `update`
-  type, the two-way contract rule), `gesture-events` (line shapes, aiming,
-  the undeclared error); new index fact `gestures-index` (`gestures`,
-  `GestureMsg`). `msg-union-mouse` gains the touch rule (a figure that
+- `input-messages.yaml` (revised): new topic facts `gesture-msgs` (the two
+  message shapes, units and signs), `gestures-export` (the export, page
+  routing, the hint written once), `gesture-events` (line shapes, aiming,
+  the undeclared error), `msg-union-migrate` (the migration hint); new index
+  fact `wheel-pinch-index`. `msg-union-mouse` gains the touch rule (a figure that
   declares the wheel lets a swipe scroll the page while not engaged; the
   page can pinch-zoom over a figure that does not take pinch; a pinch
   figure holds a touch's `mousedown` until it moves or lifts; an unengaged
