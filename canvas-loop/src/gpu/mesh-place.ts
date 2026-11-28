@@ -1,25 +1,32 @@
-// Spike (GPU-resident geometry): R7 for an opaque, normal placement outside
-// any picture's recording, when its version compiles to meshes
-// (mesh-compile.ts). Compositing the picture's isolated layer with normal
-// blend at full opacity equals drawing its contents onto the target in order
-// (source-over is associative), so each mesh run becomes a draw in a mesh job
-// composited onto the target, consecutive runs share one job (one pass), and
-// the nodes left over are lowered onto the target in their place. Nothing is
-// rastered at the placement's scale and nothing is kept per zoom: a new scale
-// or translation changes only the transform the draws use.
-import type { ColorParser } from "../scene/colors.js";
+// R7 through the mesh path (plan canvas-loop-zoom-and-tile-cost, Track 4):
+// a meshable picture placed outside any picture's recording draws from kept
+// chunks (mesh-cache.ts) under its exact device transform, as one composite.
+// A plain placement (opacity 1, normal, no tint, multiply or erase, no
+// enclosing clip) draws its chunks straight onto the target in order, which
+// equals compositing its isolated layer (source-over is associative, and the
+// stencil clips each sample in or out); consecutive plain placements share
+// batches. Any other placement draws into a layer of its own that composites
+// once with its options and enclosing clip. Left-over nodes (text, complex
+// fills) end the batch and are lowered on the ordinary path in their place.
+// Culling skips triangle ranges and clips whose device box misses what can be
+// seen; chunks are compiled at the flattening step of their list's device
+// scale. Whether a placement takes the path is decided before anything is
+// drawn, from every chunk's clips at its step, so visibility never decides it.
 import type { Box } from "../scene/bounds.js";
-import { transformed } from "../scene/bounds.js";
+import { geomBox, transformed, versionRect } from "../scene/bounds.js";
+import type { ColorParser } from "../scene/colors.js";
+import { maxScale, mul } from "../scene/mat.js";
 import type { Mat, PictureVersion, PlaceNode, SceneNode } from "../scene/nodes.js";
-import type { ClipMask, Item, Job, R } from "./jobs.js";
-import { inter, isEmpty, union } from "./jobs.js";
+import type { ClipMask, Job, R } from "./jobs.js";
+import { EMPTY, inter, isEmpty, union } from "./jobs.js";
+import { Builder } from "./mesh-builder.js";
+import type { Kept, MeshCache } from "./mesh-cache.js";
+import type { Program } from "./mesh-compile.js";
+import { chunkClipsFit, stepOf, versionProgram } from "./mesh-compile.js";
+import type { MeshDraws, Op } from "./mesh-pass.js";
 import { clipBox } from "./rings.js";
-import { compiledOf } from "./mesh-compile.js";
-import type { MeshRun } from "./mesh-compile.js";
-import type { MeshDraws } from "./mesh-pass.js";
-
-/** Whether the spike's path is on: `globalThis.__canvasLoopMesh === true` (a sketch or page sets it). */
-export const meshOn = (): boolean => Reflect.get(globalThis, "__canvasLoopMesh") === true;
+import { modeOf } from "./place-pictures.js";
+import { IDS } from "./shader-mesh.js";
 
 export interface MeshTarget {
   readonly job: Job;
@@ -27,52 +34,268 @@ export interface MeshTarget {
   readonly visible: R;
 }
 
-const outward = (b: Box): R => ({ x0: Math.floor(b.x0) - 1, y0: Math.floor(b.y0) - 1, x1: Math.ceil(b.x1) + 1, y1: Math.ceil(b.y1) + 1 });
+/** How left-over nodes are lowered: onto `job`, under `m` (the placed version's coordinates → device px). */
+export type LowerLeft = (...a: [readonly SceneNode[], { job: Job; m: Mat; version: PictureVersion; visible: R }]) => void;
+
+const snap = (m: Mat): Mat => [m[0], m[1], m[2], m[3], Math.round(m[4]), Math.round(m[5])];
+
+/** A batch being filled: its job, the next free shape id, and the item that composites it. */
+interface Batch {
+  readonly job: Job & { mesh: MeshDraws };
+  next: number;
+}
+
+interface Walk {
+  readonly target: Job;
+  /** What can be seen: the target's visible region inside every open clip's device box. */
+  cull: R;
+  readonly lower: LowerLeft;
+  /** The placed (top) version and its device transform, for left-overs. */
+  readonly top: { readonly version: PictureVersion; readonly m: Mat };
+  /** Open clips, outermost first: replayed when a new batch starts; each keeps the cull region outside it. */
+  readonly clips: { kept: Kept; first: number; count: number; m: Mat; outside: R }[];
+}
 
 export class MeshPlacer {
+  readonly #cache: MeshCache;
   readonly #colors: ColorParser;
-  /** Shapes drawn from meshes this frame, and placements that took this path. */
-  readonly stats = { placements: 0, draws: 0 };
+  /** The open batch per target job: the target's last item while it is. */
+  readonly #open = new WeakMap<Job, Batch>();
+  /** Placements drawn from meshes this frame, and why others were not (by picture key). */
+  readonly stats = { placements: 0, refused: new Map<string, string>() };
 
-  constructor(colors: ColorParser) {
-    this.#colors = colors;
+  constructor(a: { cache: MeshCache; colors: ColorParser }) {
+    this.#cache = a.cache;
+    this.#colors = a.colors;
   }
 
-  /** Place `n` from meshes; false when it takes the tile path. `lower` lowers left-over nodes under `m` onto the target. */
-  place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: MeshTarget; lower: (nodes: readonly SceneNode[]) => void }]): boolean {
-    if (n.opacity !== 1 || n.blend !== "normal" || n.erase || n.tint !== undefined || n.multiply !== undefined) return false;
-    const { m, here } = a;
-    // R7 clips the placement's one composite: split into several clipped items, an edge pixel would be cut twice.
-    if (here.clip !== null) return false;
-    // Clip boxes are mapped by their corners: axis-aligned placements only, in this spike.
-    if (m[1] !== 0 || m[2] !== 0 || m[0] <= 0 || m[3] <= 0) return false;
-    const c = compiledOf(a.version, this.#colors);
-    if (c === undefined) return false;
-    this.stats.placements++;
-    for (const s of c.segments) {
-      if (s.k === "nodes") a.lower(s.nodes);
-      else this.#draw(s.run, { m, here, picture: a.version.key });
+  /** Place `n` from meshes; false when it takes the tile path. */
+  place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: MeshTarget; lower: LowerLeft }]): boolean {
+    const p = versionProgram(a.version);
+    if (typeof p === "string") {
+      this.stats.refused.set(a.version.key, p);
+      return false;
     }
+    if (!this.#fits(p, a.m)) {
+      this.stats.refused.set(a.version.key, "a clip that is not one simple ring at this scale");
+      return false;
+    }
+    this.stats.placements++;
+    const plain = n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
+    const target: Job = plain ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
+    const walk: Walk = { target, cull: a.here.visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [] };
+    this.#program(p, { walk, m: a.m, version: a.version, vm: a.m, wrap: (ns) => ns });
+    if (plain) return true;
+    let rect = EMPTY;
+    for (const it of target.items) if (!it.erase) rect = union(rect, it.box);
+    target.rect = inter(rect, a.here.visible);
+    if (isEmpty(target.rect)) return true;
+    const colour = (css: string | undefined): readonly [number, number, number, number] | undefined => (css === undefined ? undefined : this.#colors(css));
+    const box = clipBox(a.here.clip, target.rect);
+    if (!isEmpty(box)) a.here.job.items.push({ k: "layer", job: target, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, box, clip: a.here.clip, tint: colour(n.tint), multiply: colour(n.multiply) });
     return true;
   }
 
-  #draw(...[run, a]: [MeshRun, { m: Mat; here: MeshTarget; picture: string }]): void {
-    const { m, here } = a;
-    const ink = transformed(m, run.clip === undefined ? run.box : { x0: Math.max(run.box.x0, run.clip.x0), y0: Math.max(run.box.y0, run.clip.y0), x1: Math.min(run.box.x1, run.clip.x1), y1: Math.min(run.box.y1, run.clip.y1) });
-    const rect = inter(outward(ink), here.visible);
-    if (isEmpty(clipBox(here.clip, rect))) return;
-    this.stats.draws++;
-    const items = here.job.items;
+  /** Whether every chunk's clips (nested pictures' included) are simple rings at the chunk's step under `m`. */
+  #fits(...[p, m]: [Program, Mat]): boolean {
+    return p.entries.every((e) => {
+      const step = stepOf(maxScale(m));
+      if (e.k === "scope") return (e.clip === undefined || this.#cache.clip(e.clip, { step, colors: this.#colors }) !== undefined) && this.#fits(e.body, mul(m, e.m));
+      if (!chunkClipsFit(e.nodes, step)) return false;
+      return nestedOf(e.nodes, m).every(([v, vm]) => {
+        const q = versionProgram(v);
+        return typeof q !== "string" && this.#fits(q, vm);
+      });
+    });
+  }
+
+  #batch(w: Walk): Batch {
+    const last = w.target.items.at(-1);
+    const open = this.#open.get(w.target);
+    if (open !== undefined && last?.k === "layer" && last.job === open.job) return open;
+    const job: Job & { mesh: MeshDraws } = { name: "mesh batch", rect: EMPTY, items: [], clips: [], fx: undefined, mesh: { ops: [] } };
+    const b: Batch = { job, next: 0 };
+    w.target.items.push({ k: "layer", job, mask: undefined, opacity: 1, mode: 0, erase: false, box: EMPTY, clip: null });
+    this.#open.set(w.target, b);
+    // A new batch starts with an empty stencil: enter the open clips again.
+    for (const [i, c] of w.clips.entries()) job.mesh.ops.push({ k: "enter", kept: c.kept, first: c.first, count: c.count, m: c.m, level: i + 1 });
+    return b;
+  }
+
+  /** Add `op` to the open batch, growing its layer by `box` (device px) when it draws. */
+  #op(...[w, op, box]: [Walk, Op, R | undefined]): void {
+    const b = this.#batch(w);
+    const ops = b.job.mesh.ops;
+    const prev = ops.at(-1);
+    // A draw that continues the last one's index range in the same chunk, transform, ids and clip level joins it.
+    if (op.k === "draw" && prev?.k === "draw" && prev.kept === op.kept && prev.m === op.m && prev.base === op.base && prev.level === op.level && prev.first + prev.count === op.first) ops[ops.length - 1] = { ...prev, count: prev.count + op.count };
+    else ops.push(op);
+    if (box === undefined || isEmpty(box)) return;
+    b.job.rect = union(b.job.rect, box);
+    const items = w.target.items;
     const last = items.at(-1);
-    if (last?.k === "layer" && last.clip === here.clip && last.job.mesh !== undefined) {
-      last.job.mesh.draws.push({ run, m });
-      last.job.rect = union(last.job.rect, rect);
-      items[items.length - 1] = { ...last, box: clipBox(here.clip, last.job.rect) };
-      return;
+    if (last?.k === "layer" && last.job === b.job) items[items.length - 1] = { ...last, box: b.job.rect };
+  }
+
+  /** A fresh range of `n` shape ids in the open batch (a new batch when this one is full). */
+  #ids(...[w, n]: [Walk, number]): number {
+    let b = this.#batch(w);
+    if (b.next + n > IDS) {
+      this.#open.delete(w.target);
+      b = this.#batch(w);
     }
-    const mesh: MeshDraws = { draws: [{ run, m }] };
-    const job: Job = { name: `meshes of "${a.picture}"`, rect, items: [], clips: [], fx: undefined, mesh, picture: a.picture };
-    const item: Item = { k: "layer", job, mask: undefined, opacity: 1, mode: 0, erase: false, box: clipBox(here.clip, rect), clip: here.clip };
-    items.push(item);
+    const base = b.next;
+    b.next += n;
+    return base;
+  }
+
+  #device(...[m, box, w]: [Mat, Box, Walk]): R {
+    const d = transformed(m, box);
+    return inter({ x0: Math.floor(d.x0) - 2, y0: Math.floor(d.y0) - 2, x1: Math.ceil(d.x1) + 2, y1: Math.ceil(d.y1) + 2 }, w.cull);
+  }
+
+  #program(...[p, a]: [Program, { walk: Walk; m: Mat; version: PictureVersion; vm: Mat; wrap: (ns: SceneNode[]) => SceneNode[] }]): void {
+    const w = a.walk;
+    const step = stepOf(maxScale(a.m));
+    for (const e of p.entries) {
+      if (e.box !== undefined && isEmpty(this.#device(a.m, e.box, w))) continue;
+      if (e.k === "chunk") {
+        this.#chunk(this.#cache.chunk(e.nodes, { step, colors: this.#colors }), a);
+        continue;
+      }
+      const clip = e.clip === undefined ? undefined : this.#cache.clip(e.clip, { step, colors: this.#colors });
+      const cbox = e.clip === undefined ? undefined : e.clip.map(geomBox).reduce((u, b) => ({ x0: Math.min(u.x0, b.x0), y0: Math.min(u.y0, b.y0), x1: Math.max(u.x1, b.x1), y1: Math.max(u.y1, b.y1) }));
+      if (clip !== undefined && cbox !== undefined) this.#enter(w, { kept: clip, first: 0, count: clip.chunk.indices.length, m: a.m, box: this.#device(a.m, cbox, w) });
+      this.#program(e.body, { ...a, m: mul(a.m, e.m), wrap: (ns) => a.wrap([e.wrap(ns)]) });
+      if (clip !== undefined) this.#leave(w);
+    }
+  }
+
+  /** Enter a clip whose device box is `box`: what can be seen narrows to it until the matching leave. */
+  readonly #leaving = new WeakMap<Program, Map<number, boolean>>();
+
+  /** Whether `p` under `m` holds left-over nodes at its steps (nested pictures' included); decided per step, whatever can be seen. */
+  #leaves(...[p, m]: [Program, Mat]): boolean {
+    const step = stepOf(maxScale(m));
+    const memo = this.#leaving.get(p) ?? new Map<number, boolean>();
+    this.#leaving.set(p, memo);
+    const hit = memo.get(step);
+    if (hit !== undefined) return hit;
+    const any = p.entries.some((e) => {
+      if (e.k === "scope") return this.#leaves(e.body, mul(m, e.m));
+      const cmds = this.#cache.chunk(e.nodes, { step, colors: this.#colors }).chunk.cmds;
+      return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
+    });
+    memo.set(step, any);
+    return any;
+  }
+
+  #enter(...[w, c]: [Walk, { kept: Kept; first: number; count: number; m: Mat; box: R }]): void {
+    const open = { kept: c.kept, first: c.first, count: c.count, m: c.m, outside: w.cull };
+    w.clips.push(open);
+    w.cull = c.box;
+    this.#op(w, { k: "enter", kept: c.kept, first: c.first, count: c.count, m: c.m, level: w.clips.length }, undefined);
+  }
+
+  #leave(w: Walk): void {
+    const c = w.clips.at(-1);
+    if (c === undefined) return;
+    this.#op(w, { k: "leave", kept: c.kept, first: c.first, count: c.count, m: c.m, level: w.clips.length }, undefined);
+    w.clips.pop();
+    w.cull = c.outside;
+  }
+
+  #chunk(...[kept, a]: [Kept, { walk: Walk; m: Mat; version: PictureVersion; vm: Mat; wrap: (ns: SceneNode[]) => SceneNode[] }]): void {
+    const w = a.walk;
+    const cmds = kept.chunk.cmds;
+    // The chunk's shape ids take a fresh range in each batch it draws into.
+    let base: { job: Job; at: number } | undefined;
+    const idBase = (): number => {
+      const open = this.#batch(w);
+      if (base?.job === open.job) return base.at;
+      const at = this.#ids(w, kept.chunk.shapes);
+      base = { job: this.#batch(w).job, at };
+      return at;
+    };
+    for (let i = 0; i < cmds.length; i++) {
+      const c = cmds[i];
+      if (c === undefined) continue;
+      switch (c.k) {
+        case "tris":
+        case "image": {
+          const box = this.#device(a.m, c.box, w);
+          if (isEmpty(box)) break;
+          const at = idBase();
+          this.#op(w, c.k === "image" ? { k: "image", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length, image: c.image } : { k: "draw", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length }, box);
+          break;
+        }
+        case "enter": {
+          const box = this.#device(a.m, c.box, w);
+          if (isEmpty(box)) i = c.leave;
+          else this.#enter(w, { kept, first: c.first, count: c.count, m: a.m, box });
+          break;
+        }
+        case "leave":
+          this.#leave(w);
+          break;
+        case "left":
+          // Left-over nodes out of sight draw nothing: they neither end the batch nor lower.
+          if (c.box !== undefined && isEmpty(this.#device(a.m, c.box, w))) break;
+          // Left-over nodes end the batch: the next draw starts a new one.
+          this.#open.delete(w.target);
+          base = undefined;
+          w.lower(a.wrap([...c.nodes]), { job: w.target, m: w.top.m, version: w.top.version, visible: w.cull });
+          break;
+        case "background":
+          this.#background(c.paint, a);
+          break;
+        case "place": {
+          const q = versionProgram(c.version);
+          if (typeof q === "string") break;
+          const vm = snap(mul(a.m, c.m));
+          if (this.#leaves(q, vm)) {
+            // A nested picture with left-over nodes at this step is not drawn in place: the placement itself is
+            // lowered on the ordinary path (as a tile), in this frame's place. Only the top picture's frame gets here,
+            // since a picture holding such a placement has left-overs itself.
+            this.#open.delete(w.target);
+            base = undefined;
+            w.lower(a.wrap([...c.left]), { job: w.target, m: w.top.m, version: w.top.version, visible: w.cull });
+            break;
+          }
+          this.#program(q, { walk: w, m: vm, version: c.version, vm, wrap: a.wrap });
+          base = undefined;
+          break;
+        }
+      }
+    }
+  }
+
+  /** `background`: the placed version's box filled under its placement, drawn from a chunk made this frame. */
+  #background(...[paint, a]: [Parameters<Builder["paintOf"]>[0], { walk: Walk; version: PictureVersion; vm: Mat }]): void {
+    const w = a.walk;
+    const r = versionRect(a.version);
+    const b = new Builder(this.#colors, 1);
+    const at = b.paintOf(paint, { m: [1, 0, 0, 1, 0, 0], hw: 0 });
+    if (at === undefined) return;
+    const tri = b.alone([{ pts: [r.x0, r.y0, r.x1, r.y0, r.x1, r.y1, r.x0, r.y1], off: undefined, idx: [0, 1, 2, 0, 2, 3] }], at);
+    const kept: Kept = { chunk: b.finish(), gpu: undefined, frame: 0 };
+    const box = this.#device(a.vm, tri.box, w);
+    if (isEmpty(box)) return;
+    this.#op(w, { k: "draw", kept, first: tri.first, count: tri.count, m: a.vm, base: this.#ids(w, 1), level: w.clips.length }, box);
   }
 }
+
+/** The nested pictures placed directly in `nodes` (through `at`, groups and clips), with their device transforms under `m`. */
+function nestedOf(...[nodes, m]: [readonly SceneNode[], Mat]): [PictureVersion, Mat][] {
+  const out: [PictureVersion, Mat][] = [];
+  const walk = (ns: readonly SceneNode[], t: Mat): void => {
+    for (const n of ns) {
+      if (n.kind === "place" && n.picture.kind === "picture") out.push([n.picture, snap(mul(t, [1, 0, 0, 1, n.x, n.y]))]);
+      else if (n.kind === "at") walk(n.children, mul(t, n.matrix));
+      else if (n.kind === "group" || n.kind === "clip") walk(n.children, t);
+    }
+  };
+  walk(nodes, m);
+  return out;
+}
+

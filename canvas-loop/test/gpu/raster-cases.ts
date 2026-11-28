@@ -23,7 +23,7 @@ function maxDiff(a: Uint8Array, b: Uint8Array): number {
 export async function rasterMemory(handle: GpuHandle): Promise<void> {
   const size = { width: 1000, height: 1000 };
   const rec = new SceneRecorder(size);
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     let most = 0;
     for (let f = 0; f < 8; f++) {
@@ -42,7 +42,7 @@ export async function rasterMemory(handle: GpuHandle): Promise<void> {
 /** A walk cycle: four poses, each shown three frames in turn, are drawn once each; when a pose comes back its tile is reused. */
 export async function poseCycleReuse(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder({ width: 200, height: 100 });
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     let drawn = 0;
     for (let f = 0; f < 36; f++) {
@@ -74,7 +74,7 @@ export async function smudgeAcrossTiles(handle: GpuHandle): Promise<void> {
 
 /** A picture placed twice in a frame, cold, draws its tile once and keeps one texture. */
 export async function tilePlacedTwice(handle: GpuHandle): Promise<void> {
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const rec = new SceneRecorder({ width: 200, height: 100 });
     const scene = rec.record((v) => {
@@ -142,7 +142,7 @@ export async function everyPlacementSnaps(handle: GpuHandle): Promise<void> {
 
 /** 300 placements of a picture of `body`, each moved by (dx, dy); the second frame's bytes and draw count. */
 async function placedDots(handle: GpuHandle, dot: { body: (v: View) => Drawing; dx: number; dy: number; ratio?: number }): Promise<{ data: Uint8Array; draws: number }> {
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const scene = new SceneRecorder({ width: 200, height: 160 }).record((v) => {
       const pic = v.picture({ key: "dot" }, () => dot.body(v));
@@ -180,7 +180,7 @@ export async function emitSparksBatch(handle: GpuHandle): Promise<void> {
   const size = { width: 320, height: 240 };
   const sparks = emit({ seed: 1, from: [160, 150], burst: 40, start: 0, life: [0.4, 0.8], speed: [80, 200], gravity: [0, 300] }, 0.25);
   assert.ok(sparks.length > 20, `${sparks.length} sparks alive`);
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const scene = new SceneRecorder(size).record((v) => {
       const spark = v.picture({ key: "spark" }, () => v.circle(0, 0, 3, { fill: "#ffb703" }));
@@ -242,8 +242,8 @@ export async function nestedTilesNeverRefused(handle: GpuHandle): Promise<void> 
     return n;
   };
   const rec = new SceneRecorder(size);
-  const cached = new GpuRenderer(handle);
-  const uncached = new GpuRenderer(handle, { caches: false });
+  const cached = new GpuRenderer(handle, { meshes: false });
+  const uncached = new GpuRenderer(handle, { caches: false, meshes: false });
   try {
     const scene = rec.record(draw).scene;
     const cold = await cached.render(scene, 1);

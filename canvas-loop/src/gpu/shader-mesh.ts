@@ -1,0 +1,93 @@
+// The mesh path's shaders (mesh-pass.ts). A vertex is an anchor plus a stroke
+// offset in list coordinates; `lin`/`tr` take list coordinates to the layer's
+// pixels. A stroke piece thinner than a device pixel is widened to one pixel
+// about its anchor and its paint faded by its true width (the minimum drawn
+// width): the device half-width across the offset is |det L|·|o| / |L·t|, t
+// the unit perpendicular to the offset (a segment's tangent). Depth falls
+// with the shape id (`base` + id), so a shape never blends over itself and a
+// later shape lands over an earlier one. Paints follow shader-draw.ts `paint`:
+// solid (premultiplied), linear and radial gradients read in the shape's own
+// coordinates through the paint's inverse, stops mixed unpremultiplied, and
+// `pixels` images sampled bilinearly with their edges clamped.
+
+/** Distinct shape ids in one batch; depth is 1 − (id + 1) / IDS. */
+export const IDS = 2 ** 22;
+
+export const MESH_WGSL = /* wgsl */ `
+struct U { lin: vec4f, tr: vec2f, size: vec2f, base: u32, p0: u32, p1: u32, p2: u32 }
+struct Paint { color: vec4f, inv0: vec4f, inv1: vec4f, grad: vec4f, kinds: vec4u }
+@group(0) @binding(0) var<uniform> u: U;
+@group(1) @binding(0) var<storage, read> paints: array<Paint>;
+@group(1) @binding(1) var<storage, read> stops: array<vec4f>;
+@group(2) @binding(0) var img: texture_2d<f32>;
+
+struct O {
+  @builtin(position) pos: vec4f,
+  @location(0) l: vec2f,
+  @location(1) @interpolate(flat) paint: u32,
+  @location(2) fade: f32,
+}
+
+fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin.y * v.x + u.lin.w * v.y); }
+
+@vertex fn vs(@location(0) p: vec2f, @location(1) o: vec2f, @location(2) paint: u32, @location(3) id: u32) -> O {
+  let det = abs(u.lin.x * u.lin.w - u.lin.y * u.lin.z);
+  let hw = paints[paint].inv1.w;
+  // The anchor's fade: the stroke's half-width under the transform's mean scale.
+  var hwd = hw * sqrt(det);
+  var off = o;
+  let lo = length(o);
+  if (lo > 0.0) {
+    let t = vec2f(-o.y, o.x) / lo;
+    hwd = det * lo / max(length(mapLin(t)), 1e-12);
+    if (hwd < 0.5) { off = o * (0.5 / max(hwd, 1e-6)); }
+  }
+  var out: O;
+  out.fade = select(1.0, clamp(2.0 * hwd, 0.0, 1.0), hw > 0.0);
+  let l = p + off;
+  let d = mapLin(l) + u.tr;
+  out.pos = vec4f(d.x / u.size.x * 2.0 - 1.0, 1.0 - d.y / u.size.y * 2.0, 1.0 - f32(u.base + id + 1u) / ${IDS.toFixed(1)}, 1.0);
+  out.l = l;
+  out.paint = paint;
+  return out;
+}
+
+fn local(q: Paint, l: vec2f) -> vec2f {
+  return vec2f(q.inv0.x * l.x + q.inv0.z * l.y + q.inv1.x, q.inv0.y * l.x + q.inv0.w * l.y + q.inv1.y);
+}
+
+@fragment fn fs(i: O) -> @location(0) vec4f {
+  let q = paints[i.paint];
+  if (q.kinds.x == 0u) { return q.color * i.fade; }
+  var l = local(q, i.l);
+  var t: f32;
+  if (q.kinds.x == 1u) {
+    let v = q.grad.zw - q.grad.xy; let vv = dot(v, v);
+    t = select(0.0, dot(l - q.grad.xy, v) / vv, vv > 0.0);
+  } else {
+    l.y = q.grad.y + (l.y - q.grad.y) / q.inv1.z;
+    t = (length(l - q.grad.xy) - q.grad.z) / max(q.grad.w - q.grad.z, 1e-6);
+  }
+  t = clamp(t, 0.0, 1.0);
+  let s0 = q.kinds.y; let n = q.kinds.z;
+  var c = stops[s0 + 1u];
+  for (var k = 1u; k < n; k++) {
+    let o0 = stops[s0 + 2u * (k - 1u)].x; let o1 = stops[s0 + 2u * k].x;
+    if (t >= o0) {
+      let c0 = stops[s0 + 2u * (k - 1u) + 1u]; let c1 = stops[s0 + 2u * k + 1u];
+      c = select(c1, mix(c0, c1, (t - o0) / max(o1 - o0, 1e-6)), t <= o1);
+    }
+  }
+  return vec4f(c.rgb * c.a, c.a) * i.fade;
+}
+
+fn texel(q: vec2i, size: vec2i) -> vec4f { return textureLoad(img, clamp(q, vec2i(0), size - 1), 0); }
+
+@fragment fn fsImage(i: O) -> @location(0) vec4f {
+  let q = paints[i.paint];
+  let size = vec2i(textureDimensions(img));
+  let g = local(q, i.l) - 0.5; let b = floor(g); let f = g - b; let k = vec2i(b);
+  let c = mix(mix(texel(k, size), texel(k + vec2i(1, 0), size), f.x), mix(texel(k + vec2i(0, 1), size), texel(k + vec2i(1, 1), size), f.x), f.y);
+  return c * bitcast<f32>(q.kinds.w);
+}
+`;
