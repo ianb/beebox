@@ -71,7 +71,7 @@
     the page, and a press always ends with a `pointer` `up`, even when the finger
     leaves the canvas or the browser cancels the touch. An `up` for a press that
     ended without a lift (the browser took the touch, or capture was lost) has
-    `cancelled: true`: it is not a click. A finger has no hover: a touch
+    `cancelled: true`: a sketch that acts on a release does not take it for a click. A finger has no hover: a touch
     sketch gets `move` only while pressed. Hit areas a fingertip must land
     on want to be about 40 pixels across.
 
@@ -96,10 +96,10 @@
     A `pointer` `up` carries its press's count. Frames are simulation frames, so a
     `--fps 30` replay of a browser recording keeps the counts, and presses made
     while a figure is paused (its frames stop) join one series when they are
-    near each other. Only a press's ends count: a
-    drag that ends where it started is a click, and so is a press the browser
-    cancelled where it began (`clicks` counts presses; a sketch that
-    acts on release checks `cancelled`). A transcript prints the details that differ
+    near each other. Only a press's ends count toward `clicks`: a
+    drag that ends where it started counts, and so does a press the browser
+    cancelled where it began (a sketch that acts on release checks
+    `cancelled`). A transcript prints the details that differ
     from the defaults before the target, `pointer down (40,60) shift right ×2 on
     knob`; a folded repeat of an unhandled line does not show its modifiers or
     button.

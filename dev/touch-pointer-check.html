@@ -94,14 +94,15 @@ function build(value) {
     results.get(value).push(line);
     log.textContent = results.get(value).map((l, i) => `${i + 1}. ${l}`).join("\n");
   };
-  // The gesture ends when no pointer is down and no touch is on the screen; a scroll or zoom the browser started settles before it is read.
+  // The gesture ends when no pointer is down and no touch is on the screen.
   const maybeEnd = () => {
     if (g === null || g.down.size > 0 || g.touches > 0) return;
     const done = g;
     const endedAt = performance.now();
     g = null;
     show();
-    setTimeout(() => finish(done, endedAt), 400);
+    // Read the page's scroll and zoom now, not after a delay: a next gesture could have moved them by then.
+    finish(done, endedAt);
   };
   box.addEventListener("pointerdown", (e) => {
     if (g === null) g = start();
