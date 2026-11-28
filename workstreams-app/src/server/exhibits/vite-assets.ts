@@ -44,11 +44,20 @@ export interface ViteAssetsOptions {
  */
 export function exhibitsTailwindConfig(options: ViteAssetsOptions): Config {
   return {
-    content: [
-      path.join(options.frontendRoot, "**/*.{ts,tsx}"),
-      path.join(options.packageRoot, "src/frontend/components/**/*.tsx"),
-      ...options.contentRoots.map((root) => path.join(root, "**/*.{tsx,jsx,js,html}")),
-    ],
+    content: {
+      files: [
+        path.join(options.frontendRoot, "**/*.{ts,tsx}"),
+        path.join(options.packageRoot, "src/frontend/components/**/*.tsx"),
+        ...options.contentRoots.map((root) => path.join(root, "**/*.{tsx,jsx,js,html}")),
+        // An exhibit may carry its own dependencies (one held p5 and pixi.js);
+        // scanning them took minutes and blocked every request meanwhile.
+        ...options.contentRoots.map((root) => `!${path.join(root, "**/node_modules/**")}`),
+      ],
+      // A bundled single-file page (a built figure is 2–3 MB on one line) costs
+      // Tailwind's extractor about 16 s and holds no classes the container
+      // styles. Hand-written store pages are far below this size.
+      transform: { html: skipBundled, js: skipBundled, jsx: skipBundled },
+    },
     corePlugins: { preflight: false },
     theme: { extend: {} },
     // Markdown.tsx renders doc.md as `prose prose-sm`; without the plugin those
@@ -57,6 +66,13 @@ export function exhibitsTailwindConfig(options: ViteAssetsOptions): Config {
     // uses for the workstreams origin.
     plugins: [typography],
   };
+}
+
+/** Store files larger than this are build output; Tailwind scans them as empty. */
+export const TAILWIND_SCAN_MAX_CHARS = 256 * 1024;
+
+function skipBundled(content: string): string {
+  return content.length > TAILWIND_SCAN_MAX_CHARS ? "" : content;
 }
 
 /** Long enough for an ordinary close, short enough not to stall a restart. */
