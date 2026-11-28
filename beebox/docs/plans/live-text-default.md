@@ -424,6 +424,20 @@ the 2026-10-30 decision (no fallback); the boxholder's handoff calls this
 deliberate. Kept as a rollout risk for the boxholder: devices whose earlier
 service pick removed the key now resolve by default.
 
+## Diff review (codex gpt-6.2-sol, round 1)
+
+Fixed: an open offer closes when a choice is made in Voice settings, and the
+"ready" text no longer promises on-device use when the device chose the
+service; a failed download whose recheck also fails no longer leaves the row
+on "Downloading". Accepted as rare, transient windows: a recognizer that
+fails asynchronously right after a default start abandons live text for that
+segment instead of falling back; one default start failure keeps the page on
+the service until reload; a pack that finishes downloading during a segment
+flips the settings check before that segment ends. Not changed: an explicit
+"This device" choice without the pack keeps the 2026-10-30 no-fallback
+decision. For the boxholder: devices whose earlier service pick removed the
+key now resolve by default (see Track 1).
+
 ## Open design questions
 
 None blocking. `SPEECH_LEVEL` and `STALL_MS` need the boxholder's real-mic

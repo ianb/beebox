@@ -1,6 +1,6 @@
 ---
 title: "On-device live text can stop returning words with no error"
-workstream: unattached
+workstream: live-text-default
 area: beebox
 labels: [voice, transcription]
 filed-by: agent
@@ -32,3 +32,12 @@ to keep that change small. Shape:
   does not report a detached link as restored.
 
 The threshold needs calibration against a real microphone's noise floor.
+
+## Update (2026-11-28)
+
+The guard shipped with on-device-by-default
+([plan](../../beebox/docs/plans/live-text-default.md), Track 3): 4 s of heard
+speech with no result replaces the recognizer, up to 3 times a segment, then
+it gives up with a notice. `abandonLive` now clears `browserSpeech`. The
+speech threshold (`SPEECH_LEVEL = 0.5`) is not calibrated against a real
+microphone; the boxholder's real-dictation check is that calibration.

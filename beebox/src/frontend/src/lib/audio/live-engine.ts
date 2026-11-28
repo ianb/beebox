@@ -101,12 +101,15 @@ function setAvailabilityCache(availability: BrowserSpeechAvailability): void {
 export async function installBrowserSpeech(lang: string): Promise<boolean> {
   const ctor = localRecognizer();
   if (ctor === null) return false;
+  const before = availabilityCache;
   setAvailabilityCache("downloading");
   try {
     return await ctor.install(localOptions(lang));
   } finally {
     await browserSpeechAvailability(lang).catch((e: unknown) => {
       console.warn("[realtime-transcription] Cannot recheck on-device speech after the download:", e);
+      // Not stuck on "downloading": the row can offer the download again.
+      setAvailabilityCache(before ?? "downloadable");
     });
   }
 }
@@ -194,6 +197,10 @@ export function useBrowserSpeechAvailability(): BrowserSpeechAvailability | null
     });
   }, []);
   return availability;
+}
+
+export function useStoredLiveEngine(): StoredLiveEngine {
+  return useSyncExternalStore(subscribe, storedLiveEngine);
 }
 
 /** The engine this device uses now: its choice, or the default. */
