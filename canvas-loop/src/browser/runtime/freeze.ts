@@ -1,20 +1,33 @@
 // The browser runtime's model freeze: deep, between frames, for dev parity
 // with the headless freeze. Returns the same reference it froze. A model
 // mostly keeps last frame's objects, so a subtree this freeze already froze
-// whole is not walked again (`deep`); an object the sketch froze itself is,
-// since its children may not be frozen.
+// whole is not walked again (`deep`). Only plain data counts as whole: an
+// object with a getter (which can return a different object next time), one
+// that reaches such an object, or one in a cycle is walked every time.
 
-/** Objects frozen with everything under them: nothing in them can change again. */
+/** Objects frozen with everything under them, all plain data properties: nothing in them can change again. */
 const deep = new WeakSet<object>();
 
-function deepFreeze(value: unknown, seen: WeakSet<object>): void {
-  if (value === null || typeof value !== "object") return;
-  if (seen.has(value) || deep.has(value)) return;
+/** Freeze `value` and what it reaches; true when it is whole plain data (and now in `deep`). */
+function deepFreeze(value: unknown, seen: WeakSet<object>): boolean {
+  if (value === null || typeof value !== "object") return true;
+  if (deep.has(value)) return true;
+  // A cycle back to an object still being walked (its own walk freezes it): nothing on the cycle counts as whole.
+  if (seen.has(value)) return false;
   seen.add(value);
-  // eslint-disable-next-line no-restricted-syntax -- parse boundary: Object.values on an opaque Model returns any[]
-  for (const child of Object.values(value) as unknown[]) deepFreeze(child, seen);
+  let whole = true;
+  // The enumerable own string keys, as Object.values walks them.
+  for (const key of Object.keys(value)) {
+    const d = Object.getOwnPropertyDescriptor(value, key);
+    if (d === undefined) continue;
+    if (d.get !== undefined || d.set !== undefined) whole = false;
+    // A getter is read as Object.values reads it, so what it returns now is frozen too.
+    const child: unknown = d.get === undefined ? d.value : Reflect.apply(d.get, value, []);
+    if (!deepFreeze(child, seen)) whole = false;
+  }
   Object.freeze(value);
-  deep.add(value);
+  if (whole) deep.add(value);
+  return whole;
 }
 
 export function frozen(value: unknown): unknown {

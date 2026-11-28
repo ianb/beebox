@@ -307,39 +307,45 @@ export class HtmlLayer {
     const k = this.#size.width > 0 && stage.w > 0 ? stage.w / this.#size.width : 1;
     const ky = this.#size.height > 0 && stage.h > 0 ? stage.h / this.#size.height : k;
     const logical = { w: this.#size.width, h: this.#size.height };
-    const writes: (() => void)[] = [];
-    for (const p of this.#placed) {
+    // Three passes, so a resize lays the page out once: what decides each node's size, then every size, then every position.
+    const shown = this.#placed.flatMap((p) => {
       const e = this.#entries.get(p.spec.key);
-      if (e === undefined) continue;
-      const shown = anchorShown(p.anchor, logical);
-      if (e.root.hidden !== !shown) e.root.hidden = !shown;
-      if (!shown) continue;
-      const anchor = [p.anchor[0] * k, p.anchor[1] * ky] as const;
+      if (e === undefined) return [];
+      const visible = anchorShown(p.anchor, logical);
+      if (e.root.hidden !== !visible) e.root.hidden = !visible;
+      if (!visible) return [];
       if (e.kind === "popup") {
         const most = Math.min(e.spec.maxWidth * k, stage.w);
         css(e.root, "max-width", `${String(most)}px`);
         css(e.root, "min-width", `min(8em, ${String(most)}px)`);
         css(e.root, "max-height", `${String(stage.h)}px`);
-        const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
+      } else css(e.root, "font-size", `${String(BUTTON_SIZE * k)}px`);
+      return [{ e, anchor: [p.anchor[0] * k, p.anchor[1] * ky] as const }];
+    });
+    const sized = shown.map((n) => ({ ...n, size: { w: n.e.root.offsetWidth, h: n.e.root.offsetHeight } }));
+    for (const { e, anchor, size } of sized) {
+      if (e.kind === "popup") {
         const { rect, side } = placePopup({ anchor, side: e.spec.side, size, stage, gap: GAP });
-        writes.push(() => {
-          attr(e.root, "data-side", side);
-          css(e.root, "transform", `translate(${String(rect.x)}px, ${String(rect.y)}px)`);
-        });
+        attr(e.root, "data-side", side);
+        css(e.root, "transform", `translate(${String(rect.x)}px, ${String(rect.y)}px)`);
       } else {
-        css(e.root, "font-size", `${String(BUTTON_SIZE * k)}px`);
-        const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
         const rect = placeButtons({ anchor, corner: e.spec.corner, size, stage });
-        writes.push(() => css(e.root, "transform", `translate(${String(rect.x)}px, ${String(rect.y)}px)`));
+        css(e.root, "transform", `translate(${String(rect.x)}px, ${String(rect.y)}px)`);
       }
     }
-    for (const write of writes) write();
   }
 }
 
-/** Set an inline style property only when its value changes. */
+/** The inline style values the layer last wrote, per element: compared with what it would write, not with the browser's serialisation of it. */
+const written = new WeakMap<HTMLElement, Map<string, string>>();
+
+/** Set an inline style property only when it differs from what the layer last wrote there. */
 function css(...[el, property, value]: [HTMLElement, string, string]): void {
-  if (el.style.getPropertyValue(property) !== value) el.style.setProperty(property, value);
+  const last = written.get(el) ?? new Map<string, string>();
+  if (last.get(property) === value) return;
+  last.set(property, value);
+  written.set(el, last);
+  el.style.setProperty(property, value);
 }
 
 /** Set an attribute (or remove it, for undefined) only when it changes. */
