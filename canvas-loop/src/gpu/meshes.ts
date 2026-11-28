@@ -52,6 +52,8 @@ export class Meshes {
 
   /** Free GPU buffers and targets (sleep, loss); with `keepCpu` compiled chunks stay. */
   release(options?: { keepCpu?: boolean }): void {
+    // The frame's placer holds glyph cells whose bitmaps a release frees.
+    this.#placer = undefined;
     this.#pass.destroy();
     this.#cache.release(options);
   }

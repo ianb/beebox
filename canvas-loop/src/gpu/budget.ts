@@ -214,15 +214,14 @@ export class CostWatch {
 // The refused-tile retry (the browser surface): when a present refused new
 // picture tiles for its frame's budget (turns.ts), the surface presents the
 // same scene again: each present keeps what it drew, so a still scene fills
-// in. After RETRIES refusing presents in a row, one more present draws
-// everything still missing, whatever the budget, so no gap persists. A
-// present with nothing refused, a wake or a resize starts the count again; a
-// complete present ends it.
+// in. After RETRIES refusing presents in a row (of any scene: an animation
+// that keeps refusing counts too), the next present draws everything still
+// missing, whatever the budget, so no gap persists. A present with nothing
+// refused, or a complete one, starts the count again.
 /** Presents of one scene again while it refuses picture tiles, before one that draws everything. */
 export const RETRIES = 30;
 
 export class TileRetries<S> {
-  #scene: S | undefined;
   #count = 0;
   /** Whether the next present must draw everything. */
   #complete = false;
@@ -234,15 +233,16 @@ export class TileRetries<S> {
     return c;
   }
 
-  /** After a present of `scene`: whether to present it again. */
-  after(p: { scene: S; refused: boolean; complete: boolean; fresh: boolean }): boolean {
+  /**
+   * After a present: whether to present again. Refusing presents count in a row whatever the scene, so an animation
+   * that keeps refusing the same tile reaches its complete present too; `scene` is the caller's to present again.
+   */
+  after(p: { scene: S; refused: boolean; complete: boolean }): boolean {
     if (p.complete || !p.refused) {
       this.#count = 0;
-      this.#scene = undefined;
       return false;
     }
-    this.#count = !p.fresh && this.#scene === p.scene ? this.#count + 1 : 0;
-    this.#scene = p.scene;
+    this.#count++;
     this.#complete = this.#count >= RETRIES;
     return true;
   }

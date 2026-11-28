@@ -279,7 +279,7 @@ export class SceneSurface implements DrawSurface {
       if (px !== undefined && why === "wake") this.wakePixels = px;
       // A tile refused for this frame's new-raster budget draws on a later present: present the same scene again
       // until none is refused (each present keeps what it drew), unless a newer scene is already waiting.
-      if (this.#retries.after({ scene, refused: renderer.stats.turns.tilesRefused > 0, complete, fresh: why !== "frame" }) && this.#want === undefined) this.#show({ scene, frame: at.frame });
+      if (this.#retries.after({ scene, refused: renderer.stats.turns.tilesRefused > 0, complete }) && this.#want === undefined) this.#show({ scene, frame: at.frame });
     } catch (error) {
       // A lost device fails its frames; the loss is reported once, by `onLost`.
       if (this.#state === "awake" && this.#renderer === renderer) this.#d.onError(error);
