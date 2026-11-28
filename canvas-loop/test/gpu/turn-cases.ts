@@ -145,7 +145,7 @@ export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
   try {
     await r.render(rec.record((v) => v.at({ translate: [20, 50], scale: [1, 0.01] }, v.place(card(v), 0, 0))).scene, 2);
     // The card's wash reads its surroundings, so at its exact transform it is one fixed whole layer (not a turned one).
-    assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 1 }, "an uneven placement keeps its exact transform");
+    assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 1, tilesRefused: 0 }, "an uneven placement keeps its exact transform");
     assert.ok(r.held.tileBytes < 1024 * 1024, `no large layer kept (${r.held.tileBytes} bytes)`);
     const huge = (v: View): Picture => v.picture({ key: "mural", width: 2400, height: 300 }, () => v.rect(0, 0, 2400, 300, { fill: "#8a4f9a" }));
     await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.1 }, v.place(huge(v), -1200, -150))).scene, 2);

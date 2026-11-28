@@ -8,6 +8,7 @@ import type { PathCommand, Vec2 } from "../../src/core/paint.js";
 import type { Drawing, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
+import type { Pixels } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { emit } from "../../src/core/motion/emit.js";
 import { alphaAt, renderOnce, rgbaAt } from "./render.js";
@@ -217,4 +218,44 @@ export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
 export async function hugeArcStart(handle: GpuHandle): Promise<void> {
   const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (v) => v.place(v.picture({ key: "arc", width: 40, height: 40 }, () => [v.arc(20, 20, 5, 1e20, 1e20, { stroke: "#000", weight: 2 }), v.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
   assert.equal(alphaAt(px, [40, 40]), 255, "the dot shows");
+}
+
+/**
+ * A parent picture holding 150 nested canvas-sized pictures (about 72 MB of new nested rasters, past the 64 MB
+ * floor of the frame's new-raster budget): every nested part draws, cold, warm and without caches, so the kept
+ * parent never misses one.
+ */
+export async function nestedTilesNeverRefused(handle: GpuHandle): Promise<void> {
+  const size = { width: 400, height: 300 };
+  const draw = (v: View): Drawing => {
+    const parent = v.picture({ key: "parent", width: 400, height: 300 }, () => Array.from({ length: 150 }, (_, i) =>
+      v.place(v.picture({ key: `part-${i}`, width: 400, height: 300 }, () => [v.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), v.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0)));
+    return v.place(parent, 0, 0);
+  };
+  const reds = (px: Pixels): number => {
+    let n = 0;
+    for (let i = 0; i < 150; i++) {
+      const [r = 0, g = 0] = rgbaAt(px, [(i % 15) * 26 + 13, Math.floor(i / 15) * 29 + 13]);
+      // Later parts' faint backgrounds darken earlier squares: a square is there while red stands out.
+      if (r > g + 40) n++;
+    }
+    return n;
+  };
+  const rec = new SceneRecorder(size);
+  const cached = new GpuRenderer(handle);
+  const uncached = new GpuRenderer(handle, { caches: false });
+  try {
+    const scene = rec.record(draw).scene;
+    const cold = await cached.render(scene, 1);
+    assert.equal(reds(cold), 150, "every nested part draws in the first frame");
+    assert.ok(cached.stats.turns.tilesRefused === 0, "no nested tile is refused");
+    const warm = await cached.render(rec.record(draw).scene, 1);
+    assert.equal(reds(warm), 150, "the kept parent holds every nested part");
+    const plain = await uncached.render(rec.record(draw).scene, 1);
+    assert.equal(maxDiff(cold.data, warm.data), 0, "warm equals cold");
+    assert.equal(maxDiff(cold.data, plain.data), 0, "cached equals uncached");
+  } finally {
+    cached.destroy();
+    uncached.destroy();
+  }
 }
