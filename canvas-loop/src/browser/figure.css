@@ -100,7 +100,7 @@ textarea.cl-text { min-height: 3.5em; resize: vertical; }
   --cl-button-pressed: #c7d2fe;
 }
 .cl-html { position: absolute; z-index: 2; pointer-events: none; overflow: visible; }
-.cl-html > * { position: absolute; pointer-events: auto; }
+.cl-html > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
 .cl-html > [hidden] { display: none; }
 .cl-popup { box-sizing: border-box; display: flex; flex-direction: column; width: max-content; padding: 6px 10px 8px; font: var(--cl-card-font); color: var(--cl-card-ink); background: var(--cl-card-paper); border: 1px solid var(--cl-card-border); border-radius: var(--cl-card-radius); box-shadow: var(--cl-card-shadow); text-align: left; }
 .cl-popup-close { align-self: flex-end; margin: -2px -4px 0 0; padding: 0 6px; border: 0; background: none; color: inherit; font: 18px/1 sans-serif; cursor: pointer; opacity: 0.7; }

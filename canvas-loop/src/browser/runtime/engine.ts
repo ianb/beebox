@@ -22,7 +22,7 @@ import { initialParams, sanitizeParamChange } from "../param-validate.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
 import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
-import { HitScenes } from "./hit-scene.js";
+import { HitScenes, carryTargets, withHit } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
@@ -336,7 +336,7 @@ export class Runtime {
     const msg = this.#toMsg(intent);
     const changed = this.#fold(msg);
     const emitted = { ...entry, handled: [...this.#handledNames], changed };
-    return "targets" in msg ? { ...emitted, targets: msg.targets } : emitted;
+    return "targets" in msg ? carryTargets(emitted, msg) : emitted;
   }
 
   #toMsg(intent: Intent): Msg {
@@ -354,7 +354,7 @@ export class Runtime {
       case "wheel":
       case "pinch":
         // A gesture is at its own point; it does not move the pointer.
-        return gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, ...this.#hits.at([intent.x ?? 0, intent.y ?? 0]) });
+        return withHit(gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, target: undefined, targets: [] }), this.#hits.lazyAt([intent.x ?? 0, intent.y ?? 0]));
       case "mouseleave":
         return { type: "pointer", phase: "leave" };
       case "keydown":

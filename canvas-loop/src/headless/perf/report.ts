@@ -4,6 +4,7 @@
 // animation frames with what ran in them.
 import type { PerfResult } from "./run.js";
 import type { Dist, RunSummary, WindowSummary } from "./summary.js";
+import type { CpuProfile } from "./cpu-profile.js";
 
 const f0 = (n: number): string => n.toFixed(0);
 const f1 = (n: number): string => n.toFixed(1);
@@ -60,6 +61,12 @@ function details(run: RunSummary): string[] {
   return lines;
 }
 
+/** The trace's JavaScript time by function: the most self time, and the most total time. */
+function cpuLines(cpu: CpuProfile): string[] {
+  const list = (fs: readonly { name: string; ms: number }[]): string[] => fs.slice(0, 15).map((f) => `  ${f1(f.ms).padStart(8)} ms  ${f.name}`);
+  return ["", `JavaScript by function, median run's trace (${f0(cpu.ms)} ms sampled). Self time:`, ...list(cpu.self), "Total time (the function and what it called):", ...list(cpu.total)];
+}
+
 export function report(result: PerfResult): string {
   const o = result.options;
   const runs = result.runs.map((r) => r.summary);
@@ -74,6 +81,8 @@ export function report(result: PerfResult): string {
   if (gcs.length > 0) lines.push("", `Garbage collection on renderer main threads over the whole trace (median): ${f0(median(gcs.map((g) => g.n)))} pauses, ${f1(median(gcs.map((g) => g.ms)))} ms in all, longest ${f1(median(gcs.map((g) => g.max)))} ms.`);
   const med = medianRun(runs);
   if (med !== undefined) lines.push(...details(med));
+  const cpu = med === undefined ? undefined : result.runs[runs.indexOf(med)]?.cpu;
+  if (cpu !== undefined) lines.push(...cpuLines(cpu));
   const problems = [...new Set(result.runs.flatMap((r) => [...r.errors, ...r.warnings]))];
   if (problems.length > 0) lines.push("", "Page errors and warnings:", ...problems.slice(0, 12).map((p) => `  ${p.slice(0, 300)}`));
   return `${lines.join("\n")}\n`;
