@@ -11,10 +11,14 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-11-28 (ca7c820a4): New: a canvas-loop figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over the picture, anchored to a point. See `canvas-loop-html-layer.md`.
+- 2026-11-27 (66535c862): A Google Doc with tabs syncs one file per tab under `attach/tabs/`, not one `.md`. A push that cannot go sets `sync_problem:` on the card. See the `drive` skill.
+- 2026-11-27 (dda0d8ba1): New: a figure takes the wheel and trackpad pinch as `wheel` and `pinch` messages if it exports `gestures` (`use`, `hint`). See `canvas-loop-input-messages.md`.
+- 2026-11-27 (dda0d8ba1): Removed: canvas-loop `mousedown`, `mouseup`, `mousemove`, `mouseleave`, `keydown`, `keyup`. They are `pointer` and `key` with a `phase`. See `canvas-loop-msg-categories.md`.
 - 2026-11-27 (f82d40fb6): New: `<persona name="…">` labels part of a chat reply, text or `<speech>`, as a named role, shown as a named block. `voice` stays on `<speech>`. See `chat-voice.md`.
 - 2026-11-25 (46114008d): A sketch that reads keys must `export const keys` (`use`, `hint`), or none reach it in a page; it gets them once the person clicks or tabs in. See `canvas-loop.md`.
 - 2026-11-23 (aa4f451b4): canvas-loop brushes `oil`, `acrylic` and `gouache` paint thick opaque strokes that drag colour from beneath; `ink` with `opacityByPressure` draws a fading trail. See `canvas-loop-brush-strokes.md`.
-- 2026-11-22 (85cd52e92): canvas-loop mouse messages carry `clicks`, `button`, `shift`, `alt`, `ctrl`, `meta` and `pointerType`; `hitPad` widens a named hit area. See `canvas-loop-input-messages.md`.
+- 2026-11-22 (85cd52e92): canvas-loop `pointer` messages carry `clicks`, `button`, `shift`, `alt`, `ctrl`, `meta` and `pointerType`; `hitPad` widens a named hit area. See `canvas-loop-input-messages.md`.
 - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is rejected. `bbx trick <name> --help` prints it without running. See `tricks.md`.
 - 2026-11-22 (de51ea288): HEIC photos from chat, capture, upload, share, and email arrive as WebP, so skip `sips`. A `.heic` file means conversion failed.
 - 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`, `/creature`, and image files (`import photo from "./photo.png"`). The bare package stays type-only. See `canvas-loop-motion.md`.
