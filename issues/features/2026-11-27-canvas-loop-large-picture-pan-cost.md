@@ -15,3 +15,5 @@ Two causes sit in canvas-loop (the sketch worked around both; see `scratch/map/N
 2. **Param messages in the live page cost a long frame roughly every second** during a stream of them (the map sent a `cmd` text param per pan step). Where the time goes was not traced. The map now pans by pointer drag; zoom and its key buttons still go through params.
 
 Related: `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (wheel and pinch, now being built; a page handle for params), and the tiles discussion in this session (a bigger map needs tiled kept pictures).
+
+Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel rebuild skip and freeze skip fixes (`cli perf` tool, `canvas-loop/test/gpu/perf-map`). Open: cause 1, whole-drawing re-processing on scroll-in; plan `beebox/docs/plans/canvas-loop-zoom-and-tile-cost.md` (draft, not implemented).
