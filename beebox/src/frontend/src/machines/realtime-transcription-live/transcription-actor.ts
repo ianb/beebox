@@ -54,15 +54,12 @@ import {
   discardSocket,
   socketFinalText,
   socketFinalWords,
-  startDeepgramConnection,
-  startOpenAIRealtimeConnection,
-  startVoxtralConnection,
+  startServiceConnection,
 } from "./transcription-connections";
 import { openOnce } from "./transcription-wait-for-open";
 import { LivenessWatchdog } from "./transcription-watchdog";
 import { ReplayRing } from "./transcription-replay-ring";
 import { SegmentTranscript } from "./transcription-segment-text";
-import type { TranscriptionService } from "@shared/transcription-services.js";
 import type { TranscriptionActorCommand, TranscriptionActorInput, TranscriptionEvent } from "../transcription-events";
 
 type SendBack = (event: TranscriptionEvent) => void;
@@ -167,13 +164,6 @@ class TranscriptionSession {
     return this.recording;
   }
 
-  private startConnection(service: TranscriptionService): Promise<ConnectionHandle> {
-    if (service === "deepgram") return startDeepgramConnection(this.callbacks);
-    if (service === "openai-realtime") return startOpenAIRealtimeConnection(this.callbacks);
-    // Default: voxtral (whisper has no realtime path; treat like voxtral)
-    return Promise.resolve(startVoxtralConnection(this.callbacks));
-  }
-
   /** Lifecycle handlers for an adopted (open) socket; `onmessage` is the service helper's. */
   private attachActorHandlers(ws: WebSocket) {
     // onerror carries no close code and is always followed by onclose.
@@ -228,6 +218,8 @@ class TranscriptionSession {
     discardSocket(this.connection);
     this.connection = null;
     this.browserSpeech?.detach();
+    // Detached: mic recovery must not report it as restored.
+    this.browserSpeech = null;
     this.sendBack(event);
   }
 
@@ -264,7 +256,7 @@ class TranscriptionSession {
     const service = await this.services.resolve();
     if (service === null || !this.linkWanted()) return null;
     try {
-      return await openOnce(() => this.startConnection(service), {
+      return await openOnce(() => startServiceConnection(service, this.callbacks), {
         attemptTimeoutMs: OPEN_TIMEOUT_MS,
         discard: discardSocket,
       });
@@ -343,10 +335,11 @@ class TranscriptionSession {
     window.addEventListener("offline", this.onOffline);
     const speech = await startBrowserSpeech({
       track: () => this.mic?.speechTrack({ held: this.held }) ?? null,
+      held: () => this.held,
       callbacks: this.callbacks,
       stillWanted: () => !this.disposed && !this.stopping,
     });
-    if (speech === "not-opted-in") this.beginLinking();
+    if (speech === "use-service") this.beginLinking();
     else if ("unavailable" in speech) {
       if (!this.disposed && !this.stopping) this.sendBack({ type: "WS_ERROR", message: speech.notice });
     } else {

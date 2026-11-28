@@ -28,7 +28,7 @@ import {
 } from "./panels";
 import { useVoiceCapabilities } from "./capabilities";
 import { DEVICE_OPTION_SUMMARY } from "./device-speech-option";
-import { setLiveEngine, useLiveEngine, type LiveEngine } from "../../../lib/audio/live-engine";
+import { setLiveEngine, speechRecognitionCtor, storedLiveEngine, useLiveEngine, type LiveEngine } from "../../../lib/audio/live-engine";
 import { VoiceNoticeList, useVoiceNotices } from "./VoiceNotices";
 import { ConversationIcon, SpeakerIcon, FloorIcon } from "./icons";
 import { VoiceChipButtonFace } from "../../app-bar-faces/VoiceChipButtonFace";
@@ -223,10 +223,14 @@ export const VoiceChip = memo(function VoiceChip({
   const currentTtsBackend = ttsConfigQuery.data?.backend ?? null;
 
   const deviceEngine = useLiveEngine();
-  // A box service row means "this device uses the box's service": turn the
-  // device's own engine off first, then change the box-wide service if needed.
+  // A box service row means "this device uses the box's service": store that
+  // choice first, so the on-device default no longer applies, then change the
+  // box-wide service if needed. A browser that has no on-device engine and no
+  // stored choice has nothing to store, so its storage cannot block the change.
   const onSelectTranscriptionService = (service: TranscriptionServiceOption) => {
-    if (deviceEngine === "browser" && !setLiveEngine("service")) {
+    const stored = storedLiveEngine();
+    const needsChoice = stored === "browser" || (stored === null && speechRecognitionCtor() !== null);
+    if (needsChoice && !setLiveEngine("service")) {
       toastError("This browser would not save the choice");
       return;
     }
