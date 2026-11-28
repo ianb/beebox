@@ -15,6 +15,8 @@ import { checkNumbers } from "./checks.js";
 import { checkKeys } from "./options.js";
 import type { ButtonSpecItem, ButtonsSpec, HtmlPlaced, HtmlSpec, PopupSpec } from "../html/nodes.js";
 
+export { escapeMarkdown } from "../html/escape.js";
+
 /** What a call made: its spec and its point in the coordinates where it was drawn. */
 export interface HtmlMade {
   readonly spec: HtmlSpec;

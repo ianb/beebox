@@ -231,3 +231,89 @@ test("focus moving from an engaged canvas into its own HTML buttons ends held ke
   assert.equal(canvas.getAttribute("data-cl-keys"), "wants", "focus left for the page: no longer engaged");
   attached.teardown();
 });
+
+/** A wheel figure drawing closable cards (drawn in `open`'s order; empty, as the fake document makes no text nodes) and a button; it logs every html message and key. */
+async function attachCards(open: readonly string[]): Promise<{ canvas: FakeElement; layer: FakeElement; seen: string[]; teardown: () => void }> {
+  Object.assign(globalThis, { Node: FakeElement });
+  const seen: string[] = [];
+  const raw = {
+    params: {},
+    canvas: { width: 100, height: 100 },
+    gestures: { use: ["wheel"] },
+    init: (): readonly string[] => open,
+    update: (model: readonly string[], msg: Msg): readonly string[] => {
+      if (msg.type === "key") seen.push(`key ${msg.phase} ${msg.key}`);
+      if (msg.type !== "html") return model;
+      seen.push(`${msg.event} ${msg.key}`);
+      return msg.event === "close" ? model.filter((k) => k !== msg.key) : model;
+    },
+    draw: (v: View, model: readonly string[]) => [...model.map((k) => v.popup(k, { x: 50, y: 50 }, "", { close: true })), v.buttons("zoom", { x: 96, y: 4, corner: "top-right" }, [{ key: "in", label: "+" }])],
+  };
+  const parent = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  parent.append(canvas);
+  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  await attached.ready;
+  runFrames(1);
+  await settle();
+  const layer = parent.find((el) => el.className === "cl-html");
+  assert.ok(layer !== null);
+  return { canvas, layer, seen, teardown: attached.teardown };
+}
+
+/** An Esc keydown that records being kept from the page and from listeners above. */
+function esc(): ReturnType<typeof key> & { stopped: boolean; stopPropagation: () => void } {
+  const event = Object.assign(key("Escape"), { stopped: false, stopPropagation: () => void (event.stopped = true) });
+  return event;
+}
+
+/** Run a frame and let it reach the screen, so the layer shows the model's cards. */
+async function frame(): Promise<void> {
+  runFrames(1);
+  await settle();
+}
+
+test("Esc on an engaged canvas closes the topmost closable card, one per press, then leaves; it is never a key message", async () => {
+  const { canvas, seen, teardown } = await attachCards(["a", "b"]);
+  const notEngaged = key("Escape");
+  canvas.fire("keydown", notEngaged);
+  assert.equal(notEngaged.prevented, false, "not engaged: Esc is the page's");
+  canvas.fire("focus", {});
+  const first = esc();
+  canvas.fire("keydown", first);
+  assert.deepEqual([first.prevented, first.stopped], [true, true], "kept from the page and from listeners above");
+  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged", "closing a card does not leave");
+  await frame();
+  canvas.fire("keydown", esc());
+  await frame();
+  assert.deepEqual(seen, ["close b", "close a"], "drawn last is on top: b, then a, each as its close button sends");
+  canvas.fire("keydown", key("Escape"));
+  assert.equal(canvas.calls.at(-1), "blur", "no card left: Esc leaves");
+  await frame();
+  assert.deepEqual(seen, ["close b", "close a"]);
+  teardown();
+});
+
+test("a press on the figure's buttons or cards engages it and still acts; a keyboard press does not move focus", async () => {
+  const { canvas, layer, seen, teardown } = await attachCards(["a"]);
+  const button = layer.find((el) => el.className === "cl-button");
+  assert.ok(button !== null);
+  button.click();
+  await frame();
+  assert.deepEqual(seen, ["press in"], "Enter or Space on a focused button: its press, and focus stays on it");
+  assert.equal(canvas.calls.includes("focus"), false);
+  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
+  layer.fire("pointerdown", { isPrimary: true, target: button });
+  assert.equal(canvas.calls.at(-1), "focus", "a pointer press engages, as one on the canvas does");
+  canvas.fire("focus", {});
+  button.click();
+  await frame();
+  assert.deepEqual(seen, ["press in", "press in"], "the engaging press still presses");
+  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged");
+  // Focus on the button: Esc there closes the card too.
+  canvas.fire("blur", { relatedTarget: button });
+  layer.fire("keydown", esc());
+  await frame();
+  assert.deepEqual(seen, ["press in", "press in", "close a"]);
+  teardown();
+});

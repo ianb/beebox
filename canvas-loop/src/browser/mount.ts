@@ -181,7 +181,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     try {
       state.detachInput = wireInput(canvas, runtime);
       layer.bind(runtime);
-      state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, layer: layer.element });
+      state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, html: layer });
       acted?.stop();
     } catch (error) {
       state.detachInput?.();

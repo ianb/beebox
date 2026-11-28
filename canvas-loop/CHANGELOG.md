@@ -16,6 +16,10 @@ us more. Every change lands here — hand-written and terse.
   draw a labelled box per node and write its text, links and buttons under
   each frame. `Msg` gained `html`: an exhaustive `update` switch adds
   `case "html":` (`migrations/msg-categories.md`). docs/html-layer.md.
+  A press on the figure's buttons or cards engages it, as one on the canvas
+  does; Esc over an engaged figure closes its topmost closable card before
+  it leaves. `v.escapeMarkdown(text)` puts outside text into a card as
+  written.
 
 - **BREAKING: `Msg` groups input by kind.** `update` gets `tick`, `pointer`
   (`phase` `"down"`, `"up"`, `"move"`, `"leave"`), `key` (`phase` `"down"`,
