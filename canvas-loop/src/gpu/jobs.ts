@@ -217,7 +217,8 @@ function visit(j: Job, a: { out: Job[]; seen: Set<Job> }): void {
   a.seen.add(j);
   for (const it of j.items) {
     if (it.k !== "layer") continue;
-    if (!isEmpty(it.job.rect) && it.job.tex === undefined) visit(it.job, a);
+    // A mesh batch is drawn inside the job that holds it (draws.ts), not as a layer of its own.
+    if (!isEmpty(it.job.rect) && it.job.tex === undefined && it.job.mesh === undefined) visit(it.job, a);
     if (it.mask !== undefined && !isEmpty(it.mask.rect)) visit(it.mask, a);
   }
   for (const m of j.light?.mats ?? []) if (!isEmpty(m.rect)) visit(m, a);

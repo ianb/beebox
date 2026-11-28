@@ -4,7 +4,8 @@
 // false`), every picture takes the tile path, for tests of that path.
 import type { ColorParser } from "../scene/colors.js";
 import type { Frame } from "./frame.js";
-import type { Job } from "./jobs.js";
+import type { Job, R } from "./jobs.js";
+import type { GlyphCache, GlyphCell } from "./glyphs.js";
 import { MeshCache } from "./mesh-cache.js";
 import { MeshPass } from "./mesh-pass.js";
 import { MeshPlacer } from "./mesh-place.js";
@@ -27,11 +28,16 @@ export class Meshes {
   }
 
   /** This frame's placer, or undefined when the path is off. */
-  beginFrame(colors: ColorParser): MeshPlacer | undefined {
+  beginFrame(...[colors, glyphs]: [ColorParser, GlyphCache]): MeshPlacer | undefined {
     this.#cache.beginFrame();
     this.#pass.beginFrame();
-    this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors }) : undefined;
+    this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors, glyphs }) : undefined;
     return this.#placer;
+  }
+
+  /** Glyph cells this frame's batches draw, to pack with the frame's own. */
+  get cells(): readonly GlyphCell[] {
+    return [...(this.#placer?.cells ?? [])];
   }
 
   /** The frame's counts: placements drawn from meshes, chunks compiled, bytes uploaded. */
@@ -39,11 +45,9 @@ export class Meshes {
     return { placements: this.#placer?.stats.placements ?? 0, compiled: this.#cache.compiled, uploaded: this.#cache.uploaded };
   }
 
-  /** Encode `job` when it is a mesh batch; false for any other job. */
-  encode(...[job, f]: [Job, Frame]): boolean {
-    if (job.mesh === undefined) return false;
-    this.#pass.encode(job, { f, cache: this.#cache });
-    return true;
+  /** Draw mesh batch `job` over `into.tex`, in its place among that layer's items (draws.ts). */
+  inline(...[job, into]: [Job, { f: Frame; tex: GPUTexture; rect: R }]): void {
+    this.#pass.encodeInto(job, { ...into, cache: this.#cache });
   }
 
   /** Free GPU buffers and targets (sleep, loss); with `keepCpu` compiled chunks stay. */

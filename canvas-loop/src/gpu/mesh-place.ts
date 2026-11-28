@@ -6,8 +6,9 @@
 // equals compositing its isolated layer (source-over is associative, and the
 // stencil clips each sample in or out); consecutive plain placements share
 // batches. Any other placement draws into a layer of its own that composites
-// once with its options and enclosing clip. Left-over nodes (text, complex
-// fills) end the batch and are lowered on the ordinary path in their place.
+// once with its options and enclosing clip. Text draws as glyph quads in the
+// batch. Left-over nodes (gradient text, complex fills) end the batch and are
+// lowered on the ordinary path in their place.
 // Culling skips triangle ranges and clips whose device box misses what can be
 // seen; chunks are compiled at the flattening step of their list's device
 // scale. Whether a placement takes the path is decided before anything is
@@ -21,6 +22,9 @@ import type { Mat, PictureVersion, PlaceNode, SceneNode } from "../scene/nodes.j
 import type { ClipMask, Job, R } from "./jobs.js";
 import { EMPTY, inter, isEmpty, union } from "./jobs.js";
 import { Builder } from "./mesh-builder.js";
+import type { Cmd } from "./mesh-builder.js";
+import type { GlyphCache, GlyphCell } from "./glyphs.js";
+import { lineQuads } from "./text.js";
 import type { Kept, MeshCache } from "./mesh-cache.js";
 import type { Program } from "./mesh-compile.js";
 import { chunkClipsFit, stepOf, versionProgram } from "./mesh-compile.js";
@@ -76,9 +80,14 @@ export class MeshPlacer {
   /** Placements drawn from meshes this frame, and why others were not (by picture key). */
   readonly stats = { placements: 0, refused: new Map<string, string>() };
 
-  constructor(a: { cache: MeshCache; colors: ColorParser }) {
+  readonly #glyphs: GlyphCache;
+  /** Glyph cells this frame's glyph ops use: packed on the glyph pages with the frame's own (renderer.ts). */
+  readonly cells = new Set<GlyphCell>();
+
+  constructor(a: { cache: MeshCache; colors: ColorParser; glyphs: GlyphCache }) {
     this.#cache = a.cache;
     this.#colors = a.colors;
+    this.#glyphs = a.glyphs;
   }
 
   /** Place `n` from meshes; false when it takes the tile path. */
@@ -140,7 +149,7 @@ export class MeshPlacer {
     const ops = b.job.mesh.ops;
     const prev = ops.at(-1);
     // A draw that continues the last one's index range in the same chunk, transform, ids and clip level joins it.
-    if (op.k === "draw" && prev?.k === "draw" && prev.kept === op.kept && prev.m === op.m && prev.base === op.base && prev.level === op.level && prev.first + prev.count === op.first) ops[ops.length - 1] = { ...prev, count: prev.count + op.count };
+    if (op.k === "draw" && prev?.k === "draw" && prev.kept === op.kept && prev.m === op.m && prev.base === op.base && prev.level === op.level && prev.first + prev.count === op.first) ops[ops.length - 1] = { ...prev, count: prev.count + op.count, box: union(prev.box, op.box) };
     else ops.push(op);
     if (box === undefined || isEmpty(box)) return;
     b.job.rect = union(b.job.rect, box);
@@ -240,7 +249,7 @@ export class MeshPlacer {
           const box = this.#device(a.m, c.box, w);
           if (isEmpty(box)) break;
           const at = idBase();
-          this.#op(w, c.k === "image" ? { k: "image", kept, first: c.first, count: c.count, m: snapped(a.m, c.m), base: at, level: w.clips.length, image: c.image } : { k: "draw", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length }, box);
+          this.#op(w, c.k === "image" ? { k: "image", kept, first: c.first, count: c.count, m: snapped(a.m, c.m), base: at, level: w.clips.length, image: c.image, box } : { k: "draw", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length, box }, box);
           break;
         }
         case "enter": {
@@ -259,6 +268,10 @@ export class MeshPlacer {
           this.#open.delete(w.target);
           base = undefined;
           w.lower(a.wrap([...c.nodes]), { job: w.target, m: w.top.m, version: w.top.version, visible: w.cull });
+          break;
+        case "text":
+          if (c.box !== undefined && isEmpty(this.#device(a.m, c.box, w))) break;
+          this.#text(c, { walk: w, m: mul(a.m, c.m), base: idBase() + c.id });
           break;
         case "background":
           // Its id is the chunk's, in paint order, so batches do not depend on where chunks were cut.
@@ -285,6 +298,28 @@ export class MeshPlacer {
     }
   }
 
+  /** Text as glyph quads under device transform `m`: the halo's glyphs, then the fill's, each glyph its own id. */
+  #text(...[c, a]: [Extract<Cmd, { k: "text" }>, { walk: Walk; m: Mat; base: number }]): void {
+    const n = c.node;
+    const glyphs = n.lines.reduce((s, l) => s + l.glyphs.length, 0);
+    const visible = { x0: a.walk.cull.x0 - 2, y0: a.walk.cull.y0 - 2, x1: a.walk.cull.x1 + 2, y1: a.walk.cull.y1 + 2 };
+    for (const halo of n.halo === undefined ? [false] : [true, false]) {
+      const css = halo ? n.halo?.paint : n.fill;
+      if (typeof css !== "string") continue;
+      const [r, g, b, al] = this.#colors(css);
+      let first = halo || n.halo === undefined ? 0 : glyphs;
+      for (const line of n.lines) {
+        const quads = lineQuads(n, { line, halo, matrix: a.m, glyphs: this.#glyphs, visible });
+        if (quads.length > 0) {
+          for (const q of quads) this.cells.add(q.cell);
+          const box = quads.reduce((u, q) => union(u, q.box), EMPTY);
+          this.#op(a.walk, { k: "glyphs", quads, color: [r * al, g * al, b * al, al], base: a.base + first, level: a.walk.clips.length, box }, box);
+        }
+        first += line.glyphs.length;
+      }
+    }
+  }
+
   /** `background`: the placed version's box filled under its placement, drawn from a chunk made this frame. */
   #background(...[paint, a]: [Parameters<Builder["paintOf"]>[0], { walk: Walk; version: PictureVersion; vm: Mat; base: number }]): void {
     const w = a.walk;
@@ -296,7 +331,7 @@ export class MeshPlacer {
     const kept: Kept = { chunk: b.finish(), gpu: undefined, frame: 0 };
     const box = this.#device(a.vm, tri.box, w);
     if (isEmpty(box)) return;
-    this.#op(w, { k: "draw", kept, first: tri.first, count: tri.count, m: a.vm, base: a.base, level: w.clips.length }, box);
+    this.#op(w, { k: "draw", kept, first: tri.first, count: tri.count, m: a.vm, base: a.base, level: w.clips.length, box }, box);
   }
 }
 
