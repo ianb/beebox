@@ -4,13 +4,13 @@ status: active
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md
-  - ../../../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md
+  - ../../../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md
 ---
 # canvas-loop: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink
 
 A zoomable canvas-loop map stalls for 250–550 ms at every zoom step, because each kept picture is rastered again at the new scale. This plan draws a picture whose content is flat (fills, plain strokes, clips, text, images, nested flat pictures) from triangle meshes made once and kept on the GPU, under the placement's exact transform, so a zoom or pan changes only a transform. Content that needs a raster (brushes, effects, masks, lighting, backdrop-reading blends) keeps today's kept tiles. The plan first fixes a tile-cache bug that can keep a picture tile with ink missing. Two tile-path tracks (a spatial index, the second-frame GPU work) wait for profiling after the switch.
 
-**Issues addressed:** `issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md` (cause 1: a kept picture re-processes its whole drawing when a new part scrolls into view; meshes need no per-tile walk); `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (its open question "whether a re-raster on zoom can be avoided or made incremental": avoided for flat pictures). Searched `issues/` for `zoom`, `re-raster`, `kept picture`, `picture tile`, `tile`, `mesh`, `tessellat` with `canvas-loop`; the other hits (`2026-11-24-figure-html-layer-around-canvas.md`, closed run-tool and exploration items) do not touch raster cost.
+**Issues addressed:** `issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md` (cause 1: a kept picture re-processes its whole drawing when a new part scrolls into view; meshes need no per-tile walk); `issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (its open question "whether a re-raster on zoom can be avoided or made incremental": avoided for flat pictures). Searched `issues/` for `zoom`, `re-raster`, `kept picture`, `picture tile`, `tile`, `mesh`, `tessellat` with `canvas-loop`; the other hits (`2026-11-24-figure-html-layer-around-canvas.md`, closed run-tool and exploration items) do not touch raster cost.
 
 ## Design
 

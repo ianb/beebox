@@ -25,7 +25,7 @@ type errors; every sketch in this repo migrates in the same change. See
 of tracks A and B that kept gestures outside `Msg`.
 
 **Issues addressed:** part of
-`issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md`: its
+`issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md`: its
 first gap ("`Msg` ... has no wheel or pinch event") and its first question
 (wheel/pinch as `Msg` variants or a built-in camera). The page handle
 (`setParam`/`trigger` from page script), the param panel's missing
@@ -962,7 +962,7 @@ Walks, hop by hop. New hops are marked (new).
 
 - A built-in camera (the runtime owning zoom and pan), tiles, and data
   loading: the originating issue's other questions
-  (`issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md`).
+  (`issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md`).
   A sketch keeps its own camera in its model.
 - Incremental re-raster on zoom: the same issue's third question.
 - The page handle (`setParam`, `trigger` from page script), the param
