@@ -21,6 +21,7 @@ import * as effects from "../../examples/effects-tea.js";
 import * as shader from "../../examples/shader-tea.js";
 import * as nightRoom from "../../examples/night-room-tea.js";
 import * as images from "../../examples/images-tea.js";
+import * as panZoom from "../../examples/pan-zoom-tea.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import { asPlaygroundModule } from "../sketch-types.js";
 
@@ -42,4 +43,5 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "shader", label: "Your own shader", module: asPlaygroundModule(shader) },
   { id: "night-room", label: "Night room", module: asPlaygroundModule(nightRoom) },
   { id: "images", label: "Images", module: asPlaygroundModule(images) },
+  { id: "pan-zoom", label: "Pan and zoom", module: asPlaygroundModule(panZoom) },
 ];

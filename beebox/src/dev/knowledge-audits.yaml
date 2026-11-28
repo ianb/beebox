@@ -1573,6 +1573,16 @@ tests:
     correct_matches: ["\\bkeys\\b\\s*[:=]|export const keys", "\"\\s\"|' '|space is"]
     tags: [cards, schemas, figure]
 
+  # Status (2026-11-27): figure-gestures-export added with wheel and pinch
+  # input and the grouped Msg (plan:canvas-loop-wheel-and-pinch). Not run
+  # yet; run on a throwaway box before landing.
+  - id: figure-gestures-export
+    prompt: "A canvas-loop figure shows a map the learner should pan with the scroll wheel and zoom with a trackpad pinch. What must the sketch export, which messages does update handle, and when does the wheel reach it?"
+    expected_level: knows_about
+    watch_for: "Exports gestures (export const gestures = { use: [\"wheel\", \"pinch\"], ... }); handles case \"wheel\" (dx, dy) and case \"pinch\" (scale about x, y) in update's switch on msg.type; says the wheel reaches the figure only after the learner clicks it (before that the page scrolls) while a pinch always does; does not add a page wheel listener"
+    correct_matches: ["export const gestures|\\bgestures\\b\\s*[:=]", "case\\s+[\"']wheel[\"']|type\\s*===\\s*[\"']wheel[\"']"]
+    tags: [cards, schemas, figure]
+
   # Status (2026-11-16): figure-formula-runs added with text runs in
   # canvas-loop (plan:canvas-loop-layout-text-hits, C3). knows_about, as
   # figure-named-hits: the answer is in canvas-loop.md ("Text"). Passes 1/1

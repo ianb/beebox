@@ -1,13 +1,20 @@
-// Key engagement on a figure's canvas (plan:canvas-loop-figure-keys): the DOM
-// half of state.ts. A sketch with no `keys` gets no tab stop, no overlay and
-// no key input. One that declares keys gets a tab stop, corner brackets and a
-// hint over the canvas (overlay.ts), and its declared keys while engaged: each keydown is kept from the
-// page (repeats too) and sent once; its keyup is paired by the physical key,
-// whatever the modifiers are by then.
-import type { KeysDecl } from "../../core/tea.js";
+// Key and wheel engagement on a figure's canvas (plan:canvas-loop-figure-keys,
+// plan:canvas-loop-wheel-and-pinch): the DOM half of state.ts. A sketch with
+// no `keys` and no wheel gets no tab stop, no overlay and no key input. One
+// that declares keys gets a tab stop, corner brackets and a hint over the
+// canvas (overlay.ts), and its declared keys while engaged: each keydown is
+// kept from the page (repeats too) and sent once; its keyup is paired by the
+// physical key, whatever the modifiers are by then. One that declares the
+// wheel gets the same overlay, is focusable by a press but is no tab stop
+// unless it takes keys too, and gets the wheel while engaged. A pinch
+// (Ctrl-wheel) goes to a figure that declares it whenever it runs.
+import type { GesturesDecl, KeysDecl } from "../../core/tea.js";
 import { declaresKey } from "../../headless/keys-decl.js";
+import { declaresGesture, parseEngagement } from "../../headless/gestures-decl.js";
 import type { Runtime } from "../runtime/engine.js";
+import { coords, shownScale } from "../canvas-dom.js";
 import { buildOverlay, PILL_ID } from "./overlay.js";
+import { wheelGesture } from "./wheel.js";
 import { cue, initialKeyState, nextKeyState, shownState, VISIBLE_ENOUGH, type KeyEffect, type KeyEvent, type KeyState } from "./state.js";
 
 export interface KeysHandle {
@@ -59,7 +66,8 @@ function clearCanvas(canvas: HTMLCanvasElement): void {
 export function watchActed(): { acted: () => boolean; stop: () => void } {
   let acted = false;
   const mark = (): void => void (acted = true);
-  const types = ["pointerdown", "keydown", "focusin"] as const;
+  // A wheel too: a reader scrolling while a whole-page figure starts keeps the page's scroll.
+  const types = ["pointerdown", "keydown", "focusin", "wheel"] as const;
   for (const type of types) document.addEventListener(type, mark, true);
   return { acted: () => acted, stop: () => { for (const type of types) document.removeEventListener(type, mark, true); } };
 }
@@ -78,27 +86,62 @@ export function noticeWithKeys(keys: () => KeysHandle | undefined, onNotice: ((m
   };
 }
 
+/** The figure's wheel listener: a pinch to a pinch figure that runs, a scroll to an engaged wheel figure; anything else is the page's. */
+function wheelListener(canvas: HTMLCanvasElement, a: { runtime: Runtime; pinch: boolean; wheel: boolean; running: () => boolean; engaged: () => boolean }): (e: WheelEvent) => void {
+  return (e) => {
+    const gesture = wheelGesture(e, shownScale(canvas));
+    const at = coords(canvas, e);
+    if (gesture.kind === "pinch") {
+      // Ctrl-wheel is a pinch whatever else the figure takes: one that does not take pinch leaves it to the page's zoom.
+      if (!a.pinch || !a.running()) return;
+      e.preventDefault();
+      a.runtime.pinch({ ...at, scale: gesture.scale });
+      return;
+    }
+    if (!a.wheel || !a.engaged()) return;
+    e.preventDefault();
+    a.runtime.wheel({ ...at, dx: gesture.dx, dy: gesture.dy });
+  };
+}
+
+/** A figure that takes only pinch: no overlay and no tab stop, the wheel listener while it runs. */
+function wirePinchOnly(canvas: HTMLCanvasElement, runtime: Runtime): KeysHandle {
+  let running = false;
+  const onWheel = wheelListener(canvas, { runtime, pinch: true, wheel: false, running: () => running, engaged: () => false });
+  canvas.addEventListener("wheel", onWheel, { passive: false });
+  return {
+    running: () => void (running = true),
+    stopped: () => void (running = false),
+    teardown: () => canvas.removeEventListener("wheel", onWheel),
+  };
+}
+
+const coarsePointer = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+
 /**
- * Wire key engagement onto `canvas` for a sketch declaring `keys`; its overlay
- * goes right after the canvas. Returns the handle the figure drives with its
- * running state.
+ * Wire engagement onto `canvas` for a sketch declaring `keys` or gestures;
+ * its overlay goes right after the canvas. Returns the handle the figure
+ * drives with its running state.
  */
-export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; engage: "press" | "page"; actedBefore?: boolean }): KeysHandle {
-  const { runtime, keys } = opts;
+export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; gestures?: GesturesDecl | undefined; engage: "press" | "page"; actedBefore?: boolean }): KeysHandle {
+  const { runtime, keys, gestures } = opts;
   clearCanvas(canvas);
-  if (keys === undefined) return NOOP;
-  let state: KeyState = initialKeyState({ all: keys.use === "all", engage: opts.engage });
+  const takesWheel = declaresGesture(gestures, "wheel");
+  const takesPinch = declaresGesture(gestures, "pinch");
+  if (keys === undefined && !takesWheel) return takesPinch ? wirePinchOnly(canvas, runtime) : NOOP;
+  const look = parseEngagement(keys, gestures);
+  let state: KeyState = initialKeyState({ all: keys?.use === "all", engage: opts.engage, inputs: { keys: keys !== undefined, wheel: takesWheel }, coarse: coarsePointer() });
   if (opts.actedBefore === true) state = nextKeyState(state, { type: "userActed" }).state;
   const held = new Map<string, string>();
-  // The pill's press engages, as a press on the canvas does; `send` is defined below and runs later.
-  const overlay = buildOverlay(canvas, { corner: keys.hintCorner ?? "bottom-left", onPillPress: () => send({ type: "press" }) });
+  // The pill's press engages while waiting, as a press on the canvas does, and leaves while engaged; `send` is defined below and runs later.
+  const overlay = buildOverlay(canvas, { corner: look.corner, onPillPress: (shown) => send({ type: shown === "wants" ? "press" : "leave" }) });
   canvas.setAttribute("aria-describedby", overlay.pillId);
 
   const render = (): void => {
     const shown = shownState(state);
     canvas.setAttribute("data-cl-keys", shown);
     // Engaged, the pill shows the sketch's hint; otherwise how to start.
-    overlay.render({ shown, all: state.all, text: shown === "engaged" ? (keys.hint ?? cue(state)) : cue(state) });
+    overlay.render({ shown, all: state.all, text: shown === "engaged" ? (look.hint ?? cue(state)) : cue(state) });
   };
   const release = (): void => {
     for (const key of held.values()) runtime.key({ type: "keyup", key });
@@ -110,7 +153,8 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     blur: () => canvas.blur(),
     scrollIntoView: () => canvas.scrollIntoView({ block: "nearest" }),
     releaseHeld: release,
-    tabStop: () => canvas.setAttribute("tabindex", "0"),
+    // A figure that takes only the wheel is focusable by a press, not a tab stop.
+    tabStop: () => canvas.setAttribute("tabindex", keys === undefined ? "-1" : "0"),
     // No tabindex at all: a stopped canvas cannot take focus, by Tab or by a press.
     noTabStop: () => canvas.removeAttribute("tabindex"),
   };
@@ -133,7 +177,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       e.preventDefault();
       return send({ type: "enter" });
     }
-    if (shownState(state) !== "engaged" || e.key === "Tab" || !declaresKey(keys, e.key)) return;
+    if (keys === undefined || shownState(state) !== "engaged" || e.key === "Tab" || !declaresKey(keys, e.key)) return;
     // Before the repeat check: a held key's auto-repeats would scroll the page too.
     e.preventDefault();
     const id = e.code === "" ? e.key : e.code;
@@ -162,6 +206,10 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   const onActed = (): void => {
     if (state.pageStart === "pending") send({ type: "userActed" });
   };
+  const onWheel = wheelListener(canvas, { runtime, pinch: takesPinch, wheel: takesWheel, running: () => state.running, engaged: () => shownState(state) === "engaged" });
+  // Only with a gesture declared: a non-passive wheel listener holds up the page's scrolling. On the overlay too: a wheel over the pill lands on it, not on the canvas.
+  const wheelTargets = takesWheel || takesPinch ? [canvas, overlay.element] : [];
+  for (const target of wheelTargets) target.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("keydown", onKeyDown);
   canvas.addEventListener("keyup", onKeyUp);
   canvas.addEventListener("pointerdown", onPress);
@@ -173,6 +221,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   document.addEventListener("pointerdown", onActed, true);
   document.addEventListener("keydown", onActed, true);
   document.addEventListener("focusin", onActed, true);
+  document.addEventListener("wheel", onActed, { capture: true, passive: true });
   // The cutoff threshold depends on the canvas and viewport heights: rebuild the observer when either changes.
   let observer: IntersectionObserver | undefined;
   let observedFor = "";
@@ -215,6 +264,8 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       document.removeEventListener("pointerdown", onActed, true);
       document.removeEventListener("keydown", onActed, true);
       document.removeEventListener("focusin", onActed, true);
+      document.removeEventListener("wheel", onActed, true);
+      for (const target of wheelTargets) target.removeEventListener("wheel", onWheel);
       win?.removeEventListener("resize", relayout);
       resized?.disconnect();
       observer?.disconnect();

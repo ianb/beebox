@@ -1,7 +1,7 @@
 # Names and hits
 <!-- Produced from canvas-loop/facts/input-hits.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `msg.targets` with names built from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names.
+This file covers `msg.targets`, where a shape hits, `hitPad`, names built from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names.
 
 ## Naming a drawing
 
@@ -14,7 +14,8 @@ v.text("Left", { x: 150, y: 290 }, LABEL),        // unnamed: does not block the
 ```
 
 ```ts
-case "mousedown": {
+case "pointer": {
+  if (msg.phase !== "down") return model;
   const weight = msg.targets.find((t) => t.startsWith("weight-"));
   if (weight !== undefined) { u.handled("remove-weight"); return removeWeight(model, weight); }
   if (msg.targets.includes("pan-left")) { u.handled("add-weight"); return addWeight(model, "left"); }
@@ -24,6 +25,12 @@ case "mousedown": {
 
 ## Rules and gaps
 
+- A shape hits where it paints: its fill, and the band its stroke draws. A
+  ring with only a stroke misses in its hole; add `fill: "transparent"` to
+  fill it. Text hits in its `textBounds` box.
+- Only named drawings take a hit. An unnamed label drawn over a named pan
+  does not block it. To give a small control the 40-pixel area a fingertip
+  needs, add `hitPad: 14`: canvas pixels around it that take near misses.
 - `msg.target` is the innermost name under the pointer; `msg.targets` lists
   every name on its path, innermost first (`["weight-3", "pan-left"]`). Use
   `targets.includes(…)` for a name that can hold named drawings.

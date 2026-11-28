@@ -5,6 +5,29 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **BREAKING: `Msg` groups input by kind.** `update` gets `tick`, `pointer`
+  (`phase` `"down"`, `"up"`, `"move"`, `"leave"`), `key` (`phase` `"down"`,
+  `"up"`), `wheel`, `pinch`, `param` and `trigger`; the `mousedown`,
+  `mouseup`, `mousemove`, `mouseleave`, `keydown` and `keyup` messages are
+  gone. Each phase keeps its fields. Events files and browser recordings
+  keep their line names, translated on read. Transcript lines read
+  `pointer down (200,150) on ball`. A sketch written for the old names fails
+  its type check with a line naming `migrations/msg-categories.md`, the
+  mechanical migration. An `update` that returns `undefined` for a pointer
+  leave is now an error in the browser too.
+- **Wheel and pinch.** A sketch that pans or zooms exports
+  `gestures = { use: ["wheel", "pinch"], hint?, hintCorner? }`. A pinch (a
+  trackpad's Ctrl-wheel) reaches it whenever its figure runs; the wheel only
+  while the figure is engaged, as keys are: the cue reads "Click to scroll
+  the figure", and before a click the page scrolls. A figure that does not
+  take pinch leaves Ctrl-wheel to the page's zoom. A wheel-only figure is
+  focusable by a press but no tab stop. Events files script them as `wheel`
+  and `pinch` lines; one the sketch does not declare fails the run. Touch
+  gestures are not routed yet.
+- **A press on the engaged pill leaves**, as Esc does.
+- **`mouseup` lines and `pointer` `up` messages carry `cancelled: true`**
+  when the browser took the press (a cancel or a lost capture): not a click.
+
 - **Keys are declared and shown.** A sketch that reads keys exports
   `keys = { use: [...] | "all", hint?, hintCorner? }`. Its figure shows
   "wants keys" (dim corner brackets and a "Click to use keys" pill over the

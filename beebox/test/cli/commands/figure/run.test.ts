@@ -25,7 +25,7 @@ export const params = { speed: { type: "number", min: 0, max: 5, default: 1 } } 
 export const canvas = { width: 60, height: 40 };
 export function init(u: Util<typeof params>) { return { n: 0, speed: u.params.speed }; }
 export function update(model: { n: number; speed: number }, msg: Msg, u: Util<typeof params>) {
-  if (msg.type === "mousedown") { u.handled("dot"); return { ...model, n: model.n + 1 }; }
+  if (msg.type === "pointer" && msg.phase === "down") { u.handled("dot"); return { ...model, n: model.n + 1 }; }
   return model;
 }
 export function draw(v: View, model: { n: number; speed: number }): RootDrawing {
@@ -65,7 +65,7 @@ void test("A figure runs headlessly with its sibling events file and the card's 
     { ok: true, framesRun: 64, transcript: path.join("_tmp", "figure-run", "content", "figs", "Dot", "out", "transcript.md"), errors: [] },
   );
   const transcript = await fs.readFile(path.join(box.root, result.transcript ?? ""), "utf8");
-  t.check(transcript, any(String).includes("mousedown (5,5) → dot"));
+  t.check(transcript, any(String).includes("pointer down (5,5) → dot"));
   t.check(findReservedNestedSegment(result.transcript ?? ""), null);
   // The scene renderer's warnings, each naming the sketch's line: the two labels overlap, and the first is wider than the canvas.
   t.check(result.warnings, [

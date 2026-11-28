@@ -21,3 +21,32 @@ Questions:
 - **What goes in it.** Real text (selectable, accessible), buttons and palettes that are not params, overlays (a game's score, a restart card), the key-engagement chip, and page chrome such as a title or caption.
 - **Layering.** HTML under and over the canvas, positioned in the sketch's logical pixels, and how it scales with the figure.
 - **Relation to other issues:** the box fullscreen container (`issues/features/2026-11-24-box-fullscreen-container.md`), the param panel restyle (`issues/features/2026-11-24-canvas-loop-param-panel-controls.md`), and the tab order of `v.control` inputs (`issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md`).
+
+## Anchored HTML popups (2026-11-27)
+
+The boxholder, on the Powderhorn picture-book map's info cards: "it would be nice if when you click on something, it's HTML that shows the little popup. Then links or whatever work nicely, it can flow, etc. But it would need some positioning hints, because the size is unknown until the HTML renders it."
+
+Shape discussed (not decided):
+- The sketch declares a popup with an anchor point in logical canvas pixels, a preferred side, fallbacks (flip, shift), and a max width. It never needs the popup's size.
+- The runtime places an invisible anchor element over the canvas and lays the popup out with CSS anchor positioning (`position-anchor`, `position-try-fallbacks`), or Floating UI where unsupported. Pan and zoom move the anchor only; the popup hides when its anchor leaves the view.
+- Content is structured (title, lines, links, image) or a sanitized HTML subset, never raw markup, because box figures run in the page.
+- Link and button clicks and "closed" come back to `update` as messages, so the model knows a card is open and replays stay complete. The measured size is not recorded unless a sketch asks for it (for example to pan so the card does not cover its target), in which case it arrives as a recorded message.
+- Headless renders draw a stand-in box at an estimated size, as `v.control` does.
+
+Related: `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (a page handle for params and triggers).
+
+## Direction from the boxholder (2026-11-27)
+
+"I would be interested in things like the popups or buttons being part of canvas-loop. Then they really are dependent on the containers, TEA principal, etc." Leaning: canvas-loop owns an Elm-style HTML layer. `draw` returns HTML nodes beside canvas drawings from a small fixed vocabulary (text, links, buttons, toggles, chips, lists, images, small inputs, anchored panels and popups). Every meaningful state (a toggle's value, the open card, the selected chip) lives in the model, and DOM events arrive in `update` as recorded messages. Only transient browser state (focus, caret, hover, a popup's scroll position) stays in the DOM. The host page keeps everything outside the figure's mount element. The concern raised: this must not grow into a React- or Svelte-like framework, so the vocabulary needs a firm boundary.
+
+## Markdown popups (2026-11-27)
+
+The boxholder: "I'm okay having full Markdown rendering or stuff inside those popups. And they aren't _required_ to be completely pure, like we couldn't enforce it. Markdown is tricky, because we don't want them to build unspecified on the parent environment. But I do like the idea of Markdown as a format for popups and might need native support to be easy...?"
+
+Leaning:
+- canvas-loop ships its own Markdown renderer pinned to a written spec (CommonMark plus tables, strikethrough, task lists), so a popup renders the same in a box card, an exhibit, or the dev page. Sketches cannot import npm packages, so it must be native. Load it only when a sketch opens a popup (a small CommonMark parser is roughly 30–50 KB minified).
+- Sanitized: raw HTML shows as text; links must be http(s) and open in a new tab; images only from declared images or https.
+- `#msg:<name>` links arrive in `update` as messages, so cards can link to other things in the figure.
+- Theming only through named CSS custom properties (`--cl-popup-*`), as the key-focus colours are; the popup sits in its own style scope.
+- Headless: the same parser feeds canvas-loop's text drawing (bold, italic, underlined links, simple tables).
+- Purity is a convention, not enforced: meaningful state belongs in the model, or it is lost in replays and comments.

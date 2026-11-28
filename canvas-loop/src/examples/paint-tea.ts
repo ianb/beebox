@@ -4,7 +4,7 @@
 // not the whole page, and each frame draws one picture plus the stroke in
 // progress. Linked from docs/brush-gestures.md and
 // docs/draw-pictures.md.
-import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
 const COLOURS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
 
@@ -29,24 +29,33 @@ export function init(_u: Util<typeof params>): Model {
   return { strokes: [], wet: null };
 }
 
-export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
-  switch (msg.type) {
-    case "mousedown":
+function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof params>): Model {
+  switch (msg.phase) {
+    case "down":
       u.handled("start");
       return { ...model, wet: { colour: COLOURS[u.params.colour], points: [[msg.x, msg.y]] } };
-    case "mousemove":
+    case "move":
       if (model.wet === null) return model;
       u.handled("paint");
       return { ...model, wet: { ...model.wet, points: [...model.wet.points, [msg.x, msg.y]] } };
-    case "mouseup":
+    case "up":
       if (model.wet === null) return model;
       u.handled("finish");
       return { strokes: [...model.strokes, model.wet], wet: null };
+    case "leave":
+      return model;
+  }
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof params>): Model {
+  switch (msg.type) {
+    case "pointer":
+      return onPointer(model, msg, u);
     case "tick":
-    case "keydown":
-    case "keyup":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

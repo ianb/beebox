@@ -1,7 +1,7 @@
 # Embedding a sketch in a page
 <!-- Produced from canvas-loop/facts/embed-html.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`.
+Covers `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues.
 
 ## The default export
 
@@ -61,15 +61,27 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   over the canvas while engaged; `hintCorner` (`"bottom-left"` by default,
   or `"bottom-right"`, `"top-left"`, `"top-right"`) moves it off a
   `v.control` input in that corner.
-- A sketch with no `keys` export gets no key input, no tab stop and no
-  key state: a press or Tab does nothing keyboard-related.
-- A sketch with `keys` shows one of two states over its canvas
-  (`data-cl-keys`): `"wants"` (thin, dim corner brackets and a pill with a
-  keyboard icon and "Click to use keys"; a press on the pill engages) or
-  `"engaged"` (bright, longer brackets; the pill shows the hint and an Esc
-  keycap). The overlay takes no pointer input and does not move the canvas.
-  Its declared keys reach `update`, and are kept from the page (space does
-  not scroll, repeats included), only while engaged.
+- A sketch with no `keys` export and no `gestures` export gets no key or
+  wheel input, no tab stop and no engagement state: a press or Tab does
+  nothing keyboard-related.
+- A sketch with `keys`, or with `"wheel"` in `gestures`, shows one of two
+  states over its canvas (`data-cl-keys`): `"wants"` (thin, dim corner
+  brackets and a pill with a keyboard icon and a cue; a press on the pill
+  engages) or `"engaged"` (bright, longer brackets; the pill shows the hint
+  and an Esc keycap; a press on the pill leaves, as Esc does). The overlay
+  otherwise takes no pointer input and does not move the canvas. Its
+  declared keys reach `update`, and are kept from the page (space does not
+  scroll, repeats included), only while engaged; so does the wheel, for a
+  figure that declares `"wheel"`.
+- The cue says what engaging gives: keys only "Click to use keys", wheel
+  only "Click to scroll the figure", both "Click to use keys and scroll"
+  ("Tap" on a coarse pointer, a finger). Engaged without a hint, the pill
+  says "Keys on", "Scroll on" or "Keys and scroll on". The hint and its
+  corner are written once, in `keys` or in `gestures`.
+- A figure that takes only the wheel is focusable by a press but is not a
+  tab stop. A pinch needs no engagement: it goes to a figure that declares
+  `"pinch"` whenever it runs, and shows no overlay when that is all the
+  figure takes.
 - It engages when pressed, tapped or tabbed to; Esc, Tab, a click
   elsewhere, scrolling it mostly out of view, or a failure leave, and each
   held key gets its `keyup`. Ctrl and Meta combinations stay with the

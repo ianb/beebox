@@ -5,7 +5,7 @@
   needs: ["msg-union"]
   source: TEA.md#names-and-hits
   text: |
-    Give a drawing a `name`, and a mouse message says when the pointer is on it.
+    Give a drawing a `name`, and a `pointer` message says when the pointer is on it.
     `update` reads the name instead of repeating `draw`'s position math. `name`
     goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
     `v.place`, `v.row` and `v.column`; it adds no layer.
@@ -16,7 +16,7 @@
   why: "rollout review: input-hits had no index fact, so start.md never named input-hits.md; the hit frame, names from model ids and naming a clip are stated only there."
   source: TEA.md#names-and-hits
   text: |
-    `msg.targets`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits`
+    `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits`
 
 - id: names-hits-at-example
   kind: api
@@ -37,7 +37,8 @@
   source: TEA.md#names-and-hits
   text: |
     ```ts
-    case "mousedown": {
+    case "pointer": {
+      if (msg.phase !== "down") return model;
       const weight = msg.targets.find((t) => t.startsWith("weight-"));
       if (weight !== undefined) { u.handled("remove-weight"); return removeWeight(model, weight); }
       if (msg.targets.includes("pan-left")) { u.handled("add-weight"); return addWeight(model, "left"); }
@@ -58,8 +59,8 @@
 
 - id: hits-where-it-paints
   kind: rule
-  tier: core
-  why: "inventory core: a ring needs fill transparent; unnamed drawings do not block (diagnostics-inventory.md:96)."
+  tier: topic
+  why: "inventory core: a ring needs fill transparent; unnamed drawings do not block (diagnostics-inventory.md:96). Moved from core to topic on 2026-11-27 to make room in start.md for the grouped Msg union (plan:canvas-loop-wheel-and-pinch): a click on a ring's hole, or one a label seems to block, reads (unhandled) in the transcript at once, so the failure is not silent. The input-hits index line now names `hitPad` and what a shape hits."
   needs: ["hits-need-names"]
   source: TEA.md#names-and-hits
   text: |

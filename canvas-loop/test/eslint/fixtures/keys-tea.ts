@@ -1,5 +1,5 @@
 // A lint fixture for test/eslint/plugin.test.ts: a sketch whose `update`
-// switch names every message type. The test lints this path with a `keyup`
+// switch names every message type. The test lints this path with the `key`
 // case removed and hidden behind `default:`.
 import type { DeepReadonly, Drawing, Msg, Util, View } from "@ianbicking/canvas-loop";
 
@@ -13,15 +13,12 @@ export function init(_u: Util): Model {
 
 export function update(model: DeepReadonly<Model>, msg: Msg): DeepReadonly<Model> {
   switch (msg.type) {
-    case "keydown":
-      return { down: true };
-    case "keyup":
-      return { down: false };
+    case "key":
+      return { down: msg.phase === "down" };
     case "tick":
-    case "mousedown":
-    case "mouseup":
-    case "mousemove":
-    case "mouseleave":
+    case "pointer":
+    case "wheel":
+    case "pinch":
     case "param":
     case "trigger":
       return model;
