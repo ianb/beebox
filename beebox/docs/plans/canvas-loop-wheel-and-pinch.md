@@ -303,6 +303,13 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
 
 ## Stated preferences this plan trades against
 
+- Boxholder, 2026-11-27: "the click should definitely also act as a click
+  not just an engage, because engagement isn't something the user naturally
+  notices". Settled: the press that engages a figure (mouse click, and the
+  tap that engages on touch) is also delivered to the sketch as an ordinary
+  pointer down/up. Engagement never swallows the first click. The touch work
+  keeps this for the engaging tap.
+
 - Boxholder, 2026-11-27 (relayed by the coordinator): "I agree that
   pinch/scroll should only work if the interactive desires those inputs."
   Settled: a figure that does not declare a gesture never intercepts it.
