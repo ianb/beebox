@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **`v.control` in `<SketchFigure>` and the playground.** Both now place
+  the input over the canvas and leave it out of the panel, as `mountSketch`
+  does; the playground's Answer box example takes typed answers.
+
 - **BREAKING: popups and buttons over the canvas, and the `html` message.**
   `draw` can return `v.popup(key, anchor, markdown, options)`, a Markdown
   card anchored to a point that a camera's `v.at` moves, and

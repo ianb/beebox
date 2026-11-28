@@ -36,7 +36,7 @@ placed in a frame is hidden (a three-species equation places three boxes).
 Scripted `param` events drive it headless as before. A text box sends every
 edit (empty included) as a `param` msg, so `update` sees the answer as it is
 typed; keys typed into it are not `key` msgs. Use `u.handled` and a check
-button, or check on each edit, as the exercise needs. Only `mountSketch` figures
-place inputs so far; the React figure and the playground keep the panel.
+button, or check on each edit, as the exercise needs. `mountSketch`,
+`<SketchFigure>` and the playground all place inputs.
 
 Example: [`answer-box`](../src/examples/answer-box-tea.ts) — a typed answer checked on each edit.
