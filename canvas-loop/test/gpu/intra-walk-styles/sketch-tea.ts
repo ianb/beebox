@@ -121,6 +121,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
     case "pointer":
     case "wheel":
     case "pinch":
+    case "html":
     case "trigger":
       return { ...model, lastUp: { ...model.lastUp }, soles: [...model.soles] };
   }

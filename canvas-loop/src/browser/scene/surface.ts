@@ -25,6 +25,7 @@ import { PAGE_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js
 import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
+import type { HtmlPlaced } from "../../scene/html/nodes.js";
 
 /** Everything one `draw` produced (draft section 8). */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -59,6 +60,8 @@ export interface SceneSurfaceDeps {
   readonly openLease?: LeaseGpu;
   /** Makes the renderer for a device (default: `GpuRenderer`); tests pass a stand-in. */
   readonly makeRenderer?: (gpu: GpuHandle) => SurfaceRenderer;
+  /** A frame is on screen: the `popup` and `buttons` nodes its draw returned, so the HTML over the canvas matches the frame shown. */
+  readonly onHtml?: (html: readonly HtmlPlaced[]) => void;
 }
 
 /** What the surface uses of a renderer. */
@@ -87,6 +90,8 @@ export class SceneSurface implements DrawSurface {
   #state: State = "awake";
   #params: ParamValues<ParamsDecl> = {};
   #kept: FrameRecord | undefined;
+  /** Each recorded scene's HTML nodes, handed on when that scene is presented. */
+  readonly #htmlFor = new WeakMap<Scene, readonly HtmlPlaced[]>();
   /** The simulation frame the kept record was drawn for. */
   #keptFrame = 0;
   #want: { readonly scene: Scene; readonly frame: number } | undefined;
@@ -184,9 +189,10 @@ export class SceneSurface implements DrawSurface {
     for (const w of rec.warnings) this.#log([`warning: ${w}`]);
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
+    this.#htmlFor.set(rec.scene, rec.html);
     this.#keptFrame = this.#frameNow();
     const frame = this.#keptFrame;
-    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: rec.controls, model, params, sounded: sounded === true }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
+    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
     this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
@@ -273,6 +279,7 @@ export class SceneSurface implements DrawSurface {
       return;
     }
     this.presents++;
+    this.#d.onHtml?.(this.#htmlFor.get(scene) ?? []);
     this.#markDrawn();
     this.presented.push({ why, at: performance.now(), ms: performance.now() - t0 });
     if (this.presented.length > 600) this.presented.splice(0, 300);

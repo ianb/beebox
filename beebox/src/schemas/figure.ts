@@ -233,7 +233,9 @@ export default (cl, { mount, figure }) =>
   call and what replaces it; rewrite the sketch until the run is clean. A
   line \`msg.type "mousedown" was removed\` means the sketch uses the old
   message names: \`canvas-loop-msg-categories.md\` has the mechanical
-  migration.
+  migration; \`msg.type "html" was added\` asks for \`case "html":\`.
+- **Cards and buttons a reader selects or follows**: \`v.popup\` Markdown and
+  \`v.buttons\` (\`canvas-loop-html-layer.md\`), not text on the canvas.
 
 ### The factory's arguments
 

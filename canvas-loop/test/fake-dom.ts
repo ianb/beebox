@@ -112,6 +112,17 @@ export class FakeElement {
   fire(type: string, event: unknown): void {
     for (const fn of this.listeners.get(type) ?? []) fn(event);
   }
+  /** Whether `other` is this element or inside it. */
+  contains(other: unknown): boolean {
+    for (let at: FakeElement | null = other instanceof FakeElement ? other : null; at !== null; at = at.parent) if (at === this) return true;
+    return false;
+  }
+  /** Fire `event.type` here, then on each parent while the event bubbles. */
+  dispatchEvent(event: Event): boolean {
+    this.fire(event.type, event);
+    if (event.bubbles) this.parent?.dispatchEvent(event);
+    return true;
+  }
   getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
     return { left: 0, top: 0, width: this.width, height: this.height };
   }

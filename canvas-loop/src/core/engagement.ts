@@ -90,5 +90,7 @@ export function describeInput(msg: InteractionMsg): string {
       return `key ${msg.phase} ${msg.key}`;
     case "trigger":
       return `trigger ${msg.name}`;
+    case "html":
+      return msg.event === "link" ? `html link ${msg.key} ${JSON.stringify(msg.msg)}` : `html ${msg.event} ${msg.key}`;
   }
 }

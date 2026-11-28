@@ -230,6 +230,7 @@ after changing an example with `pnpm --dir canvas-loop run build:playground`.
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
 | [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | the `gestures` export: the wheel pans and a pinch zooms about its point, clamped at the map's edges; a click that skips a cancelled release |
+| [`map-cards`](./src/examples/map-cards-tea.ts) | HTML over the drawing: `v.popup` Markdown cards that follow a pan, a `#msg:` link back into `update`, `v.buttons` with a toggle |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
