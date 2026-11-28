@@ -357,3 +357,13 @@ test("dataKey is equal wherever sameData is: holes, extra array properties, key 
   }
   assert.notEqual(dataKey([1, 2]), dataKey({ 0: 1, 1: 2 }));
 });
+
+test("a nested pixels version dropped while its picture is kept is the same version when the audit records it again", () => {
+  // A 2,100 px square image (about 17 MB) inside a kept picture: its body does not run between audits, so the image
+  // is not asked for and passes the idle budget; the audit at frame 32 records it again as a new version object.
+  const rec = new SceneRecorder({ width: 100, height: 80 }, { audit: true });
+  const draw = (v: View): Drawing => v.place(v.picture({ key: "ground", width: 100, height: 80 }, () => v.at({ scale: 0.05 }, v.place(v.pixels({ key: "big", width: 2100, height: 2100 }, (im) => im.data.fill(200)), 0, 0))), 0, 0);
+  const warnings: string[] = [];
+  for (let frame = 0; frame <= 40; frame++) warnings.push(...rec.record(draw).warnings);
+  assert.deepEqual(warnings, []);
+});

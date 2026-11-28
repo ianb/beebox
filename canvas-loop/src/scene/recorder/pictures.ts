@@ -42,14 +42,18 @@ export function copyDeps(deps: readonly unknown[] | undefined, key: string): rea
   return structuredClone(deps);
 }
 
-/** Deep equality of plain data (and of scene nodes, whose picture versions compare by identity). */
+/**
+ * Deep equality of plain data (and of scene nodes). Two picture or pixels versions are the same when they share kind,
+ * key, size, deps and paper: a version's drawing is a function of those (the contract), so a nested version dropped
+ * from the table and recorded again in a re-record is the one the kept recording placed. Its own audit checks it.
+ */
 export function sameData(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (typeof a === "number" && typeof b === "number") return Number.isNaN(a) && Number.isNaN(b);
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
   if (a instanceof Uint8Array || b instanceof Uint8Array) return a instanceof Uint8Array && b instanceof Uint8Array && a.length === b.length && a.every((v, i) => v === b[i]);
   if (Array.isArray(a) !== Array.isArray(b)) return false;
-  if (isVersion(a) || isVersion(b)) return false;
+  if (isVersion(a) || isVersion(b)) return isVersion(a) && isVersion(b) && sameVersion(a, b);
   const ka = Object.keys(a);
   const kb = Object.keys(b);
   if (ka.length !== kb.length) return false;
@@ -67,6 +71,13 @@ export function dataKey(v: unknown): string {
     .toSorted()
     .map((k) => `${JSON.stringify(k)}:${dataKey(Reflect.get(v, k))}`)
     .join(",")}${Array.isArray(v) ? "]" : "}"}`;
+}
+
+const VERSION_FIELDS = ["kind", "key", "width", "height", "x", "y", "sized"] as const;
+
+/** Same kind, key, size and box, deps and paper (compared as data). */
+function sameVersion(a: object, b: object): boolean {
+  return VERSION_FIELDS.every((k) => Reflect.get(a, k) === Reflect.get(b, k)) && sameData(Reflect.get(a, "deps"), Reflect.get(b, "deps")) && sameData(Reflect.get(a, "paper"), Reflect.get(b, "paper"));
 }
 
 function isVersion(x: object): boolean {
