@@ -42,6 +42,8 @@ export class MeshPlacer {
   place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: MeshTarget; lower: (nodes: readonly SceneNode[]) => void }]): boolean {
     if (n.opacity !== 1 || n.blend !== "normal" || n.erase || n.tint !== undefined || n.multiply !== undefined) return false;
     const { m, here } = a;
+    // R7 clips the placement's one composite: split into several clipped items, an edge pixel would be cut twice.
+    if (here.clip !== null) return false;
     // Clip boxes are mapped by their corners: axis-aligned placements only, in this spike.
     if (m[1] !== 0 || m[2] !== 0 || m[0] <= 0 || m[3] <= 0) return false;
     const c = compiledOf(a.version, this.#colors);
