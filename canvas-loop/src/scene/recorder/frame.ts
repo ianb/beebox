@@ -4,6 +4,7 @@ import type { CursorKind } from "../../core/tea.js";
 import type { Scene, SceneNode } from "../nodes.js";
 import type { ControlPlacement } from "./controls.js";
 import type { DebugBox } from "./debug.js";
+import type { HtmlPlaced } from "../html/nodes.js";
 
 /** The outputs of one `draw` that are not drawing (section 8), as the recorder collects them. */
 export interface FrameOutputs {
@@ -25,6 +26,8 @@ export interface FrameRecord {
   readonly cursor: CursorKind | undefined;
   /** `v.control` calls in call order (section 8): DOM inputs in the browser. */
   readonly controls: readonly ControlPlacement[];
+  /** `popup` and `buttons` nodes the drawing returned, in draw order, each with its anchor in canvas pixels (html.ts). */
+  readonly html: readonly HtmlPlaced[];
   /** Headless stand-ins for `controls`, in canvas coordinates, to draw above the scene (decision 9). */
   readonly standIns: readonly SceneNode[];
   readonly warnings: readonly string[];

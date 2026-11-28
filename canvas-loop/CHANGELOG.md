@@ -5,6 +5,18 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **BREAKING: popups and buttons over the canvas, and the `html` message.**
+  `draw` can return `v.popup(key, anchor, markdown, options)`, a Markdown
+  card anchored to a point that a camera's `v.at` moves, and
+  `v.buttons(key, anchor, items)`, real buttons and toggles. canvas-loop
+  reads the Markdown itself with a pinned `marked` lexer and builds the card
+  without `innerHTML`: raw HTML is text; links are `http(s)` or `#msg:`.
+  Presses, `#msg:` links and closes reach `update` as `{ type: "html",
+  event, key, msg? }`, recorded as `html` events-file lines. Headless runs
+  draw a labelled box per node and write its text, links and buttons under
+  each frame. `Msg` gained `html`: an exhaustive `update` switch adds
+  `case "html":` (`migrations/msg-categories.md`). docs/html-layer.md.
+
 - **BREAKING: `Msg` groups input by kind.** `update` gets `tick`, `pointer`
   (`phase` `"down"`, `"up"`, `"move"`, `"leave"`), `key` (`phase` `"down"`,
   `"up"`), `wheel`, `pinch`, `param` and `trigger`; the `mousedown`,

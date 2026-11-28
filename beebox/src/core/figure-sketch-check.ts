@@ -47,8 +47,8 @@ function canvasLoopRoot(): string {
 /** TS7006 and TS7031: a parameter, or a destructured one, with an implicit `any` type. */
 const IMPLICIT_ANY_PARAM = new Set([7006, 7031]);
 
-/** The line canvas-loop adds to a type error that names a removed call: `<call> was removed: <replacement>`. */
-const REMOVED_LINE = /^\s*(\S.* was removed: .*)$/mu;
+/** The line canvas-loop adds to a type error that names a removed call (`<call> was removed: <replacement>`) or a message the contract gained (`msg.type "html" was added: …`). */
+const REMOVED_LINE = /^\s*(\S.* was (?:removed|added): .*)$/mu;
 
 /** The check's outcome: clean, or the errors as text plus the first removed call any of them names. */
 export type FigureSketchCheck =

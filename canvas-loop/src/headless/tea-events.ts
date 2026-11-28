@@ -2,7 +2,7 @@ import { checkParam } from "../browser/param-validate.js";
 import { EventScriptError } from "./errors.js";
 import { pinchProblem, wheelProblem } from "./gestures-decl.js";
 import type { PointerDetails } from "../core/clicks.js";
-import type { MouseButton, ParamDecl, ParamsDecl, PointerType } from "../core/tea.js";
+import type { HtmlMsg, MouseButton, ParamDecl, ParamsDecl, PointerType } from "../core/tea.js";
 
 /** One entry in a TEA events script: scripted input, a param edit, a trigger, or a snapshot. */
 export type TeaScriptEvent =
@@ -13,7 +13,8 @@ export type TeaScriptEvent =
   | { frame: number; type: "keydown" | "keyup"; key?: string }
   | { frame: number; type: "param"; name: string; value: number | boolean | string }
   | { frame: number; type: "trigger"; name: string }
-  | { frame: number; type: "snapshot"; label?: string };
+  | { frame: number; type: "snapshot"; label?: string }
+  | ({ frame: number } & HtmlMsg);
 
 const MOUSE_TYPES: ReadonlySet<string> = new Set(["mousedown", "mouseup", "mousemove"]);
 const KEY_TYPES: ReadonlySet<string> = new Set(["keydown", "keyup"]);
@@ -215,6 +216,27 @@ function parseLeaveEvent(params: { record: Record<string, unknown>; frame: numbe
   return { frame, type: "mouseleave" };
 }
 
+const HTML_EVENTS: readonly HtmlMsg["event"][] = ["press", "link", "close"];
+
+/**
+ * `{ frame, type: "html", event, key, msg? }` (plan:canvas-loop-html-layer): the message's own shape, as a browser
+ * records a press, a `#msg:` link or a close. Only the shape is checked; whether the frame drew that key is the runner's.
+ */
+function parseHtmlEvent(params: { record: Record<string, unknown>; frame: number; where: string }): TeaScriptEvent {
+  const { record, frame, where } = params;
+  const event = HTML_EVENTS.find((e) => e === record["event"]);
+  if (event === undefined) throw new EventScriptError({ detail: `${where}: an html line's "event" must be ${HTML_EVENTS.map((e) => `"${e}"`).join(", ")}` });
+  const key = record["key"];
+  if (typeof key !== "string" || key.length === 0) throw new EventScriptError({ detail: `${where}: an html line needs "key", the popup or button it acts on` });
+  const allowed = ["frame", "type", "event", "key", ...(event === "link" ? ["msg"] : []), "handled", "changed", "activity"];
+  const extra = Object.keys(record).filter((k) => !allowed.includes(k));
+  if (extra.length > 0) throw new EventScriptError({ detail: `${where}: an html ${event} line takes "frame", "type", "event", "key"${event === "link" ? ', "msg"' : ""}; got ${extra.map((k) => `"${k}"`).join(", ")}` });
+  if (event !== "link") return { frame, type: "html", event, key };
+  const msg = record["msg"];
+  if (typeof msg !== "string") throw new EventScriptError({ detail: `${where}: an html link line needs "msg", the text after #msg: in the link` });
+  return { frame, type: "html", event, key, msg };
+}
+
 function parseSnapshotEvent(params: { record: Record<string, unknown>; frame: number; where: string }): TeaScriptEvent {
   const { record, frame, where } = params;
   const label = record["label"];
@@ -292,8 +314,9 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (isMouseType(type)) return parseMouseEvent({ record: raw, frame, type, where });
   if (isKeyType(type)) return parseKeyEvent({ record: raw, frame, type, where });
   if (type === "wheel" || type === "pinch") return parseGestureEvent({ record: raw, frame, type, where });
+  if (type === "html") return parseHtmlEvent({ record: raw, frame, where });
   throw new EventScriptError({
-    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|param|trigger|snapshot`,
+    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|trigger|snapshot`,
   });
 }
 

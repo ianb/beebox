@@ -72,7 +72,8 @@ type Msg =
   | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
   | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
   | { type: "param"; name: string; value: number | boolean | string }
-  | { type: "trigger"; name: string };
+  | { type: "trigger"; name: string }
+  | { type: "html"; event: "press" | "link" | "close"; key: string; msg?: string };
 ```
 
 A `key` `down` is one per press: a held key does not repeat. For a held action,
@@ -145,9 +146,6 @@ what you drew.
   GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
   `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
   30 redraws while the rest moves; a development page at 400 for 60.
-- Clip only to a simple shape. A clip tests every edge of its outline at every
-  pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
-  of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
 
 ## Names and hits
 
@@ -163,6 +161,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **input-params**: declaring each param kind with its options, and inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
 - **input-hits**: which frame a click hits, naming a clip, and where headless and browser hits differ. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
 - **embed-html**: the default export, mounting in an HTML page, page controls that drive params, the log, key states. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
+- **html-layer**: Markdown popups and buttons over the canvas, their messages and headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: what a returned drawing may hold, common mistakes and what you see, the other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, colour strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, and the outline helpers `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)

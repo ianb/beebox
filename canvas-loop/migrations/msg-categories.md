@@ -94,3 +94,19 @@ A sketch that reacts to one phase only can test it in place:
 5. Do not change the events file. Transcript lines now read
    `pointer down (200,150) on ball → grab` and `key down r`.
 6. Run the type check again (`cli run`, or `bbx figure run` in a box).
+
+## The `html` message
+
+Read this when a type check adds the line
+`msg.type "html" was added: popups and buttons send { type: "html" } messages`.
+
+`Msg` gained one more kind, `{ type: "html"; event: "press" | "link" | "close"; key }`
+(with `msg` on `link`), sent by the `v.popup` and `v.buttons` nodes a sketch
+draws (`docs/html-layer.md`). An exhaustive `switch (msg.type)` in `update`
+that does not name it no longer returns on every path.
+
+1. Add `case "html":` to the kinds `update` ignores, returning the model:
+   `case "wheel": case "pinch": case "html": return model;`. A sketch that
+   draws no popup or buttons never receives one.
+2. A `switch` that ends in `default: return model;` needs no change.
+3. Events files do not change.

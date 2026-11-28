@@ -12,6 +12,13 @@
      waiting brackets and the hint pill keep canvas-loop's defaults: they sit
      on the canvas, whose colours the theme does not know. */
   --cl-keys-ring: var(--bbx-focus-ring, #3b82f6);
+  /* A figure's popup cards and buttons (canvas-loop's html layer) take the
+     app's field, ink and focus colours. */
+  --cl-card-paper: var(--bbx-field, #ffffff);
+  --cl-card-ink: var(--bbx-ink, #2e2720);
+  --cl-card-link: var(--bbx-link, var(--bbx-focus-ring, #1d4ed8));
+  --cl-button-paper: var(--bbx-field, #ffffff);
+  --cl-button-ink: var(--bbx-ink, #2e2720);
 }
 .bbx-figure-mount :is(.cl-param-name, .cl-frame, .cl-muted) {
   color: var(--bbx-ink-soft, var(--bbx-ink, #6b5d4b));
