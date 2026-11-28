@@ -6,7 +6,7 @@ import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
 import type { PainterlyPasses } from "./painterly.js";
 import type { PeakBinding } from "./peaks.js";
-import type { Job } from "./jobs.js";
+import type { Job, R } from "./jobs.js";
 import type { ShaderPasses } from "./shader-user.js";
 import type { Pipelines } from "./pipelines.js";
 import type { TexturePool } from "./pool.js";
@@ -89,6 +89,8 @@ export interface Frame {
   readonly work: WorkTally;
   /** Tests: every glow, shadow and blur at full resolution (fx.ts), to compare the reduced-resolution path with. */
   readonly fullBlur: boolean;
+  /** Draws a mesh batch over a layer, in its place among the layer's items (meshes.ts). */
+  readonly mesh: (job: Job, into: { tex: GPUTexture; rect: R }) => void;
 }
 
 export function emptyStats(): FrameStats {

@@ -15,6 +15,7 @@ const BUDGET = 128 * 1024 * 1024;
 export interface MeshGpu {
   readonly vb: GPUBuffer;
   readonly ib: GPUBuffer;
+  readonly format: GPUIndexFormat;
   readonly group: GPUBindGroup;
   readonly bytes: number;
   /** Every buffer, the paint table's and stops' included. */
@@ -144,9 +145,17 @@ export class MeshCache {
   gpu(...[k, a]: [Kept, { layout: GPUBindGroupLayout; temp: GPUBuffer[] }]): MeshGpu {
     if (k.gpu !== undefined) return k.gpu;
     const c = k.chunk;
-    const make = (data: ArrayBufferView<ArrayBuffer>, usage: number): GPUBuffer => {
-      const buf = this.#device.createBuffer({ size: Math.max(16, Math.ceil(data.byteLength / 4) * 4), usage: usage | GPUBufferUsage.COPY_DST });
-      this.#device.queue.writeBuffer(buf, 0, data);
+    const make = (data: ArrayBufferView<ArrayBuffer> | ArrayBuffer, usage: number): GPUBuffer => {
+      const size = Math.max(16, Math.ceil(data.byteLength / 4) * 4);
+      const buf = this.#device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
+      // A write is whole 4-byte words: an odd count of 16-bit indices is padded.
+      const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+      const padded = bytes.byteLength % 4 === 0 ? bytes : (() => {
+        const p = new Uint8Array(Math.ceil(bytes.byteLength / 4) * 4);
+        p.set(bytes);
+        return p;
+      })();
+      if (padded.byteLength > 0) this.#device.queue.writeBuffer(buf, 0, padded);
       return buf;
     };
     const vb = make(c.vertices, GPUBufferUsage.VERTEX);
@@ -156,7 +165,7 @@ export class MeshCache {
     const group = this.#device.createBindGroup({ layout: a.layout, entries: [{ binding: 0, resource: { buffer: paints } }, { binding: 1, resource: { buffer: stops } }] });
     const bytes = vb.size + ib.size + paints.size + stops.size;
     this.uploaded += bytes;
-    const gpu = { vb, ib, group, bytes, buffers: [vb, ib, paints, stops] };
+    const gpu = { vb, ib, format: c.indices instanceof Uint16Array ? "uint16" as const : "uint32" as const, group, bytes, buffers: [vb, ib, paints, stops] };
     // A chunk not kept (caches off, a background) is uploaded once for its frame and freed once the frame is submitted.
     if (!this.#enabled || !this.#lru.has(k)) a.temp.push(...gpu.buffers);
     k.gpu = gpu;

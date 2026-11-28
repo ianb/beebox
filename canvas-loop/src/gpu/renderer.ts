@@ -146,7 +146,7 @@ export class GpuRenderer {
     this.#kept.beginFrame();
     this.#rasters.beginFrame();
     const work = new WorkTally();
-    const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
+    const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors, this.#glyphs), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
     chargeDrawn(jobs, work);
@@ -158,19 +158,19 @@ export class GpuRenderer {
     const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, temp: a.temp, minWidth: widthOf(root.rect), timer });
     stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
     const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, timer, stats });
-    const glyphPages = this.#glyphs.build(cells, { device, pool: this.#pool });
+    const glyphPages = this.#glyphs.build([...new Set([...cells, ...this.#mesh.cells])], { device, pool: this.#pool });
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
     stats.markPages = markPages.length;
     const plan = this.#measurePeaks ? planPeaks(jobs, { tilesOnly: a.read === false }) : undefined;
     const peaks = plan === undefined || plan.slots.size === 0 ? undefined : bindPeaks(plan, { device, pipes: this.#pipes.peak(), temp: a.temp });
     const flags = this.#shaders.flagsFor(jobs, { temp: a.temp });
-    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur };
+    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur, mesh: (j, into) => this.#mesh.inline(j, { f, ...into }) };
     buildClipPages(clips, f);
     work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
     for (const j of jobs) {
-      if (!this.#mesh.encode(j, f)) encodeJob(j, f);
+      encodeJob(j, f);
       if (j.keep !== undefined && j.tex !== undefined) {
         // A drawn picture tile moves into a texture of its own, kept between frames.
         const tex = this.#rasters.texture(j.rect);

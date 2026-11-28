@@ -3,8 +3,9 @@
 // shape (solid or gradient paint, plain stroke, normal blend), `background`,
 // `at`, a `clip` whose shapes flatten to simple rings, an opaque normal group
 // without effects (it composites as its children would), a `pixels`
-// placement, a nested meshable picture placed opaque and normal, and text or
-// a fill a mesh cannot hold (both left over: lowered every frame). Its child
+// placement, a nested meshable picture placed opaque and normal, text (glyph
+// quads in the batch when its paints are solid), and text or a fill a mesh
+// cannot hold (left over: lowered every frame). Its child
 // list becomes a program: chunks of consecutive nodes, cut where a node's
 // first-seen serial is a multiple of 128 (so lists sharing a run of nodes
 // share its chunks whatever precedes it), and scopes for containers too big
@@ -277,9 +278,16 @@ function node(...[n, a]: [SceneNode, { b: Builder; ctx: Ctx }]): void {
       if (e?.k === "enter") b.cmds[enter] = { ...e, leave };
       return;
     }
-    case "text":
-      b.cmd(left(ctx.wrap([n])));
+    case "text": {
+      // Solid text draws as glyph quads in the batch (a gradient fill or halo is left over to the ordinary path).
+      if (typeof n.fill !== "string" || (n.halo !== undefined && typeof n.halo.paint !== "string")) {
+        b.cmd(left(ctx.wrap([n])));
+        return;
+      }
+      const glyphs = n.lines.reduce((s, l) => s + l.glyphs.length, 0);
+      b.cmd({ k: "text", node: n, m: ctx.m, id: b.reserve(2 * glyphs), box: left(ctx.wrap([n])).box });
       return;
+    }
     case "place": {
       const m = mul(ctx.m, [1, 0, 0, 1, n.x, n.y]);
       const v = n.picture;

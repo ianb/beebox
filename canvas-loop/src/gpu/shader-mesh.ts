@@ -17,9 +17,14 @@ export const MESH_WGSL = /* wgsl */ `
 struct U { lin: vec4f, tr: vec2f, size: vec2f, base: u32, p0: u32, p1: u32, p2: u32 }
 struct Paint { color: vec4f, inv0: vec4f, inv1: vec4f, grad: vec4f, kinds: vec4u }
 @group(0) @binding(0) var<uniform> u: U;
+// The band being drawn: its offset in the batch's pixels and its size.
+struct B { off: vec2f, size: vec2f }
+@group(0) @binding(1) var<uniform> band: B;
 @group(1) @binding(0) var<storage, read> paints: array<Paint>;
 @group(1) @binding(1) var<storage, read> stops: array<vec4f>;
 @group(2) @binding(0) var img: texture_2d<f32>;
+// A glyph page (the glyph pipeline's group 1, in place of the paint table).
+@group(1) @binding(2) var page: texture_2d<f32>;
 
 struct O {
   @builtin(position) pos: vec4f,
@@ -64,8 +69,8 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   }
   var out: O;
   out.fade = select(1.0, clamp(2.0 * hwd, 0.0, 1.0), hw > 0.0);
-  let d = mapLin(p) + dev + u.tr;
-  out.pos = vec4f(d.x / u.size.x * 2.0 - 1.0, 1.0 - d.y / u.size.y * 2.0, 1.0 - f32(u.base + id + 1u) / ${IDS.toFixed(1)}, 1.0);
+  let d = mapLin(p) + dev + u.tr - band.off;
+  out.pos = vec4f(d.x / band.size.x * 2.0 - 1.0, 1.0 - d.y / band.size.y * 2.0, 1.0 - f32(u.base + id + 1u) / ${IDS.toFixed(1)}, 1.0);
   out.l = l;
   out.paint = paint;
   return out;
@@ -100,6 +105,38 @@ fn local(q: Paint, l: vec2f) -> vec2f {
   return vec4f(c.rgb * c.a, c.a) * i.fade;
 }
 
+struct G {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,
+  @location(1) @interpolate(flat) cell: vec4f,
+  @location(2) @interpolate(flat) color: vec4f,
+}
+
+// A glyph quad: its corners in device px (the op's transform is a translation into the batch), texel coordinates in
+// its cell, the cell on its page, its colour and id.
+@vertex fn vsGlyph(@location(0) p: vec2f, @location(1) uv: vec2f, @location(2) cell: vec4f, @location(3) color: vec4f, @location(4) id: u32) -> G {
+  var out: G;
+  let d = p + u.tr - band.off;
+  out.pos = vec4f(d.x / band.size.x * 2.0 - 1.0, 1.0 - d.y / band.size.y * 2.0, 1.0 - f32(u.base + id + 1u) / ${IDS.toFixed(1)}, 1.0);
+  out.uv = uv;
+  out.cell = cell;
+  out.color = color;
+  return out;
+}
+
+fn cellTexel(q: vec2i, cell: vec4f) -> f32 {
+  if (q.x < 0 || q.y < 0 || q.x >= i32(cell.z) || q.y >= i32(cell.w)) { return 0.0; }
+  return textureLoad(page, q + vec2i(cell.xy), 0).r;
+}
+
+// Coverage sampled bilinearly in the cell (transparent outside it), as shader-draw.ts samples a glyph cell.
+@fragment fn fsGlyph(i: G) -> @location(0) vec4f {
+  let g = i.uv - 0.5; let b = floor(g); let f = g - b; let k = vec2i(b);
+  let c = mix(mix(cellTexel(k, i.cell), cellTexel(k + vec2i(1, 0), i.cell), f.x), mix(cellTexel(k + vec2i(0, 1), i.cell), cellTexel(k + vec2i(1, 1), i.cell), f.x), f.y);
+  if (c <= 0.0) { discard; }
+  return i.color * c;
+}
+
 fn texel(q: vec2i, size: vec2i) -> vec4f { return textureLoad(img, clamp(q, vec2i(0), size - 1), 0); }
 
 @fragment fn fsImage(i: O) -> @location(0) vec4f {
@@ -108,5 +145,19 @@ fn texel(q: vec2i, size: vec2i) -> vec4f { return textureLoad(img, clamp(q, vec2
   let g = local(q, i.l) - 0.5; let b = floor(g); let f = g - b; let k = vec2i(b);
   let c = mix(mix(texel(k, size), texel(k + vec2i(1, 0), size), f.x), mix(texel(k + vec2i(0, 1), size), texel(k + vec2i(1, 1), size), f.x), f.y);
   return c * bitcast<f32>(q.kinds.w);
+}
+`;
+
+/** A resolved band laid over the layer that holds its batch: the viewport is the band's place on the layer. */
+export const COMPOSITE_WGSL = /* wgsl */ `
+struct C { band: vec4f, origin: vec2f }
+@group(0) @binding(0) var src: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> c: C;
+@vertex fn cv(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  let p = array(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(p[i], 0.0, 1.0);
+}
+@fragment fn cf(@builtin(position) q: vec4f) -> @location(0) vec4f {
+  return textureLoad(src, vec2i(q.xy - c.origin), 0);
 }
 `;

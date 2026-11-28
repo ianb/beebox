@@ -7,11 +7,29 @@ import type { Paint } from "../core/paint.js";
 import type { Box } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { invert } from "../scene/mat.js";
-import type { Mat, PictureVersion, PixelsVersion, SceneNode } from "../scene/nodes.js";
+import type { Mat, PictureVersion, PixelsVersion, SceneNode, TextNode } from "../scene/nodes.js";
 import type { Tris } from "./mesh-geometry.js";
 
 /** Floats per vertex: anchor x, y; offset x, y; paint index (u32); shape id (u32). */
 export const VERTEX_FLOATS = 6;
+/** Bytes per packed vertex. */
+export const VERTEX_BYTES = 20;
+
+/** `x` as an IEEE half float's bits (round to nearest; a stroke offset needs no more). */
+const scratchF = new Float32Array(1);
+const scratchU = new Uint32Array(scratchF.buffer);
+
+export function half(x: number): number {
+  scratchF[0] = x;
+  const b = scratchU[0] ?? 0;
+  const sign = (b >>> 16) & 0x8000;
+  const exp = ((b >>> 23) & 0xff) - 127 + 15;
+  const mant = b & 0x7fffff;
+  if (exp <= 0) return exp < -10 ? sign : sign | ((mant | 0x800000) >> (14 - exp));
+  if (exp >= 31) return sign | 0x7c00;
+  const r = sign | (exp << 10) | (mant >> 13);
+  return mant & 0x1000 ? r + 1 : r;
+}
 /** Floats per paint record: colour; inverse a, b, c, d; e, f, scaleY, half-width; gradient; kind, stop start, stop count (u32), opacity. */
 export const PAINT_FLOATS = 20;
 /** Shapes per drawn range: the unit culling tests. */
@@ -27,14 +45,18 @@ export type Cmd =
   | { readonly k: "image"; readonly first: number; readonly count: number; readonly box: Box; readonly image: PixelsVersion; readonly m: Mat }
   /** Nodes lowered every frame on the ordinary path, wrapped in the `at` and `clip` scopes around them in this list. */
   | { readonly k: "left"; readonly nodes: readonly SceneNode[]; readonly box: Box | undefined }
+  /** Text drawn as glyph quads in the batch, under `m` (list coordinates); ids `id` … for its halo's glyphs, then its fill's. */
+  | { readonly k: "text"; readonly node: TextNode; readonly m: Mat; readonly id: number; readonly box: Box | undefined }
   /** `background`: the placed picture's box, filled each frame under its placement. */
   | { readonly k: "background"; readonly paint: Paint; readonly id: number }
   /** A nested meshable picture drawn in place under `m` (list coordinates; its translation snaps on the device). */
   | { readonly k: "place"; readonly version: PictureVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
 
 export interface Chunk {
-  readonly vertices: Float32Array<ArrayBuffer>;
-  readonly indices: Uint32Array<ArrayBuffer>;
+  /** `VERTEX_BYTES` per vertex: anchor x, y (f32), offset x, y (f16), paint and shape id (u32). */
+  readonly vertices: ArrayBuffer;
+  /** 16-bit while the chunk has at most 65,535 vertices. */
+  readonly indices: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
   readonly paints: Float32Array<ArrayBuffer>;
   readonly stops: Float32Array<ArrayBuffer>;
   /** Shape ids the chunk uses: 0 … shapes − 1. */
@@ -138,9 +160,11 @@ export class Builder {
   }
 
   /** A shape id in paint order for a shape drawn from elsewhere (a background's quad, made each frame). */
-  reserve(): number {
+  reserve(n?: number): number {
     this.#close();
-    return this.#shapes++;
+    const id = this.#shapes;
+    this.#shapes += n ?? 1;
+    return id;
   }
 
   /** A command other than triangles: it ends the open triangle command. */
@@ -162,12 +186,19 @@ export class Builder {
 
   finish(): Chunk {
     this.#close();
-    const vertices = new Float32Array(this.#v.length);
-    const u = new Uint32Array(vertices.buffer);
-    for (let i = 0; i < this.#v.length; i++) {
-      const k = i % VERTEX_FLOATS;
-      if (k >= 4) u[i] = this.#v[i] ?? 0;
-      else vertices[i] = this.#v[i] ?? 0;
+    const n = this.#v.length / VERTEX_FLOATS;
+    const vertices = new ArrayBuffer(n * VERTEX_BYTES);
+    const f32 = new Float32Array(vertices);
+    const u16 = new Uint16Array(vertices);
+    const u32 = new Uint32Array(vertices);
+    for (let i = 0; i < n; i++) {
+      const v = (k: number): number => this.#v[i * VERTEX_FLOATS + k] ?? 0;
+      f32[i * 5] = v(0);
+      f32[i * 5 + 1] = v(1);
+      u16[i * 10 + 4] = half(v(2));
+      u16[i * 10 + 5] = half(v(3));
+      u32[i * 5 + 3] = v(4);
+      u32[i * 5 + 4] = v(5);
     }
     const paints = new Float32Array(Math.max(PAINT_FLOATS, this.#p.length));
     const pu = new Uint32Array(paints.buffer);
@@ -176,7 +207,7 @@ export class Builder {
       if (k >= 16 && k <= 18) pu[i] = this.#p[i] ?? 0;
       else paints[i] = this.#p[i] ?? 0;
     }
-    const indices = Uint32Array.from(this.#i);
+    const indices = n <= 0xffff ? Uint16Array.from(this.#i) : Uint32Array.from(this.#i);
     const stops = new Float32Array(Math.max(4, this.#s.length));
     stops.set(this.#s);
     return { vertices, indices, paints, stops, shapes: this.#shapes, cmds: this.cmds, bytes: vertices.byteLength + indices.byteLength + paints.byteLength + stops.byteLength };
