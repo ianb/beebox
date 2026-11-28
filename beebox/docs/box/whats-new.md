@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-11-28 **Agent**: Interactive figures such as maps can show cards with links and buttons over the picture. A card stays on its spot as you pan or zoom; Esc closes it.
 - 2026-11-27 **New**: Interactive figures such as maps can now use scrolling and trackpad pinch. Click the figure, then scroll to pan or pinch to zoom; Esc lets go.
 - 2026-11-27 **Changed**: A synced Google Doc with tabs keeps one file per tab; an edit goes back to its own tab. When a change can't go, the card says why.
 - 2026-11-27 **Agent**: When the box plays roles in chat, such as a shopkeeper and a teacher for language practice, each role's lines show in a block with its name above.
