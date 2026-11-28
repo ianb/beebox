@@ -126,13 +126,14 @@ function pieces(polys: readonly Poly[], at: { style: ShapeStyle; scale: number }
  * A plain stroke's pieces under `m` (flattened at `scale` in the shape's own units), each fanned, with anchors and
  * offsets. When the doubled pass does not match point for point, the stroke is drawn as is (offsets zero).
  */
-export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale: number }]): Tris[] {
+export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale: number }]): Tris[] | undefined {
   const polys = polylines(g, a.scale);
   const one = pieces(polys, { style: a.style, scale: a.scale });
   const two = pieces(polys, { style: { ...a.style, weight: a.style.weight * 2 }, scale: a.scale / 2 });
   const same = one.length === two.length && one.every((r, i) => r.length === two[i]?.length);
   const lin: Mat = [a.m[0], a.m[1], a.m[2], a.m[3], 0, 0];
-  return one.flatMap((r, i): Tris[] => {
+  const packable = { ok: true };
+  const out = one.flatMap((r, i): Tris[] => {
     if (r.length < 6) return [];
     const idx = Array.from({ length: r.length / 2 - 2 }, (_, k) => [0, k + 1, k + 2]).flat();
     const r2 = two[i];
@@ -140,8 +141,14 @@ export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale:
     // P = 2·R₁ − R₂, hw·u = R₂ − R₁, both under m (the offset under its linear part).
     const anchor = r.map((v, k) => 2 * v - (r2[k] ?? 0));
     const off = r.map((v, k) => (r2[k] ?? 0) - v);
-    // Offsets are packed as half floats: one past their range or too small to keep its direction draws unwidened.
-    if (off.some((o) => Math.abs(o) > 60_000 || (o !== 0 && Math.abs(o) < 1e-4))) return [{ pts: under(a.m, r), off: undefined, idx }];
-    return [{ pts: under(a.m, anchor), off: under(lin, off), idx }];
+    // Offsets are packed as half floats, as transformed here: one past their range, or a nonzero one too small for its
+    // direction to survive, leaves the stroke to the ordinary path.
+    const packed = under(lin, off);
+    for (let k = 0; k + 1 < packed.length; k += 2) {
+      const [x, y] = [packed[k] ?? 0, packed[k + 1] ?? 0];
+      if (Math.abs(x) > 60_000 || Math.abs(y) > 60_000 || ((x !== 0 || y !== 0) && Math.hypot(x, y) < 1e-4)) packable.ok = false;
+    }
+    return [{ pts: under(a.m, anchor), off: packed, idx }];
   });
+  return packable.ok ? out : undefined;
 }

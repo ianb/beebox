@@ -313,18 +313,21 @@ function shape(...[n, a]: [ShapeNode, { b: Builder; ctx: Ctx }]): void {
   const { b, ctx } = a;
   const s = n.style;
   const scale = b.step * maxScale(ctx.m);
+  const stroke = s.weight > 0 ? s.stroke : undefined;
+  const outline = stroke !== undefined ? strokeTris(n.geom, { style: s, m: ctx.m, scale }) : [];
+  const tris = s.fill === undefined ? null : fillTris(n.geom, { m: ctx.m, scale });
+  if (tris === undefined || outline === undefined) {
+    // Rings that cross or touch at this step, or stroke offsets a half float cannot hold: the whole shape (fill and
+    // stroke, in order) is left over.
+    b.cmd(left(ctx.wrap([n])));
+    return;
+  }
   if (s.fill !== undefined) {
-    const tris = fillTris(n.geom, { m: ctx.m, scale });
-    if (tris === undefined) {
-      // Rings that cross or touch at this step: the whole shape (fill and stroke, in order) is left over.
-      b.cmd(left(ctx.wrap([n])));
-      return;
-    }
     const paint = b.paintOf(s.fill, { m: ctx.m, hw: 0 });
     if (tris !== null && paint !== undefined) b.shape(tris, paint);
   }
-  if (s.stroke === undefined || s.weight <= 0) return;
+  if (stroke === undefined) return;
   // The half-width in list units (the minimum drawn width's fade at anchors, where a piece has no offset).
-  const paint = b.paintOf(s.stroke, { m: ctx.m, hw: (s.weight / 2) * Math.sqrt(Math.abs(det(ctx.m))) });
-  if (paint !== undefined) b.shape(strokeTris(n.geom, { style: s, m: ctx.m, scale }), paint);
+  const paint = b.paintOf(stroke, { m: ctx.m, hw: (s.weight / 2) * Math.sqrt(Math.abs(det(ctx.m))) });
+  if (paint !== undefined) b.shape(outline, paint);
 }
