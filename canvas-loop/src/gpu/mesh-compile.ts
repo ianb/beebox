@@ -258,7 +258,7 @@ function node(...[n, a]: [SceneNode, { b: Builder; ctx: Ctx }]): void {
       shape(n, a);
       return;
     case "background":
-      b.cmd({ k: "background", paint: n.paint });
+      b.cmd({ k: "background", paint: n.paint, id: b.reserve() });
       return;
     case "at":
       emit(n.children, { b, ctx: { m: mul(ctx.m, n.matrix), wrap: (ns) => ctx.wrap([{ kind: "at", name: undefined, hitPad: 0, matrix: n.matrix, children: ns }]) } });

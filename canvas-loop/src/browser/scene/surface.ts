@@ -261,6 +261,17 @@ export class SceneSurface implements DrawSurface {
     });
   }
 
+  /**
+   * Present the same scene again when its present refused a picture tile, at most RETRIES times in a row: a refusal
+   * that recurs every present (drawn work never kept) stops there. A present with nothing refused, a wake or a resize
+   * starts the count again.
+   */
+  #retry(p: { scene: Scene; frame: number; why: Presented["why"]; refused: boolean }): void {
+    this.#retries = p.refused && p.why === "frame" && this.#retried === p.scene ? this.#retries + 1 : 0;
+    this.#retried = p.refused ? p.scene : undefined;
+    if (p.refused && this.#want === undefined && this.#retries < RETRIES) this.#show({ scene: p.scene, frame: p.frame });
+  }
+
   async #present(...[scene, at]: [Scene, { why: Presented["why"]; frame: number }]): Promise<void> {
     const { why } = at;
     const renderer = this.#renderer;
@@ -283,10 +294,7 @@ export class SceneSurface implements DrawSurface {
       if (px !== undefined && why === "wake") this.wakePixels = px;
       // A tile refused for this frame's new-raster budget draws on a later present: present the same scene again
       // until none is refused (each present keeps what it drew), unless a newer scene is already waiting.
-      // At most RETRIES times per scene: a refusal that recurs every present (drawn work never kept) stops there.
-      this.#retries = this.#retried === scene ? this.#retries + 1 : 0;
-      this.#retried = scene;
-      if (renderer.stats.turns.tilesRefused > 0 && this.#want === undefined && this.#retries < RETRIES) this.#show({ scene, frame: at.frame });
+      this.#retry({ scene, frame: at.frame, why, refused: renderer.stats.turns.tilesRefused > 0 });
     } catch (error) {
       // A lost device fails its frames; the loss is reported once, by `onLost`.
       if (this.#state === "awake" && this.#renderer === renderer) this.#d.onError(error);

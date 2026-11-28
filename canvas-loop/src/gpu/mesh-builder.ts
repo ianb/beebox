@@ -28,7 +28,7 @@ export type Cmd =
   /** Nodes lowered every frame on the ordinary path, wrapped in the `at` and `clip` scopes around them in this list. */
   | { readonly k: "left"; readonly nodes: readonly SceneNode[]; readonly box: Box | undefined }
   /** `background`: the placed picture's box, filled each frame under its placement. */
-  | { readonly k: "background"; readonly paint: Paint }
+  | { readonly k: "background"; readonly paint: Paint; readonly id: number }
   /** A nested meshable picture drawn in place under `m` (list coordinates; its translation snaps on the device). */
   | { readonly k: "place"; readonly version: PictureVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
 
@@ -135,6 +135,12 @@ export class Builder {
   alone(...[tris, paint]: [readonly Tris[], number]): { first: number; count: number; box: Box } {
     this.#close();
     return this.#write(tris, { paint, id: this.#shapes++ });
+  }
+
+  /** A shape id in paint order for a shape drawn from elsewhere (a background's quad, made each frame). */
+  reserve(): number {
+    this.#close();
+    return this.#shapes++;
   }
 
   /** A command other than triangles: it ends the open triangle command. */
