@@ -62,11 +62,11 @@ export function sameData(a: unknown, b: unknown): boolean {
  */
 export function dataKey(v: unknown): string {
   if (v === null || v === undefined || typeof v !== "object") return typeof v === "string" ? JSON.stringify(v) : `${typeof v}:${String(v)}`;
-  if (Array.isArray(v)) return `[${v.map((x: unknown) => dataKey(x)).join(",")}]`;
-  return `{${Object.keys(v)
+  // Own enumerable keys, as `sameData` reads them, for arrays too (a hole or an extra property counts as it does there).
+  return `${Array.isArray(v) ? "[" : "{"}${Object.keys(v)
     .toSorted()
     .map((k) => `${JSON.stringify(k)}:${dataKey(Reflect.get(v, k))}`)
-    .join(",")}}`;
+    .join(",")}${Array.isArray(v) ? "]" : "}"}`;
 }
 
 function isVersion(x: object): boolean {

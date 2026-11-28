@@ -45,7 +45,10 @@ export async function serve(html: string): Promise<{ url: string; close: () => P
     }
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }).end(html);
   });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  await new Promise<void>((listening, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", listening);
+  });
   const address = server.address();
   if (address === null || typeof address === "string") throw new CliError({ detail: "the perf page server has no port" });
   return { url: `http://127.0.0.1:${String(address.port)}/`, close: () => new Promise((r) => server.close(() => r())) };

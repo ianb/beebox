@@ -36,13 +36,16 @@ default), loads the sketch fresh for each of `--repeat` runs (3),
 waits `--warmup` ms (2000), then plays an input script as real mouse
 and wheel events. Each step of the script is a line of the summary:
 frame intervals, frames shown per second and the gaps between them
-(pan smoothness), the time from an input event to the GPU submit of
-the frame that shows it, and long animation frames. Below: the
+(pan smoothness), the time from an input event until the renderer has
+finished the frame that shows it (the compositor shows it after), and
+long animation frames. Below: the
 runtime's phases by time (`update:<type>`, `freeze`, `draw.view` (your
 `draw`), `draw.record` (`draw` and its checks), `hit.test`,
 `render.lower`, `render.encode`, `present.html`, …), the picture keys
 recorded and drawn afresh, and the longest frames with what ran in
-them. It writes `perf.json` and `summary.txt` to `--out`
+them. Phases nest: `draw.view` runs inside `draw.record` and inside
+`hit.record` (a scene recorded again for a hit test), and `render.*`
+inside `present.render`. It writes `perf.json` and `summary.txt` to `--out`
 (`perf-out`); `--trace` also writes a Chrome trace per run (open it in
 the DevTools Performance panel) and adds garbage-collection time.
 `--dev` turns on the cost and same-drawing checks a live page runs;

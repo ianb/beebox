@@ -9,12 +9,16 @@ const f0 = (n: number): string => n.toFixed(0);
 const f1 = (n: number): string => n.toFixed(1);
 const d3 = (d: Dist): string => (d.n === 0 ? "-" : `${f1(d.p50)}/${f1(d.p95)}/${f1(d.max)}`);
 
-function median(values: readonly number[]): number {
+/** The median; of an even count, the mean of the middle two. */
+export function median(values: readonly number[]): number {
   const s = values.toSorted((a, b) => a - b);
-  return s[Math.floor((s.length - 1) / 2)] ?? 0;
+  const lo = s[Math.floor((s.length - 1) / 2)] ?? 0;
+  return ((s[Math.ceil((s.length - 1) / 2)] ?? lo) + lo) / 2;
 }
 
-function medianDist(ds: readonly Dist[]): Dist {
+/** Each field's median over the runs that have samples (a run with none says nothing about the times). */
+function medianDist(all: readonly Dist[]): Dist {
+  const ds = all.filter((d) => d.n > 0);
   return { n: median(ds.map((d) => d.n)), p50: median(ds.map((d) => d.p50)), p95: median(ds.map((d) => d.p95)), max: median(ds.map((d) => d.max)) };
 }
 
@@ -61,8 +65,8 @@ export function report(result: PerfResult): string {
   const runs = result.runs.map((r) => r.summary);
   const ratios = [...new Set(result.runs.map((r) => r.ratio))].join(", ");
   const head = `cli perf ${o.sketch}: ${String(o.viewport.width)}×${String(o.viewport.height)} at dpr ${String(o.dpr)} (figure ratio ${ratios}), ${String(runs.length)} run${runs.length === 1 ? "" : "s"}, warm-up ${String(o.warmup)} ms${o.dev ? ", dev checks on" : ""}, ${result.browser}`;
-  const lines = [head, "", "Medians over runs. frame: animation-frame interval p50/p95/max ms; >20/>33: frames over; shown/s: frames presented; input→submit: first input event to its frame's GPU submit; shown gap: interval between presented frames p50/p95/max ms (pan smoothness); long: long animation frames.", ""];
-  lines.push(`${"step".padEnd(18)} ${"frame".padStart(17)} ${">20/>33".padStart(7)} ${"shown/s".padStart(6)} ${"input→submit".padStart(17)} ${"shown gap".padStart(17)} ${"long".padStart(12)}`);
+  const lines = [head, "", "Medians over runs. frame: animation-frame interval p50/p95/max ms; >20/>33: frames over; shown/s: frames presented; input→present: first input event of a frame to the renderer finishing that frame (submitted and checked; the compositor shows it after); shown gap: interval between those finishes p50/p95/max ms (pan smoothness); long: long animation frames.", ""];
+  lines.push(`${"step".padEnd(18)} ${"frame".padStart(17)} ${">20/>33".padStart(7)} ${"shown/s".padStart(6)} ${"input→present".padStart(17)} ${"shown gap".padStart(17)} ${"long".padStart(12)}`);
   lines.push(row("whole run", runs.map((r) => r.whole)));
   const labels = runs[0]?.phases.map((p) => p.label) ?? [];
   for (const [i, label] of labels.entries()) lines.push(row(`  ${label}`, runs.flatMap((r) => r.phases[i] ?? [])));
