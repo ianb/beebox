@@ -22,6 +22,12 @@ export class ImageCache {
     this.#frame++;
   }
 
+  /** Keep `version`'s texture, if uploaded, through this frame without drawing it (a kept still layer holds it, mesh-still.ts). */
+  keep(version: PixelsVersion): void {
+    const hit = this.#tex.get(version);
+    if (hit !== undefined) hit.frame = this.#frame;
+  }
+
   get(version: PixelsVersion): GPUTexture {
     const hit = this.#tex.get(version);
     if (hit !== undefined) {

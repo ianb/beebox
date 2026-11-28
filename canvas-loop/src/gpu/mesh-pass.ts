@@ -17,6 +17,8 @@ import type { Mat, PixelsVersion } from "../scene/nodes.js";
 import { VERTEX_BYTES } from "./mesh-builder.js";
 import type { Kept, MeshCache } from "./mesh-cache.js";
 import { COMPOSITE_WGSL, MESH_WGSL } from "./shader-mesh.js";
+import type { GlyphDraws } from "./mesh-glyph-draws.js";
+import { GLYPH_FLOATS, glyphBuffers } from "./mesh-glyph-draws.js";
 
 /** One step of a batch: draw triangles of a kept chunk under `m` (chunk coordinates → canvas device px) over `box`, or enter or leave a clip. */
 export type Op =
@@ -42,11 +44,30 @@ const KEEP_FRAMES = 120;
 const PX_BYTES = SAMPLES * 8 + 4;
 const UNIFORM_STRIDE = 256;
 
-/** A glyph op's vertices this frame and its index ranges by glyph page. */
-interface GlyphDraw {
-  readonly vb: GPUBuffer;
-  readonly ib: GPUBuffer;
-  readonly pages: readonly { readonly group: GPUBindGroup; readonly first: number; readonly count: number }[];
+/** A uniform slot: a transform (chunk coordinates → canvas device px) and a base id. */
+interface Slot {
+  readonly m: Mat;
+  readonly base: number;
+}
+
+const IDENTITY: Mat = [1, 0, 0, 1, 0, 0];
+
+/**
+ * Each op's uniform slot: a run of ops under one transform (the same matrix) and base id shares one, so consecutive
+ * draws rebind nothing. A clip's enter and leave write neither depth nor ids, so they take any slot with their transform.
+ */
+function slotsOf(ops: readonly Op[]): { slots: Slot[]; at: number[] } {
+  const slots: Slot[] = [];
+  const at: number[] = [];
+  for (const op of ops) {
+    const m = op.k === "glyphs" ? IDENTITY : op.m;
+    const last = slots.at(-1);
+    // A clip's enter and leave take any base.
+    const base = "base" in op ? op.base : undefined;
+    if (last?.m !== m || (base !== undefined && last.base !== base)) slots.push({ m, base: base ?? 0 });
+    at.push(slots.length - 1);
+  }
+  return { slots, at };
 }
 
 interface Targets {
@@ -59,8 +80,6 @@ interface Targets {
 
 type Pipe = "draw" | "image" | "enter" | "leave" | "glyphs";
 
-/** Floats per glyph vertex: position (device px), texel in the cell, the cell on its page (x, y, w, h), colour (unorm8×4), id. */
-const GLYPH_FLOATS = 10;
 
 export class MeshPass {
   readonly #device: GPUDevice;
@@ -172,16 +191,17 @@ export class MeshPass {
     const t = this.#targetsFor(w);
     const ops = job.mesh?.ops ?? [];
     const bands = Math.ceil(h / BAND);
-    // Per op its transform into the batch's pixels; per band its offset and size (dynamic offsets into one buffer).
-    const data = new ArrayBuffer((ops.length + bands) * UNIFORM_STRIDE);
-    for (const [i, op] of ops.entries()) {
-      const m = op.k === "glyphs" ? ([1, 0, 0, 1, 0, 0] as const) : op.m;
+    const { slots, at } = slotsOf(ops);
+    // Per slot its transform into the batch's pixels and base id; per band its offset and size (dynamic offsets into one buffer).
+    const data = new ArrayBuffer((slots.length + bands) * UNIFORM_STRIDE);
+    for (const [i, slot] of slots.entries()) {
+      const m = slot.m;
       new Float32Array(data, i * UNIFORM_STRIDE, 6).set([m[0], m[1], m[2], m[3], m[4] - r.x0, m[5] - r.y0]);
-      new Uint32Array(data, i * UNIFORM_STRIDE + 32, 1).set(["base" in op ? op.base : 0]);
+      new Uint32Array(data, i * UNIFORM_STRIDE + 32, 1).set([slot.base]);
     }
-    const glyphs = this.#glyphBuffers(ops, f);
+    const glyphs = glyphBuffers(ops, { f, device: this.#device, layout: this.#gPage });
     // A band's slot: its offset and size in the batch (the mesh shader), then where it lies on the layer (the composite).
-    for (let b = 0; b < bands; b++) new Float32Array(data, (ops.length + b) * UNIFORM_STRIDE, 6).set([0, b * BAND, w, Math.min(BAND, h - b * BAND), r.x0 - a.rect.x0, r.y0 + b * BAND - a.rect.y0]);
+    for (let b = 0; b < bands; b++) new Float32Array(data, (slots.length + b) * UNIFORM_STRIDE, 6).set([0, b * BAND, w, Math.min(BAND, h - b * BAND), r.x0 - a.rect.x0, r.y0 + b * BAND - a.rect.y0]);
     const uni = this.#device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.#device.queue.writeBuffer(uni, 0, data);
     f.temp.push(uni);
@@ -190,14 +210,14 @@ export class MeshPass {
     for (let b = 0; b < bands; b++) {
       const y0 = r.y0 + b * BAND;
       const bh = Math.min(BAND, r.y1 - y0);
-      this.#band({ ops, glyphs, f, cache: a.cache, t, g0, bandAt: (ops.length + b) * UNIFORM_STRIDE, rect: { x0: r.x0, y0, x1: r.x1, y1: y0 + bh } });
+      this.#band({ ops, at, glyphs, f, cache: a.cache, t, g0, bandAt: (slots.length + b) * UNIFORM_STRIDE, rect: { x0: r.x0, y0, x1: r.x1, y1: y0 + bh } });
       // Composite the band over the layer, where it lies.
       const [x, y] = [r.x0 - a.rect.x0, y0 - a.rect.y0];
       const pass = beginPass(f, { tex: a.tex, clear: false, kind: "draw" });
       pass.setViewport(x, y, w, bh, 0, 1);
       pass.setScissorRect(x, y, w, bh);
       pass.setPipeline(this.#composite);
-      pass.setBindGroup(0, c0, [(ops.length + b) * UNIFORM_STRIDE]);
+      pass.setBindGroup(0, c0, [(slots.length + b) * UNIFORM_STRIDE]);
       pass.draw(3);
       f.stats.draws++;
       pass.end();
@@ -205,8 +225,8 @@ export class MeshPass {
     }
   }
 
-  /** One band: every op, shape ranges whose box misses the band skipped, resolved into the band target. */
-  #band(a: { ops: readonly Op[]; glyphs: ReadonlyMap<Op, GlyphDraw>; f: Frame; cache: MeshCache; t: Targets; g0: GPUBindGroup; bandAt: number; rect: R }): void {
+  /** One band: every op, shape ranges whose box misses the band skipped, resolved into the band target; each draw sets only the state that changed. */
+  #band(a: { ops: readonly Op[]; at: readonly number[]; glyphs: GlyphDraws; f: Frame; cache: MeshCache; t: Targets; g0: GPUBindGroup; bandAt: number; rect: R }): void {
     const { f, t } = a;
     f.stats.passes++;
     const pass = f.enc.beginRenderPass({
@@ -216,98 +236,48 @@ export class MeshPass {
     });
     // The band's own size, whatever target serves it, so a vertex lands on the same sub-pixel position every time.
     pass.setViewport(0, 0, widthOf(a.rect), heightOf(a.rect), 0, 1);
+    // What is bound: the pipeline, the stencil reference, group 0's slot, group 1, and the vertex and index buffers.
     let pipe: Pipe | undefined;
+    let ref = -1;
+    let slot = -1;
+    let group: GPUBindGroup | undefined;
+    let buffers: GPUBuffer | undefined;
+    const pipeline = (p: Pipe): void => {
+      if (pipe !== p) pass.setPipeline(this.#pipes[p]);
+      pipe = p;
+    };
+    const set = (s: { ref: number; slot: number; group: GPUBindGroup; vb: GPUBuffer; ib: GPUBuffer; format: GPUIndexFormat }): void => {
+      if (ref !== s.ref) pass.setStencilReference(s.ref);
+      if (slot !== s.slot) pass.setBindGroup(0, a.g0, [s.slot * UNIFORM_STRIDE, a.bandAt]);
+      if (group !== s.group) pass.setBindGroup(1, s.group);
+      if (buffers !== s.vb) {
+        pass.setVertexBuffer(0, s.vb);
+        pass.setIndexBuffer(s.ib, s.format);
+      }
+      [ref, slot, group, buffers] = [s.ref, s.slot, s.group, s.vb];
+    };
     for (const [i, op] of a.ops.entries()) {
       if ("box" in op && isEmpty(inter(op.box, a.rect))) continue;
-      const glyph = op.k === "glyphs" ? a.glyphs.get(op) : undefined;
+      const at = a.at[i] ?? 0;
       if (op.k === "glyphs") {
-        if (glyph === undefined) continue;
-        if (pipe !== "glyphs") {
-          pipe = "glyphs";
-          pass.setPipeline(this.#pipes.glyphs);
-        }
-        pass.setStencilReference(op.level);
-        pass.setBindGroup(0, a.g0, [i * UNIFORM_STRIDE, a.bandAt]);
-        for (const p of glyph.pages) {
-          pass.setBindGroup(1, p.group);
-          pass.setVertexBuffer(0, glyph.vb);
-          pass.setIndexBuffer(glyph.ib, "uint32");
+        const glyph = a.glyphs.ops.get(op);
+        if (glyph === undefined || a.glyphs.vb === undefined || a.glyphs.ib === undefined) continue;
+        pipeline("glyphs");
+        for (const p of glyph) {
+          set({ ref: op.level, slot: at, group: p.group, vb: a.glyphs.vb, ib: a.glyphs.ib, format: "uint32" });
           pass.drawIndexed(p.count, 1, p.first);
           f.stats.draws++;
         }
         continue;
       }
       const gpu = a.cache.gpu(op.kept, { layout: this.paintLayout, temp: f.temp });
-      if (pipe !== op.k) {
-        pipe = op.k;
-        pass.setPipeline(this.#pipes[op.k]);
-      }
-      pass.setStencilReference(op.k === "enter" ? op.level - 1 : op.level);
-      pass.setBindGroup(0, a.g0, [i * UNIFORM_STRIDE, a.bandAt]);
-      pass.setBindGroup(1, gpu.group);
+      pipeline(op.k);
+      set({ ref: op.k === "enter" ? op.level - 1 : op.level, slot: at, group: gpu.group, vb: gpu.vb, ib: gpu.ib, format: gpu.format });
       if (op.k === "image") pass.setBindGroup(2, this.#device.createBindGroup({ layout: this.#g2, entries: [{ binding: 0, resource: f.image(op.image).createView() }] }));
-      pass.setVertexBuffer(0, gpu.vb);
-      pass.setIndexBuffer(gpu.ib, gpu.format);
       pass.drawIndexed(op.count, 1, op.first);
       f.stats.draws++;
     }
     pass.end();
-  }
-
-  /** Each glyph op's quads as vertices (their cells are packed on glyph pages by now), drawn page by page. */
-  #glyphBuffers(...[ops, f]: [readonly Op[], Frame]): Map<Op, GlyphDraw> {
-    const out = new Map<Op, GlyphDraw>();
-    for (const op of ops) {
-      if (op.k !== "glyphs") continue;
-      const v = new Float32Array(op.quads.length * 4 * GLYPH_FLOATS);
-      const u = new Uint32Array(v.buffer);
-      // Runs of consecutive quads on one page, in paint order (a page switch starts a run, never reorders).
-      const runs: { page: number; idx: number[] }[] = [];
-      const q8 = (x: number): number => Math.max(0, Math.min(255, Math.round(x * 255)));
-      const colour = (q8(op.color[0]) | (q8(op.color[1]) << 8) | (q8(op.color[2]) << 16) | (q8(op.color[3]) << 24)) >>> 0;
-      for (const [i, q] of op.quads.entries()) {
-        const slot = q.cell.slot;
-        if (slot === undefined) continue;
-        // Device px → texel in the cell: a·p + t, at the cell's corners.
-        const [a0, a1, a2, a3] = q.a;
-        const [t0, t1] = q.t;
-        const det = a0 * a3 - a1 * a2;
-        const corners = ([[0, 0], [q.cell.w, 0], [0, q.cell.h], [q.cell.w, q.cell.h]] as const).map(([uu, vv]): [number, number, number, number] => {
-          const [du, dv] = [uu - t0, vv - t1];
-          return [(a3 * du - a2 * dv) / det, (-a1 * du + a0 * dv) / det, uu, vv];
-        });
-        for (const [k, c] of corners.entries()) {
-          const o = (i * 4 + k) * GLYPH_FLOATS;
-          v.set([c[0], c[1], c[2], c[3], slot.x, slot.y, q.cell.w, q.cell.h], o);
-          u[o + 8] = colour;
-          // The op's uniform carries its base id: a quad adds only its index.
-          u[o + 9] = i;
-        }
-        let run = runs.at(-1);
-        if (run?.page !== slot.page) {
-          run = { page: slot.page, idx: [] };
-          runs.push(run);
-        }
-        run.idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
-      }
-      const all: number[] = [];
-      const pages: GlyphDraw["pages"][number][] = [];
-      for (const run of runs) {
-        const tex = f.glyphPages[run.page]?.tex;
-        if (tex === undefined) continue;
-        pages.push({ group: this.#device.createBindGroup({ layout: this.#gPage, entries: [{ binding: 2, resource: tex.createView() }] }), first: all.length, count: run.idx.length });
-        for (const i of run.idx) all.push(i);
-      }
-      if (all.length === 0) continue;
-      const buffer = (data: ArrayBufferView<ArrayBuffer>, usage: number): GPUBuffer => {
-        const b = this.#device.createBuffer({ size: Math.max(16, Math.ceil(data.byteLength / 4) * 4), usage: usage | GPUBufferUsage.COPY_DST });
-        this.#device.queue.writeBuffer(b, 0, data);
-        f.temp.push(b);
-        return b;
-      };
-      out.set(op, { vb: buffer(v, GPUBufferUsage.VERTEX), ib: buffer(Uint32Array.from(all), GPUBufferUsage.INDEX), pages });
-    }
-    return out;
   }
 
   /** Free every target (sleep, device loss, the renderer's end). */

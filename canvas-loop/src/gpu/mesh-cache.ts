@@ -118,6 +118,15 @@ export class MeshCache {
     return kept;
   }
 
+  /** Mark `k` drawn this frame, as a hit does (a kept still layer drawn from it, mesh-still.ts). */
+  touch(k: Kept): void {
+    const where = this.#lru.get(k);
+    k.frame = this.#frame;
+    if (where === undefined) return;
+    this.#lru.delete(k);
+    this.#lru.set(k, where);
+  }
+
   readonly #clips = new WeakMap<readonly Geom[], Slot>();
 
   /** A scope clip's stencil triangles at `step`, kept like a chunk; undefined unless every member is one simple ring. */
