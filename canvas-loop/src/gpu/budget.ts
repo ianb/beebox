@@ -145,8 +145,8 @@ export class CostWatch {
     for (const r of work.refusedTurns) {
       if (this.#refused.has(r.picture)) continue;
       this.#refused.add(r.picture);
-      out.push(r.kind === "raster"
-        ? `frame ${frame}: picture ${JSON.stringify(r.picture)} was not drawn: ${r.detail}. Draw fewer large new pictures at once, or smaller ones.`
+      out.push(r.kind === "raster" || r.kind === "late"
+        ? `frame ${frame}: picture ${JSON.stringify(r.picture)} ${r.kind === "raster" ? "was not drawn" : "would wait for a later frame in a browser"}: ${r.detail}. Draw fewer large new pictures at once, or smaller ones.`
         : `frame ${frame}: picture ${JSON.stringify(r.picture)} is turned or scaled, but ${r.detail}, so it is drawn again at each new rotation and scale. Place it smaller, split it into smaller pictures, or turn fewer large pictures at once.`);
     }
     return out;
@@ -208,5 +208,42 @@ export class CostWatch {
       out.push(`frame ${at.frame}: this run has drawn more than ${MAX_PICTURE_KEYS} different picture keys (the latest ${JSON.stringify(unkept)}). A picture is kept by its key; a key made new each frame (a frame number or position in it) draws the picture afresh every time. Use a fixed key and put what changes in \`deps\`.`);
     }
     return out;
+  }
+}
+
+// The refused-tile retry (the browser surface): when a present refused new
+// picture tiles for its frame's budget (turns.ts), the surface presents the
+// same scene again: each present keeps what it drew, so a still scene fills
+// in. After RETRIES refusing presents in a row (of any scene: an animation
+// that keeps refusing counts too), the next present draws everything still
+// missing, whatever the budget, so no gap persists. A present with nothing
+// refused, or a complete one, starts the count again.
+/** Presents of one scene again while it refuses picture tiles, before one that draws everything. */
+export const RETRIES = 30;
+
+export class TileRetries<S> {
+  #count = 0;
+  /** Whether the next present must draw everything. */
+  #complete = false;
+
+  /** Whether the present about to run draws everything; asking clears it. */
+  takeComplete(): boolean {
+    const c = this.#complete;
+    this.#complete = false;
+    return c;
+  }
+
+  /**
+   * After a present: whether to present again. Refusing presents count in a row whatever the scene, so an animation
+   * that keeps refusing the same tile reaches its complete present too; `scene` is the caller's to present again.
+   */
+  after(p: { scene: S; refused: boolean; complete: boolean }): boolean {
+    if (p.complete || !p.refused) {
+      this.#count = 0;
+      return false;
+    }
+    this.#count++;
+    this.#complete = this.#count >= RETRIES;
+    return true;
   }
 }

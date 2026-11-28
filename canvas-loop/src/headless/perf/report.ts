@@ -78,6 +78,9 @@ export function report(result: PerfResult): string {
   const labels = runs[0]?.phases.map((p) => p.label) ?? [];
   for (const [i, label] of labels.entries()) lines.push(row(`  ${label}`, runs.flatMap((r) => r.phases[i] ?? [])));
   const gcs = result.runs.flatMap((r) => (r.gc === undefined ? [] : [r.gc]));
+  const mb = (b: number): string => (b / 1048576).toFixed(1);
+  lines.push("", `JavaScript heap after the run (median): ${mb(median(result.runs.map((r) => r.heap.used)))} MB used, ${mb(median(result.runs.map((r) => r.heap.afterGc)))} MB after a forced collection.`);
+  lines.push(`Renderer held after run 1 (textures and kept rasters in bytes): ${JSON.stringify(result.runs[0]?.held)}`);
   if (gcs.length > 0) lines.push("", `Garbage collection on renderer main threads over the whole trace (median): ${f0(median(gcs.map((g) => g.n)))} pauses, ${f1(median(gcs.map((g) => g.ms)))} ms in all, longest ${f1(median(gcs.map((g) => g.max)))} ms.`);
   const med = medianRun(runs);
   if (med !== undefined) lines.push(...details(med));

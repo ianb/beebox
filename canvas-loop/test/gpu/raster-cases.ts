@@ -8,6 +8,7 @@ import type { PathCommand, Vec2 } from "../../src/core/paint.js";
 import type { Drawing, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
+import type { Pixels } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { emit } from "../../src/core/motion/emit.js";
 import { alphaAt, renderOnce, rgbaAt } from "./render.js";
@@ -22,7 +23,7 @@ function maxDiff(a: Uint8Array, b: Uint8Array): number {
 export async function rasterMemory(handle: GpuHandle): Promise<void> {
   const size = { width: 1000, height: 1000 };
   const rec = new SceneRecorder(size);
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     let most = 0;
     for (let f = 0; f < 8; f++) {
@@ -41,7 +42,7 @@ export async function rasterMemory(handle: GpuHandle): Promise<void> {
 /** A walk cycle: four poses, each shown three frames in turn, are drawn once each; when a pose comes back its tile is reused. */
 export async function poseCycleReuse(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder({ width: 200, height: 100 });
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     let drawn = 0;
     for (let f = 0; f < 36; f++) {
@@ -73,7 +74,7 @@ export async function smudgeAcrossTiles(handle: GpuHandle): Promise<void> {
 
 /** A picture placed twice in a frame, cold, draws its tile once and keeps one texture. */
 export async function tilePlacedTwice(handle: GpuHandle): Promise<void> {
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const rec = new SceneRecorder({ width: 200, height: 100 });
     const scene = rec.record((v) => {
@@ -141,7 +142,7 @@ export async function everyPlacementSnaps(handle: GpuHandle): Promise<void> {
 
 /** 300 placements of a picture of `body`, each moved by (dx, dy); the second frame's bytes and draw count. */
 async function placedDots(handle: GpuHandle, dot: { body: (v: View) => Drawing; dx: number; dy: number; ratio?: number }): Promise<{ data: Uint8Array; draws: number }> {
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const scene = new SceneRecorder({ width: 200, height: 160 }).record((v) => {
       const pic = v.picture({ key: "dot" }, () => dot.body(v));
@@ -179,7 +180,7 @@ export async function emitSparksBatch(handle: GpuHandle): Promise<void> {
   const size = { width: 320, height: 240 };
   const sparks = emit({ seed: 1, from: [160, 150], burst: 40, start: 0, life: [0.4, 0.8], speed: [80, 200], gravity: [0, 300] }, 0.25);
   assert.ok(sparks.length > 20, `${sparks.length} sparks alive`);
-  const renderer = new GpuRenderer(handle);
+  const renderer = new GpuRenderer(handle, { meshes: false });
   try {
     const scene = new SceneRecorder(size).record((v) => {
       const spark = v.picture({ key: "spark" }, () => v.circle(0, 0, 3, { fill: "#ffb703" }));
@@ -217,4 +218,76 @@ export async function wideReadingKeepsGrid(handle: GpuHandle): Promise<void> {
 export async function hugeArcStart(handle: GpuHandle): Promise<void> {
   const px = await renderOnce(handle, { size: { width: 60, height: 60 }, draw: (v) => v.place(v.picture({ key: "arc", width: 40, height: 40 }, () => [v.arc(20, 20, 5, 1e20, 1e20, { stroke: "#000", weight: 2 }), v.circle(30, 30, 3, { fill: "#000" })]), 10, 10) });
   assert.equal(alphaAt(px, [40, 40]), 255, "the dot shows");
+}
+
+/**
+ * A parent picture holding 150 nested canvas-sized pictures (about 72 MB of new nested rasters, past the 64 MB
+ * floor of the frame's new-raster budget): every nested part draws, cold, warm and without caches, so the kept
+ * parent never misses one.
+ */
+export async function nestedTilesNeverRefused(handle: GpuHandle): Promise<void> {
+  const size = { width: 400, height: 300 };
+  const draw = (v: View): Drawing => {
+    const parent = v.picture({ key: "parent", width: 400, height: 300 }, () => Array.from({ length: 150 }, (_, i) =>
+      v.place(v.picture({ key: `part-${i}`, width: 400, height: 300 }, () => [v.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), v.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0)));
+    return v.place(parent, 0, 0);
+  };
+  const reds = (px: Pixels): number => {
+    let n = 0;
+    for (let i = 0; i < 150; i++) {
+      const [r = 0, g = 0] = rgbaAt(px, [(i % 15) * 26 + 13, Math.floor(i / 15) * 29 + 13]);
+      // Later parts' faint backgrounds darken earlier squares: a square is there while red stands out.
+      if (r > g + 40) n++;
+    }
+    return n;
+  };
+  const rec = new SceneRecorder(size);
+  const cached = new GpuRenderer(handle, { meshes: false });
+  const uncached = new GpuRenderer(handle, { caches: false, meshes: false });
+  try {
+    const scene = rec.record(draw).scene;
+    const cold = await cached.render(scene, 1);
+    assert.equal(reds(cold), 150, "every nested part draws in the first frame");
+    assert.ok(cached.stats.turns.tilesRefused === 0, "no nested tile is refused");
+    const warm = await cached.render(rec.record(draw).scene, 1);
+    assert.equal(reds(warm), 150, "the kept parent holds every nested part");
+    const plain = await uncached.render(rec.record(draw).scene, 1);
+    assert.equal(maxDiff(cold.data, warm.data), 0, "warm equals cold");
+    assert.equal(maxDiff(cold.data, plain.data), 0, "cached equals uncached");
+  } finally {
+    cached.destroy();
+    uncached.destroy();
+  }
+}
+
+/**
+ * A scene past the frame's new-raster budget (150 canvas-sized pictures, about 72 MB of new tiles): presented
+ * repeatedly, as a browser does while tiles are refused, it converges to the exact full image; a complete present
+ * draws it at once, and a capture (`render`) always draws everything.
+ */
+export async function budgetConverges(handle: GpuHandle): Promise<void> {
+  const size = { width: 400, height: 300 };
+  const draw = (v: View): Drawing => Array.from({ length: 150 }, (_, i) => v.place(v.picture({ key: `sheet-${String(i)}`, width: 400, height: 300 }, () => [v.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), v.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0));
+  const rec = new SceneRecorder(size);
+  const capture = new GpuRenderer(handle, { meshes: false });
+  const browser = new GpuRenderer(handle, { meshes: false });
+  const fresh = new GpuRenderer(handle, { meshes: false });
+  const target = handle.device.createTexture({ size: [400, 300], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC });
+  try {
+    const full = await capture.render(rec.record(draw).scene, 1);
+    assert.equal(capture.stats.turns.tilesRefused, 0, "a capture refuses nothing");
+    let presents = 0;
+    let px = await browser.present(rec.record(draw).scene, { ratio: 1, target, read: true });
+    assert.ok(browser.stats.turns.tilesRefused > 0, "the first browser present refuses tiles past the budget");
+    while (browser.stats.turns.tilesRefused > 0 && ++presents < 30) px = await browser.present(rec.record(draw).scene, { ratio: 1, target, read: true });
+    assert.equal(browser.stats.turns.tilesRefused, 0, `converged after ${String(presents)} more presents`);
+    assert.equal(maxDiff(px?.data ?? new Uint8Array(), full.data), 0, "the converged browser frame is the capture's");
+    const all = await fresh.present(rec.record(draw).scene, { ratio: 1, target, read: true, complete: true });
+    assert.equal(maxDiff(all?.data ?? new Uint8Array(), full.data), 0, "a complete present draws it all at once");
+  } finally {
+    target.destroy();
+    capture.destroy();
+    browser.destroy();
+    fresh.destroy();
+  }
 }

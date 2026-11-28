@@ -56,7 +56,7 @@ export async function turnHistories(handle: GpuHandle): Promise<void> {
   let reference: Pixels | undefined;
   let area = 0;
   for (const h of histories) {
-    const r = new GpuRenderer(handle, { caches: h.caches ?? true });
+    const r = new GpuRenderer(handle, { meshes: false, caches: h.caches ?? true });
     try {
       let out: Pixels | undefined;
       for (const [i, scene] of h.scenes.entries()) {
@@ -85,7 +85,7 @@ export async function turnHistories(handle: GpuHandle): Promise<void> {
 export async function turningOncePerStep(handle: GpuHandle, t: TestContext): Promise<void> {
   for (const ratio of [1, 2]) {
     const rec = new SceneRecorder({ width: 300, height: 240 });
-    const r = new GpuRenderer(handle);
+    const r = new GpuRenderer(handle, { meshes: false });
     try {
       let drawn = 0;
       let reused = 0;
@@ -122,7 +122,7 @@ export async function turnThroughZero(handle: GpuHandle): Promise<void> {
   const scenes = angles.map((angle, f) => rec.record((v) => [v.background("#203040"), cardAt(v, { x: 160 - f * 30, y: 80, angle, scale: 1 })]).scene);
   const used = await sameWarmColdOff(handle, { scenes, ratio: 1, what: "a turn through zero while panning" });
   assert.ok(used.tiles > 0);
-  const r = new GpuRenderer(handle);
+  const r = new GpuRenderer(handle, { meshes: false });
   try {
     const drawn: number[] = [];
     for (const s of scenes) {
@@ -141,11 +141,11 @@ export async function turnThroughZero(handle: GpuHandle): Promise<void> {
 /** `diag(1, 0.01)` keeps its exact transform; a picture whose turned layer would pass the size limit is refused and named with its size. */
 export async function unevenAndOversized(handle: GpuHandle): Promise<void> {
   const rec = new SceneRecorder({ width: 200, height: 120 });
-  const r = new GpuRenderer(handle);
+  const r = new GpuRenderer(handle, { meshes: false });
   try {
     await r.render(rec.record((v) => v.at({ translate: [20, 50], scale: [1, 0.01] }, v.place(card(v), 0, 0))).scene, 2);
     // The card's wash reads its surroundings, so at its exact transform it is one fixed whole layer (not a turned one).
-    assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 1 }, "an uneven placement keeps its exact transform");
+    assert.deepEqual(r.stats.turns, { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 1, tilesRefused: 0 }, "an uneven placement keeps its exact transform");
     assert.ok(r.held.tileBytes < 1024 * 1024, `no large layer kept (${r.held.tileBytes} bytes)`);
     const huge = (v: View): Picture => v.picture({ key: "mural", width: 2400, height: 300 }, () => v.rect(0, 0, 2400, 300, { fill: "#8a4f9a" }));
     await r.render(rec.record((v) => v.at({ translate: [100, 60], rotate: 0.1 }, v.place(huge(v), -1200, -150))).scene, 2);
@@ -168,7 +168,7 @@ export async function frameBudget(handle: GpuHandle): Promise<void> {
   const big = [0.1, 0.2].map((angle) => rec.record((v) => Array.from({ length: 8 }, (_, i) => v.at({ translate: [50 * i, 150], rotate: angle + i * 0.01 }, v.place(sheet(v, i), -700, -700)))).scene);
   const [small, wide, wider] = [scenes[0], big[0], big[1]];
   assert.ok(small !== undefined && wide !== undefined && wider !== undefined);
-  const r = new GpuRenderer(handle);
+  const r = new GpuRenderer(handle, { meshes: false });
   try {
     await r.render(small, 1);
     assert.equal(r.stats.turns.refused, 0, "small layers fit");
@@ -240,7 +240,7 @@ export async function turnedMaskAndBlend(handle: GpuHandle): Promise<void> {
     v.rect(0, 0, 160, 120, { fill: "#f2c14e" }),
     v.at({ translate: [80, 60], rotate: 0.4 }, inner(v, v.circle(0, 0, 30, { fill: "#4a90c2" }))),
   ];
-  const r = new GpuRenderer(handle);
+  const r = new GpuRenderer(handle, { meshes: false });
   try {
     const rec = new SceneRecorder(size);
     const multiplied = await r.render(rec.record(blend((v, d) => v.place(v.picture({ key: "dot" }, () => d), 0, 0, { blend: "multiply" }))).scene, 2);
