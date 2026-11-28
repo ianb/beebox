@@ -135,7 +135,7 @@ export interface FigureHtml {
  * Tab, Enter and Space on a button do not move focus. Focus leaving the layer
  * for the page, not back to the canvas, is a blur. Esc over an engaged figure
  * closes its topmost closable card first, sent as that card's close (Esc is
- * never a sketch key); with none open, Esc on the canvas leaves.
+ * never a sketch key); with none open, Esc leaves. A held Esc acts once.
  */
 function wireLayer(canvas: HTMLCanvasElement, a: { html: FigureHtml | undefined; send: (event: KeyEvent) => void; engaged: () => boolean }): { closeCard: (e: KeyboardEvent) => boolean; teardown: () => void } {
   const layer = a.html?.element;
@@ -145,12 +145,17 @@ function wireLayer(canvas: HTMLCanvasElement, a: { html: FigureHtml | undefined;
     e.stopPropagation();
     return true;
   };
-  // On the figure's buttons, or in a card with no close (a closable card closes itself, layer.ts).
+  // On the figure's buttons, or in a card with no close (a closable card closes itself, layer.ts); with no card to close, it leaves, as on the canvas. Focus stays where it is.
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === "Escape" && !e.isComposing) closeCard(e);
+    if (e.key !== "Escape" || e.isComposing || e.repeat || closeCard(e) || !a.engaged()) return;
+    a.send({ type: "blur" });
   };
   const onPress = (e: PointerEvent): void => {
-    if (e.isPrimary) a.send({ type: "press" });
+    if (!e.isPrimary) return;
+    a.send({ type: "press" });
+    // Focus already in the layer (Tab to a button, then a click on it) still counts as the figure's, so the press moves none: give it to the canvas, where keys are read.
+    const active = typeof document === "undefined" ? null : document.activeElement;
+    if (active !== canvas && inLayer(layer, active)) canvas.focus({ preventScroll: true });
   };
   const onOut = (e: FocusEvent): void => {
     if (e.relatedTarget !== canvas && !inLayer(layer, e.relatedTarget)) a.send({ type: "blur" });
@@ -225,7 +230,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   const onKeyDown = (e: KeyboardEvent): void => {
     // A key that confirms IME composition (Safari reports keyCode 229) is the input method's, not the sketch's.
     if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === "Escape") return figureHtml.closeCard(e) ? undefined : send({ type: "escape" });
+    if (e.key === "Escape") return e.repeat || figureHtml.closeCard(e) ? undefined : send({ type: "escape" });
     if (e.ctrlKey || e.metaKey) return;
     if (state.all && state.focused && !state.armed && e.key === "Enter" && !e.repeat) {
       e.preventDefault();

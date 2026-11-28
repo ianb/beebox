@@ -40,9 +40,10 @@ const TRICKY: readonly string[] = [
   "[^1] [ref]: https://example.org",
   "{braces} (parens) $dollar$ ^caret ! ? @ ; ' \"",
   "Ünïcödé — “quotes” ‘ok’ ・ 中文",
+  `${String.fromCodePoint(0x2003)}em-space and no-break${String.fromCodePoint(0xa0)}`,
 ];
 
-/** What a person sees: HTML collapses whitespace. */
+/** What a person sees: HTML collapses whitespace; spaces at the ends (a no-break space too) are what the helper drops. */
 const seen = (s: string): string => s.replace(/[\t\n\v\f\r ]+/gu, " ").trim();
 
 /** The single block a context reads into, and its one line of text. */
@@ -89,7 +90,7 @@ test("plain words pass unchanged; only ASCII punctuation is escaped, whitespace 
   assert.equal(escapeMarkdown("a*b\n\n  c"), "a\\*b c");
   const nbsp = String.fromCodePoint(0xa0);
   assert.equal(escapeMarkdown(`non${nbsp}breaking`), `non${nbsp}breaking`, "a no-break space is a character, not Markdown whitespace");
-  assert.equal(escapeMarkdown(` ${nbsp}edge${nbsp} \n`), `${nbsp}edge${nbsp}`, "Markdown whitespace at the ends goes; a no-break space stays");
+  assert.equal(escapeMarkdown(` ${nbsp}edge${nbsp}x${nbsp} \n`), `edge${nbsp}x`, "spaces of every kind go at the ends; a no-break space inside stays");
 });
 
 test("v.escapeMarkdown is the helper, on the View beside v.popup", () => {

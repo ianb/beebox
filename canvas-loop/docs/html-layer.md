@@ -43,7 +43,7 @@ and leave focus on it. While the figure is engaged, Esc closes the
 topmost card that has `close` (the one drawn last, of those that show),
 sending its `close` as its close button does, and the figure stays
 engaged; Esc in a card closes that card. With no such card open, Esc
-leaves. Esc never reaches `update` as a key.
+leaves. A held Esc acts once. Esc never reaches `update` as a key.
 
 ## Keys
 
@@ -81,7 +81,8 @@ no space after the colon: `[park](#msg: park)` is not a link.
 `v.escapeMarkdown(text)` gives outside text (a place's name from map
 data, a person's note) as Markdown that shows it as written, on one
 line: each ASCII punctuation mark gets a backslash, each run of spaces,
-tabs and line breaks becomes one space, and none is kept at either end.
+tabs and line breaks becomes one space, and no space of any kind (a
+no-break space too) is kept at either end.
 Put the result in a paragraph, a heading, a list item, a table cell,
 `**…**` or a link's words (`` `### ${v.escapeMarkdown(name)}` ``), not in
 a code span or a link's address.

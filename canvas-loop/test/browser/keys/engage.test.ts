@@ -284,6 +284,10 @@ test("Esc on an engaged canvas closes the topmost closable card, one per press, 
   assert.deepEqual([first.prevented, first.stopped], [true, true], "kept from the page and from listeners above");
   assert.equal(canvas.getAttribute("data-cl-keys"), "engaged", "closing a card does not leave");
   await frame();
+  // Esc held down: its repeats do nothing, so one press closes one card.
+  canvas.fire("keydown", Object.assign(esc(), { repeat: true }));
+  await frame();
+  assert.deepEqual(seen, ["close b"]);
   canvas.fire("keydown", esc());
   await frame();
   assert.deepEqual(seen, ["close b", "close a"], "drawn last is on top: b, then a, each as its close button sends");
@@ -315,5 +319,14 @@ test("a press on the figure's buttons or cards engages it and still acts; a keyb
   layer.fire("keydown", esc());
   await frame();
   assert.deepEqual(seen, ["press in", "press in", "close a"]);
+  // A pointer press on the button that holds focus: focus goes to the canvas, where keys are read.
+  Object.assign(document, { activeElement: button });
+  const before = canvas.calls.length;
+  layer.fire("pointerdown", { isPrimary: true, target: button });
+  assert.deepEqual(canvas.calls.slice(before), ["focus"]);
+  Object.assign(document, { activeElement: null });
+  // No card left: Esc on the button leaves, as on the canvas.
+  layer.fire("keydown", esc());
+  assert.equal(canvas.getAttribute("data-cl-keys"), "wants");
   teardown();
 });
