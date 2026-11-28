@@ -161,7 +161,8 @@ export class TurnedLayers {
    * this frame's new-raster budget; false names the picture and counts the refusal. Nothing is charged.
    */
   fits(...[v, rect]: [PictureVersion, R]): boolean {
-    if (this.#gridBytes + rasterBytes(rect) <= this.#gridBudget) return true;
+    // The frame's first new raster is admitted whatever its size, so every present makes progress.
+    if (this.#gridBytes === 0 || this.#gridBytes + rasterBytes(rect) <= this.#gridBudget) return true;
     this.stats.tilesRefused++;
     const detail = `its new raster (${widthOf(rect)}×${heightOf(rect)} device px) would take this frame's new picture rasters past ${mb(this.#gridBudget)} MB`;
     if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind: "raster" });

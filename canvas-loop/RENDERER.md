@@ -232,7 +232,9 @@ picture that measured text is recorded again when fonts finish loading
 with caches, without caches, and after waking gives the same bytes, headless
 and in the browser, including after a new GPU device. The one exception is a
 frame past its budget for new picture tiles: a refused tile draws on a later
-frame (the browser presents the scene again until none is refused).
+frame (the browser presents the scene again, up to 30 times, until none is
+refused; a frame's first new tile is always drawn, so each present makes
+progress).
 
 ## Sleep (browser)
 

@@ -108,9 +108,27 @@ const versionPrograms = new WeakMap<PictureVersion, Program | string>();
 export function versionProgram(v: PictureVersion): Program | string {
   const hit = versionPrograms.get(v);
   if (hit !== undefined) return hit;
-  const p = programOf(v.children);
+  const p = clipDepth(v.children) > MAX_CLIPS ? `more than ${String(MAX_CLIPS)} nested clips` : programOf(v.children);
   versionPrograms.set(v, p);
   return p;
+}
+
+/** Nested clips a mesh batch can hold: stencil levels are 8 bits, and a placement may sit inside a few. */
+const MAX_CLIPS = 250;
+const depths = new WeakMap<SceneNode, number>();
+
+/** The deepest nesting of clips under `nodes`, nested pictures included. */
+function clipDepth(nodes: readonly SceneNode[]): number {
+  let most = 0;
+  for (const n of nodes) {
+    let d = depths.get(n);
+    if (d === undefined) {
+      d = n.kind === "clip" ? 1 + clipDepth(n.children) : n.kind === "at" || n.kind === "group" ? clipDepth(n.children) : n.kind === "place" && n.picture.kind === "picture" ? clipDepth(n.picture.children) : 0;
+      depths.set(n, d);
+    }
+    most = Math.max(most, d);
+  }
+  return most;
 }
 
 function programOf(list: readonly SceneNode[]): Program | string {
@@ -134,7 +152,10 @@ function check(nodes: readonly SceneNode[]): string | undefined {
   return undefined;
 }
 
-const boxOfNodes = (nodes: readonly SceneNode[]): Box | undefined => (nodes.some((n) => n.kind === "background" || n.kind === "text") ? undefined : (inkBox(nodes) ?? undefined));
+/** Whether `nodes` hold anything whose box `inkBox` cannot bound as drawn: a background (it fills the placed picture's box), text (bearings), a placement (its translation snaps on the device). */
+const unbounded = (nodes: readonly SceneNode[]): boolean => nodes.some((n) => n.kind === "background" || n.kind === "text" || n.kind === "place" || ((n.kind === "at" || n.kind === "group" || n.kind === "clip") && unbounded(n.children)));
+
+const boxOfNodes = (nodes: readonly SceneNode[]): Box | undefined => (unbounded(nodes) ? undefined : (inkBox(nodes) ?? undefined));
 
 function build(list: readonly SceneNode[]): Program | string {
   const why = check(list);
@@ -270,7 +291,7 @@ function node(...[n, a]: [SceneNode, { b: Builder; ctx: Ctx }]): void {
       if (paint === undefined) return;
       const quad = { pts: under(m, [0, 0, v.width, 0, v.width, v.height, 0, v.height]), off: undefined, idx: [0, 1, 2, 0, 2, 3] };
       const r = b.alone([quad], paint);
-      b.cmd({ k: "image", first: r.first, count: r.count, box: r.box, image: v });
+      b.cmd({ k: "image", first: r.first, count: r.count, box: r.box, image: v, m });
       return;
     }
     case "debug":

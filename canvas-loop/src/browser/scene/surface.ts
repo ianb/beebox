@@ -66,6 +66,9 @@ export interface SceneSurfaceDeps {
 }
 
 /** What the surface uses of a renderer. */
+/** Presents of one scene again while it refuses picture tiles, at most. */
+const RETRIES = 30;
+
 export type SurfaceRenderer = Pick<GpuRenderer, "prepare" | "present" | "release" | "destroy" | "held" | "stats">;
 
 /**
@@ -110,6 +113,9 @@ export class SceneSurface implements DrawSurface {
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
   presents = 0;
+  /** The scene last presented and how many times in a row (the refused-tile retry). */
+  #retried: Scene | undefined;
+  #retries = 0;
   /** Read every presented frame back into `lastPixels` (testing; costs a readback per frame). */
   capture = false;
   lastPixels: Pixels | undefined;
@@ -277,7 +283,10 @@ export class SceneSurface implements DrawSurface {
       if (px !== undefined && why === "wake") this.wakePixels = px;
       // A tile refused for this frame's new-raster budget draws on a later present: present the same scene again
       // until none is refused (each present keeps what it drew), unless a newer scene is already waiting.
-      if (renderer.stats.turns.tilesRefused > 0 && this.#want === undefined) this.#show({ scene, frame: at.frame });
+      // At most RETRIES times per scene: a refusal that recurs every present (drawn work never kept) stops there.
+      this.#retries = this.#retried === scene ? this.#retries + 1 : 0;
+      this.#retried = scene;
+      if (renderer.stats.turns.tilesRefused > 0 && this.#want === undefined && this.#retries < RETRIES) this.#show({ scene, frame: at.frame });
     } catch (error) {
       // A lost device fails its frames; the loss is reported once, by `onLost`.
       if (this.#state === "awake" && this.#renderer === renderer) this.#d.onError(error);

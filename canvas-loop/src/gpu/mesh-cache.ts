@@ -36,7 +36,7 @@ interface Slot {
 export class MeshCache {
   readonly #device: GPUDevice;
   readonly #enabled: boolean;
-  readonly #byFirst = new WeakMap<SceneNode, Slot[]>();
+  #byFirst = new WeakMap<SceneNode, Slot[]>();
   /** Every kept chunk, least recently drawn first. */
   readonly #lru = new Map<Kept, { slot: Slot; step: number }>();
   #frame = 0;
@@ -79,6 +79,13 @@ export class MeshCache {
     k.gpu = undefined;
     where.slot.steps.delete(where.step);
     this.#lru.delete(k);
+    // An empty slot holds its node sequence for nothing: drop it from its first node's list.
+    const first = where.slot.nodes[0];
+    if (where.slot.steps.size === 0 && first !== undefined) {
+      const slots = (this.#byFirst.get(first) ?? []).filter((s) => s !== where.slot);
+      if (slots.length > 0) this.#byFirst.set(first, slots);
+      else this.#byFirst.delete(first);
+    }
   }
 
   /** The chunk of `nodes` at `step`, compiled if not kept. */
@@ -150,9 +157,9 @@ export class MeshCache {
     const bytes = vb.size + ib.size + paints.size + stops.size;
     this.uploaded += bytes;
     const gpu = { vb, ib, group, bytes, buffers: [vb, ib, paints, stops] };
-    // A chunk not kept (caches off, or an empty node list) is freed once its frame is submitted.
+    // A chunk not kept (caches off, a background) is uploaded once for its frame and freed once the frame is submitted.
     if (!this.#enabled || !this.#lru.has(k)) a.temp.push(...gpu.buffers);
-    else k.gpu = gpu;
+    k.gpu = gpu;
     return gpu;
   }
 
@@ -163,5 +170,6 @@ export class MeshCache {
       k.gpu = undefined;
       if (options?.keepCpu !== true) this.#drop(k, where);
     }
+    if (options?.keepCpu !== true) this.#byFirst = new WeakMap();
   }
 }

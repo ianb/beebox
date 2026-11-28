@@ -16,6 +16,7 @@ import type { Box } from "../scene/bounds.js";
 import { geomBox, transformed, versionRect } from "../scene/bounds.js";
 import type { ColorParser } from "../scene/colors.js";
 import { maxScale, mul } from "../scene/mat.js";
+import { linearKey } from "../scene/hash.js";
 import type { Mat, PictureVersion, PlaceNode, SceneNode } from "../scene/nodes.js";
 import type { ClipMask, Job, R } from "./jobs.js";
 import { EMPTY, inter, isEmpty, union } from "./jobs.js";
@@ -38,6 +39,17 @@ export interface MeshTarget {
 export type LowerLeft = (...a: [readonly SceneNode[], { job: Job; m: Mat; version: PictureVersion; visible: R }]) => void;
 
 const snap = (m: Mat): Mat => [m[0], m[1], m[2], m[3], Math.round(m[4]), Math.round(m[5])];
+
+/**
+ * The transform an image quad draws under: its vertices are in list coordinates (`local`, its placement in the list,
+ * already applied), and R7 snaps the placement's device translation, so the quad moves by the snap's offset.
+ */
+function snapped(...[m, local]: [Mat, Mat | undefined]): Mat {
+  if (local === undefined) return m;
+  const dev = mul(m, local);
+  const s = snap(dev);
+  return [m[0], m[1], m[2], m[3], m[4] + s[4] - dev[4], m[5] + s[5] - dev[5]];
+}
 
 /** A batch being filled: its job, the next free shape id, and the item that composites it. */
 interface Batch {
@@ -172,21 +184,23 @@ export class MeshPlacer {
   }
 
   /** Enter a clip whose device box is `box`: what can be seen narrows to it until the matching leave. */
-  readonly #leaving = new WeakMap<Program, Map<number, boolean>>();
+  readonly #leaving = new WeakMap<Program, Map<string, boolean>>();
 
   /** Whether `p` under `m` holds left-over nodes at its steps (nested pictures' included); decided per step, whatever can be seen. */
   #leaves(...[p, m]: [Program, Mat]): boolean {
     const step = stepOf(maxScale(m));
-    const memo = this.#leaving.get(p) ?? new Map<number, boolean>();
+    // Keyed by the whole linear part: nested pictures' steps follow their own scales under it.
+    const key = linearKey(m);
+    const memo = this.#leaving.get(p) ?? new Map<string, boolean>();
     this.#leaving.set(p, memo);
-    const hit = memo.get(step);
+    const hit = memo.get(key);
     if (hit !== undefined) return hit;
     const any = p.entries.some((e) => {
       if (e.k === "scope") return this.#leaves(e.body, mul(m, e.m));
       const cmds = this.#cache.chunk(e.nodes, { step, colors: this.#colors }).chunk.cmds;
       return cmds.some((c) => c.k === "left" || (c.k === "place" && ((q) => typeof q !== "string" && this.#leaves(q, mul(m, c.m)))(versionProgram(c.version))));
     });
-    memo.set(step, any);
+    memo.set(key, any);
     return any;
   }
 
@@ -226,7 +240,7 @@ export class MeshPlacer {
           const box = this.#device(a.m, c.box, w);
           if (isEmpty(box)) break;
           const at = idBase();
-          this.#op(w, c.k === "image" ? { k: "image", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length, image: c.image } : { k: "draw", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length }, box);
+          this.#op(w, c.k === "image" ? { k: "image", kept, first: c.first, count: c.count, m: snapped(a.m, c.m), base: at, level: w.clips.length, image: c.image } : { k: "draw", kept, first: c.first, count: c.count, m: a.m, base: at, level: w.clips.length }, box);
           break;
         }
         case "enter": {
@@ -248,6 +262,8 @@ export class MeshPlacer {
           break;
         case "background":
           this.#background(c.paint, a);
+          // The background took the next id: shapes after it take ids after it.
+          base = undefined;
           break;
         case "place": {
           const q = versionProgram(c.version);
