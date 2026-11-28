@@ -9,6 +9,7 @@
 // text. An image must name one of the sketch's declared images; any other is
 // its alt text. Each such change is a `problem`, which a headless run warns.
 import { Lexer } from "marked";
+import { longestRun } from "../../core/format.js";
 
 export type Inline =
   | { readonly t: "text"; readonly text: string }
@@ -41,8 +42,7 @@ export const MSG_PREFIX = "#msg:";
 
 /** `text` as a Markdown code span, so a warning that quotes popup source reads as that source in a transcript, never as markup. */
 export function code(text: string): string {
-  const longest = Math.max(0, ...[...text.matchAll(/`+/gu)].map((m) => m[0].length));
-  const ticks = "`".repeat(longest + 1);
+  const ticks = "`".repeat(longestRun(text, "`") + 1);
   return `${ticks} ${text.replaceAll("\n", " ")} ${ticks}`;
 }
 
