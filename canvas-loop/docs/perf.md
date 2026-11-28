@@ -1,7 +1,7 @@
 # Performance, cost warnings and seeing what you made
 <!-- Produced from canvas-loop/facts/perf.yaml at threshold topic; edit the base, not this file. -->
 
-Tools for finding cost and names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`.
+Tools for finding cost and names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
 
 ## Performance
 
@@ -18,6 +18,52 @@ art in a picture) are in [start.md](start.md#performance).
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.
+- Split a large picture that is panned or zoomed into tile pictures,
+  each holding only what reaches into its square (clip it there). A
+  picture is drawn in 2048-device-pixel tiles, and each new tile (one
+  scrolling into view, or every visible one at a new zoom step) walks
+  the picture's whole drawing: a picture of 36,000 calls cost 54 ms
+  per new tile. As 256-px tile pictures, the same art panned with no
+  long frame. A zoom step still draws every visible tile again (230
+  to 430 ms for that art), so step a zoom, do not animate it.
+
+## Measuring in a browser
+
+`cli perf <sketch.ts>` measures a sketch in a real browser. It starts
+a Chrome of its own (`CANVAS_LOOP_CHROME` names another binary) at a
+fixed viewport and pixel ratio (`--viewport 1512x945 --dpr 2` by
+default), loads the sketch fresh for each of `--repeat` runs (3),
+waits `--warmup` ms (2000), then plays an input script as real mouse
+and wheel events. Each step of the script is a line of the summary:
+frame intervals, frames shown per second and the gaps between them
+(pan smoothness), the time from an input event to the GPU submit of
+the frame that shows it, and long animation frames. Below: the
+runtime's phases by time (`update:<type>`, `freeze`, `draw.view` (your
+`draw`), `draw.record` (`draw` and its checks), `hit.test`,
+`render.lower`, `render.encode`, `present.html`, …), the picture keys
+recorded and drawn afresh, and the longest frames with what ran in
+them. It writes `perf.json` and `summary.txt` to `--out`
+(`perf-out`); `--trace` also writes a Chrome trace per run (open it in
+the DevTools Performance panel) and adds garbage-collection time.
+`--dev` turns on the cost and same-drawing checks a live page runs;
+`--headed` opens a window (its frames follow the display's rate).
+
+```
+pnpm --dir canvas-loop run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+```
+
+`--script steps.json` is `{ "steps": [...] }`, in canvas pixels, each
+step one of `{ "do": "idle", "ms" }`,
+`{ "do": "wheel", "at": [x, y], "dx", "dy", "ms", "every"? }` (CSS
+pixels in all, one event every `every` ms, 16 by default),
+`{ "do": "pinch", "at", "scale", "ms" }`,
+`{ "do": "drag", "from", "to", "ms" }`, `{ "do": "click", "at" }`,
+`{ "do": "param", "name", "values", "ms"?, "every"? }` (`{i}` in a text
+value is the send's number) and `{ "do": "trigger", "name" }`, each
+with an optional `"label"`. Without a script it idles, pinches in,
+pans by the wheel, drags and pinches out, using only the gestures the
+sketch takes. `test/gpu/perf-map/` holds a heavy benchmark map and
+its scripts.
 
 ## Faint marks
 
