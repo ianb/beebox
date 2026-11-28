@@ -24,7 +24,9 @@
 //   • `onEvent` streams every recorded `{frame, type, …}` entry — watching
 //     generalizes past params, since every input is already a logged msg.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { JSX } from "react";
+import type { JSX, RefObject } from "react";
+import type { ControlBox } from "../../../core/tea.js";
+import { ControlOverlay } from "../../../browser/controls.js";
 import type { TeaScriptEvent } from "../../../headless/tea-events.js";
 import type { PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";
@@ -125,6 +127,44 @@ function sketchModule(m: { init: PlaygroundModule["init"]; update: PlaygroundMod
   };
 }
 
+/** What a panel or over-canvas input calls on an edit: it dispatches, or reports to a host that owns the values. */
+function useControlHandlers(runtimeRef: RefObject<Runtime | null>, latestRef: RefObject<LatestProps | null>): { handleParam: (name: string, value: number | boolean | string) => void; handleTrigger: (name: string) => void } {
+  const handleParam = useCallback((name: string, value: number | boolean | string): void => {
+    runtimeRef.current?.enableSound(); // a control's change is a gesture: it may unlock sound
+    const latest = latestRef.current;
+    if (latest !== null && latest.controlled) {
+      // Host owns the values: report the change; the params effect dispatches it.
+      latest.onParamsChange?.({ ...(latest.params ?? {}), [name]: value });
+    } else {
+      // Uncontrolled: dispatch now; state + onParamsChange follow from the echo.
+      runtimeRef.current?.setParam(name, value);
+    }
+  }, [runtimeRef, latestRef]);
+  const handleTrigger = useCallback((name: string): void => {
+    runtimeRef.current?.enableSound();
+    runtimeRef.current?.trigger(name);
+  }, [runtimeRef]);
+  return { handleParam, handleTrigger };
+}
+
+/**
+ * The inputs `v.control` places over the canvas for one run. The first draw
+ * runs before `ready`, so the latest placements are kept and synced once the
+ * runtime exists.
+ */
+function overCanvasInputs(overlay: ControlOverlay, runtime: () => Runtime | null): { onPlace: (placements: ReadonlyMap<string, ControlBox>) => void; sync: (rt: Runtime) => void; remove: () => void } {
+  let latest: ReadonlyMap<string, ControlBox> = new Map();
+  return {
+    onPlace: (placements) => {
+      latest = placements;
+      const rt = runtime();
+      if (rt !== null) overlay.sync(placements, rt.paramValues());
+    },
+    sync: (rt) => overlay.sync(latest, rt.paramValues()),
+    remove: () => overlay.remove(),
+  };
+}
+
 /**
  * Once the runtime arrives: apply what changed while the device opened (the
  * latest controlled params, the current play state), and return the params now
@@ -159,6 +199,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   const showRecorder = props.showRecorder ?? false;
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const runtimeRef = useRef<Runtime | null>(null);
   const dispatchedRef = useRef<ParamRecord>({});
   const latestRef = useRef<LatestProps | null>(null);
@@ -171,6 +212,8 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   // The runtime exists (the device opened and frame 0 drew); controls are disabled until then.
   const [ready, setReady] = useState(false);
   const [ownValues, setOwnValues] = useState<ParamRecord>(() => resolveValues({ decl, overrides: props.initialParams }));
+  // Params whose inputs `v.control` placed over the canvas: the panel leaves them out.
+  const [placed, setPlaced] = useState<ReadonlySet<string>>(() => new Set());
 
   // Keep the latest props reachable from the runtime callbacks and the creation
   // effect without making them effect deps (which would recreate the runtime on
@@ -189,6 +232,8 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     };
   });
 
+  const { handleParam, handleTrigger } = useControlHandlers(runtimeRef, latestRef);
+
   // Create the runtime on the client whenever the sketch identity changes — but
   // keyed on the module's stable sub-identities (init/update/draw/params), NOT
   // the wrapper object, so an inline `module={{…}}` literal built from
@@ -200,10 +245,12 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   useEffect(() => {
     if (!isClient) return;
     const el = canvasRef.current;
-    if (el === null) return;
+    const stage = stageRef.current;
+    if (el === null || stage === null) return;
     const latest = latestRef.current;
     const initialParams = latest === null ? undefined : latest.controlled ? latest.params : latest.initialParams;
     const module = sketchModule({ init: modInit, update: modUpdate, draw: modDraw, params: modParams, sound: modSound, images: modImages, keys: modKeys, gestures: modGestures, canvas: { width: canvasWidth, height: canvasHeight } });
+    const overlay = overCanvasInputs(new ControlOverlay({ stage, size: { width: canvasWidth, height: canvasHeight }, decl: modParams ?? {}, handlers: { onParam: handleParam, onTrigger: handleTrigger }, onShownChange: setPlaced }), () => runtimeRef.current);
     const attached = attachSketch(el, {
       module,
       seed,
@@ -234,6 +281,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
         }
       },
       onError: (e) => setError(e instanceof Error ? e.message : String(e)),
+      onPlace: overlay.onPlace,
     });
     // Cleared by the cleanup: a runtime that arrives after an unmount, or after
     // a new module or canvas size replaced this one, is never applied.
@@ -242,15 +290,19 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       if (!live.current) return;
       runtimeRef.current = rt;
       dispatchedRef.current = catchUp(rt, { now: latestRef.current, autoplay });
+      overlay.sync(rt);
       setReady(true);
     });
     return () => {
       live.current = false;
       attached.teardown();
+      overlay.remove();
+      // The next run's overlay starts with nothing shown and reports only changes: clear this run's set.
+      setPlaced(new Set());
       runtimeRef.current = null;
       setReady(false);
     };
-  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, canvasWidth, canvasHeight, autoplay, isClient]);
+  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger]);
 
   // Toggle the existing runtime's paused state when the user hits play/pause —
   // pausing freezes the frame and state rather than tearing the runtime down.
@@ -270,23 +322,6 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     }
     dispatchedRef.current = { ...props.params };
   }, [props.params]);
-
-  const handleParam = useCallback((name: string, value: number | boolean | string): void => {
-    runtimeRef.current?.enableSound(); // a control's change is a gesture: it may unlock sound
-    const latest = latestRef.current;
-    if (latest !== null && latest.controlled) {
-      // Host owns the values: report the change; the params effect dispatches it.
-      latest.onParamsChange?.({ ...(latest.params ?? {}), [name]: value });
-    } else {
-      // Uncontrolled: dispatch now; state + onParamsChange follow from the echo.
-      runtimeRef.current?.setParam(name, value);
-    }
-  }, []);
-
-  const handleTrigger = useCallback((name: string): void => {
-    runtimeRef.current?.enableSound();
-    runtimeRef.current?.trigger(name);
-  }, []);
 
   const togglePlay = useCallback((): void => setPlaying((p) => !p), []);
 
@@ -314,20 +349,17 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
 
   return (
     <div className="cl-figure">
-      <canvas
-        ref={canvasRef}
-        width={canvas.width}
-        height={canvas.height}
-        className="cl-canvas"
-        style={display}
-      />
+      {/* The stage is as wide as the canvas, so the inputs `v.control` places position against it. */}
+      <div ref={stageRef} className="cl-stage" style={{ position: "relative", width: display.width, marginInline: 0 }}>
+        <canvas ref={canvasRef} width={canvas.width} height={canvas.height} className="cl-canvas" style={{ height: display.height, aspectRatio: display.aspectRatio }} />
+      </div>
       {error !== null ? (
         <div className="cl-error" role="alert">
           Sketch error: {error}
         </div>
       ) : null}
       {showControls ? <FigureToolbar frame={frame} playing={playing} disabled={!ready} onToggle={togglePlay} onRestart={restart} /> : null}
-      {showControls ? <ParamControls decl={decl} values={values} disabled={!ready} onParam={handleParam} onTrigger={handleTrigger} /> : null}
+      {showControls ? <ParamControls decl={decl} values={values} exclude={placed} disabled={!ready} onParam={handleParam} onTrigger={handleTrigger} /> : null}
       {showRecorder ? <RecorderPanel json={eventsJson} count={eventCount} /> : null}
     </div>
   );

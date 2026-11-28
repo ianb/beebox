@@ -148,6 +148,11 @@ export class RasterCache {
     if (t !== undefined) t.peaks = a.peaks;
   }
 
+  /** Drop a kept tile now (a still mesh layer whose placement moved, mesh-still.ts). */
+  forget(version: PictureVersion, key: string): void {
+    this.#drop(version, key);
+  }
+
   /** A texture made by `texture` that will not be kept (a failed frame). */
   discard(tex: GPUTexture): void {
     tex.destroy();

@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-28T13:40:24Z
+Generated: 2026-11-28T18:44:18Z
 Total documents: 756
 
 ## Issues
@@ -3169,7 +3169,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 44 lines | current reference
+Title: "What's new in Bee Box" | 45 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4898,8 +4898,8 @@ Title: "canvas-loop page handle: setParam and trigger for a cli page's own scrip
 
 Referenced by:
 - docs/implemented-plans/canvas-loop-html-layer.md:18 (mention) — (`beebox/docs/implemented-plans/canvas-loop-page-handle.md`).
+- ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
-- ../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:28 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
 
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
 
@@ -5039,6 +5039,20 @@ Title: "canvas-loop: text params, text measurement in update, radii for round sh
 
 References:
 - → docs/implemented-plans/agent-changes.md (mention)
+
+#### docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md
+
+Title: "canvas-loop: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink" | 218 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:33 (mention) — Status (2026-11-28, later): the panel inputs were already labelled (correction above). The re-raster on zoom is avoided
+- ../issues/code-quality/2026-11-28-canvas-loop-tile-lowering-heap-churn.md:32 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
+- ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
+
+References:
+- → ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md (frontmatter)
+- → ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md (frontmatter)
+- → docs/plans/canvas-loop-picture-turns.md (mention)
 
 #### docs/implemented-plans/canvas-sound-library.subplan.md **[ORPHAN]**
 
@@ -10200,7 +10214,6 @@ Title: "canvas-loop performance: measure, warn, remove foot-guns" | 122 lines | 
 
 Referenced by:
 - docs/plans/canvas-loop-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
-- docs/plans/canvas-loop-zoom-and-tile-cost.md:41 (mention) — - **Determinism of cost warnings** (`canvas-loop-performance.md`, Constraints: counters "deterministic for a given rende
 
 References:
 - → docs/plans/canvas-loop-picture-turns.md (link)
@@ -10211,8 +10224,8 @@ References:
 Title: "canvas-loop: reuse a picture's raster while it turns and scales" | 125 lines | proposal | draft
 
 Referenced by:
+- docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md:41 (mention) — - The boxholder, 2026-11-21 (quoted in `canvas-loop-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's
 - docs/plans/canvas-loop-performance.md:27 (link) — **Deferred to its own plan** (done: [canvas-loop-picture-turns](canvas-loop-picture-turns.md)): picture raster reuse und
-- docs/plans/canvas-loop-zoom-and-tile-cost.md:37 (mention) — - The boxholder, 2026-11-21 (quoted in `canvas-loop-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's
 
 References:
 - → docs/plans/canvas-loop-performance.md (mention)
@@ -10237,7 +10250,7 @@ Title: "canvas-loop wheel and pinch: declared gestures, engaged wheel" | 1118 li
 Referenced by:
 - docs/implemented-plans/canvas-loop-html-layer.md:211 (mention) — they should" (`canvas-loop-wheel-and-pinch.md`, "Message categories").
 - docs/plans/canvas-loop-wheel-and-pinch.review.md:3 (mention) — Cross-model plan review of `canvas-loop-wheel-and-pinch.md`.
-- ../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:28 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
+- ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
 
 References:
 - → docs/implemented-plans/canvas-loop-figure-keys.md (mention)
@@ -10252,19 +10265,6 @@ Referenced by:
 
 References:
 - → docs/plans/canvas-loop-wheel-and-pinch.md (mention)
-
-#### docs/plans/canvas-loop-zoom-and-tile-cost.md
-
-Title: "canvas-loop: cheap zoom steps and picture tiles that lower only what they show" | 258 lines | proposal | draft
-
-Referenced by:
-- ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
-
-References:
-- → ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md (frontmatter)
-- → ../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md (frontmatter)
-- → docs/plans/canvas-loop-picture-turns.md (mention)
-- → docs/plans/canvas-loop-performance.md (mention)
 
 #### docs/plans/capture-fast-landing.md
 

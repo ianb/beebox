@@ -1,7 +1,7 @@
 # Performance, cost warnings and seeing what you made
 <!-- Produced from canvas-loop/facts/perf.yaml at threshold topic; edit the base, not this file. -->
 
-Tools for finding cost and names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
+Tools for finding cost and names: `--timing --ratio 2`, `--tiles`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf`.
 
 ## Performance
 
@@ -18,14 +18,17 @@ art in a picture) are in [start.md](start.md#performance).
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.
-- Split a large picture that is panned or zoomed into tile pictures,
-  each holding only what reaches into its square (clip it there). A
-  picture is drawn in 2048-device-pixel tiles, and each new tile (one
-  scrolling into view, or every visible one at a new zoom step) walks
-  the picture's whole drawing: a picture of 36,000 calls cost 54 ms
-  per new tile. As 256-px tile pictures, the same art panned with no
-  long frame. A zoom step still draws every visible tile again (230
-  to 430 ms for that art), so step a zoom, do not animate it.
+- A picture of flat drawing (fills, plain strokes, gradients, clips,
+  text, `pixels` images and such pictures placed in it) is kept as
+  shapes on the GPU and zooms and pans without being drawn again:
+  zoom steps on a 36,000-call picture took 5 to 14 ms. A picture
+  holding a brush, an effect, a mask, lighting or a blend other than
+  `normal` is drawn in 2048-device-pixel tiles, and each new tile
+  (one scrolling into view, or every visible one at a new zoom step)
+  walks its whole drawing; split such a picture into tile pictures,
+  each holding only what reaches into its square (clip it there), and
+  step a zoom, do not animate it. `run --tiles` draws every picture
+  through tiles, to compare.
 
 ## Measuring in a browser
 
