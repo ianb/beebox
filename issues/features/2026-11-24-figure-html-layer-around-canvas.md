@@ -33,7 +33,7 @@ Shape discussed (not decided):
 - Link and button clicks and "closed" come back to `update` as messages, so the model knows a card is open and replays stay complete. The measured size is not recorded unless a sketch asks for it (for example to pan so the card does not cover its target), in which case it arrives as a recorded message.
 - Headless renders draw a stand-in box at an estimated size, as `v.control` does.
 
-Related: `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (a page handle for params and triggers).
+Related: `issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md` (a page handle for params and triggers).
 
 ## Direction from the boxholder (2026-11-27)
 
