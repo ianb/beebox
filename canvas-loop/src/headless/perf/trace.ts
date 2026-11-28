@@ -32,11 +32,9 @@ export async function traceRun(page: Page, a: { on: boolean; run: () => Promise<
     const value: unknown = typeof p === "object" && p !== null ? Reflect.get(p, "value") : undefined;
     if (Array.isArray(value)) events.push(...value);
   });
+  let offComplete = (): void => {};
   const complete = new Promise<void>((resolve) => {
-    const off = page.cdp.on({ method: "Tracing.tracingComplete" }, () => {
-      off();
-      resolve();
-    });
+    offComplete = page.cdp.on({ method: "Tracing.tracingComplete" }, () => resolve());
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ended = false;
@@ -52,6 +50,7 @@ export async function traceRun(page: Page, a: { on: boolean; run: () => Promise<
     // A run that failed still stops the trace, so the next command does not start one inside it.
     if (!ended) await page.send("Tracing.end").catch(() => {});
     offData();
+    offComplete();
   }
 }
 
