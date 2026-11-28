@@ -53,6 +53,8 @@ export interface TeaRunOptions {
   zooms?: readonly Zoom[];
   /** Add a timing summary line to the transcript (`--timing`); the scene renderer adds its counts per captured frame. */
   timing?: boolean;
+  /** Every picture through kept tiles, never meshes (`--tiles`), to compare the paths. */
+  tiles?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each frame (`--outline`). */
   outline?: boolean;
   /** Draw what a click at each integer point would hit over each captured frame, with a line of each name's area (`--hits`). */
@@ -337,7 +339,7 @@ async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder;
     seed: options.seed,
     ratio: options.ratio ?? 1,
     scene: options.scene ?? false,
-    timing: options.timing === true,
+    timing: options.timing === true, tiles: options.tiles === true,
     ...(options.openGpu === undefined ? {} : { openGpu: options.openGpu }),
   });
 }

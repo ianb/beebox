@@ -6,8 +6,8 @@
 import { attachSketch } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
 import type { AttachedSketch } from "../mount.js";
-import type { CanvasSize } from "../../core/tea.js";
-import { buildControls } from "../controls.js";
+import type { CanvasSize, ControlBox } from "../../core/tea.js";
+import { buildControls, ControlOverlay } from "../controls.js";
 import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import type { Runtime, RuntimeLog } from "../runtime/engine.js";
@@ -18,6 +18,10 @@ const MAX_LOG_LINES = 200;
 interface Session {
   attached: AttachedSketch;
   canvas: HTMLCanvasElement;
+  /** The inputs `v.control` places over the canvas. */
+  overlay: ControlOverlay;
+  /** Params placed over the canvas: the panel leaves them out. */
+  placed: ReadonlySet<string>;
 }
 
 class Playground {
@@ -130,6 +134,7 @@ class Playground {
   // ── sketch selection ─────────────────────────────────────────────
   #select(entry: RegistryEntry): void {
     this.#session?.attached.teardown();
+    this.#session?.overlay.remove();
     this.#entry = entry;
     this.#logLines = [];
     this.#logHost.textContent = "";
@@ -137,10 +142,36 @@ class Playground {
     const canvas = document.createElement("canvas");
     sizeCanvas(canvas, size);
     canvas.className = "sketch-canvas";
-    this.#canvasWrap.replaceChildren(canvas);
+    // The stage is as wide as the canvas, so the inputs `v.control` places position against it.
+    const stage = el("div", "cl-stage");
+    stage.append(canvas);
+    this.#canvasWrap.replaceChildren(stage);
     // The last sketch's controls go at once; this one's appear when its device is ready.
     this.#controlsHost.replaceChildren();
     this.#applyScale(canvas);
+    // The first draw runs before `ready`: the latest placements are kept and synced once the runtime exists.
+    let placements: ReadonlyMap<string, ControlBox> = new Map();
+    const overlay = new ControlOverlay({
+      stage,
+      size,
+      decl: entry.module.params ?? {},
+      // An edit is a user gesture: it may unlock sound, as the panel's does.
+      handlers: {
+        onParam: (name, value) => {
+          attached.runtime?.enableSound();
+          attached.runtime?.setParam(name, value);
+        },
+        onTrigger: (name) => {
+          attached.runtime?.enableSound();
+          attached.runtime?.trigger(name);
+        },
+      },
+      onShownChange: (names) => {
+        session.placed = names;
+        const runtime = attached.runtime;
+        if (this.#session === session && runtime !== undefined) this.#renderControls(runtime);
+      },
+    });
     const attached = attachSketch(canvas, {
       module: entry.module,
       // The sketch the playground opens with is the page; one picked later engages when pressed.
@@ -151,15 +182,22 @@ class Playground {
       onFrame: (frame) => this.#onFrame(frame),
       onLog: (line) => this.#onLog(line),
       onError: (error) => this.#onLog({ frame: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
+      onPlace: (placed) => {
+        placements = placed;
+        const runtime = attached.runtime;
+        if (runtime !== undefined) overlay.sync(placed, runtime.paramValues());
+      },
     });
-    const session: Session = { attached, canvas };
+    const session: Session = { attached, canvas, overlay, placed: new Set() };
     this.#session = session;
     this.#pauseBtn.textContent = "Pause";
     this.#onFrame(0);
     this.#refreshEvents();
     this.#markActiveTab();
     void attached.ready.then((runtime) => {
-      if (this.#session === session) this.#renderControls(runtime);
+      if (this.#session !== session) return;
+      overlay.sync(placements, runtime.paramValues());
+      this.#renderControls(runtime);
     });
   }
 
@@ -167,8 +205,15 @@ class Playground {
     const panel = buildControls({
       decl: this.#entry.module.params ?? {},
       values: runtime.paramValues(),
-      onParam: (name, value) => runtime.setParam(name, value),
-      onTrigger: (name) => runtime.trigger(name),
+      onParam: (name, value) => {
+        runtime.enableSound();
+        runtime.setParam(name, value);
+      },
+      onTrigger: (name) => {
+        runtime.enableSound();
+        runtime.trigger(name);
+      },
+      ...(this.#session === undefined ? {} : { exclude: this.#session.placed }),
     });
     this.#controlsHost.replaceChildren(panel);
   }

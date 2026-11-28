@@ -6,7 +6,7 @@ import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
 import type { PainterlyPasses } from "./painterly.js";
 import type { PeakBinding } from "./peaks.js";
-import type { Job } from "./jobs.js";
+import type { Job, R } from "./jobs.js";
 import type { ShaderPasses } from "./shader-user.js";
 import type { Pipelines } from "./pipelines.js";
 import type { TexturePool } from "./pool.js";
@@ -56,7 +56,9 @@ export interface FrameStats {
   /** Glow, shadow and blur stages drawn at reduced resolution, by the larger axis factor (fx.ts). */
   downBlurs: { f2: number; f4: number };
   /** Turned pictures' canonical layers (turns.ts): drawn afresh, reused, target pixels composited through them, and placements refused one. */
-  turns: { drawn: number; reused: number; pixels: number; refused: number; fixed: number };
+  turns: { drawn: number; reused: number; pixels: number; refused: number; fixed: number; tilesRefused: number };
+  /** The mesh path (meshes.ts): placements drawn from meshes, chunks compiled and bytes uploaded this frame. */
+  meshes: { placements: number; still: number; compiled: number; uploaded: number };
 }
 
 export interface Frame {
@@ -87,10 +89,12 @@ export interface Frame {
   readonly work: WorkTally;
   /** Tests: every glow, shadow and blur at full resolution (fx.ts), to compare the reduced-resolution path with. */
   readonly fullBlur: boolean;
+  /** Draws a mesh batch over a layer, in its place among the layer's items (meshes.ts). */
+  readonly mesh: (job: Job, into: { tex: GPUTexture; rect: R }) => void;
 }
 
 export function emptyStats(): FrameStats {
-  return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, pictures: [], work: emptyWork(), downBlurs: { f2: 0, f4: 0 }, turns: { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0 } };
+  return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, pictures: [], work: emptyWork(), downBlurs: { f2: 0, f4: 0 }, turns: { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0, tilesRefused: 0 }, meshes: { placements: 0, still: 0, compiled: 0, uploaded: 0 } };
 }
 
 /** A read-only storage buffer holding `data`, freed after the frame. */
