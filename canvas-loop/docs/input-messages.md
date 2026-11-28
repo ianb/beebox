@@ -37,7 +37,8 @@ A `pointer` `up` carries its press's count. Frames are simulation frames, so a
 while a figure is paused (its frames stop) join one series when they are
 near each other. Only a press's ends count: a
 drag that ends where it started is a click, and so is a press the browser
-cancelled where it began. A transcript prints the details that differ
+cancelled where it began (`clicks` counts presses; a sketch that
+acts on release checks `cancelled`). A transcript prints the details that differ
 from the defaults before the target, `pointer down (40,60) shift right ×2 on
 knob`; a folded repeat of an unhandled line does not show its modifiers or
 button.

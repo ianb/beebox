@@ -41,3 +41,11 @@ test("UnhandledFold keys on type and target only: a shift-right press after a pl
   assert.deepEqual([plain, { ...plain, shift: true, button: "right" } as const].map((m) => fold.show(m, "(unhandled)")), [true, false]);
   assert.deepEqual(fold.summary(), ["pointer down on knob: 1 more unhandled (not listed)"]);
 });
+
+test("describeInput: gestures show their amounts to three decimals, never a real movement as none", () => {
+  const at = { x: 4, y: 5, target: "park", targets: ["park"] };
+  assert.equal(describeInput({ type: "wheel", ...at, dx: 0, dy: 33.33333 }), "wheel (4,5) dy 33.333 on park");
+  assert.equal(describeInput({ type: "wheel", ...at, dx: 0.0004, dy: 0 }), "wheel (4,5) dx 0.0004 on park");
+  assert.equal(describeInput({ type: "pinch", ...at, scale: 1.0004 }), "pinch (4,5) ×1.0004 on park");
+  assert.equal(describeInput({ type: "pinch", ...at, scale: 1.25 }), "pinch (4,5) ×1.25 on park");
+});

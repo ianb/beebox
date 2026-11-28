@@ -220,12 +220,12 @@ export class Runtime {
 
   /** A scroll at (x, y) by (dx, dy) canvas pixels, one per DOM wheel event, unrounded (gesture-input.ts: what throws, what drops). */
   wheel(ev: { x: number; y: number; dx: number; dy: number }): void {
-    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "wheel", ...ev }));
+    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "wheel", x: ev.x, y: ev.y, dx: ev.dx, dy: ev.dy }));
   }
 
   /** A zoom by `scale` about (x, y), one per pinch step, unrounded (gesture-input.ts). */
   pinch(ev: { x: number; y: number; scale: number }): void {
-    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "pinch", ...ev }));
+    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "pinch", x: ev.x, y: ev.y, scale: ev.scale }));
   }
 
   key(ev: { type: "keydown" | "keyup"; key: string }): void {

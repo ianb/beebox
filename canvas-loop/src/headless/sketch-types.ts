@@ -79,7 +79,7 @@ export function msgMigrationHint(oldType: string, doc: string): string {
 /**
  * The errors, with the migration hint appended once per file: to its first
  * error that names a removed message type, or else, when the file's source
- * uses one as a message type, to its first error.
+ * uses one as a message type, to its first error about `never`.
  */
 function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: (file: string) => string }): SketchTypeError[] {
   const named = new Map<string | undefined, { index: number; old: string }>();
@@ -88,7 +88,8 @@ function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: 
     if (old !== undefined && !named.has(e.file)) named.set(e.file, { index, old });
   }
   for (const [index, e] of errors.entries()) {
-    if (e.file === undefined || named.has(e.file)) continue;
+    // Only an error about `never` (what an old-name `Extract` becomes), so an unrelated error in a file that merely mentions an old name is not called outdated.
+    if (e.file === undefined || named.has(e.file) || !/'never'/u.test(e.message)) continue;
     const old = OLD_MSG_USE.exec(a.textOf(e.file))?.[1];
     if (old !== undefined) named.set(e.file, { index, old });
   }

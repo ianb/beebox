@@ -37,8 +37,10 @@ function cssPixels(delta: number, at: { mode: number; view: WheelView }): number
 
 /** What a wheel event is over a figure: a pinch with its scale, or a scroll with its canvas-pixel deltas. */
 export function wheelGesture(e: WheelInput, view: WheelView): WheelGesture {
-  const dx = cssPixels(e.deltaX, { mode: e.deltaMode, view });
-  const dy = cssPixels(e.deltaY, { mode: e.deltaMode, view });
+  // deltaMode first: Firefox reports a line-mode wheel's deltas in pixels, in pixel mode, if a delta is read before the mode.
+  const mode = e.deltaMode;
+  const dx = cssPixels(e.deltaX, { mode, view });
+  const dy = cssPixels(e.deltaY, { mode, view });
   if (e.ctrlKey) return { kind: "pinch", scale: 2 ** (-dy * PINCH_RATE) };
   return { kind: "scroll", dx: dx * view.scaleX, dy: dy * view.scaleY };
 }
