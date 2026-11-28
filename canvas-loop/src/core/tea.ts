@@ -410,6 +410,14 @@ export interface View {
    * frames. Not in a picture body or mask artwork. docs/html-layer.md.
    */
   popup(key: string, anchor: Vec2Like, markdown: string, options?: PopupOptions): DrawingNode;
+  /**
+   * `text` as popup Markdown that shows it literally, on one line: each ASCII
+   * punctuation mark escaped, each run of whitespace one space, none at the
+   * ends. For outside
+   * text (a place's name) put into a paragraph, heading, list item, table cell
+   * or a link's words; not for a code span or a link's address.
+   */
+  escapeMarkdown(text: string): string;
   /** A group of real HTML buttons with its `corner` on the anchor; a press sends `{ type: "html", event: "press", key }` with the item's key. */
   buttons(key: string, anchor: ButtonsAnchor, items: readonly ButtonItem[]): DrawingNode;
   /** With `run --outline`, a labelled box drawn over the frame (e.g. a hit area); otherwise nothing. */

@@ -155,6 +155,26 @@ export class HtmlLayer {
     container.focus({ preventScroll: true });
   }
 
+  /**
+   * Close the topmost closable popup on screen, the one drawn last, as its
+   * close button does (Esc over an engaged figure, keys/engage.ts). False
+   * when no closable popup shows.
+   */
+  closeTop(): boolean {
+    const top = this.#placed.findLast((p) => p.spec.kind === "popup" && p.spec.close && this.#entries.get(p.spec.key)?.root.hidden === false);
+    if (top === undefined) return false;
+    this.#send({ type: "html", event: "close", key: top.spec.key });
+    return true;
+  }
+
+  /** A pointer click on a card's words (not a link or button, not ending a selection) gives focus back to the canvas, so its keys work again. */
+  #clickedCard(ev: MouseEvent): void {
+    if (ev.detail === 0 || !this.#canvas.hasAttribute("tabindex")) return;
+    if (ev.target instanceof Element && ev.target.closest("a[href], button") !== null) return;
+    if (document.getSelection()?.isCollapsed === false) return;
+    this.#canvas.focus({ preventScroll: true });
+  }
+
   #drop(key: string): void {
     const e = this.#entries.get(key);
     if (e === undefined) return;
@@ -171,6 +191,8 @@ export class HtmlLayer {
       const root = document.createElement("section");
       root.className = "cl-popup";
       root.setAttribute("aria-label", spec.key);
+      // Focusable by a press: a press on its words keeps focus in the figure, so the figure stays engaged (keys/engage.ts).
+      root.tabIndex = -1;
       const close = document.createElement("button");
       close.type = "button";
       close.className = "cl-popup-close";
@@ -180,7 +202,10 @@ export class HtmlLayer {
       body.className = "cl-popup-body";
       root.append(close, body);
       const entry: PopupEntry = { kind: "popup", root, body, close, spec, shown: undefined };
+      // As a button's press, a press on the close keeps focus where it was.
+      close.addEventListener("pointerdown", (ev) => ev.preventDefault());
       close.addEventListener("click", () => this.#send({ type: "html", event: "close", key: entry.spec.key }));
+      root.addEventListener("click", (ev) => this.#clickedCard(ev));
       root.addEventListener("keydown", (ev) => {
         if (ev.key !== "Escape" || !entry.spec.close) return;
         ev.preventDefault();

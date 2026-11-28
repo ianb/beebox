@@ -33,7 +33,7 @@ import type { PictureScope } from "./picture-calls.js";
 import { RecorderNotes } from "./notes.js";
 import type { NoteSink } from "./notes.js";
 import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
-import { HtmlCollector, buttonsSpec, popupSpec, type HtmlMade } from "./html.js";
+import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
 import type { GlyphMissing } from "./text-checks.js";
@@ -353,6 +353,7 @@ export class SceneRecorder extends PureHelpers implements View {
   // ── HTML over the canvas (html.ts): an empty `at` node the resolve walk gathers with its canvas anchor ──
   readonly popup = (...[key, anchor, markdown, options]: [string, Vec2Like, string, PopupOptions?]): DrawingNode => this.#htmlNode("popup", popupSpec(key, anchor, markdown, options));
   readonly buttons = (...[key, anchor, items]: [string, ButtonsAnchor, readonly ButtonItem[]]): DrawingNode => this.#htmlNode("buttons", buttonsSpec(key, anchor, items));
+  readonly escapeMarkdown = escapeMarkdown;
   #htmlNode(call: string, made: HtmlMade): DrawingNode {
     this.#notInPicture(call);
     const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: [] }, call);

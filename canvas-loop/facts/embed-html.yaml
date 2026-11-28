@@ -144,9 +144,11 @@
       tab stop. A pinch needs no engagement: it goes to a figure that declares
       `"pinch"` whenever it runs, and shows no overlay when that is all the
       figure takes.
-    - It engages when pressed, tapped or tabbed to; Esc, Tab, a click
-      elsewhere, scrolling it mostly out of view, or a failure leave, and each
-      held key gets its `keyup`. Ctrl and Meta combinations stay with the
+    - It engages when pressed, tapped or tabbed to, a press on its own
+      buttons and cards included; Esc, Tab, a click elsewhere, scrolling it
+      mostly out of view, or a failure leave, and each held key gets its
+      `keyup`. With a card that has a close button open, Esc closes it first
+      ([html-layer.md](html-layer.md)). Ctrl and Meta combinations stay with the
       browser.
     - `use: "all"` engages only by a press or Enter (the pill says "Enter to
       start" when tabbed to), draws its brackets in its own colour, and Esc
