@@ -116,7 +116,7 @@ function segmentsMeet(p: readonly number[], q: readonly number[]): boolean {
 }
 
 /** `ring` without repeated points (a closing point equal to the first, zero-length steps). */
-function withoutRepeats(ring: readonly number[]): number[] {
+export function withoutRepeats(ring: readonly number[]): number[] {
   const r: number[] = [];
   for (let i = 0; i + 1 < ring.length; i += 2) {
     const x = ring[i] ?? 0;
