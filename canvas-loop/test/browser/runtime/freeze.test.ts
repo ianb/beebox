@@ -24,3 +24,9 @@ test("plain data frozen once is frozen with everything under it; a cycle still f
   frozen(ring);
   assert.ok(Object.isFrozen(ring) && Object.isFrozen(ring.next));
 });
+
+test("a getter that writes to an earlier child still runs before that child is frozen", () => {
+  const model = { child: { ready: false }, get late(): boolean { this.child.ready = true; return true; } };
+  assert.doesNotThrow(() => frozen(model));
+  assert.ok(model.child.ready && Object.isFrozen(model.child));
+});

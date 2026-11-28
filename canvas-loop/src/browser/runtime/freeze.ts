@@ -16,15 +16,16 @@ function deepFreeze(value: unknown, seen: WeakSet<object>): boolean {
   if (seen.has(value)) return false;
   seen.add(value);
   let whole = true;
-  // The enumerable own string keys, as Object.values walks them.
+  // The enumerable own string keys, as Object.values walks them, every value read (getters included) before any
+  // child is frozen, as Object.values reads them all first: a later getter may still write to an earlier child.
+  const children: unknown[] = [];
   for (const key of Object.keys(value)) {
     const d = Object.getOwnPropertyDescriptor(value, key);
     if (d === undefined) continue;
     if (d.get !== undefined || d.set !== undefined) whole = false;
-    // A getter is read as Object.values reads it, so what it returns now is frozen too.
-    const child: unknown = d.get === undefined ? d.value : Reflect.apply(d.get, value, []);
-    if (!deepFreeze(child, seen)) whole = false;
+    children.push(d.get === undefined ? d.value : Reflect.apply(d.get, value, []));
   }
+  for (const child of children) if (!deepFreeze(child, seen)) whole = false;
   Object.freeze(value);
   if (whole) deep.add(value);
   return whole;
