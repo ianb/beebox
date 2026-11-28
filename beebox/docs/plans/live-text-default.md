@@ -320,10 +320,14 @@ are this app's own UI and logic.
 - **What:** a once-per-device banner after a segment that used the service by
   default with a downloadable pack.
 - **Why:** decision 2.
-- **Direction:** `components/chat/VoiceChip/on-device-offer.tsx`: a small
-  external store (`eligible` set by `startBrowserSpeech`; `shown` read from
-  `bbx:live-engine-offer`; a per-page phase `offer | downloading | ready |
-  closed`). `OnDeviceOffer({ idle })` first appears when eligible, not shown on
+- **Direction:** a small external store in `lib/audio/on-device-offer.ts`
+  (the machine sets it, so it cannot live under `components/`), and the banner
+  `components/chat/everywhere/InteractiveChat/OnDeviceOffer.tsx` beside its
+  only importer (a second entry in `VoiceChip/` would force that directory's
+  unit move, per `pnpm layout-check`). The store holds `eligible` (set by
+  `startBrowserSpeech`), `shown` (read from
+  `bbx:live-engine-offer`), and a per-page phase `offer | downloading | ready |
+  closed`. `OnDeviceOffer({ idle })` first appears when eligible, not shown on
   an earlier page, the stored choice is still absent, availability is still
   `downloadable`, and `idle` is true. Once it has appeared it stays for the
   page whatever `idle` does, so a spoken send that re-arms the mic at once
@@ -434,8 +438,9 @@ No new agent-facing concept: this is browser UI and per-device state.
 - `startBrowserSpeech` with `env`: chosen browser + `downloadable` →
   `unavailable` notice; default + throwing `start` → `"use-service"` and the
   per-page flag; stored service → `"use-service"`.
-- `resolveLiveEngine` decision table in
-  `test/lib/audio/live-engine.test.ts`: every stored value × availability.
+- The decision table (every stored value × availability, with the offer
+  count) runs through `startBrowserSpeech` with `env` in the same test file,
+  so it covers `resolveLiveEngine` and the start path together.
 - `BrowserSpeechLink` stall tests in the existing test file with a fake
   `heard` and clock: restarts after 4 s heard without results; resets on a
   result; does not count unheard time; stops at 3 restarts; keeps text across
@@ -445,10 +450,10 @@ No new agent-facing concept: this is browser UI and per-device state.
 
 ## Implementation order
 
-1. Track 1 with its test (commit).
-2. Track 2 (commit).
-3. Track 3 with its tests (commit).
-4. Track 4 (commit).
+1. Tracks 1–4 with their tests, in one commit: they share
+   `live-engine.ts` and the start path. To keep `transcription-actor.ts`
+   under the 300-line limit, `startServiceConnection` moves from the actor
+   into `transcription-connections.ts`.
 5. Issue updates; browse check; cross-model diff review.
 
 ## Rollout shape

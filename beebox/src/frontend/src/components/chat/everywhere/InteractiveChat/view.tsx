@@ -15,6 +15,7 @@ import {
 } from "../../InteractiveChat-layout/view/ChatComposerSection";
 import { ChatBarChrome } from "./ChatBarChrome";
 import { TargetStrip } from "../../TargetStrip";
+import { OnDeviceOffer } from "./OnDeviceOffer";
 import { chatTargetStatus } from "../../../../input/targets/chat-target";
 import { DebugLogPanel } from "../../../DebugLog";
 import { BackgroundTasks } from "./BackgroundTasks";
@@ -316,6 +317,7 @@ export function InteractiveChatBody(props: ChatBodyProps) {
             activeSchedules={schedules.activeSchedules}
             onCancelSchedule={schedules.handleCancelSchedule}
           />
+          <OnDeviceOffer idle={voice.transcription.state === "idle"} />
           <TargetStrip
             status={chatTargetStatus({ isStreaming: showAgentWorking, processBusy: false })}
             pendingCount={pendingCount}
