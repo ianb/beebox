@@ -194,6 +194,52 @@ export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
 export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
 
 /**
+ * A person acted on an HTML node the sketch drew (`v.popup`, `v.buttons`):
+ * `press` on a button item (its `key`), `link` on a `#msg:` link in a popup
+ * (`msg` is the text after `#msg:`), `close` on a popup's close button or
+ * Esc inside it. Events files record the same shape.
+ */
+export type HtmlMsg =
+  | { type: "html"; event: "press"; key: string }
+  | { type: "html"; event: "link"; key: string; msg: string }
+  | { type: "html"; event: "close"; key: string };
+
+/** Which side of its anchor a popup opens on; it flips to the other side, then shifts, to fit the figure. */
+export type PopupSide = "top" | "bottom" | "left" | "right";
+
+/** How `v.popup` places its card. */
+export interface PopupOptions {
+  /** Default `"top"`. */
+  side?: PopupSide;
+  /** The card's widest, in logical pixels (default 280); never wider than the figure. */
+  maxWidth?: number;
+  /** A close button; Esc inside the card closes it too. Either sends `{ type: "html", event: "close" }`. */
+  close?: boolean;
+}
+
+/** One button of `v.buttons`. `pressed` makes it a toggle (`aria-pressed`); a `disabled` one takes no press. */
+export interface ButtonItem {
+  key: string;
+  label: string;
+  pressed?: boolean;
+  disabled?: boolean;
+}
+
+/** A point as `{ x, y }`, in the coordinates where the node is drawn. */
+export interface Vec2Like {
+  x: number;
+  y: number;
+}
+
+/** Where `v.buttons` sits: its `corner` (default `"top-left"`) on the point, its buttons in a row (default) or a column. */
+export interface ButtonsAnchor {
+  x: number;
+  y: number;
+  corner?: KeysCorner;
+  direction?: "row" | "column";
+}
+
+/**
  * The runtime-defined discriminated union folded through `update`, one member
  * per kind of input: time (`tick`), the pointer, keys, the wheel, a pinch,
  * parameter edits and triggers. Switch exhaustively on `msg.type`, with
@@ -210,7 +256,8 @@ export type Msg =
   | WheelMsg
   | PinchMsg
   | { type: "param"; name: string; value: number | boolean | string }
-  | { type: "trigger"; name: string };
+  | { type: "trigger"; name: string }
+  | HtmlMsg;
 
 // ── Injected capabilities ────────────────────────────────────────────
 /**
@@ -355,6 +402,24 @@ export interface View {
    * the current value. Call it every frame the input should show.
    */
   control(name: string, box: ControlBox): void;
+  /**
+   * An HTML card holding `markdown`, opened on `options.side` of `anchor`. The
+   * anchor moves with the `at` scopes around the node (a camera moves the
+   * card), which do not resize it; the card hides while its anchor is off the
+   * canvas. `key` names it in `html` messages and keeps its element across
+   * frames. Not in a picture body or mask artwork. docs/html-layer.md.
+   */
+  popup(key: string, anchor: Vec2Like, markdown: string, options?: PopupOptions): DrawingNode;
+  /**
+   * `text` as popup Markdown that shows it literally, on one line: each ASCII
+   * punctuation mark escaped, each run of whitespace one space, none at the
+   * ends. For outside
+   * text (a place's name) put into a paragraph, heading, list item, table cell
+   * or a link's words; not for a code span or a link's address.
+   */
+  escapeMarkdown(text: string): string;
+  /** A group of real HTML buttons with its `corner` on the anchor; a press sends `{ type: "html", event: "press", key }` with the item's key. */
+  buttons(key: string, anchor: ButtonsAnchor, items: readonly ButtonItem[]): DrawingNode;
   /** With `run --outline`, a labelled box drawn over the frame (e.g. a hit area); otherwise nothing. */
   debugBox(label: string, x: number, y: number, w: number, h: number): DrawingNode;
   log(...args: readonly unknown[]): void;

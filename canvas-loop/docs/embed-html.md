@@ -47,6 +47,27 @@ slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNum
 chime.addEventListener("click", () => figure.trigger("ring")); // a button outside the figure plays the sketch's sound
 ```
 
+## Controls from a live page's script
+
+On a `cli page` page, script added to the page drives the figure through
+the `.cl-figure` element's `figure` property: a frozen object with that
+figure's `setParam(name, value)` and `trigger(name)`, checked as above, and
+no `dispose`. It is set as the figure mounts, before it runs, and the
+element then dispatches a bubbling `cl-figure-ready` event whose `detail`
+is the same object. Both say the handle exists, not that the figure runs:
+a figure that fails to start ignores the calls. A call that passes the
+checks is recorded as a `param` or `trigger` event at the frame it applies
+on, the same as a panel edit, so an events file of the recorded session
+replays it. Do not drive the param panel's inputs: their markup is not an
+interface.
+
+```js
+const use = (figure) => button.addEventListener("click", () => figure.setParam("camera", "2 120 80"));
+const el = document.querySelector(".cl-figure");
+if (el?.figure) use(el.figure);
+else document.addEventListener("cl-figure-ready", (e) => use(e.detail), { once: true });
+```
+
 ## Log and layout
 
 A figure's log (`v.log` and warnings) goes to the browser
@@ -82,9 +103,11 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   tab stop. A pinch needs no engagement: it goes to a figure that declares
   `"pinch"` whenever it runs, and shows no overlay when that is all the
   figure takes.
-- It engages when pressed, tapped or tabbed to; Esc, Tab, a click
-  elsewhere, scrolling it mostly out of view, or a failure leave, and each
-  held key gets its `keyup`. Ctrl and Meta combinations stay with the
+- It engages when pressed, tapped or tabbed to, a press on its own
+  buttons and cards included; Esc, Tab, a click elsewhere, scrolling it
+  mostly out of view, or a failure leave, and each held key gets its
+  `keyup`. With a card that has a close button open, Esc closes it first
+  ([html-layer.md](html-layer.md)). Ctrl and Meta combinations stay with the
   browser.
 - `use: "all"` engages only by a press or Enter (the pill says "Enter to
   start" when tabbed to), draws its brackets in its own colour, and Esc

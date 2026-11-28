@@ -20,7 +20,8 @@
       | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
       | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
       | { type: "param"; name: string; value: number | boolean | string }
-      | { type: "trigger"; name: string };
+      | { type: "trigger"; name: string }
+      | { type: "html"; event: "press" | "link" | "close"; key: string; msg?: string };
     ```
 
 - id: msg-union-migrate

@@ -10,7 +10,7 @@ import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js
 import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
-import type { ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
@@ -22,11 +22,12 @@ import { initialParams, sanitizeParamChange } from "../param-validate.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import type { DrawSurface, ParamOverrides, RuntimeDeps } from "./engine-types.js";
 import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
-import { HitScenes } from "./hit-scene.js";
+import { HitScenes, carryTargets, withHit } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
 import { gestureIntent } from "./gesture-input.js";
+import { looped, probe, timed } from "../perf-probe.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
@@ -205,9 +206,7 @@ export class Runtime {
     this.#pending.push({ type: "param", name, value: coerced });
   }
 
-  trigger(name: string): void {
-    this.#pending.push({ type: "trigger", name });
-  }
+  readonly trigger = (name: string): void => void this.#pending.push({ type: "trigger", name });
 
   /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
   pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number; cancelled?: true } & PointerDetails) | { type: "mouseleave" }): void {
@@ -228,9 +227,10 @@ export class Runtime {
     this.#pending.push(...gestureIntent(this.#module.gestures, { type: "pinch", x: ev.x, y: ev.y, scale: ev.scale }));
   }
 
-  key(ev: { type: "keydown" | "keyup"; key: string }): void {
-    this.#pending.push({ type: ev.type, key: ev.key });
-  }
+  /** A person acted on an HTML node over the canvas (a press, a `#msg:` link, a close); recorded as an `html` line. */
+  readonly html = (msg: HtmlMsg): void => void this.#pending.push(msg);
+
+  readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#pending.push({ type: ev.type, key: ev.key });
 
   // ── recorded output ──────────────────────────────────────────────
   eventsJSON(): string {
@@ -253,7 +253,7 @@ export class Runtime {
     // and surface the error exactly once.
     this.#raf = requestAnimationFrame((next) => this.#loop(next));
     try {
-      this.#step(now);
+      looped(now, () => this.#step(now));
     } catch (error) {
       this.stop();
       this.#reportError(error);
@@ -293,7 +293,7 @@ export class Runtime {
   #doFrame(): void {
     this.#flushPending();
     this.#fold({ type: "tick", frame: this.#frame, t: this.#frame / TICKS_PER_SECOND });
-    this.#collectSound();
+    timed("sound", () => this.#collectSound());
     this.#frame += 1;
     this.#hits.frameEnded({ model: this.#model, params: this.#params });
   }
@@ -321,6 +321,7 @@ export class Runtime {
       // `#params` — a watcher reading `paramValues()` sees the new value.
       this.#onEvent?.(emitted);
     }
+    probe?.folded(intents.map((i) => i.type));
   }
 
   // Fold one queued intent and return the entry to stream. A `param` keeps its
@@ -335,7 +336,7 @@ export class Runtime {
     const msg = this.#toMsg(intent);
     const changed = this.#fold(msg);
     const emitted = { ...entry, handled: [...this.#handledNames], changed };
-    return "targets" in msg ? { ...emitted, targets: msg.targets } : emitted;
+    return "targets" in msg ? carryTargets(emitted, msg) : emitted;
   }
 
   #toMsg(intent: Intent): Msg {
@@ -353,7 +354,7 @@ export class Runtime {
       case "wheel":
       case "pinch":
         // A gesture is at its own point; it does not move the pointer.
-        return gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, ...this.#hits.at([intent.x ?? 0, intent.y ?? 0]) });
+        return withHit(gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, target: undefined, targets: [] }), this.#hits.lazyAt([intent.x ?? 0, intent.y ?? 0]));
       case "mouseleave":
         return { type: "pointer", phase: "leave" };
       case "keydown":
@@ -365,11 +366,13 @@ export class Runtime {
         return { type: "param", name: intent.name, value: intent.value };
       case "trigger":
         return { type: "trigger", name: intent.name };
+      case "html":
+        return intent;
     }
   }
 
   #fold(msg: Msg): boolean {
-    const next = this.#module.update(this.#model, msg, this.#util);
+    const next = probe === undefined ? this.#module.update(this.#model, msg, this.#util) : probe.time(`update:${msg.type}`, () => this.#module.update(this.#model, msg, this.#util));
     // A box sketch (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
@@ -379,7 +382,7 @@ export class Runtime {
     // (frozen() returns the same reference it froze, so it must run first).
     const changed = next !== this.#model;
     if (changed) this.#dirty = true;
-    this.#model = frozen(next);
+    this.#model = probe === undefined ? frozen(next) : probe.time("freeze", () => frozen(next));
     return changed;
   }
 

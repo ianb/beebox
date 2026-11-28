@@ -189,3 +189,47 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   assert.throws(() => keysOnly.pinch({ x: 1, y: 1, scale: 2 }), /gestures do not include "pinch"/u);
   keysOnly.stop();
 });
+
+// A wheel or pinch message finds its hit when first read (hit-scene.ts lazyAt), against the state it was made in.
+test("a wheel message read frames later still names what was under it when it was made", () => {
+  const seen: Msg[] = [];
+  const counting: PlaygroundModule = { ...module, gestures: { use: ["wheel"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
+  const fake = fakeSurface();
+  const events: EmittedEvent[] = [];
+  const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {}, onEvent: (e) => void events.push(e) });
+  runtime.start();
+  step();
+  step();
+  for (let i = 0; i < 3; i++) {
+    runtime.wheel({ x: 5, y: 5, dx: 0, dy: 10 });
+    step();
+  }
+  for (let i = 0; i < 5; i++) step();
+  runtime.stop();
+  assert.deepEqual(seen.map((m) => (m.type === "wheel" ? m.target : undefined)), ["m0", "m1", "m2"]);
+  assert.deepEqual(events.map((e) => e.targets), [["m0"], ["m1"], ["m2"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(seen[0])).targets, ["m0"], "a spread or JSON sees the targets");
+  assert.deepEqual(fake.records, [], "each frame drew its end state: nothing recorded again");
+});
+
+test("a wheel message whose state was not drawn takes its scene again when it is made, not when it is read", () => {
+  const seen: Msg[] = [];
+  const counting: PlaygroundModule = { ...module, gestures: { use: ["wheel"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
+  const fake = fakeSurface();
+  const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {} });
+  runtime.start();
+  step();
+  step();
+  runtime.setPaused(true);
+  // A paused click draws model 1 at once; the frame did not move, so its end state (model 0) is not the shown one.
+  runtime.pointer(click);
+  step();
+  runtime.wheel({ x: 5, y: 5, dx: 0, dy: 10 });
+  step();
+  assert.deepEqual(fake.records, [0], "recorded when the message was made, before anything read it");
+  runtime.setPaused(false);
+  for (let i = 0; i < 3; i++) step();
+  runtime.stop();
+  assert.equal(seen[0]?.type === "wheel" ? seen[0].target : undefined, "m0");
+  assert.deepEqual(fake.records, [0], "the read walked the kept scene, recording nothing");
+});

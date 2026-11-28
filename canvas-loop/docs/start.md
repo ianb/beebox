@@ -72,7 +72,8 @@ type Msg =
   | { type: "wheel"; x: number; y: number; target: string | undefined; targets: readonly string[]; dx: number; dy: number }
   | { type: "pinch"; x: number; y: number; target: string | undefined; targets: readonly string[]; scale: number }
   | { type: "param"; name: string; value: number | boolean | string }
-  | { type: "trigger"; name: string };
+  | { type: "trigger"; name: string }
+  | { type: "html"; event: "press" | "link" | "close"; key: string; msg?: string };
 ```
 
 A `key` `down` is one per press: a held key does not repeat. For a held action,
@@ -145,9 +146,6 @@ what you drew.
   GPU time from 2.5 to 1.4 ms a frame, because its glow is drawn once.
   `cli run` warns when parts of 100 nodes, glyphs and points stay the same for
   30 redraws while the rest moves; a development page at 400 for 60.
-- Clip only to a simple shape. A clip tests every edge of its outline at every
-  pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
-  of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
 
 ## Names and hits
 
@@ -163,6 +161,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **input-params**: declaring each param kind with its options, and inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
 - **input-hits**: which frame a click hits, naming a clip, and where headless and browser hits differ. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)
 - **embed-html**: the default export, mounting in an HTML page, page controls that drive params, the log, key states. Names: `mountSketch(mount, opts)` from `@ianbicking/canvas-loop/browser` (`panel`, `initialParams`, `onParamsChange`, `inspect`, `engage`); the figure's `setParam(name, value)`, `trigger(name)`; the `keys` and `gestures` engagement cues → [embed-html.md](embed-html.md)
+- **html-layer**: Markdown popups and buttons over the canvas, their messages and headless readout. Names: `v.popup`, `v.buttons`; `html` messages; `#msg:` links → [html-layer.md](html-layer.md)
 - **draw-basics**: what a returned drawing may hold, common mistakes and what you see, the other `View` members. Names: `v.tween`, `v.ease`, `v.noise`, `v.toCanvas`, `v.cursor`, `v.debugBox`, `v.log` → [draw-basics.md](draw-basics.md)
 - **draw-styles**: the `Style` keys, colour strings, gradients and transforms. Names: `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()` → [draw-styles.md](draw-styles.md)
 - **draw-shapes**: shape signatures, path commands, gradient stops, marks, and the outline helpers `v.tube` and `v.offset`. Names: `v.background`, `v.rect`, `v.roundRect`, `v.circle`, `v.ellipse`, `v.arc`, `v.line`, `v.polygon`, `v.path`, `v.curve`; `v.linearGradient`, `v.radialGradient` → [draw-shapes.md](draw-shapes.md)
@@ -174,7 +173,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **helpers**: the four value modules with their signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
 - **sound-voices**: the sound export, which sound suits an event, every voice kind and its fields, the instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: the recorded sound names, and the rules of voices: ids, start frames, the voice budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
-- **perf**: open it when a run is slow or prints a cost warning: per-frame CPU and GPU timing, work counters and their budgets, same-drawing warnings, effect cost, faint marks, and flags that show what you drew. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff` → [perf.md](perf.md)
+- **perf**: open it when a run is slow, a page is janky or a cost warning prints: timing, in a browser too; work counters, same-drawing warnings, effect cost, faint marks, flags showing what you drew. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
 - **brush-strokes**: each brush's look, oil, acrylic and gouache paint, colour variation, smudge and wet paint, a fading trail. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
 - **brush-gestures**: pressure, wobble and seed on a mark, paper grain, and what keeps marks the same between runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
 - **effects**: group opacity, blend and erase; each effect with its options, and what effects cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)

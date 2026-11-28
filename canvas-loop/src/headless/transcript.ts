@@ -1,4 +1,4 @@
-import { formatValue } from "../core/format.js";
+import { formatValue, longestRun } from "../core/format.js";
 import type { LogLevel } from "../core/types.js";
 
 export type TranscriptEntry =
@@ -80,8 +80,11 @@ function renderEntry(entry: TranscriptEntry): string {
       const at = entry.at.length === 0 ? "" : `\n\n\`\`\`\n${entry.at.map((line) => `  at ${line}`).join("\n")}\n\`\`\``;
       return `${errorLine(entry)}${at}`;
     }
-    case "block":
-      return `\`\`\`\n${entry.text}\n\`\`\``;
+    case "block": {
+      // Longer than any backtick run in the text (a popup's Markdown can hold a fence), so the block cannot end early.
+      const fence = "`".repeat(Math.max(3, longestRun(entry.text, "`") + 1));
+      return `${fence}\n${entry.text}\n${fence}`;
+    }
   }
 }
 

@@ -19,8 +19,7 @@
 //
 //   import "@ianbicking/canvas-loop/browser/figure.css";
 import type { CanvasSize, ControlBox } from "../core/tea.js";
-import { toTeaModule } from "../headless/tea-load.js";
-import { SketchMountError } from "../scene/errors.js";
+import { coerceModule } from "./coerce-module.js";
 import { buildControls, ControlOverlay } from "./controls.js";
 import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
@@ -31,6 +30,7 @@ import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/en
 import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
+import { HtmlLayer } from "./html/layer.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -40,6 +40,7 @@ export type { EmittedEvent } from "./runtime/engine.js";
 export type { FigureGpu, SceneFigure } from "./scene/figure/start.js";
 // The errors a host matches on, by class.
 export { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError } from "../scene/errors.js";
+export { coerceModule } from "./coerce-module.js";
 
 // Re-exported here so the public `./browser` subpath keeps exporting it (the
 // definition lives in param-validate.ts, shared with Runtime.setParam).
@@ -111,7 +112,7 @@ export interface AttachedSketch {
  * and again whenever that changes.
  */
 export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOptions): AttachedSketch {
-  const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined };
+  const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
   const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
   // A page start waits for the device; anything the person does meanwhile cancels it.
@@ -119,6 +120,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
   const inform = (error: unknown): void => {
     state.keys?.stopped();
+    state.layer?.setInert(true);
     if (state.reported || state.torn) return;
     state.reported = true;
     if (opts.onError === undefined) console.error("canvas-loop: figure failed", error);
@@ -148,10 +150,17 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     setDensity(canvas, { ...size, ratio: fitRatio({ size, shown }) });
     // A canvas whose CSS size came from its width attribute would grow with every resize: keep the width it had.
     if (shown > 0 && canvas.clientWidth !== shown) canvas.style.width = `${shown}px`;
+    // The HTML over the canvas (popups, buttons) follows the frame on screen; a lost device makes it inert until recovery.
+    const layer = new HtmlLayer(canvas, { size, images: opts.module.images });
+    state.layer = layer;
     // A lost device stops the figure's keys; its recovery (no message) starts them again.
-    const onNotice = noticeWithKeys(() => state.keys, opts.onNotice);
+    const keysNotice = noticeWithKeys(() => state.keys, opts.onNotice);
+    const onNotice = (message: string | undefined): void => {
+      layer.setInert(message !== undefined);
+      keysNotice(message);
+    };
     const started = await startFigure(canvas, {
-      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images, onNotice },
+      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
@@ -171,7 +180,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // Input after the runtime exists; a throw here undoes the figure.
     try {
       state.detachInput = wireInput(canvas, runtime);
-      state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true });
+      layer.bind(runtime);
+      state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true, html: layer });
       acted?.stop();
     } catch (error) {
       state.detachInput?.();
@@ -204,6 +214,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       state.keys?.teardown();
       state.stopBuilding?.();
       state.started?.teardown();
+      state.layer?.remove();
       state.runtime = undefined;
     },
   };
@@ -353,9 +364,9 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
   attached.ready
     .then((rt) => {
       if (torn) return;
-      renderPanel = (): void => {
-        panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "cl-", exclude: excluded }));
-      };
+      const showPanel = opts.panel ?? Object.keys(decl).length > 0;
+      // No panel shown: nothing to rebuild when a param changes.
+      renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "cl-", exclude: excluded })) : (): void => {};
       // A restart resets the params: the host hears the reset values, as it hears any change.
       const restarted = (): void => {
         // The restart dropped any host write still waiting for a frame.
@@ -364,7 +375,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
         opts.onParamsChange?.(rt.paramValues());
       };
       if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, frameLabel: shell.frameLabel, renderPanel: restarted }));
-      if (opts.panel ?? Object.keys(decl).length > 0) {
+      if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);
       }
@@ -417,31 +428,4 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     whenRunning(() => attached.runtime?.trigger(name));
   };
   return Object.assign(() => dispose(), { setParam, trigger, dispose });
-}
-
-// Local, deliberately minimal record guard (the loader keeps its own private
-// copy; a shared generic guard has no natural home in this package).
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-/** Validate an untrusted module value against the TEA contract. */
-export function coerceModule(raw: unknown): PlaygroundModule {
-  if (!isRecord(raw)) {
-    throw new SketchMountError({ detail: "module must be a TEA sketch module object (named exports: init, update, draw)" });
-  }
-  const loaded = toTeaModule(raw);
-  return {
-    params: loaded.params,
-    // Omit an undeclared canvas — PlaygroundModule is exactOptionalPropertyTypes.
-    ...(loaded.canvas !== undefined ? { canvas: loaded.canvas } : {}),
-    init: loaded.init,
-    update: loaded.update,
-    draw: loaded.draw,
-    ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
-    ...(loaded.gestures === undefined ? {} : { gestures: loaded.gestures }),
-    ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
-    ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
-    ...(loaded.images === undefined ? {} : { images: loaded.images }),
-  };
 }

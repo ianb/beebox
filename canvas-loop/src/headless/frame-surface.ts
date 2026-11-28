@@ -1,6 +1,8 @@
 // The seam a headless run draws through, implemented by the scene surface
 // (headless/scene/surface.ts): what the runner asks of a frame.
 import type { Scene } from "../scene/nodes.js";
+import type { HtmlPlaced } from "../scene/html/nodes.js";
+import type { Markdown } from "../scene/html/markdown.js";
 import type { Pixels } from "./recorder/capture.js";
 import type { UtilText } from "./tea-util.js";
 
@@ -26,6 +28,10 @@ export interface FrameSurface {
   sameDrawing(drawn: { frame: number; model: unknown; params: unknown; sounded: boolean }): readonly string[];
   /** The scene the last `draw` recorded, which pointer messages are hit-tested against; undefined before the first. */
   hitScene(): Scene | undefined;
+  /** The `popup` and `buttons` nodes the last `draw` returned, which `html` lines act on. */
+  htmlNodes(): readonly HtmlPlaced[];
+  /** A popup's Markdown, read as the transcript shows it. */
+  readMarkdown(source: string): Markdown;
   /** Compile the shader effects the last drawn frame uses, on every recorded frame, captured or not; warnings go to the host. Throws on a compile error. */
   prepare(): Promise<void>;
   /** The last drawn frame (frame `frame`), rendered. */

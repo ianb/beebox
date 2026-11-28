@@ -50,3 +50,9 @@ Leaning:
 - Theming only through named CSS custom properties (`--cl-popup-*`), as the key-focus colours are; the popup sits in its own style scope.
 - Headless: the same parser feeds canvas-loop's text drawing (bold, italic, underlined links, simple tables).
 - Purity is a convention, not enforced: meaningful state belongs in the model, or it is lost in replays and comments.
+
+## Box-specific wrapper (2026-11-27)
+
+The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas-loop's HTML layer (plan `beebox/docs/implemented-plans/canvas-loop-html-layer.md`, in the `worktree-agent-a5b11e19f33e198d4` branch) covers things tied to the figure (anchored popups, overlay buttons). Chrome around a figure (title, key, legend, controls) belongs to the host: the exhibit page's HTML, or in a box a box-specific HTML wrapper that drives the figure through the page handle (`setParam`/`trigger`, `beebox/docs/implemented-plans/canvas-loop-page-handle.md`). How a box declares, sandboxes, themes and lets the agent write such a wrapper is an open beebox design question, not part of the canvas-loop plan. The boxholder, later: it "will probably be a generic aspect of figure"; to be discussed separately.
+
+Status (2026-11-28): canvas-loop's HTML layer is done: `v.popup` Markdown cards anchored to the drawing, `v.buttons`, the `html` message category, Esc closing the topmost card (`beebox/docs/implemented-plans/canvas-loop-html-layer.md`). Still open: the box-wide HTML wrapper around a figure.

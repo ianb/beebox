@@ -36,15 +36,16 @@ const sketchImports: Plugin = {
   },
 };
 
-/** The entry and everything it imports, as one minified ES module. */
-export async function bundleEntry(entry: string): Promise<string> {
+/** The entry and everything it imports, as one minified ES module (`names`: identifiers kept). */
+export async function bundleEntry(entry: string, options?: { names?: boolean }): Promise<string> {
   const result = await build({
     entryPoints: [entry],
     bundle: true,
     format: "esm",
     platform: "browser",
     target: ["es2022"],
-    minify: true,
+    // `names` keeps identifiers, so a profile or a long-animation-frame attribution names functions.
+    ...(options?.names === true ? { minifyWhitespace: true, minifySyntax: true } : { minify: true }),
     write: false,
     // An image a sketch imports (`./photo.png`) is inlined as its bytes, checked to lie beside the sketch.
     plugins: [sketchImports, tsResolve, imageBytesPlugin(undefined)],

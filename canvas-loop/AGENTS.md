@@ -63,7 +63,7 @@ The canvas-loop package paths a sketch may import are one list,
 `src/core/helper-modules.ts`; its header names the main readers, Bee Box's
 figure check and bundlers included. At run time the module's fields are picked
 in `toTeaModule` (`src/headless/tea-load.ts`: CLI, `examples:check`,
-`bbx figure run`), `coerceModule` (`src/browser/mount.ts`),
+`bbx figure run`), `coerceModule` (`src/browser/coerce-module.ts`),
 `src/react/SketchFigure/figure/view.tsx`, and a box figure's default-export
 factory (`beebox/src/schemas/figure.ts`); the static check is
 `src/headless/sketch-types.ts`. To exercise the shipped declarations and
@@ -85,10 +85,11 @@ helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 
 ## Live page
 
-To try sketches live (controls, frames/s, what new picture versions cost),
+To try sketches live (controls, frames/s, picture costs),
 `pnpm --dir canvas-loop run cli page <sketch.ts>… [--name n]` builds one page
-and prints its dev URL; the sketches can live outside the repo. Keep tools
-in tracked code: a worktree cull keeps `scratch/` for only 14 days.
+and prints its dev URL; the sketches can live outside the repo. To measure
+jank, `cli perf` ([docs/perf.md](docs/perf.md#measuring-in-a-browser)). Keep
+tools in tracked code: a worktree cull keeps `scratch/` for only 14 days.
 
 ## Audit norms
 
