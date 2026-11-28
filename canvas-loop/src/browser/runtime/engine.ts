@@ -27,6 +27,7 @@ import { FrameClock, STEP_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
 import { frozen } from "./freeze.js";
 import { gestureIntent } from "./gesture-input.js";
+import { looped, probe, timed } from "../perf-probe.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
@@ -229,9 +230,7 @@ export class Runtime {
   /** A person acted on an HTML node over the canvas (a press, a `#msg:` link, a close); recorded as an `html` line. */
   readonly html = (msg: HtmlMsg): void => void this.#pending.push(msg);
 
-  key(ev: { type: "keydown" | "keyup"; key: string }): void {
-    this.#pending.push({ type: ev.type, key: ev.key });
-  }
+  readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#pending.push({ type: ev.type, key: ev.key });
 
   // ── recorded output ──────────────────────────────────────────────
   eventsJSON(): string {
@@ -254,7 +253,7 @@ export class Runtime {
     // and surface the error exactly once.
     this.#raf = requestAnimationFrame((next) => this.#loop(next));
     try {
-      this.#step(now);
+      looped(now, () => this.#step(now));
     } catch (error) {
       this.stop();
       this.#reportError(error);
@@ -294,7 +293,7 @@ export class Runtime {
   #doFrame(): void {
     this.#flushPending();
     this.#fold({ type: "tick", frame: this.#frame, t: this.#frame / TICKS_PER_SECOND });
-    this.#collectSound();
+    timed("sound", () => this.#collectSound());
     this.#frame += 1;
     this.#hits.frameEnded({ model: this.#model, params: this.#params });
   }
@@ -322,6 +321,7 @@ export class Runtime {
       // `#params` — a watcher reading `paramValues()` sees the new value.
       this.#onEvent?.(emitted);
     }
+    probe?.folded(intents.map((i) => i.type));
   }
 
   // Fold one queued intent and return the entry to stream. A `param` keeps its
@@ -372,7 +372,7 @@ export class Runtime {
   }
 
   #fold(msg: Msg): boolean {
-    const next = this.#module.update(this.#model, msg, this.#util);
+    const next = probe === undefined ? this.#module.update(this.#model, msg, this.#util) : probe.time(`update:${msg.type}`, () => this.#module.update(this.#model, msg, this.#util));
     // A box sketch (no lint) whose update switch omits a Msg case returns
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
@@ -382,7 +382,7 @@ export class Runtime {
     // (frozen() returns the same reference it froze, so it must run first).
     const changed = next !== this.#model;
     if (changed) this.#dirty = true;
-    this.#model = frozen(next);
+    this.#model = probe === undefined ? frozen(next) : probe.time("freeze", () => frozen(next));
     return changed;
   }
 

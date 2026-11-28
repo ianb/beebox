@@ -114,6 +114,11 @@ async function zoomFile(args: readonly string[]): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  if (process.argv[2] === "perf") {
+    const { perfCli } = await import("../perf/args.js");
+    await perfCli(process.argv.slice(3));
+    return;
+  }
   const parsed = parseArgs({
     args: sceneArgs(process.argv.slice(2)),
     allowPositionals: true,
@@ -176,7 +181,7 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
     });
   }
   if (sketchArg === undefined) {
