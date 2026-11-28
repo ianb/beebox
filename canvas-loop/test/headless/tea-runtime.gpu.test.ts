@@ -103,11 +103,13 @@ test("interaction events get an engagement verdict: named, Δmodel, and (unhandl
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model, msg: Msg, u) => {
       switch (msg.type) {
-        case "mousedown":
+        case "pointer":
+          if (msg.phase !== "down") return model;
           // A hit names itself; the miss returns the same reference silently.
           if (msg.x < 100) u.handled("select");
           return model;
-        case "keydown":
+        case "key":
+          if (msg.phase !== "down") return model;
           // A fresh object: a changed model reference, but no name.
           return { n: 1 };
         default:
@@ -129,9 +131,9 @@ test("interaction events get an engagement verdict: named, Δmodel, and (unhandl
     }),
   );
   const transcript = readTranscript(dir);
-  assert.ok(transcript.includes("**[frame 0]** mousedown (50,50) → select"), "a named u.handled() shows the name");
-  assert.ok(transcript.includes("**[frame 1]** keydown a → Δmodel"), "a new model reference with no name reads Δmodel");
-  assert.ok(transcript.includes("**[frame 2]** mousedown (200,50) → (unhandled)"), "same reference, no name reads (unhandled)");
+  assert.ok(transcript.includes("**[frame 0]** pointer down (50,50) → select"), "a named u.handled() shows the name");
+  assert.ok(transcript.includes("**[frame 1]** key down a → Δmodel"), "a new model reference with no name reads Δmodel");
+  assert.ok(transcript.includes("**[frame 2]** pointer down (200,50) → (unhandled)"), "same reference, no name reads (unhandled)");
 });
 
 test("param values reach draw and update through u.params / p", async () => {

@@ -71,7 +71,7 @@ test("a mousepath the sketch handles captures its first and last frames, not the
     init: () => ({ x: 0 }),
     // Handled, with an activity: neither its verdict line nor its activity line makes a move's frame captured.
     // eslint-disable-next-line max-params -- TEA contract signature
-    update: (model: { x: number }, msg: Msg, u: { handled: (name: string) => void }) => (msg.type === "mousemove" ? (u.handled("follow"), { x: msg.x }) : model),
+    update: (model: { x: number }, msg: Msg, u: { handled: (name: string) => void }) => (msg.type === "pointer" && msg.phase === "move" ? (u.handled("follow"), { x: msg.x }) : model),
     activity: (model: { x: number }) => ({ x: Math.round(model.x) }),
     draw: (v: View, model: { x: number }) => [v.background("#000000"), v.circle(model.x, 25, 4, { fill: "#ffffff" })],
   });

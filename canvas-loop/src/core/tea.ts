@@ -163,21 +163,52 @@ export interface Press {
 }
 
 /**
- * The runtime-defined discriminated union folded through `update`. Time is a
- * message (`tick`); scripted input, parameter edits, and triggers are the rest.
- * Switch exhaustively on `msg.type`.
+ * Pointer input, by phase. `down`, `up` and `move` are where the pointer is
+ * (`Pointer`); `down` and `up` carry the button and click count (`Press`).
+ */
+export type PointerMsg =
+  | ({ type: "pointer"; phase: "down" } & Pointer & Press)
+  /** `cancelled: true` when the press ended without the person lifting it (the browser took the touch, capture was lost, or a second finger turned it into a pinch): not a click. */
+  | ({ type: "pointer"; phase: "up"; cancelled?: true } & Pointer & Press)
+  | ({ type: "pointer"; phase: "move" } & Pointer)
+  /** The pointer left the canvas (a mouse moved off it, a finger lifted); a press that slides off keeps sending moves until `up`, then this. */
+  | { type: "pointer"; phase: "leave" };
+
+/** A declared key, by phase. One `down` per press: a held key does not repeat. For a held action, keep the key down from `down` to `up` and act on tick. */
+export type KeyMsg = { type: "key"; phase: "down"; key: string } | { type: "key"; phase: "up"; key: string };
+
+/** Where a gesture is: the pointer's place and the named drawings under it, as for a pointer message. */
+export type GesturePoint = Pick<Pointer, "x" | "y" | "target" | "targets">;
+/**
+ * The scroll wheel (or a trackpad's two-finger scroll) over an engaged
+ * figure: `dx`, `dy` are how far the page would have scrolled, in canvas
+ * pixels (positive `dy` scrolls down). It does not move the pointer.
+ * Reaches only a sketch whose `gestures` export lists `"wheel"`.
+ */
+export type WheelMsg = { type: "wheel"; dx: number; dy: number } & GesturePoint;
+/**
+ * A pinch (a trackpad pinch, or two fingers on a touch screen): `scale` is the
+ * zoom factor since the last pinch message (above 1 zooms in), about the
+ * point `x`, `y`. Reaches only a sketch whose `gestures` export lists `"pinch"`.
+ */
+export type PinchMsg = { type: "pinch"; scale: number } & GesturePoint;
+
+/**
+ * The runtime-defined discriminated union folded through `update`, one member
+ * per kind of input: time (`tick`), the pointer, keys, the wheel, a pinch,
+ * parameter edits and triggers. Switch exhaustively on `msg.type`, with
+ * grouped cases returning the model for kinds the sketch does not take. In a
+ * page, keys arrive only for a sketch that exports `keys` (replay delivers
+ * every key and warns), and the wheel and pinch only for one that exports
+ * `gestures`.
  */
 export type Msg =
   /** `t` is seconds since the run began: `frame` over the step rate (60 a second in a browser; `--fps` headless). */
   | { type: "tick"; frame: number; t: number }
-  | ({ type: "mousedown" } & Pointer & Press)
-  | ({ type: "mouseup" } & Pointer & Press)
-  | ({ type: "mousemove" } & Pointer)
-  /** The pointer left the canvas (a mouse moved off it, a finger lifted); a press that slides off keeps sending moves until `mouseup`, then this. */
-  | { type: "mouseleave" }
-  /** One per press: a held key does not repeat. For a held action, keep the key down from keydown to keyup and act on tick. */
-  | { type: "keydown"; key: string }
-  | { type: "keyup"; key: string }
+  | PointerMsg
+  | KeyMsg
+  | WheelMsg
+  | PinchMsg
   | { type: "param"; name: string; value: number | boolean | string }
   | { type: "trigger"; name: string };
 
@@ -353,6 +384,21 @@ export interface KeysDecl {
 
 export type KeysCorner = "bottom-left" | "bottom-right" | "top-left" | "top-right";
 
+/** A gesture a sketch can take: the scroll wheel, or a pinch. */
+export type GestureName = "wheel" | "pinch";
+
+/**
+ * Optional `gestures` export: the gestures the sketch takes in a page. A pinch
+ * over the figure always goes to the sketch; the wheel only while the figure
+ * is engaged (after a click), as keys do. A sketch that does not export it
+ * never gets them. The hint and its corner are written once, here or in `keys`.
+ */
+export interface GesturesDecl {
+  use: readonly GestureName[];
+  hint?: string;
+  hintCorner?: KeysCorner;
+}
+
 /**
  * The shape of a TEA sketch module. Sketches don't have to name this type —
  * exporting `init`, `update`, `draw` (and optionally `params`/`canvas`) is
@@ -365,6 +411,8 @@ export interface TeaModule<D extends ParamsDecl, M> {
   canvas?: CanvasSize;
   /** Optional: the keys the sketch uses in a page, and the hint shown for them. */
   keys?: KeysDecl;
+  /** Optional: the wheel and pinch gestures the sketch takes in a page. */
+  gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
   init(u: Util<D>): M;

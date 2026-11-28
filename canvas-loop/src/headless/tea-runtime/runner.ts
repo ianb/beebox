@@ -19,16 +19,18 @@ import { soundFiles } from "../recorder/sound.js";
 import { UnhandledFold, describeInput, verdict } from "../../core/engagement.js";
 import type { InteractionMsg } from "../../core/engagement.js";
 import { bucketTeaByFrame } from "../tea-events.js";
+import { gestureEventProblems } from "../gestures-decl.js";
 import type { TeaScriptEvent } from "../tea-events.js";
 import { TeaUtil } from "../tea-util.js";
 import { renderTranscript } from "../transcript.js";
 import type { RunMeta } from "../transcript.js";
 import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { FrameSurface } from "../frame-surface.js";
 import type { GpuHandle } from "../../device/open.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
-import { ScriptedPointer } from "./pointer.js";
+import { ScriptedPointer, gestureMsg } from "./pointer.js";
 // Type-only: the loader owns LoadedTeaModule (see tea-load.ts for why it
 // lives there and not here).
 import type { LoadedTeaModule } from "../tea-load.js";
@@ -245,6 +247,8 @@ class TeaRunner {
       case "mouseleave":
       case "keydown":
       case "keyup":
+      case "wheel":
+      case "pinch":
       case "trigger":
         this.#dispatchInteraction(event);
         return;
@@ -275,7 +279,7 @@ class TeaRunner {
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type });
+    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal (freezing keeps the reference).
     const changed = next !== model;
     this.#model = next;
@@ -289,11 +293,14 @@ class TeaRunner {
       case "mousemove":
         // Frame N's events dispatch before frame N's draw, so this is frame N−1's scene (none at frame 0).
         return this.#pointer.msg(event, this.#surface.hitScene());
+      case "wheel":
+      case "pinch":
+        return gestureMsg(event, this.#surface.hitScene());
       case "mouseleave":
-        return { type: "mouseleave" };
+        return { type: "pointer", phase: "leave" };
       case "keydown":
       case "keyup":
-        return { type: event.type, key: event.key ?? "" };
+        return keyMsg(event.type, event.key ?? "");
       case "trigger":
         return { type: "trigger", name: event.name };
     }
@@ -354,6 +361,9 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
   try {
     const { module } = options;
     if (!(Number.isFinite(options.fps) && options.fps > 0)) throw new CliError({ detail: `fps must be a positive number (got ${options.fps}): each tick's time is its frame over it` });
+    // A gesture the sketch does not declare would reach an update whose type excludes it.
+    const [undeclared] = gestureEventProblems(options.events, module.gestures);
+    if (undeclared !== undefined) throw undeclared;
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
     const recorder = new FrameRecorder({ frames: options.frames, every: options.every, ratio, ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });

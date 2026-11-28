@@ -69,7 +69,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       const scale = u.params["speed-scale"];
       return { ...model, planets: model.planets.map((p) => ({ ...p, angle: p.angle + p.speed * scale })) };
     }
-    case "mousedown": {
+    case "pointer": {
+      if (msg.phase !== "down") return model;
       const hit = model.planets.find((p) => msg.targets.includes(`planet-${p.name}`));
       if (hit !== undefined) {
         u.handled(`select ${hit.name}`);
@@ -79,7 +80,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       u.handled("deselect");
       return { ...model, mode: { type: "idle" } };
     }
-    case "keydown": {
+    case "key": {
+      if (msg.phase !== "down") return model;
       const dir = msg.key === "ArrowUp" ? 1 : msg.key === "ArrowDown" ? -1 : 0;
       if (model.mode.type !== "selected" || dir === 0) return model;
       u.handled(dir === 1 ? "faster" : "slower");
@@ -89,10 +91,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
       if (msg.name !== "reset") return model;
       u.handled("reset");
       return init();
-    case "mouseup":
-    case "mousemove":
-    case "keyup":
-    case "mouseleave":
+    case "wheel":
+    case "pinch":
     case "param":
       return model;
   }

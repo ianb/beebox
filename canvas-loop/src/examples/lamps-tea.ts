@@ -42,18 +42,17 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
       });
       return warming ? { frame: msg.frame, litAt } : model;
     }
-    case "mousedown": {
+    case "pointer": {
+      if (msg.phase !== "down") return model;
       const id = IDS.find((i) => msg.targets.includes(`lamp-${i}`));
       if (id === undefined || model.litAt[id] !== null) return model;
       u.handled(`light ${id}`);
       return { ...model, litAt: { ...model.litAt, [id]: "clicked" } };
     }
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

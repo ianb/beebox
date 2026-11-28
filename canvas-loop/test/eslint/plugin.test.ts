@@ -96,7 +96,7 @@ describe("configs.recommended", () => {
     const whole = readFileSync(fixture, "utf8");
     const [clean] = await eslint.lintText(whole, { filePath: fixture });
     assert.deepEqual(clean?.messages, []);
-    const hidden = whole.replace(/ {4}case "keyup":\n {6}return \{ down: false \};\n/u, "").replace(/ {4}case "trigger":\n/u, '    case "trigger":\n    default:\n');
+    const hidden = whole.replace(/ {4}case "key":\n {6}return \{ down: msg\.phase === "down" \};\n/u, "").replace(/ {4}case "trigger":\n/u, '    case "trigger":\n    default:\n');
     assert.notEqual(hidden, whole);
     const [broken] = await eslint.lintText(hidden, { filePath: fixture });
     assert.deepEqual(broken?.messages.map((m) => m.ruleId), ["@typescript-eslint/switch-exhaustiveness-check"]);

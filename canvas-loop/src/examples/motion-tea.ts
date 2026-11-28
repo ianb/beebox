@@ -45,16 +45,15 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "tick":
       // A click arrives before its frame's tick; stamping it here starts the swing on that frame exactly.
       return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt, struck: false };
-    case "mousedown":
+    case "pointer":
+      if (msg.phase !== "down") return model;
       if (!msg.targets.includes("bell")) return model;
       u.handled("strike the bell");
       return { ...model, struck: true };
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

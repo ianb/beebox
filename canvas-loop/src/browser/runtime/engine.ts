@@ -11,6 +11,7 @@ import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
 import type { ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
 import type { TeaScriptEvent } from "../../headless/tea-events.js";
@@ -24,6 +25,8 @@ import type { EmittedEvent, LogAt, RuntimeLog } from "./engine-types.js";
 import { HitScenes } from "./hit-scene.js";
 import { FrameClock, STEP_MS } from "./frame-clock.js";
 import { TICKS_PER_SECOND } from "../../core/motion/clock.js";
+import { frozen } from "./freeze.js";
+import { gestureIntent } from "./gesture-input.js";
 
 export type { DrawSurface, Drawn, EmittedEvent, LogAt, ParamOverrides, RuntimeDeps, RuntimeLog, SurfaceLog } from "./engine-types.js";
 
@@ -35,20 +38,6 @@ const MAX_STEPS_PER_FRAME = 5;
 // is a mouse entry's `target` (scripted aim): the log keeps x and y only.
 type InputIntent<T> = T extends unknown ? Omit<T, "frame" | "target"> : never;
 type Intent = InputIntent<Exclude<TeaScriptEvent, { type: "snapshot" }>>;
-
-function deepFreeze(value: unknown, seen: WeakSet<object>): void {
-  if (value === null || typeof value !== "object") return;
-  if (seen.has(value)) return;
-  seen.add(value);
-  // eslint-disable-next-line no-restricted-syntax -- parse boundary: Object.values on an opaque Model returns any[]
-  for (const child of Object.values(value) as unknown[]) deepFreeze(child, seen);
-  Object.freeze(value);
-}
-
-function frozen(value: unknown): unknown {
-  deepFreeze(value, new WeakSet());
-  return value;
-}
 
 
 export class Runtime {
@@ -221,12 +210,22 @@ export class Runtime {
   }
 
   /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
-  pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number } & PointerDetails) | { type: "mouseleave" }): void {
+  pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number; cancelled?: true } & PointerDetails) | { type: "mouseleave" }): void {
     if (ev.type === "mouseleave") {
       this.#pending.push({ type: "mouseleave" });
       return;
     }
-    this.#pending.push({ type: ev.type, x: ev.x, y: ev.y, ...recordedDetails(ev) });
+    this.#pending.push({ type: ev.type, x: ev.x, y: ev.y, ...recordedDetails(ev), ...(ev.type === "mouseup" && ev.cancelled === true ? { cancelled: true } : {}) });
+  }
+
+  /** A scroll at (x, y) by (dx, dy) canvas pixels, one per DOM wheel event, unrounded (gesture-input.ts: what throws, what drops). */
+  wheel(ev: { x: number; y: number; dx: number; dy: number }): void {
+    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "wheel", x: ev.x, y: ev.y, dx: ev.dx, dy: ev.dy }));
+  }
+
+  /** A zoom by `scale` about (x, y), one per pinch step, unrounded (gesture-input.ts). */
+  pinch(ev: { x: number; y: number; scale: number }): void {
+    this.#pending.push(...gestureIntent(this.#module.gestures, { type: "pinch", x: ev.x, y: ev.y, scale: ev.scale }));
   }
 
   key(ev: { type: "keydown" | "keyup"; key: string }): void {
@@ -349,13 +348,17 @@ export class Runtime {
         const { target, targets } = this.#hits.at([this.#mouseX, this.#mouseY]);
         const { details, state } = pointerDetails(this.#clicks, { ...intent, frame: this.#frame, x: this.#mouseX, y: this.#mouseY });
         this.#clicks = state;
-        return { type: intent.type, x: this.#mouseX, y: this.#mouseY, target, targets, ...details };
+        return pointerMsg(intent.type, { at: { x: this.#mouseX, y: this.#mouseY, target, targets, ...details }, cancelled: intent.cancelled === true });
       }
+      case "wheel":
+      case "pinch":
+        // A gesture is at its own point; it does not move the pointer.
+        return gestureMsg(intent, { x: intent.x ?? 0, y: intent.y ?? 0, ...this.#hits.at([intent.x ?? 0, intent.y ?? 0]) });
       case "mouseleave":
-        return { type: "mouseleave" };
+        return { type: "pointer", phase: "leave" };
       case "keydown":
       case "keyup":
-        return { type: intent.type, key: intent.key ?? "" };
+        return keyMsg(intent.type, intent.key ?? "");
       case "param":
         this.#params = Object.freeze({ ...this.#params, [intent.name]: intent.value });
         this.#dirty = true;
@@ -371,9 +374,7 @@ export class Runtime {
     // undefined here; without this guard the model silently becomes undefined
     // and draw crashes downstream with a confusing error. Fail loud, naming the
     // unhandled msg.type so the author knows which case to add.
-    // A figure written before `mouseleave` existed has no case for it: it keeps its model (headless runs, which send it only from an events file, stay strict).
-    if (next === undefined && msg.type === "mouseleave") return false;
-    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type });
+    if (next === undefined) throw new UnhandledMsgError({ msgType: msg.type, ...("phase" in msg ? { phase: msg.phase } : {}) });
     // Reference-change is the free engagement signal — compute before freezing
     // (frozen() returns the same reference it froze, so it must run first).
     const changed = next !== this.#model;
