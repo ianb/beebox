@@ -38,6 +38,7 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   // The offset on the device; widening grows only its part across the segment, so a widened end moves no further
   // along the line than the stroke's own ink (culling bounds hold).
   var dev = mapLin(o);
+  var l = p + o;
   let lo = length(o);
   if (lo > 0.0 && hw > 0.0) {
     // The offset in the shape's own coordinates (the paint's inverse undoes the at scopes baked into the list), its
@@ -54,13 +55,15 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
     if (hwd < 0.5) {
       let tn = mt / max(length(mt), 1e-12);
       let across = dev - dot(dev, tn) * tn;
-      dev = dev + across * (0.5 / max(hwd, 1e-6) - 1.0);
+      let grow = across * (0.5 / max(hwd, 1e-6) - 1.0);
+      dev = dev + grow;
+      // The same growth in list coordinates, for the paint (only here, where the transform is known invertible).
+      let dm = u.lin.x * u.lin.w - u.lin.y * u.lin.z;
+      l = l + vec2f(u.lin.w * grow.x - u.lin.z * grow.y, -u.lin.y * grow.x + u.lin.x * grow.y) / dm;
     }
   }
   var out: O;
   out.fade = select(1.0, clamp(2.0 * hwd, 0.0, 1.0), hw > 0.0);
-  let dm = u.lin.x * u.lin.w - u.lin.y * u.lin.z;
-  let l = p + vec2f(u.lin.w * dev.x - u.lin.z * dev.y, -u.lin.y * dev.x + u.lin.x * dev.y) / dm;
   let d = mapLin(p) + dev + u.tr;
   out.pos = vec4f(d.x / u.size.x * 2.0 - 1.0, 1.0 - d.y / u.size.y * 2.0, 1.0 - f32(u.base + id + 1u) / ${IDS.toFixed(1)}, 1.0);
   out.l = l;
