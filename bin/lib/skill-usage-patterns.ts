@@ -45,7 +45,7 @@ export const FAILURE_PATTERNS: Pattern[] = [
   { label: "pre-commit hook failed", re: /\[pre-commit]|husky - pre-commit|pre-commit hook/ },
   { label: "land / finish-preflight refused", re: /\bland: |finish-preflight|refusing to merge/ },
   { label: "git merge conflict", re: /conflict \(|merge conflict|\bconflicted\b/i },
-  { label: "worktree isolation guard blocked a command", re: /This session is isolated in the worktree/ },
+  { label: "worktree isolation guard blocked a command", re: /This (session|agent) is isolated in the worktree/ },
   { label: "user rejected / permission denied", re: /doesn't want to proceed|tool use was rejected|permission to use [^\n]{0,80} denied|requires approval/i },
   { label: "tool input validation error", re: /InputValidationError/ },
   { label: "git lock / file exists", re: /index\.lock|Unable to create [^\n]{0,200}File exists/ },
