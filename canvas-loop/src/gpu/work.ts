@@ -37,7 +37,7 @@ export interface Share {
 export interface RefusedTurn {
   readonly picture: string;
   readonly detail: string;
-  /** `raster`: a new tile on the grid path past the frame's budget, not drawn (turns.ts `drawAfresh`). */
+  /** `raster`: a new tile on the grid path past the frame's budget, not drawn (turns.ts `fits`). */
   readonly kind?: "raster";
 }
 

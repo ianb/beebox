@@ -32,7 +32,7 @@ import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothP
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
-import { emitSparksBatch, everyPlacementSnaps, hugeArcStart, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
+import { emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTilesNeverRefused, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
@@ -268,6 +268,7 @@ onGpu("kept rasters stay inside the budget: dropped versions' textures are destr
 onGpu("a walk cycle's poses are each drawn once and reused when they come back", poseCycleReuse);
 onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
 onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTwice);
+onGpu("nested picture tiles are never refused, so a kept parent misses no part", nestedTilesNeverRefused);
 onGpu("a clip to a path whose contours overlap keeps winding coverage", overlappingContourClip);
 onGpu("a wide picture that reads its surroundings is one layer over what can be seen of it", wideReadingPicture);
 onGpu("placements of a picture drawn across its origin or a tile edge batch, with the bytes of one drawn inside its tile", originCrossingBatches);

@@ -53,8 +53,8 @@ const renderer = (): SurfaceRenderer => ({
   release: () => {},
   destroy: () => {},
   held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0, meshBuffers: 0, meshTargets: 0, meshRuns: 0 },
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
-  stats: { pictures: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
+  stats: { pictures: [], work: emptyWork(), turns: { tilesRefused: 0 } } as unknown as SurfaceRenderer["stats"],
 });
 
 // The page's parser knows six-digit hex colours only.
@@ -196,8 +196,8 @@ test("a wake after sleep refills the caches without a cost warning; the next dra
   const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
   const canvas = { getContext: () => ctx, style: {} } as unknown as HTMLCanvasElement;
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
-  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work } as unknown as SurfaceRenderer["stats"] });
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
+  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work, turns: { tilesRefused: 0 } } as unknown as SurfaceRenderer["stats"] });
   const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: busy, costWarnings: true });
   let frame = 7;
   s.bind((...[args, at]) => void logged.push({ args, frame: at?.frame, level: at?.level }), () => frame);
@@ -229,8 +229,8 @@ test("a published figure (no costWarnings) logs no cost warning", async () => {
   const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
   const canvas = { getContext: () => ctx, style: {} } as unknown as HTMLCanvasElement;
-  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
-  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work } as unknown as SurfaceRenderer["stats"] });
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
+  const busy = (): SurfaceRenderer => ({ ...renderer(), stats: { pictures: [], work, turns: { tilesRefused: 0 } } as unknown as SurfaceRenderer["stats"] });
   const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => null, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: busy });
   s.bind((...[args]) => void logged.push(args), () => 0);
   for (let i = 0; i < 3; i++) {
@@ -238,5 +238,36 @@ test("a published figure (no costWarnings) logs no cost warning", async () => {
     await new Promise((r) => setTimeout(r, 0));
   }
   assert.equal(logged.length, 0);
+  await s.destroy();
+});
+
+test("a frame that refused a picture tile is presented again without a new draw, until none is refused", async () => {
+  let presents = 0;
+  let draws = 0;
+  const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
+  const canvas = { getContext: () => ctx, style: {} } as unknown as HTMLCanvasElement;
+  // The first two presents each refuse a tile; the third refuses none.
+  const refusing = (): SurfaceRenderer => {
+    const base = renderer();
+    return {
+      ...base,
+      present: async () => {
+        presents++;
+      },
+      get stats() {
+        // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
+        return { pictures: [], work: emptyWork(), turns: { tilesRefused: presents < 3 ? 1 : 0 } } as unknown as SurfaceRenderer["stats"];
+      },
+    };
+  };
+  const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => {
+    draws++;
+    return null;
+  }, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: refusing });
+  s.draw({}, {});
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(presents, 3, "presented until no tile was refused, then stopped");
+  assert.equal(draws, 1, "the sketch's draw ran once");
   await s.destroy();
 });
