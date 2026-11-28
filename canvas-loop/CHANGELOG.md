@@ -24,6 +24,10 @@ us more. Every change lands here — hand-written and terse.
   focusable by a press but no tab stop. Events files script them as `wheel`
   and `pinch` lines; one the sketch does not declare fails the run. Touch
   gestures are not routed yet.
+- **A `cli page` figure has a page handle.** Its `.cl-figure` element's
+  `figure` holds `setParam` and `trigger`, and a bubbling `cl-figure-ready`
+  event carries the same object, so page script no longer drives the param
+  panel's inputs. Accepted calls record as `param` and `trigger` events.
 - **A press on the engaged pill leaves**, as Esc does.
 - **`mouseup` lines and `pointer` `up` messages carry `cancelled: true`**
   when the browser took the press (a cancel or a lost capture): not a click.
