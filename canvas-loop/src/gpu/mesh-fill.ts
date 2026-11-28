@@ -9,7 +9,7 @@
 // clipped. A triangulation whose area is not the faces' area is refused, so
 // a fill is meshed exactly or left to the ordinary path.
 import { triangulate } from "./mesh-geometry.js";
-import { isSimpleRing } from "./rings.js";
+import { isSimpleRing, withoutRepeats } from "./rings.js";
 
 const at = (r: readonly number[], i: number): [number, number] => [r[2 * i] ?? 0, r[2 * i + 1] ?? 0];
 
@@ -62,6 +62,25 @@ const boxOf = (r: readonly number[]): [number, number, number, number] => {
   }
   return [x0, y0, x1, y1];
 };
+
+/**
+ * Whether a ring is simple: no two non-adjacent edges touch or cross, a touch being a point of one on the other (not
+ * merely on its line, as `isSimpleRing` counts it for clips). Rings of up to 256 points are tested pair by pair;
+ * longer ones take `isSimpleRing`'s sweep.
+ */
+function simple(ring: readonly number[]): boolean {
+  const r = withoutRepeats(ring);
+  const n = r.length / 2;
+  if (n > 256) return isSimpleRing(ring);
+  if (n < 3) return false;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      if (meet(at(r, i), at(r, (i + 1) % n), at(r, j), at(r, (j + 1) % n))) return false;
+    }
+  }
+  return true;
+}
 
 /** Whether any two rings touch or cross. */
 function anyMeet(rings: readonly (readonly number[])[]): boolean {
@@ -134,7 +153,7 @@ function bridged(...[outer, holes]: [readonly number[], readonly (readonly numbe
 
 /** Triangles for a fill of several simple rings that do not meet, by the nonzero rule; undefined when they meet or the result is not exact. */
 export function ringsTris(rings: readonly (readonly number[])[]): { pts: number[]; idx: number[] }[] | undefined {
-  if (!rings.every((r) => isSimpleRing(r))) return undefined;
+  if (!rings.every((r) => simple(r))) return undefined;
   const areas = rings.map(areaOf);
   // Rings all wound one way fill their union by the nonzero rule, overlapping or not: each is triangulated alone and
   // drawn as one shape, whose single depth id keeps an overlap from blending twice.

@@ -20,6 +20,7 @@ interface Shot {
   readonly px: Pixels;
   readonly placements: number;
   readonly compiled: number;
+  readonly passes: number;
 }
 
 async function shot(...[handle, s]: [GpuHandle, { size: Size; draw: (v: View) => Drawing; ratio?: number; meshes: boolean }]): Promise<Shot> {
@@ -27,7 +28,7 @@ async function shot(...[handle, s]: [GpuHandle, { size: Size; draw: (v: View) =>
   try {
     const rec = new SceneRecorder(s.size, { text: await openTextMeasurer() });
     const px = await renderer.render(rec.record(s.draw).scene, s.ratio ?? 2);
-    return { px, placements: renderer.stats.meshes.placements, compiled: renderer.stats.meshes.compiled };
+    return { px, placements: renderer.stats.meshes.placements, compiled: renderer.stats.meshes.compiled, passes: renderer.stats.passes };
   } finally {
     renderer.destroy();
   }
@@ -105,6 +106,13 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     return v.place(v.picture({ key: "halfpx", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.at({ scale: 20 }, v.place(img, 0.5, 0.5))]), 0, 0);
   } });
   await both(handle, { name: "an opaque shape over text", size, draw: (v) => v.place(v.picture({ key: "over-text", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.rect(5, 5, 10, 10, { fill: "#888" }), v.text("Hidden", { x: 40, y: 60 }, { size: 28, fill: "#c00", halo: "#fff" }), v.rect(20, 20, 160, 80, { fill: "#246" })]), 0, 0) });
+  // A building footprint from the map whose edges lie on shared lines without touching (x = 33.6, x = 113.4 and
+  // y = 82.8 here) is one simple ring: it meshes whole, in as many passes as a rectangle, where `isSimpleRing`, which
+  // counts collinear edges as touching, left it to the ordinary path.
+  const footprint: Vec2[] = [[33.6, 34.35], [93.45, 34.35], [113.4, 37.2], [113.4, 48.6], [136.2, 48.6], [136.2, 99.9], [113.4, 99.9], [113.4, 82.8], [33.6, 88.5], [33.6, 82.8], [19.35, 82.8], [19.35, 37.2]];
+  await both(handle, { name: "a footprint with two edges on one line", size, draw: (v) => v.place(v.picture({ key: "footprint", width: 200, height: 120 }, () => v.polygon(footprint, { fill: "#c96", stroke: "#433", weight: 1 })), 0, 0) });
+  const passes = async (draw: (v: View) => Drawing): Promise<number> => (await shot(handle, { size, draw: (v) => [v.background("#fff"), draw(v)], meshes: true })).passes;
+  assert.equal(await passes((v) => v.place(v.picture({ key: "footprint", width: 200, height: 120 }, () => v.polygon(footprint, { fill: "#c96", stroke: "#433", weight: 1 })), 0, 0)), await passes((v) => v.place(v.picture({ key: "box", width: 200, height: 120 }, () => v.rect(20, 20, 70, 80, { fill: "#c96", stroke: "#433", weight: 1 })), 0, 0)), "the footprint draws from meshes alone");
   await both(handle, { name: "text under a clip", size, draw: (v) => v.place(v.picture({ key: "label", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.clip([[0, 0], [120, 0], [120, 120], [0, 120]], v.text("Main Street", { x: 60, y: 60 }, { size: 22, fill: "#222" }))]), 0, 0) });
 }
 
@@ -214,5 +222,42 @@ export async function meshCache(handle: GpuHandle): Promise<void> {
   } finally {
     warm.destroy();
     cold.destroy();
+  }
+}
+
+/** A large picture drawn the same two frames running keeps its layer; the next still frame composites it, with the same bytes; moved, it draws from meshes again. */
+export async function meshStill(handle: GpuHandle): Promise<void> {
+  const size = { width: 200, height: 120 };
+  const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
+  // 2,100 nodes: a large picture (mesh-still.ts).
+  const dots = (v: View): Drawing => [Array.from({ length: 2100 }, (_, i) => v.circle((i * 37) % 200, (i * 53) % 120, 2.5, { fill: "#5a4", stroke: "#232", weight: 0.6 })), v.text("Still", { x: 70, y: 60 }, { size: 20, fill: "#000", halo: "#fff" })];
+  const at = (x: number, opacity: number) => rec.record((v) => [v.background("#fff"), v.at({ translate: [x, 0] }, v.place(v.picture({ key: `dots ${String(opacity)}`, width: 200, height: 120 }, () => dots(v)), 0, 0, { opacity }))]).scene;
+  const r = new GpuRenderer(handle);
+  const fresh = async (x: number, opacity: number): Promise<Pixels> => {
+    const other = new GpuRenderer(handle);
+    try {
+      return await other.render(at(x, opacity), 2);
+    } finally {
+      other.destroy();
+    }
+  };
+  try {
+    for (const opacity of [1, 0.6]) {
+      const frames: Pixels[] = [];
+      const still: number[] = [];
+      for (let i = 0; i < 3; i++) {
+        frames.push(await r.render(at(0, opacity), 2));
+        still.push(r.stats.meshes.still);
+      }
+      assert.deepEqual(still, [0, 0, 1], `opacity ${String(opacity)}: the third still frame composites the kept layer`);
+      assert.deepEqual(frames[1]?.data, frames[0]?.data, `opacity ${String(opacity)}: the frame that keeps the layer`);
+      assert.deepEqual(frames[2]?.data, frames[0]?.data, `opacity ${String(opacity)}: the frame that reuses it`);
+      const moved = await r.render(at(3, opacity), 2);
+      assert.equal(r.stats.meshes.still, 0, "moved, it draws from meshes");
+      assert.deepEqual(moved.data, (await fresh(3, opacity)).data, `opacity ${String(opacity)}: moved after a kept layer, as a fresh renderer draws it`);
+    }
+    assert.ok(r.held.tileBytes > 0, "the kept layer is held with the picture rasters");
+  } finally {
+    r.destroy();
   }
 }

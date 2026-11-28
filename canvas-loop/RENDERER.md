@@ -216,7 +216,13 @@ The renderer decides what to keep; the sketch has no say. It may keep:
 - triangulated geometry for runs of a picture's drawing at a flattening step
   (the octave at or above the transform's scale, at least 8 device px per
   unit), kept by the identity of the run's nodes, so a zoom within an octave
-  and a pan draw again from it.
+  and a pan draw again from it;
+- the layer of a large picture (1,024 recorded nodes or more, nested
+  pictures' included) drawn from that geometry under the same exact device
+  transform over the same visible region two frames running. Such a picture
+  always draws into a layer of its own, so a frame that composites the kept
+  layer gives the same bytes as one that draws it. The layer counts with the
+  kept rasters and is dropped once a frame does not place it.
 
 Versions not asked for in the last two frames are kept while their
 recordings fit an estimated 16 MB, the least recently asked for dropped
