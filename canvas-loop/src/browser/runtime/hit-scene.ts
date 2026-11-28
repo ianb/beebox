@@ -4,7 +4,10 @@
 // none at frame 0. The last draw's scene counts when it was drawn from that
 // state, so a still figure keeps its constructor's draw. Otherwise (a paused
 // draw shows a newer state; several frames ran before one draw) the state is
-// recorded again, once, without being shown.
+// recorded again, once, without being shown. A wheel or pinch message finds
+// its hit only when something reads `target` or `targets` (`lazyAt`): against
+// the scene of the state when the message was made, so the answer is the one
+// an immediate hit test gives.
 import type { Vec2 } from "../../core/paint.js";
 import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import { hitTest } from "../../scene/hit/walk.js";
@@ -51,19 +54,45 @@ export class HitScenes {
 
   /** The named drawings under `point` (canvas pixels). */
   at(point: Vec2): Hit {
-    const scene = this.#scene();
-    if (scene === undefined) return NO_HIT;
-    return probe === undefined ? hitTest(scene, point) : probe.time("hit.test", () => hitTest(scene, point));
+    return this.lazyAt(point)();
   }
 
-  #scene(): Scene | undefined {
+  /** The named drawings under `point` in the scene of the state now, found on the first call and kept. */
+  lazyAt(point: Vec2): () => Hit {
     const end = this.#end;
-    if (end === undefined) return undefined;
-    const same = (d: DrawState): boolean => d.model === end.model && d.params === end.params;
-    const drawn = this.#drawn;
-    if (drawn !== undefined && same(drawn)) return drawn.scene;
-    const again = this.#again !== undefined && same(this.#again) ? this.#again : { ...end, scene: timed("hit.record", () => this.#record(end)) };
+    if (end === undefined) return () => NO_HIT;
+    // The shown scene of this state, taken now: a later draw replaces it.
+    const drawn = this.#drawn !== undefined && same(this.#drawn, end) ? this.#drawn.scene : undefined;
+    let hit: Hit | undefined;
+    return () => {
+      if (hit !== undefined) return hit;
+      const scene = drawn ?? this.#again_(end);
+      hit = probe === undefined ? hitTest(scene, point) : probe.time("hit.test", () => hitTest(scene, point));
+      return hit;
+    };
+  }
+
+  /** `end` recorded again without being shown, once per state. */
+  #again_(end: DrawState): Scene {
+    const again = this.#again !== undefined && same(this.#again, end) ? this.#again : { ...end, scene: timed("hit.record", () => this.#record(end)) };
     this.#again = again;
     return again.scene;
   }
+}
+
+const same = (d: DrawState, end: DrawState): boolean => d.model === end.model && d.params === end.params;
+
+/** `msg` with `target` and `targets` read from `hit` when first read (enumerable, so a spread or JSON sees them). */
+export function withHit<M extends object>(msg: M, hit: () => Hit): M {
+  for (const key of ["target", "targets"] as const) Object.defineProperty(msg, key, { get: () => hit()[key], enumerable: true, configurable: true });
+  return msg;
+}
+
+/** `entry` with `msg`'s `targets`, kept unread when `msg`'s are (a wheel or pinch message). */
+export function carryTargets<E extends object>(entry: E, msg: { targets: readonly string[] }): E & { targets: readonly string[] } {
+  const own = Object.getOwnPropertyDescriptor(msg, "targets");
+  if (own?.get === undefined) return { ...entry, targets: msg.targets };
+  const out: E & { targets: readonly string[] } = { ...entry, targets: [] };
+  Object.defineProperty(out, "targets", { get: own.get, enumerable: true, configurable: true });
+  return out;
 }

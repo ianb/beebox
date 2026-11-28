@@ -44,6 +44,13 @@ export class FakeElement {
 
   constructor(tagName: string) {
     this.tagName = tagName;
+    // CSSStyleDeclaration's property-name calls, over the same camelCase fields the tests read; not enumerable, so a style compares as its values.
+    const style = this.style;
+    const camel = (property: string): string => property.replace(/-([a-z])/gu, (_, c: string) => c.toUpperCase());
+    Object.defineProperties(style, {
+      getPropertyValue: { value: (property: string): string => style[camel(property)] ?? "" },
+      setProperty: { value: (property: string, value: string): void => void (style[camel(property)] = value) },
+    });
   }
   append(...kids: FakeElement[]): void {
     for (const kid of kids) {

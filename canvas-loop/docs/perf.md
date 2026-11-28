@@ -47,7 +47,8 @@ them. Phases nest: `draw.view` runs inside `draw.record` and inside
 `hit.record` (a scene recorded again for a hit test), and `render.*`
 inside `present.render`. It writes `perf.json` and `summary.txt` to `--out`
 (`perf-out`); `--trace` also writes a Chrome trace per run (open it in
-the DevTools Performance panel) and adds garbage-collection time.
+the DevTools Performance panel) and adds garbage-collection time and
+JavaScript time by function (self and total).
 `--dev` turns on the cost and same-drawing checks a live page runs;
 `--headed` opens a window (its frames follow the display's rate).
 

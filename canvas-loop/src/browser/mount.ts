@@ -364,9 +364,9 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
   attached.ready
     .then((rt) => {
       if (torn) return;
-      renderPanel = (): void => {
-        panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "cl-", exclude: excluded }));
-      };
+      const showPanel = opts.panel ?? Object.keys(decl).length > 0;
+      // No panel shown: nothing to rebuild when a param changes.
+      renderPanel = showPanel ? (): void => panelHost.replaceChildren(buildControls({ decl, values: rt.paramValues(), onParam, onTrigger, classPrefix: "cl-", exclude: excluded })) : (): void => {};
       // A restart resets the params: the host hears the reset values, as it hears any change.
       const restarted = (): void => {
         // The restart dropped any host write still waiting for a frame.
@@ -375,7 +375,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
         opts.onParamsChange?.(rt.paramValues());
       };
       if (opts.transport ?? false) shell.container.append(buildTransport({ runtime: rt, frameLabel: shell.frameLabel, renderPanel: restarted }));
-      if (opts.panel ?? Object.keys(decl).length > 0) {
+      if (showPanel) {
         renderPanel();
         shell.container.append(panelHost);
       }

@@ -21,6 +21,8 @@ import type { RunSummary } from "./summary.js";
 import { report } from "./report.js";
 import { traceGc, traceRun } from "./trace.js";
 import type { GcTotal } from "./trace.js";
+import { cpuProfile } from "./cpu-profile.js";
+import type { CpuProfile } from "./cpu-profile.js";
 
 export interface PerfOptions {
   readonly sketch: string;
@@ -41,10 +43,13 @@ export interface PerfResult {
   readonly options: PerfOptions;
   readonly browser: string;
   readonly script: PerfScript;
-  readonly runs: readonly { readonly box: CanvasBox; readonly summary: RunSummary; readonly gc: GcTotal | undefined; readonly ratio: number; readonly held: unknown; readonly errors: readonly string[]; readonly warnings: readonly string[] }[];
+  readonly runs: readonly { readonly box: CanvasBox; readonly summary: RunSummary; readonly gc: GcTotal | undefined; readonly cpu: CpuProfile | undefined; readonly ratio: number; readonly held: unknown; readonly errors: readonly string[]; readonly warnings: readonly string[] }[];
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** Functions listed by self and by total time from a trace's CPU samples. */
+const CPU_FUNCTIONS = 25;
 
 /** After the last step: the next fixed step and its present, with room for a slow frame. */
 const DRAIN_MS = 250;
@@ -115,7 +120,7 @@ export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
       if (!isRun(measured.value)) throw new CdpError({ detail: "the page returned no run" });
       const run = measured.value;
       if (measured.events !== undefined) writeFileSync(join(out, `trace-${String(r + 1)}.json`), JSON.stringify({ traceEvents: measured.events }));
-      runs.push({ box, summary: summarize(run), gc: measured.events === undefined ? undefined : traceGc(measured.events), ratio: run.ratio, held: run.held, errors: run.errors, warnings: run.warnings });
+      runs.push({ box, summary: summarize(run), gc: measured.events === undefined ? undefined : traceGc(measured.events), cpu: measured.events === undefined ? undefined : cpuProfile(measured.events, CPU_FUNCTIONS), ratio: run.ratio, held: run.held, errors: run.errors, warnings: run.warnings });
     }
   } finally {
     await browser.close();

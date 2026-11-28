@@ -189,3 +189,25 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   assert.throws(() => keysOnly.pinch({ x: 1, y: 1, scale: 2 }), /gestures do not include "pinch"/u);
   keysOnly.stop();
 });
+
+// A wheel or pinch message finds its hit when first read (hit-scene.ts lazyAt), against the state it was made in.
+test("a wheel message read frames later still names what was under it when it was made", () => {
+  const seen: Msg[] = [];
+  const counting: PlaygroundModule = { ...module, gestures: { use: ["wheel"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" && typeof model === "number" ? (seen.push(msg), model + 1) : model) };
+  const fake = fakeSurface();
+  const events: EmittedEvent[] = [];
+  const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {}, onEvent: (e) => void events.push(e) });
+  runtime.start();
+  step();
+  step();
+  for (let i = 0; i < 3; i++) {
+    runtime.wheel({ x: 5, y: 5, dx: 0, dy: 10 });
+    step();
+  }
+  for (let i = 0; i < 5; i++) step();
+  runtime.stop();
+  assert.deepEqual(seen.map((m) => (m.type === "wheel" ? m.target : undefined)), ["m0", "m1", "m2"]);
+  assert.deepEqual(events.map((e) => e.targets), [["m0"], ["m1"], ["m2"]]);
+  assert.deepEqual(JSON.parse(JSON.stringify(seen[0])).targets, ["m0"], "a spread or JSON sees the targets");
+  assert.deepEqual(fake.records, [], "each frame drew its end state: nothing recorded again");
+});

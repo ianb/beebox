@@ -220,7 +220,7 @@ export class HtmlLayer {
       e = entry;
     }
     e.spec = spec;
-    e.close.hidden = !spec.close;
+    if (e.close.hidden !== !spec.close) e.close.hidden = !spec.close;
     if (e.shown !== spec.markdown) this.#fill(e, spec.markdown);
   }
 
@@ -279,26 +279,30 @@ export class HtmlLayer {
       this.#entries.set(spec.key, e);
     }
     e.spec = spec;
-    e.root.setAttribute("data-direction", spec.direction);
+    // Written only when they change: a write each frame would make every frame lay the page out again.
+    attr(e.root, "data-direction", spec.direction);
     for (const item of spec.items) {
       const b = e.buttons.get(item.key);
       if (b === undefined) continue;
-      b.textContent = item.label;
-      b.disabled = item.disabled;
-      if (item.pressed === undefined) b.removeAttribute("aria-pressed");
-      else b.setAttribute("aria-pressed", String(item.pressed));
+      if (b.textContent !== item.label) b.textContent = item.label;
+      if (b.disabled !== item.disabled) b.disabled = item.disabled;
+      attr(b, "aria-pressed", item.pressed === undefined ? undefined : String(item.pressed));
     }
   }
 
-  /** Lay the layer over the canvas, then each node by its anchor: sizes are read first, positions written after. */
+  /**
+   * Lay the layer over the canvas, then each node by its anchor: the canvas's box and the nodes' sizes are read
+   * before positions are written, every value is written only when it changes, and a node moves by `transform`, so a
+   * frame where only positions change lays nothing out again.
+   */
   #layout(): void {
     const c = this.#canvas;
-    const style = this.element.style;
-    style.left = `${String(c.offsetLeft)}px`;
-    style.top = `${String(c.offsetTop)}px`;
-    style.width = `${String(c.offsetWidth)}px`;
-    style.height = `${String(c.offsetHeight)}px`;
-    const stage = { w: c.offsetWidth, h: c.offsetHeight };
+    const at = { left: c.offsetLeft, top: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight };
+    css(this.element, "left", `${String(at.left)}px`);
+    css(this.element, "top", `${String(at.top)}px`);
+    css(this.element, "width", `${String(at.w)}px`);
+    css(this.element, "height", `${String(at.h)}px`);
+    const stage = { w: at.w, h: at.h };
     // CSS pixels per logical pixel, on each axis.
     const k = this.#size.width > 0 && stage.w > 0 ? stage.w / this.#size.width : 1;
     const ky = this.#size.height > 0 && stage.h > 0 ? stage.h / this.#size.height : k;
@@ -308,33 +312,41 @@ export class HtmlLayer {
       const e = this.#entries.get(p.spec.key);
       if (e === undefined) continue;
       const shown = anchorShown(p.anchor, logical);
-      e.root.hidden = !shown;
+      if (e.root.hidden !== !shown) e.root.hidden = !shown;
       if (!shown) continue;
       const anchor = [p.anchor[0] * k, p.anchor[1] * ky] as const;
       if (e.kind === "popup") {
         const most = Math.min(e.spec.maxWidth * k, stage.w);
-        e.root.style.maxWidth = `${String(most)}px`;
-        e.root.style.minWidth = `min(8em, ${String(most)}px)`;
-        e.root.style.maxHeight = `${String(stage.h)}px`;
+        css(e.root, "max-width", `${String(most)}px`);
+        css(e.root, "min-width", `min(8em, ${String(most)}px)`);
+        css(e.root, "max-height", `${String(stage.h)}px`);
         const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
         const { rect, side } = placePopup({ anchor, side: e.spec.side, size, stage, gap: GAP });
         writes.push(() => {
-          e.root.setAttribute("data-side", side);
-          e.root.style.left = `${String(rect.x)}px`;
-          e.root.style.top = `${String(rect.y)}px`;
+          attr(e.root, "data-side", side);
+          css(e.root, "transform", `translate(${String(rect.x)}px, ${String(rect.y)}px)`);
         });
       } else {
-        e.root.style.fontSize = `${String(BUTTON_SIZE * k)}px`;
+        css(e.root, "font-size", `${String(BUTTON_SIZE * k)}px`);
         const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
         const rect = placeButtons({ anchor, corner: e.spec.corner, size, stage });
-        writes.push(() => {
-          e.root.style.left = `${String(rect.x)}px`;
-          e.root.style.top = `${String(rect.y)}px`;
-        });
+        writes.push(() => css(e.root, "transform", `translate(${String(rect.x)}px, ${String(rect.y)}px)`));
       }
     }
     for (const write of writes) write();
   }
+}
+
+/** Set an inline style property only when its value changes. */
+function css(...[el, property, value]: [HTMLElement, string, string]): void {
+  if (el.style.getPropertyValue(property) !== value) el.style.setProperty(property, value);
+}
+
+/** Set an attribute (or remove it, for undefined) only when it changes. */
+function attr(...[el, name, value]: [Element, string, string | undefined]): void {
+  if (el.getAttribute(name) === (value ?? null)) return;
+  if (value === undefined) el.removeAttribute(name);
+  else el.setAttribute(name, value);
 }
 
 /** Whether a plain wheel over a popup's body would scroll that body (it then keeps the wheel). */
