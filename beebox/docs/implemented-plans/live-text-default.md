@@ -1,10 +1,10 @@
 ---
 title: "On-device live text by default in Chrome"
-status: draft
+status: implemented
 workstream: live-text-default
 issues:
   - ../../../issues/features/2026-09-18-chrome-web-speech-stt-no-key.md
-  - ../../../issues/bugs/2026-11-19-on-device-live-text-silent-stall.md
+  - ../../../issues/closed/bugs/2026-11-19-on-device-live-text-silent-stall.md
 ---
 # On-device live text by default in Chrome
 
@@ -17,7 +17,7 @@ more people meet it.
 **Issues addressed:**
 [chrome-web-speech-stt-no-key](../../../issues/features/2026-09-18-chrome-web-speech-stt-no-key.md)
 (advanced, stays open: the real-voice check and `liveService` provenance remain);
-[on-device-live-text-silent-stall](../../../issues/bugs/2026-11-19-on-device-live-text-silent-stall.md)
+[on-device-live-text-silent-stall](../../../issues/closed/bugs/2026-11-19-on-device-live-text-silent-stall.md)
 (resolved by Track 3). Searched `issues/` for "on-device", "live-engine",
 "live text": the other hits (iOS on-device HQ, quick-chat HQ, Apple speech
 bias, HQ default) are about iOS or the HQ pass and are out of scope.

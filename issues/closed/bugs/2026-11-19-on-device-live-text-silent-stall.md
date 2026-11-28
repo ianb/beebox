@@ -6,13 +6,16 @@ labels: [voice, transcription]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-browser-live-text-option — making on-device live text a Voice settings choice
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-28):** Resolved by the live-text-default branch (stall guard in transcription-browser-speech.ts). The speech-level threshold (SPEECH_LEVEL = 0.5) is not calibrated against a real mic; the boxholder's real-dictation check is the calibration.
 
 Chrome's on-device recognizer, used when a device picks "This device" under
 Voice settings → While you speak, can stop returning results mid-recording
 with no error and no `end` event. The research measured it in 1 of 8 runs with
 5+ minutes of silence and did not reproduce it in 3 repeats
-([research](../../research/browser-live-stt/README.md), "Silent failure").
+([research](../../../research/browser-live-stt/README.md), "Silent failure").
 When it happens, live text and spoken keywords stop; the recording continues.
 The existing 5-minute idle close limits exposure.
 
@@ -36,7 +39,7 @@ The threshold needs calibration against a real microphone's noise floor.
 ## Update (2026-11-28)
 
 The guard shipped with on-device-by-default
-([plan](../../beebox/docs/plans/live-text-default.md), Track 3): 4 s of heard
+([plan](../../../beebox/docs/implemented-plans/live-text-default.md), Track 3): 4 s of heard
 speech with no result replaces the recognizer, up to 3 times a segment, then
 it gives up with a notice. `abandonLive` now clears `browserSpeech`. The
 speech threshold (`SPEECH_LEVEL = 0.5`) is not calibrated against a real
