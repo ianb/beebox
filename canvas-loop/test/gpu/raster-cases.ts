@@ -259,3 +259,35 @@ export async function nestedTilesNeverRefused(handle: GpuHandle): Promise<void> 
     uncached.destroy();
   }
 }
+
+/**
+ * A scene past the frame's new-raster budget (150 canvas-sized pictures, about 72 MB of new tiles): presented
+ * repeatedly, as a browser does while tiles are refused, it converges to the exact full image; a complete present
+ * draws it at once, and a capture (`render`) always draws everything.
+ */
+export async function budgetConverges(handle: GpuHandle): Promise<void> {
+  const size = { width: 400, height: 300 };
+  const draw = (v: View): Drawing => Array.from({ length: 150 }, (_, i) => v.place(v.picture({ key: `sheet-${String(i)}`, width: 400, height: 300 }, () => [v.rect(0, 0, 400, 300, { fill: "rgba(0,0,0,0.004)" }), v.rect((i % 15) * 26 + 4, Math.floor(i / 15) * 29 + 4, 18, 18, { fill: "#d02020" })]), 0, 0));
+  const rec = new SceneRecorder(size);
+  const capture = new GpuRenderer(handle, { meshes: false });
+  const browser = new GpuRenderer(handle, { meshes: false });
+  const fresh = new GpuRenderer(handle, { meshes: false });
+  const target = handle.device.createTexture({ size: [400, 300], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC });
+  try {
+    const full = await capture.render(rec.record(draw).scene, 1);
+    assert.equal(capture.stats.turns.tilesRefused, 0, "a capture refuses nothing");
+    let presents = 0;
+    let px = await browser.present(rec.record(draw).scene, { ratio: 1, target, read: true });
+    assert.ok(browser.stats.turns.tilesRefused > 0, "the first browser present refuses tiles past the budget");
+    while (browser.stats.turns.tilesRefused > 0 && ++presents < 30) px = await browser.present(rec.record(draw).scene, { ratio: 1, target, read: true });
+    assert.equal(browser.stats.turns.tilesRefused, 0, `converged after ${String(presents)} more presents`);
+    assert.equal(maxDiff(px?.data ?? new Uint8Array(), full.data), 0, "the converged browser frame is the capture's");
+    const all = await fresh.present(rec.record(draw).scene, { ratio: 1, target, read: true, complete: true });
+    assert.equal(maxDiff(all?.data ?? new Uint8Array(), full.data), 0, "a complete present draws it all at once");
+  } finally {
+    target.destroy();
+    capture.destroy();
+    browser.destroy();
+    fresh.destroy();
+  }
+}

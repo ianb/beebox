@@ -83,12 +83,12 @@ export class Lowering {
   /** Whether a shader effect with this source draws (compiled here, shaders not off); one that does not is planned as absent. */
   readonly #shaderOk: (source: string) => boolean;
 
-  constructor(options: { meshes: MeshPlacer | undefined; colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
+  constructor(options: { defer: boolean; meshes: MeshPlacer | undefined; colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
     this.#shaderOk = options.shaderOk;
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#pictures = new PicturePlacer<Here>({
-      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas,
+      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas, defer: options.defer,
       lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);

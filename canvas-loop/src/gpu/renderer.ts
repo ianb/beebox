@@ -48,7 +48,7 @@ import { limitsOf, readPixels } from "./readback.js";
 
 export type { MarkPeak } from "./peaks.js";
 export type { Budget, Counter, Share, Source, Work } from "./budget.js";
-export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, budgetFor, emptyWork } from "./budget.js";
+export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, TileRetries, budgetFor, emptyWork } from "./budget.js";
 export type { FrameStats } from "./frame.js";
 export type { Pixels } from "./readback.js";
 export { ShaderCompileError } from "./shader-user.js";
@@ -138,7 +138,7 @@ export class GpuRenderer {
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
-  #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean }): Encoded {
+  #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean; complete?: boolean }): Encoded {
     const device = this.#gpu.device;
     const t0 = performance.now();
     this.#timer?.begin();
@@ -146,7 +146,7 @@ export class GpuRenderer {
     this.#kept.beginFrame();
     this.#rasters.beginFrame();
     const work = new WorkTally();
-    const lowering = new Lowering({ meshes: this.#mesh.beginFrame(this.#gpu.colors), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
+    const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
     chargeDrawn(jobs, work);
@@ -268,9 +268,11 @@ export class GpuRenderer {
   /**
    * Render `scene` into `target` (an rgba8unorm texture, such as a WebGPU
    * canvas's). With `read`, the same frame is also read back (the bytes the
-   * target received), else nothing is.
+   * target received), else nothing is. New picture tiles past the frame's
+   * budget wait for a later present (`stats.turns.tilesRefused`) unless
+   * `complete`; `render` and `measure` always draw every tile.
    */
-  async present(scene: Scene, a: { ratio: number; target: GPUTexture; read?: boolean }): Promise<Pixels | undefined> {
+  async present(scene: Scene, a: { ratio: number; target: GPUTexture; read?: boolean; complete?: boolean }): Promise<Pixels | undefined> {
     return this.#frame(scene, a, async (out) => (out.read === undefined ? undefined : readPixels(out)));
   }
 
@@ -293,7 +295,7 @@ export class GpuRenderer {
     this.#glyphs.clear();
   }
 
-  async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean }, (out: Encoded) => Promise<T>]): Promise<T> {
+  async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean; complete?: boolean }, (out: Encoded) => Promise<T>]): Promise<T> {
     const device = this.#gpu.device;
     const most = device.limits.maxTextureDimension2D;
     const [w, h] = [Math.ceil(scene.width * a.ratio), Math.ceil(scene.height * a.ratio)];

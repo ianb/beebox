@@ -33,7 +33,7 @@ import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonRece
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
 import { meshCache, meshClips, meshHairlines, meshKinds, meshShared } from "./mesh-cases.js";
-import { emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTilesNeverRefused, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
+import { budgetConverges, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTilesNeverRefused, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
 import { CASES } from "./dev-loop/cases.js";
@@ -270,6 +270,7 @@ onGpu("a walk cycle's poses are each drawn once and reused when they come back",
 onGpu("a picture with a smudge across the tile edge draws as one layer, as a group does", smudgeAcrossTiles);
 onGpu("a tile placed twice in a frame is drawn once and kept once", tilePlacedTwice);
 onGpu("nested picture tiles are never refused, so a kept parent misses no part", nestedTilesNeverRefused);
+onGpu("a scene past the new-tile budget converges to the full image in the browser path; captures and complete presents draw it at once", budgetConverges);
 onGpu("the mesh path matches the tile path for each kind it keeps (fills, strokes, gradients, dashes, holes, images, nested pictures, text)", meshKinds);
 onGpu("the mesh path's stencil clips: polygons, unions, nested and disjoint clips, holes, batch splits, culling, one composite under a clip", meshClips);
 onGpu("hairlines on the mesh path stay continuous and as dark as the tile path's", meshHairlines);
