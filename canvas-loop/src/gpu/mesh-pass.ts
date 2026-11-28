@@ -57,7 +57,6 @@ export class MeshPass {
   /** Multisampled colour and depth-stencil targets by size, kept while frames use them. */
   readonly #targets = new Map<string, Targets>();
   #frame = 0;
-  #enc: GPUCommandEncoder | undefined;
 
   constructor(device: GPUDevice) {
     this.#device = device;
@@ -98,8 +97,8 @@ export class MeshPass {
     return n;
   }
 
-  /** A new frame (its first mesh job): drop targets unused for two seconds of frames. */
-  #beginFrame(): void {
+  /** A new frame (every renderer frame): drop targets unused for two seconds of frames. */
+  beginFrame(): void {
     this.#frame++;
     for (const [k, t] of this.#targets) {
       if (t.frame >= this.#frame - KEEP_FRAMES) continue;
@@ -140,10 +139,6 @@ export class MeshPass {
   /** Draw `job`'s batch into a layer of its size, left in `job.tex`. */
   encode(...[job, a]: [Job, { f: Frame; cache: MeshCache }]): void {
     const { f } = a;
-    if (this.#enc !== f.enc) {
-      this.#enc = f.enc;
-      this.#beginFrame();
-    }
     f.stats.jobs++;
     const [w, h] = [widthOf(job.rect), heightOf(job.rect)];
     const tex = f.pool.acquire({ w, h, format: "rgba8unorm" });
@@ -152,7 +147,7 @@ export class MeshPass {
     const data = new ArrayBuffer(Math.max(1, ops.length) * UNIFORM_STRIDE);
     for (const [i, op] of ops.entries()) {
       const m = op.m;
-      new Float32Array(data, i * UNIFORM_STRIDE, 8).set([m[0], m[1], m[2], m[3], m[4] - job.rect.x0, m[5] - job.rect.y0, t.w, t.h]);
+      new Float32Array(data, i * UNIFORM_STRIDE, 8).set([m[0], m[1], m[2], m[3], m[4] - job.rect.x0, m[5] - job.rect.y0, w, h]);
       new Uint32Array(data, i * UNIFORM_STRIDE + 32, 1).set([op.k === "draw" || op.k === "image" ? op.base : 0]);
     }
     const uni = this.#device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
@@ -165,6 +160,8 @@ export class MeshPass {
       depthStencilAttachment: { view: t.depth.createView(), depthLoadOp: "clear", depthClearValue: 1, depthStoreOp: "discard", stencilLoadOp: "clear", stencilClearValue: 0, stencilStoreOp: "discard" },
       ...timed(f, "raster"),
     });
+    // The layer's own size, whatever target serves it, so a vertex lands on the same sub-pixel position every time.
+    pass.setViewport(0, 0, w, h, 0, 1);
     let pipe: Pipe | undefined;
     for (const [i, op] of ops.entries()) {
       const gpu = a.cache.gpu(op.kept, { layout: this.paintLayout, temp: f.temp });

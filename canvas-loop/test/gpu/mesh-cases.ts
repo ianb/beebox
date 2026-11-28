@@ -98,6 +98,12 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     const dot = v.picture({ key: "dot", width: 20, height: 20 }, () => [v.circle(10, 10, 8, { fill: "#e33", stroke: "#000", weight: 1 })]);
     return v.place(v.picture({ key: "outer", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), Array.from({ length: 6 }, (_, i) => v.place(dot, 10.3 + i * 30.25, 40.6))]), 0, 0);
   } });
+  await both(handle, { name: "a background between shapes in one run", size, draw: (v) => v.place(v.picture({ key: "bgmid", width: 200, height: 120 }, () => [v.rect(10, 10, 80, 80, { fill: "#c00" }), v.background("#00c"), v.rect(50, 30, 80, 60, { fill: "#0a0" })]), 0, 0) });
+  await both(handle, { name: "a background with its run's ink far away", size, draw: (v) => v.place(v.picture({ key: "bgfar", width: 100, height: 100 }, () => [v.background("#c00"), v.at({ translate: [1000, 0] }, v.rect(0, 0, 1, 1, { fill: "#000" }))]), 0, 0) });
+  await both(handle, { name: "a pixels image at a half-pixel placement", size, ratio: 1, draw: (v) => {
+    const img = v.pixels({ key: "one", width: 1, height: 1 }, (im) => im.data.set([0, 0, 0, 255]));
+    return v.place(v.picture({ key: "halfpx", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.at({ scale: 20 }, v.place(img, 0.5, 0.5))]), 0, 0);
+  } });
   await both(handle, { name: "text under a clip", size, draw: (v) => v.place(v.picture({ key: "label", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.clip([[0, 0], [120, 0], [120, 120], [0, 120]], v.text("Main Street", { x: 60, y: 60 }, { size: 22, fill: "#222" }))]), 0, 0) });
 }
 
@@ -125,6 +131,8 @@ export async function meshHairlines(handle: GpuHandle): Promise<void> {
   const size = { width: 200, height: 100 };
   for (const [name, m] of [["plain", [1, 0, 0, 1, 0, 0]], ["squashed", [1, 0, 0, 0.5, 0, 25]], ["sheared", [1, 0, 0.4, 1, -10, 0]]] as const) {
     const draw = (v: View): Drawing => v.at({ matrix: m }, v.place(v.picture({ key: `hair-${name}`, width: 200, height: 100 }, () => [
+      // A shear inside the picture: a horizontal line keeps its thickness, so it must still be widened.
+      v.at({ matrix: [1, 0, 3, 1, -100, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", weight: 0.3 })),
       v.rect(0, 0, 200, 100, { fill: "#fff" }),
       [0.2, 0.4, 0.6].flatMap((w, i) => [v.line(5, 10 + i * 25 + i * 0.3, 195, 14 + i * 25, { stroke: "#000", weight: w * 2 }), v.line(10 + i * 60, 5, 40 + i * 60, 95, { stroke: "#000", weight: w * 2 })]),
     ]), 0, 0));
@@ -177,12 +185,14 @@ export async function meshCache(handle: GpuHandle): Promise<void> {
   try {
     const first = await warm.render(at(1), 2);
     assert.ok(warm.stats.meshes.compiled > 0 && warm.stats.meshes.uploaded > 0, "the first frame compiles and uploads");
+    const firstUpload = warm.stats.meshes.uploaded;
     const again = await warm.render(at(1), 2);
     // Only the background's one quad is made each frame.
     assert.ok(warm.stats.meshes.compiled === 0 && warm.stats.meshes.uploaded < 1024, `a warm frame compiles nothing and uploads only the background's quad (${String(warm.stats.meshes.uploaded)} bytes)`);
     assert.deepEqual(again.data, first.data, "warm equals first");
     assert.deepEqual((await cold.render(at(1), 2)).data, first.data, "uncached equals cached");
     assert.equal(cold.held.meshBuffers + cold.held.meshCpu, 0, "an uncached renderer keeps no meshes");
+    assert.equal(cold.stats.meshes.uploaded, firstUpload, "an uncached frame uploads each chunk once, as a cold cached one does");
     warm.release({ keepCpu: true });
     assert.equal(warm.held.meshBuffers + warm.held.meshTargets, 0, "a release frees every GPU buffer and target");
     assert.ok(warm.held.meshCpu > 0, "keepCpu keeps the compiled chunks");

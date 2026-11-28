@@ -2,8 +2,8 @@
 // offset in list coordinates; `lin`/`tr` take list coordinates to the layer's
 // pixels. A stroke piece thinner than a device pixel is widened to one pixel
 // about its anchor and its paint faded by its true width (the minimum drawn
-// width): the device half-width across the offset is |det L|·|o| / |L·t|, t
-// the unit perpendicular to the offset (a segment's tangent). Depth falls
+// width): the device half-width across a segment is |det T|·hw / |T·t|, T
+// the shape's whole transform and t its tangent in the shape's coordinates. Depth falls
 // with the shape id (`base` + id), so a shape never blends over itself and a
 // later shape lands over an earlier one. Paints follow shader-draw.ts `paint`:
 // solid (premultiplied), linear and radial gradients read in the shape's own
@@ -37,9 +37,17 @@ fn mapLin(v: vec2f) -> vec2f { return vec2f(u.lin.x * v.x + u.lin.z * v.y, u.lin
   var hwd = hw * sqrt(det);
   var off = o;
   let lo = length(o);
-  if (lo > 0.0) {
-    let t = vec2f(-o.y, o.x) / lo;
-    hwd = det * lo / max(length(mapLin(t)), 1e-12);
+  if (lo > 0.0 && hw > 0.0) {
+    // The offset in the shape's own coordinates (the paint's inverse undoes the at scopes baked into the list), its
+    // perpendicular there, and that tangent back in the list: the half-width across the segment under the whole
+    // transform, whatever shear lies inside or outside the picture.
+    let q = paints[paint].inv0;
+    let ns = vec2f(q.x * o.x + q.z * o.y, q.y * o.x + q.w * o.y);
+    let ls = length(ns);
+    let ts = vec2f(-ns.y, ns.x) / max(ls, 1e-12);
+    let dl = q.x * q.w - q.y * q.z;
+    let lt = vec2f(q.w * ts.x - q.z * ts.y, -q.y * ts.x + q.x * ts.y) / dl;
+    hwd = det / abs(dl) * ls / max(length(mapLin(lt)), 1e-12);
     if (hwd < 0.5) { off = o * (0.5 / max(hwd, 1e-6)); }
   }
   var out: O;

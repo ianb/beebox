@@ -24,7 +24,7 @@ export type Cmd =
   | { readonly k: "enter"; readonly first: number; readonly count: number; readonly box: Box; readonly leave: number }
   | { readonly k: "leave"; readonly first: number; readonly count: number }
   /** A `pixels` placement's quad (its paint samples the image). */
-  | { readonly k: "image"; readonly first: number; readonly count: number; readonly box: Box; readonly image: PixelsVersion }
+  | { readonly k: "image"; readonly first: number; readonly count: number; readonly box: Box; readonly image: PixelsVersion; readonly m: Mat }
   /** Nodes lowered every frame on the ordinary path, wrapped in the `at` and `clip` scopes around them in this list. */
   | { readonly k: "left"; readonly nodes: readonly SceneNode[]; readonly box: Box | undefined }
   /** `background`: the placed picture's box, filled each frame under its placement. */

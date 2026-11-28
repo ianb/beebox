@@ -29,6 +29,7 @@ export class Meshes {
   /** This frame's placer, or undefined when the path is off. */
   beginFrame(colors: ColorParser): MeshPlacer | undefined {
     this.#cache.beginFrame();
+    this.#pass.beginFrame();
     this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors }) : undefined;
     return this.#placer;
   }

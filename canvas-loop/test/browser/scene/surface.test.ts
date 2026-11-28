@@ -271,3 +271,34 @@ test("a frame that refused a picture tile is presented again without a new draw,
   assert.equal(draws, 1, "the sketch's draw ran once");
   await s.destroy();
 });
+
+test("a scene that refuses a tile on every present is presented again at most 30 times", async () => {
+  let presents = 0;
+  let draws = 0;
+  const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
+  // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
+  const canvas = { getContext: () => ctx, style: {} } as unknown as HTMLCanvasElement;
+  // Every present refuses a tile (work it draws is never kept).
+  const refusing = (): SurfaceRenderer => {
+    const base = renderer();
+    return {
+      ...base,
+      present: async () => {
+        presents++;
+      },
+      get stats() {
+        // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
+        return { pictures: [], work: emptyWork(), turns: { tilesRefused: 1 } } as unknown as SurfaceRenderer["stats"];
+      },
+    };
+  };
+  const s = new SceneSurface({ canvas, size: { width: 40, height: 30 }, ratio: 1, seed: 1, decl: {}, draw: () => {
+    draws++;
+    return null;
+  }, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: refusing });
+  s.draw({}, {});
+  for (let i = 0; i < 80; i++) await new Promise((r) => setTimeout(r, 0));
+  assert.equal(presents, 31, "the first present and 30 more");
+  assert.equal(draws, 1, "the sketch's draw ran once");
+  await s.destroy();
+});
