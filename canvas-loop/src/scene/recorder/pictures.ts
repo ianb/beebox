@@ -56,6 +56,19 @@ export function sameData(a: unknown, b: unknown): boolean {
   return ka.every((k) => Object.hasOwn(b, k) && sameData(Reflect.get(a, k), Reflect.get(b, k)));
 }
 
+/**
+ * A string equal for any two values `sameData` finds equal (keys sorted, 0 and −0 alike), so a key's versions can be
+ * bucketed by their deps: a lookup compares only versions in its bucket, not every version of the key.
+ */
+export function dataKey(v: unknown): string {
+  if (v === null || v === undefined || typeof v !== "object") return typeof v === "string" ? JSON.stringify(v) : `${typeof v}:${String(v)}`;
+  if (Array.isArray(v)) return `[${v.map((x: unknown) => dataKey(x)).join(",")}]`;
+  return `{${Object.keys(v)
+    .toSorted()
+    .map((k) => `${JSON.stringify(k)}:${dataKey(Reflect.get(v, k))}`)
+    .join(",")}}`;
+}
+
 function isVersion(x: object): boolean {
   const kind: unknown = Reflect.get(x, "kind");
   return (kind === "picture" || kind === "pixels") && Object.hasOwn(x, "key") && Object.hasOwn(x, "deps");
@@ -101,6 +114,8 @@ interface Entry {
   readonly use: Use;
   /** About how many bytes the recording holds. */
   readonly weight: number;
+  /** Dropped from the table (its version may still be held by a scene). */
+  gone: boolean;
 }
 
 /** Bytes of recordings not asked for in the last two frames that the table keeps. */
@@ -118,6 +133,9 @@ export const AUDIT_EVERY = 30;
 /** The versions a sketch's pictures have recorded, across frames. */
 export class PictureTable {
   readonly #entries = new Map<string, Entry[]>();
+  /** The same entries by key and `dataKey` of their deps, and by version. */
+  #buckets = new Map<string, Entry[]>();
+  readonly #byVersion = new WeakMap<Version, Entry>();
   /** Per key: the last frame a new version was added, how many frames running had one, and the uses of the versions added in the run's last `REUSE_WINDOW + 3` frames. */
   readonly #runs = new Map<string, { frame: number; run: number; uses: Use[] }>();
   #frame = 0;
@@ -132,6 +150,7 @@ export class PictureTable {
     for (const e of idle.toSorted((a, b) => a.lastAsked - b.lastAsked)) {
       if (weight <= IDLE_BUDGET) break;
       weight -= e.weight;
+      e.gone = true;
       drop.add(e);
     }
     for (const [key, list] of this.#entries) {
@@ -139,11 +158,17 @@ export class PictureTable {
       if (keep.length === 0) this.#entries.delete(key);
       else this.#entries.set(key, keep);
     }
+    const buckets = new Map<string, Entry[]>();
+    for (const [bucket, list] of this.#buckets) {
+      const keep = list.filter((e) => !drop.has(e));
+      if (keep.length > 0) buckets.set(bucket, keep);
+    }
+    this.#buckets = buckets;
   }
 
   /** The version for these values, if recorded and kept. */
   find(id: { kind: Version["kind"]; key: string; size: Size | undefined; deps: readonly unknown[] | undefined; paper?: PaperSettings }): Version | undefined {
-    const hit = this.#entries.get(id.key)?.find((e) => {
+    const hit = this.#buckets.get(`${id.key}\u0000${dataKey(id.deps)}`)?.find((e) => {
       const v = e.version;
       const size = id.size === undefined ? v.kind === "picture" && !v.sized : (v.kind === "pixels" || v.sized) && v.width === id.size.width && v.height === id.size.height;
       return v.kind === id.kind && size && sameData(v.deps, id.deps) && (v.kind !== "picture" || sameData(v.paper, id.paper));
@@ -165,9 +190,15 @@ export class PictureTable {
    */
   add(version: Version): number | undefined {
     const use: Use = { made: this.#frame, again: false };
+    const entry: Entry = { version, made: this.#frame, lastAsked: this.#frame, audited: this.#frame, use, weight: weightOf(version), gone: false };
     const list = this.#entries.get(version.key) ?? [];
-    list.push({ version, made: this.#frame, lastAsked: this.#frame, audited: this.#frame, use, weight: weightOf(version) });
+    list.push(entry);
     this.#entries.set(version.key, list);
+    const bucket = `${version.key}\u0000${dataKey(version.deps)}`;
+    const inBucket = this.#buckets.get(bucket) ?? [];
+    inBucket.push(entry);
+    this.#buckets.set(bucket, inBucket);
+    this.#byVersion.set(version, entry);
     const last = this.#runs.get(version.key);
     const run = last === undefined ? 1 : last.frame === this.#frame ? last.run : last.frame === this.#frame - 1 ? last.run + 1 : 1;
     const oldest = this.#frame - REUSE_WINDOW - 2;
@@ -186,7 +217,7 @@ export class PictureTable {
    * are found whichever asks first.
    */
   auditDue(version: Version): boolean {
-    const entry = this.#entries.get(version.key)?.find((e) => e.version === version);
+    const entry = this.#kept(version);
     if (entry === undefined) return true;
     const due = this.#frame - entry.made <= AUDIT_FIRST || entry.audited === this.#frame || this.#frame - entry.audited >= AUDIT_EVERY;
     if (due) entry.audited = this.#frame;
@@ -195,12 +226,20 @@ export class PictureTable {
 
   /** Whether `version` was added this frame (so asking for it again this frame was a second call). */
   madeThisFrame(version: Version): boolean {
-    return this.#entries.get(version.key)?.some((e) => e.version === version && e.made === this.#frame) === true;
+    return this.#kept(version)?.made === this.#frame;
+  }
+
+  /** `version`'s entry while the table keeps it. */
+  #kept(version: Version): Entry | undefined {
+    const entry = this.#byVersion.get(version);
+    return entry?.gone === false ? entry : undefined;
   }
 
   /** Forget every version, so each picture records again (a web font loaded). */
   clear(): void {
+    for (const list of this.#entries.values()) for (const e of list) e.gone = true;
     this.#entries.clear();
+    this.#buckets.clear();
   }
 
   /** How many versions are kept (for transcripts and tests). */
