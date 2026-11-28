@@ -78,17 +78,21 @@ is not a problem.
 
 ### When it goes wrong or does nothing
 
-- Default engine cannot start (the pack check fails, `start` throws): the
-  segment uses the box's service, as if the device had no pack. The person
-  did not opt out of the service, so falling back sends nothing they refused.
+- Default engine cannot start (the pack check fails, the track or `start`
+  throws): the segment uses the box's service, as if the device had no pack.
+  The person did not opt out of the service, so falling back sends nothing
+  they refused. For the rest of the page the default resolves to the service,
+  so Voice settings shows the box service row checked, which is the engine
+  in use.
 - A device that explicitly chose "This device" keeps today's behavior: no
   live text and a notice when the engine cannot run
   (`transcription-browser-speech.ts:214-216`).
 - The download fails or the browser refuses: an error toast, the offer
   closes, and the Voice settings row still says "First use downloads about
   220 MB".
-- A stall that the guard cannot cure (three restarts in one segment): live
-  text stops updating; the recording continues and HQ runs as usual.
+- A stall that the guard cannot cure (a fourth stall in one segment): the
+  link gives up through its existing error path, so the person sees a notice
+  that live text stopped; the recording continues and HQ runs as usual.
 
 ### Walkthrough
 
@@ -96,10 +100,11 @@ James, Chrome, no pack, no stored choice. He taps the mic. The actor calls
 `startBrowserSpeech`; it finds no stored choice and availability
 `downloadable`, returns "use the service", and marks the offer eligible. The
 actor opens the Voxtral socket as today; live text arrives from Voxtral. He
-says "send message"; the segment ends. The status-banner area shows "Chrome
-can make live text on this device instead of using Voxtral. It downloads
-about 220 MB once. [Download] [No thanks]". The device records that it showed
-the offer. He clicks Download. The banner reads "Downloading on-device
+says "send message"; the segment ends (the mic may re-arm at once). The
+status-banner area shows "Chrome can make live text on this device instead of
+using the box's live service. It downloads about 220 MB once. [Download] [No
+thanks]". Once shown, it stays for the rest of the page, through later
+segments, until he answers it. The device records that it showed the offer. He clicks Download. The banner reads "Downloading on-device
 speech…". When `install()` resolves true, the banner reads "On-device live
 text is ready." with a dismiss control. His next segment finds availability
 `available` and no stored choice, and uses the on-device engine. Voice
@@ -235,7 +240,13 @@ are this app's own UI and logic.
   (including `null` while unknown) → `{service, offer: false}`.
   `startBrowserSpeech` returns `"use-service"` (renamed from
   `"not-opted-in"`) when the decision is service, or when a default browser
-  decision cannot start (no ctor, no track, `start` throws). It sets the offer
+  decision cannot start (no ctor, no track, track creation or `start`
+  throws; track creation moves inside the same try, since today
+  `opts.track()` at `:219` runs outside it and builds Web Audio nodes). A
+  default start failure sets a per-page `onDeviceFailed` flag in the store;
+  `resolveLiveEngine` takes it and resolves a default to the service, so the
+  settings show the engine in use. `startBrowserSpeech` takes an optional
+  `env` (`stored`, `availability`, `ctor`) so a test reaches each result. It sets the offer
   eligible when `offer` is true. A chosen browser keeps the existing
   `{ unavailable, notice }` results.
 - **Vocabulary lock-ins:** stored value `"service"`; the
@@ -265,7 +276,13 @@ are this app's own UI and logic.
   `DeviceSpeechOption` reads the store instead of local state and refreshes it
   after an install. Picking a box row always stores `"service"` (even when the
   row was already the box's service), because that is the explicit choice.
-  Picking "This device" stores `"browser"` (unchanged).
+  Picking "This device" stores `"browser"` even when the row is already
+  checked by default (today `device-speech-option.tsx:64` skips the write when
+  `chosen`). A browser with no local recognizer skips the `"service"` write,
+  so a storage failure there cannot block the box-wide change (decision 4).
+  The offer's "Download" only installs the pack and leaves the stored choice
+  absent: the default then picks on-device once the pack is available, and
+  the service keeps live text working during the download.
 - **Depends on:** `DeviceSpeechOption`'s availability fetch is in local
   state at `device-speech-option.tsx:37-45`; the panel passes
   `chosen={deviceEngine === "browser"}` at `panels.tsx:156`.
@@ -286,7 +303,8 @@ are this app's own UI and logic.
   `heard: () => !this.held && getMicLevel() >= SPEECH_LEVEL` with
   `SPEECH_LEVEL = 0.5` (about 15/255 average frequency magnitude through
   `readLevel`'s curve). `abandonLive` also sets `this.browserSpeech = null`.
-  A stall restart logs one `console.warn` so a real-mic check can see it.
+  A stall after the cap calls `giveUp`, so the person gets the existing
+  notice instead of silence. A stall restart logs one `console.warn` so a real-mic check can see it.
 - **Depends on:** `held` mutes the recognizer's track but not the analyser
   (`mic-capture/core.ts:169-171` sets the speech gain only), so `heard` must
   exclude held time. The rapid-restart cap counts restarts within 1 s
@@ -305,15 +323,18 @@ are this app's own UI and logic.
 - **Direction:** `components/chat/VoiceChip/on-device-offer.tsx`: a small
   external store (`eligible` set by `startBrowserSpeech`; `shown` read from
   `bbx:live-engine-offer`; a per-page phase `offer | downloading | ready |
-  closed`). `OnDeviceOffer({ idle })` renders when eligible, not shown before
-  this page, and `idle` is true; on first render it writes the mark.
+  closed`). `OnDeviceOffer({ idle })` first appears when eligible, not shown on
+  an earlier page, the stored choice is still absent, availability is still
+  `downloadable`, and `idle` is true. Once it has appeared it stays for the
+  page whatever `idle` does, so a spoken send that re-arms the mic at once
+  (`useRealtimeTranscription/hook.ts:134`) cannot spend the offer unseen. An
+  effect writes the mark after the first commit.
   "Download" calls `installBrowserSpeech` in the click handler, then refreshes
   the availability store; true → "ready", false or a throw → `toastError` and
   "closed". "No thanks" → "closed". Placed in
   `InteractiveChat/view.tsx`'s `statusBanners` with
-  `idle={voice.transcription.state === "idle"}`. The text names the box's
-  service with `transcriptionServiceLabel` from the cached
-  `trpc.transcription.config` query.
+  `idle={voice.transcription.state === "idle"}`. The text says "the box's live
+  service", so the component needs no config query.
 - **Depends on:** `TranscriptionState` includes `"idle"`
   (`machines/transcription-events.ts:27`); `voice.transcription` is in scope at
   `InteractiveChat/view.tsx:189`.
@@ -338,7 +359,9 @@ None: no sub-question needs its own design step.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | `available()` rejects for a device with no stored choice | Planned (decision table: `unavailable`) | Yes, `.catch` → `unavailable` → service | Silent; correct behavior |
-| Default browser: track null or `start` throws | Planned (resolution) | Planned: fall back to service | Silent; correct behavior |
+| Default browser: track null, track creation or `start` throws | Planned (`startBrowserSpeech` with `env`) | Planned: fall back to service, per-page flag | Settings show service |
+| Stall after the cap | Planned | Planned: `giveUp` | Clear (notice) |
+| Storage write fails on a browser with no local recognizer | No | Planned: skip the device write | Box change proceeds |
 | Mid-segment fatal error under default | No | Yes: `abandonLive`, notice | Clear (notice) |
 | Stall: no results while speaking | Planned | Planned: restart, cap 3 | Silent restart; after cap, live text stops |
 | Loud non-speech triggers false stall | Planned (cap) | Cap 3 per segment | Silent; bounded |
@@ -385,6 +408,18 @@ Walk (opting out): Voice settings → a box row → `setLiveEngine("service")`
 - iOS: the WKWebView fails `isLocalRecognizer`; no HTTP or bridge contract
   changes, so bbx-ios-overlap does not apply.
 
+## Plan review (codex gpt-6.2-astra, round 1)
+
+Accepted and folded in: settings show the service after a default start
+failure; track creation inside the start boundary, with a startup test; a
+device-row click writes `"browser"` even when checked by default; the offer
+survives an immediate re-arm and rechecks before showing; a stall after the
+cap gives up visibly; no device write on browsers without a local
+recognizer. Not changed: an explicit "This device" choice with no pack keeps
+the 2026-10-30 decision (no fallback); the boxholder's handoff calls this
+deliberate. Kept as a rollout risk for the boxholder: devices whose earlier
+service pick removed the key now resolve by default.
+
 ## Open design questions
 
 None blocking. `SPEECH_LEVEL` and `STALL_MS` need the boxholder's real-mic
@@ -396,6 +431,9 @@ No new agent-facing concept: this is browser UI and per-device state.
 
 ## What will hold this after it ships
 
+- `startBrowserSpeech` with `env`: chosen browser + `downloadable` →
+  `unavailable` notice; default + throwing `start` → `"use-service"` and the
+  per-page flag; stored service → `"use-service"`.
 - `resolveLiveEngine` decision table in
   `test/lib/audio/live-engine.test.ts`: every stored value × availability.
 - `BrowserSpeechLink` stall tests in the existing test file with a fake
