@@ -26,6 +26,8 @@ export interface DriveFile {
    * the target has to follow this itself.
    */
   shortcutDetails?: { targetId: string; targetMimeType?: string };
+  /** Private app properties; `bbxScratch: "1"` marks a scratch import doc (`SCRATCH_PROPERTY`). */
+  appProperties?: Record<string, string>;
 }
 
 export interface SheetProperties {
@@ -60,14 +62,13 @@ export interface DriveComment {
 }
 
 /**
- * Narrow shape of the Google Docs API document resource.
+ * Narrow shape of the Google Docs API document resource, as read with
+ * `includeTabsContent=true`.
  *
- * Only the fields we actually inspect for lossy-content detection.
- * `body.content` is recursive — `table` and `tableOfContents` can themselves
- * contain structural elements — but we only walk the top-level paragraphs
- * for the features we care about (text run equations, suggestion ranges).
- * Other lossy features (footnotes, inline objects) are exposed as keyed
- * dictionaries at the document root.
+ * Only the fields the connector inspects: the tab tree, and per tab the body
+ * (walked for lossy-content detection and tab text) plus the keyed footnote
+ * and inline-object dictionaries. With `includeTabsContent=true` the API
+ * leaves the top-level `body` out; every reader goes through `tabs`.
  */
 export interface DocumentTextRun {
   content?: string;
@@ -78,23 +79,51 @@ export interface DocumentTextRun {
 
 export interface DocumentParagraphElement {
   equation?: unknown;
+  /** Read only by the tab copier, which refuses it (the Docs API cannot insert one). */
+  horizontalRule?: unknown;
   inlineObjectElement?: { inlineObjectId: string };
   footnoteReference?: { footnoteId: string };
   textRun?: DocumentTextRun;
 }
 
+export interface DocumentTable {
+  tableRows?: Array<{ tableCells?: Array<{ content?: DocumentStructuralElement[] }> }>;
+}
+
 export interface DocumentStructuralElement {
+  endIndex?: number;
   paragraph?: { elements?: DocumentParagraphElement[] };
-  table?: unknown;
+  table?: DocumentTable;
+}
+
+export interface DocumentBody {
+  content?: DocumentStructuralElement[];
+}
+
+export interface DocumentTabProperties {
+  tabId: string;
+  title: string;
+  parentTabId?: string;
+}
+
+export interface DocumentTab {
+  tabProperties: DocumentTabProperties;
+  documentTab?: {
+    body?: DocumentBody;
+    inlineObjects?: Record<string, unknown>;
+    footnotes?: Record<string, unknown>;
+    /** List definitions, keyed by the `bullet.listId` paragraphs carry. */
+    lists?: Record<string, unknown>;
+  };
+  childTabs?: DocumentTab[];
 }
 
 export interface DocumentStructure {
   documentId: string;
   title: string;
-  revisionId: string;
-  body?: { content?: DocumentStructuralElement[] };
-  inlineObjects?: Record<string, unknown>;
-  footnotes?: Record<string, unknown>;
+  /** Absent on a read-only share: Google reports it only with edit access. */
+  revisionId?: string;
+  tabs: DocumentTab[];
 }
 
 export interface GoogleDriveService {
@@ -131,8 +160,35 @@ export interface GoogleDriveService {
     content: string;
   }): Promise<void>;
 
-  /** Fetch the structured Docs API representation of a Google Doc */
+  /** Fetch the structured Docs API representation of a Google Doc, every tab included */
   getDocument(fileId: string): Promise<DocumentStructure>;
+
+  /**
+   * Export one tab of a Google Doc as Markdown. Uses the Docs editor's export
+   * endpoint (undocumented; Drive's export has no tab parameter). Throws
+   * `TabExportError` on anything but a Markdown body.
+   */
+  exportDocTab(fileId: string, tabId: string): Promise<string>;
+
+  /**
+   * Create a scratch Google Doc from Markdown through Drive's importer, tagged
+   * with `SCRATCH_PROPERTY` so folder mirroring skips it and a sweep can
+   * delete it. Returns its file id.
+   */
+  importMarkdownAsDocument(opts: { name: string; markdown: string }): Promise<string>;
+
+  /** Scratch docs (tagged with `SCRATCH_PROPERTY`) last modified before `before`. */
+  listScratchDocuments(before: string): Promise<string[]>;
+
+  /** Permanently delete a Drive file. */
+  deleteFile(fileId: string): Promise<void>;
+
+  /**
+   * Apply Docs API requests in one atomic batch. With `requiredRevisionId`,
+   * Google rejects the whole batch if the doc changed since that revision
+   * (`RevisionMismatchError`).
+   */
+  batchUpdateDocument(fileId: string, opts: { requests: unknown[]; requiredRevisionId: string }): Promise<void>;
 
   /** List comments on a Drive file */
   listComments(fileId: string): Promise<DriveComment[]>;

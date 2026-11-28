@@ -50,6 +50,7 @@ export async function runDriveStatus(boxRoot: string): Promise<void> {
     if (summary.conflict) {
       console.log("    Conflict: merge the .remote.md beside the local copy, then delete it");
     }
+    if (summary.syncProblem !== null) console.log(`    Not pushed: ${summary.syncProblem}`);
     if (summary.error !== null) console.log(`    Error: ${summary.error}`);
     if (card.kind === "folder") {
       const problems = folderProblemCounts(card.content);
@@ -100,6 +101,7 @@ async function driveStatusValue(boxRoot: string): Promise<unknown> {
         driveModified: summary.driveModified,
         lastSync: card.kind === "folder" ? folders[card.driveId]?.lastSync ?? null : null,
         conflict: summary.conflict,
+        syncProblem: summary.syncProblem,
         error: summary.error,
         tabs: summary.tabs,
         lossy: summary.lossy,

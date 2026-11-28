@@ -205,8 +205,11 @@ export function decideWorkspaceNavigation(input: {
 }
 
 /**
- * Back is safe only on the show-conversation entry created immediately after
- * its recorded card entry. Any later replace/push must restore cards in place.
+ * Back is safe only on the show-conversation entry pushed directly after its
+ * card entry. A later replace rebuilds the entry without `returnRevision`, and
+ * a later push moves the index, so either restores cards in place. The two
+ * revisions need not be adjacent: after Back to an older card entry, the
+ * revision counter has already moved past it.
  */
 export function shouldRestoreMobileWithBack(
   entry: WorkspaceHistoryEntry | undefined,
@@ -214,5 +217,5 @@ export function shouldRestoreMobileWithBack(
 ): boolean {
   if (entry?.returnRevision === undefined || entry.returnIndex === undefined) return false;
   if (!isRevision(currentIndex)) return false;
-  return entry.returnIndex === currentIndex - 1 && entry.returnRevision === entry.revision - 1;
+  return entry.returnIndex === currentIndex - 1;
 }

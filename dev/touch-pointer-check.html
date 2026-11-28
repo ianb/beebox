@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touch pointer check (canvas-loop wheel and pinch)</title>
+<!--
+  Device check for plan:canvas-loop-wheel-and-pinch, track C: under each
+  `touch-action` value the plan uses, do two fingers reach the page as two
+  pointers, or does the browser cancel them when it starts a pan or zoom?
+  Self-contained: no network, nothing stored, nothing sent. Each box records
+  one gesture at a time (from the first finger down to the last finger up)
+  and shows a one-line result; "Copy results" copies every line.
+-->
+<style>
+  body { font: 15px/1.45 -apple-system, system-ui, sans-serif; margin: 0; padding: 12px; color: #0f172a; background: #f8fafc; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  ol { padding-left: 20px; margin: 6px 0 12px; }
+  .filler { height: 45vh; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #94a3b8; margin: 12px 0; }
+  .case { margin: 18px 0; }
+  .case h2 { font-size: 15px; margin: 0 0 4px; font-family: ui-monospace, Menlo, monospace; }
+  .box { height: 240px; border-radius: 10px; background: repeating-linear-gradient(45deg, #dbeafe 0 14px, #bfdbfe 14px 28px); display: flex; align-items: center; justify-content: center; color: #1e3a8a; font-weight: 600; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .live { font: 13px ui-monospace, Menlo, monospace; margin: 4px 0; color: #334155; }
+  .log { font: 12px/1.4 ui-monospace, Menlo, monospace; background: #0f172a; color: #e2e8f0; border-radius: 8px; padding: 8px; white-space: pre-wrap; min-height: 3em; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; margin: 4px 6px 4px 0; }
+  #copied { color: #15803d; margin-left: 6px; }
+</style>
+</head>
+<body>
+<h1>Touch pointer check</h1>
+<p>Five striped boxes below, each with a different <code>touch-action</code>. In <b>each box</b>, do these three gestures, one at a time, lifting all fingers between them:</p>
+<ol>
+  <li><b>Swipe</b>: one finger down inside the box, swipe up quickly.</li>
+  <li><b>Pinch</b>: two fingers inside the box at once, spread them apart.</li>
+  <li><b>Slow pinch</b>: one finger down inside the box, hold still for a second, then put a second finger down inside the box and spread.</li>
+</ol>
+<p>Then tap <b>Copy results</b> (top or bottom) and paste the text back. Each gesture adds one line under its box. <button id="copy1" type="button">Copy results</button><button id="reset1" type="button">Reset</button><span id="copied"></span></p>
+<div class="filler">space to scroll</div>
+<div id="cases"></div>
+<div class="filler">space to scroll</div>
+<p><button id="copy2" type="button">Copy results</button><button id="reset2" type="button">Reset</button></p>
+<script>
+"use strict";
+// The touch-action values the plan's touch rule uses (track C).
+const CASES = ["pan-x pan-y", "none", "pan-x pan-y pinch-zoom", "pinch-zoom", "auto"];
+const results = new Map(CASES.map((c) => [c, []]));
+
+function viewportScale() {
+  return window.visualViewport ? window.visualViewport.scale : 1;
+}
+
+function build(value) {
+  const wrap = document.createElement("div");
+  wrap.className = "case";
+  const title = document.createElement("h2");
+  title.textContent = `touch-action: ${value}`;
+  const box = document.createElement("div");
+  box.className = "box";
+  box.style.touchAction = value;
+  box.textContent = value;
+  const live = document.createElement("div");
+  live.className = "live";
+  const log = document.createElement("div");
+  log.className = "log";
+  wrap.append(title, box, live, log);
+
+  // One gesture: from the first finger down in the box until every pointer has
+  // ended and the touch sequence has ended too (a browser that took the touch
+  // for a pan cancels the pointers but keeps reporting touches).
+  let g = null;
+  const start = () => ({
+    down: new Set(), seen: new Set(), maxDown: 0, cancels: [], moves1: 0, moves2: 0, touches: 0,
+    wheels: 0, ctrlWheels: 0, touchMax: 0, scrollY0: window.scrollY, scale0: viewportScale(), t0: performance.now(),
+  });
+  const show = () => {
+    live.textContent = g === null ? "idle" : `down now ${g.down.size}, max ${g.maxDown}, cancels ${g.cancels.length}`;
+  };
+  // Called once the gesture has ended; `done` is its own record, so a next gesture starts fresh.
+  const finish = (done, endedAt) => {
+    const scrolled = Math.round(window.scrollY - done.scrollY0);
+    const zoom = viewportScale() / done.scale0;
+    const line = [
+      `pointers ${done.seen.size}`,
+      `max together ${done.maxDown}`,
+      `cancels ${done.cancels.length === 0 ? "none" : done.cancels.join(",")}`,
+      `moves with 1 down ${done.moves1}`,
+      `moves with 2 down ${done.moves2}`,
+      `touch events max fingers ${done.touchMax}`,
+      `page scrolled ${scrolled}px`,
+      `page zoom x${zoom.toFixed(2)}`,
+      `wheel ${done.wheels} (ctrl ${done.ctrlWheels})`,
+      `${Math.round(endedAt - done.t0)}ms`,
+    ].join(", ");
+    results.get(value).push(line);
+    log.textContent = results.get(value).map((l, i) => `${i + 1}. ${l}`).join("\n");
+  };
+  // The gesture ends when no pointer is down and no touch is on the screen.
+  const maybeEnd = () => {
+    if (g === null || g.down.size > 0 || g.touches > 0) return;
+    const done = g;
+    const endedAt = performance.now();
+    g = null;
+    show();
+    // Read the page's scroll and zoom now, not after a delay: a next gesture could have moved them by then.
+    finish(done, endedAt);
+  };
+  box.addEventListener("pointerdown", (e) => {
+    if (g === null) g = start();
+    g.down.add(e.pointerId);
+    g.seen.add(e.pointerId);
+    g.maxDown = Math.max(g.maxDown, g.down.size);
+    show();
+  });
+  box.addEventListener("pointermove", (e) => {
+    if (g === null || !g.down.has(e.pointerId)) return;
+    if (g.down.size >= 2) g.moves2 += 1;
+    else g.moves1 += 1;
+  });
+  const end = (e) => {
+    if (g === null || !g.down.has(e.pointerId)) return;
+    // A cancel is noted with how many fingers were down when it came.
+    if (e.type === "pointercancel") g.cancels.push(`${e.isPrimary ? "first" : "second"}@${g.down.size}down`);
+    g.down.delete(e.pointerId);
+    show();
+    maybeEnd();
+  };
+  box.addEventListener("pointerup", end);
+  box.addEventListener("pointercancel", end);
+  // Touch events too, passively: whether the browser still reports both fingers when it cancels the pointers,
+  // and when the last finger lifts. (Touch events go to the element a touch started on, so they keep coming.)
+  const touches = (e) => {
+    if (g === null && e.type === "touchstart") g = start();
+    if (g === null) return;
+    g.touches = e.touches.length;
+    g.touchMax = Math.max(g.touchMax, e.touches.length);
+    if (e.type === "touchend" || e.type === "touchcancel") maybeEnd();
+  };
+  for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) box.addEventListener(type, touches, { passive: true });
+  box.addEventListener("wheel", (e) => {
+    if (g === null) return;
+    g.wheels += 1;
+    if (e.ctrlKey) g.ctrlWheels += 1;
+  }, { passive: true });
+  show();
+  return wrap;
+}
+
+const host = document.getElementById("cases");
+for (const value of CASES) host.append(build(value));
+
+function text() {
+  const lines = [`touch-pointer-check, ${navigator.userAgent}`, `maxTouchPoints ${navigator.maxTouchPoints}, coarse ${matchMedia("(pointer: coarse)").matches}`];
+  for (const value of CASES) {
+    lines.push(`touch-action: ${value}`);
+    const r = results.get(value);
+    if (r.length === 0) lines.push("  (no gestures)");
+    r.forEach((l, i) => lines.push(`  ${i + 1}. ${l}`));
+  }
+  return lines.join("\n");
+}
+
+async function copy() {
+  const out = document.getElementById("copied");
+  try {
+    await navigator.clipboard.writeText(text());
+    out.textContent = "copied";
+  } catch {
+    // Clipboard refused (no secure context): show the text to copy by hand.
+    const pre = document.createElement("pre");
+    pre.className = "log";
+    pre.textContent = text();
+    document.body.append(pre);
+    out.textContent = "clipboard unavailable: select the text at the bottom of the page";
+  }
+}
+function reset() {
+  for (const value of CASES) results.set(value, []);
+  for (const el of document.querySelectorAll(".log")) el.textContent = "";
+  document.getElementById("copied").textContent = "";
+}
+for (const id of ["copy1", "copy2"]) document.getElementById(id).addEventListener("click", copy);
+for (const id of ["reset1", "reset2"]) document.getElementById(id).addEventListener("click", reset);
+</script>
+</body>
+</html>

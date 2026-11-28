@@ -62,7 +62,12 @@ desktop and phone.
 
 Each kind of card gets its own display: a recipe with scalable amounts, a
 dashboard or a todo list, a document, a spreadsheet, a PDF, a photo, a person,
-or a folder. A card shows
+or a folder. A plain text or code file (`.txt`, `.py`, `.ts`, and the like)
+opens on the same card surface. Code is coloured by language, in a smaller font
+with numbered lines, on a fixed light or dark panel that does not follow the
+card theme; a plain text file keeps the card's own paper and type. A code file
+over 64 thousand characters shows uncoloured, and a very long one unnumbered. A
+card shows
 its content on the front; turning it over shows its properties, such as the
 fields of its type, how it was found, its attachments, and its last change.
 Cards can also carry a card theme and a stock: plain, paper, sticky note, or
@@ -82,7 +87,7 @@ image itself, and to print the card on its own (the printed page ends with the
 box and the card's path, and, if you tick a box beside Print, a QR code of the
 card's address). A document card can mark one region as a composition, the piece of writing you
 are making, as distinct from the notes and agent remarks around it. The card
-shows that region as its own block with an Edit button and a Copy button. Edit
+shows that region as its own block with an Edit button and a Copy… button. Edit
 opens a text editor on the region only. It saves to disk as you type without
 making a commit, folds in changes the agent makes to the region at the same
 time, and commits when you press Commit. Inside a composition the text is yours
@@ -91,11 +96,13 @@ agent's. An Accept button (or Ctrl or Cmd with Shift and Enter) turns the
 agent's words at your selection into your own. A marks menu in the editor's
 header lists every open mark, with actions to remove all notes, keep all
 checked words, or accept all the agent's words (with a warning, because that
-changes whose words they are); each of those is its own commit. Copy gives a
-publishing copy: the agent's words go out as plain text and stay marked in the
-box. If a gap or a note is still open, Copy instead says what is left and how to
-clear each one, so nothing publishes with a hole in it. A "Copy draft with
-marks" option gives another reader a copy that labels the agent's words. A long
+changes whose words they are); each of those is its own commit. Copy… opens
+one panel with every copy choice. The publishing copy sends the agent's words
+out as plain text and leaves them marked in the box. If a gap or a note is still
+open, the panel instead says what is left and how to clear each one, so nothing
+publishes with a hole in it. A "Copy draft with marks" choice in the same panel
+gives another reader a copy that labels the agent's words. The button reads
+Copied once a copy is made. A long
 document, one with four or more headings, gets a
 Contents button that lists them and jumps to one. A code block in a card or
 chat has a Copy button, which is how a message the agent drafted for you gets

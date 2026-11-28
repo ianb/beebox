@@ -89,14 +89,19 @@ void test("comments — envelope with optional author/resolved", async (t) => {
 // ## getDocument — the recursive document structure
 //
 // A Google Doc body is a tree: a `table` cell's `content` is itself an array of
-// structural elements, so `documentStructureSchema` recurses through `z.lazy`. A
-// realistic response — a paragraph with a text run and an equation, plus a table
-// whose cell contains a nested paragraph — validates whole.
+// structural elements, so `documentStructureSchema` recurses through `z.lazy`.
+// Read with `includeTabsContent=true`, each body sits in a tab, and tabs nest
+// through `childTabs`. A realistic response — a paragraph with a text run and an
+// equation, plus a table whose cell contains a nested paragraph, and a child
+// tab — validates whole.
 void test("A Google Doc body is a tree:", async (t) => {
   const doc = {
     documentId: "d1",
     title: "Design",
     revisionId: "rev-9",
+    tabs: [{
+      tabProperties: { tabId: "t.0", title: "Tab 1" },
+      documentTab: {
     body: {
       content: [
         {
@@ -123,6 +128,9 @@ void test("A Google Doc body is a tree:", async (t) => {
     },
     inlineObjects: { img1: { objectId: "img1" } },
     footnotes: { fn1: {} },
+      },
+      childTabs: [{ tabProperties: { tabId: "t.1", title: "Child", parentTabId: "t.0" }, documentTab: { body: { content: [] } } }],
+    }],
   };
   validateResponse(doc, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
   t.check("ok", "ok");
@@ -132,13 +140,13 @@ void test("A Google Doc body is a tree:", async (t) => {
 
   const deep = {
     documentId: "d2", title: "Nested", revisionId: "rev-1",
-    body: { content: [
+    tabs: [{ tabProperties: { tabId: "t.0", title: "Tab 1" }, documentTab: { body: { content: [
       { table: { tableRows: [ { tableCells: [
         { content: [ { table: { tableRows: [ { tableCells: [
           { content: [ { paragraph: { elements: [ { textRun: { content: "deep" } } ] } } ] },
         ] } ] } } ] },
       ] } ] } },
-    ] },
+    ] } } }],
   };
   validateResponse(deep, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
   t.check("ok", "ok");
@@ -146,14 +154,23 @@ void test("A Google Doc body is a tree:", async (t) => {
   // A read-only share omits `revisionId` (Google only populates it with edit
   // access) — a valid document, not drift:
 
-  validateResponse({ documentId: "d3", title: "ReadOnly" }, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
+  const oneTab = [{ tabProperties: { tabId: "t.0", title: "Tab 1" } }];
+  validateResponse({ documentId: "d3", title: "ReadOnly", tabs: oneTab }, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
   t.check("ok", "ok");
 
   // A document missing its `documentId` IS drift:
 
-  const bad = vErr({ title: "x", revisionId: "r1" }, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
+  const bad = vErr({ title: "x", revisionId: "r1", tabs: oneTab }, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
   t.check(bad?.issues, [
     "documentId: Invalid input: expected string, received undefined",
+  ]);
+
+  // So is a document without its tab tree: read as "no tabs", it would let a
+  // whole-doc push delete them (plan:gdoc-tabs).
+
+  const noTabs = vErr({ documentId: "d4", title: "x", revisionId: "r1" }, { schema: documentStructureSchema, service: "drive", operation: "getDocument" });
+  t.check(noTabs?.issues, [
+    "tabs: Invalid input: expected array, received undefined",
   ]);
 
   // Sheet cells can be raw numbers/booleans (unformatted numeric cells), not just

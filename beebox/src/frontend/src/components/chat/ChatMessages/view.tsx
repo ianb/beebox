@@ -10,6 +10,8 @@ import type { SessionEntry } from "../../../api";
 import { hasAssistantSpeech, parseAllSpeechTags, splitSpeechParts, type SpeechSegment } from "../../../lib/audio/speech-parsing/parse";
 import { SpeechMenu } from "../SpeechMenu";
 import { SpeechChunk } from "../SpeechChunk";
+import { PersonaSpan } from "../PersonaSpan";
+import { splitPersonaParts, type PersonaPart } from "@shared/persona-tags";
 import { splitCalloutParts, type CalloutPart } from "../../../lib/structured-output-parsing";
 import { CalloutBlock } from "../CalloutBlock";
 import { ActivityGroup } from "./activity-rendering";
@@ -24,28 +26,33 @@ export interface ReplaySpeechOptions {
   fromIndex: number;
 }
 
-/**
- * Render an assistant text group, wrapping each `<speech>` chunk in a
- * SpeechChunk so it can show the now-playing highlight and an optional name
- * label. Non-spoken text renders as ordinary markdown. `indexOffset` makes
- * each chunk's index absolute across the whole message (groups may be split
- * by tool activity); `activeIndex` is the segment currently playing.
- */
-function AssistantSpeechText({
-  text,
-  indexOffset,
-  activeIndex,
-  segmentStates,
-  segmentFailures,
-  onZoomView,
-}: {
+interface SpeechRunProps {
   text: string;
   indexOffset: number;
   activeIndex: number | null;
   segmentStates: Record<number, SpeechSegmentState>;
   segmentFailures: Record<number, string>;
   onZoomView?: OnZoomView;
-}) {
+}
+
+/**
+ * Render a run of assistant text, wrapping each `<speech>` chunk in a
+ * SpeechChunk so it can show the now-playing highlight and an optional name
+ * label. Non-spoken text renders as ordinary markdown. `indexOffset` makes
+ * each chunk's index absolute across the whole message (groups may be split
+ * by tool activity); `activeIndex` is the segment currently playing.
+ * `persona` is set for the inside of a persona block: the block draws the
+ * idle rule, and a named block's label stands for every chunk in it.
+ */
+function SpeechRun({
+  text,
+  indexOffset,
+  activeIndex,
+  segmentStates,
+  segmentFailures,
+  onZoomView,
+  persona,
+}: SpeechRunProps & { persona?: { name: string | undefined } }) {
   const parts = useMemo(() => splitSpeechParts(text), [text]);
   return (
     <>
@@ -55,7 +62,8 @@ function AssistantSpeechText({
         ) : (
           <SpeechChunk
             key={i}
-            name={part.segment.name}
+            name={persona?.name === undefined ? part.segment.name : undefined}
+            inPersona={persona !== undefined}
             failureReason={segmentFailures[indexOffset + part.index]}
             state={
               segmentStates[indexOffset + part.index]
@@ -66,6 +74,36 @@ function AssistantSpeechText({
           >
             <MarkdownContent text={part.segment.displayText} onZoomView={onZoomView} />
           </SpeechChunk>
+        )
+      )}
+    </>
+  );
+}
+
+/**
+ * Assistant prose with its persona blocks. Each `<persona>` span renders as a
+ * PersonaSpan around its own speech and text; the speech offset continues from
+ * the parts before it.
+ */
+function AssistantSpeechText({ text, indexOffset, ...rest }: SpeechRunProps) {
+  const parts = useMemo(() => {
+    const out: { part: PersonaPart; offset: number }[] = [];
+    let offset = indexOffset;
+    for (const part of splitPersonaParts(text)) {
+      out.push({ part, offset });
+      offset += countSpeech(part.text);
+    }
+    return out;
+  }, [text, indexOffset]);
+  return (
+    <>
+      {parts.map(({ part, offset }, i) =>
+        part.type === "plain" ? (
+          <SpeechRun key={i} text={part.text} indexOffset={offset} {...rest} />
+        ) : (
+          <PersonaSpan key={i} name={part.name}>
+            <SpeechRun text={part.text} indexOffset={offset} persona={{ name: part.name }} {...rest} />
+          </PersonaSpan>
         )
       )}
     </>

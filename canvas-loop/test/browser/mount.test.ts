@@ -138,10 +138,11 @@ test("onEvent carries the engagement verdict (handled names + model-reference ch
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model: Model, msg: Msg, u: Util): Model => {
       switch (msg.type) {
-        case "mousedown":
+        case "pointer":
+          if (msg.phase !== "down") return model;
           u.handled("pick");
           return { hits: model.hits + 1 }; // named AND changed
-        case "keydown":
+        case "key":
           return { hits: model.hits }; // new reference, unnamed → changed only
         default:
           return model; // tick, mousemove, …: same reference
@@ -254,7 +255,7 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
     init: (): null => null,
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model: null, msg: Msg, _u: Util): null => {
-      if (msg.type !== "tick") seen.push(`${msg.type} ${"x" in msg ? `${msg.x},${msg.y}` : ""}`.trim());
+      if (msg.type !== "tick") seen.push(`${msg.type === "pointer" ? `pointer ${msg.phase}` : msg.type} ${"x" in msg ? `${msg.x},${msg.y}` : ""}`.trim());
       return model;
     },
     draw: () => null,
@@ -276,7 +277,7 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   canvas.fire("pointercancel", touch(7, { x: 20, y: 15 }));
   canvas.fire("lostpointercapture", touch(7, { x: 20, y: 15 }));
   runFrames(2);
-  assert.deepEqual(seen, ["mousedown 10,10", "mousemove 20,15", "mouseup 20,15"]);
+  assert.deepEqual(seen, ["pointer down 10,10", "pointer move 20,15", "pointer up 20,15"]);
   assert.deepEqual([...canvas.captured], [], "capture released");
   // A leave while pressed is held back (capture keeps the moves); one after the release, and only the primary pointer's, is sent.
   canvas.fire("pointerdown", touch(7, { x: 10, y: 10 }));
@@ -285,7 +286,7 @@ test("touch drives the sketch: a drag arrives as mousedown/mousemove/mouseup, pa
   canvas.fire("pointerleave", touch(8, { x: 60, y: 10, isPrimary: false }));
   canvas.fire("pointerleave", touch(7, { x: 60, y: 10 }));
   runFrames(2);
-  assert.deepEqual(seen.slice(3), ["mousedown 10,10", "mouseup 60,10", "mouseleave"]);
+  assert.deepEqual(seen.slice(3), ["pointer down 10,10", "pointer up 60,10", "pointer leave"]);
   attached.teardown();
 });
 
@@ -297,7 +298,7 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
     init: (): null => null,
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model: null, msg: Msg, _u: Util): null => {
-      if (msg.type === "mousedown" || msg.type === "mouseup") seen.push(`${msg.type} ${msg.button ?? "?"}${msg.shift === true ? " shift" : ""} ${msg.pointerType ?? "?"}`);
+      if (msg.type === "pointer" && (msg.phase === "down" || msg.phase === "up")) seen.push(`pointer ${msg.phase} ${msg.button ?? "?"}${msg.shift === true ? " shift" : ""} ${msg.pointerType ?? "?"}`);
       return model;
     },
     draw: () => null,
@@ -313,18 +314,18 @@ test("a press keeps its button to its release, even when a cancel or a lost capt
     canvas.fire(how, mouse(end, false));
     runFrames(1);
   }
-  assert.deepEqual(seen, ["mousedown back mouse", "mouseup back mouse", "mousedown right shift mouse", "mouseup right mouse", "mousedown left mouse", "mouseup left mouse", "mousedown left mouse", "mouseup left mouse"]);
+  assert.deepEqual(seen, ["pointer down back mouse", "pointer up back mouse", "pointer down right shift mouse", "pointer up right mouse", "pointer down left mouse", "pointer up left mouse", "pointer down left mouse", "pointer up left mouse"]);
   attached.teardown();
 });
 
-test("a figure written before mouseleave (no case for it, so update returns undefined) keeps its model and runs on", async () => {
+test("a figure whose update returns undefined for a pointer leave is reported like any other unhandled message", async () => {
   const errors: unknown[] = [];
   const raw = {
     params: {},
     canvas: { width: 50, height: 50 },
     init: () => ({ n: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
-    update: (model: { n: number }, msg: Msg, _u: Util): { n: number } | undefined => (msg.type === "mouseleave" ? undefined : { n: model.n + 1 }),
+    update: (model: { n: number }, msg: Msg, _u: Util): { n: number } | undefined => (msg.type === "pointer" && msg.phase === "leave" ? undefined : { n: model.n + 1 }),
     draw: () => null,
   };
   const canvas = new FakeElement("canvas");
@@ -332,7 +333,9 @@ test("a figure written before mouseleave (no case for it, so update returns unde
   await attached.ready;
   canvas.fire("pointerleave", { pointerId: 1, isPrimary: true, pointerType: "mouse", clientX: 60, clientY: 10 });
   runFrames(3);
-  assert.deepEqual(errors, []);
+  assert.equal(errors.length, 1);
+  assert.ok(errors[0] instanceof Error);
+  assert.match(errors[0].message, /update\(\) returned undefined for msg type "pointer" \(phase "leave"\)/u);
   attached.teardown();
 });
 
@@ -346,7 +349,7 @@ test("a handled event carries the sketch's activity(model) after the fold; a thr
     init: (): Model => ({ hits: 0 }),
     // eslint-disable-next-line max-params -- TEA contract: update(model, msg, util) is the framework-defined fold signature
     update: (model: Model, msg: Msg, u: Util): Model => {
-      if (msg.type !== "mousedown") return model;
+      if (msg.type !== "pointer" || msg.phase !== "down") return model;
       u.handled("pick");
       return { hits: model.hits + 1 };
     },

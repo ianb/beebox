@@ -9634,6 +9634,13 @@ test1:
       peak: 31832
       added: 0
       turns: 1
+    - date: 2026-11-27T07:30:31.985Z
+      boxCommit: 2bf6a6f7a48d7c3501ef55d5a72042263d4f2c4a
+      repoCommit: f82d40fb6cdde0b28dcdbe422ebf2748c7def66e
+      initial: 34223
+      peak: 34223
+      added: 0
+      turns: 1
   law-cards-no-loose-md:
     - date: 2026-09-27T04:54:23.970Z
       boxCommit: c4f9d1ce17b7bc4e5ba16abfda39c957fc20140b
@@ -12011,6 +12018,38 @@ test1:
       initial: 35139
       peak: 38113
       added: 2974
+      turns: 4
+  gdoc-tab-edit:
+    - date: 2026-11-27T13:26:27.273Z
+      boxCommit: 6c8975db2467712952c7b50ec6c9364d3570ad8b
+      repoCommit: 55be4a1687cc4fa99c24f5e707dc825a8e7d998e
+      initial: 34304
+      peak: 35789
+      added: 1485
+      turns: 4
+  gdoc-sync-problem:
+    - date: 2026-11-27T13:26:27.273Z
+      boxCommit: 6c8975db2467712952c7b50ec6c9364d3570ad8b
+      repoCommit: 55be4a1687cc4fa99c24f5e707dc825a8e7d998e
+      initial: 34268
+      peak: 36068
+      added: 1800
+      turns: 4
+  persona-mixed-roles:
+    - date: 2026-11-27T07:30:31.985Z
+      boxCommit: 2bf6a6f7a48d7c3501ef55d5a72042263d4f2c4a
+      repoCommit: f82d40fb6cdde0b28dcdbe422ebf2748c7def66e
+      initial: 45129
+      peak: 47106
+      added: 1977
+      turns: 4
+  persona-or-voice:
+    - date: 2026-11-27T07:30:31.985Z
+      boxCommit: 2bf6a6f7a48d7c3501ef55d5a72042263d4f2c4a
+      repoCommit: f82d40fb6cdde0b28dcdbe422ebf2748c7def66e
+      initial: 45100
+      peak: 47077
+      added: 1977
       turns: 4
 content:
   search-query-phrasing:

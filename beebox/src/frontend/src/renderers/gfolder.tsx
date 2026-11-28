@@ -62,7 +62,9 @@ function problemSummary(frontmatter: Record<string, unknown>): string | null {
 /** The Drive state column for one child of the mirrored directory. */
 function ChildState({ card }: { card: BrowseCardEntry }) {
   const badge = DRIVE_CHILD_BADGES[driveChildState(card)];
-  return <Badge size="sm" tone={badge.tone} title={badge.title}>{badge.label}</Badge>;
+  // A sync problem's own sentence says what to do; the generic one does not.
+  const title = card.syncProblem ?? badge.title;
+  return <Badge size="sm" tone={badge.tone} title={title}>{badge.label}</Badge>;
 }
 
 type LastSync =

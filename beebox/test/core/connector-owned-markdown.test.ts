@@ -74,6 +74,17 @@ void test("Google's export encodes a line break inside a nested list item as tra
 
   t.check(await lint("_content/drive/Checklist.attach/notes.md"), linted(join(box.root, "_content/drive/Checklist.attach/notes.md")));
 
+  // A doc with tabs syncs one file per tab under `tabs/` (child tabs one level
+  // deeper), with the same parked `.remote.md` beside a refused one; all of
+  // them are the connector's (plan:gdoc-tabs).
+
+  await box.seed("_content/drive/Checklist.attach/tabs/Menu.md", exported);
+  await box.seed("_content/drive/Checklist.attach/tabs/Guests/Seating.remote.md", exported);
+
+  t.check(await lint("_content/drive/Checklist.attach/tabs/Menu.md"), NOT_LINTED);
+
+  t.check(await lint("_content/drive/Checklist.attach/tabs/Guests/Seating.remote.md"), NOT_LINTED);
+
   // It is decided by the owner card, not the directory name, so an attach scope
   // whose owner card is gone is ordinary content again:
 

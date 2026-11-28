@@ -11,7 +11,7 @@ test("mouse and key events reach update as msgs in script order, with their coor
     canvas: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
-      const line = msg.type === "tick" ? undefined : msg.type.startsWith("key") ? `${msg.type}(${"key" in msg ? msg.key : ""})` : `${msg.type}(${"x" in msg ? msg.x : ""},${"y" in msg ? msg.y : ""})`;
+      const line = msg.type === "key" ? `key ${msg.phase}(${msg.key})` : msg.type === "pointer" ? `pointer ${msg.phase}(${"x" in msg ? msg.x : ""},${"y" in msg ? msg.y : ""})` : undefined;
       if (line !== undefined) logged.push(line);
       return model;
     },
@@ -33,7 +33,7 @@ test("mouse and key events reach update as msgs in script order, with their coor
       ],
     }),
   );
-  assert.deepEqual(logged, ["mousedown(5,5)", "mousemove(8,9)", "mouseup(8,9)", "mousemove(1,2)", "keydown(a)", "keyup(a)", "mouseleave(,)"]);
+  assert.deepEqual(logged, ["pointer down(5,5)", "pointer move(8,9)", "pointer up(8,9)", "pointer move(1,2)", "key down(a)", "key up(a)", "pointer leave(,)"]);
 });
 
 test("events within one frame are logged in file order", async () => {
@@ -41,8 +41,8 @@ test("events within one frame are logged in file order", async () => {
     canvas: { width: 20, height: 20 },
     init: () => ({}),
     update: (model: object, msg: Msg) => {
-      if (msg.type === "mousedown") console.log("down");
-      if (msg.type === "mousemove") console.log(`move ${msg.x}`);
+      if (msg.type === "pointer" && msg.phase === "down") console.log("down");
+      if (msg.type === "pointer" && msg.phase === "move") console.log(`move ${msg.x}`);
       return model;
     },
     draw: () => null,

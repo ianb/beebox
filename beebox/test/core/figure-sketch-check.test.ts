@@ -31,3 +31,19 @@ void test("A figure that imports every helper subpath passes the check.", async 
   await writeFile(entry, HELPERS_SKETCH);
   t.check(await checkFigureSketch(box, entry), { ok: true });
 });
+
+// A figure written for the old message names (`mousedown`, `keydown`) names
+// the migration note in the line the card lifts as `removed`, so the card shows
+// its "being updated" notice and `bbx figure run` prints the pointer to the
+// box-docs copy (plan:canvas-loop-wheel-and-pinch, "Message categories").
+void test("A figure that uses an old message name is outdated and names the migration note.", async (t) => {
+  const box = await mkdtemp(join(tmpdir(), "figure-check-"));
+  const entry = join(box, "sketch.ts");
+  await writeFile(entry, `import type { Msg, RootDrawing, View } from "@ianbicking/canvas-loop";
+export function init(): number { return 0; }
+export function update(m: number, msg: Msg): number { return msg.type === "mousedown" ? m + 1 : m; }
+export function draw(v: View): RootDrawing { return v.background("#fff"); }
+`);
+  const check = await checkFigureSketch(box, entry);
+  t.check(check.ok ? undefined : check.removed, 'msg.type "mousedown" was removed: input messages are grouped now ({ type: "pointer", phase: "down" }, { type: "key", phase: "down" }); migrate the sketch by canvas-loop-msg-categories.md (box-docs)');
+});

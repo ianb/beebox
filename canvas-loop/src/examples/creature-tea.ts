@@ -35,13 +35,11 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
   switch (msg.type) {
     case "tick":
       return { t: msg.t };
-    case "mousedown":
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
+    case "pointer":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return { t: model.t };
   }

@@ -43,6 +43,8 @@ interface FigureModule {
   figureOutdated?: string;
   /** A canvas-loop sketch's `keys` export, which its factory's module literal need not repeat. */
   keys?: unknown;
+  /** A canvas-loop sketch's `gestures` export, likewise. */
+  gestures?: unknown;
 }
 
 function parseRuntime(value: unknown): FigureRuntime | null {
@@ -141,7 +143,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} moduleKeys={mod.keys} />
+          report={report} moduleKeys={mod.keys} moduleGestures={mod.gestures} />
       </ViewErrorBoundary>
     );
   }

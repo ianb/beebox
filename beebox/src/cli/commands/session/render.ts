@@ -12,6 +12,7 @@ import {
   type SessionEntry,
   type SessionContentBlock,
 } from "../../lib/session.js";
+import { flattenPersonaTags } from "../../../shared/persona-tags.js";
 
 export interface RenderOptions {
   full: boolean;
@@ -82,6 +83,8 @@ function computeEntryLines(entry: SessionEntry, options: RenderOptions): string[
       let text = block.text?.trim() || "";
       if (!text) continue;
       if (options.dialogueOnly) {
+        // Assistant only: a person who typed a persona tag sees their own words.
+        if (entry.type === "assistant") text = flattenPersonaTags(text);
         text = stripSpeechWrappers(text).replace(/\n{3,}/g, "\n\n").trim();
         if (!text) continue;
       }

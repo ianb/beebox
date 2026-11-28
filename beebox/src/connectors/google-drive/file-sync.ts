@@ -42,8 +42,11 @@ export async function syncDriveFile(opts: {
   const pushResult = await handler.push({
     file, localDir, cardPath, boxRoot, service, state: fileState,
   });
+  // A push that wrote to Drive changed `modifiedTime`; the pull records it
+  // as the new baseline, so it needs metadata read after the write.
+  const pullFile = pushResult.wroteUpstream === true ? await service.getFile(driveId) : file;
   const pullResult = await handler.pull({
-    file, localDir, cardPath, boxRoot, service, state: fileState,
+    file: pullFile, localDir, cardPath, boxRoot, service, state: fileState,
   });
   if (pullResult.docsApi !== undefined) docsApiOutcomes.push(pullResult.docsApi);
 

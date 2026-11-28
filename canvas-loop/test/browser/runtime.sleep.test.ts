@@ -37,7 +37,7 @@ async function sketch(): Promise<{ attached: ReturnType<typeof attachSketch>; ru
     update: (model: Model, msg: Msg, _u: Util): Model => {
       if (msg.type === "tick") counts.ticks += 1;
       // A still figure: ticks and moves return the same model.
-      return msg.type === "mousedown" ? { ...model, clicks: model.clicks + 1 } : model;
+      return msg.type === "pointer" && msg.phase === "down" ? { ...model, clicks: model.clicks + 1 } : model;
     },
     draw: () => {
       counts.draws += 1;

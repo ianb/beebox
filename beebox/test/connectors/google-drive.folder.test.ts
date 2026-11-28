@@ -26,6 +26,7 @@ import {
   type ResolvedChild,
 } from "../../src/connectors/google-drive/folder-plan.js";
 import { extractDriveFileId } from "../../src/connectors/google-drive/types.js";
+import { resolveChildren } from "../../src/connectors/google-drive/folder-steps.js";
 import { createGfolderTemplate } from "../../src/schemas/gfolder.js";
 import ky from "ky";
 import { execSync } from "node:child_process";
@@ -301,6 +302,20 @@ void test("Two shortcuts to one Doc, or a subfolder plus a shortcut to it, both 
       "Drive item folder-2 (\"Sweets\") is listed twice in this folder — mirrored once",
     ],
   });
+});
+
+// ## A per-tab push's scratch doc is never mirrored
+//
+// Pushing an edited tab of a Google Doc imports its Markdown into a scratch
+// doc that is deleted right after (plan:gdoc-tabs). A crash can leave one in
+// My Drive; mirroring it would copy a tab's text into the box and its history.
+// The tag on it keeps it out of every folder listing.
+void test("A scratch doc tagged by a per-tab push is skipped by folder discovery", async (t) => {
+  const service = createFakeGoogleDrive();
+  const scratch = { ...driveFile({ id: "scratch-1", name: "Bee Box scratch — safe to delete", mimeType: DOC_MIME, parent: "root" }), appProperties: { bbxScratch: "1" } };
+  const notes = driveFile({ id: "doc-1", name: "Notes", mimeType: DOC_MIME, parent: "root" });
+  const resolved = await resolveChildren([scratch, notes], service);
+  t.check(resolved.children, [{ id: "doc-1", name: "Notes", mimeType: DOC_MIME, viaShortcutId: null }]);
 });
 
 // ## The plan — a connector-made tombstone is re-created when Drive lists it again
