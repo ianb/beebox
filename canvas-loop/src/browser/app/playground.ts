@@ -155,7 +155,17 @@ class Playground {
       stage,
       size,
       decl: entry.module.params ?? {},
-      handlers: { onParam: (name, value) => attached.runtime?.setParam(name, value), onTrigger: (name) => attached.runtime?.trigger(name) },
+      // An edit is a user gesture: it may unlock sound, as the panel's does.
+      handlers: {
+        onParam: (name, value) => {
+          attached.runtime?.enableSound();
+          attached.runtime?.setParam(name, value);
+        },
+        onTrigger: (name) => {
+          attached.runtime?.enableSound();
+          attached.runtime?.trigger(name);
+        },
+      },
       onShownChange: (names) => {
         session.placed = names;
         const runtime = attached.runtime;
@@ -195,8 +205,14 @@ class Playground {
     const panel = buildControls({
       decl: this.#entry.module.params ?? {},
       values: runtime.paramValues(),
-      onParam: (name, value) => runtime.setParam(name, value),
-      onTrigger: (name) => runtime.trigger(name),
+      onParam: (name, value) => {
+        runtime.enableSound();
+        runtime.setParam(name, value);
+      },
+      onTrigger: (name) => {
+        runtime.enableSound();
+        runtime.trigger(name);
+      },
       ...(this.#session === undefined ? {} : { exclude: this.#session.placed }),
     });
     this.#controlsHost.replaceChildren(panel);

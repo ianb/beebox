@@ -297,6 +297,8 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       live.current = false;
       attached.teardown();
       overlay.remove();
+      // The next run's overlay starts with nothing shown and reports only changes: clear this run's set.
+      setPlaced(new Set());
       runtimeRef.current = null;
       setReady(false);
     };
