@@ -56,6 +56,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "key":
     case "wheel":
     case "pinch":
+    case "html":
     case "trigger":
       return model;
   }

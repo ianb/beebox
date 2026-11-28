@@ -84,3 +84,45 @@ textarea.cl-text { min-height: 3.5em; resize: vertical; }
 .cl-overlay-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .cl-overlay-input[type="number"]::-webkit-inner-spin-button,
 .cl-overlay-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* The HTML layer (plan:canvas-loop-html-layer): popups and button groups a sketch's draw returns, over the canvas.
+   Positions come from html/layer.ts; theme it with these variables. Popup text keeps the page's size; a button
+   group scales with the figure. */
+:root {
+  --cl-card-paper: #ffffff;
+  --cl-card-ink: #0f172a;
+  --cl-card-link: #1d4ed8;
+  --cl-card-border: rgba(15, 23, 42, 0.18);
+  --cl-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+  --cl-card-radius: 8px;
+  --cl-card-font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cl-button-paper: rgba(255, 255, 255, 0.92);
+  --cl-button-ink: #0f172a;
+  --cl-button-pressed: #c7d2fe;
+}
+.cl-html { position: absolute; z-index: 2; pointer-events: none; overflow: visible; }
+.cl-html > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
+.cl-html > [hidden] { display: none; }
+.cl-popup { box-sizing: border-box; display: flex; flex-direction: column; width: max-content; padding: 6px 10px 8px; font: var(--cl-card-font); color: var(--cl-card-ink); background: var(--cl-card-paper); border: 1px solid var(--cl-card-border); border-radius: var(--cl-card-radius); box-shadow: var(--cl-card-shadow); text-align: left; }
+.cl-popup-close { align-self: flex-end; margin: -2px -4px 0 0; padding: 0 6px; border: 0; background: none; color: inherit; font: 18px/1 sans-serif; cursor: pointer; opacity: 0.7; }
+.cl-popup-close:hover, .cl-popup-close:focus-visible { opacity: 1; }
+.cl-popup-close[hidden] { display: none; }
+.cl-popup-body { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
+.cl-popup-body > :first-child { margin-top: 0; }
+.cl-popup-body > :last-child { margin-bottom: 0; }
+.cl-popup-body :is(p, ul, ol, blockquote, pre, table) { margin: 0.4em 0; }
+.cl-popup-body :is(h3, h4, h5, h6) { margin: 0.2em 0 0.3em; font-size: 1.05em; line-height: 1.3; }
+.cl-popup-body a { color: var(--cl-card-link); }
+.cl-popup-body ul, .cl-popup-body ol { padding-left: 1.3em; }
+.cl-popup-body table { border-collapse: collapse; }
+.cl-popup-body :is(th, td) { padding: 1px 6px; border-bottom: 1px solid var(--cl-card-border); }
+.cl-popup-body pre { padding: 4px 6px; overflow: auto; background: rgba(15, 23, 42, 0.06); border-radius: 4px; }
+.cl-popup-body blockquote { padding-left: 8px; border-left: 3px solid var(--cl-card-border); }
+.cl-popup-body img { max-width: 100%; height: auto; }
+.cl-buttons { display: flex; gap: 0.3em; }
+.cl-buttons[data-direction="column"] { flex-direction: column; }
+.cl-button { padding: 0.25em 0.7em; font: inherit; font-size: 1em; line-height: 1.3; color: var(--cl-button-ink); background: var(--cl-button-paper); border: 1px solid var(--cl-card-border); border-radius: 6px; cursor: pointer; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18); }
+.cl-button[aria-pressed="true"] { background: var(--cl-button-pressed); }
+.cl-button:disabled { opacity: 0.5; cursor: default; }
+.cl-popup-body li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.1em; }
+/* The lost-device notice stays above the HTML layer, so its "click to try again" is reachable. */
+.cl-stage > .cl-error { z-index: 3; }

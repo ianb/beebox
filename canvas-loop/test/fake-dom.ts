@@ -44,6 +44,13 @@ export class FakeElement {
 
   constructor(tagName: string) {
     this.tagName = tagName;
+    // CSSStyleDeclaration's property-name calls, over the same camelCase fields the tests read; not enumerable, so a style compares as its values.
+    const style = this.style;
+    const camel = (property: string): string => property.replace(/-([a-z])/gu, (_, c: string) => c.toUpperCase());
+    Object.defineProperties(style, {
+      getPropertyValue: { value: (property: string): string => style[camel(property)] ?? "" },
+      setProperty: { value: (property: string, value: string): void => void (style[camel(property)] = value) },
+    });
   }
   append(...kids: FakeElement[]): void {
     for (const kid of kids) {
@@ -111,6 +118,17 @@ export class FakeElement {
   /** Call this element's listeners for `type` with `event`. */
   fire(type: string, event: unknown): void {
     for (const fn of this.listeners.get(type) ?? []) fn(event);
+  }
+  /** Whether `other` is this element or inside it. */
+  contains(other: unknown): boolean {
+    for (let at: FakeElement | null = other instanceof FakeElement ? other : null; at !== null; at = at.parent) if (at === this) return true;
+    return false;
+  }
+  /** Fire `event.type` here, then on each parent while the event bubbles. */
+  dispatchEvent(event: Event): boolean {
+    this.fire(event.type, event);
+    if (event.bubbles) this.parent?.dispatchEvent(event);
+    return true;
   }
   getBoundingClientRect(): { left: number; top: number; width: number; height: number } {
     return { left: 0, top: 0, width: this.width, height: this.height };

@@ -76,7 +76,6 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
   };
 }
 
-/** CSS→canvas coordinate mapping for a pointer event (accounts for display scaling). */
 /**
  * Size a canvas for the screen's pixel density: `size` logical pixels shown at
  * that size, backed by `size × devicePixelRatio` device pixels, so drawing is

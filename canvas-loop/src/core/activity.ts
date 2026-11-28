@@ -74,6 +74,14 @@ export function streamWithActivity<E extends { type: string; handled?: readonly 
   if (onEvent === undefined) return undefined;
   return (event) => {
     const activity = actedOn(event) ? reporter.of(model()) : undefined;
-    onEvent(activity === undefined ? event : { ...event, activity });
+    onEvent(activity === undefined ? event : withField(event, { activity }));
   };
+}
+
+/** `event` with `extra`'s fields; `event`'s getters stay getters, unread (a wheel message's hit is found only when something reads it). */
+function withField<E extends object, X extends object>(event: E, extra: X): E & X {
+  // The event's fields first, then `extra`'s, as a spread would order them.
+  const out = Object.assign(Object.defineProperties({}, Object.getOwnPropertyDescriptors(event)), extra);
+  // eslint-disable-next-line no-restricted-syntax -- one typed helper: `out` holds every own property of `event` (copied by descriptor) and of `extra`
+  return out as E & X;
 }

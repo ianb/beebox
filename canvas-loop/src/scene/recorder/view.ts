@@ -16,7 +16,7 @@ import { MADE_IN } from "../../core/paint.js";
 import type { Bounds, ClipShape, Drawing, DrawingNode, FlowOptions, Paint, PathCommand, TextBounds, TextBox, TextOptions, TextRun, Vec2 } from "../../core/paint.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import { checkContent } from "../../core/text/measure.js";
-import type { ControlBox, CursorKind } from "../../core/tea.js";
+import type { ButtonItem, ButtonsAnchor, ControlBox, CursorKind, PopupOptions, Vec2Like } from "../../core/tea.js";
 import type { AtOptions, GroupOptions, Light, Paper, Picture, PictureOptions, PlaceOptions, Style, View } from "../../core/tea.js";
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
@@ -32,7 +32,8 @@ import type { DecodedImages } from "../images/preload.js";
 import type { PictureScope } from "./picture-calls.js";
 import { RecorderNotes } from "./notes.js";
 import type { NoteSink } from "./notes.js";
-import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundedCorners, roundedRect } from "./style.js";
+import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
+import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
 import { recordText } from "./text.js";
 import type { GlyphMissing } from "./text-checks.js";
@@ -70,6 +71,8 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly #texts = new WeakMap<TextNode, TextFacts>();
   /** The paper of each `v.paper` scope: an identity `at` node the walk replaces with its children. */
   readonly #papers = new WeakMap<SceneNode, PaperSettings>();
+  /** HTML nodes (`popup`, `buttons`): their specs, and the frame's gathered list (html.ts). */
+  readonly #html = new HtmlCollector();
   readonly #children: Children;
   /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map per frame (`#frameSites`), none in a re-record. */
   #sites: WeakMap<SceneNode, CallSite> | undefined;
@@ -102,7 +105,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#colors = options?.colors;
     this.#images = options?.images ?? new Map();
     this.#children = new Children({ frame: () => this.#notes.frame, taken: (node) => this.#made?.delete(node) });
-    this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites });
+    this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites, html: this.#html });
   }
 
   /** The canvas size, or the picture's inside a sized picture's body (section 5); a self-sizing picture's body has none, and `sizeToRead` refuses it. */
@@ -130,6 +133,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#made = this.#audit === undefined ? undefined : new Map();
     this.#again = 0;
     this.#table.beginFrame();
+    this.#html.begin();
     this.#notes.begin();
     this.#audit?.begin();
     let root: readonly SceneNode[];
@@ -149,7 +153,7 @@ export class SceneRecorder extends PureHelpers implements View {
       this.#sites = this.#frameSites = undefined;
       this.#made = undefined;
     }
-    return { scene: { ...this.#canvas, children: root }, ...out, debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes };
+    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes };
   }
 
   /** `node`, stamped with this frame, its colours checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
@@ -182,17 +186,9 @@ export class SceneRecorder extends PureHelpers implements View {
     return this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
   }
   roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number | readonly number[], Style]): DrawingNode {
-    if (typeof radius !== "number") {
-      if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
-      return this.#shape("roundRect", { geom: { kind: "path", commands: roundedCorners({ x, y, w, h, radii: radius }) }, style });
-    }
-    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && Number.isFinite(radius))) checkNumbers("roundRect", { values: { x, y, w, h, radius } });
-    const r = Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2));
-    return this.#shape("roundRect", { geom: { kind: "path", commands: roundedRect({ x, y, w, h, r }) }, style });
+    return this.#shape("roundRect", { geom: { kind: "path", commands: roundRectCommands({ x, y, w, h }, radius) }, style });
   }
-  circle(...[x, y, radius, style]: [number, number, number, Style]): DrawingNode {
-    return this.#shape("circle", { geom: { kind: "ellipse", x, y, rx: radius, ry: radius }, style });
-  }
+  readonly circle = (...[x, y, radius, style]: [number, number, number, Style]): DrawingNode => this.#shape("circle", { geom: { kind: "ellipse", x, y, rx: radius, ry: radius }, style });
   ellipse(...[x, y, rx, ry, style]: [number, number, number, number, Style]): DrawingNode {
     return this.#shape("ellipse", { geom: { kind: "ellipse", x, y, rx, ry }, style });
   }
@@ -271,12 +267,8 @@ export class SceneRecorder extends PureHelpers implements View {
     const mask = this.#children.list("mask", maskArt);
     return this.#stamp({ kind: "mask", mask, body: this.#children.list("mask", children) }, "mask");
   }
-  row(options: FlowOptions, children: unknown): DrawingNode {
-    return this.#flow("row", { options, children });
-  }
-  column(options: FlowOptions, children: unknown): DrawingNode {
-    return this.#flow("column", { options, children });
-  }
+  readonly row = (options: FlowOptions, children: unknown): DrawingNode => this.#flow("row", { options, children });
+  readonly column = (options: FlowOptions, children: unknown): DrawingNode => this.#flow("column", { options, children });
   /** A flow: one `at` node holding each placed child in its own translating `at` (flow.ts). */
   #flow(call: "row" | "column", a: { options: FlowOptions; children: unknown }): DrawingNode {
     this.#notes.live(call);
@@ -356,6 +348,17 @@ export class SceneRecorder extends PureHelpers implements View {
   }
   noise(...[x, y, z]: [number, number?, number?]): number {
     return valueNoise(this.#seed, { x, y: y ?? 0, z: z ?? 0 });
+  }
+
+  // ── HTML over the canvas (html.ts): an empty `at` node the resolve walk gathers with its canvas anchor ──
+  readonly popup = (...[key, anchor, markdown, options]: [string, Vec2Like, string, PopupOptions?]): DrawingNode => this.#htmlNode("popup", popupSpec(key, anchor, markdown, options));
+  readonly buttons = (...[key, anchor, items]: [string, ButtonsAnchor, readonly ButtonItem[]]): DrawingNode => this.#htmlNode("buttons", buttonsSpec(key, anchor, items));
+  readonly escapeMarkdown = escapeMarkdown;
+  #htmlNode(call: string, made: HtmlMade): DrawingNode {
+    this.#notInPicture(call);
+    const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: [] }, call);
+    this.#html.made(node, made);
+    return node;
   }
 
   /** Section 8: a kept placement, in canvas coordinates whatever scope it is called in; headless stand-ins draw above the scene. */

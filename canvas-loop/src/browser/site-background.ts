@@ -4,7 +4,8 @@
 // The site's loader (site/room.ts) imports this bundle after the page has
 // loaded and calls `mountFileRoom`.
 import * as fileRoom from "../site/file-room-tea.js";
-import { attachSketch, coerceModule } from "./mount.js";
+import { attachSketch } from "./mount.js";
+import { coerceModule } from "./coerce-module.js";
 
 const SEED = 1;
 /** After `ready`, this many milliseconds of visible time are measured. */
