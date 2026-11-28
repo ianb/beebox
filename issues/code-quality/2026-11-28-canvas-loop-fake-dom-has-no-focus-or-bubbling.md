@@ -14,10 +14,10 @@ test to fire the event. It has no `createTextNode`, no event bubbling, and no
 
 - Layer-level delegation tests fire on the layer by hand and use empty popup
   Markdown.
-- Focus-order defects pass the tests: a click on a button that already had
-  focus, Esc on a layer button with no card, and held-Esc repeat were all
-  found by a cross-model review, not by a test. A mousedown's default focus
-  and `relatedTarget` are not modeled.
+- Focus-order defects were found by a cross-model review, not by a test: a
+  click on a button that already had focus, Esc on a layer button with no
+  card, and held-Esc repeat. A test can pass `repeat` or `relatedTarget` by
+  hand, but a mousedown's default focus move is not modeled.
 
 Possible remedy: let the fake model click focus (mousedown moves focus, with
 `relatedTarget`) and bubbling from target to root, plus `closest` and text

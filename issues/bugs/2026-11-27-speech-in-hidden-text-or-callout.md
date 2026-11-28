@@ -44,6 +44,7 @@ asked for one tokenizer of reply markup instead of the separate scans
 (speech, callout, persona, ack, the stream cut `chunkOnParagraphs`, strippers),
 with `{% redacted %}` spans as a first-class region. A plan review found three
 consumers a grep for `<speech` missed, and the hidden-text rule took three
-review passes. One pass would close this bug by construction and make a new
-tag one table entry. Evidence: `chat-persona/20261127T061456Z-plan-reviewed.md`,
+review passes, by those sessions' accounts. One pass closes this bug only if it
+skips speech inside a redacted span and numbers callout speech the same way
+playback does; the sessions expected it to make a new tag one table entry. Evidence: `chat-persona/20261127T061456Z-plan-reviewed.md`,
 `chat-persona/20261127T073535Z-review-adjudicated.md`.
