@@ -47,6 +47,27 @@ slider.addEventListener("input", () => figure.setParam("size", slider.valueAsNum
 chime.addEventListener("click", () => figure.trigger("ring")); // a button outside the figure plays the sketch's sound
 ```
 
+## Controls from a live page's script
+
+On a `cli page` page, script added to the page drives the figure through
+the `.cl-figure` element's `figure` property: a frozen object with that
+figure's `setParam(name, value)` and `trigger(name)`, checked as above, and
+no `dispose`. It is set as the figure mounts, before it runs, and the
+element then dispatches a bubbling `cl-figure-ready` event whose `detail`
+is the same object. Both say the handle exists, not that the figure runs:
+a figure that fails to start ignores the calls. A call that passes the
+checks is recorded as a `param` or `trigger` event at the frame it applies
+on, the same as a panel edit, so an events file of the recorded session
+replays it. Do not drive the param panel's inputs: their markup is not an
+interface.
+
+```js
+const use = (figure) => button.addEventListener("click", () => figure.setParam("camera", "2 120 80"));
+const el = document.querySelector(".cl-figure");
+if (el?.figure) use(el.figure);
+else document.addEventListener("cl-figure-ready", (e) => use(e.detail), { once: true });
+```
+
 ## Log and layout
 
 A figure's log (`v.log` and warnings) goes to the browser

@@ -2,9 +2,28 @@
 // param panel, a frames-per-second readout from the surface's presents, one
 // fixed-height line of what new picture versions cost, and every error kept on
 // screen until reload. page-build.ts writes an entry that imports the sketches
-// and calls `livePage`.
+// and calls `livePage`. Script added to the page drives the figure through
+// `exposeFigure`'s handle.
 import { mountSketch } from "./mount.js";
-import type { SceneFigure } from "./mount.js";
+import type { MountedSketch, SceneFigure } from "./mount.js";
+
+/** What page script may call on a live page's figure: `mountSketch`'s own `setParam` and `trigger`. */
+export type PageFigure = Readonly<Pick<MountedSketch, "setParam" | "trigger">>;
+
+/** The bubbling event a live page's `.cl-figure` element dispatches once its `figure` is set; `detail` is the handle. */
+export const FIGURE_READY = "cl-figure-ready";
+
+/**
+ * Put the figure's page handle on its `.cl-figure` element as `figure`, then
+ * dispatch {@link FIGURE_READY} from it. Both happen as the figure mounts,
+ * before it runs: a call made then waits and applies when it starts.
+ */
+export function exposeFigure(container: HTMLElement, mounted: MountedSketch): PageFigure {
+  const figure: PageFigure = Object.freeze({ setParam: mounted.setParam, trigger: mounted.trigger });
+  Object.defineProperty(container, "figure", { value: figure, enumerable: true });
+  container.dispatchEvent(new CustomEvent(FIGURE_READY, { bubbles: true, detail: figure }));
+  return figure;
+}
 
 /** One sketch on the page; `key` is its `?s=` value. */
 export interface LivePageEntry {
@@ -53,8 +72,9 @@ export function livePage(entries: readonly LivePageEntry[]): void {
 
   let figure: SceneFigure | undefined;
   let failed = false;
+  let mounted: MountedSketch;
   try {
-    mountSketch(host, {
+    mounted = mountSketch(host, {
       module: chosen.module,
       panel: true,
       costWarnings: true,
@@ -73,6 +93,10 @@ export function livePage(entries: readonly LivePageEntry[]): void {
     keep(`mount failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`);
     return;
   }
+  // mountSketch appended its `.cl-figure` container to the host.
+  const container = host.querySelector(":scope > .cl-figure");
+  if (container instanceof HTMLElement) exposeFigure(container, mounted);
+  else keep("no .cl-figure element to hold the page handle");
   let last = { at: performance.now(), presents: 0 };
   setInterval(() => {
     if (figure === undefined || failed) return;
