@@ -1,7 +1,7 @@
 // Draw a mesh batch (mesh-place.ts) into its layer: one render pass with 4×
-// multisampled colour and depth-stencil, cleared, resolved into a pooled
-// texture whose physical size the multisampled targets share (the layer's
-// rect is its logical part). Ops run in paint order: shape draws compare the
+// multisampled colour and depth-stencil, cleared and resolved in targets
+// kept by size (rounded up to 512 px), then copied into the batch's pooled
+// layer. Ops run in paint order: shape draws compare the
 // stencil equal to their clip level and depth `less` (shader-mesh.ts);
 // entering a clip at level k increments where the stencil is k − 1 (so the
 // members of a union count once), leaving decrements where it is k; neither
@@ -27,6 +27,22 @@ export interface MeshDraws {
 }
 
 const SAMPLES = 4;
+/** Multisampled targets are sized in steps of this many px. */
+const BUCKET = 512;
+/** Frames a target is kept unused (two seconds at 60 frames/s). */
+const KEEP_FRAMES = 120;
+/** Bytes of multisampled targets kept between frames (a frame that needs more keeps more for itself). */
+const TARGET_BUDGET = 256 * 1024 * 1024;
+
+interface Targets {
+  readonly w: number;
+  readonly h: number;
+  readonly color: GPUTexture;
+  readonly depth: GPUTexture;
+  /** The single-sampled resolve, copied into each batch's own layer. */
+  readonly resolve: GPUTexture;
+  frame: number;
+}
 const UNIFORM_STRIDE = 256;
 
 type Pipe = "draw" | "image" | "enter" | "leave";
@@ -39,7 +55,7 @@ export class MeshPass {
   /** The paint table's layout (group 1), for the cache's bind groups. */
   readonly paintLayout: GPUBindGroupLayout;
   /** Multisampled colour and depth-stencil targets by size, kept while frames use them. */
-  readonly #targets = new Map<string, { w: number; h: number; color: GPUTexture; depth: GPUTexture; frame: number }>();
+  readonly #targets = new Map<string, Targets>();
   #frame = 0;
   #enc: GPUCommandEncoder | undefined;
 
@@ -78,31 +94,45 @@ export class MeshPass {
   /** Bytes of the multisampled targets kept. */
   get targetBytes(): number {
     let n = 0;
-    for (const t of this.#targets.values()) n += t.w * t.h * SAMPLES * 8;
+    for (const t of this.#targets.values()) n += t.w * t.h * (SAMPLES * 8 + 4);
     return n;
   }
 
-  /** A new frame (its first mesh job): drop targets the last frame did not use. */
+  /** A new frame (its first mesh job): drop targets unused for two seconds of frames. */
   #beginFrame(): void {
     this.#frame++;
     for (const [k, t] of this.#targets) {
-      if (t.frame >= this.#frame - 1) continue;
-      t.color.destroy();
-      t.depth.destroy();
+      if (t.frame >= this.#frame - KEEP_FRAMES) continue;
+      for (const x of [t.color, t.depth, t.resolve]) x.destroy();
       this.#targets.delete(k);
     }
   }
 
-  #targetsFor(w: number, h: number): { color: GPUTexture; depth: GPUTexture } {
-    const key = `${String(w)}x${String(h)}`;
-    const t = this.#targets.get(key);
+  /** Targets for a layer of `w` × `h`: sizes rounded up to `BUCKET`, so a few are kept and reused frame after frame. */
+  #targetsFor(...[lw, lh]: [number, number]): Targets {
+    const [w, h] = [Math.max(BUCKET, Math.ceil(lw / BUCKET) * BUCKET), Math.max(BUCKET, Math.ceil(lh / BUCKET) * BUCKET)];
+    // A kept target at least this size and at most twice its area serves too: a zoom step that changes the layers'
+    // sizes reuses what is kept instead of allocating.
+    let t: Targets | undefined;
+    for (const c of this.#targets.values()) if (c.w >= w && c.h >= h && c.w * c.h <= 2 * w * h && (t === undefined || c.w * c.h < t.w * t.h)) t = c;
     if (t !== undefined) {
       t.frame = this.#frame;
       return t;
     }
+    const key = `${String(w)}x${String(h)}`;
+    // Past the targets' budget, those not used this frame go first, least recently used first.
+    const bytes = (x: { w: number; h: number }): number => x.w * x.h * (SAMPLES * 8 + 4);
+    let held = this.targetBytes + bytes({ w, h });
+    for (const [k, old] of [...this.#targets].toSorted((p, q) => p[1].frame - q[1].frame)) {
+      if (held <= TARGET_BUDGET || old.frame >= this.#frame) break;
+      held -= bytes(old);
+      for (const x of [old.color, old.depth, old.resolve]) x.destroy();
+      this.#targets.delete(k);
+    }
     const color = this.#device.createTexture({ size: [w, h], format: "rgba8unorm", sampleCount: SAMPLES, usage: GPUTextureUsage.RENDER_ATTACHMENT });
     const depth = this.#device.createTexture({ size: [w, h], format: "depth24plus-stencil8", sampleCount: SAMPLES, usage: GPUTextureUsage.RENDER_ATTACHMENT });
-    const made = { w, h, color, depth, frame: this.#frame };
+    const resolve = this.#device.createTexture({ size: [w, h], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+    const made = { w, h, color, depth, resolve, frame: this.#frame };
     this.#targets.set(key, made);
     return made;
   }
@@ -115,22 +145,23 @@ export class MeshPass {
       this.#beginFrame();
     }
     f.stats.jobs++;
-    const tex = f.pool.acquire({ w: widthOf(job.rect), h: heightOf(job.rect), format: "rgba8unorm" });
+    const [w, h] = [widthOf(job.rect), heightOf(job.rect)];
+    const tex = f.pool.acquire({ w, h, format: "rgba8unorm" });
+    const t = this.#targetsFor(w, h);
     const ops = job.mesh?.ops ?? [];
     const data = new ArrayBuffer(Math.max(1, ops.length) * UNIFORM_STRIDE);
     for (const [i, op] of ops.entries()) {
       const m = op.m;
-      new Float32Array(data, i * UNIFORM_STRIDE, 8).set([m[0], m[1], m[2], m[3], m[4] - job.rect.x0, m[5] - job.rect.y0, tex.width, tex.height]);
+      new Float32Array(data, i * UNIFORM_STRIDE, 8).set([m[0], m[1], m[2], m[3], m[4] - job.rect.x0, m[5] - job.rect.y0, t.w, t.h]);
       new Uint32Array(data, i * UNIFORM_STRIDE + 32, 1).set([op.k === "draw" || op.k === "image" ? op.base : 0]);
     }
     const uni = this.#device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     this.#device.queue.writeBuffer(uni, 0, data);
     f.temp.push(uni);
     const g0 = this.#device.createBindGroup({ layout: this.#g0, entries: [{ binding: 0, resource: { buffer: uni, size: 48 } }] });
-    const t = this.#targetsFor(tex.width, tex.height);
     f.stats.passes++;
     const pass = f.enc.beginRenderPass({
-      colorAttachments: [{ view: t.color.createView(), resolveTarget: tex.createView(), loadOp: "clear", clearValue: [0, 0, 0, 0], storeOp: "discard" }],
+      colorAttachments: [{ view: t.color.createView(), resolveTarget: t.resolve.createView(), loadOp: "clear", clearValue: [0, 0, 0, 0], storeOp: "discard" }],
       depthStencilAttachment: { view: t.depth.createView(), depthLoadOp: "clear", depthClearValue: 1, depthStoreOp: "discard", stencilLoadOp: "clear", stencilClearValue: 0, stencilStoreOp: "discard" },
       ...timed(f, "raster"),
     });
@@ -151,15 +182,15 @@ export class MeshPass {
       f.stats.draws++;
     }
     pass.end();
+    // The resolved layer moves from the kept bucket-sized texture into the job's own.
+    f.enc.copyTextureToTexture({ texture: t.resolve }, { texture: tex }, [w, h]);
+    f.stats.copies++;
     job.tex = tex;
   }
 
   /** Free every target (sleep, device loss, the renderer's end). */
   destroy(): void {
-    for (const t of this.#targets.values()) {
-      t.color.destroy();
-      t.depth.destroy();
-    }
+    for (const t of this.#targets.values()) for (const x of [t.color, t.depth, t.resolve]) x.destroy();
     this.#targets.clear();
   }
 }

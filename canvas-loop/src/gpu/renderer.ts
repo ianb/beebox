@@ -182,7 +182,6 @@ export class GpuRenderer {
         work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture, picture: j.keep.version.key });
       }
     }
-    this.#mesh.endFrame();
     const t3 = performance.now();
     stats.tileHits = this.#rasters.hits;
     stats.tilesDrawn = a.tiles.length;
