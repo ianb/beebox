@@ -124,7 +124,8 @@ function withHtmlHint(errors: SketchTypeError[], a: { doc: string; textOf: (file
   const hinted = new Set<string>();
   return errors.map((e) => {
     const update = e.file === undefined || hinted.has(e.file) ? undefined : updateBody(a.textOf(e.file));
-    if (e.file === undefined || update === undefined || /["']html["']/u.test(update.body) || !/\bswitch\s*\(/u.test(update.body)) return e;
+    // Only a switch on the message type with no `case "html"` and no `default:` (which covers html already, so its error is another one).
+    if (e.file === undefined || update === undefined || /\bcase\s+["']html["']/u.test(update.body) || /\bdefault\s*:/u.test(update.body) || !/\bswitch\s*\(\s*msg\.type\s*\)/u.test(update.body)) return e;
     const inUpdate = NO_ENDING_RETURN.has(e.code) && e.line !== undefined && e.line >= update.start && e.line <= update.end;
     if (!inUpdate && !(e.line === undefined && e.message.startsWith('the export "update" does not fit the sketch contract'))) return e;
     hinted.add(e.file);

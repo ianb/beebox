@@ -56,8 +56,8 @@ export class HtmlLayer {
   #target: HtmlTarget | undefined;
   #markdown: Promise<MarkdownModule> | undefined;
   #torn = false;
-  #inserted = false;
-  readonly #resized: ResizeObserver | undefined;
+  /** Watches the canvas and each popup for a new size; made with the layer's first node. */
+  #resized: ResizeObserver | undefined;
 
   constructor(canvas: HTMLCanvasElement, a: { size: { width: number; height: number }; images: Readonly<Record<string, Uint8Array>> | undefined }) {
     this.#canvas = canvas;
@@ -66,8 +66,6 @@ export class HtmlLayer {
     // Made now, so the figure's focus and wheel wiring can hold it; put in the page only when a frame first draws an HTML node.
     this.element = document.createElement("div");
     this.element.className = "cl-html";
-    this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#layout());
-    this.#resized?.observe(canvas);
   }
 
   /** The runtime the layer's messages go to. */
@@ -91,10 +89,12 @@ export class HtmlLayer {
   }
 
   #sync(placed: readonly HtmlPlaced[]): void {
-    if (this.#torn) return;
-    if (placed.length > 0 && !this.#inserted) {
+    // A figure that draws no HTML node pays nothing per frame.
+    if (this.#torn || (placed.length === 0 && this.#entries.size === 0)) return;
+    if (this.#resized === undefined && placed.length > 0) {
       this.#canvas.after(this.element);
-      this.#inserted = true;
+      this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#layout());
+      this.#resized?.observe(this.#canvas);
     }
     this.#placed = placed;
     const live = new Set<string>();
@@ -106,7 +106,19 @@ export class HtmlLayer {
       else this.#buttons(p.spec);
     }
     for (const key of [...this.#entries.keys()]) if (!live.has(key)) this.#drop(key);
+    this.#order(placed);
     this.#layout();
+  }
+
+  /** The nodes' elements in draw order (Tab order and paint order); moved only when they are out of it. */
+  #order(placed: readonly HtmlPlaced[]): void {
+    const roots = placed.flatMap((p) => {
+      const root = this.#entries.get(p.spec.key)?.root;
+      return root === undefined ? [] : [root];
+    });
+    const now = [...this.element.children];
+    if (roots.length === now.length && roots.every((r, i) => r === now[i])) return;
+    for (const root of roots) this.element.append(root);
   }
 
   remove(): void {
@@ -123,16 +135,28 @@ export class HtmlLayer {
     this.#target?.html(msg);
   }
 
-  /** Focus back to the canvas when it can take it; otherwise let it go, so it is not left on a removed node. */
+  /** Focus to the canvas when it can take it, else the layer's first control, else the figure's container (made focusable for this). */
   #refocus(): void {
-    if (this.#canvas.hasAttribute("tabindex")) this.#canvas.focus({ preventScroll: true });
-    else if (document.activeElement instanceof HTMLElement && this.element.contains(document.activeElement)) document.activeElement.blur();
+    if (this.#canvas.hasAttribute("tabindex")) {
+      this.#canvas.focus({ preventScroll: true });
+      return;
+    }
+    const control = this.element.querySelector("button:not([disabled]), a[href]");
+    if (control instanceof HTMLElement) {
+      control.focus({ preventScroll: true });
+      return;
+    }
+    const container = this.#canvas.parentElement;
+    if (container === null) return;
+    if (!container.hasAttribute("tabindex")) container.setAttribute("tabindex", "-1");
+    container.focus({ preventScroll: true });
   }
 
   #drop(key: string): void {
     const e = this.#entries.get(key);
     if (e === undefined) return;
     const focused = document.activeElement instanceof Node && e.root.contains(document.activeElement);
+    this.#resized?.unobserve(e.root);
     e.root.remove();
     this.#entries.delete(key);
     if (focused) this.#refocus();
@@ -162,6 +186,8 @@ export class HtmlLayer {
         this.#refocus();
       });
       this.element.append(root);
+      // A card that grows (an image loading, a font arriving) is placed again.
+      this.#resized?.observe(root);
       this.#entries.set(spec.key, entry);
       e = entry;
     }
@@ -202,7 +228,7 @@ export class HtmlLayer {
 
   #buttons(spec: ButtonsSpec): void {
     let e = this.#entries.get(spec.key);
-    const same = e?.kind === "buttons" && e.spec.items.map((i) => i.key).join("\n") === spec.items.map((i) => i.key).join("\n");
+    const same = e?.kind === "buttons" && e.spec.items.length === spec.items.length && e.spec.items.every((item, i) => item.key === spec.items[i]?.key);
     if (e?.kind !== "buttons" || !same) {
       if (e !== undefined) this.#drop(spec.key);
       const root = document.createElement("div");
@@ -245,8 +271,9 @@ export class HtmlLayer {
     style.width = `${String(c.offsetWidth)}px`;
     style.height = `${String(c.offsetHeight)}px`;
     const stage = { w: c.offsetWidth, h: c.offsetHeight };
-    // CSS pixels per logical pixel.
+    // CSS pixels per logical pixel, on each axis.
     const k = this.#size.width > 0 && stage.w > 0 ? stage.w / this.#size.width : 1;
+    const ky = this.#size.height > 0 && stage.h > 0 ? stage.h / this.#size.height : k;
     const logical = { w: this.#size.width, h: this.#size.height };
     const writes: (() => void)[] = [];
     for (const p of this.#placed) {
@@ -255,9 +282,11 @@ export class HtmlLayer {
       const shown = anchorShown(p.anchor, logical);
       e.root.hidden = !shown;
       if (!shown) continue;
-      const anchor = [p.anchor[0] * k, p.anchor[1] * k] as const;
+      const anchor = [p.anchor[0] * k, p.anchor[1] * ky] as const;
       if (e.kind === "popup") {
-        e.root.style.maxWidth = `${String(Math.min(e.spec.maxWidth * k, stage.w))}px`;
+        const most = Math.min(e.spec.maxWidth * k, stage.w);
+        e.root.style.maxWidth = `${String(most)}px`;
+        e.root.style.minWidth = `min(8em, ${String(most)}px)`;
         e.root.style.maxHeight = `${String(stage.h)}px`;
         const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
         const { rect, side } = placePopup({ anchor, side: e.spec.side, size, stage, gap: GAP });

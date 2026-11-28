@@ -52,7 +52,7 @@ test("a follow recorded in the same frame as the open replays, with a note inste
   assert.match(t, /html link card-a "b" → link-card-a/u, "the link was folded");
   assert.match(t, /html close card-b → close-card-b/u);
   assert.match(t, /html press nothing: the frame before drew no enabled button "nothing" \(it drew no HTML nodes\)/u);
-  assert.equal((t.match(/popup\("card-b"\): raw HTML is shown as text: <i>/gu) ?? []).length, 1, "a Markdown problem warns once per popup, over frames 3 to 4");
+  assert.equal((t.match(/popup\("card-b"\): raw HTML is shown as text: ` <i> `/gu) ?? []).length, 1, "a Markdown problem warns once per popup, over frames 3 to 4");
 });
 
 test("a press on the canvas released over a card's box reaches the sketch", async () => {

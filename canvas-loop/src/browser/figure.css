@@ -99,10 +99,10 @@ textarea.cl-text { min-height: 3.5em; resize: vertical; }
   --cl-button-ink: #0f172a;
   --cl-button-pressed: #c7d2fe;
 }
-.cl-html { position: absolute; pointer-events: none; overflow: visible; }
+.cl-html { position: absolute; z-index: 2; pointer-events: none; overflow: visible; }
 .cl-html > * { position: absolute; pointer-events: auto; }
 .cl-html > [hidden] { display: none; }
-.cl-popup { display: flex; flex-direction: column; width: max-content; min-width: 8em; padding: 6px 10px 8px; font: var(--cl-card-font); color: var(--cl-card-ink); background: var(--cl-card-paper); border: 1px solid var(--cl-card-border); border-radius: var(--cl-card-radius); box-shadow: var(--cl-card-shadow); text-align: left; }
+.cl-popup { box-sizing: border-box; display: flex; flex-direction: column; width: max-content; padding: 6px 10px 8px; font: var(--cl-card-font); color: var(--cl-card-ink); background: var(--cl-card-paper); border: 1px solid var(--cl-card-border); border-radius: var(--cl-card-radius); box-shadow: var(--cl-card-shadow); text-align: left; }
 .cl-popup-close { align-self: flex-end; margin: -2px -4px 0 0; padding: 0 6px; border: 0; background: none; color: inherit; font: 18px/1 sans-serif; cursor: pointer; opacity: 0.7; }
 .cl-popup-close:hover, .cl-popup-close:focus-visible { opacity: 1; }
 .cl-popup-close[hidden] { display: none; }
@@ -124,3 +124,5 @@ textarea.cl-text { min-height: 3.5em; resize: vertical; }
 .cl-button[aria-pressed="true"] { background: var(--cl-button-pressed); }
 .cl-button:disabled { opacity: 0.5; cursor: default; }
 .cl-popup-body li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.1em; }
+/* The lost-device notice stays above the HTML layer, so its "click to try again" is reachable. */
+.cl-stage > .cl-error { z-index: 3; }
