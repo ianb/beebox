@@ -20,6 +20,7 @@ import type { PlaygroundModule } from "../../sketch-types.js";
 import { leaseGpu } from "../shared-gpu.js";
 import type { GpuLease, LeaseGpu } from "../shared-gpu.js";
 import { FigureSleep } from "./sleep.js";
+import { probedHtml } from "../../perf-probe.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
 import type { DecodedImages } from "../../../scene/images/preload.js";
@@ -113,7 +114,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
-    ...(opts.onHtml === undefined ? {} : { onHtml: opts.onHtml }),
+    ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),
   });
 }
 

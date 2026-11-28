@@ -26,6 +26,7 @@ import { setDensity } from "../density.js";
 import type { PictureCost } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
+import { probe, probedRenderer, timed } from "../perf-probe.js";
 
 /** Everything one `draw` produced (draft section 8). */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -155,7 +156,7 @@ export class SceneSurface implements DrawSurface {
     const { gpu } = this.#lease;
     this.#context.configure({ device: gpu.device, format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST, alphaMode: "premultiplied" });
     // A shader that fails to compile here draws its group without it; after a loss where shaders ran, none draw (shared-gpu.ts).
-    this.#renderer = this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu, { shaders: { drop: true, off: shadersOffOnPage, ran: noteShaderRan } });
+    this.#renderer = probedRenderer({ device: gpu.device, renderer: this.#d.makeRenderer?.(gpu) ?? new GpuRenderer(gpu, { shaders: { drop: true, off: shadersOffOnPage, ran: noteShaderRan } }) });
     const lease = this.#lease;
     lease.onLost((info) => {
       if (this.#lease !== lease || this.#state === "destroyed" || this.#state === "failed") return;
@@ -182,7 +183,8 @@ export class SceneSurface implements DrawSurface {
 
   /** Draw and show `model` with `params`; `sounded` when a fold since the last draw started a sound (such a redraw is not idle). */
   draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
-    const rec = this.#record(model, params);
+    const rec = timed("draw.record", () => this.#record(model, params));
+    probe?.drew(rec.scene, rec.pictures);
     this.records++;
     this.#costs.recorded(rec.pictures);
     for (const line of rec.logs) this.#log([line]);
@@ -192,7 +194,7 @@ export class SceneSurface implements DrawSurface {
     this.#htmlFor.set(rec.scene, rec.html);
     this.#keptFrame = this.#frameNow();
     const frame = this.#keptFrame;
-    for (const w of this.#same?.drew({ frame, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true }) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
+    for (const w of timed("draw.same", () => this.#same?.drew({ frame, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
     this.#show({ scene: rec.scene, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
@@ -203,7 +205,7 @@ export class SceneSurface implements DrawSurface {
 
   #record(model: unknown, params: ParamValues<ParamsDecl>): FrameRecord {
     this.#params = params;
-    return this.#recorder.record((v): unknown => Reflect.apply(this.#d.draw, undefined, [v, model, params]));
+    return this.#recorder.record((v): unknown => timed("draw.view", () => Reflect.apply(this.#d.draw, undefined, [v, model, params])));
   }
 
   /** The last recorded frame (kept for waking). */

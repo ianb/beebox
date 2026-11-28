@@ -85,10 +85,11 @@ helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 
 ## Live page
 
-To try sketches live (controls, frames/s, what new picture versions cost),
+To try sketches live (controls, frames/s, picture costs),
 `pnpm --dir canvas-loop run cli page <sketch.ts>… [--name n]` builds one page
-and prints its dev URL; the sketches can live outside the repo. Keep tools
-in tracked code: a worktree cull keeps `scratch/` for only 14 days.
+and prints its dev URL; the sketches can live outside the repo. To measure
+jank, `cli perf` ([docs/perf.md](docs/perf.md#measuring-in-a-browser)). Keep
+tools in tracked code: a worktree cull keeps `scratch/` for only 14 days.
 
 ## Audit norms
 
