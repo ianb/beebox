@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md
@@ -120,7 +120,9 @@ No design section: the work changes how the renderer draws and keeps pictures. A
 - **Vocabulary lock-ins.** The parity measure's thresholds above.
 - **Depends on.** The parity suite's existing structure (the `flat 99.8% edge 0.014 max 24` lines it prints): read in its test output; its file is located when the chunk starts.
 
-### Track 2 and Track 3 (conditional)
+### Track 2 and Track 3 (conditional; not needed, deferred)
+
+Outcome: profiling after Track 4 did not show the costs that trigger either track, so neither was built. They stay deferred; the large-picture issue stays open for raster-path pictures, and a new measurement there reopens them.
 
 - **Track 2: a per-version spatial index for tile lowering.** Each new tile walks the whole drawing (54 ms per 2,048 px tile for a 36,000-call picture). After Track 4 the benchmark's and the map's large pictures take the mesh path. Run only if `cli perf` on the map after Track 4 shows tile-path lowering over 30 ms in a frame. Its design stays as written in this plan's history (commit `2440edaf8`): an index per child list over proven boxes, always-visit lists for unproven kinds, no index in pickup and lit scopes, byte-equality cases per proven kind.
 - **Track 3: the second frame's GPU work.** The compositor's waits after a zoom frame (158–514 ms) followed large tile rasters. Run its measurement (submit stamp, compositor pairing) if the map after Track 4 still shows a following frame over 50 ms; its A/B then covers mesh resolves and uploads as well as tile copies.
