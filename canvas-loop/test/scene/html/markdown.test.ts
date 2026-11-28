@@ -4,7 +4,7 @@
 // alt text, and each such change is a problem a headless run warns.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { linksOf, plainLines, readMarkdown } from "../../../src/scene/html/markdown.js";
+import { code, linksOf, plainLines, readMarkdown } from "../../../src/scene/html/markdown.js";
 
 test("links: http(s) and #msg: are links, any other scheme is its words", () => {
   const md = readMarkdown("[site](https://example.org) [park](#msg:park) [x](javascript:alert(1)) [m](mailto:a@b.c)", new Set());
@@ -51,4 +51,8 @@ test("a scheme that only case-folds to https is not a link", () => {
 test("a warning quotes popup source as a code span, never as markup", () => {
   const md = readMarkdown("a <em>b</em> c", new Set());
   assert.ok(md.problems.includes("raw HTML is shown as text: ` <em> `"), md.problems.join("; "));
+});
+
+test("quoting source with very many backtick runs does not overflow the stack", () => {
+  assert.ok(code("`a".repeat(150_000)).startsWith("`` "));
 });

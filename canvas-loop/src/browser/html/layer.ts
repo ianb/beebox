@@ -56,6 +56,7 @@ export class HtmlLayer {
   #target: HtmlTarget | undefined;
   #markdown: Promise<MarkdownModule> | undefined;
   #torn = false;
+  #inserted = false;
   /** Watches the canvas and each popup for a new size; made with the layer's first node. */
   #resized: ResizeObserver | undefined;
 
@@ -91,7 +92,8 @@ export class HtmlLayer {
   #sync(placed: readonly HtmlPlaced[]): void {
     // A figure that draws no HTML node pays nothing per frame.
     if (this.#torn || (placed.length === 0 && this.#entries.size === 0)) return;
-    if (this.#resized === undefined && placed.length > 0) {
+    if (!this.#inserted && placed.length > 0) {
+      this.#inserted = true;
       this.#canvas.after(this.element);
       this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#layout());
       this.#resized?.observe(this.#canvas);
@@ -136,12 +138,13 @@ export class HtmlLayer {
   }
 
   /** Focus to the canvas when it can take it, else the layer's first control, else the figure's container (made focusable for this). */
-  #refocus(): void {
+  #refocus(leaving?: HTMLElement): void {
     if (this.#canvas.hasAttribute("tabindex")) {
       this.#canvas.focus({ preventScroll: true });
       return;
     }
-    const control = this.element.querySelector("button:not([disabled]), a[href]");
+    // Not a control in the card being closed, nor in a hidden node.
+    const control = [...this.element.querySelectorAll("button:not([disabled]), a[href]")].find((el) => leaving?.contains(el) !== true && el.closest("[hidden]") === null);
     if (control instanceof HTMLElement) {
       control.focus({ preventScroll: true });
       return;
@@ -183,11 +186,11 @@ export class HtmlLayer {
         ev.preventDefault();
         ev.stopPropagation();
         this.#send({ type: "html", event: "close", key: entry.spec.key });
-        this.#refocus();
+        this.#refocus(root);
       });
       this.element.append(root);
-      // A card that grows (an image loading, a font arriving) is placed again.
-      this.#resized?.observe(root);
+      // A card that grows (an image loading, a font arriving) is placed again; placement measures its border box.
+      this.#resized?.observe(root, { box: "border-box" });
       this.#entries.set(spec.key, entry);
       e = entry;
     }
