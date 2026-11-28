@@ -15,6 +15,9 @@ import { join } from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { invariant } from "../../../shared/invariant.js";
 import { PACKAGE_DOCS_DIR_NAME } from "../shared.js";
+import { CANVAS_LOOP_MSG_MIGRATION_DOC } from "../../figure-sketch-check.js";
+
+export { CANVAS_LOOP_MSG_MIGRATION_DOC };
 
 const CANVAS_LOOP_DIR = join(PACKAGE_ROOT, "..", "canvas-loop");
 
@@ -86,6 +89,13 @@ export function generateCanvasLoopTopicDocs(): { filename: string; readWhen: str
     invariant(holds !== undefined, `canvas-loop.md has no index line for ${topic}`);
     return { filename: canvasLoopBoxDoc(topic), readWhen: `canvas-loop topic file, indexed in canvas-loop.md: ${holds}.`, content };
   });
+}
+
+/** `canvas-loop-msg-categories.md`: the mechanical migration a sketch written for the old message names follows. */
+export function generateCanvasLoopMsgMigrationDoc(): string {
+  if (!existsSync(CANVAS_LOOP_DIR)) return readFileSync(join(PACKAGE_ROOT, PACKAGE_DOCS_DIR_NAME, CANVAS_LOOP_MSG_MIGRATION_DOC), "utf8");
+  const text = readFileSync(join(CANVAS_LOOP_DIR, "migrations", "msg-categories.md"), "utf8");
+  return text.replaceAll("`cli run`, or `bbx figure run` in a box", "`bbx figure run <card>`");
 }
 
 const EXAMPLES_DIR = join(CANVAS_LOOP_DIR, "src", "examples");

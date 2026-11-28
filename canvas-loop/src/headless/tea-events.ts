@@ -1,11 +1,14 @@
 import { checkParam } from "../browser/param-validate.js";
 import { EventScriptError } from "./errors.js";
+import { pinchProblem, wheelProblem } from "./gestures-decl.js";
 import type { PointerDetails } from "../core/clicks.js";
 import type { MouseButton, ParamDecl, ParamsDecl, PointerType } from "../core/tea.js";
 
 /** One entry in a TEA events script: scripted input, a param edit, a trigger, or a snapshot. */
 export type TeaScriptEvent =
-  | ({ frame: number; type: "mousedown" | "mouseup" | "mousemove"; x?: number; y?: number; target?: string; quiet?: true } & PointerDetails)
+  | ({ frame: number; type: "mousedown" | "mouseup" | "mousemove"; x?: number; y?: number; target?: string; quiet?: true; cancelled?: true } & PointerDetails)
+  | { frame: number; type: "wheel"; x?: number; y?: number; target?: string; dx: number; dy: number }
+  | { frame: number; type: "pinch"; x?: number; y?: number; target?: string; scale: number }
   | { frame: number; type: "mouseleave" }
   | { frame: number; type: "keydown" | "keyup"; key?: string }
   | { frame: number; type: "param"; name: string; value: number | boolean | string }
@@ -158,9 +161,12 @@ function parseMouseEvent(params: { record: Record<string, unknown>; frame: numbe
   const x = readOptionalNumber({ record, key: "x", where });
   const y = readOptionalNumber({ record, key: "y", where });
   const details = readDetails(record, { where, press: type !== "mousemove" });
+  const { cancelled } = record;
+  if (cancelled !== undefined && (type !== "mouseup" || cancelled !== true)) throw new EventScriptError({ detail: `${where}: "cancelled" is true on a mouseup whose press was cancelled, and absent otherwise` });
+  const more = { ...details, ...(cancelled === true ? { cancelled: true as const } : {}) };
   const target = record["target"];
   if (target === undefined) {
-    const event: TeaScriptEvent = { frame, type, ...details };
+    const event: TeaScriptEvent = { frame, type, ...more };
     if (x !== undefined) event.x = x;
     if (y !== undefined) event.y = y;
     return event;
@@ -168,7 +174,38 @@ function parseMouseEvent(params: { record: Record<string, unknown>; frame: numbe
   if (typeof target !== "string" || target.length === 0) throw new EventScriptError({ detail: `${where}: "target" must be a non-empty string` });
   // Aiming by name picks the point; a given x or y would be a second answer.
   if (x !== undefined || y !== undefined) throw new EventScriptError({ detail: `${where}: give "target" or "x" and "y", not both` });
-  return { frame, type, target, ...details };
+  return { frame, type, target, ...more };
+}
+
+/** Where a gesture line is: both `x` and `y`, or a `target`, never one coordinate alone and never both forms. */
+function readGesturePoint(record: Record<string, unknown>, where: string): { x: number; y: number } | { target: string } {
+  const x = readOptionalNumber({ record, key: "x", where });
+  const y = readOptionalNumber({ record, key: "y", where });
+  const target = record["target"];
+  if (target !== undefined) {
+    if (typeof target !== "string" || target.length === 0) throw new EventScriptError({ detail: `${where}: "target" must be a non-empty string` });
+    if (x !== undefined || y !== undefined) throw new EventScriptError({ detail: `${where}: give "target" or "x" and "y", not both` });
+    return { target };
+  }
+  if (x === undefined || y === undefined) throw new EventScriptError({ detail: `${where}: a ${String(record["type"])} needs both "x" and "y", or a "target" to aim at` });
+  return { x, y };
+}
+
+/** `{ frame, type: "wheel", x, y, dx?, dy? }` or `{ frame, type: "pinch", target, scale }`. */
+function parseGestureEvent(params: { record: Record<string, unknown>; frame: number; type: "wheel" | "pinch"; where: string }): TeaScriptEvent {
+  const { record, frame, type, where } = params;
+  const at = readGesturePoint(record, where);
+  if (type === "wheel") {
+    const dx = readOptionalNumber({ record, key: "dx", where }) ?? 0;
+    const dy = readOptionalNumber({ record, key: "dy", where }) ?? 0;
+    const problem = wheelProblem({ dx, dy });
+    if (problem !== undefined) throw new EventScriptError({ detail: `${where}: ${problem}` });
+    return { frame, type, ...at, dx, dy };
+  }
+  const scale = readOptionalNumber({ record, key: "scale", where }) ?? Number.NaN;
+  const problem = pinchProblem(scale);
+  if (problem !== undefined) throw new EventScriptError({ detail: `${where}: ${problem}` });
+  return { frame, type, ...at, scale };
 }
 
 function parseLeaveEvent(params: { record: Record<string, unknown>; frame: number; where: string }): TeaScriptEvent {
@@ -254,8 +291,9 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (type === "mousepath") return parsePathEvent({ record: raw, frame, where });
   if (isMouseType(type)) return parseMouseEvent({ record: raw, frame, type, where });
   if (isKeyType(type)) return parseKeyEvent({ record: raw, frame, type, where });
+  if (type === "wheel" || type === "pinch") return parseGestureEvent({ record: raw, frame, type, where });
   throw new EventScriptError({
-    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|param|trigger|snapshot`,
+    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|param|trigger|snapshot`,
   });
 }
 

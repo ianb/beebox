@@ -17,10 +17,12 @@
  * - drops the `inspect` and `gpu` options, which hand over or replace the
  *   page's shared GPU device: sketch code builds scenes and never holds the
  *   device (FigureMount also leaves `attachSketch` out of the library);
- * - sets the module's `keys` from the sketch's named `keys` export, so the
- *   factory's module literal need not repeat it (a literal that disagrees is
- *   an error), and drops `engage`: a card figure never takes keys on load
- *   (plan:canvas-loop-figure-keys).
+ * - sets the module's `keys` and `gestures` from the sketch's named
+ *   exports, so the factory's module literal need not repeat them (a literal
+ *   that disagrees is an error), and drops `engage`: a card figure never
+ *   takes keys or the wheel on load (plan:canvas-loop-figure-keys,
+ *   plan:canvas-loop-wheel-and-pinch). Wheel and pinch inputs are not
+ *   activity: a pan or zoom is a coordinate, one per wheel event.
  */
 
 import type * as CanvasLoopBrowser from "@ianbicking/canvas-loop/browser";
@@ -45,6 +47,7 @@ const MODULE_TYPES_FOR: Record<FigureParamType, readonly string[]> = { string: [
  * input adds the innermost named drawing it landed on.
  */
 function figureActivityDetail(event: EmittedEvent): string | null {
+  if (event.type === "wheel" || event.type === "pinch") return null;
   let detail: string;
   if (event.type === "param") detail = `set ${event.name} = ${String(event.value)}`;
   else if (event.handled !== undefined && event.handled.length > 0) {
@@ -75,31 +78,37 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
 
 type MountSketch = CanvasLoopLib["mountSketch"];
 
-/** A factory's module literal carries `keys` the sketch's named `keys` export does not: `bbx figure run` would not see them. */
-export class FigureKeysMismatchError extends Error {
+/** The declarations the wrapper sets on the module from the sketch's named exports. */
+type DeclName = "keys" | "gestures";
+
+/** A factory's module literal carries `keys` or `gestures` the sketch's named export does not: `bbx figure run` would not see them. */
+class FigureKeysMismatchError extends Error {
   name = "FigureKeysMismatchError";
-  constructor(options: { exported: boolean }) {
+  constructor(options: { exported: boolean; name: DeclName }) {
+    const { name } = options;
     super(options.exported
-      ? "the module literal's keys differ from the sketch's keys export: drop keys from the literal, the export is enough"
-      : "the module literal has keys but the sketch exports none: move them to export const keys, which bbx figure run reads");
+      ? `the module literal's ${name} differ from the sketch's ${name} export: drop ${name} from the literal, the export is enough`
+      : `the module literal has ${name} but the sketch exports none: move them to export const ${name}, which bbx figure run reads`);
   }
 }
 
-/** A keys declaration as a comparable string: the key set in order, and the hint. */
-function keysIdentity(keys: unknown): string {
-  if (!isRecord(keys)) return JSON.stringify(keys);
+/** A keys or gestures declaration as a comparable string: `use` in order (a key set; every gesture entry, so a repeat the validator refuses still differs), the hint and its corner. */
+function declIdentity(decl: unknown, name: DeclName): string {
+  if (!isRecord(decl)) return JSON.stringify(decl);
   // Entries as JSON, so a number is never taken for the string the export declares.
-  const use = Array.isArray(keys.use) ? [...new Set(keys.use.map((k: unknown) => JSON.stringify(k)))].toSorted() : keys.use;
-  return JSON.stringify({ use, hint: keys.hint });
+  const entries = Array.isArray(decl.use) ? decl.use.map((k: unknown) => JSON.stringify(k)) : undefined;
+  const use = entries === undefined ? decl.use : (name === "keys" ? [...new Set(entries)] : entries).toSorted();
+  return JSON.stringify({ use, hint: decl.hint, hintCorner: decl.hintCorner });
 }
 
-/** The module the figure mounts: the sketch's named `keys` export set on it (see the module comment). */
-function withKeys(module: unknown, moduleKeys: unknown): unknown {
+/** The module with the sketch's named `name` export set on it (see the module comment). */
+function withDecl(module: unknown, a: { name: DeclName; exported: unknown }): unknown {
   if (!isRecord(module)) return module;
-  if (module.keys !== undefined && moduleKeys === undefined) throw new FigureKeysMismatchError({ exported: false });
-  if (moduleKeys === undefined) return module;
-  if (module.keys !== undefined && keysIdentity(module.keys) !== keysIdentity(moduleKeys)) throw new FigureKeysMismatchError({ exported: true });
-  return { ...module, keys: moduleKeys };
+  const { name, exported } = a;
+  if (module[name] !== undefined && exported === undefined) throw new FigureKeysMismatchError({ exported: false, name });
+  if (exported === undefined) return module;
+  if (module[name] !== undefined && declIdentity(module[name], name) !== declIdentity(exported, name)) throw new FigureKeysMismatchError({ exported: true, name });
+  return { ...module, [name]: exported };
 }
 
 /** Return `lib` with its `mountSketch` wrapped for this figure (see the module comment). */
@@ -113,6 +122,8 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
   costWarnings?: boolean;
   /** The sketch module's named `keys` export, if any. */
   moduleKeys?: unknown;
+  /** The sketch module's named `gestures` export, if any. */
+  moduleGestures?: unknown;
 }): L {
   const warned = new Set<string>();
   const { report } = harness;
@@ -146,7 +157,7 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
     const { inspect: _inspect, gpu: _gpu, engage: _engage, ...sketchOpts } = opts;
     return inner(mount, {
       ...sketchOpts,
-      module: withKeys(opts.module, harness.moduleKeys),
+      module: withDecl(withDecl(opts.module, { name: "keys", exported: harness.moduleKeys }), { name: "gestures", exported: harness.moduleGestures }),
       ...(onEvent !== undefined ? { onEvent } : {}),
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),

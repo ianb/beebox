@@ -86,12 +86,14 @@ function useReaderScrolled(contentElRef: React.RefObject<HTMLDivElement | null>)
     // A scrollbar drag fires no wheel or touch; it starts on the scroller
     // element itself, which a press on any message never does.
     const onPointer = (e: PointerEvent) => { if (e.target === contentElRef.current?.parentElement) scrolled.current = true; };
-    window.addEventListener("wheel", mark, { passive: true });
+    // A wheel a figure took (its pan while engaged, a pinch) did not scroll the chat.
+    const onWheel = (e: WheelEvent) => { if (!e.defaultPrevented) mark(e); };
+    window.addEventListener("wheel", onWheel, { passive: true });
     window.addEventListener("touchmove", mark, { passive: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onPointer);
     return () => {
-      window.removeEventListener("wheel", mark);
+      window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchmove", mark);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onPointer);

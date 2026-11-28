@@ -182,12 +182,10 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
     case "trigger":
       return msg.name === "reset" ? init() : model;
     case "param":
-    case "mousedown":
-    case "mouseup":
-    case "mousemove":
-    case "mouseleave":
-    case "keydown":
-    case "keyup":
+    case "pointer":
+    case "key":
+    case "wheel":
+    case "pinch":
       return model;
   }
 }

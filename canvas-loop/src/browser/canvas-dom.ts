@@ -30,7 +30,7 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
   const send = (type: "mousedown" | "mousemove" | "mouseup", e: PointerEvent): void => {
     const p = coords(canvas, e);
     const pointerType: PointerType = e.pointerType === "touch" || e.pointerType === "pen" ? e.pointerType : "mouse";
-    runtime.pointer({ type, x: p.x, y: p.y, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, pointerType, ...(type === "mousemove" ? {} : { button: pressedButton }) });
+    runtime.pointer({ type, x: p.x, y: p.y, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey, pointerType, ...(type === "mousemove" ? {} : { button: pressedButton }), ...(type === "mouseup" && e.type !== "pointerup" ? { cancelled: true as const } : {}) });
   };
   const onDown = (e: PointerEvent): void => {
     if (!e.isPrimary || pressedId !== undefined) return;
@@ -47,7 +47,7 @@ export function wireInput(canvas: HTMLCanvasElement, runtime: Runtime): () => vo
     if (!e.isPrimary || (pressedId !== undefined && e.pointerId !== pressedId)) return;
     send("mousemove", e);
   };
-  // A lift, a cancel (the browser took the touch) and a lost capture all end the press once, with the press's button:
+  // A lift, a cancel (the browser took the touch) and a lost capture all end the press once, with the press's button; the last two as `cancelled: true`:
   // a cancel or a lost capture carries button -1.
   const release = (e: PointerEvent): void => {
     // iOS unlocks audio on a touch's end, not its start, so a lift asks too.
@@ -87,13 +87,17 @@ export function sizeCanvas(canvas: HTMLCanvasElement, size: { width: number; hei
   canvas.style.width = `${size.width}px`;
 }
 
-function coords(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
+/** The canvas as shown: its CSS box, and logical (sketch) pixels per CSS pixel on each axis, from the declared size (the backing store's is rounded). */
+export function shownScale(canvas: HTMLCanvasElement): { left: number; top: number; cssHeight: number; scaleX: number; scaleY: number } {
   const rect = canvas.getBoundingClientRect();
-  // In logical (sketch) pixels, from the declared size: the backing store's is rounded.
   const size = logicalSizeOf(canvas);
-  const sx = rect.width === 0 ? 1 : size.width / rect.width;
-  const sy = rect.height === 0 ? 1 : size.height / rect.height;
-  return { x: Math.round((e.clientX - rect.left) * sx), y: Math.round((e.clientY - rect.top) * sy) };
+  return { left: rect.left, top: rect.top, cssHeight: rect.height, scaleX: rect.width === 0 ? 1 : size.width / rect.width, scaleY: rect.height === 0 ? 1 : size.height / rect.height };
+}
+
+/** Where a pointer or wheel event is, in whole logical canvas pixels. */
+export function coords(canvas: HTMLCanvasElement, e: MouseEvent): { x: number; y: number } {
+  const s = shownScale(canvas);
+  return { x: Math.round((e.clientX - s.left) * s.scaleX), y: Math.round((e.clientY - s.top) * s.scaleY) };
 }
 
 /** The DOM a figure is built in; made at once, so the figure takes its space while the device opens. */

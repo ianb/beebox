@@ -108,7 +108,7 @@ const MISTRAL_UPLOAD: HqLengthLimit = {
  * Whisper family goes direct or through OpenRouter, chosen per call by which
  * key the box holds, so both routes' limits apply and the smaller binds.
  */
-export const HQ_SERVICE_DEFINITIONS = [
+const HQ_SERVICE_DEFINITIONS = [
   { id: "whisper", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
   { id: "whisper-llm", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
   { id: "whisper-llm-mini", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },

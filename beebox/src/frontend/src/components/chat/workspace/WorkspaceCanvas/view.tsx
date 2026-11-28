@@ -27,6 +27,7 @@ import { IntentionStrip } from "../../../intention/IntentionStrip";
 import { useActivityLogger } from "../../../../lib/activity/scope";
 import { useHeadingScrollLog } from "../../../../lib/activity/scroll-heading";
 import { WorkspaceUpdating } from "../../WorkspaceUpdating";
+import { printForegroundCard } from "../../../../lib/print-card";
 
 interface CardCallbacks {
   onAddSelection?: (selection: AddSelectionInput) => void;
@@ -119,6 +120,15 @@ export function WorkspaceCanvas({ children, strip, turnActive, turnTools, onAddS
   useEffect(() => {
     setVisited((old) => visiblePaths.every((path) => old.has(path)) ? old : new Set([...old, ...visiblePaths]));
   }, [visiblePaths]);
+  const foregroundPath = workspace?.projection.foregroundPath ?? null;
+  // Cmd-P prints the card in front, as its Print control would; with no card
+  // in front, the conversation prints.
+  useEffect(() => {
+    if (foregroundPath === null) return;
+    const mark = () => printForegroundCard(document.getElementById(workspacePanelId(foregroundPath)));
+    window.addEventListener("beforeprint", mark);
+    return () => window.removeEventListener("beforeprint", mark);
+  }, [foregroundPath]);
   if (!workspace) return <>{strip}{children}</>;
   const { projection, mobile } = workspace;
   const transcript = projection.transcript;

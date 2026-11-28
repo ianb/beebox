@@ -101,6 +101,7 @@
     "csp-digest": "tsx src/dev/csp-report/digest.ts",
     "csp-report": "tsx src/dev/csp-report/report.ts",
     "pi-smoke": "tsx src/dev/pi-smoke.ts",
+    "gdoc-tabs-live": "tsx src/dev/gdoc-tabs-live.ts",
     "prompt-report": "tsx src/dev/prompt-report.ts",
     "prompt-viewer": "tsx src/dev/prompt-viewer.ts",
     "agent-context": "tsx src/dev/agent-context.ts",
@@ -152,7 +153,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.330",
+    "@anthropic-ai/claude-agent-sdk": "0.3.332",
     "@earendil-works/pi-coding-agent": "1.4.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/multipart": "^9.4.0",
@@ -162,8 +163,8 @@
     "@joplin/turndown-plugin-gfm": "^1.0.68",
     "@markdoc/markdoc": "^0.5.7",
     "@napi-rs/canvas": "1.1.0",
-    "@openai/codex": "0.171.0",
-    "@openai/codex-sdk": "0.171.0",
+    "@openai/codex": "0.172.0",
+    "@openai/codex-sdk": "0.172.0",
     "@orama/orama": "3.1.18",
     "@orama/plugin-data-persistence": "3.1.18",
     "@parse/node-apn": "8.1.0",

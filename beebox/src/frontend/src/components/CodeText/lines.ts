@@ -39,7 +39,7 @@ export function splitHtmlLines(html: string): string[] {
 }
 
 /** Tabs render this wide (`tab-size` on `.bbx-code`), so indents are counted the same. */
-export const TAB_SIZE = 4;
+const TAB_SIZE = 4;
 
 /** The width of a line's leading whitespace, in characters. */
 export function indentWidth(line: string): number {

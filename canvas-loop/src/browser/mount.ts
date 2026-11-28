@@ -28,7 +28,7 @@ import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start
 import type { PlaygroundModule } from "./sketch-types.js";
 import { buildNotice, buildShell, buildTransport, fitRatio, pixelRatioOf, setDensity, wireInput } from "./canvas-dom.js";
 import { noticeWithKeys, watchActed, wireKeys, type KeysHandle } from "./keys/engage.js";
-import { parseKeysDecl } from "../headless/keys-decl.js";
+import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 
@@ -113,9 +113,9 @@ export interface AttachedSketch {
 export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOptions): AttachedSketch {
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined };
   // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
-  const keys = parseKeysDecl(opts.module.keys);
+  const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
   // A page start waits for the device; anything the person does meanwhile cancels it.
-  const acted = keys !== undefined && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
+  const acted = engages && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
   const inform = (error: unknown): void => {
     state.keys?.stopped();
@@ -171,7 +171,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // Input after the runtime exists; a throw here undoes the figure.
     try {
       state.detachInput = wireInput(canvas, runtime);
-      state.keys = wireKeys(canvas, { runtime, keys, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true });
+      state.keys = wireKeys(canvas, { runtime, keys, gestures, engage: opts.engage ?? "press", actedBefore: acted?.acted() === true });
       acted?.stop();
     } catch (error) {
       state.detachInput?.();
@@ -439,6 +439,7 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     update: loaded.update,
     draw: loaded.draw,
     ...(loaded.keys === undefined ? {} : { keys: loaded.keys }),
+    ...(loaded.gestures === undefined ? {} : { gestures: loaded.gestures }),
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
     ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
     ...(loaded.images === undefined ? {} : { images: loaded.images }),

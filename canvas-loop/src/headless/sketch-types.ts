@@ -52,6 +52,52 @@ export interface SketchTypeOptions {
    * it. Default: none.
    */
   helpers?: readonly string[];
+  /**
+   * The migration note an error naming a removed message type points to.
+   * Default: its path in the canvas-loop checkout; a box names its box-docs copy.
+   */
+  migrationDoc?: string;
+}
+
+/** Where the note for the `Msg` regrouping lives in the canvas-loop checkout. */
+export const MSG_MIGRATION_DOC = "canvas-loop/migrations/msg-categories.md";
+
+/** The message types the regrouping removed, as a TypeScript message quotes them (`Type '"mousedown"' is not comparable …`, or `'mousedown'`). */
+const OLD_MSG_TYPE = /["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
+/**
+ * An old message type used as one in source: `case "mousedown"`, `type: "keydown"`
+ * (an `Extract<Msg, …>` that became `never`), `msg.type === "keyup"`. Read when
+ * a file's errors name none (an `Extract` that became `never` reports only `never`).
+ */
+const OLD_MSG_USE = /(?:\bcase\s+|\btype\s*:\s*|\.type\s*[!=]==?\s*)["'](mousedown|mouseup|mousemove|mouseleave|keydown|keyup)["']/u;
+
+/** The line added to the first error that names a removed message type, in the `<call> was removed: <replacement>` form hosts look for. */
+export function msgMigrationHint(oldType: string, doc: string): string {
+  return `msg.type "${oldType}" was removed: input messages are grouped now ({ type: "pointer", phase: "down" }, { type: "key", phase: "down" }); migrate the sketch by ${doc}`;
+}
+
+/**
+ * The errors, with the migration hint appended once per file: to its first
+ * error that names a removed message type, or else, when the file's source
+ * uses one as a message type, to its first error about `never`.
+ */
+function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: (file: string) => string }): SketchTypeError[] {
+  const named = new Map<string | undefined, { index: number; old: string }>();
+  for (const [index, e] of errors.entries()) {
+    const old = OLD_MSG_TYPE.exec(e.message)?.[1];
+    if (old !== undefined && !named.has(e.file)) named.set(e.file, { index, old });
+  }
+  for (const [index, e] of errors.entries()) {
+    // Only an error about `never` (what an old-name `Extract` becomes), so an unrelated error in a file that merely mentions an old name is not called outdated.
+    if (e.file === undefined || named.has(e.file) || !/'never'/u.test(e.message)) continue;
+    const old = OLD_MSG_USE.exec(a.textOf(e.file))?.[1];
+    if (old !== undefined) named.set(e.file, { index, old });
+  }
+  const at = new Map([...named.values()].map((n) => [n.index, n.old]));
+  return errors.map((e, i) => {
+    const old = at.get(i);
+    return old === undefined ? e : { ...e, message: `${e.message}\n  ${msgMigrationHint(old, a.doc)}` };
+  });
 }
 
 /** One error the compiler reports for a sketch, its imports, or its exports. */
@@ -68,7 +114,12 @@ export interface SketchTypeError {
 }
 
 /** The exports the boundary file checks, each on its own line so an error names the export. */
-const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export "draw"', "the params, canvas, keys, images, sound or activity export"] as const;
+const CHECKED_EXPORTS = [
+  'the export "init"',
+  'the export "update"',
+  'the export "draw"',
+  "the params, canvas, keys, gestures, images, sound or activity export",
+] as const;
 
 /**
  * The boundary file for one sketch: its exports, typed by the contract. The
@@ -78,7 +129,7 @@ const CHECKED_EXPORTS = ['the export "init"', 'the export "update"', 'the export
  */
 function boundarySource(importPath: string): string {
   return [
-    'import type { CanvasSize, KeysDecl, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
+    'import type { CanvasSize, GesturesDecl, KeysDecl, ParamsDecl, TeaModule } from "@ianbicking/canvas-loop";',
     `import * as sketch from ${JSON.stringify(importPath)};`,
     "type D = typeof sketch extends { readonly params: infer P extends ParamsDecl } ? P : Record<never, never>;",
     "type M = ReturnType<typeof sketch.init>;",
@@ -90,7 +141,7 @@ function boundarySource(importPath: string): string {
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
     "",
   ].join("\n");
 }
@@ -214,7 +265,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         texts.set(file, read);
         return read;
       };
-      return diagnostics.map((d): SketchTypeError => {
+      return withMigrationHint(diagnostics.map((d): SketchTypeError => {
         const message = withReplacement(flatten(d, 0));
         const file = d.fileName;
         if (file === undefined) return { file: undefined, line: undefined, column: undefined, code: d.code, message };
@@ -225,7 +276,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         }
         const at = locate(textOf(file), d.pos);
         return { file, line: at.line, column: at.column, code: d.code, message };
-      });
+      }), { doc: options?.migrationDoc ?? MSG_MIGRATION_DOC, textOf });
     } finally {
       snapshot.dispose();
     }

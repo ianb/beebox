@@ -1,5 +1,6 @@
-// Key engagement as a pure reducer (plan:canvas-loop-figure-keys). A figure
-// whose sketch declares keys is in one of three shown states: "none" (not
+// Key engagement as a pure reducer (plan:canvas-loop-figure-keys), which also
+// routes the scroll wheel (plan:canvas-loop-wheel-and-pinch). A figure whose
+// sketch declares keys or the wheel is in one of three shown states: "none" (not
 // running), "wants" (it takes keys, but not now) or "engaged" (keys go to it,
 // and are kept from the page). The ring, the chip and the key claim all read
 // `shownState`, so what the figure shows is where keys go. engage.ts applies
@@ -10,9 +11,19 @@ export const VISIBLE_ENOUGH = 1 / 3;
 
 export type Shown = "none" | "wants" | "engaged";
 
+/** The engaging inputs a figure declares: keys, the wheel, or both. Pinch never needs engaging. */
+export interface EngagingInputs {
+  readonly keys: boolean;
+  readonly wheel: boolean;
+}
+
 export interface KeyState {
   /** The sketch declared `use: "all"`: it engages only by a press or Enter. */
   readonly all: boolean;
+  /** What engaging routes to the figure, for the cue's words. */
+  readonly inputs: EngagingInputs;
+  /** The primary pointer is coarse (a finger): the cue says "Tap". */
+  readonly coarse: boolean;
   /** `"page"`: the figure is the page, and engages once at start. */
   readonly engage: "press" | "page";
   readonly running: boolean;
@@ -32,6 +43,8 @@ export type KeyEvent =
   | { type: "focus" }
   | { type: "blur" }
   | { type: "escape" }
+  /** A press on the engaged pill: leave, as Esc does. */
+  | { type: "leave" }
   | { type: "enter" }
   | { type: "visible"; fraction: number }
   | { type: "userActed" }
@@ -40,8 +53,8 @@ export type KeyEvent =
 
 export type KeyEffect = "focus" | "focusQuietly" | "blur" | "scrollIntoView" | "releaseHeld" | "tabStop" | "noTabStop";
 
-export function initialKeyState(opts: { all: boolean; engage: "press" | "page" }): KeyState {
-  return { all: opts.all, engage: opts.engage, running: false, focused: false, visible: undefined, armed: false, pageStart: opts.engage === "page" ? "pending" : "settled" };
+export function initialKeyState(opts: { all: boolean; engage: "press" | "page"; inputs?: EngagingInputs; coarse?: boolean }): KeyState {
+  return { all: opts.all, inputs: opts.inputs ?? { keys: true, wheel: false }, coarse: opts.coarse ?? false, engage: opts.engage, running: false, focused: false, visible: undefined, armed: false, pageStart: opts.engage === "page" ? "pending" : "settled" };
 }
 
 const inView = (s: KeyState): boolean => s.visible === undefined || s.visible >= VISIBLE_ENOUGH;
@@ -57,10 +70,19 @@ export function cue(s: KeyState): string {
     case "none":
       return "";
     case "wants":
-      return s.all && s.focused ? "Enter to start" : "Click to use keys";
+      return s.all && s.focused ? "Enter to start" : `${s.coarse ? "Tap" : "Click"} to ${inputWords(s.inputs)}`;
     case "engaged":
-      return s.all ? "Esc to leave" : "Keys on";
+      return s.all ? "Esc to leave" : onWords(s.inputs);
   }
+}
+
+const inputWords = (i: EngagingInputs): string => (i.keys && i.wheel ? "use keys and scroll" : i.wheel ? "scroll the figure" : "use keys");
+const onWords = (i: EngagingInputs): string => (i.keys && i.wheel ? "Keys and scroll on" : i.wheel ? "Scroll on" : "Keys on");
+
+/** Esc on an all-keys figure stops it and keeps focus, so Enter starts it again; otherwise Esc and the engaged pill both leave. */
+function leave(s: KeyState, by: "escape" | "leave"): { state: KeyState; effects: KeyEffect[] } {
+  if (by === "escape" && s.all && s.armed) return { state: { ...s, armed: false }, effects: [] };
+  return { state: { ...s, armed: false }, effects: s.focused ? ["blur"] : [] };
 }
 
 function step(s: KeyState, event: KeyEvent): { state: KeyState; effects: KeyEffect[] } {
@@ -79,9 +101,8 @@ function step(s: KeyState, event: KeyEvent): { state: KeyState; effects: KeyEffe
     case "blur":
       return { state: { ...s, focused: false, armed: false }, effects: [] };
     case "escape":
-      // An all-keys figure stops and keeps focus, so Enter starts it again; any other leaves.
-      if (s.all && s.armed) return { state: { ...s, armed: false }, effects: [] };
-      return { state: s, effects: s.focused ? ["blur"] : [] };
+    case "leave":
+      return leave(s, event.type);
     case "enter":
       return { state: { ...s, armed: s.all && s.focused ? true : s.armed }, effects: [] };
     case "visible": {

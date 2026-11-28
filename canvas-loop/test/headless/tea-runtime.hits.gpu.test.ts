@@ -28,7 +28,7 @@ test("targets come from the scene of frame N−1: none at frame 0, and the same 
     init: (): Model => ({ frame: -1, clicks: 0 }),
     update: (model: Model, msg: Msg): Model => {
       if (msg.type === "tick") return { ...model, frame: msg.frame };
-      if (msg.type === "mousedown") {
+      if (msg.type === "pointer" && msg.phase === "down") {
         seen.push([...msg.targets]);
         assert.equal(msg.target, msg.targets[0]);
         return { ...model, clicks: model.clicks + 1 };
@@ -53,8 +53,8 @@ test("targets come from the scene of frame N−1: none at frame 0, and the same 
   );
   assert.deepEqual(seen, [[], ["f4c1", "figure"], ["f4c1", "figure"], []]);
   const transcript = readTranscript(dir);
-  assert.match(transcript, /mousedown \(5,5\) on f4c1 in figure/);
-  assert.match(transcript, /mousedown \(30,30\)(?! on)/);
+  assert.match(transcript, /pointer down \(5,5\) on f4c1 in figure/);
+  assert.match(transcript, /pointer down \(30,30\)(?! on)/);
 });
 
 test("a target entry clicks the named drawing's centre; a later move keeps the point; a bad aim stops the run", async () => {
@@ -63,15 +63,15 @@ test("a target entry clicks the named drawing's centre; a later move keeps the p
     canvas: { width: 100, height: 60 },
     init: () => ({}),
     update: (model: object, msg: Msg): object => {
-      if (msg.type === "mousedown" || msg.type === "mousemove") seen.push(`${msg.type} ${msg.x},${msg.y} ${msg.targets.join("/")}`);
+      if (msg.type === "pointer" && (msg.phase === "down" || msg.phase === "move")) seen.push(`pointer ${msg.phase} ${msg.x},${msg.y} ${msg.targets.join("/")}`);
       return model;
     },
     draw: (v: View) => [v.rect(10, 10, 20, 20, { fill: "#000", name: "left" }), v.at({ translate: [60, 10], name: "right" }, v.circle(10, 10, 10, { stroke: "#000", weight: 2, name: "ring" }))],
   });
   const ok = tmpDir();
   await teaRun(teaRunOptions(module, { outDir: ok, frames: 3, events: [{ frame: 1, type: "mousedown", target: "left" }, { frame: 2, type: "mousemove" }] }));
-  assert.deepEqual(seen, ["mousedown 20,20 left", "mousemove 20,20 left"]);
-  assert.match(readTranscript(ok), /mousedown \(20,20\) on left/);
+  assert.deepEqual(seen, ["pointer down 20,20 left", "pointer move 20,20 left"]);
+  assert.match(readTranscript(ok), /pointer down \(20,20\) on left/);
   const bad = tmpDir();
   const result = await teaRun(teaRunOptions(module, { outDir: bad, frames: 3, events: [{ frame: 1, type: "mousedown", target: "ring" }] }));
   assert.equal(result.errors.length, 1);
@@ -85,13 +85,13 @@ test("the scale example adds weights by pan name and removes a nested weight", a
   const dir = tmpDir();
   const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 90, events }));
   assert.deepEqual(result.errors, []);
-  const lines = readTranscript(dir).split("\n").filter((l) => l.includes("mousedown")).map((l) => l.replace(/\(\d+,\d+\) /u, ""));
+  const lines = readTranscript(dir).split("\n").filter((l) => l.includes("pointer down")).map((l) => l.replace(/\(\d+,\d+\) /u, ""));
   assert.deepEqual(lines, [
-    "**[frame 10]** mousedown on pan-left → add-weight-left",
-    "**[frame 20]** mousedown on pan-left → add-weight-left",
-    "**[frame 30]** mousedown on pan-right → add-weight-right",
-    "**[frame 40]** mousedown on pan-left → add-weight-left",
-    "**[frame 60]** mousedown on weight-2 in pan-left → remove-weight",
-    "**[frame 75]** mousedown → (unhandled)",
+    "**[frame 10]** pointer down on pan-left → add-weight-left",
+    "**[frame 20]** pointer down on pan-left → add-weight-left",
+    "**[frame 30]** pointer down on pan-right → add-weight-right",
+    "**[frame 40]** pointer down on pan-left → add-weight-left",
+    "**[frame 60]** pointer down on weight-2 in pan-left → remove-weight",
+    "**[frame 75]** pointer down → (unhandled)",
   ]);
 });

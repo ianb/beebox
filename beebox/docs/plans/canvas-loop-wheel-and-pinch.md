@@ -14,6 +14,14 @@ declared keys today. Otherwise the page scrolls. Wheel and pinch reach
 headless. A sketch that declares neither never has wheel or pinch taken from
 the page, including the touch pinch that every figure blocks today.
 
+**Revised 2026-11-27 (boxholder):** `Msg` becomes one union grouped by input
+category, every input an equal member: `pointer` and `key` (each with a
+`phase`), `wheel`, `pinch`, beside `tick`, `param` and `trigger`. A breaking
+change, with a migration note an agent follows when a sketch hits the new
+type errors; every sketch in this repo migrates in the same change. See
+"Message categories (revision)" below; it replaces decision 1 and the parts
+of tracks A and B that kept gestures outside `Msg`.
+
 **Issues addressed:** part of
 `issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md`: its
 first gap ("`Msg` ... has no wheel or pinch event") and its first question
@@ -92,10 +100,9 @@ figure keeps until it declares a gesture.
   the page scrolls. The "wants" pill over the figure says "Click to scroll the
   figure" (or "Click to use keys and scroll" when it also takes keys). No
   flash or timer (the keys design has none either).
-- **A sketch reads wheel without declaring it:** the sketch does not
-  type-check either way round: `case "wheel"` on `msg: Msg` is a type error,
-  and an `update` that accepts `GestureMsg` without a `gestures` export fails
-  the contract check, naming the export to add (track A).
+- **A sketch reads wheel without declaring it:** (revised) it type-checks,
+  since `Msg` holds `wheel`; in a page the wheel never reaches it, and an
+  events file with a `wheel` line fails the run, naming the export to add.
 - **At the map's edge while engaged:** the figure keeps the wheel; the page
   does not move. The sketch decides what the edge does (it clamps).
 - **On a phone, a swipe over a wheel figure that is not engaged:** the page
@@ -133,6 +140,119 @@ An article card with the map figure, in a box, on a laptop:
    article does not move.
 7. The reader presses Esc (or clicks the article text). The canvas blurs; the
    brackets dim; the wheel scrolls the article again.
+
+## Message categories (revision)
+
+Boxholder, 2026-11-27, relayed: "we shouldn't make these ones weird just
+because they were added later"; "We can break. We should make a migration,
+and mostly the migration will point an agent at this (and only invoke if
+there are new canvas-loop errors)"; on later input kinds: "if we add a whole
+new type of input I guess some things will need updating, and maybe they
+should."
+
+**The union** (`core/tea.ts`), each phase keeping exactly the fields it has
+today:
+
+```ts
+type Msg =
+  | { type: "tick"; frame: number; t: number }
+  | ({ type: "pointer"; phase: "down" } & Pointer & Press)
+  | ({ type: "pointer"; phase: "up"; cancelled?: true } & Pointer & Press)
+  | ({ type: "pointer"; phase: "move" } & Pointer)
+  | { type: "pointer"; phase: "leave" }
+  | { type: "key"; phase: "down" | "up"; key: string }
+  | ({ type: "wheel"; dx: number; dy: number } & GesturePoint)
+  | ({ type: "pinch"; scale: number } & GesturePoint)
+  | { type: "param"; name: string; value: number | boolean | string }
+  | { type: "trigger"; name: string };
+```
+
+`GesturePoint` is `x`, `y`, `target`, `targets` (no modifiers, no pointer
+type). Named aliases `PointerMsg`, `KeyMsg`, `WheelMsg`, `PinchMsg` are
+exported for helpers. `GestureMsg` and `TeaModule`'s third parameter are
+dropped.
+
+**What stays:** the declarations. A sketch receives keys only when it
+declares `keys`, the wheel and pinch only when it declares `gestures`; the
+union lists every category regardless, so an exhaustive switch names
+`wheel` and `pinch` (canvas-loop's lint wants each kind named; a box
+figure, unlinted, may end in `default: return model;`). Keys follow the
+existing rule: the page gates them on `keys`, while replay delivers every
+key and warns. `KeyMsg` is two members, one per phase, so
+`Extract<Msg, { type: "key"; phase: "down" }>` works. The two-way
+contract rule of track A is dropped: with gestures in `Msg` there is no
+`update` type to tie to the export. What remains of A is the declaration,
+its validation and `parseEngagement`.
+
+**Events files keep their line names.** `mousedown`, `mouseup`,
+`mousemove`, `mouseleave`, `keydown`, `keyup` lines parse as today and are
+translated to `pointer`/`key` messages when folded, in both runtimes. The
+browser records the same line names (`eventsJSON`, `onEvent`), so recorded
+files, every tracked events file and the parity test are unchanged, and the
+box activity log (which reads `EmittedEvent`, the events-line shape) is
+unchanged. New lines: `wheel` and `pinch` as in track B. `Runtime.pointer`
+and `Runtime.key` keep their line-name arguments (they are the recording
+API).
+
+**Transcript lines** describe the message `update` received:
+`pointer down (150,244) on ball → grab`, `key down ArrowUp`,
+`wheel (400,300) dy 120 on park`. Docs and README examples follow.
+
+**Browser leniency removed.** The browser runtime kept the model when a
+pre-`mouseleave` figure returned `undefined` for `mouseleave`
+(`engine.ts`, `#fold`). Every migrated sketch handles `pointer`, and an
+unmigrated box figure stops at its type error first, so the exception goes:
+an `undefined` from `update` is `UnhandledMsgError` in both runtimes.
+
+**The migration note:** `canvas-loop/migrations/msg-categories.md`, outside
+`docs/` (which is produced from the facts base). Short and mechanical: the
+old→new table, a before/after switch, a `pointer` arm that switches on
+`phase`, and the one line that ignores a category. It ships to boxes as
+`canvas-loop-msg-categories.md` in box-docs (a static doc in
+`core/docs-gen/package-docs/`).
+
+**The error points at the note.** `checkSketchTypes` appends one line to
+the first diagnostic that names an old message type (`"mousedown"`,
+`"mouseup"`, `"mousemove"`, `"mouseleave"`, `"keydown"`, `"keyup"` in a TS
+message, e.g. TS2678 or TS2367 on a `case` or `===`):
+
+```
+msg.type "mousedown" was removed: input messages are grouped now ({ type: "pointer", phase: "down" }, { type: "key", phase: "down" }); migrate the sketch by <doc>
+```
+
+The hint goes on each file's first error that quotes an old type (either
+quote style), or, when a file's errors quote none, on its first error if
+its source uses an old type as a message type (`case "mousedown"`,
+`type: "keydown"`, `.type === "keyup"`): an `Extract<Msg, { type:
+"mousedown" }>` helper is `never`, and its errors name only `never`.
+`<doc>` is `canvas-loop/migrations/msg-categories.md` by default; the box
+figure check passes `canvas-loop-msg-categories.md (box-docs)` through a new
+`SketchTypeOptions.migrationDoc`. The line has the `<call> was removed:
+<replacement>` form that `figure-sketch-check.ts` already lifts into
+`removed`, so a box card shows its "outdated" notice for an unmigrated
+figure, and `bbx figure run` prints the line, as for a removed View call.
+
+**Migration scope (this change):** canvas-loop `src/examples` (20 sketches),
+`src/` readers of `Msg` (engagement verdicts, both runtimes, the ESLint
+plugin's Msg-switch rule if it names types), tests and GPU fixture sketches,
+the facts base and produced docs (`start.md` under 15,000 characters),
+README and CHANGELOG, the dev demo and playground build inputs, and in
+beebox the starter template's sketch (`templates/builtins/starters.ts`), the
+figure instructions (`schemas/figure.ts`) and any test that builds `Msg`
+values. Built pages in `dev/` are rebuilt where they bundle canvas-loop
+(`build:playground`, `build:dev-demo`).
+
+**Not migrated:** box content (courseware and other box figures) and the
+gitignored `scratch/` sketches, the map included. Each gets the type error
+and the hint the next time it is checked, and an agent migrates it by the
+note.
+
+**Size, revised:** about 1,670 lines for the original tracks, less about 60
+for the dropped two-way rule, plus the migration: about 20 examples × 10
+lines, 25 test and fixture files × 6, 8 `src/` readers × 15, the note 80,
+the hint and its tests 50, docs and facts 150, starter and instructions 40:
+about 790 more, so about 2,400 changed lines. A BIG CHANGE by line count;
+most of it is mechanical renaming.
 
 ## Smallest fix and budget
 
@@ -374,9 +494,9 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
   (above 1 is zooming in), about the point `x`, `y` (the pointer, or the
   midpoint of the two touches). No translation: a two-finger pan is not
   delivered.
-- **gesture message** (`GestureMsg`, new) = `WheelMsg | PinchMsg`. `Msg` is
-  unchanged. A sketch that declares any gesture types `update` as
-  `(model, msg: Msg | GestureMsg, u)`, whichever gestures it declares.
+- **gesture message** (revised): `WheelMsg` and `PinchMsg` are members of
+  `Msg`, beside `pointer` and `key` ("Message categories (revision)");
+  there is no `GestureMsg`.
 - **engagement** (existing, `keys/state.ts`): the state that routes declared
   keys and now the declared wheel. One state, one overlay. The directory
   keeps its name `keys/`; renaming it is not worth a move.
@@ -399,6 +519,11 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
 ## Tracks / scope
 
 ### A. Types, the `gestures` export, the contract check
+
+> Revised: where this track keeps gesture messages outside `Msg`
+> (`GestureMsg`, `Msg | GestureMsg`, the two-way contract rule), "Message
+> categories (revision)" replaces it. The declaration, its validation and
+> `parseEngagement` stand.
 
 - **What:** `GesturesDecl`, `WheelMsg`, `PinchMsg`, `GestureMsg`; validation;
   threading to every host; the static check that ties the export to
@@ -648,11 +773,12 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
   figure still marks the chat as scrolled (it has no prevented event to
   read); outcome: the chat stops anchoring new captures to the top. Accepted.
 - Instructions (`schemas/figure.ts`, beside the keys paragraph at `:137-141`):
-  one paragraph with the `gestures` export and `update`'s
-  `Msg | GestureMsg` side by side, and that the wheel needs a click first.
+  one paragraph with the `gestures` export and the `wheel` and `pinch`
+  messages, and that the wheel needs a click first (revised: `Msg` holds
+  them).
 - `bbx figure run` reports the gesture error from B through `teaRun`.
 
-### E. Example, and the map as the acceptance sketch
+### E. Example (acceptance sketch)
 
 - `src/examples/pan-zoom-tea.ts` and `pan-zoom-tea-events.json`: a small
   map-like plate that pans by wheel and zooms by pinch about the pointer,
@@ -660,18 +786,12 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
   wheel lines, a pinch by `target`, and ends with a snapshot. It shows what
   the docs do not: the zoom-about-a-point arithmetic and clamping. Registered
   in `src/browser/app/registry.ts`; `examples:check` exercises B.
-- The map (`scratch/map/street-tea.ts`, untracked) is moved onto the
-  messages as soon as C3 lands, before the touch chunk, and is the
-  acceptance sketch for every browser check. It keeps the pinch's sub-level
-  intent in its model (multiplies incoming scales and changes level when the
-  product crosses one, then resets the product), since its levels snap
-  (`zoomCam`). Acceptance: a slow trackpad pinch from the fitted level, a
-  run of `scale` about 1.01, changes the map's level; and both zoom
-  buttons still work. Its `mouseup` arm skips `clickAt` when
-  `msg.cancelled`. Its
-  zoom buttons keep sending the `zoom` command until the page-handle part of
-  the originating issue gives page script a supported way in; only the page
-  script's wheel and touch-pinch listeners are removed.
+- Revised: `pan-zoom-tea` is the acceptance sketch for the browser checks
+  in this change. The map (`scratch/map/street-tea.ts`, untracked) migrates
+  after this branch lands, outside this change, by the migration note. When
+  it does, it keeps the pinch's sub-level intent in its model (multiplies
+  incoming scales and changes level when the product crosses one), since
+  its levels snap (`zoomCam`), and its click skips `msg.cancelled`.
 
 ## Could this be simpler?
 
@@ -741,11 +861,11 @@ None.
 | Wheel pans flood the activity log | D test | wrapper drops wheel/pinch | clear |
 | Map re-rasters on each zoom step | none | the sketch's concern | slow, visible; out of scope |
 
-> **Critical gap:** none found in `cli run` and box figures: the two-way
-> type rule makes a forgotten declaration an error there. A sketch mounted
-> only in the React figure or the playground skips that check; without a
-> declaration its gestures silently never arrive. Accepted: those are
-> developer surfaces, and their sketches run through `cli run` too.
+> **Critical gap (revised):** with gestures in `Msg`, no type rule ties a
+> `case "wheel"` to the `gestures` export. A sketch that handles the wheel
+> without declaring it gets nothing in a page, silently; its events file
+> fails the run (`gestureEventProblems` at `teaRun`), so a sketch with a
+> scripted wheel line is caught. Accepted.
 
 ## Agent-flow / user-flow edge cases
 
@@ -845,16 +965,18 @@ Walks, hop by hop. New hops are marked (new).
 - Other figure runtimes (p5, three, d3):
   `issues/features/2026-11-24-figure-keys-other-figure-types.md`.
 - Two-finger pan, rotation, inertia.
+- Migrating box figures (courseware and others) and gitignored `scratch/`
+  sketches to the new `Msg`: lazily, by an agent following the migration
+  note when the type error appears.
 
 ## Open design questions
 
 Boxholder decisions, each with a lean:
 
-1. **Gesture messages outside `Msg`.** Lean: yes, `Msg | GestureMsg`,
-   required by the declaration both ways (track A). No existing sketch or
-   box figure changes. Other way: add them to `Msg` and migrate every
-   exhaustive sketch, including box figures, which show a type error until
-   edited.
+1. **Gesture messages outside `Msg`.** Decided 2026-11-27, revised the same
+   day: no. `Msg` becomes one union by category (`pointer`, `key`, `wheel`,
+   `pinch`, ...), a breaking change with a migration note; see "Message
+   categories (revision)".
 2. **`cancelled: true` on `mouseup`.** Lean: yes. Without it, a drag that
    a second finger turns into a pinch, or a touch the browser takes, ends
    in a plain `mouseup`, which a sketch like the map reads as a click (its
@@ -884,20 +1006,20 @@ gesture events left alone.
 
 ## Knowledge audits
 
-New agent-facing concept: the `gestures` export and `Msg | GestureMsg`. One
+New agent-facing concepts: the grouped `Msg` and the `gestures` export. One
 box audit, `figure-gestures-export`, `knows_about` (as `figure-keys-export`,
 `beebox/src/dev/knowledge-audits.yaml:1538`): "A canvas-loop figure shows a
 map the learner should pan with the scroll wheel and zoom with a trackpad
 pinch. What must the sketch export and how is `update` typed?" Expected:
-`gestures = { use: ["wheel", "pinch"] }`, `msg: Msg | GestureMsg`, the wheel
-works after a click. Run before landing on a throwaway box.
+`gestures = { use: ["wheel", "pinch"] }`, `case "wheel"` and `case "pinch"`
+in `update`'s switch, the wheel works after a click. Run before landing on a throwaway box.
 
 Docs, produced per `canvas-loop/facts/PRODUCE.md`:
-- `input-messages.yaml`: new topic facts `gesture-msgs` (the two message
-  shapes, units and signs), `gestures-export` (the export, the `update`
-  type, the two-way contract rule), `gesture-events` (line shapes, aiming,
-  the undeclared error); new index fact `gestures-index` (`gestures`,
-  `GestureMsg`). `msg-union-mouse` gains the touch rule (a figure that
+- `input-messages.yaml` (revised): new topic facts `gesture-msgs` (the two
+  message shapes, units and signs), `gestures-export` (the export, page
+  routing, the hint written once), `gesture-events` (line shapes, aiming,
+  the undeclared error), `msg-union-migrate` (the migration hint); new index
+  fact `wheel-pinch-index`. `msg-union-mouse` gains the touch rule (a figure that
   declares the wheel lets a swipe scroll the page while not engaged; the
   page can pinch-zoom over a figure that does not take pinch; a pinch
   figure holds a touch's `mousedown` until it moves or lifts; an unengaged
@@ -943,7 +1065,8 @@ Docs, produced per `canvas-loop/facts/PRODUCE.md`:
 ## Implementation order
 
 1. A1: types, `parseGesturesDecl`, `parseEngagement`, loader and module
-   threading, the two-way contract check; tests.
+   threading; then the `Msg` regrouping, the migration note and hint, and
+   the migration of every sketch in the repo; tests.
 2. B1: events lines and aiming; B2: `gestureEventProblems` at `teaRun`,
    headless dispatch, transcript, `Runtime.wheel`/`pinch`, the parity test.
 3. C1: `keys/wheel.ts`, with the ACKNOWLEDGEMENTS entry for d3-zoom.
@@ -951,11 +1074,12 @@ Docs, produced per `canvas-loop/facts/PRODUCE.md`:
    `tabindex="-1"`, wheel cancelling a page start; DOM tests.
 5. C3: the touch rule (all figures), `cancelled` on `mouseup` (types,
    events lines, both runtimes), the engaged pill's `leave`, its pointer
-   input and its wheel listener. Then move the map sketch onto the messages (track E) and
-   run the desktop browser checks on it.
+   input and its wheel listener. Then run the desktop browser checks on
+   `pan-zoom-tea`.
 6. Device check for two touches under `pan-x pan-y`; then C4: `keys/touch.ts`,
    the held press and pinch tracking in `wireInput`, tap-only engagement for
-   wheel figures; C5: "Done" on coarse pointers; the phone checks on the map.
+   wheel figures; C5: "Done" on coarse pointers; the phone checks on
+   `pan-zoom-tea`.
 7. E: the example.
 8. D: box threading, activity, chat tracker, instructions.
 9. Docs: facts, produced files, fidelity pass; knowledge audit.
@@ -965,11 +1089,12 @@ Before fixing paths: `pnpm --dir beebox layout-check` with stubs at
 
 ## Rollout shape
 
-Tests first per chunk, as listed. No data migration: no existing sketch or
-box figure source changes, because `Msg` is unchanged and nothing is
-delivered without a declaration. The behaviour changes for existing
-figures are the touch rule's page pinch and `cancelled` on a cancelled
-`mouseup`. Built pages in
+Tests first per chunk, as listed. Revised: a breaking change to `Msg`.
+Every sketch in this repo migrates in the change; box figures and scratch
+sketches migrate lazily, when their type check fails with the hint (the box
+card shows its "being updated" notice meanwhile). Events files and
+recordings do not change. Other behaviour changes for existing figures: the
+touch rule's page pinch and `cancelled` on a cancelled `mouseup`. Built pages in
 `dev/canvas-loop-pages/` bundle their own canvas-loop and are unaffected until
 rebuilt.
 
@@ -977,5 +1102,7 @@ rebuilt.
 
 Round 1, codex gpt-6.2-astra, plan mode: 11 findings, all accepted after
 checking the cited code. Round 2 (verification and fresh findings), the
-same engine: 7 fixes held, 4 partly; 7 fresh findings, all accepted. See
+same engine: 7 fixes held, 4 partly; 7 fresh findings, all accepted.
+Revision round (message categories), codex gpt-6.2-sol, plan mode: 7
+findings, 6 accepted and 1 in part. See
 `canvas-loop-wheel-and-pinch.review.md`.

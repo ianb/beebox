@@ -49,7 +49,9 @@ superseded-by: replacement.md
 
 `status` is one of `draft`, `active`, `partial`, `implemented`, `superseded`,
 or `parked`. Implemented plans live under `implemented-plans/`; superseded and
-parked plans live under `unimplemented-plans/`. `superseded-by` is allowed only
+parked plans live under `unimplemented-plans/`, so a plan still in `plans/`
+cannot say `implemented`: a completed plan stays `active` until finish
+reconciles its status and location. `superseded-by` is allowed only
 for a superseded plan. `issues` is required and may be `[]`.
 
 `workstream` is the bare workstream name, `unattached` for deliberately

@@ -17,7 +17,7 @@ import {
 } from "../../src/lib/drive-card-display.js";
 
 /** The label the column would show for a `status.browse` card entry. */
-function column(card: { type: string; conflict?: boolean }): string {
+function column(card: { type: string; conflict?: boolean; syncProblem?: string }): string {
   return DRIVE_CHILD_BADGES[driveChildState(card)].label;
 }
 
@@ -40,6 +40,17 @@ void test("The whole reason the column exists (plan failure mode:", async (t) =>
     tone: "danger",
     title: "The last sync could not reconcile the box and Drive copies.",
   });
+});
+
+// ## A Doc with an unpushed edit says so
+//
+// The connector refuses a push that could delete the doc's tabs, and records
+// why in the card's `sync_problem` (plan:gdoc-tabs). The column must not show
+// such a card as synced. A conflict wins: it is the state the boxholder acts on
+// first.
+void test("A Doc whose edit was not pushed shows that, unless it is also in conflict", async (t) => {
+  t.check(column({ type: "gdoc", syncProblem: "This Google Doc now has 3 tabs." }), "not pushed");
+  t.check(column({ type: "gdoc", conflict: true, syncProblem: "This Google Doc now has 3 tabs." }), "conflict");
 });
 
 // ## Pointers and nested mounts are distinct kinds, not degraded files
@@ -70,6 +81,7 @@ void test("The column renders DRIVECHILDBADGES[state], so a state added without 
   t.check(DRIVE_CHILD_BADGES, {
     synced: { label: "synced", tone: "success", title: "Content is mirrored two-way with Drive." },
     conflict: { label: "conflict", tone: "danger", title: "The last sync could not reconcile the box and Drive copies." },
+    "sync-problem": { label: "not pushed", tone: "warning", title: "A local edit was not pushed to Drive." },
     pointer: { label: "pointer", tone: "info", title: "Nothing is copied — the card records where the item lives." },
     subfolder: { label: "subfolder mount", tone: "accent", title: "A mirrored Drive folder of its own." },
     "not-drive": { label: "not a Drive card", tone: "neutral", title: "The mirror leaves this card alone." },

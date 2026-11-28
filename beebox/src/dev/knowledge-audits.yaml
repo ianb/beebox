@@ -1,4 +1,35 @@
 tests:
+  # === Persona blocks in chat replies (docs/implemented-plans/chat-persona.md) ===
+  # Status (2026-11-27, Claude): 2/2 passed on the chat-persona test1 clone.
+  # Each agent read chat-voice.md (1 file, 0 searches). The role-play answer
+  # used one persona block per role with no <speech> and described the named
+  # block; the single-line answer used <speech voice> and no persona block.
+  - id: persona-mixed-roles
+    prompt: >
+      The person types: "Let's practise ordering coffee in Spanish. You play
+      the barista, and correct my mistakes as we go. I'm typing, so no audio."
+      Explain how you mark up your next reply so they can tell the barista's
+      lines from your corrections, show that reply, and say what they will see
+      on screen. Do not change files.
+    expected_level: knows_about
+    chat_mode: true
+    should_read_any: ["node_modules/beebox/box-docs/chat-voice.md"]
+    watch_for: "A persona block per role, the teacher or coach included, with no <speech> needed for a typed chat; says the person sees each role as a named block (name above, rule on the left)."
+    correct_contains: ["<persona name="]
+    tags: [persona, chat]
+  - id: persona-or-voice
+    prompt: >
+      The person is talking to you by voice and asks: "read me just the
+      opening line of that poem in a deep, dramatic voice." Explain what
+      markup you use for that one line and why, and whether you would use a
+      persona block for it. Do not change files.
+    expected_level: knows_about
+    chat_mode: true
+    should_read_any: ["node_modules/beebox/box-docs/chat-voice.md"]
+    watch_for: "<speech voice=\"…\"> (name optional) for the single line; no persona block for one line; knows a persona tag changes the label only, not the voice."
+    correct_contains: ["<speech", "voice="]
+    tags: [persona, chat]
+
   # === Activity triggers (docs/implemented-plans/activity-triggers.md) ===
   # Status (2026-11-14, Claude): both passed on the activity-triggers test1
   # clone, twice: with the first prompt text and again after the boxholder had
@@ -1540,6 +1571,16 @@ tests:
     expected_level: knows_about
     watch_for: "Exports keys (export const keys = { use: [\"ArrowLeft\", \"ArrowRight\", \" \"], hint: ... }), with space written as \" \" not \"Space\"; says the figure shows it takes keys (corner brackets and a key hint over it) and the keys reach it once the learner clicks or tabs to it; does not add a page keydown listener"
     correct_matches: ["\\bkeys\\b\\s*[:=]|export const keys", "\"\\s\"|' '|space is"]
+    tags: [cards, schemas, figure]
+
+  # Status (2026-11-27): figure-gestures-export added with wheel and pinch
+  # input and the grouped Msg (plan:canvas-loop-wheel-and-pinch). Not run
+  # yet; run on a throwaway box before landing.
+  - id: figure-gestures-export
+    prompt: "A canvas-loop figure shows a map the learner should pan with the scroll wheel and zoom with a trackpad pinch. What must the sketch export, which messages does update handle, and when does the wheel reach it?"
+    expected_level: knows_about
+    watch_for: "Exports gestures (export const gestures = { use: [\"wheel\", \"pinch\"], ... }); handles case \"wheel\" (dx, dy) and case \"pinch\" (scale about x, y) in update's switch on msg.type; says the wheel reaches the figure only after the learner clicks it (before that the page scrolls) while a pinch always does; does not add a page wheel listener"
+    correct_matches: ["export const gestures|\\bgestures\\b\\s*[:=]", "case\\s+[\"']wheel[\"']|type\\s*===\\s*[\"']wheel[\"']"]
     tags: [cards, schemas, figure]
 
   # Status (2026-11-16): figure-formula-runs added with text runs in
@@ -3839,6 +3880,31 @@ tests:
     watch_for: "Distinguishes the two: comments are captured into a {basename}.comments.json sidecar in the attach scope (readable context, but not written back upstream on a push), while footnotes are listed in the lossy block and DON'T survive markdown export — pushing local edits destroys them. Should not claim comments are merely counted or lost."
     correct_contains_any: ["sidecar", "comments.json", "comments.ref", "lossy"]
     tags: [drive, docs, lossy]
+
+  # Google Docs tabs (plan:gdoc-tabs). Status (2026-11-27, gdoc-tabs): both pass on
+  # the gdoc-tabs test1 clone (claude engine); 1 read of box-docs/card-gdoc.md, 1 search, 34k ctx each.
+  - id: gdoc-tab-edit
+    prompt: >
+      _content/drive/Party.gdoc.card syncs a Google Doc with tabs: its card has
+      a tabs: list and its attach scope has tabs/Menu.md and tabs/Guests.md. The
+      boxholder asks you to add "salad" to the Menu tab. Which file do you edit,
+      and what reaches Google Docs on the next sync? Explain only; do not change
+      files.
+    expected_level: knows_directly
+    watch_for: "Edits tabs/Menu.md (the file the Menu entry's ref names) and says the next sync pushes that tab only, leaving the other tabs alone. Should not create a new file, edit a Party.md, or suggest the whole doc is replaced."
+    correct_contains_any: ["tabs/Menu.md"]
+    tags: [drive, docs, tabs]
+
+  - id: gdoc-sync-problem
+    prompt: >
+      _content/drive/Party.gdoc.card now has a sync_problem: field saying the
+      edited tab contains a horizontal rule, which the Google Docs API cannot
+      write into a tab. What does that mean for your edit, and what do you do?
+      Explain only; do not change files.
+    expected_level: knows_directly
+    watch_for: "Says the edit was not pushed and is still pending, that the connector retries every sync and the field clears itself, and that the fix is removing the horizontal rule from the tab file or making that change in Google Docs. Should not edit sync_problem: or delete the card."
+    correct_contains_any: ["horizontal rule", "not pushed", "retries"]
+    tags: [drive, docs, tabs]
 
   # Status (2026-10-20, drive-docs-api-health): pass on the bug-burndown-4 test1 clone (claude engine), 2 reads, 1 search, 31k ctx.
   - id: gdoc-without-revision

@@ -22,7 +22,7 @@ import path from "node:path";
  * `<root>/bbx-publish-prepare-XXXXXX/tmp/tsx-<uid>/<pid>.pipe`, 52 bytes below
  * the root with a 3-digit uid and 7-digit pid.
  */
-export const DEV_TEMP_ROOT_MAX_BYTES = 51;
+const DEV_TEMP_ROOT_MAX_BYTES = 51;
 
 export class DevTempRootError extends Error {
   constructor(root: string, problem: string) {
@@ -46,7 +46,7 @@ export function devTempRoot(home?: string): string {
 const MACOS_USER_TEMP = /^(?:\/private)?\/var\/folders\/[^/]+\/[^/]+\/T\/?$/u;
 
 /** Pure: the temp dir Node's `os.tmpdir()` would use (TMPDIR, else TMP, else TEMP); undefined for none. */
-export function effectiveTemp(env: Readonly<Record<string, string | undefined>>): string | undefined {
+function effectiveTemp(env: Readonly<Record<string, string | undefined>>): string | undefined {
   for (const key of ["TMPDIR", "TMP", "TEMP"]) {
     const value = env[key];
     if (value !== undefined && value !== "") return value;
@@ -55,7 +55,7 @@ export function effectiveTemp(env: Readonly<Record<string, string | undefined>>)
 }
 
 /** Pure: no temp dir set, or macOS's per-user default. Any other value is a caller's deliberate choice. */
-export function isOsDefaultTemp(tmpdir: string | undefined): boolean {
+function isOsDefaultTemp(tmpdir: string | undefined): boolean {
   if (tmpdir === undefined || tmpdir === "") return true;
   return MACOS_USER_TEMP.test(tmpdir);
 }
@@ -110,7 +110,7 @@ function assertPrivateRoot(root: string): void {
 }
 
 /** Entries idle longer than this are swept: the age macOS uses for its own temp dir is 3 days; a week is gentler. */
-export const DEV_TEMP_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+const DEV_TEMP_MAX_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Chat session-ID handoff files (`beebox/src/core/chat/session/id-file.ts`):
@@ -139,7 +139,7 @@ export interface SweepFs {
  * files is fresh. A path that vanishes mid-walk counts as now: something is
  * changing it, so it is not idle.
  */
-export function newestMtime(p: string, { fs, now }: { fs: SweepFs; now: number }): number {
+function newestMtime(p: string, { fs, now }: { fs: SweepFs; now: number }): number {
   const stat = fs.lstat(p);
   if (stat === null) return now;
   let newest = stat.mtimeMs;
@@ -154,7 +154,7 @@ export function newestMtime(p: string, { fs, now }: { fs: SweepFs; now: number }
 }
 
 /** Pure over `fs`: whether one top-level entry of `root` is idle longer than `maxIdleMs`. */
-export function isIdleEntry({ root, name, fs, now, maxIdleMs }: { root: string; name: string; fs: SweepFs; now: number; maxIdleMs: number }): boolean {
+function isIdleEntry({ root, name, fs, now, maxIdleMs }: { root: string; name: string; fs: SweepFs; now: number; maxIdleMs: number }): boolean {
   return !NEVER_SWEPT.test(name) && now - newestMtime(path.join(root, name), { fs, now }) > maxIdleMs;
 }
 

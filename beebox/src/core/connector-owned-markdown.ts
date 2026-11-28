@@ -21,34 +21,44 @@ import { attachDirOwnerBasename } from "../shared/attach-path.js";
 import { fileExists } from "../lib/file-exists.js";
 
 /**
- * The only markdown a connector both writes and pushes is a gdoc's body,
- * `<basename>.attach/<basename>.md`, plus the `<basename>.remote.md` a refused
- * push parks beside it (`connectors/drive-handler-docs.ts`). Nothing else in
- * that scope is connector-owned — a gsheet mirrors JSON tab files, and an
- * agent's own notes beside either card are ordinary authored content that
- * should still be linted.
+ * The only markdown a connector both writes and pushes is a gdoc's body:
+ * `<basename>.attach/<basename>.md` for a single-tab doc, or one file per tab
+ * under `<basename>.attach/tabs/` for a doc with tabs (plan:gdoc-tabs), plus
+ * the `.remote.md` a refused push parks beside either. Nothing else in that
+ * scope is connector-owned — a gsheet mirrors JSON tab files, and an agent's
+ * own notes beside either card are ordinary authored content that should
+ * still be linted.
  */
-function connectorOwnedFilenames(owner: string): string[] {
-  return [`${owner}.md`, `${owner}.remote.md`];
+function isConnectorOwnedPath(owner: string, relPath: string): boolean {
+  if (relPath === `${owner}.md` || relPath === `${owner}.remote.md`) return true;
+  return relPath.startsWith("tabs/") && relPath.endsWith(".md");
+}
+
+/** The attach directory `absPath` sits in (at any depth), and the card basename that owns it. */
+function owningAttachDir(absPath: string): { attachDir: string; owner: string } | null {
+  for (let dir = path.dirname(absPath); dir !== path.dirname(dir); dir = path.dirname(dir)) {
+    const owner = attachDirOwnerBasename(path.basename(dir));
+    if (owner !== null) return { attachDir: dir, owner };
+  }
+  return null;
 }
 
 /**
- * Is `absPath` the markdown body of a gdoc card — the file Google's export
- * writes and the next sync pushes back upstream?
+ * Is `absPath` gdoc content — a file Google's export writes and the next sync
+ * pushes back upstream?
  *
  * Requires the owner card to exist rather than trusting the directory name, so
  * an orphaned `Foo.attach/` left behind by a deleted card is authored content
- * again. Only the payload filenames count: `Foo.attach/notes.md` is something
+ * again. Only the payload paths count: `Foo.attach/notes.md` is something
  * an agent wrote and is linted normally.
  */
 export async function isConnectorOwnedMarkdown(absPath: string): Promise<boolean> {
   if (!absPath.endsWith(".md")) return false;
-  const filename = path.basename(absPath);
-  const attachDir = path.dirname(absPath);
-  const owner = attachDirOwnerBasename(path.basename(attachDir));
-  if (owner === null) return false;
-  if (!connectorOwnedFilenames(owner).includes(filename)) return false;
-  return fileExists(path.join(path.dirname(attachDir), `${owner}.gdoc.card`));
+  const found = owningAttachDir(absPath);
+  if (found === null) return false;
+  const relPath = path.relative(found.attachDir, absPath).split(path.sep).join("/");
+  if (!isConnectorOwnedPath(found.owner, relPath)) return false;
+  return fileExists(path.join(path.dirname(found.attachDir), `${found.owner}.gdoc.card`));
 }
 
 /**

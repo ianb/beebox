@@ -90,6 +90,8 @@ interface CanvasLoopHarness {
   declared: readonly FigureParamDecl[];
   /** The module's named `keys` export (canvas-loop), set on the mounted module. */
   moduleKeys?: unknown;
+  /** The module's named `gestures` export (canvas-loop), set on the mounted module. */
+  moduleGestures?: unknown;
   report?: ReportActivity;
   onError: (error: unknown) => void;
 }
@@ -106,9 +108,11 @@ interface FigureMountProps {
   report?: ReportActivity;
   /** A canvas-loop module's named `keys` export: the keys its figure takes (plan:canvas-loop-figure-keys). */
   moduleKeys?: unknown;
+  /** A canvas-loop module's named `gestures` export: the wheel and pinch its figure takes (plan:canvas-loop-wheel-and-pinch). */
+  moduleGestures?: unknown;
 }
 
-export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, moduleKeys }: FigureMountProps) {
+export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, moduleKeys, moduleGestures }: FigureMountProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   // Hold the latest figure context in a ref so the mount effect can read it at
   // mount time without taking it as a dependency — rebuilding the context object
@@ -122,10 +126,10 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
   // Same pattern for the mount-time harness inputs: a new reporter or param
   // list identity must not remount the sketch. The reporter is called through
   // the ref, so a re-bound reporter takes effect without a remount.
-  const harnessRef = useRef({ declaredParams, report, moduleKeys });
+  const harnessRef = useRef({ declaredParams, report, moduleKeys, moduleGestures });
   useEffect(() => {
-    harnessRef.current = { declaredParams, report, moduleKeys };
-  }, [declaredParams, report, moduleKeys]);
+    harnessRef.current = { declaredParams, report, moduleKeys, moduleGestures };
+  }, [declaredParams, report, moduleKeys, moduleGestures]);
 
   useEffect(() => {
     const el = mountRef.current;
@@ -143,10 +147,11 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
 
     void (async () => {
       try {
-        const { declaredParams: declared, report: reporter, moduleKeys: keys } = harnessRef.current;
+        const { declaredParams: declared, report: reporter, moduleKeys: keys, moduleGestures: gestures } = harnessRef.current;
         const lib = await loadRuntimeLib(runtime, {
           declared: declared ?? [],
           ...(keys === undefined ? {} : { moduleKeys: keys }),
+          ...(gestures === undefined ? {} : { moduleGestures: gestures }),
           ...(reporter !== undefined ? { report: (...args: Parameters<ReportActivity>) => { harnessRef.current.report?.(...args); } } : {}),
           onError: fail,
         });

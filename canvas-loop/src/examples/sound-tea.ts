@@ -80,7 +80,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
   switch (msg.type) {
     case "tick":
       return tick(model, msg.frame);
-    case "mousedown": {
+    case "pointer": {
+      if (msg.phase !== "down") return model;
       const bar = BARS.find((i) => msg.targets.includes(`bar-${i}`));
       if (bar !== undefined) {
         u.handled(`bar-${bar}`);
@@ -90,12 +91,10 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
       u.handled("drop");
       return { ...model, balls: [...model.balls, { x: msg.x, y: msg.y, vy: 0 }] };
     }
-    case "mouseup":
-    case "mousemove":
-    case "keydown":
-    case "keyup":
     case "param":
-    case "mouseleave":
+    case "key":
+    case "wheel":
+    case "pinch":
     case "trigger":
       return model;
   }

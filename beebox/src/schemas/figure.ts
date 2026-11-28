@@ -144,6 +144,12 @@ export default (cl, { mount, figure }) =>
   \`hintCorner: "bottom-right"\` (or a top corner). Without the export, no key reaches the sketch. The named export
   is enough: the module literal need not list it.
 
+- **A sketch that pans or zooms exports \`gestures\`:**
+  \`export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to move, pinch to zoom" }\`.
+  A pinch reaches \`update\` as \`{ type: "pinch", x, y, scale }\`; the wheel as
+  \`{ type: "wheel", x, y, dx, dy }\`, only after a click on the figure, as keys
+  do. Without the export neither arrives. Write the hint once, in \`keys\` or \`gestures\`.
+
 - **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` itself — the package
   is not resolvable inside a box, so a value import from it fails the compile
   (type-only imports are erased). The runtime API arrives as the factory's
@@ -224,7 +230,10 @@ export default (cl, { mount, figure }) =>
   figure to another runtime for this unless the boxholder asks.
 - **"This figure is being updated"** in a figure's place means it was written
   for the earlier canvas-loop. \`bbx figure run <card>\` names each removed
-  call and what replaces it; rewrite the sketch until the run is clean.
+  call and what replaces it; rewrite the sketch until the run is clean. A
+  line \`msg.type "mousedown" was removed\` means the sketch uses the old
+  message names: \`canvas-loop-msg-categories.md\` has the mechanical
+  migration.
 
 ### The factory's arguments
 
@@ -262,7 +271,7 @@ bbx figure run <card path>          # or no path: every canvas-loop figure in th
   event). Read the transcript and look at the frames.
 - The transcript lists \`v.log\` lines, warnings (a style that draws nothing,
   text that overlaps other text, a character the font cannot draw), errors, and
-  each scripted input with what it did: \`mousedown (200,150) → pressed\`
+  each scripted input with what it did: \`pointer down (200,150) → pressed\`
   (names from \`u.handled\`), \`Δmodel\` when the model changed, \`(unhandled)\`
   when nothing happened. With an \`activity\` export, each handled input adds
   \`activity {…}\`: the data the log would get. The command prints the warnings and errors and exits
@@ -295,7 +304,9 @@ before frame N's draw (canvas coordinates, 60 frames a second):
 
 Input types are \`mousedown\`, \`mouseup\`, \`mousemove\`, \`mouseleave\` (no
 position), \`keydown\`, \`keyup\` (a key the \`keys\` export does not declare
-still runs, with a warning: in the card it would not reach the sketch);
+still runs, with a warning); each reaches \`update\` as a \`pointer\` or \`key\`
+message with its phase. \`wheel\` (\`x\`, \`y\`, \`dx\`, \`dy\`) and \`pinch\` (\`target\`,
+\`scale\`) lines script gestures; one \`gestures\` does not declare fails the run;
 \`param\` and \`trigger\` names must be declared in the module's \`params\`;
 \`snapshot\` captures that frame.
 

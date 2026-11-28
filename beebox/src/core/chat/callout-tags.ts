@@ -14,6 +14,7 @@
  */
 
 import { parseAttrs } from "../../shared/parse-attrs.js";
+import { flattenPersonaTags } from "../../shared/persona-tags.js";
 import { LOUDNESS, type Loudness } from "../notification/intent.js";
 import { livePresence } from "../notification/presence.js";
 import { notifyBoxholder, type NotifyResult, type NotifyServices } from "../notify-boxholder.js";
@@ -83,7 +84,8 @@ export async function notifyTurnCallouts(
   return notifyBoxholder(boxRoot, {
     intent: {
       title: titleFor(first),
-      body: first.body,
+      // A persona block inside the callout reads as `Name: text` on a phone.
+      body: flattenPersonaTags(first.body),
       target: { kind: "chat", sessionId: opts.sessionId },
       loudness: loudest(callouts),
       tag: opts.sessionId,

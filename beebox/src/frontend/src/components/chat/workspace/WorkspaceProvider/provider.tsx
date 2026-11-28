@@ -230,12 +230,13 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
   }, [routeReady, identity, routeBound, location, _splat, scope, store, viewport, projectHistory, pendingAdoption,
     arrival.candidate, arrival.settled, arrival.target, arrival.failure, arrival.question, arrival.questionsFailure, contextDir]);
 
+  // A width change re-derives the layout and writes no history: the entry's
+  // recorded viewport is reconciled when it is restored (restoreHistorySnapshot).
   useEffect(() => {
     if (!routeReady || previousMobile.current === mobile) return;
     previousMobile.current = mobile;
     store.dispatch({ type: "setViewport", viewport });
-    if (ready) projectHistory(true);
-  }, [routeReady, mobile, viewport, store, ready, projectHistory]);
+  }, [routeReady, mobile, viewport, store]);
 
   function dispatch(action: WorkspaceAction, replace?: boolean) {
     const returning = mobile && action.type === "showChat" ? location.state.bbxWorkspace?.revision : undefined;

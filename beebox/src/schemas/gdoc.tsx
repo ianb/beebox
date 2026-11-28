@@ -39,6 +39,24 @@ const LossyItem = z.object({
   count: z.coerce.number(),
 });
 
+/** One tab of a tabbed doc: its Google tab id, title, file, and parent tab. */
+const TabEntry = z.object({
+  id: z.string(),
+  title: z.string(),
+  ref: z.string(),
+  parent: z.string().optional(),
+  lossy: z.array(LossyItem).optional(),
+});
+
+export type GdocTabEntry = z.infer<typeof TabEntry>;
+
+/** A doc syncs either as one file (`content`) or as one file per tab (`tabs`). */
+function refineLayout(fields: Record<string, unknown>, ctx: z.core.$RefinementCtx): void {
+  if ((fields["content"] === undefined) === (fields["tabs"] === undefined)) {
+    ctx.addIssue({ code: "custom", path: ["content"], message: "a gdoc card has exactly one of content or tabs" });
+  }
+}
+
 export const GdocSchema = cardSchema("gdoc", {
   brief: "A synced Google Doc",
   description: "A Google Doc synced by the drive connector — connector-managed metadata plus the document as an attached .md (unlike the in-box doc type)",
@@ -53,29 +71,40 @@ export const GdocSchema = cardSchema("gdoc", {
       modified: z.string(),
       revision: z.string().optional(),
     }),
-    content: z.object({ ref: z.string() }),
+    // A single-tab doc: its one Markdown file.
+    content: z.object({ ref: z.string() }).optional(),
+    // A doc with several tabs: one Markdown file per tab, in document order.
+    tabs: z.array(TabEntry).optional(),
     comments: z.object({ ref: z.string() }).optional(),
     lossy: z.array(LossyItem).optional(),
     // Present (true) while an unresolved `.remote.md` sits beside the local
     // copy; recomputed on every pull.
     conflict: z.boolean().optional(),
+    // Why the last sync could not push a local edit (or could not read the
+    // doc's tabs). Connector-written and recomputed on every sync.
+    sync_problem: z.string().optional(),
   },
+  superRefine: refineLayout,
   instructions: `# Gdoc Cards
 
 **Location:** Anywhere in the box, commonly \`_content/drive/\`.
 
-Each synced Google Doc has a \`.gdoc.card\` plus a markdown file inside
-the card's \`.attach/\` scope (e.g.
-\`Project_Notes.attach/Project_Notes.md\`). The \`content.ref:\` field
-points at it.
+Each synced Google Doc has a \`.gdoc.card\` plus Markdown inside the
+card's \`.attach/\` scope:
+- A doc with one tab: one file, \`Project_Notes.attach/Project_Notes.md\`,
+  named by \`content.ref:\`.
+- A doc with several tabs: one file per tab under \`attach/tabs/\` (a child
+  tab under its parent's name, e.g. \`tabs/Guests/Seating.md\`), listed in
+  \`tabs:\` with each tab's \`title\`, \`ref\`, \`parent\` and own \`lossy\`.
 
 Not to be confused with \`.doc.card\` — that's the generic in-box
 document type with no upstream sync.
 
 ## Editing
 Edit the \`.md\` file and commit. On the next sync the change pushes
-back to Google Drive (markdown is converted to Doc format on the
-server). Do not modify the card frontmatter — it is managed by the
+back to Google Drive. Editing a tab file pushes that tab only; the other
+tabs are untouched. Tabs are added, renamed and deleted in Google Docs,
+not here: a new file under \`tabs/\` is never pushed. Do not modify the card frontmatter — it is managed by the
 connector. \`drive:\` is what Drive reports about the file: its \`id\`,
 \`link\`, \`owner\`, \`modified\` (when it last changed on Drive) and
 \`revision\`. One exception: \`contains:\` is agent-owned and
@@ -94,10 +123,24 @@ otherwise keeps is refused — the connector parks the upstream copy as
 ## Conflicts
 If the upstream Doc was edited in Drive between your last pull and
 your push, the card gets \`conflict: true\` and the upstream
-version is written next to the local \`.md\` as \`{basename}.remote.md\`
-(inside the attach scope). Resolve by merging the two files, deleting
+version is written next to each edited file as \`<name>.remote.md\`. Resolve by merging the two files, deleting
 the \`.remote.md\`, and committing — the next sync will push the
 resolved version. The next pull then drops \`conflict\`.
+
+## Sync problems
+\`sync_problem:\` says why the last sync did not push your edit (or could
+not read every tab). The edit stays where it is, and the connector retries
+on every sync, so the field clears itself once the cause is gone. It names
+what to do. Common causes:
+- The Google Docs API is unavailable to this box (\`bbx health\` has the
+  fix). Without it a push could delete the doc's tabs.
+- The doc has tabs and the edit is in the old single \`.md\`: move it into
+  the matching file under \`tabs/\`, then delete the \`.md\`.
+- The edited tab holds something the Docs API cannot write into a tab:
+  a horizontal rule, a code block, an image, a checked checkbox. Remove it
+  from the file, or make that change in Google Docs.
+- The edited tab was deleted in Google Docs.
+Never edit \`sync_problem:\` yourself.
 
 ## Comments
 Collaborative feedback from the upstream Doc is captured as a sidecar
@@ -112,13 +155,14 @@ don't expect changes to round-trip.
 ## Lossy content
 The \`lossy:\` field enumerates features in the upstream Doc that don't
 survive markdown export (footnotes, embedded images, equations,
-suggestions, complex tables). When present, pushing local edits will
-replace those features with the markdown body — destroying them. If
+suggestions, complex tables), for the whole doc and, in \`tabs:\`, per tab.
+Pushing an edit replaces what the edited file covers (the whole doc, or
+that one tab), destroying those features there. If
 \`lossy\` is non-empty and a push is intended, surface the loss to the
 user before committing. (Comments are handled separately via
 \`comments.ref:\` above, not counted here.)
 
-An empty \`lossy:\` is not a safety check. It means none of those six
+An empty \`lossy:\` is not a safety check. It means none of those
 features were found — it says nothing about the structure the export
 does carry, such as nested lists and checkboxes, which markdown holds
 only in whitespace and indentation. Never read an empty \`lossy:\` as
@@ -129,7 +173,7 @@ unavailable; then \`lossy:\` was not checked at all. Run \`bbx health\`
 before relying on an empty \`lossy:\`.
 
 ## Moving docs
-Moving the card moves its attach scope (and the \`.md\` inside)
+Moving the card moves its attach scope (and every file inside)
 atomically — the \`drive.id\` field maintains the link to Google Drive.`,
 });
 
@@ -142,11 +186,14 @@ export function createGdocTemplate(options: {
   revision?: string;
   link: string;
   owner: string;
-  contentFile: string;
+  /** One of: the single Markdown file, or the tab entries of a tabbed doc. */
+  layout: { contentFile: string } | { tabs: GdocTabEntry[] };
   commentsFile?: string | undefined;
   lossy?: Array<{ type: GdocLossyType; count: number }>;
   /** An unresolved `.remote.md` sits beside the local copy. */
   conflict?: boolean;
+  /** Why the last sync could not push (or read) the doc. */
+  syncProblem?: string | undefined;
 }): string {
   const drive: Record<string, unknown> = {
     id: options.driveId,
@@ -160,8 +207,9 @@ export function createGdocTemplate(options: {
   const fields: Record<string, unknown> = {
     drive,
     title: options.title,
-    content: { ref: `attach/${options.contentFile}` },
   };
+  if ("contentFile" in options.layout) fields["content"] = { ref: `attach/${options.layout.contentFile}` };
+  else fields["tabs"] = options.layout.tabs;
   if (options.commentsFile !== undefined) {
     fields["comments"] = { ref: `attach/${options.commentsFile}` };
   }
@@ -169,5 +217,6 @@ export function createGdocTemplate(options: {
     fields["lossy"] = options.lossy;
   }
   if (options.conflict === true) fields["conflict"] = true;
+  if (options.syncProblem !== undefined) fields["sync_problem"] = options.syncProblem;
   return `---\n${stringifyYaml(fields)}---\n`;
 }

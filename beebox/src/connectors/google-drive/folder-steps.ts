@@ -8,7 +8,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { errnoCode, errorMessage } from "../../shared/error-guards.js";
-import type { DriveFile, GoogleDriveService } from "../../services/google-drive/core.js";
+import { isScratchDocument, type DriveFile, type GoogleDriveService } from "../../services/google-drive/core.js";
 import { DRIVE_SHORTCUT_MIME, type ResolvedChild } from "./folder-plan.js";
 import type { FolderSyncDeps } from "./folder-types.js";
 import { driveIdFromCardContent } from "./tracking.js";
@@ -36,6 +36,9 @@ export async function resolveChildren(
   const files = new Map<string, DriveFile>();
   const failures: string[] = [];
   for (const file of listing) {
+    // A scratch doc from a per-tab push is never box content, even if a
+    // crash left it behind in a mirrored folder (plan:gdoc-tabs).
+    if (isScratchDocument(file)) continue;
     if (file.mimeType !== DRIVE_SHORTCUT_MIME) {
       files.set(file.id, file);
       children.push({ id: file.id, name: file.name, mimeType: file.mimeType, viaShortcutId: null });

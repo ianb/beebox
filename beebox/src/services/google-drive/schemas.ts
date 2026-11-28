@@ -27,6 +27,7 @@ const driveFileSchema = z.object({
   shortcutDetails: z
     .object({ targetId: z.string(), targetMimeType: z.string().optional() })
     .optional(),
+  appProperties: z.record(z.string(), z.string()).optional(),
 });
 
 export const driveGetFileSchema = driveFileSchema;
@@ -82,6 +83,7 @@ const documentParagraphElementSchema = z.object({
  */
 const documentStructuralElementSchema: z.ZodType = z.lazy(() =>
   z.object({
+    endIndex: z.number().optional(),
     paragraph: z
       .object({ elements: z.array(documentParagraphElementSchema).optional() })
       .optional(),
@@ -101,6 +103,28 @@ const documentStructuralElementSchema: z.ZodType = z.lazy(() =>
   }),
 );
 
+const documentBodySchema = z.object({ content: z.array(documentStructuralElementSchema).optional() });
+
+/** One tab and, recursively, its child tabs (`includeTabsContent=true`). */
+const documentTabSchema: z.ZodType = z.lazy(() =>
+  z.object({
+    tabProperties: z.object({
+      tabId: z.string(),
+      title: z.string(),
+      parentTabId: z.string().optional(),
+    }),
+    documentTab: z
+      .object({
+        body: documentBodySchema.optional(),
+        inlineObjects: z.record(z.string(), z.unknown()).optional(),
+        footnotes: z.record(z.string(), z.unknown()).optional(),
+        lists: z.record(z.string(), z.unknown()).optional(),
+      })
+      .optional(),
+    childTabs: z.array(documentTabSchema).optional(),
+  }),
+);
+
 export const documentStructureSchema = z.object({
   documentId: z.string(),
   title: z.string(),
@@ -108,9 +132,10 @@ export const documentStructureSchema = z.object({
   // share); a comment-only doc must still validate (codex finding). Consumers
   // already treat revision as best-effort.
   revisionId: z.string().optional(),
-  body: z.object({ content: z.array(documentStructuralElementSchema).optional() }).optional(),
-  inlineObjects: z.record(z.string(), z.unknown()).optional(),
-  footnotes: z.record(z.string(), z.unknown()).optional(),
+  // Requested with `includeTabsContent=true`, which always returns the tab
+  // tree (a plain doc has one tab). Required: a missing tree would read as
+  // "no tabs" and let a push flatten the doc.
+  tabs: z.array(documentTabSchema).min(1),
 });
 
 // ─── Comments ─────────────────────────────────────────────────────────────────

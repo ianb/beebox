@@ -1,8 +1,8 @@
 // What a figure that takes keys shows over its canvas (plan:canvas-loop-figure-keys):
 // four corner brackets, like a viewfinder, and a small pill with a keyboard
 // icon, the cue or the hint, and an Esc keycap. It lies over the canvas and
-// takes no pointer input, except that a press on the pill while the figure
-// waits for keys engages it. figure.css styles it; its variables theme it.
+// takes no pointer input, except the pill: a press on it while the figure
+// waits engages it, and one while engaged leaves. figure.css styles it; its variables theme it.
 import type { KeysCorner } from "../../core/tea.js";
 import type { Shown } from "./state.js";
 
@@ -33,14 +33,16 @@ function keyboardIcon(): Element {
 export interface KeysOverlay {
   /** The pill's id, for the canvas's `aria-describedby`. */
   readonly pillId: string;
+  /** The overlay element, for the figure's wheel listener (a wheel over the pill lands here, not on the canvas). */
+  readonly element: HTMLElement;
   render(view: { shown: Shown; all: boolean; text: string }): void;
   /** Lay the overlay over the canvas again (its size or place changed). */
   place(): void;
   remove(): void;
 }
 
-/** Build the overlay right after `canvas`, as its sibling; `onPillPress` runs on a press of the pill while it waits. */
-export function buildOverlay(canvas: HTMLCanvasElement, opts: { corner: KeysCorner; onPillPress: () => void }): KeysOverlay {
+/** Build the overlay right after `canvas`, as its sibling; `onPillPress` runs on a press of the pill, with what the figure showed. */
+export function buildOverlay(canvas: HTMLCanvasElement, opts: { corner: KeysCorner; onPillPress: (shown: "wants" | "engaged") => void }): KeysOverlay {
   const overlay = document.createElement("div");
   overlay.className = "cl-keys";
   overlay.setAttribute("data-corner", opts.corner);
@@ -62,10 +64,11 @@ export function buildOverlay(canvas: HTMLCanvasElement, opts: { corner: KeysCorn
   pill.append(keyboardIcon(), text, cap);
   overlay.append(pill);
   const onPill = (e: PointerEvent): void => {
-    if (overlay.getAttribute("data-cl-keys") !== "wants" || !e.isPrimary) return;
-    // Keep the press from moving focus to the page: the figure takes it.
+    const shown = overlay.getAttribute("data-cl-keys");
+    if ((shown !== "wants" && shown !== "engaged") || !e.isPrimary) return;
+    // Keep the press from moving focus to the page: the figure decides where focus goes.
     e.preventDefault();
-    opts.onPillPress();
+    opts.onPillPress(shown);
   };
   pill.addEventListener("pointerdown", onPill);
   canvas.after(overlay);
@@ -79,6 +82,7 @@ export function buildOverlay(canvas: HTMLCanvasElement, opts: { corner: KeysCorn
   place();
   return {
     pillId,
+    element: overlay,
     render: ({ shown, all, text: words }) => {
       overlay.setAttribute("data-cl-keys", shown);
       if (all && shown === "engaged") overlay.setAttribute("data-cl-keys-all", "");

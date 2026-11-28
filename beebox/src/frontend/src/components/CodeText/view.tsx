@@ -34,7 +34,7 @@ declare module "react" {
 }
 
 /** Above this many lines a code file shows unnumbered: one row per line costs an element each. */
-export const LINE_NUMBER_LIMIT = 20_000;
+const LINE_NUMBER_LIMIT = 20_000;
 
 export function shouldHighlight(text: string, grammar: Grammar | null): grammar is Grammar {
   // HTML parsing drops a NUL character, so text with one stays uncoloured to stay exact.

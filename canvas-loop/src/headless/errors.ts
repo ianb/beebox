@@ -29,9 +29,10 @@ export class EventScriptError extends Error {
 /** Thrown when update() returns undefined — a msg.type fell through the switch without returning a Model. */
 export class UnhandledMsgError extends Error {
   name = "UnhandledMsgError";
-  constructor(options: { msgType: string }) {
+  constructor(options: { msgType: string; phase?: string }) {
+    const phase = options.phase === undefined ? "" : ` (phase "${options.phase}")`;
     super(
-      `update() returned undefined for msg type "${options.msgType}" — every branch of update must return the Model. Add a case for "${options.msgType}" (or a default) to the update switch.`,
+      `update() returned undefined for msg type "${options.msgType}"${phase} — every branch of update must return the Model. Add a case for "${options.msgType}" (or a default) to the update switch.`,
     );
   }
 }

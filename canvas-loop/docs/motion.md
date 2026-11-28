@@ -63,7 +63,7 @@ input for frame N folds before frame N's tick, so the model still holds the
 previous `t`.
 
 ```ts
-case "mousedown": return { ...model, struck: true };
+case "pointer": return msg.phase === "down" ? { ...model, struck: true } : model;
 case "tick": return { t: msg.t, struckAt: model.struck ? msg.t : model.struckAt, struck: false };
 // in draw: angle = 0.5 * jiggle(model.t - struckAt, 0.9, 0.6)
 ```
