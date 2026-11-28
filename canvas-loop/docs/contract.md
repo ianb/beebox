@@ -55,7 +55,7 @@ Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics stepped in `u
 
 ## Events file
 
-The format is in the [README](../README.md#events-file). A mouse entry can aim
+The format is in the [README](../README.md#events-file). A mouse, wheel or pinch entry can aim
 at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 ## The discipline
@@ -70,7 +70,7 @@ at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
   (`mode: { type: "idle" } | { type: "dragging"; index: number }`) + exhaustive
   switch — a statechart's modal part, zero machinery.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
-- **Exhaustive switch on `msg.type`.** List every case; no `default`.
+- **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
 - **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
   modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`), and
   sibling `./<name>-tea.js` helpers.
@@ -106,7 +106,8 @@ return [
 ```
 
 ```ts
-case "mousedown": {
+case "pointer": {
+  if (msg.phase !== "down") return model;
   const hit = model.planets.find((p) => msg.targets.includes(`planet-${p.name}`));
   if (hit !== undefined) {
     u.handled(`select ${hit.name}`);

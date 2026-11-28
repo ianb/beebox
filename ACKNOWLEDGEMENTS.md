@@ -40,6 +40,12 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 - **What we took:** Bristles grouped into strands that share their paint and their lift-off, paint that runs out as breaks instead of a fade, and a fixed light from the upper left on the paint's relief. Its dotting measure (marks shorter than 1.5 of their width, flagged from 30%), stated as a fact without a verdict.
 - **Where it landed:** `canvas-loop/src/gpu/shader-bristle.ts`, `canvas-loop/src/gpu/shader-paint.ts`, `canvas-loop/src/headless/scene/dotting.ts`
 
+### d3-zoom, by Mike Bostock
+
+- **Source:** [d3/d3-zoom](https://github.com/d3/d3-zoom) (ISC), its `defaultWheelDelta`.
+- **What we took:** A trackpad pinch read as a Ctrl-wheel with a log2 zoom per wheel delta, and a line-mode delta as a fixed number of pixels; adapted to a pinch scale of `2 ** (-dy * 0.02)` for `dy` in CSS pixels and a 25-pixel line.
+- **Where it landed:** `canvas-loop/src/browser/keys/wheel.ts`
+
 ### perfect-freehand, by Steve Ruiz
 
 - **Source:** [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT).

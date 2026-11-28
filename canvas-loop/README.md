@@ -128,7 +128,15 @@ events see the folds before them), and hit-testing a moving target is a calculat
 
 - Input types are `mousedown`, `mouseup`, `mousemove`, `mouseleave` (no
   position: the pointer left the canvas), `keydown` and `keyup`. Each becomes
-  a `Msg` of the same type.
+  a `pointer` or `key` message with its phase (`mousedown` is `{ type:
+  "pointer", phase: "down" }`). A `mouseup` may hold `"cancelled": true`: the
+  press ended without a lift.
+- `wheel` and `pinch` script gestures for a sketch whose `gestures` export
+  declares them: `{ "frame": 30, "type": "wheel", "x": 400, "y": 300, "dy":
+  120 }` (`dx`, `dy` default 0, not both 0) and `{ "frame": 40, "type":
+  "pinch", "target": "park", "scale": 1.25 }` (above 0, not 1). Give both `x`
+  and `y` or a `target`. An aimed gesture does not move the scripted pointer.
+  A gesture the sketch does not declare fails the run.
 - `mousepath` scripts a pointer moving: `{ "frame": 100, "type":
   "mousepath", "points": [[40, 200], [300, 120], [520, 180]], "frames": 60 }`
   is one `mousemove` a frame from frame 100 to 160, walking the line through
@@ -163,7 +171,7 @@ events see the folds before them), and hit-testing a moving target is a calculat
   (`### frame 40 — mid-arc`). It is the scriptable twin of `v.snapshot(label?)`.
 
 Each input line in the transcript gets an engagement verdict
-(`mousedown (200,150) → grab`); see
+(`pointer down (200,150) → grab`); see
 [docs/input-messages.md](./docs/input-messages.md#engagement-verdicts).
 
 ## Capture policy
@@ -190,11 +198,11 @@ pnpm --dir canvas-loop run cli run src/examples/bounce-tea.ts \
 The transcript gives each scripted input its verdict:
 
 ```md
-**[frame 10]** mousedown (150,244) on ball → grab
+**[frame 10]** pointer down (150,244) on ball → grab
 
-**[frame 11]** mousemove (159,237) on ball → drag
+**[frame 11]** pointer move (159,237) on ball → drag
 
-**[frame 19]** mouseup (222,188) on ball → throw
+**[frame 19]** pointer up (222,188) on ball → throw
 
 ### frame 34 — thrown
 ![frame 34 — thrown](frame-0034.png)
@@ -221,6 +229,7 @@ after changing an example with `pnpm --dir canvas-loop run build:playground`.
 | [`lamps`](./src/examples/lamps-tea.ts) | event-time animation: a start frame per id, then tweens of `frame - start` |
 | [`motion`](./src/examples/motion-tea.ts) | motion in seconds with the `/motion` helpers: a `series` schedule, a timed `walk`, waves, `jiggle` and `spring` |
 | [`creature`](./src/examples/creature-tea.ts) | living motion with `/creature`: a gait from distance walked, blinking and breathing faces, a hammer `strike`, a `trail` |
+| [`pan-zoom`](./src/examples/pan-zoom-tea.ts) | the `gestures` export: the wheel pans and a pinch zooms about its point, clamped at the map's edges; a click that skips a cancelled release |
 | [`images`](./src/examples/images-tea.ts) | an image file beside the sketch: imported as bytes, declared in `images`, drawn with `v.image` at several sizes |
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
