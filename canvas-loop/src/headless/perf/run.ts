@@ -68,6 +68,7 @@ async function load(page: Page, a: { url: string; options: PerfOptions }): Promi
   await page.send("Page.navigate", { url: a.url });
   for (let i = 0; i < 600; i++) {
     await sleep(100);
+    // A page still loading has no harness yet; undefined means poll again.
     const state: unknown = await page.evaluate("(() => { const h = globalThis.__canvasLoopPerf; return h === undefined || h.errors === undefined ? undefined : { ready: h.ready, errors: h.errors, canvas: h.ready ? h.canvas() : undefined }; })()").catch(() => {});
     if (typeof state !== "object" || state === null) continue;
     const errors: unknown = Reflect.get(state, "errors");

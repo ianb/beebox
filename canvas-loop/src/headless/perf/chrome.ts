@@ -99,6 +99,7 @@ export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
     const session: unknown = typeof attached === "object" && attached !== null ? Reflect.get(attached, "sessionId") : undefined;
     if (typeof session !== "string") throw new CdpError({ detail: "attaching to the page gave no session" });
     const close = async (): Promise<void> => {
+      // Best effort: the browser may already be gone; the kill below owns cleanup.
       await within(cdp.send({ method: "Browser.close" }).catch(() => {}), 5000);
       cdp.close();
       await cleanup();

@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop page handle: setParam and trigger for a cli page's own script"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []   # the originating issue has other open parts; see "Issues addressed"
 ---
