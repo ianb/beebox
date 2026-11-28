@@ -33,6 +33,7 @@ import type { GpuTimes } from "./timing.js";
 import { PassTimer } from "./timing.js";
 import { KeptValues } from "./geometry-cache.js";
 import { RasterCache } from "./rasters.js";
+import { MeshPass } from "./mesh-pass.js";
 import type { PictureVersion } from "../scene/nodes.js";
 import type { R } from "./jobs.js";
 import { ErrorScopes } from "./error-scopes.js";
@@ -76,6 +77,7 @@ export class GpuRenderer {
   readonly #rasters: RasterCache;
   readonly #glyphs: GlyphCache;
   readonly #images: ImageCache;
+  readonly #mesh: MeshPass;
   readonly #timer: PassTimer | undefined;
   readonly #measurePeaks: boolean;
   readonly #fullBlur: boolean;
@@ -125,12 +127,13 @@ export class GpuRenderer {
     this.#glyphs = new GlyphCache(gpu.raster);
     this.glyphMissing = new GlyphWatch(gpu.raster).missing;
     this.#images = new ImageCache(gpu.device);
+    this.#mesh = new MeshPass(gpu.device);
   }
 
   /** Textures the renderer holds between frames, and their size. */
-  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number } {
+  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number } & MeshPass["held"] {
     const r = this.#rasters.held;
-    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes };
+    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, ...this.#mesh.held };
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
@@ -166,7 +169,8 @@ export class GpuRenderer {
     work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
     for (const j of jobs) {
-      encodeJob(j, f);
+      if (j.mesh === undefined) encodeJob(j, f);
+      else this.#mesh.encode(j, f);
       if (j.keep !== undefined && j.tex !== undefined) {
         // A drawn picture tile moves into a texture of its own, kept between frames.
         const tex = this.#rasters.texture(j.rect);
@@ -281,6 +285,7 @@ export class GpuRenderer {
     this.#pool.destroy();
     this.#images.destroy();
     this.#rasters.destroy();
+    this.#mesh.destroy();
     if (options?.keepCpu === true) return;
     this.#expander.clear();
     this.#kept.clear();
@@ -380,9 +385,7 @@ export class GpuRenderer {
 
   /** Free every texture the renderer made. The device stays open. */
   destroy(): void {
-    this.#pool.destroy();
-    this.#images.destroy();
-    this.#rasters.destroy();
+    this.release({ keepCpu: true });
     this.#pipes.dummy.destroy();
     this.#timer?.destroy();
   }

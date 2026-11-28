@@ -35,6 +35,7 @@ import { ShapeGeometry } from "./shape-geometry.js";
 import { lineQuads } from "./text.js";
 import { WorkSources, type WorkTally } from "./work-sources.js";
 import { PicturePlacer, modeOf, rectOf } from "./place-pictures.js";
+import { MeshPlacer, meshOn } from "./mesh-place.js";
 
 interface Here {
   readonly job: Job;
@@ -77,6 +78,8 @@ export class Lowering {
   readonly #path = new NodePath();
   readonly #sources: WorkSources;
   readonly #pictures: PicturePlacer<Here>;
+  /** Spike: opaque top-level placements drawn from kept meshes, when on. */
+  readonly #meshes: MeshPlacer | undefined;
   /** Whether a shader effect with this source draws (compiled here, shaders not off); one that does not is planned as absent. */
   readonly #shaderOk: (source: string) => boolean;
 
@@ -89,6 +92,7 @@ export class Lowering {
       lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);
+    this.#meshes = meshOn() ? new MeshPlacer(options.colors) : undefined;
     this.#colors = options.colors;
     this.#base = [options.ratio, 0, 0, options.ratio, 0, 0];
     this.#brush = { expander: options.expander, colors: options.colors, ratio: options.ratio, brushLimit: options.brushLimit };
@@ -302,6 +306,8 @@ export class Lowering {
     const v = n.picture;
     // Outside a lit group a picture draws in kept tiles or a turned layer (place-pictures.ts); inside one its lights and materials join the group's.
     if (v.kind === "picture" && here.lights === undefined && here.mat === undefined) {
+      const lower = (nodes: readonly SceneNode[]): void => this.#nodes(nodes, { ...here, matrix: m, ground: fillRings(rectOf(v), m), groundMatrix: m, top: false, pickup: new PickupIndex(), source: true });
+      if (here.top && this.#meshes?.place(n, { version: v, m, here, lower }) === true) return;
       this.#pictures.place(n, { version: v, m, here });
       return;
     }
