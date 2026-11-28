@@ -261,9 +261,8 @@ export class MeshPlacer {
           w.lower(a.wrap([...c.nodes]), { job: w.target, m: w.top.m, version: w.top.version, visible: w.cull });
           break;
         case "background":
-          this.#background(c.paint, a);
-          // The background took the next id: shapes after it take ids after it.
-          base = undefined;
+          // Its id is the chunk's, in paint order, so batches do not depend on where chunks were cut.
+          this.#background(c.paint, { ...a, base: idBase() + c.id });
           break;
         case "place": {
           const q = versionProgram(c.version);
@@ -287,7 +286,7 @@ export class MeshPlacer {
   }
 
   /** `background`: the placed version's box filled under its placement, drawn from a chunk made this frame. */
-  #background(...[paint, a]: [Parameters<Builder["paintOf"]>[0], { walk: Walk; version: PictureVersion; vm: Mat }]): void {
+  #background(...[paint, a]: [Parameters<Builder["paintOf"]>[0], { walk: Walk; version: PictureVersion; vm: Mat; base: number }]): void {
     const w = a.walk;
     const r = versionRect(a.version);
     const b = new Builder(this.#colors, 1);
@@ -297,7 +296,7 @@ export class MeshPlacer {
     const kept: Kept = { chunk: b.finish(), gpu: undefined, frame: 0 };
     const box = this.#device(a.vm, tri.box, w);
     if (isEmpty(box)) return;
-    this.#op(w, { k: "draw", kept, first: tri.first, count: tri.count, m: a.vm, base: this.#ids(w, 1), level: w.clips.length }, box);
+    this.#op(w, { k: "draw", kept, first: tri.first, count: tri.count, m: a.vm, base: a.base, level: w.clips.length }, box);
   }
 }
 

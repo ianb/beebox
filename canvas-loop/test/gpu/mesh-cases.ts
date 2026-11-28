@@ -132,7 +132,7 @@ export async function meshHairlines(handle: GpuHandle): Promise<void> {
   for (const [name, m] of [["plain", [1, 0, 0, 1, 0, 0]], ["squashed", [1, 0, 0, 0.5, 0, 25]], ["sheared", [1, 0, 0.4, 1, -10, 0]]] as const) {
     const draw = (v: View): Drawing => v.at({ matrix: m }, v.place(v.picture({ key: `hair-${name}`, width: 200, height: 100 }, () => [
       // A shear inside the picture: a horizontal line keeps its thickness, so it must still be widened.
-      v.at({ matrix: [1, 0, 3, 1, -100, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", weight: 0.3 })),
+      v.at({ matrix: [1, 0, 3, 1, -370, 0] }, v.line(105, 90, 290, 90, { stroke: "#000", weight: 0.3 })),
       v.rect(0, 0, 200, 100, { fill: "#fff" }),
       [0.2, 0.4, 0.6].flatMap((w, i) => [v.line(5, 10 + i * 25 + i * 0.3, 195, 14 + i * 25, { stroke: "#000", weight: w * 2 }), v.line(10 + i * 60, 5, 40 + i * 60, 95, { stroke: "#000", weight: w * 2 })]),
     ]), 0, 0));
