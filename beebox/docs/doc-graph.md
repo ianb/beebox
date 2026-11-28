@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-28T18:44:18Z
+Generated: 2026-11-28T22:30:52Z
 Total documents: 756
 
 ## Issues
@@ -133,8 +133,6 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -3169,7 +3167,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 45 lines | current reference
+Title: "What's new in Bee Box" | 46 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4782,7 +4780,7 @@ References:
 Title: "canvas-loop figure keys: declared keys, visible engagement" | 617 lines | shipped history | implemented
 
 Referenced by:
-- docs/plans/canvas-loop-wheel-and-pinch.md:341 (mention) — (`beebox/docs/implemented-plans/canvas-loop-figure-keys.md`), and the
+- docs/plans/canvas-loop-wheel-and-pinch.md:349 (mention) — (`beebox/docs/implemented-plans/canvas-loop-figure-keys.md`), and the
 - ../issues/closed/features/2026-11-24-figure-key-engagement.md:13 (mention) — Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`
 - ../issues/features/2026-11-24-figure-keys-other-figure-types.md:10 (mention) — Deferred from `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`, which gives canvas-loop figures declared keys
 
@@ -7184,6 +7182,21 @@ Referenced by:
 References:
 - → docs/architecture/spirit.md (mention)
 - → docs/chat/composer.md (mention)
+
+#### docs/implemented-plans/live-text-default.md
+
+Title: "On-device live text by default in Chrome" | 479 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/bugs/2026-11-19-on-device-live-text-silent-stall.md:42 (link) — ([plan](../../../beebox/docs/implemented-plans/live-text-default.md), Track 3): 4 s of heard
+- ../issues/features/2026-09-18-chrome-web-speech-stt-no-key.md:146 (link) — ([plan](../../beebox/docs/implemented-plans/live-text-default.md)). Still open here: a
+
+References:
+- → ../issues/features/2026-09-18-chrome-web-speech-stt-no-key.md (frontmatter)
+- → ../issues/closed/bugs/2026-11-19-on-device-live-text-silent-stall.md (frontmatter)
+- → ../issues/features/2026-09-18-chrome-web-speech-stt-no-key.md (link)
+- → ../issues/closed/bugs/2026-11-19-on-device-live-text-silent-stall.md (link)
+- → ../research/browser-live-stt/README.md (link)
 
 #### docs/implemented-plans/local-password-auth.md
 
@@ -10245,7 +10258,7 @@ References:
 
 #### docs/plans/canvas-loop-wheel-and-pinch.md
 
-Title: "canvas-loop wheel and pinch: declared gestures, engaged wheel" | 1118 lines | proposal | partial
+Title: "canvas-loop wheel and pinch: declared gestures, engaged wheel" | 1126 lines | proposal | partial
 
 Referenced by:
 - docs/implemented-plans/canvas-loop-html-layer.md:211 (mention) — they should" (`canvas-loop-wheel-and-pinch.md`, "Message categories").
@@ -10261,7 +10274,7 @@ References:
 Title: "Plan review record — canvas-loop wheel and pinch" | 195 lines | plan review
 
 Referenced by:
-- docs/plans/canvas-loop-wheel-and-pinch.md:1117 (mention) — `canvas-loop-wheel-and-pinch.review.md`.
+- docs/plans/canvas-loop-wheel-and-pinch.md:1125 (mention) — `canvas-loop-wheel-and-pinch.review.md`.
 
 References:
 - → docs/plans/canvas-loop-wheel-and-pinch.md (mention)
@@ -13375,21 +13388,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 

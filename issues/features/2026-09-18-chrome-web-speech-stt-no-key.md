@@ -134,7 +134,7 @@ The settings choice shipped: Voice settings → While you speak → "This device
 (Chrome, on-device)", per device
 ([plan](../../beebox/docs/implemented-plans/browser-live-text-option.md)). The silent-failure
 guard is now its own item,
-[on-device live text silent stall](../bugs/2026-11-19-on-device-live-text-silent-stall.md).
+[on-device live text silent stall](../closed/bugs/2026-11-19-on-device-live-text-silent-stall.md).
 Still open here: a real-voice, real-microphone check, and `liveService`
 provenance.
 
@@ -143,5 +143,5 @@ provenance.
 On-device live text is now the default in Chrome when the language pack is
 installed, unless the device chose a box service; without the pack, a
 one-time banner offers the download
-([plan](../../beebox/docs/plans/live-text-default.md)). Still open here: a
+([plan](../../beebox/docs/implemented-plans/live-text-default.md)). Still open here: a
 real-voice, real-microphone check, and `liveService` provenance.
