@@ -243,7 +243,7 @@ const stubRenderer = (present?: () => Promise<void>) => (): SurfaceRenderer => (
   },
   release: () => {},
   destroy: () => {},
-  held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0 },
+  held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0, meshBuffers: 0, meshTargets: 0, meshRuns: 0 },
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs and work counters of the stats it passes through
   stats: { pictures: [], work: emptyWork() } as unknown as SurfaceRenderer["stats"],
 });

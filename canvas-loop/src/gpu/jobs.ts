@@ -13,6 +13,7 @@ import type { GlyphCell } from "./glyphs.js";
 import type { PaintRec } from "./paint.js";
 import type { MarkPeak } from "./peaks.js";
 import type { Source } from "./work.js";
+import type { MeshDraws } from "./mesh-pass.js";
 
 export interface R {
   readonly x0: number;
@@ -201,6 +202,8 @@ export interface Job {
   keep?: { readonly version: PictureVersion; readonly key: string } | undefined;
   /** The group or shape whose effects or lighting this layer draws, for the work counters (work.ts). */
   src?: Source | undefined;
+  /** Spike: a layer drawn from kept meshes (mesh-pass.ts) instead of items. */
+  readonly mesh?: MeshDraws | undefined;
 }
 
 /** Every job below `j` (children first, each once: a picture tile may be placed twice), so a job's sources are encoded before it. */

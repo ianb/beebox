@@ -1,0 +1,14 @@
+{
+  "steps": [
+    { "do": "param", "name": "mesh", "values": [true], "label": "mesh on" },
+    { "do": "idle", "ms": 1000, "label": "idle" },
+    { "do": "pinch", "at": [720, 450], "scale": 2.2, "ms": 500, "label": "zoom 0.5 to 2" },
+    { "do": "idle", "ms": 1000, "label": "settle" },
+    { "do": "wheel", "at": [720, 450], "dx": 1400, "dy": 700, "ms": 2500, "label": "wheel pan" },
+    { "do": "drag", "from": [900, 600], "to": [300, 300], "ms": 1500, "label": "drag pan" },
+    { "do": "click", "at": [700, 500], "ms": 500, "label": "open card" },
+    { "do": "wheel", "at": [720, 600], "dx": -1400, "dy": -500, "ms": 2500, "label": "pan with card" },
+    { "do": "param", "name": "cmd", "values": ["{i} pan 6 4"], "ms": 2000, "every": 33, "label": "param stream" },
+    { "do": "idle", "ms": 1000, "label": "idle after" }
+  ]
+}

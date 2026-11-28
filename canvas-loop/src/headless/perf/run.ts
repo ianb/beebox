@@ -43,7 +43,7 @@ export interface PerfResult {
   readonly options: PerfOptions;
   readonly browser: string;
   readonly script: PerfScript;
-  readonly runs: readonly { readonly box: CanvasBox; readonly summary: RunSummary; readonly gc: GcTotal | undefined; readonly cpu: CpuProfile | undefined; readonly ratio: number; readonly held: unknown; readonly errors: readonly string[]; readonly warnings: readonly string[] }[];
+  readonly runs: readonly { readonly box: CanvasBox; readonly summary: RunSummary; readonly gc: GcTotal | undefined; readonly cpu: CpuProfile | undefined; readonly ratio: number; readonly held: unknown; readonly heap: { readonly used: number; readonly afterGc: number }; readonly errors: readonly string[]; readonly warnings: readonly string[] }[];
 }
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
@@ -53,6 +53,17 @@ const CPU_FUNCTIONS = 25;
 
 /** After the last step: the next fixed step and its present, with room for a slow frame. */
 const DRAIN_MS = 250;
+
+/** The page's JavaScript heap in bytes: as the run left it, and after a forced collection. */
+async function heapOf(page: Page): Promise<{ used: number; afterGc: number }> {
+  const size = async (): Promise<number> => {
+    const r: unknown = await page.send("Runtime.getHeapUsage");
+    return typeof r === "object" && r !== null ? Number(Reflect.get(r, "usedSize")) : Number.NaN;
+  };
+  const used = await size();
+  await page.send("HeapProfiler.collectGarbage");
+  return { used, afterGc: await size() };
+}
 
 async function canvasBox(page: Page): Promise<CanvasBox> {
   const c: unknown = await page.evaluate("__canvasLoopPerf.canvas()");
@@ -119,8 +130,9 @@ export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
       });
       if (!isRun(measured.value)) throw new CdpError({ detail: "the page returned no run" });
       const run = measured.value;
+      const heap = await heapOf(page);
       if (measured.events !== undefined) writeFileSync(join(out, `trace-${String(r + 1)}.json`), JSON.stringify({ traceEvents: measured.events }));
-      runs.push({ box, summary: summarize(run), gc: measured.events === undefined ? undefined : traceGc(measured.events), cpu: measured.events === undefined ? undefined : cpuProfile(measured.events, CPU_FUNCTIONS), ratio: run.ratio, held: run.held, errors: run.errors, warnings: run.warnings });
+      runs.push({ box, summary: summarize(run), gc: measured.events === undefined ? undefined : traceGc(measured.events), cpu: measured.events === undefined ? undefined : cpuProfile(measured.events, CPU_FUNCTIONS), ratio: run.ratio, held: run.held, heap, errors: run.errors, warnings: run.warnings });
     }
   } finally {
     await browser.close();
