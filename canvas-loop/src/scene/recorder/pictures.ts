@@ -43,9 +43,10 @@ export function copyDeps(deps: readonly unknown[] | undefined, key: string): rea
 }
 
 /**
- * Deep equality of plain data (and of scene nodes). Two picture or pixels versions are the same when they share kind,
- * key, size, deps and paper: a version's drawing is a function of those (the contract), so a nested version dropped
- * from the table and recorded again in a re-record is the one the kept recording placed. Its own audit checks it.
+ * Deep equality of plain data (and of scene nodes). Two picture or pixels versions are the same when they are one
+ * object, or share kind, key, size, deps and paper and draw the same (their nodes, or their pixels): a nested version
+ * dropped from the table and recorded again in a re-record then matches the one the kept recording placed when it
+ * draws the same, and differs when its body or fill read something not in deps.
  */
 export function sameData(a: unknown, b: unknown): boolean {
   if (a === b) return true;
@@ -73,11 +74,12 @@ export function dataKey(v: unknown): string {
     .join(",")}${Array.isArray(v) ? "]" : "}"}`;
 }
 
-const VERSION_FIELDS = ["kind", "key", "width", "height", "x", "y", "sized"] as const;
+const VERSION_FIELDS = ["kind", "key", "width", "height", "x", "y", "sized", "asset"] as const;
 
-/** Same kind, key, size and box, deps and paper (compared as data). */
+/** Same kind, key, size and box, deps and paper (compared as data), and the same drawing: nodes or pixels. */
 function sameVersion(a: object, b: object): boolean {
-  return VERSION_FIELDS.every((k) => Reflect.get(a, k) === Reflect.get(b, k)) && sameData(Reflect.get(a, "deps"), Reflect.get(b, "deps")) && sameData(Reflect.get(a, "paper"), Reflect.get(b, "paper"));
+  const same = (k: string): boolean => sameData(Reflect.get(a, k), Reflect.get(b, k));
+  return VERSION_FIELDS.every((k) => Reflect.get(a, k) === Reflect.get(b, k)) && same("deps") && same("paper") && same("children") && same("data");
 }
 
 function isVersion(x: object): boolean {
