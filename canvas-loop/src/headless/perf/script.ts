@@ -29,7 +29,7 @@ export interface PerfScript {
 const KINDS = new Set(["idle", "wheel", "pinch", "drag", "click", "param", "trigger"]);
 
 function point(v: unknown, where: string): Point {
-  if (!Array.isArray(v) || v.length !== 2 || typeof v[0] !== "number" || typeof v[1] !== "number") throw new CdpError({ detail: `${where} must be [x, y] in canvas pixels` });
+  if (!Array.isArray(v) || v.length !== 2 || typeof v[0] !== "number" || typeof v[1] !== "number" || !Number.isFinite(v[0]) || !Number.isFinite(v[1])) throw new CdpError({ detail: `${where} must be [x, y] in canvas pixels` });
   return [v[0], v[1]];
 }
 

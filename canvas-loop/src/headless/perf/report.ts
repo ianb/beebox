@@ -71,7 +71,7 @@ export function report(result: PerfResult): string {
   const labels = runs[0]?.phases.map((p) => p.label) ?? [];
   for (const [i, label] of labels.entries()) lines.push(row(`  ${label}`, runs.flatMap((r) => r.phases[i] ?? [])));
   const gcs = result.runs.flatMap((r) => (r.gc === undefined ? [] : [r.gc]));
-  if (gcs.length > 0) lines.push("", `Garbage collection (trace, median): ${f0(median(gcs.map((g) => g.n)))} pauses, ${f1(median(gcs.map((g) => g.ms)))} ms in all, longest ${f1(median(gcs.map((g) => g.max)))} ms.`);
+  if (gcs.length > 0) lines.push("", `Garbage collection on renderer main threads over the whole trace (median): ${f0(median(gcs.map((g) => g.n)))} pauses, ${f1(median(gcs.map((g) => g.ms)))} ms in all, longest ${f1(median(gcs.map((g) => g.max)))} ms.`);
   const med = medianRun(runs);
   if (med !== undefined) lines.push(...details(med));
   const problems = [...new Set(result.runs.flatMap((r) => [...r.errors, ...r.warnings]))];

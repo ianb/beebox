@@ -20,7 +20,7 @@ import type { PlaygroundModule } from "../../sketch-types.js";
 import { leaseGpu } from "../shared-gpu.js";
 import type { GpuLease, LeaseGpu } from "../shared-gpu.js";
 import { FigureSleep } from "./sleep.js";
-import { probedHtml } from "../../perf-probe.js";
+import { probedHtml, probedSpan } from "../../perf-probe.js";
 import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
 import type { DecodedImages } from "../../../scene/images/preload.js";
@@ -156,16 +156,16 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       seed: opts.seed,
       surface: (log, frame) => surface.bind(log, frame),
       ...(initialParams === undefined ? {} : { initialParams }),
-      onFrame: (frame) => {
+      onFrame: probedSpan("onFrame", (frame: number) => {
         frameNow = frame;
         opts.onFrame(frame);
-      },
+      }),
       // The log (`v.log`, warnings, replay verdicts) goes to the console, frame-tagged.
       onLog: opts.onLog ?? ((entry) => (entry.level === "warn" ? console.warn : console.log)(`[canvas-loop] frame ${entry.frame}: ${entry.message}`)),
       onError: report,
       costWarnings: opts.costWarnings === true,
-      ...(opts.onPlace === undefined ? {} : { onPlace: opts.onPlace }),
-      ...(opts.onEvent === undefined ? {} : { onEvent: opts.onEvent }),
+      ...(opts.onPlace === undefined ? {} : { onPlace: probedSpan("draw.place", opts.onPlace) }),
+      ...(opts.onEvent === undefined ? {} : { onEvent: probedSpan("onEvent", opts.onEvent) }),
     });
     undo.add(() => rt.stop());
     rt.setPaused(opts.paused);

@@ -279,7 +279,7 @@ export class Runtime {
       // `draw` depends only on the model and params, so an unchanged pair
       // means an unchanged picture: a still figure costs almost nothing.
       if (this.#dirty) this.#draw();
-      timed("onFrame", () => this.#onFrame(this.#frame));
+      this.#onFrame(this.#frame);
     }
   }
 
@@ -392,7 +392,7 @@ export class Runtime {
     const params = this.#params;
     const { placements, scene } = this.#surface.draw(model, params, this.#voices.takeSounded());
     this.#hits.drew({ model, params, scene });
-    timed("draw.place", () => this.#onPlace?.(placements));
+    this.#onPlace?.(placements);
   }
 
   #recordLog(...[args, at]: [readonly unknown[], LogAt?]): void {
