@@ -109,7 +109,7 @@ export async function installBrowserSpeech(lang: string): Promise<boolean> {
     await browserSpeechAvailability(lang).catch((e: unknown) => {
       console.warn("[realtime-transcription] Cannot recheck on-device speech after the download:", e);
       // Not stuck on "downloading": the row can offer the download again.
-      setAvailabilityCache(before ?? "downloadable");
+      setAvailabilityCache(before === null || before === "downloading" ? "downloadable" : before);
     });
   }
 }
