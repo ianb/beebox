@@ -93,7 +93,13 @@ under a non-uniform scale, brush widths scale by √|det|. Placement means
 replay; a renderer may reuse a raster only where the result matches (What a
 renderer may keep), except a turned picture's canonical layer, below. Under
 a placement transform that is not canonical, the picture is drawn at its
-canonical scale and resampled (What a renderer may keep). The translation part of a
+canonical scale and resampled (What a renderer may keep). A picture whose
+drawing a renderer can keep as geometry (flat fills and plain strokes,
+gradients, clips, text, `pixels` images, and such pictures placed in it opaque
+and `normal`) may instead be drawn from that geometry under the placement's
+exact transform (`gpu/meshes.ts`): its edges are antialiased by 4-sample
+coverage, and a stroke narrower than a device pixel is drawn one device pixel
+wide with its paint faded by its width. The translation part of a
 placement's final device transform is rounded to whole device pixels, cached
 or not.
 
@@ -206,7 +212,11 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   smear reads the whole fixed region; nested placements snap in `C`'s raster;
   a skew within 2:1 that `L` would refuse draws;
 - inside a lit group, the colour and material layers of a still subtree, but
-  never the lit result while a light in the group changes.
+  never the lit result while a light in the group changes;
+- triangulated geometry for runs of a picture's drawing at a flattening step
+  (the octave at or above the transform's scale, at least 8 device px per
+  unit), kept by the identity of the run's nodes, so a zoom within an octave
+  and a pan draw again from it.
 
 Versions not asked for in the last two frames are kept while their
 recordings fit an estimated 16 MB, the least recently asked for dropped
@@ -220,7 +230,9 @@ picture that measured text is recorded again when fonts finish loading
 
 **Cache equivalence.** Within one runtime on one machine, a frame rendered
 with caches, without caches, and after waking gives the same bytes, headless
-and in the browser, including after a new GPU device.
+and in the browser, including after a new GPU device. The one exception is a
+frame past its budget for new picture tiles: a refused tile draws on a later
+frame (the browser presents the scene again until none is refused).
 
 ## Sleep (browser)
 
@@ -260,7 +272,7 @@ The browser shows the recorder's warnings in the console without call sites.
 
 ## Parity
 
-Three measures, never mixed. From
+Four measures, never mixed. From
 `beebox/docs/plans/canvas-loop-scene/parity-criteria.md`, which holds the
 reasoning:
 
@@ -275,4 +287,11 @@ reasoning:
    on average with no banding.
 3. **Stability over time.** Still parts of a scene do not change frame to
    frame; a moving brushed shape's texture moves with it; a small edit
-   changes only the pixels that shape and its effects reach.
+   changes only the pixels that shape and its effects reach, except that
+   where two shapes' edges meet in a picture drawn from geometry, the pixels
+   may change when a node elsewhere in that picture starts or ends a batch.
+4. **Geometry against tiles** (a picture drawn from geometry, against the same
+   picture through tiles, zoom 0.5 to 4): no channel over 96/255, at most 5% of
+   pixels over 16/255, mean luminance within 1%, and a hairline's darkness
+   within 25% of the tiles' along every 8 px with no gap
+   (`test/gpu/mesh-cases.ts`).

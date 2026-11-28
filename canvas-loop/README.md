@@ -44,7 +44,7 @@ sets how much.
 pnpm --dir canvas-loop run cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] \
-  [--outline] [--hits] [--timing] [--note text] [--no-typecheck]
+  [--outline] [--hits] [--timing] [--tiles] [--note text] [--no-typecheck]
 ```
 
 `run` first type-checks the sketch, the files it imports and its exports
@@ -52,7 +52,8 @@ against the TEA contract; a type error stops the run with exit 1 and is listed
 in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
-`--ratio` sets the pixel density (default 1). `--scene` writes each captured
+`--ratio` sets the pixel density (default 1). `--tiles` draws every picture
+through kept raster tiles instead of GPU geometry, to compare the two. `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first). `--outline` draws picture, clip and `debugBox` outlines over each
 captured frame; `--hits` draws, over each captured frame, where a click at

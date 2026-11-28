@@ -14,7 +14,6 @@ export class Meshes {
   readonly #cache: MeshCache;
   readonly #on: boolean;
   #placer: MeshPlacer | undefined;
-  #drew = false;
 
   constructor(...[device, a]: [GPUDevice, { on: boolean; caches: boolean }]) {
     this.#pass = new MeshPass(device);
@@ -30,7 +29,6 @@ export class Meshes {
   /** This frame's placer, or undefined when the path is off. */
   beginFrame(colors: ColorParser): MeshPlacer | undefined {
     this.#cache.beginFrame();
-    this.#drew = false;
     this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors }) : undefined;
     return this.#placer;
   }
@@ -43,14 +41,8 @@ export class Meshes {
   /** Encode `job` when it is a mesh batch; false for any other job. */
   encode(...[job, f]: [Job, Frame]): boolean {
     if (job.mesh === undefined) return false;
-    this.#drew = true;
     this.#pass.encode(job, { f, cache: this.#cache });
     return true;
-  }
-
-  /** After the frame's jobs: a frame with no batch keeps no multisampled targets. */
-  endFrame(): void {
-    if (!this.#drew) this.#pass.destroy();
   }
 
   /** Free GPU buffers and targets (sleep, loss); with `keepCpu` compiled chunks stay. */
