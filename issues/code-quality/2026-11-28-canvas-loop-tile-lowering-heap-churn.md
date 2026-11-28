@@ -29,6 +29,6 @@ The map was not measured again here. Its pictures now take the mesh path, so its
 The churn is in tile lowering (`canvas-loop/src/gpu/lower.ts`, `place-pictures.ts`), which still runs for every picture that needs a raster: brushes, effects, masks, lighting, backdrop-reading blends. A brushed map would show the old figure. Open questions:
 
 - where the tile lowering allocates per call (per-item objects, arrays per tile, typed arrays not pooled), measured with `cli perf --trace` on a sketch whose large picture is brushed;
-- whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU parts, `beebox/docs/plans/canvas-loop-zoom-and-tile-cost.md`, "Kept and freed").
+- whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU parts, `beebox/docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md`, "Kept and freed").
 
 Related: [canvas-loop-large-picture-pan-cost](../features/2026-11-27-canvas-loop-large-picture-pan-cost.md) (the time cost of the same tile walk).
