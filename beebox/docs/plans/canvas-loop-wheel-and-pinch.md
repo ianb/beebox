@@ -8,6 +8,14 @@ issues: []   # partial: see "Issues addressed"; the originating issue stays open
 
 **Status (2026-11-27):** desktop wheel and ctrl-wheel routing, click-to-engage, the `gestures` export and the grouped `Msg` union are implemented. The touch section (touch-action table, held press, touch pinch, tap-only engagement, "Done") is not built; it waits on a phone check by the boxholder.
 
+**Phone check (2026-11-28),** `dev/touch-pointer-check.html` on an iPhone (iOS 27.2.1, Chrome 158 on WebKit, maxTouchPoints 5):
+- `touch-action: none`: 8 gestures, no `pointercancel`, the page never scrolled or zoomed. One-finger drags gave 1 pointer and 9–11 moves; two-finger pinches gave 2 pointers down together and 34–71 moves; touch events saw 2 fingers.
+- `pan-x pan-y`: four one-finger drags stayed with script; two were taken by the browser (cancel, page scrolled 66–87 px).
+- `pan-x pan-y pinch-zoom` and `pinch-zoom`: every two-finger pinch cancelled both pointers and zoomed the page (×0.46–×2.24).
+- `auto`: a drag was cancelled and scrolled the page.
+
+So `none` while engaged delivers clean two-pointer pinches; anything allowing pinch-zoom hands the pinch to the browser. Clipboard copy fails on a plain-http LAN page; the check page also needs a way to send results to the computer. Android not yet checked. Touch work is the next step; not started.
+
 A canvas-loop sketch can declare that it takes the scroll wheel, pinch, or
 both. Pinch over such a figure always goes to the sketch. The plain wheel goes
 to the sketch only while the figure is engaged, the same state that routes
