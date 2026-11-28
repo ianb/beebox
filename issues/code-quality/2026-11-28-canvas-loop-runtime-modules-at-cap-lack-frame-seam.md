@@ -8,10 +8,10 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261128-022101
 ---
 
-`src/browser/runtime/engine.ts`, both `scene/surface.ts` files,
-`src/scene/recorder/view.ts`, `src/browser/mount.ts` and
-`src/headless/tea-runtime/runner.ts` sit at or near the 300-line `max-lines`
-cap. Two features in one workstream each spent rounds on churn unrelated to
+`src/browser/runtime/engine.ts`, `src/scene/recorder/view.ts`,
+`src/browser/mount.ts` and `src/headless/tea-runtime/runner.ts` sit within a
+few lines of the 300-line `max-lines` cap (counting non-blank, non-comment
+lines); the two `scene/surface.ts` files have more room. Two features in one workstream each spent rounds on churn unrelated to
 the feature:
 
 - A new frame output (HTML layer, beside controls and cursor) had to touch
@@ -24,8 +24,8 @@ the feature:
 
 Asked for: a frame-outputs module that the recorder, both surfaces and the
 runtimes share, and a per-frame hook object the runtime calls at loop, fold,
-draw and present, so a probe is a plug-in. Either would let the next output or
-probe land without editing the capped files.
+draw and present, so a probe is a plug-in. These are proposals; each would need
+checking against the next output or probe.
 
 Evidence: `canvas-brushes/20261128T050752Z-implemented.md`,
 `canvas-brushes/20261128T070110Z-implemented.md`,

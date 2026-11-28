@@ -14,13 +14,12 @@ directory rows and throws `BrowseListEmptyError`. The `card-open` step after
 it waits with `wait --fn`; `browse-list` has no wait.
 
 Seen three times in finish runs: it failed twice then passed with no change,
-failed on three runs and again with main's `beebox/src` checked out (so it was
-not the branch), and failed twice after a cold-start restart while
+failed on three runs and again with main's `beebox/src` checked out, and failed twice after a cold-start restart while
 `--no-restart` passed. One session spent four smoke runs proving the red was
 environmental.
 
-Possible remedy: wait until the Browse region holds a directory row (or a
-known empty state) before the snapshot, under the step's scaled deadline.
+Possible remedy: wait until the Browse region holds a directory row before
+the snapshot, under the step's scaled deadline.
 
 Evidence: `print-viewport/20261127T055013Z-landed.md`,
 `chat-persona/20261127T133125Z-landed.md`, and the 2026-11-25 retrospective
