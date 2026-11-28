@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-24-figure-html-layer-around-canvas.md
@@ -15,7 +15,7 @@ recorded in events files, and replay headless. Headless runs draw each node
 as a labelled box at an estimated size and list its full text, links and
 button states in the transcript. Page chrome outside the figure stays host
 HTML and drives the figure through the page handle
-(`beebox/docs/plans/canvas-loop-page-handle.md`).
+(`beebox/docs/implemented-plans/canvas-loop-page-handle.md`).
 
 **Issues addressed:** `issues/features/2026-11-24-figure-html-layer-around-canvas.md`
 (the design discussion this plan settles). Related, not resolved here:
@@ -676,7 +676,7 @@ its image URLs); headless draws no box. Teardown removes the layer.
   boxholder: "inside boxes we should allow for an HTML wrapper, but it'll
   be box-specific", and later "it will probably be a generic aspect of
   figure"; to be discussed separately. The page handle
-  (`beebox/docs/plans/canvas-loop-page-handle.md`: `setParam` and
+  (`beebox/docs/implemented-plans/canvas-loop-page-handle.md`: `setParam` and
   `trigger` on the figure) is the seam such a wrapper would use.
 - In-figure panels (`v.panel`): dropped by D1; such chrome belongs to the
   host or the wrapper above.

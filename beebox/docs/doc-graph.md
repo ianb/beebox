@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-27T13:34:10Z
-Total documents: 750
+Generated: 2026-11-28T13:40:24Z
+Total documents: 756
 
 ## Issues
 
@@ -133,6 +133,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -3167,7 +3169,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 42 lines | current reference
+Title: "What's new in Bee Box" | 44 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3991,6 +3993,7 @@ Title: "Activity triggers: agent-written functions that watch what a person does
 
 Referenced by:
 - ../issues/exploration/2026-11-14-make-figure-driven-triggers-testable-end-to-end.md:12 (mention) — The live check of activity triggers (`docs/implemented-plans/activity-triggers.md`,
+- ../issues/features/2026-11-28-trigger-message-earcon.md:45 (link) — - The trigger design: [activity triggers plan](../../beebox/docs/implemented-plans/activity-triggers.md).
 
 References:
 - → ../issues/exploration/2026-10-18-interactive-triggers-in-educational-material.md (frontmatter)
@@ -4779,6 +4782,7 @@ References:
 Title: "canvas-loop figure keys: declared keys, visible engagement" | 617 lines | shipped history | implemented
 
 Referenced by:
+- docs/plans/canvas-loop-wheel-and-pinch.md:341 (mention) — (`beebox/docs/implemented-plans/canvas-loop-figure-keys.md`), and the
 - ../issues/closed/features/2026-11-24-figure-key-engagement.md:13 (mention) — Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`
 - ../issues/features/2026-11-24-figure-keys-other-figure-types.md:10 (mention) — Deferred from `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`, which gives canvas-loop figures declared keys
 
@@ -4856,6 +4860,19 @@ Referenced by:
 References:
 - → ../issues/closed/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md (frontmatter)
 
+#### docs/implemented-plans/canvas-loop-html-layer.md
+
+Title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
+
+References:
+- → ../issues/features/2026-11-24-figure-html-layer-around-canvas.md (frontmatter)
+- → docs/implemented-plans/canvas-loop-page-handle.md (mention)
+- → docs/plans/clerk-tab-arrangements.md (mention)
+- → docs/plans/canvas-loop-wheel-and-pinch.md (mention)
+
 #### docs/implemented-plans/canvas-loop-idle-redraw-warning.md
 
 Title: "canvas-loop: warn when draw rebuilds the same drawing" | 281 lines | shipped history | implemented
@@ -4874,6 +4891,15 @@ Title: "canvas-loop: oil paint strokes" | 280 lines | shipped history | implemen
 Referenced by:
 - ../issues/closed/features/2026-11-23-canvas-loop-run-tool-fixes-from-the-night-demo.md:13 (mention) — Three small `cli` problems came up while repainting the night demo. They were in the oil paint plan (`beebox/docs/implem
 - ../research/oil-stroke-rendering/README.md:3 (mention) — Dated snapshot, 2026-11-23. Research for canvas-loop's oil brush (plan `beebox/docs/plans/canvas-loop-oil-paint-effects.
+
+#### docs/implemented-plans/canvas-loop-page-handle.md
+
+Title: "canvas-loop page handle: setParam and trigger for a cli page's own script" | 82 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/canvas-loop-html-layer.md:18 (mention) — (`beebox/docs/implemented-plans/canvas-loop-page-handle.md`).
+- ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
+- ../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:28 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
 
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
 
@@ -10174,6 +10200,7 @@ Title: "canvas-loop performance: measure, warn, remove foot-guns" | 122 lines | 
 
 Referenced by:
 - docs/plans/canvas-loop-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
+- docs/plans/canvas-loop-zoom-and-tile-cost.md:41 (mention) — - **Determinism of cost warnings** (`canvas-loop-performance.md`, Constraints: counters "deterministic for a given rende
 
 References:
 - → docs/plans/canvas-loop-picture-turns.md (link)
@@ -10185,6 +10212,7 @@ Title: "canvas-loop: reuse a picture's raster while it turns and scales" | 125 l
 
 Referenced by:
 - docs/plans/canvas-loop-performance.md:27 (link) — **Deferred to its own plan** (done: [canvas-loop-picture-turns](canvas-loop-picture-turns.md)): picture raster reuse und
+- docs/plans/canvas-loop-zoom-and-tile-cost.md:37 (mention) — - The boxholder, 2026-11-21 (quoted in `canvas-loop-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's
 
 References:
 - → docs/plans/canvas-loop-performance.md (mention)
@@ -10201,6 +10229,42 @@ References:
 - → ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md (frontmatter)
 - → ../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md (frontmatter)
 - → docs/plans/canvas-loop-motion.md (mention)
+
+#### docs/plans/canvas-loop-wheel-and-pinch.md
+
+Title: "canvas-loop wheel and pinch: declared gestures, engaged wheel" | 1118 lines | proposal | partial
+
+Referenced by:
+- docs/implemented-plans/canvas-loop-html-layer.md:211 (mention) — they should" (`canvas-loop-wheel-and-pinch.md`, "Message categories").
+- docs/plans/canvas-loop-wheel-and-pinch.review.md:3 (mention) — Cross-model plan review of `canvas-loop-wheel-and-pinch.md`.
+- ../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:28 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
+
+References:
+- → docs/implemented-plans/canvas-loop-figure-keys.md (mention)
+- → docs/plans/canvas-loop-wheel-and-pinch.review.md (mention)
+
+#### docs/plans/canvas-loop-wheel-and-pinch.review.md
+
+Title: "Plan review record — canvas-loop wheel and pinch" | 195 lines | plan review
+
+Referenced by:
+- docs/plans/canvas-loop-wheel-and-pinch.md:1117 (mention) — `canvas-loop-wheel-and-pinch.review.md`.
+
+References:
+- → docs/plans/canvas-loop-wheel-and-pinch.md (mention)
+
+#### docs/plans/canvas-loop-zoom-and-tile-cost.md
+
+Title: "canvas-loop: cheap zoom steps and picture tiles that lower only what they show" | 258 lines | proposal | draft
+
+Referenced by:
+- ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
+
+References:
+- → ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md (frontmatter)
+- → ../issues/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md (frontmatter)
+- → docs/plans/canvas-loop-picture-turns.md (mention)
+- → docs/plans/canvas-loop-performance.md (mention)
 
 #### docs/plans/capture-fast-landing.md
 
@@ -10437,6 +10501,7 @@ References:
 Title: "Clerk tab arrangements" | 482 lines | proposal | partial
 
 Referenced by:
+- docs/implemented-plans/canvas-loop-html-layer.md:29 (mention) — surfaces (for example `beebox/docs/plans/clerk-tab-arrangements.md`), none
 - ../issues/features/2026-08-04-clerk-tab-arrangement-groups.md:5 (frontmatter) — design: ../../beebox/docs/plans/clerk-tab-arrangements.md
 
 References:
@@ -13310,14 +13375,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 
