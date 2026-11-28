@@ -85,7 +85,8 @@ tabs and line breaks becomes one space, and no space of any kind (a
 no-break space too) is kept at either end.
 Put the result in a paragraph, a heading, a list item, a table cell,
 `**…**` or a link's words (`` `### ${v.escapeMarkdown(name)}` ``), not in
-a code span or a link's address.
+a code span or a link's address. Text of only spaces gives `""`: leave
+the `**…**` out then, as `****` alone on a line is a rule.
 
 ## Headless
 
