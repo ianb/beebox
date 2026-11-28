@@ -207,7 +207,7 @@ export class HtmlLayer {
       close.addEventListener("click", () => this.#send({ type: "html", event: "close", key: entry.spec.key }));
       root.addEventListener("click", (ev) => this.#clickedCard(ev));
       root.addEventListener("keydown", (ev) => {
-        if (ev.key !== "Escape" || !entry.spec.close) return;
+        if (ev.key !== "Escape" || ev.repeat || !entry.spec.close) return;
         ev.preventDefault();
         ev.stopPropagation();
         this.#send({ type: "html", event: "close", key: entry.spec.key });
