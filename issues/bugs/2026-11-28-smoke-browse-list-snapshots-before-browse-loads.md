@@ -15,8 +15,7 @@ it waits with `wait --fn`; `browse-list` has no wait.
 
 Seen three times in finish runs: it failed twice then passed with no change,
 failed on three runs and again with main's `beebox/src` checked out, and failed twice after a cold-start restart while
-`--no-restart` passed. One session spent four smoke runs proving the red was
-environmental.
+`--no-restart` passed. One session spent four smoke runs on it.
 
 Possible remedy: wait until the Browse region holds a directory row before
 the snapshot, under the step's scaled deadline.

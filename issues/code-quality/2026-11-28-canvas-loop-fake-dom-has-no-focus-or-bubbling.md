@@ -10,7 +10,7 @@ discovered-in: worktree-retrospective — retrospective 20261128-022101
 
 `canvas-loop/test/fake-dom.ts` records `focus()` as a call and leaves the
 test to fire the event. It has no `createTextNode`, no event bubbling, and no
-`closest`. Two consequences in one workstream:
+`closest`. In one workstream:
 
 - Layer-level delegation tests fire on the layer by hand and use empty popup
   Markdown.
