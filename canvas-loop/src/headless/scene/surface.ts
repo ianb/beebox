@@ -27,6 +27,9 @@ import { PictureCosts, costLine } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
 import { GpuSummary, workLine } from "./gpu-summary.js";
 import { RUN_LIMITS, SameDrawingWatch } from "../../scene/same-drawing/watch.js";
+import type { HtmlPlaced } from "../../scene/html/nodes.js";
+import type { Markdown } from "../../scene/html/markdown.js";
+import { HtmlBoxes } from "./html-boxes.js";
 
 /** What one `draw` recorded. */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -66,6 +69,8 @@ export interface SceneSurfaceOptions {
   readonly getParams: () => ParamValues<ParamsDecl>;
   /** The sketch's decoded images, which `v.image` draws; the runner fills the map before `init`. */
   readonly images: DecodedImages;
+  /** The names the sketch's `images` export declares: what a popup's Markdown may show. */
+  readonly imageNames: readonly string[];
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
@@ -110,6 +115,7 @@ export class SceneSurface implements FrameSurface {
   readonly #gpu: GpuHandle;
   readonly #recorder: SceneRecorder;
   readonly #overlay: SceneRecorder;
+  readonly #html: HtmlBoxes;
   readonly #renderer: GpuRenderer;
   readonly #text: TextMeasurer;
   readonly #faint = faintState();
@@ -140,6 +146,7 @@ export class SceneSurface implements FrameSurface {
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true });
     this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
     this.#overlay = new SceneRecorder(size, { text: a.text });
+    this.#html = new HtmlBoxes({ images: new Set(o.imageNames), width: o.width, height: o.height });
     this.#text = a.text;
     const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: size };
     // As `draw` measures text with no transform inside the canvas.
@@ -155,11 +162,20 @@ export class SceneSurface implements FrameSurface {
     this.#last = rec;
     this.#costs.recorded(rec.pictures);
     for (const label of rec.snapshots) this.#o.host.requestSnapshot(label);
+    for (const message of this.#html.problems(rec.html)) this.#o.host.recordLog({ level: "warn", message });
+  }
+
+  htmlNodes(): readonly HtmlPlaced[] {
+    return this.#last?.html ?? [];
+  }
+
+  readMarkdown(source: string): Markdown {
+    return this.#html.read(source);
   }
 
   sameDrawing(drawn: { frame: number; model: unknown; params: unknown; sounded: boolean }): readonly string[] {
     const rec = this.#last;
-    return rec === undefined ? [] : this.#same.drew({ ...drawn, scene: rec.scene, controls: rec.standIns });
+    return rec === undefined ? [] : this.#same.drew({ ...drawn, scene: rec.scene, controls: [...rec.standIns, ...rec.html] });
   }
 
   hitScene(): Scene | undefined {
@@ -178,14 +194,27 @@ export class SceneSurface implements FrameSurface {
     // Control stand-ins, then the outline overlay, then the hit overlay, draw above the scene.
     const overlay = this.#o.outline ? this.#outlines(rec.debugBoxes, outlinesOf(rec.scene.children)) : [];
     const hits = this.#o.hits ? this.#hits(rec.scene, frame) : undefined;
-    const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...overlay, ...(hits?.nodes ?? [])] }, this.#o.ratio);
+    let html: { nodes: readonly SceneNode[]; lines: readonly string[] } = { nodes: [], lines: [] };
+    if (rec.html.length > 0) {
+      let lines: string[] = [];
+      const nodes = this.#overlay.record((v) => {
+        const drawn = this.#html.draw(v, rec.html);
+        lines = drawn.lines;
+        return drawn.drawing;
+      }).scene.children;
+      html = { nodes, lines };
+    }
+    const px = await this.#renderer.render({ ...rec.scene, children: [...rec.scene.children, ...rec.standIns, ...html.nodes, ...overlay, ...(hits?.nodes ?? [])] }, this.#o.ratio);
     this.#captures++;
     this.#warnFaint();
     this.#warnDotting(rec.scene);
     this.#warnLimits();
     const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
-    const block = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
+    // The HTML nodes' text and links, then the scene outline (`--scene`), as one preformatted block.
+    const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
+    const parts = [...html.lines, ...(outline === undefined ? [] : [outline])];
+    const block = parts.length === 0 ? undefined : parts.join("\n");
     const lines = [...(hits === undefined ? [] : [hits.line]), ...(this.#o.timing ? this.#timingLines() : [])];
     return { pixels: { width: px.width, height: px.height, data: unpremultiply(px.data) }, lines, block, warnings };
   }

@@ -57,6 +57,8 @@ export interface FigureOptions {
   readonly onFrame: (frame: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
   readonly onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
+  /** A frame is on screen, with its `popup` and `buttons` nodes (the HTML layer syncs to it). */
+  readonly onHtml?: SceneSurfaceDeps["onHtml"];
   readonly onLog?: (entry: RuntimeLog) => void;
   /** The device was lost (`message`), or drawing again failed; `undefined` once the figure draws again. */
   readonly onNotice?: (message: string | undefined) => void;
@@ -111,6 +113,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     ...(opts.images === undefined ? {} : { images: opts.images }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
+    ...(opts.onHtml === undefined ? {} : { onHtml: opts.onHtml }),
   });
 }
 

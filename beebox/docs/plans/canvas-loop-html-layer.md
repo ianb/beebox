@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw"
-status: draft
+status: active
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-24-figure-html-layer-around-canvas.md
@@ -308,7 +308,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 - Floating UI (`computePosition` with `flip`, `shift`): the usual JS
   fallback. Evaluated only: the placement is one rectangle around one point
   inside one known box.
-- `marked` 18.3.0 (MIT): CommonMark with GFM tables, strikethrough and task
+- `marked` (MIT; pinned at 18.2.1, the newest past the workspace's seven-day `minimumReleaseAge`; measured as 18.3.0): CommonMark with GFM tables, strikethrough and task
   lists; exports `Lexer` (`lib/marked.d.ts:846`, `_Lexer as Lexer`) with
   `gfm: true` by default (`gfm:!0` in `lib/marked.esm.js`), read from the npm
   tarball. Bundled and minified alone with esbuild: 54,283 bytes, 16,324

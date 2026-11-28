@@ -10,7 +10,7 @@ import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js
 import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
-import type { ControlBox, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
@@ -205,9 +205,7 @@ export class Runtime {
     this.#pending.push({ type: "param", name, value: coerced });
   }
 
-  trigger(name: string): void {
-    this.#pending.push({ type: "trigger", name });
-  }
+  readonly trigger = (name: string): void => void this.#pending.push({ type: "trigger", name });
 
   /** Pointer input; the log keeps only details that differ from the defaults (no modifier, a mouse, the left button), so a plain recording reads as before. */
   pointer(ev: ({ type: "mousedown" | "mouseup" | "mousemove"; x: number; y: number; cancelled?: true } & PointerDetails) | { type: "mouseleave" }): void {
@@ -227,6 +225,9 @@ export class Runtime {
   pinch(ev: { x: number; y: number; scale: number }): void {
     this.#pending.push(...gestureIntent(this.#module.gestures, { type: "pinch", x: ev.x, y: ev.y, scale: ev.scale }));
   }
+
+  /** A person acted on an HTML node over the canvas (a press, a `#msg:` link, a close); recorded as an `html` line. */
+  readonly html = (msg: HtmlMsg): void => void this.#pending.push(msg);
 
   key(ev: { type: "keydown" | "keyup"; key: string }): void {
     this.#pending.push({ type: ev.type, key: ev.key });
@@ -365,6 +366,8 @@ export class Runtime {
         return { type: "param", name: intent.name, value: intent.value };
       case "trigger":
         return { type: "trigger", name: intent.name };
+      case "html":
+        return intent;
     }
   }
 

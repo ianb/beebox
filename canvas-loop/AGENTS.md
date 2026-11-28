@@ -63,7 +63,7 @@ The canvas-loop package paths a sketch may import are one list,
 `src/core/helper-modules.ts`; its header names the main readers, Bee Box's
 figure check and bundlers included. At run time the module's fields are picked
 in `toTeaModule` (`src/headless/tea-load.ts`: CLI, `examples:check`,
-`bbx figure run`), `coerceModule` (`src/browser/mount.ts`),
+`bbx figure run`), `coerceModule` (`src/browser/coerce-module.ts`),
 `src/react/SketchFigure/figure/view.tsx`, and a box figure's default-export
 factory (`beebox/src/schemas/figure.ts`); the static check is
 `src/headless/sketch-types.ts`. To exercise the shipped declarations and

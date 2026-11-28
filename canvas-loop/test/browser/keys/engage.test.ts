@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attachSketch, mountSketch } from "@ianbicking/canvas-loop/browser";
-import type { KeysDecl, Msg } from "@ianbicking/canvas-loop";
+import type { KeysDecl, Msg, View } from "@ianbicking/canvas-loop";
 import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
 import { FakeElement, asHTMLCanvas, asHTMLElement, fakeGpu, runFrames, settle } from "../../fake-dom.js";
 
@@ -195,4 +195,39 @@ test("a press on the pill while the figure waits engages it; once engaged a pres
   runFrames(1);
   assert.deepEqual(seen, [], "the pill's press is not a sketch input");
   teardown();
+});
+
+test("focus moving from an engaged canvas into its own HTML buttons ends held keys but keeps it engaged; leaving them for the page disengages", async () => {
+  // The layer's inLayer check reads `instanceof Node`: the fake elements stand in for nodes here.
+  Object.assign(globalThis, { Node: FakeElement });
+  const seen: string[] = [];
+  const raw = {
+    params: {},
+    canvas: { width: 50, height: 50 },
+    keys: { use: ["ArrowRight"] },
+    init: (): null => null,
+    update: (model: null, msg: Msg): null => {
+      if (msg.type === "key") seen.push(`key ${msg.phase} ${msg.key}`);
+      return model;
+    },
+    draw: (v: View) => v.buttons("zoom", { x: 40, y: 4, corner: "top-right" }, [{ key: "in", label: "+" }]),
+  };
+  const parent = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  parent.append(canvas);
+  const attached = attachSketch(asHTMLCanvas(canvas), { module: asPlaygroundModule(raw), seed: 1, paused: false, onFrame: () => {}, gpu: fakeGpu() });
+  await attached.ready;
+  await settle();
+  const layer = parent.find((el) => el.className === "cl-html");
+  const button = layer?.find((el) => el.className === "cl-button");
+  assert.ok(layer !== null && button !== null && button !== undefined, "the buttons are in the layer beside the canvas");
+  canvas.fire("focus", {});
+  canvas.fire("keydown", key("ArrowRight"));
+  canvas.fire("blur", { relatedTarget: button });
+  runFrames(2);
+  assert.deepEqual(seen, ["key down ArrowRight", "key up ArrowRight"], "the held key ended as focus left the canvas");
+  assert.equal(canvas.getAttribute("data-cl-keys"), "engaged", "still engaged: the buttons are part of the figure");
+  layer.fire("focusout", { relatedTarget: null });
+  assert.equal(canvas.getAttribute("data-cl-keys"), "wants", "focus left for the page: no longer engaged");
+  attached.teardown();
 });

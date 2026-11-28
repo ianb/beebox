@@ -1,0 +1,9 @@
+[
+  { "frame": 10, "type": "mousedown", "target": "library" },
+  { "frame": 30, "type": "html", "event": "link", "key": "card-library", "msg": "park" },
+  { "frame": 50, "type": "html", "event": "press", "key": "zoom-in" },
+  { "frame": 60, "type": "html", "event": "press", "key": "labels" },
+  { "frame": 70, "type": "wheel", "x": 240, "y": 160, "dx": 60, "dy": 40 },
+  { "frame": 80, "type": "html", "event": "close", "key": "card-park" },
+  { "frame": 90, "type": "snapshot", "label": "card closed, labels off" }
+]

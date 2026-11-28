@@ -1,0 +1,296 @@
+// The HTML layer over a figure's canvas (plan:canvas-loop-html-layer, track D):
+// one element per `popup` and `buttons` key, kept across frames while the key
+// returns, synced from the frame on screen (the surface's `onHtml`). Each
+// node sits where its canvas anchor maps to as shown, placed by the pure
+// function in scene/html/place.ts in CSS pixels. A press, a `#msg:` link and
+// a close reach the runtime as `html` messages. Focus, selection, scroll and
+// hover stay in the DOM: they are not the model's. figure.css styles it, its
+// `--cl-card-*` and `--cl-button-*` variables theme it.
+import type { HtmlMsg } from "../../core/tea.js";
+import { anchorShown, placeButtons, placePopup } from "../../scene/html/place.js";
+import type { ButtonsSpec, HtmlPlaced, PopupSpec } from "../../scene/html/nodes.js";
+import type { Markdown } from "../../scene/html/markdown.js";
+// A type only: the module itself loads with `import()` on the first popup.
+import type * as MarkdownDom from "./markdown-dom.js";
+
+/** CSS pixels between a popup and its anchor. */
+const GAP = 8;
+/** A button group's text size in logical pixels: it scales with the figure, as `v.control` does. */
+const BUTTON_SIZE = 13;
+
+type MarkdownModule = typeof MarkdownDom;
+
+interface PopupEntry {
+  readonly kind: "popup";
+  readonly root: HTMLElement;
+  readonly body: HTMLElement;
+  readonly close: HTMLButtonElement;
+  spec: PopupSpec;
+  /** The Markdown the body shows, or is loading. */
+  shown: string | undefined;
+}
+
+interface ButtonsEntry {
+  readonly kind: "buttons";
+  readonly root: HTMLElement;
+  spec: ButtonsSpec;
+  buttons: Map<string, HTMLButtonElement>;
+}
+
+type Entry = PopupEntry | ButtonsEntry;
+
+/** What the layer sends to: the runtime, once the figure runs. */
+export interface HtmlTarget {
+  html(msg: HtmlMsg): void;
+  enableSound(): void;
+}
+
+export class HtmlLayer {
+  readonly element: HTMLElement;
+  readonly #canvas: HTMLCanvasElement;
+  readonly #size: { width: number; height: number };
+  readonly #images: Readonly<Record<string, Uint8Array>>;
+  readonly #urls = new Map<string, string>();
+  readonly #entries = new Map<string, Entry>();
+  #placed: readonly HtmlPlaced[] = [];
+  #target: HtmlTarget | undefined;
+  #markdown: Promise<MarkdownModule> | undefined;
+  #torn = false;
+  #inserted = false;
+  readonly #resized: ResizeObserver | undefined;
+
+  constructor(canvas: HTMLCanvasElement, a: { size: { width: number; height: number }; images: Readonly<Record<string, Uint8Array>> | undefined }) {
+    this.#canvas = canvas;
+    this.#size = a.size;
+    this.#images = a.images ?? {};
+    // Made now, so the figure's focus and wheel wiring can hold it; put in the page only when a frame first draws an HTML node.
+    this.element = document.createElement("div");
+    this.element.className = "cl-html";
+    this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#layout());
+    this.#resized?.observe(canvas);
+  }
+
+  /** The runtime the layer's messages go to. */
+  bind(target: HtmlTarget): void {
+    this.#target = target;
+  }
+
+  /** A stopped figure's controls take no input; a running one's do. */
+  setInert(inert: boolean): void {
+    this.element.inert = inert;
+  }
+
+  /** The frame on screen drew `placed`: make the layer show it. */
+  sync(placed: readonly HtmlPlaced[]): void {
+    // Called as a frame reaches the screen: a fault here must not stop the drawing.
+    try {
+      this.#sync(placed);
+    } catch (error) {
+      console.error("canvas-loop: the HTML layer failed to show a frame's popups and buttons", error);
+    }
+  }
+
+  #sync(placed: readonly HtmlPlaced[]): void {
+    if (this.#torn) return;
+    if (placed.length > 0 && !this.#inserted) {
+      this.#canvas.after(this.element);
+      this.#inserted = true;
+    }
+    this.#placed = placed;
+    const live = new Set<string>();
+    for (const p of placed) {
+      live.add(p.spec.key);
+      const was = this.#entries.get(p.spec.key);
+      if (was !== undefined && was.kind !== p.spec.kind) this.#drop(p.spec.key);
+      if (p.spec.kind === "popup") this.#popup(p.spec);
+      else this.#buttons(p.spec);
+    }
+    for (const key of [...this.#entries.keys()]) if (!live.has(key)) this.#drop(key);
+    this.#layout();
+  }
+
+  remove(): void {
+    this.#torn = true;
+    this.#resized?.disconnect();
+    for (const key of [...this.#entries.keys()]) this.#drop(key);
+    for (const url of this.#urls.values()) URL.revokeObjectURL(url);
+    this.#urls.clear();
+    this.element.remove();
+  }
+
+  #send(msg: HtmlMsg): void {
+    this.#target?.enableSound();
+    this.#target?.html(msg);
+  }
+
+  /** Focus back to the canvas when it can take it; otherwise let it go, so it is not left on a removed node. */
+  #refocus(): void {
+    if (this.#canvas.hasAttribute("tabindex")) this.#canvas.focus({ preventScroll: true });
+    else if (document.activeElement instanceof HTMLElement && this.element.contains(document.activeElement)) document.activeElement.blur();
+  }
+
+  #drop(key: string): void {
+    const e = this.#entries.get(key);
+    if (e === undefined) return;
+    const focused = document.activeElement instanceof Node && e.root.contains(document.activeElement);
+    e.root.remove();
+    this.#entries.delete(key);
+    if (focused) this.#refocus();
+  }
+
+  #popup(spec: PopupSpec): void {
+    let e = this.#entries.get(spec.key);
+    if (e?.kind !== "popup") {
+      const root = document.createElement("section");
+      root.className = "cl-popup";
+      root.setAttribute("aria-label", spec.key);
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "cl-popup-close";
+      close.setAttribute("aria-label", "Close");
+      close.textContent = "×";
+      const body = document.createElement("div");
+      body.className = "cl-popup-body";
+      root.append(close, body);
+      const entry: PopupEntry = { kind: "popup", root, body, close, spec, shown: undefined };
+      close.addEventListener("click", () => this.#send({ type: "html", event: "close", key: entry.spec.key }));
+      root.addEventListener("keydown", (ev) => {
+        if (ev.key !== "Escape" || !entry.spec.close) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        this.#send({ type: "html", event: "close", key: entry.spec.key });
+        this.#refocus();
+      });
+      this.element.append(root);
+      this.#entries.set(spec.key, entry);
+      e = entry;
+    }
+    e.spec = spec;
+    e.close.hidden = !spec.close;
+    if (e.shown !== spec.markdown) this.#fill(e, spec.markdown);
+  }
+
+  /** Build the body for `source`; applied only if the popup still shows that source when the module arrives. */
+  #fill(e: PopupEntry, source: string): void {
+    e.shown = source;
+    this.#markdown ??= import("./markdown-dom.js");
+    this.#markdown.then(
+      (m) => {
+        if (this.#torn || this.#entries.get(e.spec.key) !== e || e.shown !== source) return;
+        const md: Markdown = m.readMarkdown(source, new Set(Object.keys(this.#images)));
+        e.body.replaceChildren(...m.markdownNodes(md, { onMsg: (msg) => this.#send({ type: "html", event: "link", key: e.spec.key, msg }), imageUrl: (name) => this.#imageUrl(name) }));
+        this.#layout();
+      },
+      (error: unknown) => {
+        // Offline after a deploy, say: the card still shows its words.
+        console.error("canvas-loop: the Markdown module did not load; the popup shows its source", error);
+        if (e.shown === source) e.body.textContent = source;
+      },
+    );
+  }
+
+  #imageUrl(name: string): string | undefined {
+    const bytes = Object.hasOwn(this.#images, name) ? this.#images[name] : undefined;
+    if (bytes === undefined) return undefined;
+    let url = this.#urls.get(name);
+    if (url === undefined) {
+      url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
+      this.#urls.set(name, url);
+    }
+    return url;
+  }
+
+  #buttons(spec: ButtonsSpec): void {
+    let e = this.#entries.get(spec.key);
+    const same = e?.kind === "buttons" && e.spec.items.map((i) => i.key).join("\n") === spec.items.map((i) => i.key).join("\n");
+    if (e?.kind !== "buttons" || !same) {
+      if (e !== undefined) this.#drop(spec.key);
+      const root = document.createElement("div");
+      root.className = "cl-buttons";
+      root.setAttribute("role", "group");
+      root.setAttribute("aria-label", spec.key);
+      const buttons = new Map<string, HTMLButtonElement>();
+      for (const item of spec.items) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cl-button";
+        // A press keeps focus where it was (an engaged canvas stays engaged); Tab still reaches the button.
+        b.addEventListener("pointerdown", (ev) => ev.preventDefault());
+        b.addEventListener("click", () => this.#send({ type: "html", event: "press", key: item.key }));
+        buttons.set(item.key, b);
+        root.append(b);
+      }
+      this.element.append(root);
+      e = { kind: "buttons", root, spec, buttons };
+      this.#entries.set(spec.key, e);
+    }
+    e.spec = spec;
+    e.root.setAttribute("data-direction", spec.direction);
+    for (const item of spec.items) {
+      const b = e.buttons.get(item.key);
+      if (b === undefined) continue;
+      b.textContent = item.label;
+      b.disabled = item.disabled;
+      if (item.pressed === undefined) b.removeAttribute("aria-pressed");
+      else b.setAttribute("aria-pressed", String(item.pressed));
+    }
+  }
+
+  /** Lay the layer over the canvas, then each node by its anchor: sizes are read first, positions written after. */
+  #layout(): void {
+    const c = this.#canvas;
+    const style = this.element.style;
+    style.left = `${String(c.offsetLeft)}px`;
+    style.top = `${String(c.offsetTop)}px`;
+    style.width = `${String(c.offsetWidth)}px`;
+    style.height = `${String(c.offsetHeight)}px`;
+    const stage = { w: c.offsetWidth, h: c.offsetHeight };
+    // CSS pixels per logical pixel.
+    const k = this.#size.width > 0 && stage.w > 0 ? stage.w / this.#size.width : 1;
+    const logical = { w: this.#size.width, h: this.#size.height };
+    const writes: (() => void)[] = [];
+    for (const p of this.#placed) {
+      const e = this.#entries.get(p.spec.key);
+      if (e === undefined) continue;
+      const shown = anchorShown(p.anchor, logical);
+      e.root.hidden = !shown;
+      if (!shown) continue;
+      const anchor = [p.anchor[0] * k, p.anchor[1] * k] as const;
+      if (e.kind === "popup") {
+        e.root.style.maxWidth = `${String(Math.min(e.spec.maxWidth * k, stage.w))}px`;
+        e.root.style.maxHeight = `${String(stage.h)}px`;
+        const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
+        const { rect, side } = placePopup({ anchor, side: e.spec.side, size, stage, gap: GAP });
+        writes.push(() => {
+          e.root.setAttribute("data-side", side);
+          e.root.style.left = `${String(rect.x)}px`;
+          e.root.style.top = `${String(rect.y)}px`;
+        });
+      } else {
+        e.root.style.fontSize = `${String(BUTTON_SIZE * k)}px`;
+        const size = { w: e.root.offsetWidth, h: e.root.offsetHeight };
+        const rect = placeButtons({ anchor, corner: e.spec.corner, size, stage });
+        writes.push(() => {
+          e.root.style.left = `${String(rect.x)}px`;
+          e.root.style.top = `${String(rect.y)}px`;
+        });
+      }
+    }
+    for (const write of writes) write();
+  }
+}
+
+/** Whether a plain wheel over a popup's body would scroll that body (it then keeps the wheel). */
+export function cardScrolls(e: WheelEvent): boolean {
+  const body = typeof Element !== "undefined" && e.target instanceof Element ? e.target.closest(".cl-popup-body") : null;
+  if (body === null || !(body instanceof HTMLElement)) return false;
+  if (e.deltaY > 0) return body.scrollTop + body.clientHeight < body.scrollHeight - 1;
+  if (e.deltaY < 0) return body.scrollTop > 0;
+  return false;
+}
+
+/** Whether `target` (a focus or wheel event's) is inside `layer`. */
+export function inLayer(layer: HTMLElement | undefined, target: EventTarget | null | undefined): boolean {
+  if (layer === undefined || target === null || target === undefined || typeof Node === "undefined") return false;
+  return target instanceof Node && layer.contains(target);
+}

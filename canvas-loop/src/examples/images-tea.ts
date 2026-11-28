@@ -46,6 +46,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
     case "key":
     case "wheel":
     case "pinch":
+    case "html":
     case "trigger":
       return model;
   }
