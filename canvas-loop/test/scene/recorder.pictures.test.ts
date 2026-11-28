@@ -7,6 +7,7 @@ import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, Picture, PlaceOptions, View } from "../../src/core/tea.js";
 import { sceneOutline } from "../../src/scene/outline.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import { dataKey, sameData } from "../../src/scene/recorder/pictures.js";
 import { createCanvas } from "@napi-rs/canvas";
 import type { Ctx2D } from "../../src/core/ctx2d.js";
 import { colorsFrom } from "../../src/scene/colors.js";
@@ -326,4 +327,33 @@ test("a self-sizing picture is its own version; it has no size to read, no backg
     return [v.place(pic, 0, 0)];
   });
   assert.deepEqual(squashed, [16, 116], "the box: the tip's radius 6 and a 2 px edge either side; height 100 plus the same");
+});
+
+test("versions are found by their deps among many under one key: equal deps share a lookup whatever their key order, and 0 matches -0", () => {
+  const rec = new SceneRecorder({ width: 100, height: 80 });
+  let runs = 0;
+  const tiles = (v: View, flip: boolean): Drawing =>
+    Array.from({ length: 200 }, (_, i) =>
+      v.place(v.picture({ key: "tile", deps: [flip ? { y: i % 7, x: i === 0 ? -0 : i } : { x: i, y: i % 7 }] }, () => {
+        runs++;
+        return v.rect(0, 0, 5, 5, { fill: "#000" });
+      }), 0, 0),
+    );
+  rec.record((v) => tiles(v, false));
+  assert.equal(runs, 200);
+  rec.record((v) => tiles(v, true));
+  assert.equal(runs, 200, "each tile found again, none recorded twice");
+});
+
+test("dataKey is equal wherever sameData is: holes, extra array properties, key order, 0 and -0", () => {
+  const withMap = Object.assign([1], { map: 0 });
+  // An array of length 3 holding only index 0.
+  const holey: unknown[] = [1];
+  holey.length = 3;
+  const pairs: [unknown, unknown][] = [[[1], holey], [withMap, Object.assign([1], { map: 0 })], [{ a: 1, b: [0] }, { b: [-0], a: 1 }], [[Number.NaN], [Number.NaN]]];
+  for (const [a, b] of pairs) {
+    assert.ok(sameData(a, b));
+    assert.equal(dataKey(a), dataKey(b));
+  }
+  assert.notEqual(dataKey([1, 2]), dataKey({ 0: 1, 1: 2 }));
 });
