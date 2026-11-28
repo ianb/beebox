@@ -57,12 +57,12 @@ export class PicturePlacer<H extends PlaceTarget> {
   /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
   readonly #cost = new Map<string, { key: string; tiles: number; ms: number }>();
 
-  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R }) {
+  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R; defer: boolean }) {
     this.#rasters = a.rasters;
     this.#ratio = a.ratio;
     this.#colors = a.colors;
     this.#lower = a.lower;
-    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas });
+    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas, defer: a.defer });
   }
 
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */

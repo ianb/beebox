@@ -147,8 +147,11 @@ export class TurnedLayers {
   readonly #pooled = new Map<string, number>();
   /** Canonical layers drawn afresh and reused, target pixels composited through them, placements refused one, and fixed whole layers drawn afresh (`fixedWindow`). */
   readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0, tilesRefused: 0 };
+  /** Whether a tile past the budget waits for a later present (a browser frame) or is drawn anyway. */
+  readonly #defer: boolean;
 
-  constructor(a: { ratio: number; work: WorkTally; canvas: R }) {
+  constructor(a: { ratio: number; work: WorkTally; canvas: R; defer: boolean }) {
+    this.#defer = a.defer;
     this.#ratio = a.ratio;
     this.#work = a.work;
     const store = widthOf(a.canvas) * heightOf(a.canvas) * 4;
@@ -163,9 +166,12 @@ export class TurnedLayers {
   fits(...[v, rect]: [PictureVersion, R]): boolean {
     // The frame's first new raster is admitted whatever its size, so every present makes progress.
     if (this.#gridBytes === 0 || this.#gridBytes + rasterBytes(rect) <= this.#gridBudget) return true;
-    this.stats.tilesRefused++;
     const detail = `its new raster (${widthOf(rect)}×${heightOf(rect)} device px) would take this frame's new picture rasters past ${mb(this.#gridBudget)} MB`;
-    if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind: "raster" });
+    const kind = this.#defer ? "raster" : "late";
+    if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind });
+    // A frame that must be complete (a capture, a browser's last retry) draws it anyway, named.
+    if (!this.#defer) return true;
+    this.stats.tilesRefused++;
     return false;
   }
 

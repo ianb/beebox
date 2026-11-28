@@ -231,10 +231,10 @@ picture that measured text is recorded again when fonts finish loading
 **Cache equivalence.** Within one runtime on one machine, a frame rendered
 with caches, without caches, and after waking gives the same bytes, headless
 and in the browser, including after a new GPU device. The one exception is a
-frame past its budget for new picture tiles: a refused tile draws on a later
-frame (the browser presents the scene again, up to 30 times, until none is
-refused; a frame's first new tile is always drawn, so each present makes
-progress).
+browser frame past its budget for new picture tiles: a refused tile draws on a
+later present (the browser presents the scene again until none is refused;
+after 30 such presents the next one draws everything still missing, whatever
+the budget). A capture (`cli run`, `render`) always draws every tile.
 
 ## Sleep (browser)
 

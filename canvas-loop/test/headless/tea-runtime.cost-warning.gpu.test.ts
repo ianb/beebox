@@ -199,17 +199,17 @@ test("twelve large washed pictures share one frame's budget for fixed layers; th
   }
 });
 
-test("new picture rasters past the frame's grid budget are not drawn, and named once", async () => {
-  // 150 distinct canvas-sized pictures on a 400×300 canvas: 64 MB of new rasters (the floor: four whole tiles) draw, the rest wait.
+test("new picture rasters past the frame's grid budget are named once; a headless run draws them all", async () => {
+  // 150 distinct canvas-sized pictures on a 400×300 canvas: past 64 MB of new rasters (the floor) a browser frame would wait for them.
   const many = toTeaModule({
     canvas: { width: 400, height: 300 },
     ...ticks,
     draw: (v: View) => Array.from({ length: 150 }, (_, i) => v.place(v.picture({ key: `sheet-${i}`, width: 400, height: 300 }, () => v.rect(0, 0, 400, 300, { fill: `rgba(${i * 3},90,140,0.02)` })), 0, 0)),
   });
   const result = await teaRun(teaRunOptions(many, { outDir: tmpDir(), frames: 1, tiles: true }));
-  const named = result.warnings.filter((w) => w.includes("was not drawn"));
+  const named = result.warnings.filter((w) => w.includes("would wait for a later frame"));
   assert.ok(named.length > 0, result.warnings.join("\n"));
-  assert.match(named[0] ?? "", /^frame 0: picture "sheet-\d+" was not drawn: its new raster \(\d+×\d+ device px\) would take this frame's new picture rasters past 64 MB/u);
+  assert.match(named[0] ?? "", /^frame 0: picture "sheet-\d+" would wait for a later frame in a browser: its new raster \(\d+×\d+ device px\) would take this frame's new picture rasters past 64 MB/u);
 });
 
 test("a washed picture wholly off the canvas draws nothing", async () => {

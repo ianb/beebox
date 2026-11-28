@@ -272,8 +272,9 @@ test("a frame that refused a picture tile is presented again without a new draw,
   await s.destroy();
 });
 
-test("a scene that refuses a tile on every present is presented again at most 30 times", async () => {
+test("a scene that refuses a tile on every present is presented again 30 times, then once drawing everything", async () => {
   let presents = 0;
+  const completes: boolean[] = [];
   let draws = 0;
   const ctx = { configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({}) };
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses only getContext("webgpu") and style
@@ -283,8 +284,9 @@ test("a scene that refuses a tile on every present is presented again at most 30
     const base = renderer();
     return {
       ...base,
-      present: async () => {
+      present: async (...[, o]: Parameters<SurfaceRenderer["present"]>) => {
         presents++;
+        completes.push(o.complete === true);
       },
       get stats() {
         // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
@@ -298,7 +300,8 @@ test("a scene that refuses a tile on every present is presented again at most 30
   }, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: refusing });
   s.draw({}, {});
   for (let i = 0; i < 80; i++) await new Promise((r) => setTimeout(r, 0));
-  assert.equal(presents, 31, "the first present and 30 more");
+  assert.equal(presents, 32, "the first present, 30 retries, and one complete present");
+  assert.deepEqual(completes.map((c, i) => (c ? i : -1)).filter((i) => i >= 0), [31], "only the last present draws everything");
   assert.equal(draws, 1, "the sketch's draw ran once");
   await s.destroy();
 });
