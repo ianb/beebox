@@ -8,13 +8,19 @@ import type { Job, R } from "./jobs.js";
 import type { GlyphCache, GlyphCell } from "./glyphs.js";
 import { MeshCache } from "./mesh-cache.js";
 import { MeshPass } from "./mesh-pass.js";
+import type { RasterCache } from "./rasters.js";
+import type { ImageCache } from "./images.js";
 import { MeshPlacer } from "./mesh-place.js";
+import type { PlacerMemo } from "./mesh-still.js";
+import { placerMemo } from "./mesh-still.js";
 
 export class Meshes {
   readonly #pass: MeshPass;
   readonly #cache: MeshCache;
   readonly #on: boolean;
   #placer: MeshPlacer | undefined;
+  /** What placers keep between frames (mesh-place.ts). */
+  #memo: PlacerMemo = placerMemo();
 
   constructor(...[device, a]: [GPUDevice, { on: boolean; caches: boolean }]) {
     this.#pass = new MeshPass(device);
@@ -28,10 +34,11 @@ export class Meshes {
   }
 
   /** This frame's placer, or undefined when the path is off. */
-  beginFrame(...[colors, glyphs]: [ColorParser, GlyphCache]): MeshPlacer | undefined {
+  beginFrame(...[colors, glyphs, kept]: [ColorParser, GlyphCache, { rasters: RasterCache; images: ImageCache }]): MeshPlacer | undefined {
     this.#cache.beginFrame();
     this.#pass.beginFrame();
-    this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors, glyphs }) : undefined;
+    this.#memo.still.beginFrame(kept.rasters);
+    this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors, glyphs, memo: this.#memo, ...kept }) : undefined;
     return this.#placer;
   }
 
@@ -40,9 +47,9 @@ export class Meshes {
     return [...(this.#placer?.cells ?? [])];
   }
 
-  /** The frame's counts: placements drawn from meshes, chunks compiled, bytes uploaded. */
-  get stats(): { placements: number; compiled: number; uploaded: number } {
-    return { placements: this.#placer?.stats.placements ?? 0, compiled: this.#cache.compiled, uploaded: this.#cache.uploaded };
+  /** The frame's counts: placements drawn from meshes (`still` of them from kept layers, mesh-still.ts), chunks compiled, bytes uploaded. */
+  get stats(): { placements: number; still: number; compiled: number; uploaded: number } {
+    return { placements: this.#placer?.stats.placements ?? 0, still: this.#placer?.stats.still ?? 0, compiled: this.#cache.compiled, uploaded: this.#cache.uploaded };
   }
 
   /** Draw mesh batch `job` over `into.tex`, in its place among that layer's items (draws.ts). */
@@ -52,8 +59,9 @@ export class Meshes {
 
   /** Free GPU buffers and targets (sleep, loss); with `keepCpu` compiled chunks stay. */
   release(options?: { keepCpu?: boolean }): void {
-    // The frame's placer holds glyph cells whose bitmaps a release frees.
+    // The frame's placer and the kept text layouts hold glyph cells whose bitmaps a release frees.
     this.#placer = undefined;
+    this.#memo = placerMemo();
     this.#pass.destroy();
     this.#cache.release(options);
   }
