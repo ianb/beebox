@@ -104,6 +104,7 @@ export async function meshKinds(handle: GpuHandle): Promise<void> {
     const img = v.pixels({ key: "one", width: 1, height: 1 }, (im) => im.data.set([0, 0, 0, 255]));
     return v.place(v.picture({ key: "halfpx", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#fff" }), v.at({ scale: 20 }, v.place(img, 0.5, 0.5))]), 0, 0);
   } });
+  await both(handle, { name: "an opaque shape over text", size, draw: (v) => v.place(v.picture({ key: "over-text", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.rect(5, 5, 10, 10, { fill: "#888" }), v.text("Hidden", { x: 40, y: 60 }, { size: 28, fill: "#c00", halo: "#fff" }), v.rect(20, 20, 160, 80, { fill: "#246" })]), 0, 0) });
   await both(handle, { name: "text under a clip", size, draw: (v) => v.place(v.picture({ key: "label", width: 200, height: 120 }, () => [v.rect(0, 0, 200, 120, { fill: "#eee" }), v.clip([[0, 0], [120, 0], [120, 120], [0, 120]], v.text("Main Street", { x: 60, y: 60 }, { size: 22, fill: "#222" }))]), 0, 0) });
 }
 

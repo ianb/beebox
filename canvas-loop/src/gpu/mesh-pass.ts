@@ -10,7 +10,7 @@
 // the stencil is k − 1 (so the members of a union count once), leaving
 // decrements where it is k; neither writes colour or depth.
 import type { Frame } from "./frame.js";
-import { timed } from "./frame.js";
+import { beginPass, timed } from "./frame.js";
 import type { GlyphQuad, Job, R } from "./jobs.js";
 import { heightOf, inter, isEmpty, widthOf } from "./jobs.js";
 import type { Mat, PixelsVersion } from "../scene/nodes.js";
@@ -152,7 +152,8 @@ export class MeshPass {
   #targetsFor(lw: number): Targets {
     const w = Math.max(BUCKET, Math.ceil(lw / BUCKET) * BUCKET);
     let t: Targets | undefined;
-    for (const c of this.#targets.values()) if (c.w >= w && (t === undefined || c.w < t.w)) t = c;
+    // The widest kept set serves every batch it fits, so narrower ones go unused and are dropped (beginFrame).
+    for (const c of this.#targets.values()) if (c.w >= w && (t === undefined || c.w > t.w)) t = c;
     if (t === undefined) {
       const tex = (format: GPUTextureFormat, sampleCount: number): GPUTexture => this.#device.createTexture({ size: [w, BAND], format, sampleCount, usage: GPUTextureUsage.RENDER_ATTACHMENT | (sampleCount === 1 ? GPUTextureUsage.TEXTURE_BINDING : 0) });
       t = { w, color: tex("rgba8unorm", SAMPLES), depth: tex("depth24plus-stencil8", SAMPLES), resolve: tex("rgba8unorm", 1), frame: this.#frame };
@@ -192,13 +193,13 @@ export class MeshPass {
       this.#band({ ops, glyphs, f, cache: a.cache, t, g0, bandAt: (ops.length + b) * UNIFORM_STRIDE, rect: { x0: r.x0, y0, x1: r.x1, y1: y0 + bh } });
       // Composite the band over the layer, where it lies.
       const [x, y] = [r.x0 - a.rect.x0, y0 - a.rect.y0];
-      f.stats.passes++;
-      const pass = f.enc.beginRenderPass({ colorAttachments: [{ view: a.tex.createView(), loadOp: "load", storeOp: "store" }] });
+      const pass = beginPass(f, { tex: a.tex, clear: false, kind: "draw" });
       pass.setViewport(x, y, w, bh, 0, 1);
       pass.setScissorRect(x, y, w, bh);
       pass.setPipeline(this.#composite);
       pass.setBindGroup(0, c0, [(ops.length + b) * UNIFORM_STRIDE]);
       pass.draw(3);
+      f.stats.draws++;
       pass.end();
       f.work.charge("composited", w * bh, undefined);
     }
@@ -260,7 +261,8 @@ export class MeshPass {
       if (op.k !== "glyphs") continue;
       const v = new Float32Array(op.quads.length * 4 * GLYPH_FLOATS);
       const u = new Uint32Array(v.buffer);
-      const byPage = new Map<number, number[]>();
+      // Runs of consecutive quads on one page, in paint order (a page switch starts a run, never reorders).
+      const runs: { page: number; idx: number[] }[] = [];
       const q8 = (x: number): number => Math.max(0, Math.min(255, Math.round(x * 255)));
       const colour = (q8(op.color[0]) | (q8(op.color[1]) << 8) | (q8(op.color[2]) << 16) | (q8(op.color[3]) << 24)) >>> 0;
       for (const [i, q] of op.quads.entries()) {
@@ -278,19 +280,23 @@ export class MeshPass {
           const o = (i * 4 + k) * GLYPH_FLOATS;
           v.set([c[0], c[1], c[2], c[3], slot.x, slot.y, q.cell.w, q.cell.h], o);
           u[o + 8] = colour;
-          u[o + 9] = op.base + i;
+          // The op's uniform carries its base id: a quad adds only its index.
+          u[o + 9] = i;
         }
-        const idx = byPage.get(slot.page) ?? [];
-        idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
-        byPage.set(slot.page, idx);
+        let run = runs.at(-1);
+        if (run?.page !== slot.page) {
+          run = { page: slot.page, idx: [] };
+          runs.push(run);
+        }
+        run.idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
       }
       const all: number[] = [];
       const pages: GlyphDraw["pages"][number][] = [];
-      for (const [page, idx] of byPage) {
-        const tex = f.glyphPages[page]?.tex;
+      for (const run of runs) {
+        const tex = f.glyphPages[run.page]?.tex;
         if (tex === undefined) continue;
-        pages.push({ group: this.#device.createBindGroup({ layout: this.#gPage, entries: [{ binding: 2, resource: tex.createView() }] }), first: all.length, count: idx.length });
-        all.push(...idx);
+        pages.push({ group: this.#device.createBindGroup({ layout: this.#gPage, entries: [{ binding: 2, resource: tex.createView() }] }), first: all.length, count: run.idx.length });
+        for (const i of run.idx) all.push(i);
       }
       if (all.length === 0) continue;
       const buffer = (data: ArrayBufferView<ArrayBuffer>, usage: number): GPUBuffer => {

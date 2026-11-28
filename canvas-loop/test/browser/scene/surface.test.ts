@@ -272,7 +272,7 @@ test("a frame that refused a picture tile is presented again without a new draw,
   await s.destroy();
 });
 
-test("a scene that refuses a tile on every present is presented again 30 times, then once drawing everything", async () => {
+test("after 30 presents in a row that refuse a tile, the next present draws everything", async () => {
   let presents = 0;
   const completes: boolean[] = [];
   let draws = 0;
@@ -300,8 +300,8 @@ test("a scene that refuses a tile on every present is presented again 30 times, 
   }, text: await openTextMeasurer(), colors, lease: fakeLease(), onError: () => {}, openLease: async () => fakeLease(), makeRenderer: refusing });
   s.draw({}, {});
   for (let i = 0; i < 80; i++) await new Promise((r) => setTimeout(r, 0));
-  assert.equal(presents, 32, "the first present, 30 retries, and one complete present");
-  assert.deepEqual(completes.map((c, i) => (c ? i : -1)).filter((i) => i >= 0), [31], "only the last present draws everything");
+  assert.equal(presents, 31, "30 refusing presents, then one complete present");
+  assert.deepEqual(completes.map((c, i) => (c ? i : -1)).filter((i) => i >= 0), [30], "only the last present draws everything");
   assert.equal(draws, 1, "the sketch's draw ran once");
   await s.destroy();
 });

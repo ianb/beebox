@@ -152,13 +152,15 @@ export class GpuRenderer {
     chargeDrawn(jobs, work);
     const { pieces, marks, cells, clips } = packablesOf(jobs);
     const enc = device.createCommandEncoder();
-    const stats = { ...emptyStats(), strokes: this.#expander.stats.strokes, expanded: this.#expander.stats.expanded, cacheHits: this.#expander.stats.hits, glyphs: cells.length };
+    // Glyph cells the frame draws: its items' and its mesh batches' (meshes.ts), packed together.
+    const allCells = [...new Set([...cells, ...this.#mesh.cells])];
+    const stats = { ...emptyStats(), strokes: this.#expander.stats.strokes, expanded: this.#expander.stats.expanded, cacheHits: this.#expander.stats.hits, glyphs: allCells.length };
     const t1 = performance.now();
     const timer = this.#timer;
     const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, temp: a.temp, minWidth: widthOf(root.rect), timer });
     stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
     const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, timer, stats });
-    const glyphPages = this.#glyphs.build([...new Set([...cells, ...this.#mesh.cells])], { device, pool: this.#pool });
+    const glyphPages = this.#glyphs.build(allCells, { device, pool: this.#pool });
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
     stats.markPages = markPages.length;

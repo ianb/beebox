@@ -298,19 +298,17 @@ export class MeshPlacer {
     }
   }
 
-  /** Text as glyph quads under device transform `m`: the halo's glyphs, then the fill's, each glyph its own id. */
+  /** Text as glyph quads under device transform `m`, in the ordinary path's order (each line's halo, then its fill), each glyph its own id. */
   #text(...[c, a]: [Extract<Cmd, { k: "text" }>, { walk: Walk; m: Mat; base: number }]): void {
     const n = c.node;
-    const glyphs = n.lines.reduce((s, l) => s + l.glyphs.length, 0);
     const visible = { x0: a.walk.cull.x0 - 2, y0: a.walk.cull.y0 - 2, x1: a.walk.cull.x1 + 2, y1: a.walk.cull.y1 + 2 };
-    for (const halo of n.halo === undefined ? [false] : [true, false]) {
-      const css = halo ? n.halo?.paint : n.fill;
-      if (typeof css !== "string") continue;
-      const [r, g, b, al] = this.#colors(css);
-      let first = halo || n.halo === undefined ? 0 : glyphs;
-      for (const line of n.lines) {
-        const quads = lineQuads(n, { line, halo, matrix: a.m, glyphs: this.#glyphs, visible });
-        if (quads.length > 0) {
+    let first = 0;
+    for (const line of n.lines) {
+      for (const halo of n.halo === undefined ? [false] : [true, false]) {
+        const css = halo ? n.halo?.paint : n.fill;
+        const quads = typeof css === "string" ? lineQuads(n, { line, halo, matrix: a.m, glyphs: this.#glyphs, visible }) : [];
+        if (typeof css === "string" && quads.length > 0) {
+          const [r, g, b, al] = this.#colors(css);
           for (const q of quads) this.cells.add(q.cell);
           const box = quads.reduce((u, q) => union(u, q.box), EMPTY);
           this.#op(a.walk, { k: "glyphs", quads, color: [r * al, g * al, b * al, al], base: a.base + first, level: a.walk.clips.length, box }, box);

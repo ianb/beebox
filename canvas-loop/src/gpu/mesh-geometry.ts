@@ -140,6 +140,8 @@ export function strokeTris(...[g, a]: [Geom, { style: ShapeStyle; m: Mat; scale:
     // P = 2·R₁ − R₂, hw·u = R₂ − R₁, both under m (the offset under its linear part).
     const anchor = r.map((v, k) => 2 * v - (r2[k] ?? 0));
     const off = r.map((v, k) => (r2[k] ?? 0) - v);
+    // Offsets are packed as half floats: one past their range or too small to keep its direction draws unwidened.
+    if (off.some((o) => Math.abs(o) > 60_000 || (o !== 0 && Math.abs(o) < 1e-4))) return [{ pts: under(a.m, r), off: undefined, idx }];
     return [{ pts: under(a.m, anchor), off: under(lin, off), idx }];
   });
 }
