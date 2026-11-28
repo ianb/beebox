@@ -815,5 +815,23 @@ Boxholder revision (2026-11-27): D1 decided, popups and buttons only;
 `v.panel` removed from the API, tracks, tests and estimate (about 120
 lines); Markdown tables kept inside popups (about 40 lines). The HTML
 wrapper around figures is out of scope, with the page handle as its seam.
-D2 to D10 stay open. No cross-model round: removing a call changes no
+D2 to D10 were open then. No cross-model round: removing a call changes no
 remaining mechanism.
+
+Boxholder approval (2026-11-27): the plan approved at its BIG CHANGE size;
+Markdown kept ("go ahead with markdown, inventing a structure is dumb");
+the leans of D2 to D10 accepted as written.
+
+Implementation review (codex gpt-6.2-astra, 2026-11-28), adopted: web
+links parsed with `URL` and checked by exact scheme (a case-folding
+pattern let `httpſ:` through); warnings quote popup source as code spans
+and transcript blocks use a fence longer than any backtick run; the layer
+stacks above `v.control` inputs and below the lost-device notice; the hint
+skips an `update` with `default:` and looks for a `case "html"` rather than
+any `"html"`; focus after a card closes goes to the canvas, else the first
+layer control, else the figure's container; elements follow draw order;
+the anchor's vertical axis uses the vertical display scale; each popup is
+observed for size changes; the popup's minimum width no longer exceeds its
+cap; a frame with no HTML costs nothing. Deferred, a known gap against
+track E: a headless warning for an authored `mousedown` inside an
+estimated card box (the boxes are computed only for captured frames).

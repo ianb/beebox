@@ -8,7 +8,7 @@ import { linksOf, plainLines, readMarkdown } from "../../../src/scene/html/markd
 
 test("links: http(s) and #msg: are links, any other scheme is its words", () => {
   const md = readMarkdown("[site](https://example.org) [park](#msg:park) [x](javascript:alert(1)) [m](mailto:a@b.c)", new Set());
-  assert.deepEqual(linksOf(md.blocks), [{ kind: "web", href: "https://example.org", text: "site" }, { kind: "msg", msg: "park", text: "park" }]);
+  assert.deepEqual(linksOf(md.blocks), [{ kind: "web", href: "https://example.org/", text: "site" }, { kind: "msg", msg: "park", text: "park" }]);
   assert.deepEqual(plainLines(md.blocks), ["site park x m"]);
   assert.equal(md.problems.filter((p) => p.includes("is not http(s)")).length, 2);
 });
@@ -31,7 +31,7 @@ test("a #msg: written with a space: plain text in the bare form, a link with the
 test("images: a declared name shows, anything else is its alt text", () => {
   const md = readMarkdown("![a photo](photo) ![remote](https://x.test/y.png)", new Set(["photo"]));
   assert.deepEqual(plainLines(md.blocks), ["[image photo] remote"]);
-  assert.ok(md.problems.some((p) => p.includes("image \"https://x.test/y.png\"")));
+  assert.ok(md.problems.some((p) => p.includes("image ` https://x.test/y.png `")));
 });
 
 test("tables, task lists, ordered lists, quotes and headings read as lines", () => {
@@ -41,4 +41,14 @@ test("tables, task lists, ordered lists, quotes and headings read as lines", () 
   assert.ok(table?.t === "table");
   assert.deepEqual(table.align, ["left", "right"]);
   assert.deepEqual(md.problems, []);
+});
+
+test("a scheme that only case-folds to https is not a link", () => {
+  const md = readMarkdown("[map](httpſ://example.org/map) [ok](HTTPS://example.org)", new Set());
+  assert.deepEqual(linksOf(md.blocks), [{ kind: "web", href: "https://example.org/", text: "ok" }]);
+});
+
+test("a warning quotes popup source as a code span, never as markup", () => {
+  const md = readMarkdown("a <em>b</em> c", new Set());
+  assert.ok(md.problems.includes("raw HTML is shown as text: ` <em> `"), md.problems.join("; "));
 });

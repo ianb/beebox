@@ -39,6 +39,13 @@ export interface Markdown {
 /** The prefix of a link to the sketch. */
 export const MSG_PREFIX = "#msg:";
 
+/** `text` as a Markdown code span, so a warning that quotes popup source reads as that source in a transcript, never as markup. */
+export function code(text: string): string {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/gu)].map((m) => m[0].length));
+  const ticks = "`".repeat(longest + 1);
+  return `${ticks} ${text.replaceAll("\n", " ")} ${ticks}`;
+}
+
 type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null;
 const str = (r: Rec, k: string): string => (typeof r[k] === "string" ? r[k] : "");
@@ -64,7 +71,7 @@ class Reader {
   }
 
   #text(text: string): Inline[] {
-    if (text.includes(MSG_PREFIX)) this.#problem(`"${MSG_PREFIX}" in text that is not a link: write [words](${MSG_PREFIX}name) with no space after the colon`);
+    if (text.includes(MSG_PREFIX)) this.#problem(`${code(MSG_PREFIX)} in text that is not a link: write ${code(`[words](${MSG_PREFIX}name)`)} with no space after the colon`);
     return text === "" ? [] : [{ t: "text", text }];
   }
 
@@ -89,11 +96,11 @@ class Reader {
         const name = str(t, "href");
         const alt = str(t, "text");
         if (this.#images.has(name)) return [{ t: "image", name, alt }];
-        this.#problem(`image "${name}" is not one of the sketch's declared images; shown as its alt text`);
+        this.#problem(`image ${code(name)} is not one of the sketch's declared images; shown as its alt text`);
         return alt === "" ? [] : [{ t: "text", text: alt }];
       }
       case "html":
-        this.#problem(`raw HTML is shown as text: ${str(t, "raw").slice(0, 40)}`);
+        this.#problem(`raw HTML is shown as text: ${code(str(t, "raw").slice(0, 40))}`);
         return [{ t: "text", text: str(t, "raw") }];
       default:
         return this.#text(str(t, "raw"));
@@ -103,11 +110,13 @@ class Reader {
   #link(href: string, a: { children: Inline[]; raw: string }): Inline[] {
     if (href.startsWith(MSG_PREFIX)) {
       const msg = href.slice(MSG_PREFIX.length);
-      if (msg.trim() !== msg || msg === "") this.#problem(`${MSG_PREFIX} link "${href}" has spaces around its name or no name`);
+      if (msg.trim() !== msg || msg === "") this.#problem(`${MSG_PREFIX} link ${code(href)} has spaces around its name or no name`);
       return [{ t: "link", kind: "msg", msg, children: a.children }];
     }
-    if (/^https?:\/\//iu.test(href)) return [{ t: "link", kind: "web", href, children: a.children }];
-    this.#problem(`link "${href}" is not http(s) or ${MSG_PREFIX}; shown as text`);
+    // Parsed with no base, so only an absolute address passes, and by its exact scheme (a case-folding pattern lets `httpſ:` through).
+    const web = URL.canParse(href) ? new URL(href) : undefined;
+    if (web !== undefined && (web.protocol === "http:" || web.protocol === "https:")) return [{ t: "link", kind: "web", href: web.href, children: a.children }];
+    this.#problem(`link ${code(href)} is not http(s) or ${MSG_PREFIX}; shown as text`);
     return a.children.length > 0 ? a.children : [{ t: "text", text: a.raw }];
   }
 
@@ -138,7 +147,7 @@ class Reader {
       case "table":
         return [this.#table(t)];
       case "html":
-        this.#problem(`raw HTML is shown as text: ${str(t, "raw").slice(0, 40)}`);
+        this.#problem(`raw HTML is shown as text: ${code(str(t, "raw").slice(0, 40))}`);
         return [{ t: "p", children: [{ t: "text", text: str(t, "raw") }] }];
       default:
         return [{ t: "p", children: this.#text(str(t, "raw")) }];

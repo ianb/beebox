@@ -55,7 +55,7 @@ test("presses, #msg: links, the close button and Esc reach the runtime as html m
   plus?.dispatchEvent(new window.Event("click"));
   root.querySelector(".cl-msg-link")?.dispatchEvent(new window.Event("click"));
   const web = root.querySelector('a[target="_blank"]');
-  assert.equal(web?.getAttribute("href"), "https://example.org");
+  assert.equal(web?.getAttribute("href"), "https://example.org/");
   assert.equal(web?.getAttribute("rel"), "noopener noreferrer");
   root.querySelector(".cl-popup-close")?.dispatchEvent(new window.Event("click"));
   const esc = new window.Event("keydown");
@@ -85,4 +85,18 @@ test("a Markdown module that arrives after the popup changed builds the newer te
   layer.sync([popup("second")]);
   await settle();
   assert.equal(root.querySelector(".cl-popup-body")?.textContent, "second");
+});
+
+test("elements follow draw order, so Tab order and paint order match the drawing", () => {
+  const { layer, root } = setup();
+  layer.sync([buttons]);
+  layer.sync([popup("hello"), buttons]);
+  const kids = [...(root.querySelector(".cl-html")?.children ?? [])].map((el) => el.className);
+  assert.deepEqual(kids, ["cl-popup", "cl-buttons"]);
+});
+
+test("a figure with no HTML nodes gets no layer in the page", () => {
+  const { layer, root } = setup();
+  layer.sync([]);
+  assert.equal(root.querySelector(".cl-html"), null);
 });
