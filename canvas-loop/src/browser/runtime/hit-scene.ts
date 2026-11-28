@@ -5,9 +5,9 @@
 // state, so a still figure keeps its constructor's draw. Otherwise (a paused
 // draw shows a newer state; several frames ran before one draw) the state is
 // recorded again, once, without being shown. A wheel or pinch message finds
-// its hit only when something reads `target` or `targets` (`lazyAt`): against
-// the scene of the state when the message was made, so the answer is the one
-// an immediate hit test gives.
+// its hit only when something reads `target` or `targets` (`lazyAt`): the
+// walk of the scene of the state when the message was made, so the answer is
+// the one an immediate hit test gives.
 import type { Vec2 } from "../../core/paint.js";
 import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import { hitTest } from "../../scene/hit/walk.js";
@@ -57,17 +57,21 @@ export class HitScenes {
     return this.lazyAt(point)();
   }
 
-  /** The named drawings under `point` in the scene of the state now, found on the first call and kept. */
+  /**
+   * The named drawings under `point` in the scene of the state now, walked on the first call and kept. The scene is
+   * taken now (recorded again now when the shown one is not of this state), so a later read walks the same scene
+   * with nothing recorded, whenever it comes; once walked, the scene is let go.
+   */
   lazyAt(point: Vec2): () => Hit {
     const end = this.#end;
     if (end === undefined) return () => NO_HIT;
-    // The shown scene of this state, taken now: a later draw replaces it.
-    const drawn = this.#drawn !== undefined && same(this.#drawn, end) ? this.#drawn.scene : undefined;
+    let scene: Scene | undefined = this.#drawn !== undefined && same(this.#drawn, end) ? this.#drawn.scene : this.#again_(end);
     let hit: Hit | undefined;
     return () => {
-      if (hit !== undefined) return hit;
-      const scene = drawn ?? this.#again_(end);
-      hit = probe === undefined ? hitTest(scene, point) : probe.time("hit.test", () => hitTest(scene, point));
+      if (hit !== undefined || scene === undefined) return hit ?? NO_HIT;
+      const walked = scene;
+      hit = probe === undefined ? hitTest(walked, point) : probe.time("hit.test", () => hitTest(walked, point));
+      scene = undefined;
       return hit;
     };
   }

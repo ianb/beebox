@@ -17,3 +17,9 @@ test("self time is the top of the stack, total counts a recursive function once,
   assert.deepEqual(cpu.self, [{ name: "walk", ms: 3 }, { name: "loop", ms: 1 }]);
   assert.deepEqual(cpu.total, [{ name: "loop", ms: 4 }, { name: "walk", ms: 3 }]);
 });
+
+test("two functions with one name are listed apart, each with its line and column", () => {
+  const at = (...[id, line, parent]: [number, number, number]): object => ({ id, parent, callFrame: { functionName: "place", url: "page", lineNumber: line, columnNumber: 4 } });
+  const events = [{ name: "ProfileChunk", pid: 1, id: "0x1", args: { data: { cpuProfile: { nodes: [node(1, "(root)"), at(2, 9, 1), at(3, 99, 1)], samples: [2, 3, 3] }, timeDeltas: [1000, 1000, 1000] } } }];
+  assert.deepEqual(cpuProfile(events, 10).self, [{ name: "place (100:5)", ms: 2 }, { name: "place (10:5)", ms: 1 }]);
+});

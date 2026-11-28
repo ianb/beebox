@@ -3,7 +3,9 @@
 // time is the samples a function was on top of the stack; total time the
 // samples it was anywhere on the stack. The perf page is bundled with its
 // identifiers kept (page.ts), so the names are the source's. Idle, program
-// and garbage-collector samples are left out of the lists.
+// and garbage-collector samples are left out of the lists. Functions are told
+// apart by name and place in the script: two functions with one name (three
+// `place` methods) are listed apart, each with its line and column.
 
 /** One function's milliseconds. */
 export interface FunctionTime {
@@ -22,6 +24,8 @@ interface Node {
   readonly id: number;
   readonly parent?: number;
   readonly name: string;
+  /** Name and place in the script: what samples are summed under. */
+  readonly fn: string;
 }
 
 const NOT_JS = new Set(["(idle)", "(program)", "(garbage collector)", "(root)"]);
@@ -34,18 +38,32 @@ function nodesOf(profile: unknown): Node[] {
   return nodes.flatMap((n: unknown) => {
     const id = get(n, "id");
     const parent = get(n, "parent");
-    const name = get(get(n, "callFrame"), "functionName");
+    const frame = get(n, "callFrame");
+    const fnName = get(frame, "functionName");
     if (typeof id !== "number") return [];
-    return [{ id, ...(typeof parent === "number" ? { parent } : {}), name: typeof name === "string" && name !== "" ? name : "(anonymous)" }];
+    const name = typeof fnName === "string" && fnName !== "" ? fnName : "(anonymous)";
+    const place = `${String(get(frame, "url") ?? "")}:${String(get(frame, "lineNumber") ?? "")}:${String(get(frame, "columnNumber") ?? "")}`;
+    return [{ id, ...(typeof parent === "number" ? { parent } : {}), name, fn: `${name}\u0000${place}` }];
   });
 }
 
-const top = (m: Map<string, number>, n: number): FunctionTime[] =>
-  [...m.entries()]
-    .filter(([name]) => !NOT_JS.has(name))
-    .map(([name, ms]) => ({ name, ms }))
+/** The `n` functions with the most time; a name shared by several functions gets each one's line and column (1-based). */
+function top(m: Map<string, number>, n: number): FunctionTime[] {
+  const nameOf = (fn: string): string => fn.slice(0, fn.indexOf("\u0000"));
+  const counts = new Map<string, number>();
+  for (const fn of m.keys()) counts.set(nameOf(fn), (counts.get(nameOf(fn)) ?? 0) + 1);
+  const shown = (fn: string): string => {
+    const name = nameOf(fn);
+    if ((counts.get(name) ?? 0) < 2) return name;
+    const [line = "", column = ""] = fn.slice(fn.indexOf("\u0000") + 1).split(":").slice(-2);
+    return `${name} (${String(Number(line) + 1)}:${String(Number(column) + 1)})`;
+  };
+  return [...m.entries()]
+    .filter(([fn]) => !NOT_JS.has(nameOf(fn)))
+    .map(([fn, ms]) => ({ name: shown(fn), ms }))
     .toSorted((a, b) => b.ms - a.ms)
     .slice(0, n);
+}
 
 /** The `limit` functions with the most self and the most total time in the trace's CPU profile samples. */
 export function cpuProfile(events: readonly unknown[], limit: number): CpuProfile {
@@ -72,12 +90,12 @@ export function cpuProfile(events: readonly unknown[], limit: number): CpuProfil
   for (const s of samples) {
     const leaf = nodes.get(`${s.profile}:${String(s.node)}`);
     if (leaf === undefined) continue;
-    self.set(leaf.name, (self.get(leaf.name) ?? 0) + s.ms);
+    self.set(leaf.fn, (self.get(leaf.fn) ?? 0) + s.ms);
     if (!NOT_JS.has(leaf.name)) js += s.ms;
     // A recursive function counts once per sample in total time.
     const onStack = new Set<string>();
-    for (let n: Node | undefined = leaf; n !== undefined; n = n.parent === undefined ? undefined : nodes.get(`${s.profile}:${String(n.parent)}`)) onStack.add(n.name);
-    for (const name of onStack) total.set(name, (total.get(name) ?? 0) + s.ms);
+    for (let n: Node | undefined = leaf; n !== undefined; n = n.parent === undefined ? undefined : nodes.get(`${s.profile}:${String(n.parent)}`)) onStack.add(n.fn);
+    for (const fn of onStack) total.set(fn, (total.get(fn) ?? 0) + s.ms);
   }
   return { ms: js, self: top(self, limit), total: top(total, limit) };
 }

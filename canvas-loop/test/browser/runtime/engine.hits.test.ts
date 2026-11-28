@@ -211,3 +211,25 @@ test("a wheel message read frames later still names what was under it when it wa
   assert.deepEqual(JSON.parse(JSON.stringify(seen[0])).targets, ["m0"], "a spread or JSON sees the targets");
   assert.deepEqual(fake.records, [], "each frame drew its end state: nothing recorded again");
 });
+
+test("a wheel message whose state was not drawn takes its scene again when it is made, not when it is read", () => {
+  const seen: Msg[] = [];
+  const counting: PlaygroundModule = { ...module, gestures: { use: ["wheel"] }, update: (model: unknown, msg: Msg) => (msg.type === "wheel" ? (seen.push(msg), model) : msg.type === "pointer" && msg.phase === "down" && typeof model === "number" ? model + 1 : model) };
+  const fake = fakeSurface();
+  const runtime = new Runtime({ module: counting, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {} });
+  runtime.start();
+  step();
+  step();
+  runtime.setPaused(true);
+  // A paused click draws model 1 at once; the frame did not move, so its end state (model 0) is not the shown one.
+  runtime.pointer(click);
+  step();
+  runtime.wheel({ x: 5, y: 5, dx: 0, dy: 10 });
+  step();
+  assert.deepEqual(fake.records, [0], "recorded when the message was made, before anything read it");
+  runtime.setPaused(false);
+  for (let i = 0; i < 3; i++) step();
+  runtime.stop();
+  assert.equal(seen[0]?.type === "wheel" ? seen[0].target : undefined, "m0");
+  assert.deepEqual(fake.records, [0], "the read walked the kept scene, recording nothing");
+});
