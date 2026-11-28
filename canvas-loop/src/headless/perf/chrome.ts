@@ -16,6 +16,16 @@ const APP_CHROME = [
   "/usr/bin/chromium",
 ];
 
+/** `p`, or nothing after `ms`; the timer is cleared either way. */
+async function within(p: Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([p, new Promise((r) => (timer = setTimeout(r, ms)))]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The Chrome binary `cli perf` runs. */
 export function findChrome(): string {
   const named = process.env["CANVAS_LOOP_CHROME"];
@@ -78,7 +88,7 @@ export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
   });
   const cleanup = async (): Promise<void> => {
     if (child.exitCode === null && child.signalCode === null) child.kill();
-    await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
+    await within(exited, 5000);
     rmSync(profile, { recursive: true, force: true });
   };
   try {
@@ -89,7 +99,7 @@ export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
     const session: unknown = typeof attached === "object" && attached !== null ? Reflect.get(attached, "sessionId") : undefined;
     if (typeof session !== "string") throw new CdpError({ detail: "attaching to the page gave no session" });
     const close = async (): Promise<void> => {
-      await Promise.race([cdp.send({ method: "Browser.close" }).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+      await within(cdp.send({ method: "Browser.close" }).catch(() => {}), 5000);
       cdp.close();
       await cleanup();
     };

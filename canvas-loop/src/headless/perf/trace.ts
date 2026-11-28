@@ -38,10 +38,10 @@ export async function traceRun(page: Page, a: { on: boolean; run: () => Promise<
       resolve();
     });
   });
-  await page.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: CATEGORIES, recordMode: "recordContinuously" } });
   let timer: ReturnType<typeof setTimeout> | undefined;
   let ended = false;
   try {
+    await page.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: CATEGORIES, recordMode: "recordContinuously" } });
     const value = await a.run();
     ended = true;
     await page.send("Tracing.end");

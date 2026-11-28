@@ -106,7 +106,8 @@ export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
         run: async () => {
           await page.evaluate("__canvasLoopPerf.begin()");
           await playScript({ page, box, steps });
-          // Let the last inputs fold and their frame reach the GPU before the snapshot.
+          // Let the last inputs fold and their frame reach the GPU before the snapshot, as a step of its own so the last step's window ends with it.
+          await page.evaluate("__canvasLoopPerf.phase(\"(drain)\")");
           await sleep(DRAIN_MS);
           return page.evaluate("__canvasLoopPerf.end()");
         },

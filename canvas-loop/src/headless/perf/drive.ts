@@ -3,6 +3,7 @@
 // and triggers through the page handle. Events go out on a fixed schedule and
 // are not awaited one by one, as a trackpad keeps sending while the page is
 // busy; each step waits for its own events before the next begins.
+import { CdpError } from "./cdp.js";
 import type { Page } from "./cdp.js";
 import type { Step } from "./script.js";
 import { stepLabel } from "./script.js";
@@ -45,8 +46,13 @@ async function spread(a: { n: number; ms: number; send: (i: number) => Promise<u
 
 const mouse = (page: Page, params: { readonly [k: string]: unknown }): Promise<unknown> => page.send("Input.dispatchMouseEvent", params);
 
+/** Events one step sends at most: a minute at one every millisecond. */
+const MOST_EVENTS = 60_000;
+
 function count(step: { ms: number; every?: number }): number {
-  return Math.max(1, Math.round(step.ms / (step.every ?? EVERY_MS)));
+  const n = Math.max(1, Math.round(step.ms / (step.every ?? EVERY_MS)));
+  if (!Number.isFinite(n) || n > MOST_EVENTS) throw new CdpError({ detail: `a step of ${String(step.ms)} ms, one event every ${String(step.every ?? EVERY_MS)} ms, would send ${String(n)} events (at most ${String(MOST_EVENTS)})` });
+  return n;
 }
 
 async function play(a: { page: Page; box: CanvasBox; step: Step }): Promise<void> {

@@ -6,7 +6,8 @@
 // the GPU. Off unless the page set `globalThis.__canvasLoopPerf` before this
 // module loaded. Off, `probe` is undefined: a per-input call site (update,
 // freeze, hit test) is one undefined check; a per-frame one (`timed`, `looped`)
-// also makes the closure it calls (about seven a frame), and nothing else.
+// also makes the closure it calls (five a frame); callbacks wrapped once at
+// start (`probedSpan`, `probedHtml`) cost nothing.
 import type { SurfaceRenderer } from "./scene/surface.js";
 import type { PerfInput, PerfLoop, PerfPicture, PerfPresent, PerfTake } from "../core/perf-data.js";
 
@@ -209,6 +210,12 @@ export function timed<T>(name: string, fn: () => T): T {
 /** The surface's renderer, timed when the probe is on. */
 export function probedRenderer(a: { device: GPUDevice; renderer: SurfaceRenderer }): SurfaceRenderer {
   return probe === undefined ? a.renderer : probe.wrap(a);
+}
+
+/** `fn`, timed as the phase `name` of the frame it runs in when the probe is on; `fn` itself when it is off. */
+export function probedSpan<A extends unknown[]>(name: string, fn: (...args: A) => void): (...args: A) => void {
+  const p = probe;
+  return p === undefined ? fn : (...args) => p.time(name, () => fn(...args));
 }
 
 /** The HTML layer's sync, timed when the probe is on. */
