@@ -327,3 +327,19 @@ test("a self-sizing picture is its own version; it has no size to read, no backg
   });
   assert.deepEqual(squashed, [16, 116], "the box: the tip's radius 6 and a 2 px edge either side; height 100 plus the same");
 });
+
+test("versions are found by their deps among many under one key: equal deps share a lookup whatever their key order, and 0 matches -0", () => {
+  const rec = new SceneRecorder({ width: 100, height: 80 });
+  let runs = 0;
+  const tiles = (v: View, flip: boolean): Drawing =>
+    Array.from({ length: 200 }, (_, i) =>
+      v.place(v.picture({ key: "tile", deps: [flip ? { y: i % 7, x: i === 0 ? -0 : i } : { x: i, y: i % 7 }] }, () => {
+        runs++;
+        return v.rect(0, 0, 5, 5, { fill: "#000" });
+      }), 0, 0),
+    );
+  rec.record((v) => tiles(v, false));
+  assert.equal(runs, 200);
+  rec.record((v) => tiles(v, true));
+  assert.equal(runs, 200, "each tile found again, none recorded twice");
+});
