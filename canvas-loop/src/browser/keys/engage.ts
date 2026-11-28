@@ -207,8 +207,9 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     if (state.pageStart === "pending") send({ type: "userActed" });
   };
   const onWheel = wheelListener(canvas, { runtime, pinch: takesPinch, wheel: takesWheel, running: () => state.running, engaged: () => shownState(state) === "engaged" });
-  // On the overlay too: a wheel over the pill lands on it, not on the canvas.
-  for (const target of [canvas, overlay.element]) target.addEventListener("wheel", onWheel, { passive: false });
+  // Only with a gesture declared: a non-passive wheel listener holds up the page's scrolling. On the overlay too: a wheel over the pill lands on it, not on the canvas.
+  const wheelTargets = takesWheel || takesPinch ? [canvas, overlay.element] : [];
+  for (const target of wheelTargets) target.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("keydown", onKeyDown);
   canvas.addEventListener("keyup", onKeyUp);
   canvas.addEventListener("pointerdown", onPress);
@@ -264,7 +265,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       document.removeEventListener("keydown", onActed, true);
       document.removeEventListener("focusin", onActed, true);
       document.removeEventListener("wheel", onActed, true);
-      for (const target of [canvas, overlay.element]) target.removeEventListener("wheel", onWheel);
+      for (const target of wheelTargets) target.removeEventListener("wheel", onWheel);
       win?.removeEventListener("resize", relayout);
       resized?.disconnect();
       observer?.disconnect();

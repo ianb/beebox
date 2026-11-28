@@ -69,8 +69,11 @@ function detailText(msg: Exclude<PointerMsg, { phase: "leave" }>): string {
   return words.map((w) => ` ${w}`).join("");
 }
 
-/** A gesture's amount, short: at most three decimals. */
-const short = (n: number): string => String(Number(n.toFixed(3)));
+/** A gesture's amount, short (at most three decimals), unless rounding would show a movement as none (`dy 0`, `×1`). */
+const short = (n: number, none: number): string => {
+  const rounded = Number(n.toFixed(3));
+  return rounded === none && n !== none ? String(n) : String(rounded);
+};
 
 /** Human description of an interaction for the transcript (`pointer down (297,288) shift ×2 on weight-2 in pan-left`, `wheel (400,300) dy 120 on park`, `key down ArrowUp`, `trigger reset`). */
 export function describeInput(msg: InteractionMsg): string {
@@ -78,11 +81,11 @@ export function describeInput(msg: InteractionMsg): string {
     case "pointer":
       return msg.phase === "leave" ? "pointer leave" : `pointer ${msg.phase} (${msg.x},${msg.y})${detailText(msg)}${onText(msg)}`;
     case "wheel": {
-      const amounts = [msg.dx === 0 ? "" : ` dx ${short(msg.dx)}`, msg.dy === 0 ? "" : ` dy ${short(msg.dy)}`].join("");
+      const amounts = [msg.dx === 0 ? "" : ` dx ${short(msg.dx, 0)}`, msg.dy === 0 ? "" : ` dy ${short(msg.dy, 0)}`].join("");
       return `wheel (${msg.x},${msg.y})${amounts}${onText(msg)}`;
     }
     case "pinch":
-      return `pinch (${msg.x},${msg.y}) ×${short(msg.scale)}${onText(msg)}`;
+      return `pinch (${msg.x},${msg.y}) ×${short(msg.scale, 1)}${onText(msg)}`;
     case "key":
       return `key ${msg.phase} ${msg.key}`;
     case "trigger":

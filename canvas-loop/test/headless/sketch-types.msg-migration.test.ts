@@ -55,3 +55,10 @@ test("a host names its own copy of the note", async () => {
   const errors = await checkSketchTypes([old.compare], { migrationDoc: "canvas-loop-msg-categories.md (box-docs)" });
   assert.ok(errors.some((e) => e.message.endsWith("migrate the sketch by canvas-loop-msg-categories.md (box-docs)")));
 });
+
+test("an unrelated error in a sketch that mentions an old name as data gets no hint", async () => {
+  const unrelated = sketch("unrelated", 'export const recorded = [{ frame: 1, type: "mousedown", x: 1, y: 1 }];\nconst wrong: number = "four";\nexport function update(model: number, _msg: Msg): number { return model + wrong; }');
+  const errors = await checkSketchTypes([unrelated]);
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0]?.message.includes("was removed"), false);
+});

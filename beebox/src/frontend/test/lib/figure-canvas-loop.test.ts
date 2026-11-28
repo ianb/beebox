@@ -214,6 +214,8 @@ void test("the named gestures export reaches the mounted module; a disagreeing l
   wrapped.mountSketch(mount, { module: { params: {}, gestures: { use: ["pinch", "wheel"], hint: "Scroll to move" } } });
   t.check(calls[0]?.module, { params: {}, gestures });
   await t.checkThrows(() => wrapped.mountSketch(mount, { module: { gestures: { use: ["pinch"] } } }), "FigureKeysMismatchError: the module literal's gestures differ from the sketch's gestures export: drop gestures from the literal, the export is enough");
+  // A repeat the validator refuses is a difference, not the same declaration.
+  await t.checkThrows(() => wrapped.mountSketch(mount, { module: { gestures: { use: ["wheel", "pinch", "wheel"], hint: "Scroll to move" } } }), "FigureKeysMismatchError");
   calls[0]?.onEvent?.({ frame: 1, type: "wheel", x: 4, y: 5, dx: 0, dy: 40, handled: ["pan"], changed: true, targets: ["park"] });
   calls[0]?.onEvent?.({ frame: 2, type: "pinch", x: 4, y: 5, scale: 1.2, handled: ["zoom"], changed: true, targets: [] });
   calls[0]?.onEvent?.({ frame: 3, type: "mousedown", x: 4, y: 5, handled: ["open"], changed: true, targets: ["park"] });

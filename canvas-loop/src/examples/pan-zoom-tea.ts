@@ -32,6 +32,8 @@ export interface Model {
   y: number;
   zoom: number;
   picked: boolean;
+  /** A press began on the park and has not been released: its release is a click. */
+  pressing: boolean;
 }
 
 /** The camera kept so the canvas never shows past the map's edges (centred when the map is smaller than the view). */
@@ -43,19 +45,24 @@ function clamp(m: Model): Model {
 }
 
 export function init(): Model {
-  return clamp({ x: 300, y: 150, zoom: 1, picked: false });
+  return clamp({ x: 300, y: 150, zoom: 1, picked: false, pressing: false });
 }
 
-/** A click on the park marks it on release; a release the browser took (`cancelled`) is not a click. */
+/**
+ * A click on the park marks it: a press that began on the park and is
+ * released on it. A release the browser took (`cancelled`) is not a click.
+ */
 function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model {
-  if ((msg.phase !== "down" && msg.phase !== "up") || !msg.targets.includes("park")) return model;
   if (msg.phase === "down") {
-    u.handled("press-park");
-    return model;
+    const onPark = msg.targets.includes("park");
+    if (onPark) u.handled("press-park");
+    return onPark === model.pressing ? model : { ...model, pressing: onPark };
   }
-  if (msg.cancelled === true) return model;
+  if (msg.phase !== "up" || !model.pressing) return model;
+  const released = { ...model, pressing: false };
+  if (msg.cancelled === true || !msg.targets.includes("park")) return released;
   u.handled("pick-park");
-  return { ...model, picked: !model.picked };
+  return { ...released, picked: !model.picked };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {

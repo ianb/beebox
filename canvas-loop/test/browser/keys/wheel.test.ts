@@ -20,6 +20,19 @@ test("wheelGesture: pixel, line and page modes; Ctrl is a pinch whatever the mod
   assert.deepEqual(wheelGesture({ deltaX: 0, deltaY: 2, deltaMode: 1, ctrlKey: true }, view), { kind: "pinch", scale: 2 ** -1 });
 });
 
+// Firefox reports a line-mode wheel in pixels, as pixel mode, when a delta is read before deltaMode.
+test("wheelGesture reads deltaMode before either delta", () => {
+  const reads: string[] = [];
+  const e = {
+    get deltaMode() { reads.push("mode"); return 1; },
+    get deltaX() { reads.push("x"); return 0; },
+    get deltaY() { reads.push("y"); return 1; },
+    ctrlKey: false,
+  };
+  assert.deepEqual(wheelGesture(e, { cssHeight: 100, scaleX: 1, scaleY: 1 }), { kind: "scroll", dx: 0, dy: LINE_PX });
+  assert.equal(reads[0], "mode");
+});
+
 test("cue words per engaging input; Tap on a coarse pointer; leave blurs", () => {
   const words = (inputs: { keys: boolean; wheel: boolean }, coarse: boolean): [string, string] => {
     const wants = nextKeyState(initialKeyState({ all: false, engage: "press", inputs, coarse }), { type: "running" }).state;
@@ -87,6 +100,7 @@ test("no gestures declared: the page keeps the wheel and Ctrl-wheel", async () =
   runFrames(2);
   assert.deepEqual([plain.prevented, pinch.prevented], [false, false]);
   assert.deepEqual(types(), []);
+  assert.deepEqual(canvas.listeners.get("wheel") ?? [], [], "no wheel listener holds up the page's scrolling");
   teardown();
 });
 

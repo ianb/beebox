@@ -71,8 +71,8 @@ export function pinchProblem(scale: number): string | undefined {
 
 /**
  * One error per gesture type an events file sends that the sketch does not
- * declare, at its first frame. In a page it would never reach the sketch, and
- * an `update` typed without gestures cannot take it, so the run fails.
+ * declare, at its first frame. In a page it would never reach the sketch, so
+ * a replay that delivered it would test what never happens: the run fails.
  */
 export function gestureEventProblems(events: readonly { frame: number; type: string }[], gestures: GesturesDecl | undefined): EventScriptError[] {
   const out: EventScriptError[] = [];

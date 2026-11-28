@@ -100,10 +100,9 @@ figure keeps until it declares a gesture.
   the page scrolls. The "wants" pill over the figure says "Click to scroll the
   figure" (or "Click to use keys and scroll" when it also takes keys). No
   flash or timer (the keys design has none either).
-- **A sketch reads wheel without declaring it:** the sketch does not
-  type-check either way round: `case "wheel"` on `msg: Msg` is a type error,
-  and an `update` that accepts `GestureMsg` without a `gestures` export fails
-  the contract check, naming the export to add (track A).
+- **A sketch reads wheel without declaring it:** (revised) it type-checks,
+  since `Msg` holds `wheel`; in a page the wheel never reaches it, and an
+  events file with a `wheel` line fails the run, naming the export to add.
 - **At the map's edge while engaged:** the figure keeps the wheel; the page
   does not move. The sketch decides what the edge does (it clamps).
 - **On a phone, a swipe over a wheel figure that is not engaged:** the page
@@ -521,6 +520,11 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
 
 ### A. Types, the `gestures` export, the contract check
 
+> Revised: where this track keeps gesture messages outside `Msg`
+> (`GestureMsg`, `Msg | GestureMsg`, the two-way contract rule), "Message
+> categories (revision)" replaces it. The declaration, its validation and
+> `parseEngagement` stand.
+
 - **What:** `GesturesDecl`, `WheelMsg`, `PinchMsg`, `GestureMsg`; validation;
   threading to every host; the static check that ties the export to
   `update`'s type in both directions.
@@ -769,8 +773,9 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
   figure still marks the chat as scrolled (it has no prevented event to
   read); outcome: the chat stops anchoring new captures to the top. Accepted.
 - Instructions (`schemas/figure.ts`, beside the keys paragraph at `:137-141`):
-  one paragraph with the `gestures` export and `update`'s
-  `Msg | GestureMsg` side by side, and that the wheel needs a click first.
+  one paragraph with the `gestures` export and the `wheel` and `pinch`
+  messages, and that the wheel needs a click first (revised: `Msg` holds
+  them).
 - `bbx figure run` reports the gesture error from B through `teaRun`.
 
 ### E. Example (acceptance sketch)

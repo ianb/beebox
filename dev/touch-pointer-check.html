@@ -64,35 +64,44 @@ function build(value) {
   log.className = "log";
   wrap.append(title, box, live, log);
 
-  // One gesture: from the first finger down in the box to the last finger up.
+  // One gesture: from the first finger down in the box until every pointer has
+  // ended and the touch sequence has ended too (a browser that took the touch
+  // for a pan cancels the pointers but keeps reporting touches).
   let g = null;
   const start = () => ({
-    down: new Set(), seen: new Set(), maxDown: 0, cancels: [], moves1: 0, moves2: 0,
+    down: new Set(), seen: new Set(), maxDown: 0, cancels: [], moves1: 0, moves2: 0, touches: 0,
     wheels: 0, ctrlWheels: 0, touchMax: 0, scrollY0: window.scrollY, scale0: viewportScale(), t0: performance.now(),
   });
   const show = () => {
     live.textContent = g === null ? "idle" : `down now ${g.down.size}, max ${g.maxDown}, cancels ${g.cancels.length}`;
   };
-  const finish = () => {
-    if (g === null || g.down.size > 0) return;
-    const scrolled = Math.round(window.scrollY - g.scrollY0);
-    const zoom = viewportScale() / g.scale0;
+  // Called once the gesture has ended; `done` is its own record, so a next gesture starts fresh.
+  const finish = (done, endedAt) => {
+    const scrolled = Math.round(window.scrollY - done.scrollY0);
+    const zoom = viewportScale() / done.scale0;
     const line = [
-      `pointers ${g.seen.size}`,
-      `max together ${g.maxDown}`,
-      `cancels ${g.cancels.length === 0 ? "none" : g.cancels.join(",")}`,
-      `moves with 1 down ${g.moves1}`,
-      `moves with 2 down ${g.moves2}`,
-      `touch events max fingers ${g.touchMax}`,
+      `pointers ${done.seen.size}`,
+      `max together ${done.maxDown}`,
+      `cancels ${done.cancels.length === 0 ? "none" : done.cancels.join(",")}`,
+      `moves with 1 down ${done.moves1}`,
+      `moves with 2 down ${done.moves2}`,
+      `touch events max fingers ${done.touchMax}`,
       `page scrolled ${scrolled}px`,
       `page zoom x${zoom.toFixed(2)}`,
-      `wheel ${g.wheels} (ctrl ${g.ctrlWheels})`,
-      `${Math.round(performance.now() - g.t0)}ms`,
+      `wheel ${done.wheels} (ctrl ${done.ctrlWheels})`,
+      `${Math.round(endedAt - done.t0)}ms`,
     ].join(", ");
     results.get(value).push(line);
     log.textContent = results.get(value).map((l, i) => `${i + 1}. ${l}`).join("\n");
+  };
+  // The gesture ends when no pointer is down and no touch is on the screen; a scroll or zoom the browser started settles before it is read.
+  const maybeEnd = () => {
+    if (g === null || g.down.size > 0 || g.touches > 0) return;
+    const done = g;
+    const endedAt = performance.now();
     g = null;
     show();
+    setTimeout(() => finish(done, endedAt), 400);
   };
   box.addEventListener("pointerdown", (e) => {
     if (g === null) g = start();
@@ -112,15 +121,20 @@ function build(value) {
     if (e.type === "pointercancel") g.cancels.push(`${e.isPrimary ? "first" : "second"}@${g.down.size}down`);
     g.down.delete(e.pointerId);
     show();
-    // Let a scroll or zoom the browser started settle before reading it.
-    if (g.down.size === 0) setTimeout(finish, 400);
+    maybeEnd();
   };
   box.addEventListener("pointerup", end);
   box.addEventListener("pointercancel", end);
-  // Touch events too, passively: whether the browser still reports both fingers when it cancels the pointers.
-  const touches = (e) => { if (g !== null) g.touchMax = Math.max(g.touchMax, e.touches.length); };
-  box.addEventListener("touchstart", touches, { passive: true });
-  box.addEventListener("touchmove", touches, { passive: true });
+  // Touch events too, passively: whether the browser still reports both fingers when it cancels the pointers,
+  // and when the last finger lifts. (Touch events go to the element a touch started on, so they keep coming.)
+  const touches = (e) => {
+    if (g === null && e.type === "touchstart") g = start();
+    if (g === null) return;
+    g.touches = e.touches.length;
+    g.touchMax = Math.max(g.touchMax, e.touches.length);
+    if (e.type === "touchend" || e.type === "touchcancel") maybeEnd();
+  };
+  for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) box.addEventListener(type, touches, { passive: true });
   box.addEventListener("wheel", (e) => {
     if (g === null) return;
     g.wheels += 1;

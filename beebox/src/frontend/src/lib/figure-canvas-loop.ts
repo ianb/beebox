@@ -92,11 +92,12 @@ class FigureKeysMismatchError extends Error {
   }
 }
 
-/** A keys or gestures declaration as a comparable string: the `use` set in order, the hint and its corner. */
-function declIdentity(decl: unknown): string {
+/** A keys or gestures declaration as a comparable string: `use` in order (a key set; every gesture entry, so a repeat the validator refuses still differs), the hint and its corner. */
+function declIdentity(decl: unknown, name: DeclName): string {
   if (!isRecord(decl)) return JSON.stringify(decl);
   // Entries as JSON, so a number is never taken for the string the export declares.
-  const use = Array.isArray(decl.use) ? [...new Set(decl.use.map((k: unknown) => JSON.stringify(k)))].toSorted() : decl.use;
+  const entries = Array.isArray(decl.use) ? decl.use.map((k: unknown) => JSON.stringify(k)) : undefined;
+  const use = entries === undefined ? decl.use : (name === "keys" ? [...new Set(entries)] : entries).toSorted();
   return JSON.stringify({ use, hint: decl.hint, hintCorner: decl.hintCorner });
 }
 
@@ -106,7 +107,7 @@ function withDecl(module: unknown, a: { name: DeclName; exported: unknown }): un
   const { name, exported } = a;
   if (module[name] !== undefined && exported === undefined) throw new FigureKeysMismatchError({ exported: false, name });
   if (exported === undefined) return module;
-  if (module[name] !== undefined && declIdentity(module[name]) !== declIdentity(exported)) throw new FigureKeysMismatchError({ exported: true, name });
+  if (module[name] !== undefined && declIdentity(module[name], name) !== declIdentity(exported, name)) throw new FigureKeysMismatchError({ exported: true, name });
   return { ...module, [name]: exported };
 }
 
