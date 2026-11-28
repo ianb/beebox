@@ -36,7 +36,7 @@ import { nestedOf, snap, snapped } from "./mesh-nested.js";
 import type { RasterCache } from "./rasters.js";
 import type { ImageCache } from "./images.js";
 import type { PlacerMemo } from "./mesh-still.js";
-import { remember, stillKey } from "./mesh-still.js";
+import { isLarge, remember, stillKey } from "./mesh-still.js";
 
 export interface MeshTarget {
   readonly job: Job;
@@ -62,10 +62,9 @@ interface Walk {
   readonly top: { readonly version: PictureVersion; readonly m: Mat };
   /** Open clips, outermost first: replayed when a new batch starts; each keeps the cull region outside it. */
   readonly clips: { kept: Kept; first: number; count: number; m: Mat; outside: R }[];
-  /** The chunks and clips drawn from, the images, and the triangle indices drawn. */
+  /** The chunks and clips drawn from, and the images. */
   readonly used: Kept[];
   readonly images: PixelsVersion[];
-  indices: number;
 }
 
 export class MeshPlacer {
@@ -106,28 +105,30 @@ export class MeshPlacer {
       return false;
     }
     this.stats.placements++;
-    // A still placement's kept layer (mesh-still.ts).
-    const still = stillKey(a.m, a.here.visible);
-    const kept = this.#rasters.kept(a.version, still);
-    if (kept !== undefined) {
+    // A large picture draws into a layer of its own, which a still frame keeps (mesh-still.ts).
+    const still = isLarge(a.version) ? stillKey(a.m, a.here.visible) : undefined;
+    const kept = still === undefined ? undefined : this.#rasters.kept(a.version, still);
+    if (still !== undefined && kept !== undefined) {
       this.stats.still++;
       this.#memo.still.reused(a.version, still, { cache: this.#cache, images: this.#images });
       this.#composite(n, { here: a.here, job: { name: `kept layer of "${a.version.key}" (meshes)`, rect: kept.rect, items: [], clips: [], fx: undefined, tex: kept.tex, picture: a.version.key } });
       return true;
     }
-    const keep = this.#memo.still.again(a.version, still);
-    const plain = n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
-    const target: Job = plain && !keep ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
-    const walk: Walk = { target, cull: a.here.visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [], indices: 0 };
+    const keep = still !== undefined && this.#memo.still.again(a.version, still);
+    const plain = still === undefined && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && a.here.clip === null;
+    const target: Job = plain ? a.here.job : { name: `place picture "${a.version.key}" (meshes)`, rect: EMPTY, items: [], clips: [], fx: undefined, picture: a.version.key };
+    const walk: Walk = { target, cull: a.here.visible, lower: a.lower, top: { version: a.version, m: a.m }, clips: [], used: [], images: [] };
     this.#program(p, { walk, m: a.m, version: a.version, vm: a.m, wrap: (ns) => ns });
-    this.#memo.still.drawn(a.version, still, walk);
+    if (still !== undefined) this.#memo.still.drawn(a.version, still, walk);
     if (target === a.here.job) return true;
     let rect = EMPTY;
     for (const it of target.items) if (!it.erase) rect = union(rect, it.box);
     target.rect = inter(rect, a.here.visible);
-    if (keep) this.#memo.still.kept(a.version, still);
-    if (keep && isEmpty(target.rect)) this.#rasters.store(a.version, { key: still, rect: EMPTY, tex: undefined });
-    else if (keep) target.keep = { version: a.version, key: still };
+    if (keep) {
+      this.#memo.still.kept(a.version, still);
+      if (isEmpty(target.rect)) this.#rasters.store(a.version, { key: still, rect: EMPTY, tex: undefined });
+      else target.keep = { version: a.version, key: still };
+    }
     this.#composite(n, { here: a.here, job: target });
     return true;
   }
@@ -174,7 +175,6 @@ export class MeshPlacer {
     // A draw that continues the last one's index range in the same chunk, transform, ids and clip level joins it.
     if (op.k === "draw" && prev?.k === "draw" && prev.kept === op.kept && prev.m === op.m && prev.base === op.base && prev.level === op.level && prev.first + prev.count === op.first) ops[ops.length - 1] = { ...prev, count: prev.count + op.count, box: union(prev.box, op.box) };
     else ops.push(op);
-    if (op.k === "draw" || op.k === "image") w.indices += op.count;
     if (op.k === "image") w.images.push(op.image);
     if (box === undefined || isEmpty(box)) return;
     b.job.rect = union(b.job.rect, box);
