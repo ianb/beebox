@@ -10,7 +10,11 @@ A sketch can hold 60 frames/s and still waste work on every frame. `run
 [cost warnings](#cost-warnings) name the worst drawings.
 
 The rules every sketch follows (the same model when nothing moves, static
-art in a picture, clip to a simple shape) are in [start.md](start.md#performance).
+art in a picture) are in [start.md](start.md#performance).
+
+- Clip only to a simple shape. A clip tests every edge of its outline at every
+  pixel of its box, every frame: a torn edge of about 1,000 edges cost 114 ms
+  of GPU a frame as a clip, and 5 ms as a `v.mask` by a picture of the outline.
 
 - Effects add passes every frame they are drawn:
   [effects.md](effects.md) gives the cheaper forms.

@@ -11,6 +11,7 @@ import type { BrushStroke, Geom, LightingRec, PaperSettings, ShapeStyle } from "
 import { resolveBrushStroke } from "./brush-style.js";
 import { checkPainterly, copyMaterial, resolveLighting } from "./light.js";
 import { checkHitPad, checkKeys, checkName } from "./options.js";
+import { checkNumbers } from "./checks.js";
 import { checkShaderEffect } from "../shader-source.js";
 
 const STYLE_KEYS = ["fill", "stroke", "weight", "brush", "gesture", "blend", "erase", "dash", "dashOffset", "cap", "join", "miterLimit", "material", "effects", "name", "hitPad"];
@@ -253,4 +254,15 @@ export function roundedCorners(b: { x: number; y: number; w: number; h: number; 
         return c;
     }
   });
+}
+
+/** `roundRect`'s path: one radius (clamped to half the shorter side) or one per corner (`roundedCorners`); the numbers checked. */
+export function roundRectCommands(b: { x: number; y: number; w: number; h: number }, radius: number | readonly number[]): PathCommand[] {
+  const { x, y, w, h } = b;
+  if (typeof radius !== "number") {
+    if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h))) checkNumbers("roundRect", { values: { x, y, w, h } });
+    return roundedCorners({ x, y, w, h, radii: radius });
+  }
+  if (!(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(w) && Number.isFinite(h) && Number.isFinite(radius))) checkNumbers("roundRect", { values: { x, y, w, h, radius } });
+  return roundedRect({ x, y, w, h, r: Math.max(0, Math.min(radius, Math.abs(w) / 2, Math.abs(h) / 2)) });
 }

@@ -20,6 +20,7 @@ import type { Mat, PaperSettings, SceneNode, ShapeNode, TextNode } from "../node
 import { holdsName, nameOf } from "../hit/walk.js";
 import { nodeName, versionName } from "../outline.js";
 import type { Audit } from "./audit.js";
+import type { HtmlCollector } from "./html.js";
 import { hasOpenLight, lightWarning, noLightWarning } from "./light.js";
 import type { RecorderNotes } from "./notes.js";
 import { recordText } from "./text.js";
@@ -56,6 +57,8 @@ export interface ResolveDeps {
   /** Each paper scope's paper; the scope is an identity `at` node, replaced by its children. */
   readonly papers: WeakMap<SceneNode, PaperSettings>;
   readonly sites: () => WeakMap<SceneNode, CallSite> | undefined;
+  /** HTML nodes (`v.popup`, `v.buttons`): gathered with their canvas anchor and left out of the scene (html.ts). */
+  readonly html: HtmlCollector;
 }
 
 const NO_SITE: CallSite = { line: undefined };
@@ -109,6 +112,11 @@ export class Resolver {
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
       if (n === undefined) continue;
+      if (this.#d.html.collect(n, ctx)) {
+        // An HTML node sits over the canvas: gathered, not drawn.
+        out ??= nodes.slice(0, i);
+        continue;
+      }
       const paper = this.#d.papers.get(n);
       if (paper !== undefined && n.kind === "at") {
         // A paper scope has no layer and no transform: its children take its place.

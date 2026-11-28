@@ -15,6 +15,7 @@ import type { Runtime } from "../runtime/engine.js";
 import { coords, shownScale } from "../canvas-dom.js";
 import { buildOverlay, PILL_ID } from "./overlay.js";
 import { wheelGesture } from "./wheel.js";
+import { cardScrolls, inLayer } from "../html/layer.js";
 import { cue, initialKeyState, nextKeyState, shownState, VISIBLE_ENOUGH, type KeyEffect, type KeyEvent, type KeyState } from "./state.js";
 
 export interface KeysHandle {
@@ -98,21 +99,26 @@ function wheelListener(canvas: HTMLCanvasElement, a: { runtime: Runtime; pinch: 
       a.runtime.pinch({ ...at, scale: gesture.scale });
       return;
     }
-    if (!a.wheel || !a.engaged()) return;
+    // A card over the canvas that can scroll that way keeps the wheel.
+    if (!a.wheel || !a.engaged() || cardScrolls(e)) return;
     e.preventDefault();
     a.runtime.wheel({ ...at, dx: gesture.dx, dy: gesture.dy });
   };
 }
 
 /** A figure that takes only pinch: no overlay and no tab stop, the wheel listener while it runs. */
-function wirePinchOnly(canvas: HTMLCanvasElement, runtime: Runtime): KeysHandle {
+function wirePinchOnly(canvas: HTMLCanvasElement, a: { runtime: Runtime; layer: HTMLElement | undefined }): KeysHandle {
   let running = false;
-  const onWheel = wheelListener(canvas, { runtime, pinch: true, wheel: false, running: () => running, engaged: () => false });
-  canvas.addEventListener("wheel", onWheel, { passive: false });
+  const onWheel = wheelListener(canvas, { runtime: a.runtime, pinch: true, wheel: false, running: () => running, engaged: () => false });
+  // A pinch over the HTML layer (a card) is the figure's too.
+  const targets = a.layer === undefined ? [canvas] : [canvas, a.layer];
+  for (const target of targets) target.addEventListener("wheel", onWheel, { passive: false });
   return {
     running: () => void (running = true),
     stopped: () => void (running = false),
-    teardown: () => canvas.removeEventListener("wheel", onWheel),
+    teardown: () => {
+      for (const target of targets) target.removeEventListener("wheel", onWheel);
+    },
   };
 }
 
@@ -123,12 +129,12 @@ const coarsePointer = (): boolean => typeof matchMedia === "function" && matchMe
  * its overlay goes right after the canvas. Returns the handle the figure
  * drives with its running state.
  */
-export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; gestures?: GesturesDecl | undefined; engage: "press" | "page"; actedBefore?: boolean }): KeysHandle {
-  const { runtime, keys, gestures } = opts;
+export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; keys: KeysDecl | undefined; gestures?: GesturesDecl | undefined; engage: "press" | "page"; actedBefore?: boolean; layer?: HTMLElement }): KeysHandle {
+  const { runtime, keys, gestures, layer } = opts;
   clearCanvas(canvas);
   const takesWheel = declaresGesture(gestures, "wheel");
   const takesPinch = declaresGesture(gestures, "pinch");
-  if (keys === undefined && !takesWheel) return takesPinch ? wirePinchOnly(canvas, runtime) : NOOP;
+  if (keys === undefined && !takesWheel) return takesPinch ? wirePinchOnly(canvas, { runtime, layer }) : NOOP;
   const look = parseEngagement(keys, gestures);
   let state: KeyState = initialKeyState({ all: keys?.use === "all", engage: opts.engage, inputs: { keys: keys !== undefined, wheel: takesWheel }, coarse: coarsePointer() });
   if (opts.actedBefore === true) state = nextKeyState(state, { type: "userActed" }).state;
@@ -197,7 +203,13 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
     if (e.isPrimary) send({ type: "press" });
   };
   const onFocus = (): void => send({ type: "focus" });
-  const onBlur = (): void => send({ type: "blur" });
+  // Focus into the figure's own HTML (a card, a button) keeps it engaged, but held keys end: their keyups go elsewhere.
+  const onBlur = (e: FocusEvent): void => (inLayer(layer, e.relatedTarget) ? release() : send({ type: "blur" }));
+  // Focus leaving that HTML for the page, not back to the canvas, is the blur.
+  const onLayerOut = (e: FocusEvent): void => {
+    if (e.relatedTarget !== canvas && !inLayer(layer, e.relatedTarget)) send({ type: "blur" });
+  };
+  layer?.addEventListener("focusout", onLayerOut);
   const onWindowBlur = (): void => send({ type: "windowBlur" });
   const onVisibility = (): void => {
     if (document.visibilityState === "hidden") send({ type: "hidden" });
@@ -208,7 +220,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
   };
   const onWheel = wheelListener(canvas, { runtime, pinch: takesPinch, wheel: takesWheel, running: () => state.running, engaged: () => shownState(state) === "engaged" });
   // Only with a gesture declared: a non-passive wheel listener holds up the page's scrolling. On the overlay too: a wheel over the pill lands on it, not on the canvas.
-  const wheelTargets = takesWheel || takesPinch ? [canvas, overlay.element] : [];
+  const wheelTargets = takesWheel || takesPinch ? [canvas, overlay.element, ...(layer === undefined ? [] : [layer])] : [];
   for (const target of wheelTargets) target.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("keydown", onKeyDown);
   canvas.addEventListener("keyup", onKeyUp);
@@ -259,6 +271,7 @@ export function wireKeys(canvas: HTMLCanvasElement, opts: { runtime: Runtime; ke
       canvas.removeEventListener("pointerdown", onPress);
       canvas.removeEventListener("focus", onFocus);
       canvas.removeEventListener("blur", onBlur);
+      layer?.removeEventListener("focusout", onLayerOut);
       win?.removeEventListener("blur", onWindowBlur);
       document.removeEventListener("visibilitychange", onVisibility);
       document.removeEventListener("pointerdown", onActed, true);

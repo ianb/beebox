@@ -100,6 +100,39 @@ function withMigrationHint(errors: SketchTypeError[], a: { doc: string; textOf: 
   });
 }
 
+// `Msg` gained `html` (plan:canvas-loop-html-layer): an exhaustive `update` switch that does not name it no longer
+// returns on every path (TS2366 with a return annotation, TS7030 without, and then the contract check's error).
+const NO_ENDING_RETURN: ReadonlySet<number> = new Set([2366, 7030]);
+
+/** The line added to an `update` that misses the `html` message, in the form hosts lift into an "outdated" notice. */
+export function htmlMigrationHint(doc: string): string {
+  return `msg.type "html" was added: popups and buttons send { type: "html" } messages; add case "html" to update's switch (return the model if the sketch draws none), as ${doc} says`;
+}
+
+/** `update`'s lines in `text` (1-based, its declaration to the next line that closes a top-level block) and its source. */
+function updateBody(text: string): { start: number; end: number; body: string } | undefined {
+  const lines = text.split("\n");
+  const start = lines.findIndex((l) => /^\s*export\s+(?:function\s+update\b|const\s+update\s*[:=])/u.test(l));
+  if (start === -1) return undefined;
+  const close = lines.findIndex((l, i) => i > start && /^\};?\s*$/u.test(l));
+  const end = close === -1 ? lines.length - 1 : close;
+  return { start: start + 1, end: end + 1, body: lines.slice(start, end + 1).join("\n") };
+}
+
+/** `errors` with the hint on the first one per file that comes from an `update` whose own body names no `"html"`. */
+function withHtmlHint(errors: SketchTypeError[], a: { doc: string; textOf: (file: string) => string }): SketchTypeError[] {
+  const hinted = new Set<string>();
+  return errors.map((e) => {
+    const update = e.file === undefined || hinted.has(e.file) ? undefined : updateBody(a.textOf(e.file));
+    // Only a switch on the message type with no `case "html"` and no `default:` (which covers html already, so its error is another one).
+    if (e.file === undefined || update === undefined || /\bcase\s+["']html["']/u.test(update.body) || /\bdefault\s*:/u.test(update.body) || !/\bswitch\s*\(\s*msg\.type\s*\)/u.test(update.body)) return e;
+    const inUpdate = NO_ENDING_RETURN.has(e.code) && e.line !== undefined && e.line >= update.start && e.line <= update.end;
+    if (!inUpdate && !(e.line === undefined && e.message.startsWith('the export "update" does not fit the sketch contract'))) return e;
+    hinted.add(e.file);
+    return { ...e, message: `${e.message}\n  ${htmlMigrationHint(a.doc)}` };
+  });
+}
+
 /** One error the compiler reports for a sketch, its imports, or its exports. */
 export interface SketchTypeError {
   /** Absolute path of the file the error is in: for an error in the exports, the sketch; undefined for a global error. */
@@ -265,7 +298,8 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         texts.set(file, read);
         return read;
       };
-      return withMigrationHint(diagnostics.map((d): SketchTypeError => {
+      const hints = { doc: options?.migrationDoc ?? MSG_MIGRATION_DOC, textOf };
+      return withHtmlHint(withMigrationHint(diagnostics.map((d): SketchTypeError => {
         const message = withReplacement(flatten(d, 0));
         const file = d.fileName;
         if (file === undefined) return { file: undefined, line: undefined, column: undefined, code: d.code, message };
@@ -276,7 +310,7 @@ export async function checkSketchTypes(files: readonly string[], options?: Sketc
         }
         const at = locate(textOf(file), d.pos);
         return { file, line: at.line, column: at.column, code: d.code, message };
-      }), { doc: options?.migrationDoc ?? MSG_MIGRATION_DOC, textOf });
+      }), hints), hints);
     } finally {
       snapshot.dispose();
     }

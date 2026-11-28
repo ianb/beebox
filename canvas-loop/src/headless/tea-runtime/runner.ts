@@ -37,6 +37,7 @@ import type { LoadedTeaModule } from "../tea-load.js";
 import { preloadImages } from "../../scene/images/preload.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { decodeHeadless } from "./image-decode.js";
+import { htmlLineNote } from "./html-line.js";
 
 const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
 
@@ -252,6 +253,13 @@ class TeaRunner {
       case "trigger":
         this.#dispatchInteraction(event);
         return;
+      case "html": {
+        const { frame: _frame, ...msg } = event;
+        const note = htmlLineNote(msg, { placed: this.#surface.htmlNodes(), read: (s) => this.#surface.readMarkdown(s) });
+        if (note !== undefined) this.#recorder.recordLog({ level: "log", message: note });
+        this.#dispatchInteraction(event);
+        return;
+      }
     }
   }
 
@@ -303,30 +311,25 @@ class TeaRunner {
         return keyMsg(event.type, event.key ?? "");
       case "trigger":
         return { type: "trigger", name: event.name };
+      case "html": {
+        const { frame: _frame, ...msg } = event;
+        return msg;
+      }
     }
   }
 }
 
 function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
   const size = options.module.canvas ?? DEFAULT_CANVAS;
-  return {
-    sketchPath: options.sketchPath,
-    seed: options.seed,
-    fps: options.fps,
-    frames: options.frames,
-    eventsPath: options.eventsPath,
-    width: size.width,
-    height: size.height,
-    ratio: options.ratio ?? 1,
-    ...(adapter === undefined ? {} : { adapter }),
-  };
+  const { sketchPath, seed, fps, frames, eventsPath } = options;
+  return { sketchPath, seed, fps, frames, eventsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }
 
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
 async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
   const size = module.canvas ?? DEFAULT_CANVAS;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, outline: options.outline === true, hits: options.hits === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({

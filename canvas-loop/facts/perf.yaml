@@ -38,8 +38,8 @@
 
 - id: perf-clip-simple
   kind: cost
-  tier: core
-  why: "boxholder at rollout: start.md teaches the few core perf rules, since no D or E build opened perf.md. 8 of 8 D and E builds used v.clip (draw-layout.md); its cost appears only on a GPU-timed run."
+  tier: topic
+  why: "boxholder at rollout: start.md teaches the few core perf rules, since no D or E build opened perf.md. 8 of 8 D and E builds used v.clip (draw-layout.md); its cost appears only on a GPU-timed run. Moved from core to topic on 2026-11-28 to make room in start.md for the html-layer index line and the html message (plan:canvas-loop-html-layer): a complex clip still shows as a clip-edge cost warning on any run that renders it (cost-warnings-every-run-judges)."
   evidence: ["not-seen: stages D and E, perf.md opened in 0 of 8 builds"]
   source: TEA.md#performance/156
   text: |
