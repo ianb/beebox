@@ -18,6 +18,7 @@ import type { Box } from "../scene/bounds.js";
 import { versionRect } from "../scene/bounds.js";
 import { IDENTITY, mul } from "../scene/mat.js";
 import type { Geom, Mat, PictureVersion, SceneNode, ShapeNode } from "../scene/nodes.js";
+import { isSimpleRing } from "./rings.js";
 
 /**
  * Device pixels per picture unit the outlines are flattened for, whatever the zoom: one mesh per version, so a frame
@@ -182,6 +183,8 @@ function fillTris(g: Geom, m: Mat): { pts: readonly number[]; idx: readonly numb
   const rings = polylines(g, MESH_SCALE).map((p) => p.pts).filter((r) => r.length >= 6);
   if (rings.length !== 1 || rings[0] === undefined) return rings.length === 0 ? [] : undefined;
   const pts = under(m, rings[0]);
+  // A crossing ring can turn one way at every vertex and pass as convex: only a proven simple ring is triangulated.
+  if (g.kind !== "rect" && g.kind !== "ellipse" && g.kind !== "arc" && !isSimpleRing(pts)) return undefined;
   const idx = triangulate(pts);
   return idx === undefined ? undefined : [{ pts, idx }];
 }
@@ -209,7 +212,12 @@ function rectClip(shapes: readonly Geom[]): Box | undefined {
   const ys = g.points.map((p) => p[1]);
   const box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
   const onCorner = g.points.every((p) => (p[0] === box.x0 || p[0] === box.x1) && (p[1] === box.y0 || p[1] === box.y1));
-  return onCorner ? box : undefined;
+  // Four distinct corners in perimeter order: each side moves along exactly one axis (no bow tie, no repeated corner).
+  const sides = g.points.every((p, i) => {
+    const q = g.points[(i + 1) % 4] ?? p;
+    return (p[0] === q[0]) !== (p[1] === q[1]);
+  });
+  return onCorner && sides && box.x1 > box.x0 && box.y1 > box.y0 ? box : undefined;
 }
 
 const meet = (a: Box | undefined, b: Box): Box => (a === undefined ? b : { x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) });
@@ -302,6 +310,8 @@ class Compiler {
         const [x0, x1] = [c.m[0] * box.x0 + c.m[4], c.m[0] * box.x1 + c.m[4]];
         const [y0, y1] = [c.m[3] * box.y0 + c.m[5], c.m[3] * box.y1 + c.m[5]];
         const clip = meet(c.clip, { x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1) });
+        // Disjoint clips: nothing inside draws (lights do not reach here: a lit group keeps the tile path).
+        if (clip.x1 <= clip.x0 || clip.y1 <= clip.y0) return true;
         return this.nodes(n.children, { m: c.m, clip, wrap: (ns) => c.wrap([{ kind: "clip", shapes: n.shapes, children: ns }]) });
       }
       case "group":
