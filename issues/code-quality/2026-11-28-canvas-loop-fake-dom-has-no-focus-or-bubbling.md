@@ -1,0 +1,27 @@
+---
+title: "canvas-loop's fake DOM has no click focus, bubbling, closest or text nodes"
+workstream: unattached
+area: canvas-loop
+labels: [tests]
+filed-by: agent
+discovered-by: agent
+discovered-in: worktree-retrospective — retrospective 20261128-022101
+---
+
+`canvas-loop/test/fake-dom.ts` records `focus()` as a call and leaves the
+test to fire the event. It has no `createTextNode`, no event bubbling, and no
+`closest`. Two consequences in one workstream:
+
+- Layer-level delegation tests fire on the layer by hand and use empty popup
+  Markdown.
+- Focus-order defects pass the tests: a click on a button that already had
+  focus, Esc on a layer button with no card, and held-Esc repeat were all
+  found by a cross-model review, not by a test. A mousedown's default focus
+  and `relatedTarget` are not modeled.
+
+Possible remedy: let the fake model click focus (mousedown moves focus, with
+`relatedTarget`) and bubbling from target to root, plus `closest` and text
+nodes, so engagement tests can state focus order.
+
+Evidence: `agent-a1a83f81486707c7b/20261128T065114Z-implemented.md`,
+`agent-a1a83f81486707c7b/20261128T070553Z-review-adjudicated.md`.

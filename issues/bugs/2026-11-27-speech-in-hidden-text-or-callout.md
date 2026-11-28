@@ -38,3 +38,12 @@ Possible remedies: do not split a speech chunk that lies inside a hidden span,
 and skip it in `parseAllSpeechTags`; advance the view's offset by the speech
 count of a callout body. The persona splitter (`beebox/src/shared/persona-tags.ts`)
 already finds hidden spans and could share that code.
+
+**2026-11-28 (retrospective 20261128-022101).** Two chat-persona sessions
+asked for one tokenizer of reply markup instead of the separate scans
+(speech, callout, persona, ack, the stream cut `chunkOnParagraphs`, strippers),
+with `{% redacted %}` spans as a first-class region. A plan review found three
+consumers a grep for `<speech` missed, and the hidden-text rule took three
+review passes. One pass would close this bug by construction and make a new
+tag one table entry. Evidence: `chat-persona/20261127T061456Z-plan-reviewed.md`,
+`chat-persona/20261127T073535Z-review-adjudicated.md`.
