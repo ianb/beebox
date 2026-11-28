@@ -24,3 +24,5 @@ Questions:
 - whether wheel/pinch become `Msg` variants (recorded in events files like other input), or a built-in camera that the runtime owns;
 - a supported page-side handle (`figure.setParam`, `figure.trigger`) and how replay records what it sent;
 - whether a re-raster on zoom can be avoided or made incremental.
+
+Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). Still open: a page handle for `setParam` and triggers, and the param-panel `aria-label`s.

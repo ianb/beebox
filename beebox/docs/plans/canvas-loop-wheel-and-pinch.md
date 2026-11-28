@@ -1,10 +1,12 @@
 ---
 title: "canvas-loop wheel and pinch: declared gestures, engaged wheel"
-status: draft
+status: partial
 workstream: canvas-brushes
 issues: []   # partial: see "Issues addressed"; the originating issue stays open
 ---
 # canvas-loop wheel and pinch: declared gestures, engaged wheel
+
+**Status (2026-11-27):** desktop wheel and ctrl-wheel routing, click-to-engage, the `gestures` export and the grouped `Msg` union are implemented. The touch section (touch-action table, held press, touch pinch, tap-only engagement, "Done") is not built; it waits on a phone check by the boxholder.
 
 A canvas-loop sketch can declare that it takes the scroll wheel, pinch, or
 both. Pinch over such a figure always goes to the sketch. The plain wheel goes
