@@ -33,7 +33,7 @@ import type { GpuTimes } from "./timing.js";
 import { PassTimer } from "./timing.js";
 import { KeptValues } from "./geometry-cache.js";
 import { RasterCache } from "./rasters.js";
-import { MeshPass } from "./mesh-pass.js";
+import { Meshes } from "./meshes.js";
 import type { PictureVersion } from "../scene/nodes.js";
 import type { R } from "./jobs.js";
 import { ErrorScopes } from "./error-scopes.js";
@@ -77,7 +77,7 @@ export class GpuRenderer {
   readonly #rasters: RasterCache;
   readonly #glyphs: GlyphCache;
   readonly #images: ImageCache;
-  readonly #mesh: MeshPass;
+  readonly #mesh: Meshes;
   readonly #timer: PassTimer | undefined;
   readonly #measurePeaks: boolean;
   readonly #fullBlur: boolean;
@@ -104,9 +104,10 @@ export class GpuRenderer {
    * draws every glow, shadow and blur at full resolution (fx.ts `blurFx`).
    * `shaders` (the browser): `drop` draws a group without a shader that fails
    * to compile instead of throwing, `off` turns every shader effect off, and
-   * `ran` hears each one drawn.
+   * `ran` hears each one drawn. `meshes: false` (tests of the tile path) draws
+   * every picture through kept tiles, never from meshes (meshes.ts).
    */
-  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void } }) {
+  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean }) {
     const caches = options?.caches ?? true;
     this.#fullBlur = options?.fullBlur ?? false;
     this.#measurePeaks = options?.peaks ?? false;
@@ -127,11 +128,11 @@ export class GpuRenderer {
     this.#glyphs = new GlyphCache(gpu.raster);
     this.glyphMissing = new GlyphWatch(gpu.raster).missing;
     this.#images = new ImageCache(gpu.device);
-    this.#mesh = new MeshPass(gpu.device);
+    this.#mesh = new Meshes(gpu.device, { on: options?.meshes ?? true, caches });
   }
 
   /** Textures the renderer holds between frames, and their size. */
-  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number } & MeshPass["held"] {
+  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number } & Meshes["held"] {
     const r = this.#rasters.held;
     return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, ...this.#mesh.held };
   }
@@ -145,7 +146,7 @@ export class GpuRenderer {
     this.#kept.beginFrame();
     this.#rasters.beginFrame();
     const work = new WorkTally();
-    const lowering = new Lowering({ colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
+    const lowering = new Lowering({ meshes: this.#mesh.beginFrame(this.#gpu.colors), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
     chargeDrawn(jobs, work);
@@ -169,8 +170,7 @@ export class GpuRenderer {
     work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
     for (const j of jobs) {
-      if (j.mesh === undefined) encodeJob(j, f);
-      else this.#mesh.encode(j, f);
+      if (!this.#mesh.encode(j, f)) encodeJob(j, f);
       if (j.keep !== undefined && j.tex !== undefined) {
         // A drawn picture tile moves into a texture of its own, kept between frames.
         const tex = this.#rasters.texture(j.rect);
@@ -182,6 +182,7 @@ export class GpuRenderer {
         work.charge("tileArea", widthOf(j.rect) * heightOf(j.rect), { key: picture, label: picture, picture: j.keep.version.key });
       }
     }
+    this.#mesh.endFrame();
     const t3 = performance.now();
     stats.tileHits = this.#rasters.hits;
     stats.tilesDrawn = a.tiles.length;
@@ -189,6 +190,7 @@ export class GpuRenderer {
     stats.cpu = { lower: t1 - t0, atlas: t2 - t1, encode: t3 - t2, submit: 0, brush: lowering.brushMs + stats.cpu.brush };
     stats.pictures = lowering.pictureTiles;
     stats.turns = { ...lowering.turns };
+    stats.meshes = this.#mesh.stats;
     stats.work = work.work;
     const times = timer?.resolve(enc, a.temp);
     const peakRead = plan === undefined ? undefined : { read: peaks === undefined ? undefined : copyPeaks(peaks.buffer, { enc, device, temp: a.temp }), plan };
@@ -285,7 +287,7 @@ export class GpuRenderer {
     this.#pool.destroy();
     this.#images.destroy();
     this.#rasters.destroy();
-    this.#mesh.destroy();
+    this.#mesh.release(options);
     if (options?.keepCpu === true) return;
     this.#expander.clear();
     this.#kept.clear();

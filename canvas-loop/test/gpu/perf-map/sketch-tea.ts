@@ -7,7 +7,7 @@
 // holding only what reaches into it, as the real map does to keep panning
 // cheap. 600 walkers move every frame; a click opens a Markdown card
 // (`v.popup`) at that spot; the `cmd` text param stands in for a page that
-// streams params. The `mesh` param turns on the GPU-mesh spike (steps-mesh.json).
+// streams params.
 //
 //   pnpm --dir canvas-loop run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
 import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
@@ -18,7 +18,6 @@ export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll t
 export const params = {
   tiled: { type: "boolean", default: false, label: "standing art in 256-px tiles" },
   cmd: { type: "text", default: "", label: "cmd" },
-  mesh: { type: "boolean", default: false, label: "spike: kept GPU meshes (src/gpu/mesh-*.ts)" },
 } as const satisfies ParamsDecl;
 
 const WORLD = { w: 2880, h: 1800 } as const;
@@ -140,8 +139,6 @@ function standing(v: View, tiled: boolean): Drawing {
 }
 
 export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof params>): RootDrawing {
-  // Spike switch: the renderer reads it when it lowers this frame (src/gpu/mesh-place.ts `meshOn`).
-  Reflect.set(globalThis, "__canvasLoopMesh", p.mesh);
   const walkers = WALKERS.map((w) => {
     const d = (model.t * w.s) % 400;
     return v.circle(w.x + Math.cos(w.a) * d, w.y + Math.sin(w.a) * d, 2.5, { fill: "#2b4c7e" });

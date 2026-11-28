@@ -81,6 +81,8 @@ export interface SceneSurfaceOptions {
   readonly hits: boolean;
   /** Per captured frame, the renderer's counts and (when the device grants timestamps) pass times. */
   readonly timing: boolean;
+  /** Every picture through kept tiles, never from meshes (`--tiles`). */
+  readonly tiles: boolean;
   /** Tests: open the device another way. Default: the process's one device. */
   readonly openGpu?: () => Promise<GpuHandle | undefined>;
 }
@@ -143,7 +145,7 @@ export class SceneSurface implements FrameSurface {
     // Headless rendering is testing mode: pictures are re-recorded and compared every frame.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote = (note: { kind: "log" | "warn" | "hint"; message: string }): void => o.host.recordLog({ level: note.kind, message: note.message });
-    this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true });
+    this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true, meshes: !o.tiles });
     this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
     this.#overlay = new SceneRecorder(size, { text: a.text });
     this.#html = new HtmlBoxes({ images: new Set(o.imageNames), width: o.width, height: o.height });
