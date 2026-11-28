@@ -599,3 +599,31 @@ void test("Both Vite servers in this package would otherwise share nodemodules/.
   },
   );
 });
+
+// Tailwind scanned a 2.5 MB single-line figure bundle for about 16 s, and an
+// exhibit's own node_modules for minutes; the exhibits origin answered nothing
+// meanwhile. Both are now left out of the class scan.
+void test("Tailwind's exhibit scan skips node_modules and bundled pages", async (t) => {
+  const http = await import("node:http");
+  const { exhibitsTailwindConfig, TAILWIND_SCAN_MAX_CHARS } = await import("../../../src/server/exhibits/vite-assets.js");
+  const config = exhibitsTailwindConfig({
+    server: http.createServer(),
+    frontendRoot: "/pkg/src/frontend/exhibits",
+    packageRoot: "/pkg",
+    repoRoot: "/repo",
+    contentRoots: ["/store"],
+  });
+  const content = config.content;
+  if (Array.isArray(content) || typeof content.transform !== "object") throw new Error("expected files + per-extension transform");
+  const html = content.transform.html;
+  if (!html) throw new Error("expected an html transform");
+  const small = '<div class="text-red-500"></div>';
+  t.check(
+    {
+      ignored: content.files.filter((f) => typeof f === "string" && f.startsWith("!")),
+      small: html(small),
+      bundled: html(small + "x".repeat(TAILWIND_SCAN_MAX_CHARS)),
+    },
+    { ignored: ["!/store/**/node_modules/**"], small, bundled: "" },
+  );
+});
