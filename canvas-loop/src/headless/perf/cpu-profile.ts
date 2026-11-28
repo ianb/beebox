@@ -55,8 +55,11 @@ function top(m: Map<string, number>, n: number): FunctionTime[] {
   const shown = (fn: string): string => {
     const name = nameOf(fn);
     if ((counts.get(name) ?? 0) < 2) return name;
-    const [line = "", column = ""] = fn.slice(fn.indexOf("\u0000") + 1).split(":").slice(-2);
-    return `${name} (${String(Number(line) + 1)}:${String(Number(column) + 1)})`;
+    const parts = fn.slice(fn.indexOf("\u0000") + 1).split(":");
+    const [line = "", column = ""] = parts.slice(-2);
+    // The script's file name, when it has one (the perf page's inline bundle has none): two scripts can share a line and column.
+    const file = parts.slice(0, -2).join(":").split("/").at(-1) ?? "";
+    return `${name} (${file === "" ? "" : `${file}:`}${String(Number(line) + 1)}:${String(Number(column) + 1)})`;
   };
   return [...m.entries()]
     .filter(([fn]) => !NOT_JS.has(nameOf(fn)))
