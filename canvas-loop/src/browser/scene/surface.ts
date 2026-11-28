@@ -13,7 +13,7 @@ import type { TextMeasure } from "../../core/text/measure.js";
 import type { DrawSurface, Drawn, SurfaceLog } from "../runtime/engine.js";
 import type { TextMeasurer } from "../../core/text/measure.js";
 import type { ColorParser } from "../../scene/colors.js";
-import { CostWatch, GpuRenderer } from "../../gpu/renderer.js";
+import { CostWatch, GpuRenderer, TileRetries } from "../../gpu/renderer.js";
 import type { Pixels } from "../../gpu/renderer.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import type { Scene } from "../../scene/nodes.js";
@@ -110,6 +110,7 @@ export class SceneSurface implements DrawSurface {
   /** `draw` calls recorded, and frames put on screen. */
   records = 0;
   presents = 0;
+  readonly #retries = new TileRetries<Scene>();
   /** Read every presented frame back into `lastPixels` (testing; costs a readback per frame). */
   capture = false;
   lastPixels: Pixels | undefined;
@@ -265,7 +266,8 @@ export class SceneSurface implements DrawSurface {
       const prepared = await renderer.prepare(scene);
       if (this.#renderer !== renderer) return;
       for (const w of this.#watch === undefined ? [] : prepared) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
-      const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture });
+      const complete = this.#retries.takeComplete();
+      const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture, complete });
       // A loss while presenting drops the renderer: a frame it then finishes is not on screen.
       if (this.#renderer !== renderer) return;
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
@@ -275,6 +277,9 @@ export class SceneSurface implements DrawSurface {
       for (const w of this.#watch?.check(renderer.stats.work, { frame: at.frame, ratio: this.#ratio, cold }) ?? []) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       if (px !== undefined) this.lastPixels = px;
       if (px !== undefined && why === "wake") this.wakePixels = px;
+      // A tile refused for this frame's new-raster budget draws on a later present: present the same scene again
+      // until none is refused (each present keeps what it drew), unless a newer scene is already waiting.
+      if (this.#retries.after({ scene, refused: renderer.stats.turns.tilesRefused > 0, complete }) && this.#want === undefined) this.#show({ scene, frame: at.frame });
     } catch (error) {
       // A lost device fails its frames; the loss is reported once, by `onLost`.
       if (this.#state === "awake" && this.#renderer === renderer) this.#d.onError(error);

@@ -35,6 +35,7 @@ import { ShapeGeometry } from "./shape-geometry.js";
 import { lineQuads } from "./text.js";
 import { WorkSources, type WorkTally } from "./work-sources.js";
 import { PicturePlacer, modeOf, rectOf } from "./place-pictures.js";
+import type { LowerLeft, MeshPlacer } from "./mesh-place.js";
 
 interface Here {
   readonly job: Job;
@@ -77,18 +78,21 @@ export class Lowering {
   readonly #path = new NodePath();
   readonly #sources: WorkSources;
   readonly #pictures: PicturePlacer<Here>;
+  /** Meshable pictures placed outside any recording draw from kept meshes (mesh-place.ts); undefined: the tile path only. */
+  readonly #meshes: MeshPlacer | undefined;
   /** Whether a shader effect with this source draws (compiled here, shaders not off); one that does not is planned as absent. */
   readonly #shaderOk: (source: string) => boolean;
 
-  constructor(options: { colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
+  constructor(options: { defer: boolean; meshes: MeshPlacer | undefined; colors: ColorParser; width: number; height: number; ratio: number; expander: BrushExpander; glyphs: GlyphCache; kept: KeptValues; rasters: RasterCache; brushLimit: number; work: WorkTally; shaderOk: (source: string) => boolean }) {
     this.#shaderOk = options.shaderOk;
     this.#sources = new WorkSources({ path: this.#path, ratio: options.ratio, work: options.work, expander: options.expander });
     this.#canvas = { x0: 0, y0: 0, x1: Math.round(options.width * options.ratio), y1: Math.round(options.height * options.ratio) };
     this.#pictures = new PicturePlacer<Here>({
-      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas,
+      rasters: options.rasters, ratio: options.ratio, colors: options.colors, work: options.work, canvas: this.#canvas, defer: options.defer,
       lower: (v, a) => this.#job(`place picture "${v.key}" tile ${a.key}`, { effects: undefined, here: { ...a.here, matrix: a.rm, ...a.region, ground: a.ground, groundMatrix: a.rm, top: false, pickup: new PickupIndex(), source: true }, body: (inner) => this.#nodes(v.children, inner) }),
     });
     this.#geo = new ShapeGeometry(options.kept);
+    this.#meshes = options.meshes;
     this.#colors = options.colors;
     this.#base = [options.ratio, 0, 0, options.ratio, 0, 0];
     this.#brush = { expander: options.expander, colors: options.colors, ratio: options.ratio, brushLimit: options.brushLimit };
@@ -302,6 +306,9 @@ export class Lowering {
     const v = n.picture;
     // Outside a lit group a picture draws in kept tiles or a turned layer (place-pictures.ts); inside one its lights and materials join the group's.
     if (v.kind === "picture" && here.lights === undefined && here.mat === undefined) {
+      // Left-over nodes of a meshed picture (text, complex fills) lower onto its target under its placement.
+      const lower: LowerLeft = (nodes, at) => this.#nodes(nodes, { ...here, job: at.job, clip: null, visible: at.visible, matrix: at.m, ground: fillRings(rectOf(at.version), at.m), groundMatrix: at.m, top: false, pickup: new PickupIndex(), source: true });
+      if (here.top && this.#meshes?.place(n, { version: v, m, here, lower }) === true) return;
       this.#pictures.place(n, { version: v, m, here });
       return;
     }

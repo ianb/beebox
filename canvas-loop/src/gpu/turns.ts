@@ -43,6 +43,8 @@ export const GRID_FRAME_STORES = 64;
 export const GRID_FRAME_FLOOR = 64 * 1024 * 1024;
 
 const mb = (bytes: number): number => Math.round(bytes / 1024 / 1024);
+/** A new raster's bytes: its rect and one texel round it. */
+const rasterBytes = (rect: R): number => (isEmpty(rect) ? 0 : (widthOf(rect) + 2) * (heightOf(rect) + 2) * 4);
 /** Device pixels past the scene's conservative box: the renderer's own reach rounding (an effect's ⌈3σ⌉ + 1, a smear's patch and edge, a mark's edge). */
 const PAD = 16;
 
@@ -144,9 +146,12 @@ export class TurnedLayers {
   #summed = 0;
   readonly #pooled = new Map<string, number>();
   /** Canonical layers drawn afresh and reused, target pixels composited through them, placements refused one, and fixed whole layers drawn afresh (`fixedWindow`). */
-  readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0 };
+  readonly stats = { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0, tilesRefused: 0 };
+  /** Whether a tile past the budget waits for a later present (a browser frame) or is drawn anyway. */
+  readonly #defer: boolean;
 
-  constructor(a: { ratio: number; work: WorkTally; canvas: R }) {
+  constructor(a: { ratio: number; work: WorkTally; canvas: R; defer: boolean }) {
+    this.#defer = a.defer;
     this.#ratio = a.ratio;
     this.#work = a.work;
     const store = widthOf(a.canvas) * heightOf(a.canvas) * 4;
@@ -155,18 +160,24 @@ export class TurnedLayers {
   }
 
   /**
-   * Whether a new grid tile or whole layer of `v` over `rect` (raster space) may be drawn this frame, its raster
-   * copy counted against the grid budget; false names the picture (the tile is not drawn this frame).
+   * Whether a new raster of `v` over `rect` (a top-level tile's whole grid cell, asked before it is lowered) fits
+   * this frame's new-raster budget; false names the picture and counts the refusal. Nothing is charged.
    */
-  drawAfresh(...[v, rect]: [PictureVersion, R]): boolean {
-    const bytes = (widthOf(rect) + 2) * (heightOf(rect) + 2) * 4;
-    if (this.#gridBytes + bytes <= this.#gridBudget) {
-      this.#gridBytes += bytes;
-      return true;
-    }
+  fits(...[v, rect]: [PictureVersion, R]): boolean {
+    // The frame's first new raster is admitted whatever its size, so every present makes progress.
+    if (this.#gridBytes === 0 || this.#gridBytes + rasterBytes(rect) <= this.#gridBudget) return true;
     const detail = `its new raster (${widthOf(rect)}×${heightOf(rect)} device px) would take this frame's new picture rasters past ${mb(this.#gridBudget)} MB`;
-    if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind: "raster" });
+    const kind = this.#defer ? "raster" : "late";
+    if (!this.#work.refusedTurns.some((r) => r.picture === v.key)) this.#work.refusedTurns.push({ picture: v.key, detail, kind });
+    // A frame that must be complete (a capture, a browser's last retry) draws it anyway, named.
+    if (!this.#defer) return true;
+    this.stats.tilesRefused++;
     return false;
+  }
+
+  /** Count a new raster over `rect` against the budget, never refusing (a nested tile, or a cell already admitted). */
+  charge(rect: R): void {
+    this.#gridBytes += rasterBytes(rect);
   }
 
   /** How placement `m` (device transform, translation snapped) of `v` draws, judged before anything is drawn. */

@@ -195,7 +195,8 @@ export async function placeMultiply(handle: GpuHandle): Promise<void> {
   const COLOURS = ["#ff0000", "#00ff00", "#0000ff", undefined] as const;
   const grid = { width: 200, height: 100 };
   const run = async (multiply: boolean): Promise<{ draws: number; pixels: Awaited<ReturnType<typeof renderOnce>> }> => {
-    const renderer = new GpuRenderer(handle);
+    // The tile path's batching of placements (the mesh path draws each placement in its own range, plan Track 4).
+    const renderer = new GpuRenderer(handle, { meshes: false });
     try {
       const scene = new SceneRecorder(grid).record((v) => Array.from({ length: 100 }, (_, i) => {
         const colour = COLOURS[i % 4];

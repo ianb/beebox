@@ -24,6 +24,9 @@ import { clipBox, fillRings } from "./rings.js";
 import { TurnedLayers, fixedWindow } from "./turns.js";
 import type { WorkTally } from "./work.js";
 
+/** A box rounded out to whole pixels: an estimate of a tile's raster before it is lowered (bounds.ts boxes are conservative for most kinds). */
+const reachRect = (b: { x0: number; y0: number; x1: number; y1: number }): R => ({ x0: Math.floor(b.x0) - 1, y0: Math.floor(b.y0) - 1, x1: Math.ceil(b.x1) + 1, y1: Math.ceil(b.y1) + 1 });
+
 export const modeOf = (b: BlendMode): number => BLEND_MODES.indexOf(b);
 
 /** A version's box as a rect geometry (a self-sizing picture's from its drawing), where its `background` fills. */
@@ -54,12 +57,12 @@ export class PicturePlacer<H extends PlaceTarget> {
   /** Per picture key: tiles lowered this frame and their CPU milliseconds (`FrameStats.pictures`). */
   readonly #cost = new Map<string, { key: string; tiles: number; ms: number }>();
 
-  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R }) {
+  constructor(a: { rasters: RasterCache; ratio: number; colors: ColorParser; work: WorkTally; lower: LowerBody<H>; canvas: R; defer: boolean }) {
     this.#rasters = a.rasters;
     this.#ratio = a.ratio;
     this.#colors = a.colors;
     this.#lower = a.lower;
-    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas });
+    this.#turned = new TurnedLayers({ ratio: a.ratio, work: a.work, canvas: a.canvas, defer: a.defer });
   }
 
   /** Canonical layers drawn afresh and reused, target pixels composited through them, and placements refused one (`FrameStats.turns`). */
@@ -146,10 +149,14 @@ export class PicturePlacer<H extends PlaceTarget> {
     }
     const drawing = this.#drawing.get(v)?.get(key);
     if (drawing !== undefined) return drawing;
+    // A top-level grid tile whose whole cell is past the frame's budget for new rasters is refused before it is
+    // lowered (named): its placements skip it this frame, nothing is kept, and it is not shared with a nested
+    // placement of the same tile, which draws its own. A nested tile is always drawn, so no kept tile misses a part.
+    if (!canonical && a.here.top && !this.#turned.fits(v, inter(a.region.visible, reachRect(versionReach(v, a.rm))))) return { name: `refused tile ${key} of "${v.key}"`, rect: EMPTY, items: [], clips: [], fx: undefined };
     const t0 = performance.now();
     const lowered = this.#lower(v, a);
-    // A grid tile past the frame's budget for new rasters is not drawn (named); its placements skip it this frame.
-    const job = canonical || isEmpty(lowered.rect) || this.#turned.drawAfresh(v, lowered.rect) ? lowered : { ...lowered, rect: EMPTY, items: [], clips: [] };
+    if (!canonical && !isEmpty(lowered.rect)) this.#turned.charge(lowered.rect);
+    const job = lowered;
     if (canonical && !isEmpty(job.rect)) {
       job.rect = pad(job.rect, 1);
       if (turned) this.#turned.stats.drawn++;
@@ -157,9 +164,7 @@ export class PicturePlacer<H extends PlaceTarget> {
     }
     const cost = this.#cost.get(v.key) ?? { key: v.key, tiles: 0, ms: 0 };
     this.#cost.set(v.key, { key: v.key, tiles: cost.tiles + 1, ms: cost.ms + performance.now() - t0 });
-    if (job !== lowered) {
-      // Not kept: the next frame may draw it.
-    } else if (isEmpty(job.rect)) this.#rasters.store(v, { key, rect: EMPTY, tex: undefined });
+    if (isEmpty(job.rect)) this.#rasters.store(v, { key, rect: EMPTY, tex: undefined });
     else job.keep = { version: v, key };
     const map = this.#drawing.get(v) ?? new Map<string, Job>();
     map.set(key, job);

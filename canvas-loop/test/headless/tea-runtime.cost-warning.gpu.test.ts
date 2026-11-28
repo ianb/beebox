@@ -65,7 +65,7 @@ test("one large picture turned every frame warns by the tile pixels it redraws",
       return v.at({ translate: [450, 350], rotate: model.frame * 0.05 }, v.place(big, -400, -300));
     },
   });
-  const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(turning, { outDir: tmpDir(), frames: 3, every: 1, ratio: 2, tiles: true }));
   assert.equal(result.warnings.length, 1, result.warnings.join("\n"));
   assert.match(result.warnings[0] ?? "", /^slow frame 1: [\d.]+ M device pixels of picture tiles redrawn, over the budget of 1\.5 M .* Most from picture "big"/u);
 });
@@ -172,7 +172,7 @@ test("one large picture placed fifty times over itself warns by the pixels compo
       return Array.from({ length: 50 }, (_, i) => v.place(card, 10 + (i % 5), 10 + (i % 7)));
     },
   });
-  const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2 }));
+  const result = await teaRun(teaRunOptions(stacked, { outDir: tmpDir(), frames: 2, every: 1, ratio: 2, tiles: true }));
   const over = result.warnings.find((w) => w.includes("pixels composited"));
   assert.ok(over !== undefined, result.warnings.join("\n"));
   // Judged on the frame the picture is first drawn too: laying it down fifty times is not part of drawing it.
@@ -199,17 +199,17 @@ test("twelve large washed pictures share one frame's budget for fixed layers; th
   }
 });
 
-test("new picture rasters past the frame's grid budget are not drawn, and named once", async () => {
-  // 150 distinct canvas-sized pictures on a 400×300 canvas: 64 MB of new rasters (the floor: four whole tiles) draw, the rest wait.
+test("new picture rasters past the frame's grid budget are named once; a headless run draws them all", async () => {
+  // 150 distinct canvas-sized pictures on a 400×300 canvas: past 64 MB of new rasters (the floor) a browser frame would wait for them.
   const many = toTeaModule({
     canvas: { width: 400, height: 300 },
     ...ticks,
     draw: (v: View) => Array.from({ length: 150 }, (_, i) => v.place(v.picture({ key: `sheet-${i}`, width: 400, height: 300 }, () => v.rect(0, 0, 400, 300, { fill: `rgba(${i * 3},90,140,0.02)` })), 0, 0)),
   });
-  const result = await teaRun(teaRunOptions(many, { outDir: tmpDir(), frames: 1 }));
-  const named = result.warnings.filter((w) => w.includes("was not drawn"));
+  const result = await teaRun(teaRunOptions(many, { outDir: tmpDir(), frames: 1, tiles: true }));
+  const named = result.warnings.filter((w) => w.includes("would wait for a later frame"));
   assert.ok(named.length > 0, result.warnings.join("\n"));
-  assert.match(named[0] ?? "", /^frame 0: picture "sheet-\d+" was not drawn: its new raster \(\d+×\d+ device px\) would take this frame's new picture rasters past 64 MB/u);
+  assert.match(named[0] ?? "", /^frame 0: picture "sheet-\d+" would wait for a later frame in a browser: its new raster \(\d+×\d+ device px\) would take this frame's new picture rasters past 64 MB/u);
 });
 
 test("a washed picture wholly off the canvas draws nothing", async () => {

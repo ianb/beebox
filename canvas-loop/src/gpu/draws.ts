@@ -114,6 +114,15 @@ function layerSource(job: Job): Source | undefined {
   return picture === undefined ? undefined : { key: JSON.stringify(["placed", picture]), label: `picture ${JSON.stringify(picture)} placed` };
 }
 
+const isBatch = (it: Item): boolean => it.k === "layer" && it.job.mesh !== undefined;
+
+/** Work that runs between the layer's draw passes: a smudge or wet stroke (a compute dispatch), or a mesh batch (its own passes). */
+function interruptOf(...[it, a]: [Item, { f: Frame; tex: GPUTexture; rect: Job["rect"] }]): (() => void) | undefined {
+  if (it.k === "smear") return () => a.f.smear.encode(it.smear, { f: a.f, tex: a.tex, rect: a.rect, clip: it.clip ?? undefined });
+  if (it.k === "layer" && it.job.mesh !== undefined) return () => a.f.mesh(it.job, { tex: a.tex, rect: a.rect });
+  return undefined;
+}
+
 /** Encode `job` (its sources already encoded) and leave its finished layer in `job.tex`. */
 export function encodeJob(job: Job, f: Frame): void {
   f.stats.jobs++;
@@ -123,7 +132,8 @@ export function encodeJob(job: Job, f: Frame): void {
   if (w > most || h > most) throw new GpuRenderError({ detail: `the layer for ${job.name} is ${w}×${h} device px, larger than this GPU's largest texture (${most} px a side)` });
   const tex = f.pool.acquire({ w, h, format: "rgba8unorm" });
   const peakOf = (it: Item): number | undefined => f.peaks?.slots.get(it);
-  const items = job.items.map((it) => ({ it, recs: withPeak(itemRecs(it, job.rect), peakOf(it)), box: inter(it.box, job.rect) })).filter((x) => !isEmpty(x.box));
+  // A mesh batch has no records: it is drawn by its own passes in its place (`interruptOf`).
+  const items = job.items.map((it) => ({ it, recs: isBatch(it) ? [] : withPeak(itemRecs(it, job.rect), peakOf(it)), box: inter(it.box, job.rect) })).filter((x) => !isEmpty(x.box));
   // Backdrop draws carry their copy's box.
   const itemRecsAll = items.map((x) => (pipeOf(x.it) === "backdrop" ? x.recs.map((r) => ({ ...r, bd: x.box })) : x.recs));
   const all: Rec[] = itemRecsAll.flat();
@@ -150,10 +160,11 @@ export function encodeJob(job: Job, f: Frame): void {
   };
   for (const [k, { it, box }] of items.entries()) {
     const recs = itemRecsAll[k] ?? [];
-    if (it.k === "smear") {
+    const interrupt = interruptOf(it, { f, tex, rect: job.rect });
+    if (interrupt !== undefined) {
       flush();
       pass.end();
-      f.smear.encode(it.smear, { f, tex, rect: job.rect, clip: it.clip ?? undefined });
+      interrupt();
       pass = beginPass(f, { tex, clear: false, kind: "draw" });
       continue;
     }
