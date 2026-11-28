@@ -4,8 +4,9 @@
 // the GPU renderer's lowering and encoding, the HTML layer), which picture
 // keys were recorded or lowered afresh, and when each batch of input reached
 // the GPU. Off unless the page set `globalThis.__canvasLoopPerf` before this
-// module loaded. Off, `probe` is undefined: a call site is an optional-chain
-// check, or `timed`/`looped`, which call their function and nothing else.
+// module loaded. Off, `probe` is undefined: a per-input call site (update,
+// freeze, hit test) is one undefined check; a per-frame one (`timed`, `looped`)
+// also makes the closure it calls (about seven a frame), and nothing else.
 import type { SurfaceRenderer } from "./scene/surface.js";
 import type { PerfInput, PerfLoop, PerfPicture, PerfPresent, PerfTake } from "../core/perf-data.js";
 

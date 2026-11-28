@@ -30,7 +30,7 @@ export interface PerfPresent {
   /** A draw put on screen again without a `draw` call (waking, a resize). */
   readonly again: boolean;
   readonly start: number;
-  /** When the frame's GPU work was submitted, and when the GPU finished it. */
+  /** When the renderer finished presenting the frame (submitted, its GPU errors checked), and when the GPU queue finished. */
   readonly submitted: number;
   gpuDone: number | undefined;
   readonly spans: Record<string, number>;

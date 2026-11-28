@@ -46,6 +46,16 @@ export interface PerfResult {
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
+/** After the last step: the next fixed step and its present, with room for a slow frame. */
+const DRAIN_MS = 250;
+
+async function canvasBox(page: Page): Promise<CanvasBox> {
+  const c: unknown = await page.evaluate("__canvasLoopPerf.canvas()");
+  if (typeof c !== "object" || c === null) throw new CdpError({ detail: "the page has no canvas to aim at" });
+  const n = (k: string): number => Number(Reflect.get(c, k));
+  return { left: n("left"), top: n("top"), width: n("width"), height: n("height"), logicalWidth: n("logicalWidth"), logicalHeight: n("logicalHeight") };
+}
+
 async function load(page: Page, a: { url: string; options: PerfOptions }): Promise<{ box: CanvasBox; gestures: readonly string[] }> {
   const { viewport, dpr } = a.options;
   await page.send("Emulation.setDeviceMetricsOverride", { width: viewport.width, height: viewport.height, deviceScaleFactor: dpr, mobile: false });
@@ -72,25 +82,32 @@ function isRun(v: unknown): v is PerfRun {
 }
 
 export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
-  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace });
-  const server = await serve(html);
-  const browser = await launchChrome({ headed: options.headed });
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
+  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace });
+  const server = await serve(html);
+  const browser = await launchChrome({ headed: options.headed }).catch(async (error: unknown) => {
+    await server.close();
+    throw error;
+  });
   const runs: PerfResult["runs"][number][] = [];
   let script: PerfScript | undefined;
   try {
     for (let r = 0; r < options.repeat; r++) {
       const { page } = browser;
-      const { box, gestures } = await load(page, { url: server.url, options });
-      script ??= options.script === undefined ? defaultScript({ size: { width: box.logicalWidth, height: box.logicalHeight }, gestures }) : readScript(resolve(options.script));
+      const { box: first, gestures } = await load(page, { url: server.url, options });
+      script ??= options.script === undefined ? defaultScript({ size: { width: first.logicalWidth, height: first.logicalHeight }, gestures }) : readScript(resolve(options.script));
       await sleep(options.warmup);
+      // The box as it is when input starts (layout can move during the warm-up).
+      const box = await canvasBox(page);
       const steps = script.steps;
       const measured = await traceRun(page, {
         on: options.trace,
         run: async () => {
           await page.evaluate("__canvasLoopPerf.begin()");
           await playScript({ page, box, steps });
+          // Let the last inputs fold and their frame reach the GPU before the snapshot.
+          await sleep(DRAIN_MS);
           return page.evaluate("__canvasLoopPerf.end()");
         },
       });

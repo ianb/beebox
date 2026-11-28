@@ -71,8 +71,14 @@ export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
     "about:blank",
   ];
   const child = spawn(binary, args, { stdio: "ignore" });
-  const cleanup = (): void => {
-    if (child.exitCode === null) child.kill();
+  const exited = new Promise<void>((resolve) => {
+    child.once("exit", () => resolve());
+    // A binary that cannot start: waitForPort sees no port and reports it.
+    child.once("error", () => resolve());
+  });
+  const cleanup = async (): Promise<void> => {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await Promise.race([exited, new Promise((r) => setTimeout(r, 5000))]);
     rmSync(profile, { recursive: true, force: true });
   };
   try {
@@ -83,15 +89,14 @@ export async function launchChrome(a: { headed: boolean }): Promise<Browser> {
     const session: unknown = typeof attached === "object" && attached !== null ? Reflect.get(attached, "sessionId") : undefined;
     if (typeof session !== "string") throw new CdpError({ detail: "attaching to the page gave no session" });
     const close = async (): Promise<void> => {
-      await cdp.send({ method: "Browser.close" }).catch(() => {});
+      await Promise.race([cdp.send({ method: "Browser.close" }).catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
       cdp.close();
-      await new Promise((r) => setTimeout(r, 200));
-      cleanup();
+      await cleanup();
     };
     const product: unknown = typeof version === "object" && version !== null ? Reflect.get(version, "product") : undefined;
     return { binary, version: String(product ?? "?"), page: new Page({ cdp, session }), close };
   } catch (error) {
-    cleanup();
+    await cleanup();
     throw error;
   }
 }

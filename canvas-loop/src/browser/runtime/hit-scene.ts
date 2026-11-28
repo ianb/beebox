@@ -10,7 +10,7 @@ import type { ParamsDecl, ParamValues } from "../../core/tea.js";
 import { hitTest } from "../../scene/hit/walk.js";
 import type { Hit } from "../../scene/hit/walk.js";
 import type { Scene } from "../../scene/nodes.js";
-import { timed } from "../perf-probe.js";
+import { probe, timed } from "../perf-probe.js";
 
 /** The state a scene is drawn from. Both are replaced, never changed, so states compare by reference. */
 export interface DrawState {
@@ -52,7 +52,8 @@ export class HitScenes {
   /** The named drawings under `point` (canvas pixels). */
   at(point: Vec2): Hit {
     const scene = this.#scene();
-    return scene === undefined ? NO_HIT : timed("hit.test", () => hitTest(scene, point));
+    if (scene === undefined) return NO_HIT;
+    return probe === undefined ? hitTest(scene, point) : probe.time("hit.test", () => hitTest(scene, point));
   }
 
   #scene(): Scene | undefined {

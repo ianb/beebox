@@ -67,7 +67,7 @@ export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: 
   addEventListener("error", (e) => h.errors.push(`error: ${e.message}`));
   addEventListener("unhandledrejection", (e) => h.errors.push(`unhandled rejection: ${String(e.reason)}`));
   // Before the figure's own listeners: an input dates from its DOM event, not from when the runtime queued it.
-  for (const type of ["wheel", "pointerdown", "pointermove", "pointerup", "keydown"] as const) addEventListener(type, (e) => h.probe?.event(e.timeStamp), { capture: true, passive: true });
+  for (const type of ["wheel", "pointerdown", "pointermove", "pointerup", "pointercancel", "pointerleave", "keydown", "keyup"] as const) addEventListener(type, (e) => h.probe?.event(e.timeStamp), { capture: true, passive: true });
   let figure: SceneFigure | undefined;
   const mounted = mountSketch(host, {
     module,
@@ -82,8 +82,15 @@ export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: 
       });
     },
   });
-  h.setParam = mounted.setParam;
-  h.trigger = mounted.trigger;
+  // A call from the tool dates its input from the call, as a DOM event dates a figure's.
+  h.setParam = (name, value) => {
+    h.probe?.event(performance.now());
+    mounted.setParam(name, value);
+  };
+  h.trigger = (name) => {
+    h.probe?.event(performance.now());
+    mounted.trigger(name);
+  };
   const origWarn = console.warn.bind(console);
   console.warn = (...args: unknown[]): void => {
     h.warnings.push(args.map(String).join(" "));

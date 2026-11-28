@@ -66,12 +66,14 @@ export interface RunSummary {
 
 export function dist(values: readonly number[]): Dist {
   const s = values.toSorted((a, b) => a - b);
-  const at = (q: number): number => s[Math.min(s.length - 1, Math.floor(q * s.length))] ?? 0;
+  // Nearest rank: the smallest value with at least a share q of the values at or below it.
+  const at = (q: number): number => s[Math.max(0, Math.ceil(q * s.length) - 1)] ?? 0;
   return { n: s.length, p50: at(0.5), p95: at(0.95), max: s.at(-1) ?? 0 };
 }
 
-function intervals(times: readonly number[]): number[] {
-  return times.slice(1).map((t, i) => t - (times[i] ?? t));
+/** The gaps between consecutive times, each with the time it ends at (a gap belongs to the window it ends in). */
+function intervals(times: readonly number[]): { end: number; gap: number }[] {
+  return times.slice(1).map((t, i) => ({ end: t, gap: t - (times[i] ?? t) }));
 }
 
 function addSpans(into: Map<string, { total: number; frames: number[]; calls: number }>, frame: { spans: Readonly<Record<string, number>>; calls?: Readonly<Record<string, number>> }): void {
@@ -94,9 +96,10 @@ function spansIn(a: { loops: readonly PerfLoop[]; presents: readonly PerfPresent
 
 function windowSummary(run: PerfRun, w: { label: string; from: number; to: number }): WindowSummary {
   const inside = (t: number): boolean => t >= w.from && t < w.to;
-  const rafs = run.rafs.filter(inside);
-  const frameGaps = intervals(rafs);
-  const presents = run.probe.presents.filter((p) => inside(p.submitted) && !p.again);
+  const frameGaps = intervals(run.rafs).flatMap((g) => (inside(g.end) ? [g.gap] : []));
+  const shown = run.probe.presents.filter((p) => !p.again);
+  const presents = shown.filter((p) => inside(p.submitted));
+  const presentGaps = intervals(shown.map((p) => p.submitted)).flatMap((g) => (inside(g.end) ? [g.gap] : []));
   const seconds = Math.max(1e-3, (w.to - w.from) / 1000);
   const inputs = run.probe.inputs.filter((i) => inside(i.folded) && i.submitted !== undefined);
   const loops = run.probe.loops.filter((l) => inside(l.at));
@@ -108,7 +111,7 @@ function windowSummary(run: PerfRun, w: { label: string; from: number; to: numbe
     label: w.label,
     ms: w.to - w.from,
     frames: { ...dist(frameGaps), over20: frameGaps.filter((g) => g > 20).length, over33: frameGaps.filter((g) => g > 33.4).length, over50: frameGaps.filter((g) => g > 50).length },
-    presents: { n: presents.length, perSecond: presents.length / seconds, interval: dist(intervals(presents.map((p) => p.submitted))) },
+    presents: { n: presents.length, perSecond: presents.length / seconds, interval: dist(presentGaps) },
     latency: { first: dist(inputs.map((i) => (i.submitted ?? 0) - i.first)), last: dist(inputs.map((i) => (i.submitted ?? 0) - i.last)) },
     loop: dist(loops.map((l) => l.ms)),
     gpu: dist(presents.flatMap((p) => (p.gpuDone === undefined ? [] : [p.gpuDone - p.submitted]))),

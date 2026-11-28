@@ -54,7 +54,7 @@ function timing(o: object, where: string): { every?: number; ms: number } {
   return { ms: num(Reflect.get(o, "ms"), `${where}.ms`), ...(every === undefined ? {} : { every }) };
 }
 
-function step(o: unknown, i: number): Step {
+function parseStep(o: unknown, i: number): Step {
   const where = `step ${String(i + 1)}`;
   if (typeof o !== "object" || o === null) throw new CdpError({ detail: `${where} must be an object` });
   const kind: unknown = Reflect.get(o, "do");
@@ -84,11 +84,20 @@ function step(o: unknown, i: number): Step {
   }
 }
 
+/** A step whose times and scale can be played: `ms` at least 0, `every` and `scale` above 0. */
+function checked(s: Step, i: number): Step {
+  const where = `step ${String(i + 1)}`;
+  if ((s.ms ?? 0) < 0) throw new CdpError({ detail: `${where}.ms must be at least 0` });
+  if ("every" in s && (s.every ?? 1) <= 0) throw new CdpError({ detail: `${where}.every must be above 0 ms` });
+  if (s.do === "pinch" && s.scale <= 0) throw new CdpError({ detail: `${where}.scale must be above 0` });
+  return s;
+}
+
 export function readScript(path: string): PerfScript {
   const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
   const steps: unknown = Array.isArray(raw) ? raw : typeof raw === "object" && raw !== null ? Reflect.get(raw, "steps") : undefined;
   if (!Array.isArray(steps) || steps.length === 0) throw new CdpError({ detail: `${path}: expected a list of steps, or { "steps": [...] }` });
-  return { steps: steps.map((s: unknown, i) => step(s, i)) };
+  return { steps: steps.map((s: unknown, i) => checked(parseStep(s, i), i)) };
 }
 
 /** The default script for a canvas of `size` that takes `gestures` (the sketch's `gestures.use`). */

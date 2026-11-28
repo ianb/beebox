@@ -319,7 +319,7 @@ export class Runtime {
       const emitted = this.#foldIntent(entry, intent);
       // Fire after the fold so a `param` entry's value is already applied to
       // `#params` — a watcher reading `paramValues()` sees the new value.
-      timed("onEvent", () => this.#onEvent?.(emitted));
+      this.#onEvent?.(emitted);
     }
     probe?.folded(intents.map((i) => i.type));
   }

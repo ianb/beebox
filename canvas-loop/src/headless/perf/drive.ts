@@ -34,7 +34,10 @@ async function spread(a: { n: number; ms: number; send: (i: number) => Promise<u
   const sent: Promise<unknown>[] = [];
   for (let i = 0; i < a.n; i++) {
     await sleep(start + (i * a.ms) / Math.max(1, a.n) - performance.now());
-    sent.push(a.send(i));
+    const sending = a.send(i);
+    // Heard now, so a failure while later sends are still being scheduled is not unhandled; Promise.all reports it.
+    sending.catch(() => {});
+    sent.push(sending);
   }
   await sleep(start + a.ms - performance.now());
   await Promise.all(sent);

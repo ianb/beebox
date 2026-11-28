@@ -7,6 +7,7 @@ import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, Picture, PlaceOptions, View } from "../../src/core/tea.js";
 import { sceneOutline } from "../../src/scene/outline.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
+import { dataKey, sameData } from "../../src/scene/recorder/pictures.js";
 import { createCanvas } from "@napi-rs/canvas";
 import type { Ctx2D } from "../../src/core/ctx2d.js";
 import { colorsFrom } from "../../src/scene/colors.js";
@@ -342,4 +343,17 @@ test("versions are found by their deps among many under one key: equal deps shar
   assert.equal(runs, 200);
   rec.record((v) => tiles(v, true));
   assert.equal(runs, 200, "each tile found again, none recorded twice");
+});
+
+test("dataKey is equal wherever sameData is: holes, extra array properties, key order, 0 and -0", () => {
+  const withMap = Object.assign([1], { map: 0 });
+  // An array of length 3 holding only index 0.
+  const holey: unknown[] = [1];
+  holey.length = 3;
+  const pairs: [unknown, unknown][] = [[[1], holey], [withMap, Object.assign([1], { map: 0 })], [{ a: 1, b: [0] }, { b: [-0], a: 1 }], [[Number.NaN], [Number.NaN]]];
+  for (const [a, b] of pairs) {
+    assert.ok(sameData(a, b));
+    assert.equal(dataKey(a), dataKey(b));
+  }
+  assert.notEqual(dataKey([1, 2]), dataKey({ 0: 1, 1: 2 }));
 });

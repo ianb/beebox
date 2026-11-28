@@ -39,25 +39,34 @@ export async function traceRun(page: Page, a: { on: boolean; run: () => Promise<
     });
   });
   await page.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: CATEGORIES, recordMode: "recordContinuously" } });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let ended = false;
   try {
     const value = await a.run();
+    ended = true;
     await page.send("Tracing.end");
-    await Promise.race([complete, new Promise((_, reject) => setTimeout(() => reject(new CdpError({ detail: "the trace did not finish within 60 s" })), 60_000))]);
+    await Promise.race([complete, new Promise((_, reject) => (timer = setTimeout(() => reject(new CdpError({ detail: "the trace did not finish within 60 s" })), 60_000)))]);
     return { value, events };
   } finally {
+    clearTimeout(timer);
+    // A run that failed still stops the trace, so the next command does not start one inside it.
+    if (!ended) await page.send("Tracing.end").catch(() => {});
     offData();
   }
 }
 
 const GC_EVENTS = new Set(["MinorGC", "MajorGC"]);
 
-/** Garbage collection on the page's main thread, from a trace's complete events. */
+const field = (e: unknown, k: string): unknown => (typeof e === "object" && e !== null ? Reflect.get(e, k) : undefined);
+
+/** Garbage collection on the renderer's main thread (`CrRendererMain`; workers and the browser process left out), from a trace's complete events. */
 export function traceGc(events: readonly unknown[]): GcTotal {
+  const main = new Set(events.filter((e) => field(e, "name") === "thread_name" && field(field(e, "args"), "name") === "CrRendererMain").map((e) => `${String(field(e, "pid"))}:${String(field(e, "tid"))}`));
   const durations = events.flatMap((e) => {
-    if (typeof e !== "object" || e === null) return [];
-    const name: unknown = Reflect.get(e, "name");
-    const dur: unknown = Reflect.get(e, "dur");
-    return typeof name === "string" && GC_EVENTS.has(name) && typeof dur === "number" ? [dur / 1000] : [];
+    const name = field(e, "name");
+    const dur = field(e, "dur");
+    const thread = `${String(field(e, "pid"))}:${String(field(e, "tid"))}`;
+    return typeof name === "string" && GC_EVENTS.has(name) && typeof dur === "number" && main.has(thread) ? [dur / 1000] : [];
   });
   return { n: durations.length, ms: durations.reduce((n, d) => n + d, 0), max: durations.reduce((m, d) => Math.max(m, d), 0) };
 }

@@ -63,3 +63,9 @@ test("pictures total their versions and lowered tiles; a long frame lists the ru
   assert.equal(long.runtime[0]?.name, "render.lower");
   assert.match(long.scripts[0] ?? "", /^FrameRequestCallback loop 60 ms$/u);
 });
+
+test("a gap that spans a step boundary counts in the step it ends in", () => {
+  const s = summarize({ ...run, rafs: [16, 32, 120, 136], phases: [{ label: "a", start: 0 }, { label: "b", start: 100 }] });
+  assert.equal(s.phases[1]?.frames.max, 88);
+  assert.equal(s.phases[0]?.frames.max, 16);
+});
