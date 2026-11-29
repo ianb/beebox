@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encodePng, frameFileName, hashPixels } from "./capture.js";
 import type { Pixels } from "./capture.js";
@@ -211,8 +211,10 @@ export class FrameRecorder implements SketchHost {
   /** Write the files added with `addFile` and the transcript, which names the frame images already written. */
   writeOutput(meta: RunMeta): RunResult {
     for (const [file, bytes] of this.#files) this.#write(file, bytes);
-    this.#write("transcript.md", renderTranscript(meta, this.#entries));
+    // Written beside, then renamed: a run killed mid-write leaves no partial transcript.md.
+    this.#write("transcript.md.partial", renderTranscript(meta, this.#entries));
     const transcriptPath = join(this.#deps.outDir, "transcript.md");
+    renameSync(join(this.#deps.outDir, "transcript.md.partial"), transcriptPath);
     const lines = (level: LogLevel): string[] => this.#entries.flatMap((e) => (e.kind === "log" && e.level === level ? [`frame ${e.frame}: ${e.message}`] : []));
     return {
       transcriptPath,

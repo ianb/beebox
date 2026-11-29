@@ -12,9 +12,10 @@ const DEFAULT_TIMEOUT_MS = 60_000;
 /**
  * Run `runCard` over each target in order. A SIGTERM, SIGINT or SIGHUP cancels
  * the command: the card in progress is stopped by its own signal handler (in
- * `runFigureJob`), no later card starts, and the signal is returned.
+ * `runFigureJob`) or, if it is still preparing, does not start its render;
+ * no later card starts, and the signal is returned.
  */
-export async function runCardsUntilSignal(targets: string[], runCard: (card: string) => Promise<FigureRunResult>): Promise<{ results: FigureRunResult[]; signal?: NodeJS.Signals }> {
+export async function runCardsUntilSignal(targets: string[], runCard: (card: string, cancelled: () => boolean) => Promise<FigureRunResult>): Promise<{ results: FigureRunResult[]; signal?: NodeJS.Signals }> {
   let received: NodeJS.Signals | undefined;
   const handlers = (["SIGTERM", "SIGINT", "SIGHUP"] as const).map((signal) => {
     const handler = (): void => {
@@ -27,7 +28,7 @@ export async function runCardsUntilSignal(targets: string[], runCard: (card: str
   try {
     for (const card of targets) {
       if (received !== undefined) break;
-      results.push(await runCard(card));
+      results.push(await runCard(card, () => received !== undefined));
     }
   } finally {
     for (const { signal, handler } of handlers) process.off(signal, handler);
@@ -135,7 +136,7 @@ const figureRunCommand = new Command("run")
       const targets = named.length > 0 ? named : await listCanvasLoopFigures(boxRoot);
       if (options.events !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--events needs exactly one card" });
       const timeoutMs = Number(options.timeout) > 0 ? Number(options.timeout) : DEFAULT_TIMEOUT_MS;
-      const { results, signal } = await runCardsUntilSignal(targets, async (card) => {
+      const { results, signal } = await runCardsUntilSignal(targets, async (card, cancelled) => {
         try {
           // Before preparation: preparing clears the card's last output, which a refused run keeps.
           const refusal = admissionRefusal();
@@ -149,7 +150,7 @@ const figureRunCommand = new Command("run")
             scene,
             params: options.params,
           });
-          return await runFigureJob({ boxRoot, cardRel, job, timeoutMs });
+          return await runFigureJob({ boxRoot, cardRel, job, timeoutMs, cancelled });
         } catch (error) {
           const shared = error instanceof FigureRunError && error.shared.length > 0 ? { shared: error.shared } : {};
           return { card, ok: false, errors: [errorMessage(error)], warnings: [], ...shared };
