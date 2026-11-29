@@ -60,15 +60,15 @@ function strokeWords(j: BrushJob): number[] {
   if (b.kind === "ink") return [...head, b.thinning, b.opacityByPressure ?? 0];
   if (b.kind === "smear") return [...head, b.sizeByPressure, b.flow, b.opacityByPressure];
   const base = j.prepared.base;
-  const colour = [b.hueJitter ?? 0, b.lightJitter ?? 0, base?.r ?? 0, base?.g ?? 0, base?.b ?? 0, base === undefined ? 0 : 1];
+  const color = [b.hueJitter ?? 0, b.lightJitter ?? 0, base?.r ?? 0, base?.g ?? 0, base?.b ?? 0, base === undefined ? 0 : 1];
   if (b.kind === "bristle") {
-    // Words 16, 17 and 24: the paint medium (0 for bristle lines), the pickup amount (0 without an under colour, so a miss never mixes toward black), the under colour.
+    // Words 16, 17 and 24: the paint medium (0 for bristle lines), the pickup amount (0 without an under color, so a miss never mixes toward black), the under color.
     const under = j.prepared.under;
     const medium = b.medium === undefined ? 0 : PAINT_MEDIA.indexOf(b.medium) + 1;
-    return [...head, Math.round(b.bristles), b.flow, b.load, b.spread, medium, under === undefined ? 0 : (b.pickup ?? 0), ...colour, under ?? 0];
+    return [...head, Math.round(b.bristles), b.flow, b.load, b.spread, medium, under === undefined ? 0 : (b.pickup ?? 0), ...color, under ?? 0];
   }
   const soft = b.tip === "soft" ? 1 : 0;
-  return [...head, b.sizeJitter, b.sizeByPressure, b.flow, b.opacityByPressure, b.scatter, soft, ...colour];
+  return [...head, b.sizeJitter, b.sizeByPressure, b.flow, b.opacityByPressure, b.scatter, soft, ...color];
 }
 
 /** The input bytes one contour needs on its own: a records buffer with its record, keyframes and stroke record, and a geometry buffer with its points. */

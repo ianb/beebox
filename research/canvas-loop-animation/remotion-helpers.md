@@ -10,7 +10,7 @@ Question: which Remotion helpers should canvas-loop copy, given three boxholder 
 2. **`Series` is a running cursor.** Each child starts at `cursor + offset`, then `cursor += duration + offset`. A negative `offset` overlaps. A sketch can compute this once, at module scope, into a record of typed spans.
 3. **`Loop` resets local time every iteration.** It is a `Sequence` whose `from` moves to the start of the current iteration. This differs from `t % period` only in that it also gives the iteration index and a finite `times`.
 4. **`interpolate` has four extrapolation modes and one subtle rule: `wrap` wraps the whole keyframe range before choosing a segment.** canvas-loop's `tween` holds both ends only. Today's sketches wrap by hand (`track-tea.ts` `at()`).
-5. **`@remotion/paths` gives arc-length parametrisation** (`getPointAtLength`, `getTangentAtLength`, `cutPath`). Sketches that walk people along polylines (`track-tea.ts` `loop()`, `house-tea.ts` `leg()`) fake this with frame-scaled keyframes. The algorithm is sound. Remotion's use of it recomputes per call, which a canvas-loop port should not copy.
+5. **`@remotion/paths` gives arc-length parametrization** (`getPointAtLength`, `getTangentAtLength`, `cutPath`). Sketches that walk people along polylines (`track-tea.ts` `loop()`, `house-tea.ts` `leg()`) fake this with frame-scaled keyframes. The algorithm is sound. Remotion's use of it recomputes per call, which a canvas-loop port should not copy.
 
 ## 2. Helpers
 
@@ -103,7 +103,7 @@ Observations from the code:
 - Default config: `damping 10, mass 1, stiffness 100, overshootClamping false`. `damping <= 0` throws.
 - `zeta >= 1` uses the critically damped formula, so a strongly overdamped spring (`zeta > 1`) is not solved exactly. This is my reading of the `zeta < 1 ? ... : ...` branch, not a tested result.
 - Because each step is an exact solution, step results compose, so the result is nearly independent of fps. The 64 ms cap is the exception: below about 15.6 fps one step is shortened. (Inference.)
-- Results are memoised in module-level `calculationCache` keyed by frame and config. Resuming only from an integer previous frame. This cache exists because stepping from 0 is O(frame).
+- Results are memoized in module-level `calculationCache` keyed by frame and config. Resuming only from an integer previous frame. This cache exists because stepping from 0 is O(frame).
 - `overshootClamping`: `Math.min(current, 1)` on the unit spring.
 - `from`/`to`: `interpolate(inner, [0,1], [from,to])`.
 - `delay`: subtracts from the frame (adds when `reverse`). The spring is at its start value until then (negative frame clamps to 0 in `springCalculation`).
@@ -116,7 +116,7 @@ Observations from the code:
 
 Source: `packages/core/src/easing.ts` (taken from React Native's Animated Easing).
 
-Plain curves: `step0`, `step1`, `linear`, `ease` (bezier .42,0,1,1), `quad`, `cubic`, `poly(n)`, `sin`, `circle`, `exp`, `bounce`. Parameterised factories: `elastic(bounciness)`, `back(s = 1.70158)`, `bezier(x1,y1,x2,y2)`, `spring(config)`. Combinators: `in(f) = f`, `out(f) = t => 1 - f(1 - t)`, `inOut(f)`: `t < .5 ? f(2t)/2 : 1 - f((1-t)*2)/2`. All "base" curves are ease-in shaped; `out` and `inOut` build the others. `circle` and `bounce` clamp to [0,1] so `extend` does not return NaN. `Easing.spring` runs a 30-frame spring at fps 30 mapped over `t` in [0,1]; with `allowTail` it extends past 1.
+Plain curves: `step0`, `step1`, `linear`, `ease` (bezier .42,0,1,1), `quad`, `cubic`, `poly(n)`, `sin`, `circle`, `exp`, `bounce`. Parameterized factories: `elastic(bounciness)`, `back(s = 1.70158)`, `bezier(x1,y1,x2,y2)`, `spring(config)`. Combinators: `in(f) = f`, `out(f) = t => 1 - f(1 - t)`, `inOut(f)`: `t < .5 ? f(2t)/2 : 1 - f((1-t)*2)/2`. All "base" curves are ease-in shaped; `out` and `inOut` build the others. `circle` and `bounce` clamp to [0,1] so `extend` does not return NaN. `Easing.spring` runs a 30-frame spring at fps 30 mapped over `t` in [0,1]; with `allowTail` it extends past 1.
 
 Check against canvas-loop: `ease.ts` `out-back` equals `Easing.out(Easing.back())` (I expanded both by hand; they match). `in`/`out`/`in-out` are the cubic of `Easing.in(Easing.cubic)` etc. `step` in canvas-loop (`u < 1 ? 0 : 1`) equals `step1`.
 
@@ -155,7 +155,7 @@ A `TransitionTiming` is `{getDurationInFrames({fps}): number, getProgress({frame
 - `ease.ts`: `ease(name, u)` (six named curves, clamps `u`), `tween(keys, t, ease?)` and `tweenPoint`. Per-keyframe easing: `[time, value, ease]` eases the span that starts at that keyframe. Equal times are allowed; the later key wins. Unit-free: `t` is whatever the caller passes.
 - `engine.ts`: `STEP_MS = 1000 / 60`; `tick` messages carry `frame`; `draw` sees `model.frame`.
 - `busy-square` sketches do the missing work by hand:
-  - `track-tea.ts`: `PERIOD = 2400` frames; `at()` wraps with `((frame % PERIOD) + PERIOD) % PERIOD`, finds the span by scan, and handles the wrap-around by synthesising a key at `last - PERIOD`. `loop()` computes times from distance / `speed` and then rescales to fill the period.
+  - `track-tea.ts`: `PERIOD = 2400` frames; `at()` wraps with `((frame % PERIOD) + PERIOD) % PERIOD`, finds the span by scan, and handles the wrap-around by synthesizing a key at `last - PERIOD`. `loop()` computes times from distance / `speed` and then rescales to fill the period.
   - `house-tea.ts`: `PERIOD = 4800`; `DAY` lists `{spot, stay, act}`; `STRETCHES` builds walk and stay intervals and rescales `stay` by `k` to fill the day; `routine(f)` is a lookup by frame; `errands(pokes)` chains click-driven detours, each starting at `routine(start).p`.
   - `quill-tea.ts`: `frame % 190 < 7` for blinks, `Math.sin(frame / 30)` for breathing.
   - `folk-tea.ts`: `stride: frame * min(1.4, speed) * 0.3` for gait.
@@ -273,7 +273,7 @@ Walking then reads `pointAt(table, speed * local(t, walk))`, and gait is `stride
 
 ## 6. Unverified
 
-- I did not run any Remotion code. All behaviour above comes from reading source at the commit named at the top.
+- I did not run any Remotion code. All behavior above comes from reading source at the commit named at the top.
 - The `easing`-array length validator (the "validated above" comment in `resolveEasingForSegment`): I did not read `assertValidInterpolateEasingOption` to confirm it requires `inputRange.length - 1` entries.
 - Whether `getPointAtLength`/`getTangentAtLength` cache `construct(path)` anywhere outside the files I read. I saw no cache in them.
 - The spring claims marked "inference": near fps-independence, and the 64 ms cap limit near 15.6 fps. Plot at several fps to confirm.
@@ -281,5 +281,5 @@ Walking then reads `pointAt(table, speed * local(t, walk))`, and gait is `stride
 - `@remotion/noise`: `createNoise2D(() => random(seed))` returns one constant. I did not read `simplex-noise` to see how it fills its permutation table from that.
 - `interpolateColors` space: I read `interpolateColors` and saw `interpolateColorsRGB`; I did not read the body to confirm channel-wise sRGB mixing.
 - `getSequenceBoundaryTolerance` internals. I only know it guards fractional clocks.
-- The Remotion documentation site: not consulted. Doc URLs in source comments are `https://www.remotion.dev/docs/<name>`; behaviour claims rest on source only.
+- The Remotion documentation site: not consulted. Doc URLs in source comments are `https://www.remotion.dev/docs/<name>`; behavior claims rest on source only.
 - Whether `picture` caching in canvas-loop would benefit from a premount analogue: not investigated.

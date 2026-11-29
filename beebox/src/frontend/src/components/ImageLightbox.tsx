@@ -152,12 +152,12 @@ export function ImageLightbox({ images, index, onIndexChange, onClose, onOpenCar
       {hasMany ? (
         <NavButton direction="prev" onClick={goPrev} />
       ) : null}
-      {/* The swipe peers: the neighbouring images parked one viewport to
+      {/* The swipe peers: the neighboring images parked one viewport to
           either side, so a horizontal drag reveals a real image rather than
           bare backdrop. The gesture layer translates THIS element by the same
           offset it gives the figure, so the three move as one strip. Rendered
           for the whole time the lightbox is open (not just mid-swipe) so the
-          neighbours are already decoded when the drag starts, and so the drag
+          neighbors are already decoded when the drag starts, and so the drag
           needs no React state — the offset is written straight to the DOM.
           aria-hidden: they are decorative duplicates of images the arrows and
           arrow keys already reach. */}
@@ -207,7 +207,7 @@ export function ImageLightbox({ images, index, onIndexChange, onClose, onOpenCar
         ) : null}
         {/* z-30 keeps the controls above the nav arrows (z-20). The cluster is
             positioned against the FIGURE's top-right while an arrow is against
-            the VIEWPORT's vertical centre, so for a short wide image the two
+            the VIEWPORT's vertical center, so for a short wide image the two
             land at nearly the same spot — and close must never be the thing
             that ends up underneath. This only works because the figure is
             z-auto: a z-10 there would trap this z-30 inside the figure's own
@@ -261,15 +261,15 @@ function captionOf(image: LightboxImage): string | null {
 }
 
 /**
- * One neighbouring image, parked a viewport plus {@link SWIPE_GUTTER_PX} to
- * the left or right of centre — the exact distance a committed swipe travels,
- * so the peer lands dead centre and the index change swaps identical pixels
+ * One neighboring image, parked a viewport plus {@link SWIPE_GUTTER_PX} to
+ * the left or right of center — the exact distance a committed swipe travels,
+ * so the peer lands dead center and the index change swaps identical pixels
  * instead of jumping.
  *
  * It mirrors the real figure's whole layout, not just the image: same height
- * cap, and the caption rendered below in the same column. The figure centres
+ * cap, and the caption rendered below in the same column. The figure centers
  * image-plus-caption as a unit, which pushes a captioned image ABOVE the
- * viewport's middle — a peer that centred only its image would sit lower and
+ * viewport's middle — a peer that centered only its image would sit lower and
  * jog vertically the moment the swap happened.
  */
 function SwipePeer({ image, side }: { image: LightboxImage | undefined; side: "prev" | "next" }) {
@@ -286,7 +286,7 @@ function SwipePeer({ image, side }: { image: LightboxImage | undefined; side: "p
         <img
           src={image.src}
           alt=""
-          // A neighbour should not compete with the visible image; React 18
+          // A neighbor should not compete with the visible image; React 18
           // passes unknown lowercase attributes through, its types omit this one.
           {...{ fetchpriority: "low" }}
           className={`max-w-full rounded shadow-lg ${captionText ? "max-h-[80vh]" : "max-h-[92vh]"} ${fitWidth === null ? "" : "bg-white"}`}

@@ -49,7 +49,7 @@ export const ENVIRONMENT_FAILURE_FILES = 20;
  * count alone would bisect a loader failure into thirteen bogus issues.
  *
  * A directory alone is not enough evidence (a real bug in one module breaks its
- * neighbours too), so the cluster also has to fail the SAME way: identical
+ * neighbors too), so the cluster also has to fail the SAME way: identical
  * first error line across every file in it. That is what a loader or install
  * failure looks like and what a set of genuine bugs does not.
  */

@@ -166,7 +166,7 @@ export async function originCrossingBatches(handle: GpuHandle): Promise<void> {
     assert.ok(got.draws <= 2, `a dot ${what}: ${got.draws} draws`);
     assert.ok(Buffer.from(got.data).equals(Buffer.from(inside.data)), `a dot ${what} draws the same bytes`);
   }
-  // A blur's lowered raster reaches a device pixel or two past `versionReach`: the grid's margin holds it, centred or not, at ratios 1 and 2.
+  // A blur's lowered raster reaches a device pixel or two past `versionReach`: the grid's margin holds it, centered or not, at ratios 1 and 2.
   for (const ratio of [1, 2]) {
     for (const [cx, cy] of [[0, 0], [20, 20]] as const) {
       const blurred = await placedDots(handle, { body: (v) => v.circle(cx, cy, 3, { fill: "#204080", effects: { blur: 2 } }), dx: -cx, dy: -cy, ratio });

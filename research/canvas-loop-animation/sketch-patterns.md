@@ -4,7 +4,7 @@ Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `canva
 
 **Method and caveats.** Counts come from regex greps, so they undercount renamed variants and overcount false matches. "Unique" counts leave out 15 variant copies in `pointer-forest/pass1`, `pass2`, `v3/` and `busy-square/v1/` (about 4,000 lines), which are older versions of the same sketches. Everything is dated in frames, so every "signature" below is the seconds version. Paths are relative to `~/src/workstream-exhibits/canvas-brushes/canvas-loop-pieces/` (written `P/`) or `canvas-loop/src/` (written `official/`).
 
-Already in the library, so not reported: `v.tween`, `tweenPoint`, `ease`, `noise`, `toCanvas`, gradients, `at`, `group`, `clip`, `row`/`column`, `text` wrapping and centring (no sketch wraps words or centres text by hand), `u.random`, `randomChoice`, `record`, and `oklch()`/`color-mix()` parsing (since 2026-11-16, per `pointer-forest/FRICTION.md` F1).
+Already in the library, so not reported: `v.tween`, `tweenPoint`, `ease`, `noise`, `toCanvas`, gradients, `at`, `group`, `clip`, `row`/`column`, `text` wrapping and centering (no sketch wraps words or centers text by hand), `u.random`, `randomChoice`, `record`, and `oklch()`/`color-mix()` parsing (since 2026-11-16, per `pointer-forest/FRICTION.md` F1).
 
 One headline fact: `v.tween`/`v.ease` appear in only 2 unique piece files (`harbour-tea`, `thimble-quay/live-tea`). The other pieces rewrite interpolation by hand. Section 3 asks why.
 
@@ -23,7 +23,7 @@ Rank is by occurrences times how many folders repeat it. "Plan" is whether the d
 | 7 | Seeded `rng(seed)` (mulberry32) for module-level scatter | 3 byte-identical copies in 3 folders (`diff` empty), busy-square 52 call sites, 4 more copies in forest variants | `P/busy-square/color-tea.ts:31`, `pointer-forest/color-tea.ts:31`, `lsystem-jungle/color-tea.ts:31` | no | `rng(seed)`; `u.random` cannot be used at module load (section 2, B) |
 | 8 | Outline wobble `wobble(pts, {seed, amp, step, closed})` | 3 identical copies in 3 folders; 43 call sites (busy-square 41: `town-tea` 24, `harbour` 9, `park` 6) | `P/busy-square/paint-tea.ts:35`, `mochi-must-not-fall/brush-tea.ts:47`, `thimble-quay/ink-tea.ts:42` | no | geometry module (section 2, C) |
 | 9 | Numeric toolkit: `clamp01`, `lerp`, `smooth`/`ramp`/`bump`, `mix` | `clamp01` in 8 files (6 folders), `lerp` in 3 folders, smoothstep in 9 files, `ramp`/`bump` in 2 | `P/mochi-must-not-fall/brush-tea.ts:22-29`, `thimble-quay/ink-tea.ts:11-20`, `lsystem-jungle/lsys-tea.ts:78-80`, `pointer-forest/tree-tea.ts:125`, `official/site/file-room-layout-tea.ts:7-16` | partly (clamping lives inside `progress`) | `clamp`, `lerp`, `remap`, `smoothstep`, `mod` (section 2, D) |
-| 10 | Colour: `ok(Lch, alpha)`, `toward` (OKLab mix), `shift` | 3 identical `color-tea.ts` in 3 folders (+4 variant copies), 1 own `ok` in `fractal-paint`, RGB `mix/hex/shade` in thimble | `P/busy-square/color-tea.ts:9-26`, `lsystem-jungle/color-tea.ts`, `fractal-paint/sketch-tea.ts:42`, `thimble-quay/ink-tea.ts:22-40` | no | colour module (section 2, E) |
+| 10 | Color: `ok(Lch, alpha)`, `toward` (OKLab mix), `shift` | 3 identical `color-tea.ts` in 3 folders (+4 variant copies), 1 own `ok` in `fractal-paint`, RGB `mix/hex/shade` in thimble | `P/busy-square/color-tea.ts:9-26`, `lsystem-jungle/color-tea.ts`, `fractal-paint/sketch-tea.ts:42`, `thimble-quay/ink-tea.ts:22-40` | no | color module (section 2, E) |
 | 11 | Polar and circle points: `cos(i/n * TAU) * r` | `Math.PI * 2` 75 hits in 33 files; `cos(a) *` 49 hits in 17 files; `TAU` defined by hand in a site file | `P/busy-square/sky-tea.ts:220,399`, `thimble-quay/live-tea.ts:711`, `official/site/file-room-layout-tea.ts:5` | no | `polar(cx, cy, r, a)`, `ring(n, cx, cy, r, a0?)` in geometry |
 | 12 | Arcs for thrown or flying things: `sin(PI*u) * h`, `4*u*(1-u)*h`, juggling | 9 hits in 6 files; mochi, thimble, busy-square, site | `P/mochi-must-not-fall/rules-tea.ts:199,208`, `thimble-quay/live-tea.ts:331,340,506`, `thimble-quay/town-tea.ts:334`, `busy-square/folk-tea.ts:362-379`, `official/site/file-room-clerk-tea.ts:44` | no | `hump(u)` in motion (section 2, F) |
 | 13 | Walk stride, bob, blink on a frame modulus | stride 11 hits in 6 files; blink 17 in 4 files | `P/busy-square/track-tea.ts:33`, `folk-tea.ts:79-80,223`, `quill-tea.ts:47,142-143`, `sky-tea.ts:268` | no (creature helpers deferred) | covered by `phase` + `wave` if stride is distance-driven (section 2, G) |
@@ -33,7 +33,7 @@ Rank is by occurrences times how many folders repeat it. "Plan" is whether the d
 | 17 | Day/night and other hour-of-day ramps | 2 folders | `P/thimble-quay/model-tea.ts:53-65`, `busy-square/house-tea.ts:82-99` | yes via `tween` on hours | no new helper (section 3) |
 | 18 | Per-tick physics: `vy += GRAVITY`, follower `x += (target - x) * 0.035` | gravity 3 official examples + mochi; follower 3 hits | `official/examples/bounce-tea.ts:36-43`, `sound-tea.ts:57-58`, `P/thimble-quay/layout-tea.ts:209`, `busy-square/sketch-tea.ts:77` | no, excluded by plan | leave out (section 2, F) |
 
-Patterns checked and not worth a helper: word wrap and text centring (the library does them), speech bubbles (three versions with different layout and timing: `busy-square/house-tea.ts:913`, `sketch-tea.ts:309`; they are drawing, not motion), grids (58 hits, all mochi's board geometry), shadows (one `groundShadow`), facing flip (`scale: [flip, 1]` appears about 6 times but it is one expression), `wrapDx` for a wrapping sky (one file).
+Patterns checked and not worth a helper: word wrap and text centering (the library does them), speech bubbles (three versions with different layout and timing: `busy-square/house-tea.ts:913`, `sketch-tea.ts:309`; they are drawing, not motion), grids (58 hits, all mochi's board geometry), shadows (one `groundShadow`), facing flip (`scale: [flip, 1]` appears about 6 times but it is one expression), `wrapDx` for a wrapping sky (one file).
 
 ## 2. Top patterns the plan does not cover
 
@@ -71,9 +71,9 @@ Signature: `hash(...n: number[]): number` (0..1, salt as a trailing argument), `
 
 Every folder redefines `clamp01`, and four define `lerp` and `smooth` (`brush-tea.ts:22-29`, `ink-tea.ts:11-20`, `lsys-tea.ts:78-80`, `file-room-layout-tea.ts:7-16`). `thimble-quay/ink-tea.ts:23` adds `ramp(x, a, b)` = smooth(clamp01((x−a)/(b−a))), which `nightOf` calls three times. Signatures: `clamp(x, lo = 0, hi = 1)`, `lerp(a, b, t)`, `remap(x, a, b, c, d, ease?)`, `smoothstep(e0, e1, x)`, `mod(x, n)` (the `((x % n) + n) % n` idiom appears in `track-tea.ts:20,57`, `house-tea.ts:82`, `folk-tea.ts:367`). Put these in `motion`: they are the parts `progress` is built from, one more module for six one-liners costs more than it saves.
 
-### E. Colour (rank 10)
+### E. Color (rank 10)
 
-Three `color-tea.ts` files are byte-identical and a fourth reimplements `ok`. The library now parses `oklch()`, so the remaining need is the value side: `oklch(l, c, h, a?)` to a string, `mixOklab(a, b, t)` (the `toward` function, which uses OKLab-straight mixing to keep hue from swinging through grey), and `shift(c, dL, dC, dh)`. Colours are plain triples, which keeps them valid in a `Model`. Belongs in a colour module, `@ianbicking/canvas-loop/colour`. Not motion.
+Three `color-tea.ts` files are byte-identical and a fourth reimplements `ok`. The library now parses `oklch()`, so the remaining need is the value side: `oklch(l, c, h, a?)` to a string, `mixOklab(a, b, t)` (the `toward` function, which uses OKLab-straight mixing to keep hue from swinging through gray), and `shift(c, dL, dC, dh)`. Colors are plain triples, which keeps them valid in a `Model`. Belongs in a color module, `@ianbicking/canvas-loop/color`. Not motion.
 
 ### F. Arc, decay, and per-tick physics
 
@@ -100,7 +100,7 @@ Three `color-tea.ts` files are byte-identical and a fourth reimplements `ok`. Th
 
 | Duplicate | Where | Notes |
 |---|---|---|
-| `color-tea.ts` (`ok`, `toward`, `shift`, `rng`) | byte-identical in `busy-square`, `lsystem-jungle`, `pointer-forest` (+3 more in forest variants) | One colour module plus one rng export removes 3 + 4 copies |
+| `color-tea.ts` (`ok`, `toward`, `shift`, `rng`) | byte-identical in `busy-square`, `lsystem-jungle`, `pointer-forest` (+3 more in forest variants) | One color module plus one rng export removes 3 + 4 copies |
 | `hash` + `wave` (1D noise) + `clamp01` + `lerp` + `smooth` | `busy-square/paint-tea.ts`, `mochi-must-not-fall/brush-tea.ts`, `thimble-quay/ink-tea.ts` | The same file written three times; `mochi` and `thimble` even share the comment |
 | `wobble(pts, {seed, amp, step, closed})` and `blob` | same three files | Identical signature |
 | `clamp01` only | `pointer-forest/tree-tea.ts:125`, `lsystem-jungle/lsys-tea.ts:78`, `official/site/file-room-layout-tea.ts:7` | Plus the hand-rolled `Math.min(1, Math.max(0, x))` inline in 25 files |
@@ -114,4 +114,4 @@ Three `color-tea.ts` files are byte-identical and a fourth reimplements `ok`. Th
 
 1. `motion`: add `phase`, `hump`, `envelope`, `fade`, the `smooth` ease, a `phase` argument on `wave`, a `wrap` option on `tween`, and `clamp`/`lerp`/`remap`/`smoothstep`/`mod`.
 2. `motion`: grow `route` into `walk`/`at` with stops, waits, speeds, arrival times and distance-driven stride (replaces 4 implementations).
-3. A pure `random` subpath (`hash`, `rng`, `noise1`), a geometry subpath (`wobble`, `polar`, `ring`, `dist`, `angle`, `inRect`, `inCircle`, `inEllipse`), and a colour subpath (`oklch`, `mixOklab`, `shift`). Each is pure, so each fits the same import-lint allowance as `motion`.
+3. A pure `random` subpath (`hash`, `rng`, `noise1`), a geometry subpath (`wobble`, `polar`, `ring`, `dist`, `angle`, `inRect`, `inCircle`, `inEllipse`), and a color subpath (`oklch`, `mixOklab`, `shift`). Each is pure, so each fits the same import-lint allowance as `motion`.

@@ -1,6 +1,6 @@
 // Solitude Cubes. From intra-game: "Solitude Cubes: rows of tiny cramped cubicles, each barely large enough to sit in. Thin walls, faint voices from other cubes. Ceiling: peaceful night sky with twinkling stars; a voice occasionally announces the trajectory of a shooting star."
 // Exits (4): Yellow Room (edge-left), Waiting Room (edge-right), Hollow Atrium (stairs-up), Ill-Fitting Lounge (door).
-// Two tiers of moulded-plastic capsules along the back wall, rungs up to the top
+// Two tiers of molded-plastic capsules along the back wall, rungs up to the top
 // row, OCCUPIED lamps, voices leaking through the walls, and an amber ticker that
 // announces shooting stars (wishes are logged).
 import type { Drawing, View } from "@ianbicking/canvas-loop";
@@ -19,7 +19,7 @@ function cubeBox(v: View, i: number, tier: number): Drawing {
   const x0 = CUBE_X0 + i * CUBE_W, h0 = tier * CUBE_H;
   const [ax, ay] = at(x0, h0, CUBE_D), [bx, by] = at(x0 + CUBE_W, h0 + CUBE_H, CUBE_D);
   const seed = 3000 + tier * 20 + i;
-  // The shell: thin moulded plastic, bowed a little.
+  // The shell: thin molded plastic, bowed a little.
   out.push(blob(v, roundRectPts(ax + 2, by + 2, bx - ax - 4, ay - by - 4, 14), { fill: SHELL, light: "#e8e4f4", dark: SHELL_LO, seed, line: 1.6, amp: 1.6, shadeSide: "bottom" }));
   const open = OPEN.has(`${tier}-${i}`);
   const dx = ax + 12, dy = by + 14, dw = bx - ax - 24, dh = ay - by - 24;
@@ -54,7 +54,7 @@ function paintWall(v: View): Drawing {
     const [rx] = at(CUBE_X0 + i * CUBE_W, 0, CUBE_D);
     for (let k = 0; k < 4; k++) {
       const [, ry] = at(0, 0.25 + k * 0.28, CUBE_D);
-      out.push(stroke(v, [[rx - 7, ry], [rx + 7, ry]], { seed: 3100 + i * 5 + k, weight: 3, colour: "#a8a8b0", amp: 0.2 }));
+      out.push(stroke(v, [[rx - 7, ry], [rx + 7, ry]], { seed: 3100 + i * 5 + k, weight: 3, color: "#a8a8b0", amp: 0.2 }));
     }
   }
   out.push(amaSpeaker(v, 3.15, 2.8));
@@ -89,7 +89,7 @@ export const SOLITUDE_CUBES: RoomSpec = {
   trim: "#3a3a7a",
   sky: "night-stars",
   floor: "carpet",
-  floorColour: "#4a3e5e",
+  floorColor: "#4a3e5e",
   ambient: "#8a8cc0",
   exits: [
     { to: "Yellow Room", kind: "edge-left", label: "Yellow Room", glow: "#ca8a04" },
@@ -109,7 +109,7 @@ export const SOLITUDE_CUBES: RoomSpec = {
       const vacant = open || hash(i, tier, Math.floor(t / 50) + 3140) < 0.15;
       const c = vacant ? "#40e080" : "#ff4a3a";
       out.push(v.circle(bx - 14, by + 9, 3.5, { fill: c }));
-      out.push(glow(v, bx - 14, by + 9, { rx: 12, colour: c, alpha: 0.5 }));
+      out.push(glow(v, bx - 14, by + 9, { rx: 12, color: c, alpha: 0.5 }));
       if (!open && !vacant) {
         // A lit porthole with someone's head in it, turning now and then.
         const [ax] = at(CUBE_X0 + i * CUBE_W, 0, CUBE_D), [, ty] = at(0, tier * CUBE_H + CUBE_H, CUBE_D), [, fy] = at(0, tier * CUBE_H, CUBE_D);
@@ -119,7 +119,7 @@ export const SOLITUDE_CUBES: RoomSpec = {
       }
       if (open) {
         const [ix, iy] = at(CUBE_X0 + (i + 0.5) * CUBE_W, tier * CUBE_H + CUBE_H * 0.6, CUBE_D);
-        out.push(glow(v, ix, iy, { rx: 40, ry: 50, colour: "#ffd080", alpha: 0.3 + 0.04 * Math.sin(t * 0.07 + i) }));
+        out.push(glow(v, ix, iy, { rx: 40, ry: 50, color: "#ffd080", alpha: 0.3 + 0.04 * Math.sin(t * 0.07 + i) }));
       }
     }
     // Someone wedged into cube 04, knees up.
@@ -142,11 +142,11 @@ export const SOLITUDE_CUBES: RoomSpec = {
       for (let y = ty - 10; y < ty + 10; y += 3) drawn.push(v.line(tx0, y, tx1, y, { stroke: "rgba(0,0,0,0.45)", weight: 1 }));
       return drawn;
     })()));
-    out.push(glow(v, (tx0 + tx1) / 2, ty, { rx: (tx1 - tx0) * 0.55, ry: 30, colour: "#ff9a30", alpha: 0.18 }));
+    out.push(glow(v, (tx0 + tx1) / 2, ty, { rx: (tx1 - tx0) * 0.55, ry: 30, color: "#ff9a30", alpha: 0.18 }));
     out.push(amaEye(v, 3.15, 2.8, t));
     const w = pacing(t + 200, 0.5, 8.3, 0.006);
     out.push(citizen(v, { x: w.x, facing: w.facing, pose: "walk", suit: "#5a4a7a", collar: "#6366f1", number: "88", hair: "#c8a060" }, t));
     return out;
   },
-  rim: { x: 640, y: 120, colour: "#a0a8ff", reach: 600 },
+  rim: { x: 640, y: 120, color: "#a0a8ff", reach: 600 },
 };

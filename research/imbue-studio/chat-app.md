@@ -14,7 +14,7 @@ one event contract; this note follows the claude path.
 **Events.** Every parser emits `user_message`, `assistant_message` (text plus
 `tool_calls`) and `tool_result`, plus `special` turn markers claude lacks
 (`system/apps/chat/imbue/chat/harnesses/events.py`). Event ids come from the
-harness's stable identity (claude's message UUID), so a re-serialised line
+harness's stable identity (claude's message UUID), so a re-serialized line
 dedups and an updated one supersedes in place (`events.py`, "Event-id rule").
 
 **Payload-free wire.** Events never carry tool inputs, outputs or thinking;

@@ -53,7 +53,7 @@ system permission.
 
 ## The native (iOS) path skips the app gate — the bug
 
-The native bridge fulfils a location request without ever checking the opt-in
+The native bridge fulfills a location request without ever checking the opt-in
 state. `components/chat/use-native-bridge.ts:79` `handleNativeLocationRequest`:
 
 ```ts

@@ -21,11 +21,11 @@ The agents used a small part of PixiJS. Four of five builds used only `Applicati
 |---|---|---|
 | Dusk | `renderer.generateTexture` to bake each layer of washes into a `Sprite` once | `dusk/pixi/src/main.ts:116-122` |
 | Dusk | `BlurFilter` applied before baking, for soft wash edges | `:117`, `:130` |
-| Dusk | One soft-dot texture, reused as a `Sprite` for 7 lights, smoke and the fire pool, recoloured with `tint` and `blendMode = "add"` | `:123-133`, `:185-196`, `:396-404` |
+| Dusk | One soft-dot texture, reused as a `Sprite` for 7 lights, smoke and the fire pool, recolored with `tint` and `blendMode = "add"` | `:123-133`, `:185-196`, `:396-404` |
 | Dusk | `blendMode = "multiply"` for a shadow wash that deepens at sunset | `:289` |
 | Dusk | The hills' texture reused, flipped and faded, as the lake reflection | `:278-282` |
-| Dusk | Baked sky, hills and clouds recoloured every frame through `tint` (day → warm → cool) | `:514-546` |
-| Dusk | A custom GLSL `Filter` over the whole stage: displaced reads up to about 7 px, neighbour edge darkening, granulation, paper tooth, vignette | `:438-496` |
+| Dusk | Baked sky, hills and clouds recolored every frame through `tint` (day → warm → cool) | `:514-546` |
+| Dusk | A custom GLSL `Filter` over the whole stage: displaced reads up to about 7 px, neighbor edge darkening, granulation, paper tooth, vignette | `:438-496` |
 | Fourier | `Graphics` cleared and rebuilt each tick; the trail drawn in alpha buckets, because `Graphics` has no per-vertex alpha | `fourier/pixi/src/main.ts:187-200` |
 | Character | `stage.eventMode = "static"`, `stage.hitArea = app.screen`, one stage `pointerdown` with a hand-written distance test | `character/pixi/src/main.ts:433-435` |
 | Character | A 200-strip sky (the judge: "a `FillGradient` could replace the 200 sky strips") | `:57` |
@@ -35,7 +35,7 @@ The agents used a small part of PixiJS. Four of five builds used only `Applicati
 
 No build used masks, `cacheAsTexture`, render groups, `GraphicsContext`, `ParticleContainer`, meshes, `Assets`, the accessibility plugin, pixi-filters or `@pixi/layout`. The judges suggested three that the agents missed: `GraphicsContext` sharing (physics), a creature-local `hitArea` (character), and `FillGradient` (character, dusk).
 
-**What made dusk look good**, from its report and the code: washes baked once at 2× with a light blur, then recoloured by multiplying tints rather than repainted; additive glow sprites for lights; and a full-stage paper filter whose displaced and neighbour reads give wandering, darkened edges. canvas-loop has the first three in another form (pictures, `blend: "add"`, wash `edges` and `bleed`). It lacks a multiplying tint and neighbour reads in an author's shader. The boxholder rated canvas-loop's dusk level with or above PixiJS's, viewed live.
+**What made dusk look good**, from its report and the code: washes baked once at 2× with a light blur, then recolored by multiplying tints rather than repainted; additive glow sprites for lights; and a full-stage paper filter whose displaced and neighbor reads give wandering, darkened edges. canvas-loop has the first three in another form (pictures, `blend: "add"`, wash `edges` and `bleed`). It lacks a multiplying tint and neighbor reads in an author's shader. The boxholder rated canvas-loop's dusk level with or above PixiJS's, viewed live.
 
 ## Area tables
 
@@ -57,7 +57,7 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 8 | `arcToSvg(rx,ry,rot,large,sweep,x,y)` | A/scene.GraphicsContext.html | SVG elliptical arc segment | missing | Agents know SVG arc syntax well; pairs with `svg()` import. Small |
 | 9 | `rect` | A/scene.GraphicsContext.html | Rectangle | has: draw-shapes.md `v.rect` | none |
 | 10 | `roundRect` (per-corner radius) | A/scene.GraphicsContext.html | Rounded rectangle | partial (verified): `View.roundRect` takes one `radius` (`src/core/tea.ts`) | Tabs, speech bubbles, cards with two rounded corners: let `radius` be a number or four numbers. Small |
-| 11 | `circle`, `ellipse` | A/scene.GraphicsContext.html | Circle, ellipse by centre and radii | has: draw-shapes.md `v.circle`, `v.ellipse` | none |
+| 11 | `circle`, `ellipse` | A/scene.GraphicsContext.html | Circle, ellipse by center and radii | has: draw-shapes.md `v.circle`, `v.ellipse` | none |
 | 12 | `poly(points, close)` | A/scene.GraphicsContext.html | Polygon or open polyline from points | has: draw-shapes.md `v.polygon`, `v.curve` | `polygon` open/closed option not documented; check |
 | 13 | `regularPoly(x,y,r,sides,rotation)` | A/scene.GraphicsContext.html | Regular n-gon | missing (`v.ring` in helpers.md gives points; one-liner `v.polygon(ring(...))`) | Triangle/hex/octagon is common in figures. Small (a geometry helper `regularPoly`) |
 | 14 | `roundPoly(x,y,r,sides,corner,rotation)` | A/scene.GraphicsContext.html | Regular polygon with rounded corners | missing | Soft hexagons, badges. Small |
@@ -75,9 +75,9 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 26 | `cacheAsTexture()` / `generateTexture()` | G/graphics | Flatten into a texture so it blends as one unit | has: `v.group` layer + `v.picture` (draw-layout.md, draw-pictures.md) | none |
 | 27 | `batchMode`, `customShader`, `autoGarbageCollect`, `destroy`, `unload`, `clear` | A/scene.GraphicsContext.html | Renderer/resource management | n/a: retained-mode lifecycle; canvas-loop frames are rebuilt, effects have `shader` (effect-shader.md) | none |
 | 28 | `SmoothGraphics` | G/graphics | Shader anti-aliased graphics without MSAA | n/a: renderer detail | none |
-| 29 | Fill with colour/alpha | A/scene.StrokeStyle.html (FillStyle) | Flat colour and `alpha` | has: draw-styles.md `fill`, CSS `rgb()`/`oklch()` with alpha | none |
+| 29 | Fill with color/alpha | A/scene.StrokeStyle.html (FillStyle) | Flat color and `alpha` | has: draw-styles.md `fill`, CSS `rgb()`/`oklch()` with alpha | none |
 | 30 | Stroke `width` | A/scene.StrokeStyle.html | Line width | has: draw-styles.md `weight` | none |
-| 31 | Stroke `alignment` (inside / centre / outside) | A/scene.StrokeStyle.html | Where the stroke sits relative to the outline (0..1) | missing: strokes are centred (draw-styles.md; layout box adds half weight in draw-layout.md) | Medium-high: an inside stroke keeps shapes at their exact size and makes outlined badges/bars line up. Emulate with clip + doubled weight today. Medium (renderer change) |
+| 31 | Stroke `alignment` (inside / center / outside) | A/scene.StrokeStyle.html | Where the stroke sits relative to the outline (0..1) | missing: strokes are centered (draw-styles.md; layout box adds half weight in draw-layout.md) | Medium-high: an inside stroke keeps shapes at their exact size and makes outlined badges/bars line up. Emulate with clip + doubled weight today. Medium (renderer change) |
 | 32 | Stroke `cap` | A/scene.StrokeStyle.html | butt / round / square | has: draw-styles.md `cap` | none |
 | 33 | Stroke `join` | A/scene.StrokeStyle.html | miter / round / bevel | has: draw-styles.md `join` | none |
 | 34 | Stroke `miterLimit` | A/scene.StrokeStyle.html | Limit miter spike length (default 10) | missing (not in the draw-styles.md key table) | Prevents spikes on sharp polygons; Canvas2D has it. Small |
@@ -85,25 +85,25 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 36 | Dashed strokes | (not in Pixi v8 core; community) | Dash pattern | partial (verified): `dash` exists; `dashPolys(poly, dash)` in `src/scene/geometry/dash.ts` takes no phase, so no `dashOffset` | Add `dashOffset` (marching ants, lines drawn in over time). Small |
 | 37 | Stroke with gradient/pattern fill | A/scene.StrokeStyle.html (`fill`) | Stroke painted by gradient or pattern | has: draw-styles.md "`stroke`: CSS color or gradient handle" | none |
 | 38 | `FillGradient` linear (start/end, colorStops) | A/scene.FillGradient.html | Linear gradient | has: draw-shapes.md `v.linearGradient` | none |
-| 39 | `FillGradient` radial with two circles (`center`, `innerRadius`, `outerCenter`, `outerRadius`) | A/scene.FillGradient.html | Two-circle radial (offset focus, rings, spotlight cones) | partial (verified): the `RadialGradient` data has two circles, but the recorder rejects an off-centre one (`src/scene/recorder/style.ts:50`) and the renderer passes one centre (`src/gpu/paint.ts:42`) | Offset highlight on spheres. Small-medium: a `focus` argument and a shader change |
+| 39 | `FillGradient` radial with two circles (`center`, `innerRadius`, `outerCenter`, `outerRadius`) | A/scene.FillGradient.html | Two-circle radial (offset focus, rings, spotlight cones) | partial (verified): the `RadialGradient` data has two circles, but the recorder rejects an off-center one (`src/scene/recorder/style.ts:50`) and the renderer passes one center (`src/gpu/paint.ts:42`) | Offset highlight on spheres. Small-medium: a `focus` argument and a shader change |
 | 40 | `FillGradient` `rotation`, `scale`, `transform` on radial | A/scene.FillGradient.html | Oriented/scaled radial | partial: `ellipseGradient` covers axis-aligned only; `v.at` transforms apply | Rotated ellipse glow via `v.at` already works; low |
-| 41 | Gradient `textureSpace` local vs global | A/scene.FillGradient.html | Gradient coordinates normalised to each shape (0..1) vs world space | partial: canvas-loop gradient coordinates are absolute in the `at` scope (draw-shapes.md); no shape-relative mode | Medium value: one reusable style `{fill: grad}` that fits any shape size. Emulate with `at` today. Small |
+| 41 | Gradient `textureSpace` local vs global | A/scene.FillGradient.html | Gradient coordinates normalized to each shape (0..1) vs world space | partial: canvas-loop gradient coordinates are absolute in the `at` scope (draw-shapes.md); no shape-relative mode | Medium value: one reusable style `{fill: grad}` that fits any shape size. Emulate with `at` today. Small |
 | 42 | `addColorStop(offset, color)` | A/scene.FillGradient.html | Build stops incrementally | has: stops list `[offset, color]` (draw-shapes.md) | none |
-| 43 | Conic / sweep gradient | (Canvas2D `createConicGradient`; not in Pixi) | Angular colour sweep | missing | Colour wheels, pie fades, dials; not in Pixi but a gap to note. Small-medium |
+| 43 | Conic / sweep gradient | (Canvas2D `createConicGradient`; not in Pixi) | Angular color sweep | missing | Color wheels, pie fades, dials; not in Pixi but a gap to note. Small-medium |
 | 44 | `FillPattern(texture, repetition)` | A/scene.FillPattern.html | Texture as repeating fill, `setTransform`, `textureSpace` default global | missing (images via `v.place`; paper grain is separate, brush-gestures.md `v.paper`) | High-medium: hatch/dot/plaid fills for charts and clothing from a `v.picture` tile: `fill: v.pattern(picture, {repeat})`. Medium |
 | 45 | `FillStyle.texture` + `matrix` | A/scene.StrokeStyle.html | Image-filled shape with transform | missing (clip + `v.place` image gives the same) | Covered by 44; image-in-shape via clip is acceptable |
 | 46 | Fill + stroke order/`fill()` `stroke()` explicit calls | G/graphics | Style applied per shape after building path | has: one `Style` per call (draw-styles.md) | none |
 | 47 | `Graphics` as mask | G/graphics | Shape or gradient masks other objects | has: `v.mask(art, children)` and `v.clip` (draw-layout.md) | none |
 | 48 | `TextStyle.fontFamily` (list), `fontSize`, `fontWeight`, `fontStyle`, `fontVariant` | S/text/TextStyle.ts | Font selection | partial: `font`, `size`, `style` normal/italic/bold (draw-text.md); no numeric weights (300, 600), no small-caps variant | Medium: weights beyond bold matter for typographic figures. Small (extend `style` or add `weight`) |
-| 49 | `fill` colour, gradient or pattern text | S/text/TextStyle.ts | Text painted by a gradient/pattern | partial: `fill` is a colour (draw-text.md default `#000000`); gradient on text not documented. A group `mask` of text by gradient works (draw-layout.md) | Gradient titles, metallic labels. Small (accept gradient handle) |
-| 50 | `stroke` on text (width, join, colour) | S/text/TextStyle.ts | Outlined letters | partial: `halo` is a band under letters (draw-text.md); no stroke over fill, no stroke-only (outline) text | Outline text for large display lettering. Small |
+| 49 | `fill` color, gradient or pattern text | S/text/TextStyle.ts | Text painted by a gradient/pattern | partial: `fill` is a color (draw-text.md default `#000000`); gradient on text not documented. A group `mask` of text by gradient works (draw-layout.md) | Gradient titles, metallic labels. Small (accept gradient handle) |
+| 50 | `stroke` on text (width, join, color) | S/text/TextStyle.ts | Outlined letters | partial: `halo` is a band under letters (draw-text.md); no stroke over fill, no stroke-only (outline) text | Outline text for large display lettering. Small |
 | 51 | `dropShadow` (alpha, angle, blur, color, distance) | S/text/TextStyle.ts | Shadow behind text | partial: effects `shadow` on a group (effects.md); `halo`; no per-text option | Text shadow is common; small if wrapped in a group, documented as a recipe. Small |
 | 52 | `letterSpacing` | S/text/TextStyle.ts | Extra px between letters | missing: no option (draw-text.md; "each character is drawn on its own") | Tracking for headings/labels. Small |
 | 53 | `lineHeight` | S/text/TextStyle.ts | Line height | has: draw-text.md `lineHeight` (multiple of size; Pixi uses px) | none |
 | 54 | `leading` | S/text/TextStyle.ts | Extra space between lines | n/a: covered by `lineHeight` | none |
 | 55 | `wordWrap`, `wordWrapWidth` | S/text/TextStyle.ts | Wrap at width | has: draw-text.md `wrap`, `w` | none |
 | 56 | `breakWords` | S/text/TextStyle.ts | Break inside words when wrapping | missing: draw-text.md says lines wrap "at word breaks" | A long token overflows (`overflow` flag only). Small (`breakWords`/hyphenate) |
-| 57 | `whiteSpace` normal / pre / pre-line | S/text/TextStyle.ts | Collapse or keep spaces and newlines | missing: whitespace behaviour not documented | Small; document or add |
+| 57 | `whiteSpace` normal / pre / pre-line | S/text/TextStyle.ts | Collapse or keep spaces and newlines | missing: whitespace behavior not documented | Small; document or add |
 | 58 | `align` left / center / right / justify | S/text/TextStyle.ts | Multi-line alignment | partial: left/center/right (draw-text.md); no `justify` | Justified paragraphs in worksheets. Small-medium |
 | 59 | `textBaseline` alphabetic / top / hanging / middle / ideographic / bottom | S/text/TextStyle.ts | Vertical baseline for placement | partial: `valign` top/middle/bottom/baseline (draw-text.md); no hanging or ideographic | Low value |
 | 60 | `padding` | S/text/TextStyle.ts | Extra texture margin to avoid cropping | n/a: no text textures; halo is in the bounds (draw-text.md) | none |
@@ -115,12 +115,12 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 66 | OpenType `featureSettings` (tabular numbers, small caps) | G/text/canvas | FontFace features | missing | Low |
 | 67 | `BitmapText` + `BitmapFont.install({name, style, chars, resolution, padding, skipKerning, textureStyle})` | G/text/bitmap; S/text-bitmap/BitmapFontManager.ts | Cached glyph atlas for cheap text updates | n/a: perf feature for retained mode with thousands of changing labels; canvas-loop text is drawn each frame and pictures cache static text (draw-pictures.md) | Counters, score tickers are fine already; skip |
 | 68 | MSDF / SDF bitmap fonts | G/text/bitmap | Resolution-independent fonts | n/a | skip |
-| 69 | `HTMLText` (HTML tags, CSS, emoji, RTL, links) | G/text/html | Rich text in SVG foreignObject | partial: runs with `sub`/`sup`/`style` (draw-text.md); no bold/colour mid-run; `embed-html.md` is about hosting, not rich text; no RTL/shaping ("scripts that join are not shaped") | Rich runs (colour and weight per run) is the real gap, see row 70. HTML itself: skip |
-| 70 | `tagStyles` (`<red>text</red>` styled spans) | G/text/html; S/text/TextStyle.ts | Per-span styles by tag | partial: runs take only `style` (draw-text.md throws on any other key; "a run in another color is its own `v.text`") | High: coloured words in a sentence, bold terms, highlight. Allow `fill`, `size`? in runs, keeping one baseline. Medium |
+| 69 | `HTMLText` (HTML tags, CSS, emoji, RTL, links) | G/text/html | Rich text in SVG foreignObject | partial: runs with `sub`/`sup`/`style` (draw-text.md); no bold/color mid-run; `embed-html.md` is about hosting, not rich text; no RTL/shaping ("scripts that join are not shaped") | Rich runs (color and weight per run) is the real gap, see row 70. HTML itself: skip |
+| 70 | `tagStyles` (`<red>text</red>` styled spans) | G/text/html; S/text/TextStyle.ts | Per-span styles by tag | partial: runs take only `style` (draw-text.md throws on any other key; "a run in another color is its own `v.text`") | High: colored words in a sentence, bold terms, highlight. Allow `fill`, `size`? in runs, keeping one baseline. Medium |
 | 71 | `HTMLText` `cssOverrides` (text-shadow, text-decoration) | G/text/html | Raw CSS injection | missing (underline, strikethrough, no text-decoration) | Underline/strike are common; add `underline`, `strike` run flags. Small |
 | 72 | `SplitText` / `SplitBitmapText` (`chars`, `words`, `lines`, `charAnchor`, `wordAnchor`, `lineAnchor`, `autoSplit`) | S/text-split/SplitText.ts | Per-char/word/line objects for animation | missing as an API; partial equivalents: `v.textBounds` returns `lines` count; `v.textWidth` per char measures (draw-text.md) | High: kinetic type (letters popping in, waves) is a signature animation. Needs per-glyph positions from layout: `v.textGlyphs(s, box, opts)` returning `{ch, x, y, w, line, word}` data; draw each with `v.text`. Medium |
-| 73 | `Sprite.anchor` | S/sprite/Sprite.ts | Pivot of the sprite (0..1) | partial: `v.place(pic,x,y)` puts (0,0) at x,y; pivot done by `at` translate (draw-pictures.md, start.md "Pictures"); pictures with `width/height` allow computing it | `anchor` option on `place` (and on `v.image`) removes arithmetic for centred sprites. Small |
-| 74 | `Sprite.tint` | S/sprite/Sprite.ts | Multiply colour | has: `place` `tint` (draw-pictures.md: moves toward colour by alpha; not multiply) | Multiply tint differs; `blend: "multiply"` group may match. Document |
+| 73 | `Sprite.anchor` | S/sprite/Sprite.ts | Pivot of the sprite (0..1) | partial: `v.place(pic,x,y)` puts (0,0) at x,y; pivot done by `at` translate (draw-pictures.md, start.md "Pictures"); pictures with `width/height` allow computing it | `anchor` option on `place` (and on `v.image`) removes arithmetic for centered sprites. Small |
+| 74 | `Sprite.tint` | S/sprite/Sprite.ts | Multiply color | has: `place` `tint` (draw-pictures.md: moves toward color by alpha; not multiply) | Multiply tint differs; `blend: "multiply"` group may match. Document |
 | 75 | `alpha` | S/container | Opacity | has: `place` `opacity`, group `opacity` (start.md, effects.md) | none |
 | 76 | `roundPixels` | S/sprite/Sprite.ts | Snap sprite positions to whole pixels | missing | Pixel-art and crisp tiles: snapping avoids blur. Small |
 | 77 | `NineSliceSprite` (`leftWidth`, `topHeight`, `rightWidth`, `bottomHeight`, `width`, `height`) | S/sprite-nine-slice/NineSliceSprite.ts | Scale a border image keeping corners | missing | Medium: resizable frames, speech bubbles from a single image; shape calls cover most vector needs. `v.nineSlice(picture, insets, box)`. Medium |
@@ -132,21 +132,21 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 83 | `ParticleContainer` | S/particle-container | Many cheap sprites | partial: places of one picture go out as one instanced GPU draw (`src/gpu/draws.ts:143`); each place is still a node on the CPU | See effects row 100 |
 | 84 | Container `skew`, `pivot`, `origin` | S/container | Transform origin | partial (verified): `AtOptions` has matrix, translate, rotate, scale, skew; no pivot (`src/core/paint.ts`) | `at({ rotate, pivot: [x, y] })` replaces the translate-rotate-translate pair. Small |
 | 85 | Blend modes | S/container | `blendMode` | has: draw-styles.md `blend` | none |
-| 86 | Filters (blur, colour matrix, noise, displacement) | G/filters | Post effects | has: effects.md (blur, glow, shadow, saturation, wash, hatching, paper, shader) | Outside this area; displacement filter belongs to the effects pass |
+| 86 | Filters (blur, color matrix, noise, displacement) | G/filters | Post effects | has: effects.md (blur, glow, shadow, saturation, wash, hatching, paper, shader) | Outside this area; displacement filter belongs to the effects pass |
 
 ### Effects, compositing and rendering
 
-The pw / nb column: pw = pointwise (the output depends only on the pixel's own colour and position); nb = reads other pixels. The classification is the mining agent's, from the filters' known designs; the fetched pages do not state it.
+The pw / nb column: pw = pointwise (the output depends only on the pixel's own color and position); nb = reads other pixels. The classification is the mining agent's, from the filters' known designs; the fetched pages do not state it.
 
 | # | Feature | URL | What it does | pw / nb | canvas-loop status | Adoption note |
 |---|---|---|---|---|---|---|
 | 1 | BlurFilter | https://pixijs.download/release/docs/filters.BlurFilter.html | Gaussian blur; `strength`, `strengthX/Y`, `quality` (passes, default 4), `kernelSize`, `repeatEdgePixels` | nb | partial: `effects.blur` is one radius (effects.md). The renderer's blur is already separable with its own σx and σy (`blur2` in `src/gpu/fx.ts`) | Per-axis blur is an option over existing code. Value M (motion smear), cost S |
 | 2 | BlurFilter `repeatEdgePixels` | https://pixijs.com/8.x/guides/concepts/performance-tips | Clamp edge to avoid dark rim on full-screen blur | nb | missing (effects.md does not say how a blur treats the canvas edge) | Value S, cost S; check behavior first |
-| 3 | ColorMatrixFilter (raw `matrix`, `alpha`) | https://pixijs.download/release/docs/filters.ColorMatrixFilter.html | 5x4 colour matrix, blend amount `alpha` | pw | partial: separate adjustments (effects.md table); no raw matrix | Reproducible with `shader` + 4 vec4 inputs (inputs max 16). Value M, cost S as a documented recipe |
+| 3 | ColorMatrixFilter (raw `matrix`, `alpha`) | https://pixijs.download/release/docs/filters.ColorMatrixFilter.html | 5x4 color matrix, blend amount `alpha` | pw | partial: separate adjustments (effects.md table); no raw matrix | Reproducible with `shader` + 4 vec4 inputs (inputs max 16). Value M, cost S as a documented recipe |
 | 4 | ColorMatrix `brightness` | same | Scale RGB | pw | has: `brightness` (effects.md) | none |
 | 5 | ColorMatrix `contrast` | same | Widen/narrow tonal gap | pw | has: `contrast` | none |
-| 6 | ColorMatrix `saturate` / `desaturate` | same | Colour intensity; -1 grey | pw | has: `saturation` (0 = grey) | none |
-| 7 | ColorMatrix `greyscale` / `blackAndWhite` | same | Luma grey | pw | has: `grayscale` 0..1 | `blackAndWhite` hard threshold is not covered; shader one-liner |
+| 6 | ColorMatrix `saturate` / `desaturate` | same | Color intensity; -1 gray | pw | has: `saturation` (0 = gray) | none |
+| 7 | ColorMatrix `grayscale` / `blackAndWhite` | same | Luma gray | pw | has: `grayscale` 0..1 | `blackAndWhite` hard threshold is not covered; shader one-liner |
 | 8 | ColorMatrix `hue` | same | Rotate hue, degrees | pw | has: `hue` | none |
 | 9 | ColorMatrix `negative` | same | Invert RGB | pw | has: `invert` | none |
 | 10 | ColorMatrix `sepia` | same | Brown tone | pw | has: `sepia` | none |
@@ -155,7 +155,7 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 13 | ColorMatrix `kodachrome` | same | Rich reds/blues, deep blacks | pw | missing | Shader matrix recipe; value S |
 | 14 | ColorMatrix `browni` | same | Warm brown + contrast | pw | missing | Shader matrix recipe; value S |
 | 15 | ColorMatrix `vintage` | same | Muted aged | pw | missing | Shader matrix recipe; value S |
-| 16 | ColorMatrix `colorTone` | same | Map light/dark to two colours (duotone) | pw | missing | Shader recipe; duotone is useful for figures: value M, cost S |
+| 16 | ColorMatrix `colorTone` | same | Map light/dark to two colors (duotone) | pw | missing | Shader recipe; duotone is useful for figures: value M, cost S |
 | 17 | ColorMatrix `night` | same | Green night vision | pw | missing | Shader recipe; value S |
 | 18 | ColorMatrix `predator` | same | Thermal look | pw | missing | Value S |
 | 19 | ColorMatrix `lsd` | same | Channel-mixing psychedelia | pw | missing | Value S |
@@ -170,20 +170,20 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 28 | Filter `antialias` ("off"/"on"/"inherit") | same | MSAA on filter target | n/a | n/a: WebGPU renderer manages edges (brush-gestures.md) | none |
 | 29 | Filter `blendRequired` | same | Give filter the backdrop as a texture | n/a | missing (no backdrop access) | Enables backdrop effects (see row 40). Value M, cost L |
 | 30 | Filter `clipToViewport`, `filterArea` | https://pixijs.download/release/docs/scene.EffectsMixin.html | Limit filter work to a rectangle | n/a | n/a: the layer is sized by content, picture size (draw-pictures.md) | none |
-| 31 | Custom `Filter` with `GlProgram`/`GpuProgram` | https://pixijs.com/8.x/guides/components/filters | Own GLSL/WGSL filter, uniforms in `resources` | pw or nb | partial: `effects.shader` WGSL, pointwise only (effect-shader.md) | Missing: texture inputs, neighbour reads, multi-pass, more than 16 inputs. The biggest limit (see ranking). Value H, cost L |
+| 31 | Custom `Filter` with `GlProgram`/`GpuProgram` | https://pixijs.com/8.x/guides/components/filters | Own GLSL/WGSL filter, uniforms in `resources` | pw or nb | partial: `effects.shader` WGSL, pointwise only (effect-shader.md) | Missing: texture inputs, neighbor reads, multi-pass, more than 16 inputs. The biggest limit (see ranking). Value H, cost L |
 | 32 | `Filter.from` (fragment only, default vertex) | same | Shortcut for fragment-only filters | n/a | has: `shade()` is already fragment-only | none |
 | 33 | pixi-filters AdjustmentFilter | https://github.com/pixijs/filters/tree/main/src/adjustment | gamma, saturation, contrast, brightness, per-channel gain, alpha | pw | partial: saturation, brightness, contrast | Gamma and per-channel gain via shader. Value S |
 | 34 | AdvancedBloomFilter | https://github.com/pixijs/filters/tree/main/src/advanced-bloom | Threshold, blur, add back | nb | partial: `glow` and `blur` + blend `add` | Recipe: scene, plus copy through a threshold shader, `blur`, `blend: "add"`. Scene is drawn twice. Value M-H (bright lamps/suns), cost S as doc or M as an effect |
-| 35 | AsciiFilter | https://github.com/pixijs/filters/tree/main/src/ascii | Cell-average colour to glyph | nb (cell average) | missing | Text-as-pixels look. Pointwise approximation only. Value S, cost M |
+| 35 | AsciiFilter | https://github.com/pixijs/filters/tree/main/src/ascii | Cell-average color to glyph | nb (cell average) | missing | Text-as-pixels look. Pointwise approximation only. Value S, cost M |
 | 36 | BackdropBlurFilter | https://github.com/pixijs/filters/tree/main/src/backdrop-blur | Blurs what is behind the object (frosted glass) | nb | missing as an effect | Recipe: place the background picture again inside `v.clip(panel, group({blur}))`. Value M, cost S for a doc recipe |
 | 37 | BevelFilter | https://github.com/pixijs/filters/tree/main/src/bevel | Edge highlight/shadow from alpha offset | nb | partial: `material.bevel` in a lit group (light.md) | Needs a lit group. A plain bevel effect missing. Value S-M, cost M |
 | 38 | BloomFilter | https://github.com/pixijs/filters/tree/main/src/bloom | Blur added over source | nb | partial: same as row 34 | Same recipe |
 | 39 | BulgePinchFilter | https://github.com/pixijs/filters/tree/main/src/bulge-pinch | Lens bulge/pinch around a point | nb (warp) | missing | Needs texture/gather. Value S, cost L |
 | 40 | ColorGradientFilter | https://github.com/pixijs/filters/tree/main/src/color-gradient | Gradient overlay (linear/radial/conic, stops, angle, alpha) | pw | partial: `v.linearGradient`/`v.radialGradient` + group `blend` | Conic missing (draw-shapes.md has linear and radial only). Value M (conic), cost M |
-| 41 | ColorMapFilter | https://github.com/pixijs/filters/tree/main/src/color-map | Remap colours by a lookup-texture | pw (with texture) | partial: no textures in shader | A small palette map fits in inputs as a few vec3f stops. Value M (gradient map, posterise), cost S |
-| 42 | ColorOverlayFilter | https://github.com/pixijs/filters/tree/main/src/color-overlay | Tint with a colour, alpha | pw | has: `tint` on `v.place` (draw-pictures.md); blend `color` on groups (effects.md) | Group-level tint is only via blend rect/shader. Value S |
-| 43 | ColorReplaceFilter | https://github.com/pixijs/filters/tree/main/src/color-replace | Swap one colour within tolerance | pw | missing | Shader recipe works (colour distance). Value S (recolour reused picture), cost S |
-| 44 | ConvolutionFilter | https://github.com/pixijs/filters/tree/main/src/convolution | 3x3 kernel (sharpen, edge) | nb | missing | Needs neighbour read. Value M (sharpen/edge detect on photos), cost M |
+| 41 | ColorMapFilter | https://github.com/pixijs/filters/tree/main/src/color-map | Remap colors by a lookup-texture | pw (with texture) | partial: no textures in shader | A small palette map fits in inputs as a few vec3f stops. Value M (gradient map, posterize), cost S |
+| 42 | ColorOverlayFilter | https://github.com/pixijs/filters/tree/main/src/color-overlay | Tint with a color, alpha | pw | has: `tint` on `v.place` (draw-pictures.md); blend `color` on groups (effects.md) | Group-level tint is only via blend rect/shader. Value S |
+| 43 | ColorReplaceFilter | https://github.com/pixijs/filters/tree/main/src/color-replace | Swap one color within tolerance | pw | missing | Shader recipe works (color distance). Value S (recolor reused picture), cost S |
+| 44 | ConvolutionFilter | https://github.com/pixijs/filters/tree/main/src/convolution | 3x3 kernel (sharpen, edge) | nb | missing | Needs neighbor read. Value M (sharpen/edge detect on photos), cost M |
 | 45 | CrossHatchFilter | https://github.com/pixijs/filters/tree/main/src/cross-hatch | Luma-driven hatch lines | pw | has: `hatching` (effects.md) | `hatching` is richer (angle, spacing) |
 | 46 | CRTFilter | https://github.com/pixijs/filters/tree/main/src/crt | Curvature, scanlines, vignette, noise, flicker | pw except curvature (nb) | partial: shader can do scanlines, vignette, noise | Curvature needs warp. Value S-M, cost S for scanline/vignette recipe |
 | 47 | DotFilter | https://github.com/pixijs/filters/tree/main/src/dot | Halftone dots from pixel tone | pw | missing (hatching is lines) | Shader recipe works: dot radius from own luma at `px.pos`. Value M (print look), cost S |
@@ -192,23 +192,23 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 50 | GlitchFilter | https://github.com/pixijs/filters/tree/main/src/glitch | Slice offsets, channel shift, noise | nb | missing | Needs sampling. Value S-M, cost L |
 | 51 | GlowFilter | https://github.com/pixijs/filters/tree/main/src/glow | Outer/inner glow, `knockout`, quality | nb | has: `glow` (effect-glow.md) | Inner glow, knockout missing; value S |
 | 52 | GodrayFilter | https://github.com/pixijs/filters/tree/main/src/godray | Procedural light shafts, angle, gain, time | pw | missing | Shader recipe: noise in WGSL; limited by alpha-kept rule, so needs a full-size group. Value M-H (atmospheric scenes), cost S-M |
-| 53 | GrayscaleFilter | https://github.com/pixijs/filters/tree/main/src/grayscale | Grey in 3 modes | pw | has: `grayscale` | Other modes (average, max) via shader |
+| 53 | GrayscaleFilter | https://github.com/pixijs/filters/tree/main/src/grayscale | Gray in 3 modes | pw | has: `grayscale` | Other modes (average, max) via shader |
 | 54 | HslAdjustmentFilter | https://github.com/pixijs/filters/tree/main/src/hsl-adjustment | Hue, saturation, lightness, colorize | pw | partial: hue, saturation | `lightness` (brightness is multiply) and `colorize` missing; shader. Value S |
 | 55 | KawaseBlurFilter | https://github.com/pixijs/filters/tree/main/src/kawase-blur | Cheap multi-tap blur | nb | has: `blur` (implementation detail) | n/a |
 | 56 | MotionBlurFilter | https://github.com/pixijs/filters/tree/main/src/motion-blur | Directional blur | nb | missing | Needs directional kernel (row 1 axis blur is the first step). Value M (speed streaks), cost M |
-| 57 | MultiColorReplaceFilter | https://github.com/pixijs/filters/tree/main/src/multi-color-replace | Replace several colours | pw | missing | Shader recipe for 2-4 pairs (16 inputs). Value S |
+| 57 | MultiColorReplaceFilter | https://github.com/pixijs/filters/tree/main/src/multi-color-replace | Replace several colors | pw | missing | Shader recipe for 2-4 pairs (16 inputs). Value S |
 | 58 | OldFilmFilter | https://github.com/pixijs/filters/tree/main/src/old-film | Sepia, noise, scratches, vignette, time seed | pw | missing | Shader recipe: time via input. Value S-M, cost S |
 | 59 | OutlineFilter | https://github.com/pixijs/filters/tree/main/src/outline | Outline around alpha silhouette | nb | partial: shape `stroke`; `glow` with big strength; `shadow` | No outline for a picture or group. Value M (stickers, selection), cost M |
 | 60 | PixelateFilter | https://github.com/pixijs/filters/tree/main/src/pixelate | Block cells of size n | nb (cell gather) | missing | Pixel-art look. `v.pixels` makes fixed-res pictures, which gives a manual route. Value M, cost M |
-| 61 | RadialBlurFilter | https://github.com/pixijs/filters/tree/main/src/radial-blur | Spin blur around a centre | nb | missing | Value S, cost M |
+| 61 | RadialBlurFilter | https://github.com/pixijs/filters/tree/main/src/radial-blur | Spin blur around a center | nb | missing | Value S, cost M |
 | 62 | ReflectionFilter | https://github.com/pixijs/filters/tree/main/src/reflection | Mirror with wave and fade | nb | partial | Recipe: place picture again with `at({scale:[1,-1]})` under `v.mask` gradient; waves missing. Value M (water), cost S as doc |
 | 63 | RGBSplitFilter | https://github.com/pixijs/filters/tree/main/src/rgb-split | Offset R, G, B | nb | partial | Recipe: three copies, each through a shader that keeps one channel, offset with `at`, `blend: "add"`. Value S-M, cost S as doc |
 | 64 | ShockwaveFilter | https://github.com/pixijs/filters/tree/main/src/shockwave | Expanding ring distortion | nb (warp) | missing | Value S-M (impact), cost L |
 | 65 | SimpleLightmapFilter | https://github.com/pixijs/filters/tree/main/src/simple-lightmap | Light from a lightmap texture | pw (with texture) | has: `lighting`, `v.light` (light.md) | canvas-loop's is richer (shadows, heights) |
 | 66 | SimplexNoiseFilter | https://github.com/pixijs/filters/tree/main/src/simplex-noise | Animated noise over image | pw | partial: `v.noise` on draw side; shader needs own noise | A shared WGSL noise snippet in effect-shader.md. Value M, cost S |
 | 67 | TiltShiftFilter | https://github.com/pixijs/filters/tree/main/src/tilt-shift | Blur growing away from a band | nb | partial | Recipe: sharp scene, blurred copy under a gradient `v.mask`. Value M (miniature look), cost S as doc |
-| 68 | TwistFilter | https://github.com/pixijs/filters/tree/main/src/twist | Twirl around a centre | nb (warp) | missing | Value S, cost L |
-| 69 | ZoomBlurFilter | https://github.com/pixijs/filters/tree/main/src/zoom-blur | Radial streaks from a centre | nb | missing | Value S-M, cost M |
+| 68 | TwistFilter | https://github.com/pixijs/filters/tree/main/src/twist | Twirl around a center | nb (warp) | missing | Value S, cost L |
+| 69 | ZoomBlurFilter | https://github.com/pixijs/filters/tree/main/src/zoom-blur | Radial streaks from a center | nb | missing | Value S-M, cost M |
 | 70 | Blend `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `add`, `difference`, `exclusion`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `saturation`, `color`, `luminosity` | https://pixijs.download/release/docs/filters.BLEND_MODES.html | Standard blends | pw | has: effects.md list (all present) | none |
 | 71 | Blend `hue` | n/a (not in pixi's list) | Hue from top, rest from below | pw | has (canvas-loop beyond pixi) | none |
 | 72 | Blend `erase` | https://pixijs.download/release/docs/filters.BLEND_MODES.html | Remove pixels | pw | has: style `erase` (effects.md) | none |
@@ -217,7 +217,7 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 75 | Blend `linear-light` | same | Linear dodge/burn split at half | pw | missing | Value S, cost M |
 | 76 | Blend `vivid-light` | same | Burn/dodge split | pw | missing | Value S |
 | 77 | Blend `pin-light` | same | min/max clamp by half | pw | missing | Value S |
-| 78 | Blend `hard-mix` | same | Posterising blend | pw | missing | Value S |
+| 78 | Blend `hard-mix` | same | Posterizing blend | pw | missing | Value S |
 | 79 | Blend `subtract` | same | b - a | pw | missing | Value S-M (carving light) |
 | 80 | Blend `divide` | same | b / a | pw | missing | Value S (flat-field/lightmap division) |
 | 81 | Blend `negation` | same | 1 - abs(1 - a - b) | pw | missing | Value S |
@@ -226,10 +226,10 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 84 | `pixi.js/advanced-blend-modes` import | https://github.com/pixijs/pixijs/tree/dev/src/advanced-blend-modes | 21 shader-based blends; modes without it are GPU fixed-function | n/a | n/a: canvas-loop lists all blends in one place | Pixi caveat: blend changes break batches (performance-tips). Not relevant here |
 | 85 | Mask: Graphics mask | https://pixijs.download/release/docs/scene.EffectsMixin.html | Hard shape mask (stencil) | n/a | has: `v.clip` (draw-layout.md) | Perf: clip is costly (start.md "Clip only to a simple shape") whereas pixi's stencil is cheap; notable difference |
 | 86 | Mask: Sprite/alpha mask | same | Soft mask from texture alpha | n/a | has: `v.mask` (alpha-proportional, draw-layout.md) | none |
-| 87 | Mask `channel: 'red'` (pixi's default for sprites) | same | Luma-style mask | n/a | missing (verified): `v.mask(maskArt, children)` takes no options (`src/scene/recorder/view.ts`) | Mask from a greyscale image without alpha. Value S-M, cost S |
+| 87 | Mask `channel: 'red'` (pixi's default for sprites) | same | Luma-style mask | n/a | missing (verified): `v.mask(maskArt, children)` takes no options (`src/scene/recorder/view.ts`) | Mask from a grayscale image without alpha. Value S-M, cost S |
 | 88 | Mask `inverse: true` | same | Cut a hole | n/a | partial (verified): no options on `v.mask` or `v.clip`; `erase` inside a group works | An `inverse` flag saves repeating the art. Value M, cost S |
 | 89 | Mask: scissor (axis-aligned rect) | https://pixijs.com/8.x/guides/concepts/performance-tips | Fastest mask, no stencil | n/a | partial: `v.clip` with a rect (not stated as fast) | Perf doc could say a rect clip is cheap if true. Value S, cost S |
-| 90 | Mask: color mask (`src/rendering/mask/color`) | https://github.com/pixijs/pixijs/tree/dev/src/rendering/mask | Colour-channel write mask | n/a | missing | Value S; rarely needed |
+| 90 | Mask: color mask (`src/rendering/mask/color`) | https://github.com/pixijs/pixijs/tree/dev/src/rendering/mask | Color-channel write mask | n/a | missing | Value S; rarely needed |
 | 91 | `cacheAsTexture` (+ `updateCacheTexture`, `isCachedAsTexture`) | https://pixijs.com/8.x/guides/components/scene-objects/container/cache-as-texture | Snapshot container to one texture | n/a | has: `v.picture` (start.md Pictures) | canvas-loop's is keyed and automatic; richer |
 | 92 | `CacheAsTextureOptions` `resolution`, `antialias`, `scaleMode` | https://pixijs.download/release/docs/rendering.CacheAsTextureOptions.html | Tune cached texture | n/a | partial: pictures redraw per scale step (draw-pictures.md); no `scaleMode` | A "pixelated placement" (nearest) option for pictures: value M for pixel-art figures, cost S |
 | 93 | Render groups (`isRenderGroup`) | https://pixijs.com/8.x/guides/concepts/render-groups | GPU-side transforms for stable subtrees | n/a | has: picture version reuse (draw-pictures.md "A move reuses them") | none |
@@ -240,7 +240,7 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 98 | `extract` of 16/32-bit float | https://pixijs.com/8.x/guides/components/renderers | Only via Sprite/Mesh | n/a | n/a | none |
 | 99 | Culling (`cullable`, `cullArea`, Culler) | https://pixijs.download/release/docs/scene.Container.html | Skip off-screen objects | n/a | partial: off-screen figures sleep (start.md); per-node culling not documented | Check whether the renderer drops off-canvas shapes. Value S-M for large scrolling scenes, cost S |
 | 100 | `ParticleContainer` (dynamicProperties: position, vertex, rotation, color) | https://pixijs.com/8.x/guides/components/scene-objects/particle-container | 100k light sprites with per-particle flags | n/a | partial (corrected from missing): consecutive places of one picture go out as one instanced GPU draw (`src/gpu/draws.ts:143`). Measured headless: 3000 `v.place` calls of one 6 px picture made 2 GPU draws a frame, GPU 0.13 ms, CPU lowering 4.2 ms and encoding 3.7 ms (p50). No emitter helper | GPU side covered; CPU is about 2.6 µs a placement. A helper would add a seeded emitter (state from `t`) and could add one node for N placements. Value M-H, cost S (emitter), M (node) |
-| 101 | Particle fields (`x,y,scaleX/Y,rotation,tint,alpha`) | same | Per-particle transform and colour | n/a | partial: `v.place` options `opacity`, `tint`, `at` | Fine as per-instance args to a particle primitive |
+| 101 | Particle fields (`x,y,scaleX/Y,rotation,tint,alpha`) | same | Per-particle transform and color | n/a | partial: `v.place` options `opacity`, `tint`, `at` | Fine as per-instance args to a particle primitive |
 | 102 | Resolution / `autoDensity` | https://pixijs.download/release/docs/app.ApplicationOptions.html | Device pixel ratio and CSS sizing | n/a | has: device-pixel snapping, `--ratio` (perf.md) | none |
 | 103 | `antialias` option | same | MSAA on main view | n/a | n/a: renderer-owned (brush-gestures.md) | none |
 | 104 | `premultipliedAlpha` | same | Compositor alpha assumption | n/a | n/a: straight alpha at the pixel boundary (draw-images.md, effect-shader.md) | none |
@@ -254,11 +254,11 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 112 | TextureStyle mipmaps, `maxAnisotropy`, `autoGenerateMipmaps` | https://pixijs.com/8.x/guides/components/textures | Smooth minification | n/a | partial: pictures scaled in 2^1/4 steps (draw-pictures.md) | none |
 | 113 | Spritesheets | https://pixijs.com/8.x/guides/components/textures | Atlas, frame names, `@0.5x` | n/a | partial: per-pose pictures; start docs say do not pack poses into one sheet | n/a by design |
 | 114 | VideoSource | same | Video as texture | n/a | missing | Deterministic headless contract makes video unlikely. n/a by design |
-| 115 | SVG textures (`ImageSource` takes SVG, resolution) | same | Rasterised vector images | n/a | missing: images are raster only (draw-images.md) | Vector icons: could be pre-parsed to `v.path`. Value M, cost M-L |
+| 115 | SVG textures (`ImageSource` takes SVG, resolution) | same | Rasterized vector images | n/a | missing: images are raster only (draw-images.md) | Vector icons: could be pre-parsed to `v.path`. Value M, cost M-L |
 | 116 | Texture garbage collection (`unload`) | https://pixijs.com/8.x/guides/concepts/performance-tips | Free GPU textures | n/a | has: picture budget evicts (start.md Pictures) | none |
 | 117 | `transient: true` render targets | https://pixijs.com/8.x/guides/components/renderers | Drop MSAA buffers | n/a | n/a | none |
 
-Pixi-filters an agent can already reproduce with the pointwise `shader` (the alpha-kept rule applies, so overlay filters need a full-size group with a background): grayscale variants, HSL adjustment, adjustment (gamma, per-channel gain), all ColorMatrix presets through matrix inputs, colour overlay, colour replace, multi-colour replace, colour map (up to about 5 stops), colour gradient (not conic), old film, godray, simplex noise, grain, halftone dots, CRT without curvature, cross hatch (`hatching`), simple lightmap (`lighting`). Group composition plus a pointwise shader gives bloom, RGB split, tilt shift, reflection and backdrop blur. Not possible today: displacement, bulge-pinch, twist, shockwave, glitch, pixelate, motion, radial and zoom blur, convolution, emboss, ascii, CRT curvature.
+Pixi-filters an agent can already reproduce with the pointwise `shader` (the alpha-kept rule applies, so overlay filters need a full-size group with a background): grayscale variants, HSL adjustment, adjustment (gamma, per-channel gain), all ColorMatrix presets through matrix inputs, color overlay, color replace, multi-color replace, color map (up to about 5 stops), color gradient (not conic), old film, godray, simplex noise, grain, halftone dots, CRT without curvature, cross hatch (`hatching`), simple lightmap (`lighting`). Group composition plus a pointwise shader gives bloom, RGB split, tilt shift, reflection and backdrop blur. Not possible today: displacement, bulge-pinch, twist, shockwave, glitch, pixelate, motion, radial and zoom blur, convolution, emboss, ascii, CRT curvature.
 
 ### Interaction, structure and application
 
@@ -316,7 +316,7 @@ Short URLs: D = `https://pixijs.download/v8.23.0/docs/` (API reference, `.md` fo
 | 48 | `visible`, `renderable`, `alpha`, `tint`, `blendMode` on every container | D scene.Container.html.md | Common appearance props | has: group `opacity`, `blend`, `tint` on `place` (`start.md` Pictures) | `visible` is `cond && node`. n/a |
 | 49 | `filters` / `filterArea` / `mask` / `setMask` | D scene.Container.html.md | Filters and masks on any container | has: `effects`, `v.mask`, `v.clip` (`draw-layout.md`) | Covered by another mining area. n/a |
 | 50 | `cacheAsTexture`, `updateCacheTexture`, `isCachedAsTexture` | D scene-2.html.md | Cache a subtree as a texture | has: `v.picture` with `deps` (`start.md` Pictures) | Pictures are stronger. n/a |
-| 51 | `isRenderGroup`, `enableRenderGroup` | D scene.Container.html.md | Separate GPU transform group | n/a: retained-mode optimisation | n/a |
+| 51 | `isRenderGroup`, `enableRenderGroup` | D scene.Container.html.md | Separate GPU transform group | n/a: retained-mode optimization | n/a |
 | 52 | `onRender` callback | D core-concepts-2.html.md | Per-object per-frame hook | n/a: breaks purity | n/a |
 | 53 | `destroy({ children, texture, textureSource })` | D scene.Container.html.md; D core-concepts-6.html.md | Free GPU resources | n/a: pictures kept within a memory budget (`start.md`) | n/a |
 | 54 | `Culler`, `CullerPlugin`, `cullable`, `cullArea`, `cullableChildren` | D app-3.html.md; G concepts/performance-tips | Skip off-screen objects | partial: a scrolled-off figure sleeps (`start.md`); no per-node culling | A "camera" scene bigger than canvas: auto-skip off-canvas nodes in `draw`. Probably done in renderer already. S |
@@ -369,11 +369,11 @@ Value is for figures that agents write. Fit is how the feature maps onto a pure 
 2. **Values in `/geometry`.** From `Point` math-extras, `Rectangle`, `Circle`, `Polygon` and `segmentIntersection` (interaction rows 74, 76-79). Vector ops, point-in-shape, rect overlap and union, segment intersection. Value high: collision and hit math in `update` is hand-written today. Cost S. Fit exact: pure functions. Evidence: `src/exports/geometry.ts` exports eight helpers, none of these; `src/scene/hit.ts` already does point-in-shape tests internally.
 3. **Pointer details on messages.** From `FederatedPointerEvent` (interaction rows 8, 16-18). Modifier keys, button, a click with count, and `pointerType`. Value medium: shift-drag, alt-click, double-click, mouse-only hover. Cost S: the browser already receives pointer events (`src/browser/canvas-dom.ts:64`); the work is message fields, events files and the transcript. Fit good: a frame-counted click count stays deterministic.
 4. **A hit pad or hit shape.** From `hitArea` (interaction row 3). A `hit` key beside `name` that grows or replaces the hit area. Value medium-high: it removes the transparent-shape idiom that agents forget, and the small-finger miss. Cost S-M. Fit good. Evidence: the character judge suggested a creature-local `hitArea`.
-5. **A multiplying `tint` on `v.place`.** From `sprite.tint`. Today `tint` moves colours toward a colour by its alpha, which flattens contrast. Value high for time of day and state colouring on one kept picture. Cost S. Fit good: per pixel at placement. Evidence: the dusk build recoloured baked sky, hills and clouds every frame through `tint` (`dusk/pixi/src/main.ts:514-546`).
+5. **A multiplying `tint` on `v.place`.** From `sprite.tint`. Today `tint` moves colors toward a color by its alpha, which flattens contrast. Value high for time of day and state coloring on one kept picture. Cost S. Fit good: per pixel at placement. Evidence: the dusk build recolored baked sky, hills and clouds every frame through `tint` (`dusk/pixi/src/main.ts:514-546`).
 6. **Styled runs that wrap.** From `tagStyles` (drawing row 70). Runs that carry `fill` and weight and wrap, and possibly a tagged-string input. Value high for worksheets and annotated diagrams. Cost M. Fit good: pure layout. Evidence: issue `canvas-loop-styled-text-wrap`; the canvas-loop worksheet hand-wrapped its runs.
 7. **SVG path data and arc commands.** From `svg()` and `arcTo`/`arcToSvg` (drawing rows 6-8, 20). A parser from a `d` string to `PathCommand`s, and `arc` commands inside a path. Value high: agents write SVG path data fluently and can reuse icons. Cost S-M for the `d` parser; full SVG import is L and not proposed. Fit good: data in, data out. Evidence: the worksheet PixiJS build had a `moveTo`-before-`arc` bug.
 8. **`pivot` in `v.at`.** From `Container.pivot` (drawing row 84, interaction rows 36-37). Value medium: rotating about a point needs a translate-rotate-translate pair, a common slip. Cost S. Fit exact.
-9. **Font files declared beside the sketch.** From `Assets` web fonts (drawing row 65, interaction row 71). `export const fonts`, decoded before `init` like images. Value high for determinism: headless and browser measure machine fonts differently, so hits near text edges can differ. Cost M-L: headless rasterisation must load bytes; licensing and size limits. Fit improves determinism.
+9. **Font files declared beside the sketch.** From `Assets` web fonts (drawing row 65, interaction row 71). `export const fonts`, decoded before `init` like images. Value high for determinism: headless and browser measure machine fonts differently, so hits near text edges can differ. Cost M-L: headless rasterization must load bytes; licensing and size limits. Fit improves determinism.
 10. **A wheel message.** From `FederatedWheelEvent` (interaction row 10). Value medium: zoom and scroll figures. Cost S-M: the rule for when the figure takes the wheel from the page is the real work. Fit good.
 11. **A seeded particle emitter.** From `@pixi/particle-emitter` and `ParticleContainer` (effects row 100, interaction row 89). See [Particles](#particles-what-exists). Value medium-high for sparks, rain and confetti. Cost S for the pure emitter; M for a batched node. Fit exact for the emitter. Evidence: the worksheet and physics builds moved sparks by hand in both libraries.
 12. **Opacity and width ramped along a stroke.** From `MeshRope`. Value medium: trails, comet tails, ribbons. Cost S-M. Fit good. Evidence: both Fourier builds banded the trail by hand (`fourier/pixi/src/main.ts:187-200`); issue `canvas-loop-fading-trail`.
@@ -384,17 +384,17 @@ Value is for figures that agents write. Fit is how the feature maps onto a pure 
 Later, with reasons:
 - Pen pressure and tilt (interaction row 19): live pressure would drive brush width, but headless replay needs pressure in events files (M).
 - Per-axis blur, then motion and zoom blur (effects rows 1, 56, 69): per-axis is S, since the renderer already blurs each axis separately.
-- Nearest-neighbour placement and `v.mask` modes (inverse, luma) (effects rows 87, 88, 110): S each; low demand.
+- Nearest-neighbor placement and `v.mask` modes (inverse, luma) (effects rows 87, 88, 110): S each; low demand.
 - A `z` key (interaction row 40): sorting in `draw` works today.
 - Wrapping `v.row` (interaction row 84): with issue `canvas-loop-reflow-at-narrow-width`.
 - Glyph positions as data for per-character motion (drawing row 72): M.
 - A two-circle radial gradient with an offset focus (drawing row 39): S-M.
 - A doc page of tested pointwise shader recipes and group compositions (effects top-10 items 3 and 4): S, docs only.
-- Neighbour reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/canvas-loop-shader-effect.md` ("Open design questions") stands.
+- Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/canvas-loop-shader-effect.md` ("Open design questions") stands.
 
 ### Particles: what exists
 
-The effects pass ranked a particle primitive first; the earlier survey said placements already go out as one instanced draw. Both are partly right. `src/gpu/draws.ts:143` sends consecutive draws with the same pipeline and textures as one instanced draw. A headless run of 3000 `v.place` calls of one 6 px picture, each with its own opacity, made 2 GPU draws a frame: GPU 0.13 ms, CPU lowering 4.2 ms and encoding 3.7 ms (p50 over 60 frames, `--timing`). The GPU cost is covered. The CPU cost is about 2.6 µs a placement, so a 60 fps frame holds a few thousand. A different blend or texture between placements breaks the batch. A particle helper would still add two things: a seeded, pure emitter (`emit(config, t, seed)` giving positions, ages and colours from time), which removes the hand-written spark code the worksheet and physics builds had; and, only if a figure needs tens of thousands, one node holding N placements, to cut the CPU cost per item. The first is cheap and fits `/motion` or `/random`; the second can wait.
+The effects pass ranked a particle primitive first; the earlier survey said placements already go out as one instanced draw. Both are partly right. `src/gpu/draws.ts:143` sends consecutive draws with the same pipeline and textures as one instanced draw. A headless run of 3000 `v.place` calls of one 6 px picture, each with its own opacity, made 2 GPU draws a frame: GPU 0.13 ms, CPU lowering 4.2 ms and encoding 3.7 ms (p50 over 60 frames, `--timing`). The GPU cost is covered. The CPU cost is about 2.6 µs a placement, so a 60 fps frame holds a few thousand. A different blend or texture between placements breaks the batch. A particle helper would still add two things: a seeded, pure emitter (`emit(config, t, seed)` giving positions, ages and colors from time), which removes the hand-written spark code the worksheet and physics builds had; and, only if a figure needs tens of thousands, one node holding N placements, to cut the CPU cost per item. The first is cheap and fits `/motion` or `/random`; the second can wait.
 
 ## Docs gaps
 
@@ -411,12 +411,12 @@ Fetch failures, by pass:
 - Interaction and application: the guides index was empty (the page list came from `pixijs.com/llms.txt`); render-layers, culler, third-party and ecosystem guides returned 404, as did the `@pixi/layout` docs, so layout facts come from its README; the devtools, sound, react and spine READMEs were thin (the spine README describes the v7 build); no ecosystem index or testing page was found.
 
 Unverified:
-- The fetch tool summarises pages with a small model, so defaults and option lists are as it reported them.
-- The pointwise / neighbourhood labels in the effects table are the mining agent's judgement.
+- The fetch tool summarizes pages with a small model, so defaults and option lists are as it reported them.
+- The pointwise / neighborhood labels in the effects table are the mining agent's judgement.
 - Rows not on a ranked list keep the docs-only status. Two were seen in passing and are worth a check: whether the `blur` effect darkens at the canvas edge (effects row 2; the `blur2` edge hold is used by painterly effects, not by `blur`), and whether the renderer skips off-canvas nodes (effects row 99, interaction row 54).
 - How `tagStyles` combines with `wordWrap` (the 8.16 notes do not say).
 - Whether `glow` with a high `strength` already gives an acceptable outline.
-- `ColorMask` behaviour (only a directory name was found).
+- `ColorMask` behavior (only a directory name was found).
 - Versions: the interaction pass read the v8.23.0 reference; the other two read the `release` docs and the `dev` branch source on 2026-11-22.
 
 ## Dispositions
@@ -431,16 +431,16 @@ Unverified:
 | Styled runs that wrap; tagged strings | Adapt | `issues/features/2026-11-22-canvas-loop-styled-text-wrap.md` | Add `tagStyles` as an input shape to weigh |
 | SVG path data parser and arc path commands | Adopt | `canvas-loop/src/core/paint.ts` (`PathCommand` has no arc) | File a feature issue |
 | `pivot` in `v.at` | Adopt | `canvas-loop/src/core/paint.ts` (`AtOptions`) | File a feature issue |
-| Declared font files | Adapt | `canvas-loop/docs/draw-text.md`; `canvas-loop/docs/input-hits.md` (known gaps); `canvas-loop/src/gpu/glyphs.ts` | File an exploration issue: can headless rasterise from bytes |
+| Declared font files | Adapt | `canvas-loop/docs/draw-text.md`; `canvas-loop/docs/input-hits.md` (known gaps); `canvas-loop/src/gpu/glyphs.ts` | File an exploration issue: can headless rasterize from bytes |
 | Wheel message | Adopt | `canvas-loop/src/core/tea.ts` (`Msg`) | File with the pointer-details issue; decide the page-scroll rule |
 | Seeded particle emitter | Adapt | `canvas-loop/src/gpu/draws.ts:143`; `canvas-loop/src/exports/motion.ts` | File a feature issue for the emitter only |
 | Ramp along a stroke | Adapt | `issues/features/2026-11-22-canvas-loop-fading-trail.md` | Add the envelope form to that issue |
-| Pattern fill | Later | `canvas-loop/src/core/paint.ts` (`Paint` is a colour or a gradient) | File when a figure needs it |
+| Pattern fill | Later | `canvas-loop/src/core/paint.ts` (`Paint` is a color or a gradient) | File when a figure needs it |
 | `dashOffset`, per-corner radii, `miterLimit`, stroke alignment | Adopt (the first three); Later (alignment) | `canvas-loop/src/scene/recorder/style.ts`; `canvas-loop/src/scene/geometry/dash.ts` | File one feature issue |
 | `outline` effect | Investigate | `canvas-loop/docs/effects.md` (`glow`) | Test `glow` with high strength first |
 | Docs gaps: holes by winding; batched placements | Adopt | [Docs gaps](#docs-gaps) | Fix the two docs; no code change |
 | Pen pressure; per-axis blur; nearest placement; mask modes; `z`; wrapping row; glyph data; radial focus; shader recipes | Later | Rows cited in [Ranked candidates](#ranked-candidates) | None |
-| Neighbour reads in `shader` | Later | `beebox/docs/implemented-plans/canvas-loop-shader-effect.md`, "Open design questions" | None; the deferral stands |
+| Neighbor reads in `shader` | Later | `beebox/docs/implemented-plans/canvas-loop-shader-effect.md`, "Open design questions" | None; the deferral stands |
 | Ticker with wall-clock deltas | Reject | `canvas-loop/docs/start.md` "Messages"; dusk judge note on background-tab jumps | — |
 | Render groups, `RenderLayer` as a scene structure, culling flags | Reject | Immediate mode; figures sleep off screen (`start.md`) | — |
 | `cacheAsTexture`, `GraphicsContext`, `AnimatedSprite`, `BitmapText` | Reject (covered) | `v.picture` (`draw-pictures.md`); glyph atlas (`canvas-loop/src/gpu/glyphs.ts`) | — |

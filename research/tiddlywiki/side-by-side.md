@@ -16,7 +16,7 @@ and what the difference costs or buys.
 [[Displayed Link Title|Tiddler Title]]
 HelloThere                         ← CamelCase autolinks with no markup at all
 ~HelloThere                        ← suppressed
-[ext[Open file|../README.md]]      ← anything not recognisable as a URL
+[ext[Open file|../README.md]]      ← anything not recognizable as a URL
 ```
 
 Ours — a path, in a body link or a `ref` field:
@@ -64,7 +64,7 @@ Ours — the embed forms a body can use:
 
 First, transclusion is the *default* move in TiddlyWiki and a special case for
 us. `{{X}}` is shorter than a link; our embed syntax is longer than a link and
-only some renderers honour it.
+only some renderers honor it.
 
 Second, and more interesting: **we have no inline field reference.**
 `{{MyTiddler!!field}}` and `{{!!title}}` let prose pull a single frontmatter
@@ -160,7 +160,7 @@ Called as `<<timeline>>`, or `<<timeline subfilter:"[tag[memo]]" dateField:"crea
 
 Four things it does that our collection design has to do:
 
-- **Ships its own query**, parameterised — `subfilter` and `dateField` narrow it
+- **Ships its own query**, parameterized — `subfilter` and `dateField` narrow it
   without the caller writing the whole filter.
 - **Groups and labels** — outer list over `eachday`, the label is the group key
   rendered through a date format, inner list re-queries that day's members.
@@ -218,7 +218,7 @@ The pieces line up like this:
 | Select a set | filter expression | `dependencies` globs; `bbx search --kind --path` |
 | Render the set | `<$list>` | the view component's own JSX |
 | Render one item | `template` / widget body / default link | `file-type-registry` priority chain |
-| Pick the item renderer | cascade (filter-conditioned, neighbour-ordered) | `registerFileType({type}, {priority})` + `rendersCardTypes` |
+| Pick the item renderer | cascade (filter-conditioned, neighbor-ordered) | `registerFileType({type}, {priority})` + `rendersCardTypes` |
 
 The row that differs most is the last. Ours:
 
@@ -239,7 +239,7 @@ the template, falling back to a default:
 
 Unreadable, and it makes three things possible that `priority: 50` does not:
 the condition can be any predicate rather than type equality, a new rule places
-itself relative to a *named neighbour* rather than guessing a number, and the
+itself relative to a *named neighbor* rather than guessing a number, and the
 resolved chain is inspectable at runtime (Control Panel → Info → Advanced →
 Cascades).
 
@@ -271,7 +271,7 @@ caption: Recipes
 ```
 
 Ordering among tagged tiddlers is not a number — it is the tag tiddler's `list`
-field, then per-item `list-before` / `list-after` fields naming a neighbour,
+field, then per-item `list-before` / `list-after` fields naming a neighbor,
 then alphabetical.
 
 **Ours is better typed and worse at composition.** `nav.card` validates `href`
@@ -309,7 +309,7 @@ change while for them it is another operator in the same brackets.
 
 Two things are cheap and would move the collection-views design forward:
 
-1. **Generalise `todo-view`'s shape rather than inventing one.** It is already
+1. **Generalize `todo-view`'s shape rather than inventing one.** It is already
    a card whose frontmatter is a query and whose renderer runs it live. The
    question the issue is stuck on — where a collection lives, given views attach
    to cards — has a working answer sitting in the box: *the collection is a

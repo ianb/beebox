@@ -46,12 +46,12 @@ assembled whole is not.
 
 Two claims follow. **Prompt decisions are product decisions** — output format,
 whether to ask before acting, speed against thoroughness are all product, so
-whoever writes prompts is designing behaviour. And **prompts should be treated
+whoever writes prompts is designing behavior. And **prompts should be treated
 as code**: modular, DRY, refactored on purpose, with sections that are mutually
 exclusive and collectively exhaustive.
 
 The proposed template is three top-level sections, hierarchically nested:
-**Background** (the world before the run), **Behaviour** (how it acts while
+**Background** (the world before the run), **Behavior** (how it acts while
 working — the "backend", invisible to the user), and **Output** (the
 user-facing "frontend"). The claimed benefits are cheaper review, safer
 iteration, tree-search instead of grep, non-engineers able to contribute
@@ -79,10 +79,10 @@ whether to extend or to leave as is.
 
 ## The tension worth discussing
 
-The registry organises by **topic** — `THE_LAWS`, `ABOUT_CARDS`, `TODOS`,
-`DIRECT_QUOTES`, `PROVENANCE`. The article organises by **phase** — context,
-behaviour, output. These cut across each other. A topic section naturally holds
-some context, some behaviour, and some output rules together, which is good for
+The registry organizes by **topic** — `THE_LAWS`, `ABOUT_CARDS`, `TODOS`,
+`DIRECT_QUOTES`, `PROVENANCE`. The article organizes by **phase** — context,
+behavior, output. These cut across each other. A topic section naturally holds
+some context, some behavior, and some output rules together, which is good for
 locality and bad for the article's claim that you can change output formatting
 in one place. Which axis serves this repo better is a real question, not a
 settled one, and `cards.ts` at 270 lines is the obvious place to test it.
@@ -102,7 +102,7 @@ different readers and different lifetimes.
   — attacks accretion by volume, with a proposed `bbx validate` size warning.
 
 Those two cover *reading* the prompts and *bounding their size*. Neither covers
-**organisation**, which is the article's actual contribution: structure is what
+**organization**, which is the article's actual contribution: structure is what
 makes contradictions findable in the first place. Its size figure (agent guide
 generated at ~657 lines) is from 2026-07 and needs re-measuring before anyone
 reasons from it.

@@ -196,7 +196,7 @@ pnpm --dir beebox exec tap test/cli/commands/validate-box-checks.doctest.md test
 
 The blame was right and the production change was right: `f859fbd7` made theme
 names and stocks an **open set**, so three of these four files were asserting
-the old catalog-allowlist behaviour.
+the old catalog-allowlist behavior.
 
 - `test/core/landmark/landmark-schema.doctest.md` (moved to `beebox/test/core/landmark/resolve.schema.doctest.md`) — `system-theme: {name: paper,
   stock: purple}` was expected to be dropped as malformed. An unknown stock is

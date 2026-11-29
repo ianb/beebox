@@ -77,7 +77,7 @@ void test("Nothing stored, or nothing usable, is not an error", async (t) => {
 // ## One bad entry is dropped, not the whole strip
 //
 // An entry with no url, or a url that parses to no path, is the case a hand-edit
-// or an older bundle produces. Its neighbours are still worth restoring.
+// or an older bundle produces. Its neighbors are still worth restoring.
 void test("An entry with no url, or a url that parses to no path, is the case a hand-edi...", async (t) => {
   const mixed = parseSidecarState(JSON.stringify({
     v: 1,

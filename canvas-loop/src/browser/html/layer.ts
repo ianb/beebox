@@ -336,7 +336,7 @@ export class HtmlLayer {
   }
 }
 
-/** The inline style values the layer last wrote, per element: compared with what it would write, not with the browser's serialisation of it. */
+/** The inline style values the layer last wrote, per element: compared with what it would write, not with the browser's serialization of it. */
 const written = new WeakMap<HTMLElement, Map<string, string>>();
 
 /** Set an inline style property only when it differs from what the layer last wrote there. */

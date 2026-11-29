@@ -46,7 +46,7 @@ export function renderRings(
         <div class="ring-label">
           <span class="ring-num">Layer ${def.level}</span>
           <h3>${escapeHtml(def.name)}</h3>
-          <p class="ring-flavour">${escapeHtml(def.flavour)}</p>
+          <p class="ring-flavor">${escapeHtml(def.flavor)}</p>
           <p class="ring-trigger">${escapeHtml(def.trigger)}</p>
           <span class="ring-count">${inRing.length} doc${inRing.length === 1 ? "" : "s"}</span>
         </div>

@@ -219,7 +219,7 @@ benchmarks; no independent reproducible benchmark found.
 - Other open examples from search: kernel-images PR #176 (`cdp-live-view`, Go
   service with canvas viewer; PR state unconfirmed), a Next.js canvas viewer
   repo (PixelStream-BLD; license unclear), Sentri's `screencast.js`
-  (1280x720 cap, JPEG q50). I did not evaluate code quality or licences
+  (1280x720 cap, JPEG q50). I did not evaluate code quality or licenses
   **[unverified]**. Searches for "puppeteer-screencast" and "cdp-screencast"
   returned recorders, not interactive viewers.
 - *Chrome DevTools frontend*: Cloudflare hands the person a
@@ -251,7 +251,7 @@ idea with changes; "later" means not now.
 | Mobile keyboard via host-captured key events (Browserbase guidance) | Adapt | Beebox owns both ends, so use a focused hidden input in the card that forwards composed text and key events to `Input.insertText` / `dispatchKeyEvent`. Needs a mobile Safari test; also in the iOS webview |
 | Idle standby with no cost (Kernel 5 s) | Adapt | Stop screencast when no viewer is attached; keep Chromium alive. Saves CPU on one shared server |
 | Persistent contexts, one per site login (Browserbase Contexts) | Adapt | One Chromium user-data-dir per box Unix user. Do not share a profile across boxes. Do not run two Chromium instances on one profile |
-| Hosted services as runtime (Browserbase, Kernel, Steel cloud, Hyperbrowser, Anchor, Browser Use, Airtop, Cloudflare) | Reject for runtime, keep as references | $0.02 to $0.48 per hour, retention in a third party, and login cookies would live off the box. Operational simplicity and privacy favour self-hosting. Steel's open-source `steel-browser` is a possible code reference |
+| Hosted services as runtime (Browserbase, Kernel, Steel cloud, Hyperbrowser, Anchor, Browser Use, Airtop, Cloudflare) | Reject for runtime, keep as references | $0.02 to $0.48 per hour, retention in a third party, and login cookies would live off the box. Operational simplicity and privacy favor self-hosting. Steel's open-source `steel-browser` is a possible code reference |
 | Agent-side: agent-browser through `bin/browse`-style CLI against the shared Chromium (`--cdp`, `--pin-tab`, `snapshot -i --delta`) | Adopt (first choice) | Already in the repo, CLI works from Claude Code and Codex, small outputs, does not own the browser. Test: does `screenshot`/`snapshot` interfere with a live screencast; does streaming work with `--cdp` |
 | Agent-side: Chrome DevTools MCP with `--wsEndpoint` + `--wsHeaders` | Adapt (second choice, console/network/perf) | First-class attach to running Chrome; add for debugging tasks. Set `--no-usage-statistics`, `CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS`, `--no-performance-crux`; confirm no new tab on attach |
 | Agent-side: Playwright MCP `--cdp-endpoint` | Later | Works, larger tool schema and per-action snapshot cost; `browser_resize` and `browser_tabs` conflict with a shared viewer. Revisit if the box agent needs Playwright-style tests. Prefer Playwright CLI over MCP if used |
@@ -270,7 +270,7 @@ idea with changes; "later" means not now.
    proxy enforce the input gate?
 3. Does chrome-devtools-mcp open a new tab or change emulation on
    `--wsEndpoint` attach?
-4. Does OpenAI's takeover behaviour survive in ChatGPT Work? Fetch of the
+4. Does OpenAI's takeover behavior survive in ChatGPT Work? Fetch of the
    official help page returned 403.
 5. How does the box agent learn that the person pressed Done, when the agent
    is a Claude Code or Codex CLI process waiting on a shell command?

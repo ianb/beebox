@@ -56,6 +56,6 @@ which this is a symptom of.
 An example that names a UI element is a factual claim about the interface, and
 nothing connects the two. The guide is generated into every box, so a stale
 example is not a docs nit — it is instructions to every agent about a screen it
-cannot see. Worth a pass over the neighbouring examples for the same drift, and
+cannot see. Worth a pass over the neighboring examples for the same drift, and
 worth considering whether guide examples should avoid naming UI furniture at
 all, since the agent has no way to check.

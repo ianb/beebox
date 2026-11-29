@@ -38,7 +38,7 @@ function roomOf(id: string): RoomSpec | undefined {
   return ROOMS.find((r) => r.id === id);
 }
 
-/** Where the view sits along a room wider than it: centred, or following `focus` (px). */
+/** Where the view sits along a room wider than it: centered, or following `focus` (px). */
 function cameraX(r: RoomSpec, focus: number): number {
   const w = m(r.width);
   if (w <= VIEW_W) return (VIEW_W - w) / 2;

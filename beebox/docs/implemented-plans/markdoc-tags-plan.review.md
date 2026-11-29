@@ -102,7 +102,7 @@ exists? clear-or-silent?
 
 ### Server-side Markdoc → markdown renderer (Track 2)
 - **Failure:** A briefing body contains a tag the emitter doesn't
-  recognise (e.g., the boxholder hand-writes `{% quote %}` inside a
+  recognize (e.g., the boxholder hand-writes `{% quote %}` inside a
   briefing). The emitter has no case for it — does it drop the
   content, dump raw Markdoc syntax, or fall back to rendering inner
   text?
@@ -186,7 +186,7 @@ exists? clear-or-silent?
   conflicts the same way frontmatter edits do today. Plan does not
   call this out, but it's no worse than today. **DEFERRED implicitly**.
 - **Hand-edit drift** — boxholder writes `{%source%}` (no spaces),
-  `{% Source %}` (capitalised), or `{% source ref=... %}` missing
+  `{% Source %}` (capitalized), or `{% source ref=... %}` missing
   closing tag. Markdoc validates at parse time
   (`markdoc-config.ts:21-22`); attribute schema would catch missing
   `ref`. Tag-name case-sensitivity in Markdoc is strict — `{% Source %}`
@@ -238,7 +238,7 @@ doesn't make the dependency explicit.
 **Location in plan:** `markdoc-tags-plan.md:167-175`.
 **Citation (plan):** *"roughly twenty lines walking the renderable
 tree, plus one mini-emitter per tag in the briefing vocabulary."*
-**Issue:** No default behaviour stated for tags the briefing
+**Issue:** No default behavior stated for tags the briefing
 vocabulary's emitter map doesn't know. If a boxholder hand-edits
 `{% quote %}` into a briefing body (a plausible move given quote is
 the universal precedent), the emitter has no entry for it.
@@ -290,11 +290,11 @@ it."* This plan does all three.
 substituting for a numeric scope limit. Without it the plan hasn't
 bounded itself. Candidates that probably belong there: per-tag
 accept-list machinery (mentioned at
-`markdoc-tags-plan.md:18-21` as deferred but not formalised),
+`markdoc-tags-plan.md:18-21` as deferred but not formalized),
 migration scripts (`markdoc-tags-plan.md:148-151`), bilingual
 reading for briefings (`markdoc-tags-plan.md:151`), enum promotion
 for `as=` (`markdoc-tags-plan.md:223-227`), recipe transition
-behaviour, agent-guide draft text.
+behavior, agent-guide draft text.
 **Suggested action:** Add a "NOT in scope" section with one-line
 rationale per deferral.
 **Traces to preference:** Skill's own scope-gate rule + *"don't add
@@ -308,7 +308,7 @@ table-of-codepaths the template asks for.
 (`.claude/skills/bbx-plan-review/SKILL.md:103`). The plan's Open
 Design Questions and Rollout cover some of the ground (the renderer
 density question at `markdoc-tags-plan.md:335-338`, broken-ref
-behaviour at `markdoc-tags-plan.md:273-274`), but the systematic
+behavior at `markdoc-tags-plan.md:273-274`), but the systematic
 codepath-by-codepath table is not there.
 **Why it matters:** The Failure-Modes section is where critical-gap
 flagging happens. Without it the reader has to do the
@@ -431,7 +431,7 @@ limitation. The same call has to handle the cardworks-symlink
 question (does this extension live in cardworks where the existing
 `walkForRefs` is, or in beebox where `move.ts` is?).
 **Traces to preference:** code-style.md *"No optional chaining: use
-explicit null checks for clarity"* — the principle generalises to "be
+explicit null checks for clarity"* — the principle generalizes to "be
 explicit about what your code does," which substring-as-AST-rewrite
 is not.
 
@@ -474,7 +474,7 @@ NOT-in-scope finding above.
   verbatim — manually emitted markdown lines from structured fields.
 - **`extractRefs` location.** Plan cites `card-lint.ts:104`; verified
   call site exists and matches.
-- **`move.ts` ref-update behaviour.** Plan cites `move.ts:172`;
+- **`move.ts` ref-update behavior.** Plan cites `move.ts:172`;
   verified that's the `moveOne` doc comment describing the rewrite
   policy.
 - **Smallest-first ordering.** Plan ships `{% source %}` first (one

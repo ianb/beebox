@@ -397,7 +397,7 @@ Decided with the boxholder on 2026-10-18, after the generative review:
 - **Why:**
   - Conversion takes days. During that time, most feature work still meets
     doctests next to the code it changes.
-  - *"Haiku copies neighbouring files"* (`doctest-usability.md:233-235`), and
+  - *"Haiku copies neighboring files"* (`doctest-usability.md:233-235`), and
     any agent may copy them. A notice without a guard is convention
     (principle 11).
 - **Direction:**
@@ -549,7 +549,7 @@ Decided with the boxholder on 2026-10-18, after the generative review:
   - The cutover notice sends every agent to it.
   - An API defect found after conversion costs a second migration.
 - **Direction: four kinds of evidence.**
-  1. **Behaviour tests** (track 1's `check.test.ts`), covering:
+  1. **Behavior tests** (track 1's `check.test.ts`), covering:
      - exactness: extra, missing and reordered keys;
      - `[others]`, `optional`, `oneOf` and refinements;
      - captures;
@@ -675,7 +675,7 @@ Decided with the boxholder on 2026-10-18, after the generative review:
   - A pilot over three directories, converted with the strong model as
     in-tree examples.
   - A calibration run of Haiku against Luna.
-- **Why:** *"Haiku copies neighbouring files… Good examples in the tree matter
+- **Why:** *"Haiku copies neighboring files… Good examples in the tree matter
   more for the lighter models than any document."*
   (`doctest-usability.md:233-235`). The examples must exist before workers
   start.

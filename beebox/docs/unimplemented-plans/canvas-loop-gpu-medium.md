@@ -7,7 +7,7 @@ superseded-by: ../implemented-plans/canvas-loop-scene.md
 ---
 # canvas-loop: a painted medium on the GPU
 
-canvas-loop paints watercolour and pencil texture one brush mark at a time,
+canvas-loop paints watercolor and pencil texture one brush mark at a time,
 which is too slow for live scenes in a browser. This plan proposes that a
 sketch describe shapes with a *medium* (how much they granulate, darken at the
 edges, and take hatching), and that one painting pass over the whole frame adds
@@ -45,7 +45,7 @@ a dark underlay. One implementation, no new runtime.
 
 **Why not stop there:** two claims, both unproven, would justify a GPU pass:
 the cost of a full-frame pass does not grow with the number of figures, and
-image-space effects (edges darkening where colours meet, pigment settling into
+image-space effects (edges darkening where colors meet, pigment settling into
 paper) look better than tiles. The gate below measures both against the tile
 baseline before anything general is built.
 
@@ -104,9 +104,9 @@ the gate itself is about 600 lines.
   caches and sprites stop running their bodies after the first frame
   (`core.ts:246-273`).
 - **Brush marks.** `renderMark` (`src/core/brush/render/mark.ts`) builds a
-  coverage layer and then colours it (`colorize`); smears move existing pixels
+  coverage layer and then colors it (`colorize`); smears move existing pixels
   instead (`render/smear.ts`). The control pass reuses the coverage step with a
-  control colour.
+  control color.
 - **Runtime seam.** `MakeLayer`, `Layer` (`src/core/paint.ts:132-138`);
   headless `makeSkiaLayer` (`src/headless/surface.ts:14`); browser
   `makeDomLayer` (`src/browser/runtime/layer.ts:6`).
@@ -151,14 +151,14 @@ the gate itself is about 600 lines.
   (https://bugs.launchpad.net/bugs/1959416). **Evaluated only**: it would make
   the loop browser-based.
 - Browsers limit live WebGL contexts per page; the exact number is not
-  verified here. Track B tests the behaviour instead of relying on a number.
+  verified here. Track B tests the behavior instead of relying on a number.
 
 ## Ontology
 
 - **Medium** (new): per-shape parameters, in style field `style.medium`:
   `shade` (how dark the light leaves the shape, 0..1; drives hatching),
   `granulate` (pigment settling into paper, 0..1), `edge` (darkening where the
-  colour changes, 0..1). It makes no marks. Bleed is cut from v1: it needs a
+  color changes, 0..1). It makes no marks. Bleed is cut from v1: it needs a
   fourth independent channel.
 - **Frame medium** (new): per-frame settings, `v.medium({ hatch, origin })`:
   `hatch` (strength, 0..1) and `origin` (logical-pixel offset of the world, so
@@ -169,11 +169,11 @@ the gate itself is about 600 lines.
   by the sketch.
 - **Control pass** (new): `draw` run a second time with the painter in
   control mode. Defined by the compositing rules in Track A, not by "the same
-  as colour".
-- **Painting pass** (new): (colour layer, control layer, frame medium) to the
+  as color".
+- **Painting pass** (new): (color layer, control layer, frame medium) to the
   final pixels. `paintPassCpu` (TypeScript, headless, the reference) and a
   GLSL fragment shader (browser).
-- **Medium entry** (new): a cache or sprite entry that holds a colour layer, a
+- **Medium entry** (new): a cache or sprite entry that holds a color layer, a
   control layer, and whether its body used a medium.
 - **Painter**, **Layer**, **cache**, **sprite**, **mark**: existing, names
   kept.
@@ -211,22 +211,22 @@ the gate itself is about 600 lines.
 - **Why:** the gate paints control by hand; sketches need one style field, and
   control must follow the frame's real geometry.
 - **Direction, control-mode rules:**
-  - **Alpha is kept, colour is replaced.** Every fill, stroke and brush mark
+  - **Alpha is kept, color is replaced.** Every fill, stroke and brush mark
     paints with its real final alpha (paint alpha, gradient alpha, brush
     opacity, coverage) and with RGB replaced by the medium's parameters (zeros
     with no medium). A translucent shape changes control only as much as it
-    shows. Brush colour jitter is off in control mode.
+    shows. Brush color jitter is off in control mode.
   - A shape with no medium over a medium shape zeroes the parameters beneath it
     in proportion to its alpha.
   - **Blends** at every entry point (shape, brush, group, cache and sprite
     paste) composite as `normal` in control; **erase** erases control too.
-    Smears are skipped in control mode and documented: they move colour, not
+    Smears are skipped in control mode and documented: they move color, not
     material.
-  - **Groups:** opacity applies as in colour. Effects (blur, glow, shadow,
-    colour adjustments) are not replayed on control.
-  - **Masks:** the mask body is drawn in colour mode, effects included, so its
-    alpha is exactly the colour pass's; that alpha then cuts the control body.
-  - Clip unions run as in colour, including their read-back (an existing cost,
+  - **Groups:** opacity applies as in color. Effects (blur, glow, shadow,
+    color adjustments) are not replayed on control.
+  - **Masks:** the mask body is drawn in color mode, effects included, so its
+    alpha is exactly the color pass's; that alpha then cuts the control body.
+  - Clip unions run as in color, including their read-back (an existing cost,
     `core.ts:169-172`, measured in the gate).
   - `v.ctx` in a frame that uses a medium throws a `SketchUsageError` naming
     the call. Raw drawing and raw transforms cannot be replayed safely. Caches
@@ -238,16 +238,16 @@ the gate itself is about 600 lines.
   medium and whether it used `v.ctx`, and a paste replays both flags into the
   frame, so a warm cache keeps the frame in medium mode. Control storage is
   lazy: an entry gets a control layer only when its body used a medium. An
-  entry without one contributes control (0, 0, 0, its colour alpha), which is
+  entry without one contributes control (0, 0, 0, its color alpha), which is
   exactly right for a body with no medium; so entries built before a sketch's
   first medium frame need no re-run. Sketches that never use a medium allocate
   nothing new. Retained memory is measured in the gate (one control layer at
   1280 × 1000 and ratio 2 is about 20 MB).
 - **Direction, surfaces:** in a medium frame the painter draws into an
-  offscreen colour surface that persists between frames exactly as the visible
+  offscreen color surface that persists between frames exactly as the visible
   canvas does today (it is not cleared for the sketch). The painting pass
   writes the visible canvas with replacement, never source-over, so processed
-  pixels never feed the next frame. When a frame has no medium, the colour
+  pixels never feed the next frame. When a frame has no medium, the color
   surface is presented as is.
 - **Direction, shapes:** `Style.medium?: { shade?: number; granulate?: number;
   edge?: number }`, each validated in 0..1 (§3); `v.medium(frame: { hatch?:
@@ -271,9 +271,9 @@ the gate itself is about 600 lines.
   - Control is uploaded at pixel ratio 1 if the gate shows full resolution
     costs too much at ratio 2.
   - No WebGL2, a failed shader compile, or `webglcontextlost`: one
-    `console.warn` naming the cause; the figure keeps drawing its colour layer
+    `console.warn` naming the cause; the figure keeps drawing its color layer
     unpainted, including the frame shown while paused.
-- **Parity:** `paintPassCpu` and the GLSL pass get identical colour and
+- **Parity:** `paintPassCpu` and the GLSL pass get identical color and
   control inputs (fixtures). Done when 99.5% of pixels are within 3/255 per
   channel, and every 32 × 32 tile's mean difference is under 2/255, so a small
   wrong region cannot hide in a whole-frame average. The browser tier is
@@ -302,7 +302,7 @@ underlay outlines. One implementation, no GL, probably a few milliseconds per
 figure (unmeasured). The GPU pass earns its size only if the gate shows one of:
 - the tile cost per figure exceeds the budget with the number of figures a
   scene really has, while the pass stays within it at pixel ratio 2; or
-- the image-space look (edges where colours meet, granulation) is clearly
+- the image-space look (edges where colors meet, granulation) is clearly
   better to the boxholder.
 
 If neither holds, tiles ship and this plan stops at the gate.
@@ -328,14 +328,14 @@ none
 | A cached body used a medium, and on warm frames the frame forgets it | Track A warm-cache test | medium entry flag | clear: test |
 | Control parameters corrupted by compositing (opacity, AA, scaling) | Track A tests | one parameter per channel | clear: test |
 | A blend mode or effect changes control values | Track A test | effects and blends not replayed in control | clear: test |
-| A brush outline over a medium fill leaves control wrong around the ink | Track A test | real coverage, control colour | clear: test |
+| A brush outline over a medium fill leaves control wrong around the ink | Track A test | real coverage, control color | clear: test |
 | `v.ctx` used in a medium frame, directly or inside a cache built earlier | Track A tests (direct; warm cache built before the first medium frame) | `SketchUsageError`; flag carried by entries | clear |
 | A translucent or gradient shape, or a jittered brush, writes wrong control | Track A fixtures | final alpha kept, jitter off | clear: test |
-| A mask with effects inside cuts control differently from colour | Track A test | mask body drawn in colour mode | clear: test |
-| Processed pixels feed back into the next frame | Track B test (repeated draws, medium on and off) | separate colour surface; replace on present | clear: test |
+| A mask with effects inside cuts control differently from color | Track A test | mask body drawn in color mode | clear: test |
+| Processed pixels feed back into the next frame | Track B test (repeated draws, medium on and off) | separate color surface; replace on present | clear: test |
 | Control layers exhaust memory with many caches | gate memory measurement | lazy control storage | clear: gate numbers |
 | Second `draw` call duplicates logs or snapshots | Track A test | suppressed in control pass | clear: test |
-| No WebGL2, shader compile failure, context loss | Track B tests | colour unpainted, `console.warn` | clear |
+| No WebGL2, shader compile failure, context loss | Track B tests | color unpainted, `console.warn` | clear |
 | Many GL contexts on one page; oldest lost | Track B lifecycle tests | release offscreen, fallback | clear: `console.warn` |
 | Frame time over budget at pixel ratio 2 | gate measurements | control at ratio 1 | clear: gate numbers |
 | Moving characters: pigment noise slides over them | gate exhibit | none in v1 | visible; NOT in scope |
@@ -355,7 +355,7 @@ none
 
 ## NOT in scope
 
-- **Bleed** (edges wandering into neighbours): needs a fourth parameter
+- **Bleed** (edges wandering into neighbors): needs a fourth parameter
   channel; after v1 if wanted.
 - **Per-object texture anchoring** (pigment fixed to a moving limb): needs a
   per-shape coordinate layer, a subsystem of its own. **Human decision
@@ -371,7 +371,7 @@ none
 ## Open design questions
 
 - **Control resolution at pixel ratio 2.** Lean: ratio 1 control under a
-  ratio 2 colour layer, if the gate shows the cost; edges come from the colour
+  ratio 2 color layer, if the gate shows the cost; edges come from the color
   layer anyway. Settled by gate numbers before Track A.
 - **Ink outlines.** Lean: brush-ink outlines stay as marks in v1; an
   edge-detected line in the pass is revisited after Track C.

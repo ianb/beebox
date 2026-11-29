@@ -5,12 +5,12 @@
  * raster: a notification icon must be a PNG (Chrome will not render an SVG
  * one), and so must anything an OS draws for an installed app. Rendering the
  * character as *text* was measured and rejected — librsvg draws emoji as
- * monochrome line art even where a colour emoji font is installed, and the
+ * monochrome line art even where a color emoji font is installed, and the
  * deployed server installs no emoji font at all, so text rendering there would
  * produce a blank square.
  *
  * Twemoji ships one SVG per emoji as pure *shapes*. Rasterizing a shape needs
- * no font and comes out in full colour at any size, which is why the artwork
+ * no font and comes out in full color at any size, which is why the artwork
  * is a dependency rather than a font being one.
  *
  * Artwork is CC-BY 4.0 (Twitter/X) — see the root `ACKNOWLEDGEMENTS.md`. The package is

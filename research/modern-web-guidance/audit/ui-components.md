@@ -128,7 +128,7 @@
   - `hooks/useDismiss.ts` `document.addEventListener("mousedown", ...)` — not real (needed for the portal-aware click-outside; `popover="auto"` would remove it only if Dropdown moved to popover).
 - Our guidance: conflicts in effect — `frontend.md:205` "menu with click-outside, escape-to-close, auto-close on select" describes no arrow keys, and `Dropdown.tsx:70` defers them.
 - Fix size: arrow-key roving in `Dropdown.tsx`: 1 file (`keydown` on the menu, move focus among `[role=menuitem]`, Home/End), medium-low risk, plus a DOM test; verify with a keyboard pass through `PlacePill`, `CardActions`. A full `popover` migration: large, not proposed.
-- Lint-able: no (behaviour, not syntax).
+- Lint-able: no (behavior, not syntax).
 - Browser: `focusgroup` Chrome/Edge 150 only; Invoker Commands Safari 26.2; anchor positioning per guide data Safari 27 only; Popover Baseline (iOS 18.3 per guide). None usable at Safari 17.0 as the guide writes them.
 - Lean: adopt with changes — take only the keyboard model (script roving, Home/End), reject focusgroup, invoker commands and anchor positioning.
 

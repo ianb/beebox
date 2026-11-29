@@ -8,9 +8,9 @@ issues:
 ---
 # canvas-loop sketch helpers: random, geometry, color, creature
 
-Four more pure helper modules for canvas-loop sketches, importable as values like `@ianbicking/canvas-loop/motion` (plan `canvas-loop-motion.md`). Three gather code the sketch survey (`research/canvas-loop-animation/sketch-patterns.md`) found copied byte for byte between folders: seeded randomness, outline and point geometry, and OKLCH colour. The fourth gives characters motion that reads as alive: a gait driven by distance walked, irregular blinks, breathing, idle sway, a strike with wind-up and recoil, smoothing that follows a moving value, and trailing chains (`research/canvas-loop-animation/character-animation.md`).
+Four more pure helper modules for canvas-loop sketches, importable as values like `@ianbicking/canvas-loop/motion` (plan `canvas-loop-motion.md`). Three gather code the sketch survey (`research/canvas-loop-animation/sketch-patterns.md`) found copied byte for byte between folders: seeded randomness, outline and point geometry, and OKLCH color. The fourth gives characters motion that reads as alive: a gait driven by distance walked, irregular blinks, breathing, idle sway, a strike with wind-up and recoil, smoothing that follows a moving value, and trailing chains (`research/canvas-loop-animation/character-animation.md`).
 
-**Issues addressed:** `features/2026-11-21-motion-helpers-in-box-figures.md` (box figures may use every helper subpath; boxholder, 2026-11-21: "and yes, do whatever to fix the imports"). Searched `issues/` for canvas-loop with random, hash, noise, geometry, wobble, colour, color, oklch, gait, blink, creature; no other hits.
+**Issues addressed:** `features/2026-11-21-motion-helpers-in-box-figures.md` (box figures may use every helper subpath; boxholder, 2026-11-21: "and yes, do whatever to fix the imports"). Searched `issues/` for canvas-loop with random, hash, noise, geometry, wobble, color, color, oklch, gait, blink, creature; no other hits.
 
 ## Design
 
@@ -28,8 +28,8 @@ The proofs are outside the repo (`~/src/workstream-exhibits/canvas-brushes/canva
 
 ## Stated preferences this plan trades against
 
-- **Boxholder, 2026-11-21:** "yes, do those" (the random, geometry, colour modules and the creature helpers); on helper access, "Pure value I think, but seems like it could be put in a submodule too to make it clear?" Each module is its own subpath, so an import says what it brings.
-- **Boxholder, 2026-11-21:** "Colour with a u?" Identifiers use `color`, as every canvas-loop identifier does (`glow.color`, `Shadow.color`, the `color` blend modes); prose keeps "colour".
+- **Boxholder, 2026-11-21:** "yes, do those" (the random, geometry, color modules and the creature helpers); on helper access, "Pure value I think, but seems like it could be put in a submodule too to make it clear?" Each module is its own subpath, so an import says what it brings.
+- **Boxholder, 2026-11-21:** "Color with a u?" Identifiers use `color`, as every canvas-loop identifier does (`glow.color`, `Shadow.color`, the `color` blend modes); prose keeps "color".
 - **Boxholder, 2026-11-21:** "I do think we should have better animation helpers... perhaps special helpers for animating people or creatures, who might not animate best as simple sin curves."
 - **Plan `canvas-loop-motion.md`:** seconds as the unit; typed values, no string markers; pure functions so `draw` stays a function of the model.
 - **Memory, "Minimize invented concepts":** new nouns are `Oklch` (a triple the pieces already use as `Lch`) and `Gait` (a return record). `Vec2`, `Span`, `Walk` are reused.

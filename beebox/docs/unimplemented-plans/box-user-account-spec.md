@@ -194,7 +194,7 @@ Pull (to receive agent-authored commits made on the server):
 git pull prod main
 ```
 
-The hook's restart-on-`src/`-change behaviour is Stance A from [boxes-as-packages-v1-superseded.md §7.4](boxes-as-packages-v1-superseded.md). Under Stance B (recommended start), plugin file changes (views, schemas, tricks) trigger an in-process hot reload rather than a systemd restart — the hook would skip the restart for changes confined to `src/views/`, `src/schemas/`, `src/tricks/`.
+The hook's restart-on-`src/`-change behavior is Stance A from [boxes-as-packages-v1-superseded.md §7.4](boxes-as-packages-v1-superseded.md). Under Stance B (recommended start), plugin file changes (views, schemas, tricks) trigger an in-process hot reload rather than a systemd restart — the hook would skip the restart for changes confined to `src/views/`, `src/schemas/`, `src/tricks/`.
 
 ---
 

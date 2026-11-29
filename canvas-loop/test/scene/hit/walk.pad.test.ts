@@ -22,25 +22,25 @@ function record(draw: (v: View) => Drawing): { scene: Scene; warnings: readonly 
 
 const targetAt = (s: Scene, p: readonly [number, number]): string | undefined => hitTest(s, p).target;
 
-test("a 6 px knob with hitPad 14 takes a pointer 18 px from its centre and not 21", () => {
+test("a 6 px knob with hitPad 14 takes a pointer 18 px from its center and not 21", () => {
   const { scene } = record((v) => v.circle(100, 100, 6, { fill: "#000", name: "knob", hitPad: 14 }));
   assert.deepEqual([targetAt(scene, [118, 100]), targetAt(scene, [121, 100])], ["knob", undefined]);
 });
 
 test("the pad is in canvas pixels under a scale, and an at's pad pads its unnamed children", () => {
   const scaled = record((v) => v.at({ scale: 2 }, v.circle(50, 50, 6, { fill: "#000", name: "knob", hitPad: 14 }))).scene;
-  // The circle is 12 canvas px across its radius: its edge is 12 from the centre (100, 100), the pad 14 more.
+  // The circle is 12 canvas px across its radius: its edge is 12 from the center (100, 100), the pad 14 more.
   assert.deepEqual([targetAt(scaled, [125.9, 100]), targetAt(scaled, [126.5, 100])], ["knob", undefined]);
   const scope = record((v) => v.at({ name: "dial", hitPad: 10 }, v.circle(100, 100, 5, { fill: "#000" }))).scene;
   assert.deepEqual([targetAt(scope, [114, 100]), targetAt(scope, [116, 100])], ["dial", undefined]);
 });
 
-test("a point on a neighbour's paint goes to the neighbour, even under a padded drawing", () => {
+test("a point on a neighbor's paint goes to the neighbor, even under a padded drawing", () => {
   const { scene } = record((v) => [
-    v.rect(110, 90, 20, 20, { fill: "#000", name: "neighbour" }),
+    v.rect(110, 90, 20, 20, { fill: "#000", name: "neighbor" }),
     v.circle(100, 100, 6, { fill: "#000", name: "knob", hitPad: 14 }),
   ]);
-  assert.equal(targetAt(scene, [112, 100]), "neighbour");
+  assert.equal(targetAt(scene, [112, 100]), "neighbor");
   assert.equal(targetAt(scene, [100, 112]), "knob");
 });
 

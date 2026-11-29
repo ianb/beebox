@@ -161,7 +161,7 @@ function stepTable(summary: SmokeSummary): string[] {
  *
  * Evidence and provenance only — no verdict, no ranking, no "consider
  * trimming". The script's job is to put the facts in front of the session; the
- * moment it starts characterising them it is doing the judgment it exists to
+ * moment it starts characterizing them it is doing the judgment it exists to
  * hand off, and it will be wrong at 03:00 with nobody watching.
  */
 export function formatBriefing(evidence: Evidence): string {

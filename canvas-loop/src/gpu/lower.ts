@@ -3,7 +3,7 @@
 // or smears (marks.ts), text becomes glyph quads (text.ts), isolating nodes
 // and placed pictures become jobs sized to their content grown by their
 // effects' reach (R5 bounds, R7), clips become coverage masks in their job.
-// A lit group (R8) lowers its body three times: colour, gathering its lights,
+// A lit group (R8) lowers its body three times: color, gathering its lights,
 // and its two material layers (material.ts), which the light pass shades; a
 // fourth for the non-receiving layer when it holds `receivesShadow: false`.
 import type { BrushExpander } from "../scene/brush/expand.js";
@@ -56,11 +56,11 @@ interface Here {
   readonly ground: readonly (readonly number[])[];
   /** The transform `background`'s paint uses: the base at the top level, the placement inside a picture. */
   readonly groundMatrix: Mat;
-  /** The scope's pickup sources (scene/pickup.ts): one per picture (and the top level), started afresh wherever a picture is lowered; undefined in a lit group's material layers, which draw flat material whatever the colour. */
+  /** The scope's pickup sources (scene/pickup.ts): one per picture (and the top level), started afresh wherever a picture is lowered; undefined in a lit group's material layers, which draw flat material whatever the color. */
   readonly pickup: PickupIndex | undefined;
   /** Whether a brushed stroke here is a pickup source: not inside a clip, a mask, or a group with a clip or opacity 0. */
   readonly source: boolean;
-  /** Inside a lit group's colour lowering, where its lights go; undefined outside one and in mask artwork (R8). */
+  /** Inside a lit group's color lowering, where its lights go; undefined outside one and in mask artwork (R8). */
   readonly lights: LightOut[] | undefined;
   /** Inside a lit group's material lowering: which layer, and the materials in force. */
   readonly mat: MatMode | undefined;
@@ -166,7 +166,7 @@ export class Lowering {
       }
       case "mask": {
         const body = this.#job("mask body", { effects: undefined, here: { ...here, source: false }, body: (inner) => this.#nodes(n.body, inner) });
-        // Mask artwork contributes no material: its colour alpha cuts colour and material alike (R8).
+        // Mask artwork contributes no material: its color alpha cuts color and material alike (R8).
         const mask = this.#job("mask", { effects: undefined, here: { ...here, lights: undefined, mat: undefined, source: false }, body: (inner) => this.#path.part("mask", () => this.#nodes(n.mask, inner)) });
         this.#layer({ job: body, mask, opacity: 1, mode: 0, erase: false }, here);
         return;
@@ -190,10 +190,10 @@ export class Lowering {
     const name = n.name ?? "group";
     const lighting = n.lighting;
     const lights: LightOut[] = [];
-    // A nested lit group, in an enclosing group's material layer: its finished colour alpha, effects
+    // A nested lit group, in an enclosing group's material layer: its finished color alpha, effects
     // included, drawn as emissive, so it is not lit again (R8).
     const nested = lighting !== undefined && here.mat !== undefined;
-    // A nested lit group's emissive replay keeps its pictures on their exact transforms, as its colour lowering does.
+    // A nested lit group's emissive replay keeps its pictures on their exact transforms, as its color lowering does.
     const own = { ...here, source: here.source && n.clip === undefined && n.opacity > 0 };
     const inner = lighting === undefined ? own : nested ? { ...own, lights: undefined, mat: undefined, top: false } : { ...own, lights };
     const job = this.#job(name, { effects: n.effects, paper: n.paper, here: inner, body: (i) => this.#nodes(n.children, i), src: { name: n.name, call: "group" } });
@@ -215,7 +215,7 @@ export class Lowering {
     this.#layer({ job, mask: undefined, opacity: n.opacity, mode: here.mat === undefined ? modeOf(n.blend) : 0, erase: false, mat }, { ...here, clip });
   }
 
-  /** In a material layer, the colour standing for `material` (or the placement's); undefined when drawing colour. */
+  /** In a material layer, the color standing for `material` (or the placement's); undefined when drawing color. */
   #matColor(here: Here, material: Material | undefined): Rgba | undefined {
     if (here.mat === undefined) return undefined;
     const m = materialOf(material, here.mat);
@@ -235,7 +235,7 @@ export class Lowering {
     const stroke = plain ? this.#geo.stroke(n.geom, { style: s, m }) : undefined;
     const t = { tx: m[4], ty: m[5] };
     const mat = this.#matColor(here, s.material);
-    // Blends are colour's: material composites normally (R8).
+    // Blends are color's: material composites normally (R8).
     const inMat = (mode: number): number => (mat === undefined ? mode : 0);
     const both = (at: Here, mode: { mode: number; erase: boolean; brushMode: number }): void => {
       if (s.fill !== undefined && fill !== undefined) this.#draw({ shape: fill, ...t, paint: paintRec(s.fill, { matrix: m, colors: this.#colors }), mode: inMat(mode.mode), erase: mode.erase, mat }, at);
@@ -264,14 +264,14 @@ export class Lowering {
     if (d === undefined) return;
     const box = clipBox(here.clip, d.box);
     if (isEmpty(box)) return;
-    // A smudge moves colour, not material (R8).
+    // A smudge moves color, not material (R8).
     if (d.k === "smear") {
       if (a.mat === undefined) here.job.items.push({ ...d, box, mode: 0, erase: false, clip: here.clip });
     }
     else here.job.items.push({ ...d, box, mode: a.mode, erase: a.erase, clip: here.clip, mat: a.mat, node: a.mat === undefined ? n : undefined });
   }
 
-  /** Stroke `n`'s under colour when it asks for pickup; then `n` joins the scope's sources if it leaves paint. Before any visibility test, so every tile of a picture agrees. */
+  /** Stroke `n`'s under color when it asks for pickup; then `n` joins the scope's sources if it leaves paint. Before any visibility test, so every tile of a picture agrees. */
   #pickup(n: ShapeNode, here: Here): number | undefined {
     const index = here.pickup;
     if (index === undefined) return undefined;
@@ -323,9 +323,9 @@ export class Lowering {
         else this.#draw({ shape: linShape(fillRings({ kind: "rect", x: 0, y: 0, w: v.width, h: v.height }, m)), tx: 0, ty: 0, paint: imageRec(v, m), mode: 0, erase: false, mat: this.#matColor(inner, undefined) }, inner);
       },
     });
-    // A material layer holds material values, not colours: no tint or multiply there.
-    const colour = (css: string | undefined): Rgba | undefined => (mat === undefined && css !== undefined ? this.#colors(css) : undefined);
-    this.#layer({ job, mask: undefined, opacity: n.opacity, mode: mat === undefined ? modeOf(n.blend) : 0, erase: n.erase, tint: colour(n.tint), multiply: colour(n.multiply) }, here);
+    // A material layer holds material values, not colors: no tint or multiply there.
+    const color = (css: string | undefined): Rgba | undefined => (mat === undefined && css !== undefined ? this.#colors(css) : undefined);
+    this.#layer({ job, mask: undefined, opacity: n.opacity, mode: mat === undefined ? modeOf(n.blend) : 0, erase: n.erase, tint: color(n.tint), multiply: color(n.multiply) }, here);
   }
 
   /** A shape's fill or stroke (linear rings moved by tx, ty), cut to where it can be seen; nothing when it cannot be. */

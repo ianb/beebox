@@ -6,7 +6,7 @@
 // row lights up that element's atoms; clicking a row keeps it lit. When every
 // element matches, the banner turns green and a few atoms burst out of it.
 import type { DeepReadonly, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
-import { analyse, REACTION_LABELS } from "./chem-tea.js";
+import { analyze, REACTION_LABELS } from "./chem-tea.js";
 import type { Analysis, El } from "./chem-tea.js";
 import { paint } from "./draw-tea.js";
 import { H, tallyRowAt, W } from "./layout-tea.js";
@@ -48,7 +48,7 @@ export interface Model {
 }
 
 export function analysisOf(p: DeepReadonly<Params>): Analysis {
-  return analyse(p.reaction, [p.c1, p.c2, p.c3, p.c4]);
+  return analyze(p.reaction, [p.c1, p.c2, p.c3, p.c4]);
 }
 
 function answerKey(analysis: Analysis): string {

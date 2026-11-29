@@ -28,7 +28,7 @@ export interface VisibilityFacts {
 
 /**
  * One element plus the way up. `parent()` is a function, not a field, so the
- * live adapter never materialises a chain it is not asked for.
+ * live adapter never materializes a chain it is not asked for.
  */
 export interface VisibilityNode extends VisibilityFacts {
   rect: () => ScanRect;

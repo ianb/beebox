@@ -148,7 +148,7 @@ export async function materialLayerCount(handle: GpuHandle): Promise<void> {
   const plain = await jobs(undefined);
   const receiving = await jobs({ receivesShadow: true });
   const nonReceiving = await jobs(SKY);
-  // The canvas, the lit group's colour layer, and its material layers.
+  // The canvas, the lit group's color layer, and its material layers.
   assert.equal(plain, 4, "without the value: the canvas, the group and two material layers");
   assert.equal(receiving, 4, "receivesShadow: true draws no third layer");
   assert.equal(nonReceiving, 5, "receivesShadow: false draws a third material layer");

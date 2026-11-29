@@ -113,7 +113,7 @@ struct G {
 }
 
 // A glyph quad: its corners in device px (the op's transform is a translation into the batch), texel coordinates in
-// its cell, the cell on its page, its colour and id.
+// its cell, the cell on its page, its color and id.
 @vertex fn vsGlyph(@location(0) p: vec2f, @location(1) uv: vec2f, @location(2) cell: vec4f, @location(3) color: vec4f, @location(4) id: u32) -> G {
   var out: G;
   let d = p + u.tr - band.off;

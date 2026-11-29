@@ -1,11 +1,11 @@
-// An AVIF file's size and colour from its boxes (ISOBMFF), without decoding:
+// An AVIF file's size and color from its boxes (ISOBMFF), without decoding:
 // the `ftyp` brand must be `avif` or `avis`; inside `meta`, `pitm` names the
 // primary item, `iprp` → `ipco` lists the properties and `ipma` says which
-// belong to that item; its `ispe` gives the size and each `colr` its colour.
+// belong to that item; its `ispe` gives the size and each `colr` its color.
 // The scan is bounded: it reads only the boxes on that path, every field
 // inside its own box, and a list of more than `MAX_BOXES` boxes is refused.
 //
-// Colour, measured in both runtimes (HeadlessChrome 150 and @napi-rs/canvas
+// Color, measured in both runtimes (HeadlessChrome 150 and @napi-rs/canvas
 // 1.1.0, 2026-11-21): nclx primaries BT.709, BT.2020 and Display P3 with the
 // sRGB or BT.709 transfer, and ICC profiles (sRGB and Display P3), convert to
 // the same sRGB within 2 levels. An HDR transfer (PQ, HLG) does not: headless draws the
@@ -28,7 +28,7 @@ interface Box {
 /** At most this many boxes are read in one list: a file of empty boxes does not make the scan long. */
 const MAX_BOXES = 4096;
 
-/** nclx colour primaries both runtimes convert alike: 1 (BT.709, as sRGB), 2 (unspecified), 9 (BT.2020), 12 (Display P3). */
+/** nclx color primaries both runtimes convert alike: 1 (BT.709, as sRGB), 2 (unspecified), 9 (BT.2020), 12 (Display P3). */
 const PRIMARIES = new Set([1, 2, 9, 12]);
 /** nclx transfers drawn alike: 13 (sRGB), 1 (BT.709, SDR; both runtimes draw it as sRGB) and 2 (unspecified, taken as sRGB). */
 const TRANSFERS = new Set([1, 2, 13]);
@@ -114,14 +114,14 @@ function propertiesOf(f: Fields, item: number): number[] {
   return [];
 }
 
-/** Why a `colr` property's colour does not draw alike in both runtimes, or undefined when it does. */
-function colourProblem(f: Fields): string | undefined {
+/** Why a `colr` property's color does not draw alike in both runtimes, or undefined when it does. */
+function colorProblem(f: Fields): string | undefined {
   const kind = f.text(0);
   if (kind === "prof" || kind === "rICC") return undefined;
   if (kind !== "nclx") return `has a colr box of an unknown kind ("${printable(kind)}")`;
   const [primaries, transfer] = [f.u16(4), f.u16(6)];
   if (!TRANSFERS.has(transfer)) return `has transfer ${transfer} (${transfer === 16 || transfer === 18 ? "HDR" : "not sRGB"}), which the browser and headless runs do not draw alike; encode it with the sRGB (13) or BT.709 (1) transfer`;
-  if (!PRIMARIES.has(primaries)) return `has colour primaries ${primaries}; an AVIF may use BT.709 (1), BT.2020 (9) or Display P3 (12), or an ICC profile`;
+  if (!PRIMARIES.has(primaries)) return `has color primaries ${primaries}; an AVIF may use BT.709 (1), BT.2020 (9) or Display P3 (12), or an ICC profile`;
   return undefined;
 }
 
@@ -162,7 +162,7 @@ function scan(d: DataView): { width: number; height: number } | string {
   const mine = primaryProperties(d, top);
   if (typeof mine === "string") return mine;
   for (const colr of mine.filter((b) => b.type === "colr")) {
-    const problem = colourProblem(new Fields(d, colr));
+    const problem = colorProblem(new Fields(d, colr));
     if (problem !== undefined) return problem;
   }
   const ispe = mine.find((b) => b.type === "ispe");

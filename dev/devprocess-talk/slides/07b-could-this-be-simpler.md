@@ -17,7 +17,7 @@ TEMPLATE FIELD (after)
      work… then what the fuller plan buys, traced to a principle… If you can't
      name what the complexity buys, shrink the plan. Usual over-builds: a new
      abstraction where a caller arg would do, a daemon where a one-shot would
-     do, defence against a failure that can't happen, a generalization with
+     do, defense against a failure that can't happen, a generalization with
      one caller. -->
 ```
 

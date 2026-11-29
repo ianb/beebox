@@ -21,7 +21,7 @@ Beside a box server and chat (about 550 MB), a 1.8 GB conversion passes the
 box's 2 GiB `MemoryHigh` and is throttled; the 2560M `MemoryMax` is close.
 
 Not yet known: whether the cost is per table (large or many cells without text
-cells to match) or per page, and whether `table_batch_size` 1 is honoured on
+cells to match) or per page, and whether `table_batch_size` 1 is honored on
 this path. A first step is a stage profile of one scanned table page with
 `do_cell_matching` on and off. Turning table structure off is not a fix: these
 documents are mostly tables.

@@ -98,7 +98,7 @@ store; that is not this plan.
   `B`/`J`). Not mirrored; longest local name is 152. Recorded on the encoder.
 - Host identity: `os.hostname()` on macOS can change with network location.
   Node docs make no stability promise. Searched "os.hostname macOS changes
-  local" — known behaviour (Bonjour name vs `scutil --get HostName`). Handled
+  local" — known behavior (Bonjour name vs `scutil --get HostName`). Handled
   as a failure mode below, not designed around: the field is a label for
   attribution, never a key for a path or a lock.
 - No named pattern found for "expired vs elsewhere" attribution of foreign
@@ -234,7 +234,7 @@ and bootstrap; an archive action for dead husks.
   confirmation surface as delete, enabled for any state except `present`.
   `listChatHusks` continues to read `store/chat/web/` only, so archived husks
   leave every list and the review corpus while staying searchable cards.
-- Delete on an `elsewhere` husk: keep current behaviour (trash the card;
+- Delete on an `elsewhere` husk: keep current behavior (trash the card;
   nothing local to remove) but the disclosure names the origin machine.
 
 **First chunk.** The state derivation + availability + doctest; UI grouping
@@ -321,7 +321,7 @@ None. A non-git durable transcript store would be one; it is out of scope.
 - **Two agents touching the same card** — reconcile backfill vs review
   writing `contains`: ADDRESSED, both use the existing card lock
   (`review/husk-write.ts` `withCardLock`).
-- **Hand-edit drift** — `Origin:` capitalised: ADDRESSED as a visible
+- **Hand-edit drift** — `Origin:` capitalized: ADDRESSED as a visible
   warning, not an error — unknown frontmatter keys warn
   (`card-lint.ts:261,288`); the husk then reads as `unknown` origin, which the
   list shows. Accepted: machine-written fields are rarely hand-edited.

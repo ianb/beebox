@@ -19,7 +19,7 @@ import { CHAT_CHANNELS } from "../chat-channel.js";
 // The address grammar the frontend resolver enforces, applied again here
 // because this is the boundary: an id that is not a real address must never
 // reach the dump, where it would be printed as a `control:` link the app
-// cannot honour.
+// cannot honor.
 import { CONTROL_ID_PATTERN, MAX_CONTROL_ID_LENGTH } from "./control-address.js";
 
 /**

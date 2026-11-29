@@ -5,7 +5,7 @@
 This note covers two questions the rest of the corpus leaves open. **Part A**: once
 the first-run ritual has written `IDENTITY.md`, does anything change it again — by
 CLI, by UI, by the agent itself, or on a schedule? **Part B**: which identity fields
-are actually wired into runtime behaviour, as opposed to being personality flavour?
+are actually wired into runtime behavior, as opposed to being personality flavor?
 
 The ritual itself and the prompt-assembly of the workspace files are covered in
 `deep-bootstrap-ritual.md` and `deep-identity-files-and-prompt.md`; external
@@ -79,7 +79,7 @@ onboarding is marked complete, `:575-579`.)
 The agent can rewrite its own identity files: `IDENTITY.md`, `SOUL.md`, `USER.md`,
 `AGENTS.md`, `TOOLS.md`, `HEARTBEAT.md` and `memory/` all sit at the root of the agent
 workspace, which is the tool cwd for bash/exec/apply-patch
-(`src/agents/pi-tools.ts:316,399,428`), and the workspace is initialised as a git repo
+(`src/agents/pi-tools.ts:316,399,428`), and the workspace is initialized as a git repo
 (`ensureGitRepo`, `src/agents/workspace.ts:390`). Nothing marks the identity files
 read-only; the only relevant lever is the opt-in `tools.fs.workspaceOnly`
 (`src/agents/tool-fs-policy.ts:8-30`, default off), which *confines* writes to the
@@ -144,7 +144,7 @@ The system has a real periodic-consolidation story — it just isn't pointed at 
 | `HEARTBEAT.md` template | No | `docs/reference/templates/HEARTBEAT.md` — five content lines, all about periodic *tasks* |
 | Heartbeat-driven memory maintenance | No — targets `MEMORY.md` | `docs/reference/templates/AGENTS.md:202-213` ("like a human reviewing their journal") |
 | Pre-compaction memory flush | No | `src/auto-reply/reply/memory-flush.ts:11-22` — hard-coded to `memory/YYYY-MM-DD.md` |
-| Compaction / summarisation | No | `src/agents/compaction.ts`, `src/agents/pi-embedded-runner/compact.ts` — no identity references |
+| Compaction / summarization | No | `src/agents/compaction.ts`, `src/agents/pi-embedded-runner/compact.ts` — no identity references |
 | `session-memory` hook | No | `src/hooks/bundled/session-memory/` writes `memory/YYYY-MM-DD-slug.md` |
 | Dreaming / nightly distillation | No | See `../openclaw-hermes/deep-openclaw-dreaming.md`; its outputs are `DREAMS.md` and memory files |
 | Cron / scheduled jobs | No | `src/cron/` is generic; no identity-related job ships |
@@ -281,7 +281,7 @@ if (emoji) patterns.push(escapeRegExp(emoji));
 The name becomes `\b@?Name\b` (case-insensitive, whitespace-flexible, optional `@`);
 **the emoji becomes a standalone unanchored token** — typing the agent's emoji anywhere
 in a group message is a mention. There are no aliases and no nickname list. Text is
-normalised by stripping zero-width/bidi characters and lowercasing (`:68-70`).
+normalized by stripping zero-width/bidi characters and lowercasing (`:68-70`).
 
 The same patterns are reused by `stripMentions` (`:128-160`) to scrub the agent's own
 name/emoji out of a message body before slash-command and directive parsing — so the
@@ -352,12 +352,12 @@ survives), so a bootstrap-chosen local avatar shows in the Control UI but not in
 
 ## B6. Which fields are load-bearing, and where
 
-| Field | Load-bearing consumers | Behaviour when unset in config |
+| Field | Load-bearing consumers | Behavior when unset in config |
 | --- | --- | --- |
 | `identity.name` | Mention regex (all group channels; the *only* source on iMessage/Signal), `stripMentions` before command parsing, message prefix, `responsePrefix: "auto"`, Slack `username`, Discord webhook name, voice-call persona, UI/CLI display | Prefix degrades to `"[openclaw]"`; `"auto"` prefix vanishes; `{identity.name}` leaks literally; group mentions fail entirely where there is no native mention API |
 | `identity.emoji` | Ack/status reaction on Discord, Telegram, Slack; a standalone mention token; UI avatar fallback; Slack `iconEmoji` (shortcode form only) | Ack falls back to `"👀"`; one fewer mention trigger; UI falls back to an initial |
 | `identity.avatar` | Control UI avatar endpoint and agents list (base64 inline), Slack `iconUrl`, Discord webhook avatar (remote URLs only) | `/avatar/<id>` 404s; UI falls back to emoji then initial; outbound avatar omitted |
-| `identity.theme` | Surfaced through the gateway agents list and CLI output; no behavioural use found | Cosmetic |
+| `identity.theme` | Surfaced through the gateway agents list and CLI output; no behavioral use found | Cosmetic |
 | `Creature`, `Vibe` (file-only) | Prompt text; collapsed into `theme` if imported via `set-identity` | Cosmetic |
 
 The onboarding conversation presents all of these as self-expression ("your signature —

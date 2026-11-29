@@ -73,7 +73,7 @@ export function scanMarks(text: string): Scan {
 /**
  * The range to delete when a whole mark (gap, note, joiner) is removed, so
  * the spacing left behind matches the rest of the text: a mark alone on its
- * lines takes one neighbouring blank line with it (paragraphs stay one blank
+ * lines takes one neighboring blank line with it (paragraphs stay one blank
  * line apart), and an inline mark between two spaces takes one of them.
  */
 export function wholeMarkRange(text: string, { from, to }: { from: number; to: number }): { from: number; to: number } {

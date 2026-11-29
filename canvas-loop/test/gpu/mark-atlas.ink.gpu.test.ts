@@ -290,7 +290,7 @@ test("a self-crossing ink loop is no darker where it crosses itself", async (t) 
     let darkest = Infinity;
     for (let y = 50; y <= 70; y++) for (let x = 50; x <= 70; x++) darkest = Math.min(darkest, lum([x, y]));
     t.diagnostic(`${what}: luminance ${lum([60, 60]).toFixed(1)} at the crossing, ${body.toFixed(1)} along a side; darkest near the crossing ${darkest.toFixed(1)}`);
-    assert.deepEqual(rgbaAt(px, [60, 60]), rgbaAt(px, [40, 40]), `${what}: the crossing takes the side's colour`);
+    assert.deepEqual(rgbaAt(px, [60, 60]), rgbaAt(px, [40, 40]), `${what}: the crossing takes the side's color`);
     assert.ok(darkest >= body, `${what}: no pixel near the crossing is darker than the side`);
   }
 });
@@ -309,7 +309,7 @@ test("a far contour of the same ink stroke does not move a near one (per-contour
   const caps = capsulesIn(new Float32Array(g.data), { first: 0, count: g.count });
   assert.equal(caps.length, 2, "one disc per contour");
   const [far, near] = caps.map((c) => c[0] + p.box.x0);
-  t.diagnostic(`box x0 ${p.box.x0}; disc centres at device x ${far} and ${near}`);
+  t.diagnostic(`box x0 ${p.box.x0}; disc centers at device x ${far} and ${near}`);
   assert.ok(Math.abs((near ?? NaN) - 10.25) <= 2e-3, `the near disc lands at x 10.25 (got ${near})`);
   assert.equal(far, 67108864);
 });

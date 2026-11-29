@@ -126,7 +126,7 @@ workstream and explicitly not revived:
   logic exists must never evict a pinned tab" describes logic that does not
   exist yet.
 
-### Verified behaviour (not inferred)
+### Verified behavior (not inferred)
 
 Reproduced in the running app on 2026-09-05 with `bin/browse` against
 `/sidecar-shell/test1/chat?card=_content/courses/Acids_Bases.attach/Acids_Bases_Lesson_Plan.lesson-plan.card`,
@@ -172,7 +172,7 @@ patching `window.fetch` to answer `card.get` with a real `502 Bad Gateway`:
   with `inline: "nearest"` is the platform answer, and the repo already uses it
   (`PdfPageStrip.tsx:36`). The one gotcha worth naming is that `scrollIntoView`
   walks *every* scrollable ancestor, which is what `block: "nearest"` is for.
-- Browser pinned-tab behaviour (Chrome/Firefox) is the familiar model the issue
+- Browser pinned-tab behavior (Chrome/Firefox) is the familiar model the issue
   cites: pinned tabs sort first, shrink to their icon, and do not scroll with
   the rest. Track C takes the sort-first and never-evict halves and drops the
   shrink-to-icon half (a beebox tab's label is its only identity — there is no
@@ -182,7 +182,7 @@ patching `window.fetch` to answer `card.get` with a real `502 Bad Gateway`:
 
 Ordered by dependency: Track A is independent and is the important issue; Track
 B is small and is the substrate Track C's ordering rides on; Track C is the
-largest and needs B's scroll behaviour to be defined first.
+largest and needs B's scroll behavior to be defined first.
 
 ### Track A — a failed refresh must not take the card away
 
@@ -291,7 +291,7 @@ el?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: prefersReduc
 
 `block: "nearest"` because `scrollIntoView` walks every scrollable ancestor and
 the fixed chat shell must not move; `inline: "nearest"` because a tab already
-in view must not be re-centred (the churn the pin issue warns about).
+in view must not be re-centered (the churn the pin issue warns about).
 `prefersReducedMotion()` is the existing `matchMedia` check, extracted from
 `chat-scroll-ease.ts:78` to a shared `lib/reduced-motion.ts` and used by both
 (principle 8 — there should not be two copies of this predicate).
@@ -397,7 +397,7 @@ user-facing verbs **Pin tab** / **Unpin tab**.
 
 **First implementation chunk.** `components/chat/sidecar-tabs.ts` (reducer only,
 no storage, no UI) plus `test/frontend/sidecar-tabs.doctest.md`, and
-`useChatTabs` rewritten to call it with identical outward behaviour — pinning
+`useChatTabs` rewritten to call it with identical outward behavior — pinning
 and eviction reachable but unused. This chunk changes no pixels.
 
 ## Could this be simpler?
@@ -434,7 +434,7 @@ convention is that each feature owns its key (`lib/dictation-draft.ts`,
 ## Subplans
 
 None. Each track is one surface with a settled shape; the only cross-track
-dependency is B's scroll behaviour feeding C's sticky pinned tabs, which is one
+dependency is B's scroll behavior feeding C's sticky pinned tabs, which is one
 paragraph, not a design step.
 
 ## Failure modes
@@ -457,12 +457,12 @@ paragraph, not a design step.
 | Stored blob is from an older shape (field added later) | yes — parse doctest with an unknown/missing field | yes — per-entry validation drops bad entries, keeps good ones | clear |
 | Eviction drops the tab the person is actively reading | yes — reducer doctest asserts the active tab is never evicted | yes — the active path is excluded from eviction candidates | clear |
 | Every tab pinned, cap can never be satisfied | yes — reducer doctest | yes — pinned tabs are not counted; the strip grows | clear (their choice) |
-| `scrollIntoView` scrolls the chat shell instead of the strip | no unit test (DOM behaviour) | yes — `block: "nearest"` | visible immediately in `bin/browse` |
+| `scrollIntoView` scrolls the chat shell instead of the strip | no unit test (DOM behavior) | yes — `block: "nearest"` | visible immediately in `bin/browse` |
 | Two browser tabs on the same chat write the same key | n/a | yes — `sessionStorage` is per browser tab by definition | n/a |
 | Restore fights `?card=` and flips the active tab on load | yes — restore doctest asserts URL wins | yes — restore-then-activate order | clear |
 | Restore overrides a one-shot `?companion=` deep link | yes — restore doctest covers the deep-link-last order | yes — the deep link opens and activates after restore | clear |
-| A tab hidden behind pinned tabs is treated as in view and never scrolled to | no unit test (DOM behaviour) | yes — pinned tabs are a separate scroller, so occlusion cannot arise | visible immediately in `bin/browse` |
-| A restored strip renders before the pane's width settles, so nothing scrolls | no unit test (DOM behaviour) | yes — a ResizeObserver re-runs the reveal | found this way in `bin/browse`; fixed |
+| A tab hidden behind pinned tabs is treated as in view and never scrolled to | no unit test (DOM behavior) | yes — pinned tabs are a separate scroller, so occlusion cannot arise | visible immediately in `bin/browse` |
+| A restored strip renders before the pane's width settles, so nothing scrolls | no unit test (DOM behavior) | yes — a ResizeObserver re-runs the reveal | found this way in `bin/browse`; fixed |
 
 ## Agent-flow / user-flow edge cases
 
@@ -534,7 +534,7 @@ because the reasoning is the part worth reading later.
 2. **Whether the `"new"`-chat strip should follow the assigned session id.**
    Settled: yes, implemented as `moveSidecarState`.
    The mechanism exists (`onSessionAssignment`,
-   `components/chat/InteractiveChat.tsx:134`), so this is a behaviour choice,
+   `components/chat/InteractiveChat.tsx:134`), so this is a behavior choice,
    not a blocker. Lean: yes — rename `bbx:sidecar-tabs:${boxSlug}:new` to the
    assigned id, because documents opened while composing the first message
    belong to the conversation that message started. The alternative (drop them)
@@ -562,13 +562,13 @@ never sees the sidecar.
   pinned-first ordering, pin survives other opens, eviction picks the
   least-recently-active unpinned non-active tab, `closeAll` clears everything.
 - **`test/frontend/sidecar-tabs-storage.doctest.md`** — serialize/parse round
-  trip, a malformed entry dropped without losing its neighbours, a throwing
+  trip, a malformed entry dropped without losing its neighbors, a throwing
   storage stub yielding an empty strip.
 - **`bin/browse` verification, recorded in the plan's closing note**, for the
   three things no doctest reaches: the active tab scrolls into view in an
   overflowing strip, a pinned tab stays visible while the strip scrolls, and a
   502 injected at `window.fetch` leaves the card on screen with the marker and
-  recovers. The 502 procedure is written up in this plan's *Verified behaviour*
+  recovers. The 502 procedure is written up in this plan's *Verified behavior*
   section so it is repeatable.
 - **No new test tier, no new mock.** The existing frontend doctest tier reaches
   everything decision-shaped; the DOM-shaped remainder is genuinely a browser
@@ -578,7 +578,7 @@ never sees the sidecar.
 
 ## Implementation order
 
-1. **A1** — `lib/file-load-state.ts` + its doctest. No behaviour change.
+1. **A1** — `lib/file-load-state.ts` + its doctest. No behavior change.
 2. **A2** — `useFileData` adopts it: cached data wins, `staleSince` returned,
    scoped retry policy added. Card no longer disappears.
 3. **A3** — the **Not up to date** marker with its **Refresh** action, rendered
@@ -588,7 +588,7 @@ never sees the sidecar.
 5. **B2** — tab refs + scroll-into-view effect in the strip. Closes the
    scroll-into-view issue.
 6. **C1** — `components/chat/sidecar-tabs.ts` reducer + doctest; `useChatTabs`
-   rewritten on top of it, outward behaviour identical.
+   rewritten on top of it, outward behavior identical.
 7. **C2** — pin: state, affordance, pinned-first ordering, sticky positioning.
 8. **C3** — `sessionStorage` persistence with validating restore, wired through
    `usePersistScheduler`; verify `?card=` still wins for the active tab, and

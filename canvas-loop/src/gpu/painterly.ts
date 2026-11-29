@@ -1,4 +1,4 @@
-// The painterly effects (R5 step 2, after colour adjustments and blur): wash,
+// The painterly effects (R5 step 2, after color adjustments and blur): wash,
 // hatching, paper, in that order (shader-painterly.ts). Their patterns live in
 // the coordinates where the group is called, so `toLocal` maps device pixels
 // back to them; the paper is the scope's at the end of the group's body (R9).

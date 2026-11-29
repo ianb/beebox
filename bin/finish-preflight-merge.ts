@@ -9,7 +9,7 @@
  *
  * Git's `union` driver was the first idea and is wrong for both append-only
  * files: it keeps a line shared by both sides' additions once, so a ledger row
- * or migration comment that ends like its neighbour loses its last lines.
+ * or migration comment that ends like its neighbor loses its last lines.
  */
 
 import { spawnSync } from "node:child_process";

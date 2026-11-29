@@ -37,7 +37,7 @@ screen, so that "it's in the menu next to the send button" is a checkable claim
 rather than a plausible guess from its prompt. Today it cannot check.
 
 The pointer is a link in the sentence that motivates it. That placement is the
-point: a reference is useful contextualised, and the surrounding prose is what
+point: a reference is useful contextualized, and the surrounding prose is what
 the ear gets when the eye is elsewhere.
 
 ## Stated preferences this plan trades against
@@ -307,7 +307,7 @@ name and container, and no address. The agent can say *"the pencil button at
 the top right of the card panel"* — it just cannot hand out a tappable link for
 it. This is the issue's requirement met exactly: everything visible by default,
 annotation enriches, and an unannotated control degrades to its accessible
-name. What it does not do is promise a link the app cannot reliably honour.
+name. What it does not do is promise a link the app cannot reliably honor.
 
 **Identity is authored and stable; name and description are read live and are
 meant to change.** This split is the load-bearing idea, and it is what makes an
@@ -353,7 +353,7 @@ result: `aria-labelledby` → `aria-label` → `alt` (img/area/input[image]) →
 visible text content (excluding `aria-hidden` subtrees) → `title` →
 `placeholder`. A control that yields nothing is **dropped from the dump**, not
 emitted with an empty name — it has no name the agent could use in prose and no
-name the user could recognise. The count of dropped controls is reported in the
+name the user could recognize. The count of dropped controls is reported in the
 dump header, so the omission is visible rather than silent (principle 4).
 
 `title` is above `placeholder` and below text content because 138 `title`
@@ -465,7 +465,7 @@ broken; a *duplicate* cannot be detected this way (`getElementById` returns the
 first in document order), which is precisely why uniqueness is enforced
 upstream by axe in the tours rather than at resolve time. The scan, which walks
 the document anyway, reports any duplicated `bbx-` id in its header as a second
-line of defence. Fails closed, like `resolveRefPath` (`src/shared/ref-path.ts` (moved to `beebox/src/shared/ref-path/core.ts`)).
+line of defense. Fails closed, like `resolveRefPath` (`src/shared/ref-path.ts` (moved to `beebox/src/shared/ref-path/core.ts`)).
 
 **Vocabulary lock-ins.** The `bbx-` id prefix, `data-bbx-does`, `data-bbx-reveal`,
 the kebab-case id form, the action names `point` / `focus` / `reveal`, and the
@@ -502,7 +502,7 @@ on the facts, in three ways the plan could not see from the line citations:
   `DesktopComposerRow` lives *inside* that section's flex row, between the
   capture button and the voice button. One element cannot occupy both parents;
   a responsive-layout unification would have to restructure the section itself.
-- **They differ in behaviour, not only arrangement.** Desktop's textarea takes
+- **They differ in behavior, not only arrangement.** Desktop's textarea takes
   `enterKeyHint="send"` and `onKeyDown={handleKeyDown}` (Enter sends) at
   `minRows={1}`; mobile's takes `enterKeyHint="enter"`, no key handler (Enter
   inserts a newline) at `minRows={2}`, and owns its own ref plus
@@ -521,7 +521,7 @@ its own merits; it is a separate piece of work with its own decisions to make.
 
 ### Track 2 — The pointer: `control:` links
 
-**What.** `control:` becomes a recognised markdown href kind that renders as an
+**What.** `control:` becomes a recognized markdown href kind that renders as an
 icon-marked inline reference and, on click, acts on the live interface.
 
 **Why this needs to change.** The agent has no way to indicate an element. The
@@ -561,14 +561,14 @@ the app renders markdown, and a second rendering path would violate principle
 
 **What each action does.**
 
-| action | behaviour | changes app state? |
+| action | behavior | changes app state? |
 |---|---|---|
 | `point` | scroll into view if needed, then draw a ring around the element's box for ~2s | no |
 | `focus` | `point`, then `element.focus()` | focus only |
 | `reveal` | `point`, then click **iff** the target carries `data-bbx-reveal` | disclosure only |
 
 The ring is an absolutely-positioned overlay with `pointer-events: none`,
-removed on a timer, honouring `prefers-reduced-motion` by drawing a static ring
+removed on a timer, honoring `prefers-reduced-motion` by drawing a static ring
 with no pulse. No mask, no popover, no modal layer — the reason for rejecting
 the tour was that it takes over the screen, and a mask is the part that does
 that. This is memory-atlas's unused `lib/highlightelement.ts` shape, which lost
@@ -609,7 +609,7 @@ than one element.
 and `description`, and the three action values.
 
 **First implementation chunk.** `classifyMarkdownHref` + its doctest,
-`ControlPointer`, the three action behaviours, and the ring overlay. Testable
+`ControlPointer`, the three action behaviors, and the ring overlay. Testable
 end to end by hand-writing a `control:` link into a card body before any agent
 can produce one.
 
@@ -746,7 +746,7 @@ counterpart, so the agent gets `no such control on this surface` rather than a
 pointer at the wrong thing.
 
 `data-bbx-does` goes on every `[reveal]` control in that table plus the mic,
-whose behaviour (tap versus hold, and the spoken keywords) is not inferable
+whose behavior (tap versus hold, and the spoken keywords) is not inferable
 from a label; the mic's is a computed expression, so the description tracks its
 four states the way its `title` already does. `data-bbx-reveal` goes on
 `bbx-nav-session`, `bbx-nav-voice`, `bbx-nav-profile` and `bbx-composer-add` — the
@@ -991,7 +991,7 @@ plan; both are recorded in the table.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| Agent writes `control:` with an id that has unmounted or scrolled out of a virtualised list | Yes — `ControlPointer` component doctest for the zero-match path | Yes — resolver returns zero matches → `BrokenLink` with the id in the tooltip | Clear |
+| Agent writes `control:` with an id that has unmounted or scrolled out of a virtualized list | Yes — `ControlPointer` component doctest for the zero-match path | Yes — resolver returns zero matches → `BrokenLink` with the id in the tooltip | Clear |
 | Two elements carry the same `bbx-` id (a component rendered twice, e.g. the desktop and mobile composer rows both mounted) | Yes — axe `duplicate-id` in `bin/tour --all`, which already runs on every routed page; plus a scan doctest asserting the dump header names the duplicate | Partial at runtime — `getElementById` silently returns the first in document order — so this is caught upstream at annotation time, not at resolve time | Clear in the tour report; **silent at click time** — accepted, and it is why the annotation pass ends with a tour run |
 | A `control:` pointer resolves to a mounted-but-CSS-hidden element (the other half of the responsive composer pair, at the wrong width) | Yes — doctests over `resolveVisibleControl` at both widths | Yes — `hidden` resolve failure → `BrokenLink` reading "this control is not currently visible" | Clear |
 | A control becomes hidden without the DOM tree changing (the viewport crosses a breakpoint) while a pointer is on screen | Partly — the resolve+visibility doctests, not the observer | Partial — the `MutationObserver` watches `childList` + `id`, so the pointer keeps reading `ok` until it is clicked, at which point it re-resolves and flips to broken in place | Clear at click, silent until then — accepted; a pointer that acts on a hidden control is what mattered |
@@ -1054,7 +1054,7 @@ highlight — the outcome the issue asks for.
   what happened and that retrying will not help.
 - **Partial migration / transition state** — a user on an old cached web bundle
   answers a scan request from a new server, or an old iOS build receives
-  `scan-controls`. **ADDRESSED**: an old web client does not recognise the
+  `scan-controls`. **ADDRESSED**: an old web client does not recognize the
   request and never acks, so the request resolves `no-client` rather than
   hanging or half-answering. An old iOS build throws
   cannot decode the command at all — `receiveComposerCommand`
@@ -1089,7 +1089,7 @@ highlight — the outcome the issue asks for.
   question, and the issue draws that line explicitly.
 - **A spotlight tour.** Rejected in the issue with reasons. Multiple `control:`
   links in one message stay independent; clicking one points at one.
-  memory-atlas's `parseAllLinks` behaviour is the thing we are deliberately not
+  memory-atlas's `parseAllLinks` behavior is the thing we are deliberately not
   building.
 - **Pointing into closed containers.** The agent cannot address a menu item
   inside a shut menu, because the scan cannot see it. It points at the trigger
@@ -1118,7 +1118,7 @@ highlight — the outcome the issue asks for.
 - **Accname: hand-rolled or `dom-accessibility-api`?** Lean hand-rolled. The
   fallback chain this app actually exercises is short and known (101
   `aria-label`, 138 `title`, 6 `aria-labelledby`, plus text content), it avoids
-  ~30 kB shipped into a mobile webview, and principle 6 says defence is sized
+  ~30 kB shipped into a mobile webview, and principle 6 says defense is sized
   to the boundary. The counter-argument is principle 8 and the bias toward
   strict: the library is spec-accurate and we would stop maintaining an
   approximation. Decidable cheaply — write the hand-rolled version with
@@ -1154,7 +1154,7 @@ highlight — the outcome the issue asks for.
   is what makes that hold rather than being a rule to remember:
   `NativeControlEntry.actions` is *derived from* the handlers `.controlAnchor`
   was given, so a control cannot advertise an action nobody wrote code for, and
-  the dump lists native controls with exactly the actions native will honour.
+  the dump lists native controls with exactly the actions native will honor.
 
 ## Knowledge audits
 
@@ -1271,7 +1271,7 @@ to today's user-agent classification.
 
 **Cross-model review.** Done (Codex, gpt-5.5, plan mode). Eight findings; the
 plan was revised on six of them. The load-bearing ones: the derived-id tier was
-cut in favour of authored-only addresses; the `reveal` predicate stopped being
+cut in favor of authored-only addresses; the `reveal` predicate stopped being
 inferred from ARIA once `TabBar.tsx:34` and `InteractiveChat-controls.tsx:176`
 showed `role="tab"` firing real state changes; the two-new-enum-members claim
 about the iOS command became a V2 envelope plus a result channel, once

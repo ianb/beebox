@@ -208,7 +208,7 @@ headings by asset or person, short noun phrases, nested items.
 - **Indexing and speed.** Not designed yet. The stage rules above (declarative
   scope, pure per-card extract, time only in derive) are what keep it possible.
   The nav badge needs this work and is not a priority.
-- **Write-back** (check a todo off in place). A neighbouring design. Items keep
+- **Write-back** (check a todo off in place). A neighboring design. Items keep
   their locator so that it stays possible.
 - **Joins.** Extract cannot read a second card. **OPEN:** whether a wanted
   query needs one.

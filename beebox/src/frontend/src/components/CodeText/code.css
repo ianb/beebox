@@ -1,4 +1,4 @@
-/* A code file's panel and syntax colours (`./view.tsx`). Fixed, not themed:
+/* A code file's panel and syntax colors (`./view.tsx`). Fixed, not themed:
    the same light panel in every light card theme and the same dark panel in
    every theme that declares `color-scheme: dark`, so no card theme has to style
    code and the theme check has nothing here to cover. Plain text (no grammar)

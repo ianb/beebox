@@ -75,7 +75,7 @@ Two places, and the second is ours.
 - **Consume the SDK's error events** rather than filtering to `item.completed`.
   This is the structural fix; everything below is easier once the semantic
   error is in hand.
-- **Recognise quota exhaustion as its own condition**, not a generic failure.
+- **Recognize quota exhaustion as its own condition**, not a generic failure.
   It is detectable (`You've hit your usage limit`), it carries a reset
   timestamp, and it is *account*-level — every box and every task using that
   account is affected simultaneously.

@@ -61,9 +61,9 @@ function CommitRow({ commit }: { commit: LogEntry }) {
 }
 
 /**
- * Colour and glyph for one script's outcome. `inconclusive` gets neither the
+ * Color and glyph for one script's outcome. `inconclusive` gets neither the
  * green of a pass nor the red of a failure: its work ran and nothing judged
- * it, and colouring it as success is the misreading the whole outcome exists
+ * it, and coloring it as success is the misreading the whole outcome exists
  * to prevent.
  */
 function scriptStatusStyle(status: NonNullable<SchedulerLogEntry["result"]>["scripts"][number]["status"]): {

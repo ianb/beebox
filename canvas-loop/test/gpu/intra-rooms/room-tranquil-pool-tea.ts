@@ -1,5 +1,5 @@
-// Tranquil Pool. From intra-game: "Tranquil Pool: a small room centred on a
-// perfectly still pool of water. Plastic plants line the edges, colours too
+// Tranquil Pool. From intra-game: "Tranquil Pool: a small room centered on a
+// perfectly still pool of water. Plastic plants line the edges, colors too
 // vibrant. Sky: pink and orange sunset, horizon flickering as though struggling
 // to hold together."
 // Exits (2): Archive Lounge (edge-left), Joyous Cafe (door).
@@ -53,7 +53,7 @@ function poolWall(v: View): Drawing {
   for (let x = x0; x < x1; x += 18) out.push(v.line(x, y0, x, y1, { stroke: "rgba(160,110,130,0.5)", weight: 1 }));
   for (let y = y0; y < y1; y += 18) out.push(v.line(x0, y, x1, y, { stroke: "rgba(160,110,130,0.5)", weight: 1 }));
   for (let i = 0; i < 26; i++) {
-    // Missing and replaced tiles: a few in the wrong colour.
+    // Missing and replaced tiles: a few in the wrong color.
     const tx = x0 + Math.floor(hash(i, 0, 6100) * ((x1 - x0) / 18)) * 18, ty = y0 + Math.floor(hash(i, 1, 6101) * ((y1 - y0) / 18)) * 18;
     out.push(v.rect(tx + 1, ty + 1, 16, 16, { fill: i % 3 === 0 ? "#3a3036" : i % 3 === 1 ? "#a8e0d8" : "#f8a8c8" }));
   }
@@ -67,8 +67,8 @@ function poolWall(v: View): Drawing {
   out.push(v.text("NO SPLASHING · NO SWIMMING · NO RIPPLES", { x: m(4.6), y: at(0, 1.25, 0)[1] }, { size: 9, fill: mixHex("#ec4899", "#2a1020", 0.6), align: "center", valign: "middle", style: "bold" }));
   // A pipe along the ceiling with a drip that never falls.
   const [ax, ay] = at(3.1, 2.75, 0), [bx] = at(5.5, 2.75, 0);
-  out.push(stroke(v, [[ax - 40, ay], [bx, ay]], { seed: 6120, weight: m(0.09), colour: "#7a6a62" }));
-  out.push(stroke(v, [[ax - 40, ay - 6], [bx, ay - 6]], { seed: 6121, weight: 2, colour: "#a8988e" }));
+  out.push(stroke(v, [[ax - 40, ay], [bx, ay]], { seed: 6120, weight: m(0.09), color: "#7a6a62" }));
+  out.push(stroke(v, [[ax - 40, ay - 6], [bx, ay - 6]], { seed: 6121, weight: 2, color: "#a8988e" }));
   out.push(blob(v, roundRectPts(ax + 80, ay - 10, 14, 20, 3), { fill: "#5a4a42", seed: 6122, line: 1.4 }));
   return out;
 }
@@ -94,7 +94,7 @@ function poolBody(v: View): Drawing {
   // The ladder: chrome rails curving over the back edge.
   for (const dx of [0, 26]) {
     const lx = r.x + r.w - 60 + dx;
-    out.push(stroke(v, [[lx, r.y + 14], [lx, r.y - 30], [lx - 10, r.y - 44], [lx - 22, r.y - 40]], { seed: 6210 + dx, weight: 4, colour: "#d8d8e0" }));
+    out.push(stroke(v, [[lx, r.y + 14], [lx, r.y - 30], [lx - 10, r.y - 44], [lx - 22, r.y - 40]], { seed: 6210 + dx, weight: 4, color: "#d8d8e0" }));
     out.push(stroke(v, [[lx, r.y + 14], [lx, r.y - 30], [lx - 10, r.y - 44], [lx - 22, r.y - 40]], { seed: 6212 + dx, weight: 1, amp: 0.3 }));
   }
   return out;
@@ -105,16 +105,16 @@ function lifeguardChair(v: View): Drawing {
   const out: Drawing[] = [];
   const [px, foot] = at(CHAIR.x, 0, CHAIR.depth);
   const legs: [Vec2, Vec2][] = [[[px - 30, foot], [px - 18, foot - m(1.3)]], [[px + 30, foot], [px + 18, foot - m(1.3)]]];
-  for (const [a, b] of legs) out.push(stroke(v, [a, b], { seed: 6300 + a[0], weight: 6, colour: "#f0ece4" }));
+  for (const [a, b] of legs) out.push(stroke(v, [a, b], { seed: 6300 + a[0], weight: 6, color: "#f0ece4" }));
   for (const [a, b] of legs) out.push(stroke(v, [a, b], { seed: 6302 + a[0], weight: 1.2, amp: 0.3 }));
   for (let i = 1; i < 5; i++) {
     const y = foot - i * m(0.26), dx = 30 - i * 2.4;
-    out.push(stroke(v, [[px - dx, y], [px + dx, y]], { seed: 6310 + i, weight: 4, colour: "#e8e4dc" }));
+    out.push(stroke(v, [[px - dx, y], [px + dx, y]], { seed: 6310 + i, weight: 4, color: "#e8e4dc" }));
   }
   out.push(blob(v, roundRectPts(px - 28, foot - m(1.36), 56, 10, 3), { fill: "#e8e4dc", seed: 6320, line: 1.8 }));
   out.push(blob(v, [[px + 18, foot - m(1.36)], [px + 26, foot - m(1.36)], [px + 30, foot - m(1.95)], [px + 22, foot - m(1.95)]], { fill: "#e8e4dc", seed: 6321, line: 1.8 }));
   // An umbrella, faded.
-  out.push(stroke(v, [[px + 26, foot - m(1.9)], [px + 28, foot - m(2.4)]], { seed: 6322, weight: 2.4, colour: "#8a8a8e" }));
+  out.push(stroke(v, [[px + 26, foot - m(1.9)], [px + 28, foot - m(2.4)]], { seed: 6322, weight: 2.4, color: "#8a8a8e" }));
   out.push(blob(v, [[px - 36, foot - m(2.25)], [px + 28, foot - m(2.5)], [px + 92, foot - m(2.25)], [px + 28, foot - m(2.32)]], { fill: "#f0a0b8", light: "#f8d0dc", seed: 6323, line: 1.8 }));
   out.push(stroke(v, [[px + 4, foot - m(1.6)], [px + 8, foot - m(1.45)], [px + 6, foot - m(1.3)]], { seed: 6324, weight: 1 }));
   out.push(v.circle(px + 6, foot - m(1.28), 4, { fill: "#d8402a", stroke: INK, weight: 1 }));
@@ -148,7 +148,7 @@ function furniture(v: View): Drawing {
   for (const [x, leaf, h] of PLANTS) out.push(plant(v, x, POOL.d0 - 0.15, { h, leaf, pot: "#f8f0f4" }));
   out.push(poolBody(v));
   out.push(lifeguardChair(v));
-  out.push(bench(v, 6.75, 2.35, { w: 1.1, colour: "#f0a0b8" }));
+  out.push(bench(v, 6.75, 2.35, { w: 1.1, color: "#f0a0b8" }));
   out.push(plant(v, 7.9, 0.55, { h: 1.3, leaf: "#ff5a1a" }));
   return out;
 }
@@ -165,7 +165,7 @@ function live(v: View, t: number): Drawing {
     const off = Math.floor(hash(t, 1, 6501) * 30) - 15;
     out.push(v.rect(r.x + 2 + Math.max(0, off), hy + 5, r.w * 0.6, 1.2, { fill: "rgba(255,247,237,0.6)" }));
   }
-  out.push(glow(v, r.x + r.w / 2, hy, { rx: r.w * 0.55, ry: 18, colour: "#ffb070", alpha: 0.3 }));
+  out.push(glow(v, r.x + r.w / 2, hy, { rx: r.w * 0.55, ry: 18, color: "#ffb070", alpha: 0.3 }));
   // The sun, mirrored, sinking and never set.
   out.push(v.circle(r.x + r.w * 0.62, hy + 3, 6, { fill: "#fff1c8" }));
   // The duck: its eye is red, and lit.
@@ -173,7 +173,7 @@ function live(v: View, t: number): Drawing {
   out.push(duck(v, dx, dy));
   const look = Math.floor(t / 45) % 2 === 0 ? 0 : 1;
   out.push(v.circle(dx + 9 + look, dy - 19, 1.6, { fill: "#ff3020" }));
-  out.push(glow(v, dx + 9, dy - 19, { rx: 6, colour: "#ff3020", alpha: 0.6 }));
+  out.push(glow(v, dx + 9, dy - 19, { rx: 6, color: "#ff3020", alpha: 0.6 }));
   // The drip on the pipe: it swells, it hangs, it does not fall.
   const [px, py] = at(3.1, 2.75, 0);
   const u = Math.min(1, (t % 120) / 60);
@@ -182,12 +182,12 @@ function live(v: View, t: number): Drawing {
   // The counter: unchanged, as it should be.
   const [cx, cy] = at(COUNTER.x, COUNTER.h, 0);
   out.push(v.text("4,017", { x: cx, y: cy + 9 }, { size: 18, fill: "#5af08a", align: "center", valign: "middle", style: "bold", font: "Courier, monospace" }));
-  out.push(glow(v, cx, cy + 9, { rx: 50, ry: 16, colour: "#5af08a", alpha: hash(Math.floor(t / 6), 0, 6502) < 0.1 ? 0.1 : 0.3 }));
+  out.push(glow(v, cx, cy + 9, { rx: 50, ry: 16, color: "#5af08a", alpha: hash(Math.floor(t / 6), 0, 6502) < 0.1 ? 0.1 : 0.3 }));
   out.push(amaEye(v, 5.1, 2.45, t));
   // A citizen sits on the bench, contemplating the stillness. Very still.
   out.push(citizen(v, { x: 6.5, depth: 2.4, facing: -1, pose: "sit", suit: "#3a7a8a", collar: "#ec4899", hair: "#e8c070", skin: "#e0b090" }, t));
   // Sunset light on the floor around the pool.
-  out.push(glow(v, r.x + r.w / 2, footY(1.4), { rx: r.w * 0.7, ry: 40, colour: "#ff80b0", alpha: 0.18 }));
+  out.push(glow(v, r.x + r.w / 2, footY(1.4), { rx: r.w * 0.7, ry: 40, color: "#ff80b0", alpha: 0.18 }));
   return out;
 }
 
@@ -199,7 +199,7 @@ export const TRANQUIL_POOL: RoomSpec = {
   trim: "#6a1a3a",
   sky: "pink-sunset",
   floor: "tiles",
-  floorColour: "#b08a8a",
+  floorColor: "#b08a8a",
   ambient: "#c8a8b8",
   exits: [
     { to: "Archive Lounge", kind: "edge-left", label: "Archive Lounge", glow: "#3b82f6" },
@@ -208,6 +208,6 @@ export const TRANQUIL_POOL: RoomSpec = {
   paintWall: wallPieces,
   paintFurniture: furniture,
   live,
-  rim: { x: m(3.5), y: 160, colour: "#ff9ac0", reach: 700 },
+  rim: { x: m(3.5), y: 160, color: "#ff9ac0", reach: 700 },
 };
 

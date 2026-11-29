@@ -96,7 +96,7 @@ About 800 changed lines plus this plan. Not a BIG CHANGE.
 ## Prior art (external)
 
 No design decision depends on an external premise. `Retry-After` on 503 is RFC
-9110 §10.2.3; the client honours it directly.
+9110 §10.2.3; the client honors it directly.
 
 ## Tracks / scope
 

@@ -1,8 +1,8 @@
 // Checks at the call that name the argument at fault: numbers that are not
 // finite (a NaN from `undefined` in arithmetic, an Infinity from a division by
 // zero) and negative radii, which would otherwise draw nothing or fail later in
-// the renderer far from the sketch's line; and colours, parsed as the runtime
-// parses them, so a bad colour fails at the call rather than at render.
+// the renderer far from the sketch's line; and colors, parsed as the runtime
+// parses them, so a bad color fails at the call rather than at render.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Paint, PathCommand, Vec2 } from "../../core/paint.js";
 import type { AtOptions, Effects } from "../../core/tea.js";
@@ -126,48 +126,48 @@ export function checkAt(at: AtOptions): void {
 
 type Parse = (where: string, css: string) => void;
 
-function paintColours(paint: Paint | undefined, a: { where: string; parse: Parse }): void {
+function paintColors(paint: Paint | undefined, a: { where: string; parse: Parse }): void {
   if (paint === undefined) return;
   if (typeof paint === "string") a.parse(a.where, paint);
   else for (const [i, [, css]] of paint.stops.entries()) a.parse(`${a.where} stop ${i}`, css);
 }
 
-function effectColours(effects: Effects | undefined, a: { where: string; parse: Parse }): void {
+function effectColors(effects: Effects | undefined, a: { where: string; parse: Parse }): void {
   if (effects?.glow !== undefined) a.parse(`${a.where} effects.glow.color`, effects.glow.color);
   if (effects?.shadow !== undefined) a.parse(`${a.where} effects.shadow.color`, effects.shadow.color);
   if (effects?.hatching?.color !== undefined) a.parse(`${a.where} effects.hatching.color`, effects.hatching.color);
 }
 
-/** Every colour a node holds (not its children), parsed; the first that does not parse is an error naming the call and the field. */
-export function checkColours(node: SceneNode, colors: ColorParser): void {
+/** Every color a node holds (not its children), parsed; the first that does not parse is an error naming the call and the field. */
+export function checkColors(node: SceneNode, colors: ColorParser): void {
   const parse: Parse = (where, css) => {
     try {
       colors(css);
     } catch (error) {
       if (!(error instanceof SketchUsageError)) throw error;
-      const perceptual = /^\s*(oklch|oklab|color-mix)\(/i.test(css) ? "; canvas-loop reads oklch(L C H [/ A]), oklab(L a b [/ A]) and color-mix(in oklab|oklch|srgb, colour [p%], colour [q%])" : "";
-      throw new SketchUsageError({ detail: `${where} "${css}" is not a CSS colour (for example "#2a9d8f", "rgba(42,157,143,0.5)", "teal" or "oklch(0.7 0.12 160)")${perceptual}` });
+      const perceptual = /^\s*(oklch|oklab|color-mix)\(/i.test(css) ? "; canvas-loop reads oklch(L C H [/ A]), oklab(L a b [/ A]) and color-mix(in oklab|oklch|srgb, color [p%], color [q%])" : "";
+      throw new SketchUsageError({ detail: `${where} "${css}" is not a CSS color (for example "#2a9d8f", "rgba(42,157,143,0.5)", "teal" or "oklch(0.7 0.12 160)")${perceptual}` });
     }
   };
   switch (node.kind) {
     case "shape":
-      paintColours(node.style.fill, { where: `${node.call} fill`, parse });
-      paintColours(node.style.stroke, { where: `${node.call} stroke`, parse });
-      effectColours(node.style.effects, { where: node.call, parse });
+      paintColors(node.style.fill, { where: `${node.call} fill`, parse });
+      paintColors(node.style.stroke, { where: `${node.call} stroke`, parse });
+      effectColors(node.style.effects, { where: node.call, parse });
       return;
     case "background":
-      paintColours(node.paint, { where: "background", parse });
+      paintColors(node.paint, { where: "background", parse });
       return;
     case "text":
-      paintColours(node.fill, { where: "text fill", parse });
-      paintColours(node.halo?.paint, { where: "text halo", parse });
+      paintColors(node.fill, { where: "text fill", parse });
+      paintColors(node.halo?.paint, { where: "text halo", parse });
       return;
     case "light":
       parse("light color", node.light.color);
       return;
     case "group": {
       const where = node.name === undefined ? "group" : `group "${node.name}"`;
-      effectColours(node.effects, { where, parse });
+      effectColors(node.effects, { where, parse });
       if (node.lighting !== undefined) parse(`${where} lighting.ambient`, node.lighting.ambient);
       return;
     }

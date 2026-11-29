@@ -19,15 +19,15 @@ const SIZE = { width: 360, height: 100 };
 /** The stroke: from x 30 to 330 along y 50, weight 24. */
 const Y = 50;
 const HALF = 12;
-const GREY = "#808080";
+const GRAY = "#808080";
 
-async function stroke(t: TestContext, s: { brush: BrushPreset | "oil" | "acrylic" | "gouache" | "bristle"; colour: string }): Promise<Pixels | undefined> {
+async function stroke(t: TestContext, s: { brush: BrushPreset | "oil" | "acrylic" | "gouache" | "bristle"; color: string }): Promise<Pixels | undefined> {
   if (gpu === undefined) {
     t.skip("Dawn found no GPU adapter on this machine; paint bodies not checked");
     return undefined;
   }
-  const { brush, colour } = s;
-  return renderOnce(gpu, { size: SIZE, draw: (v: View): Drawing => v.line(30, Y, 330, Y, { stroke: colour, weight: 24, brush, gesture: { pressure: "even", seed: 11 } }) });
+  const { brush, color } = s;
+  return renderOnce(gpu, { size: SIZE, draw: (v: View): Drawing => v.line(30, Y, 330, Y, { stroke: color, weight: 24, brush, gesture: { pressure: "even", seed: 11 } }) });
 }
 
 const at = (px: Pixels, [x, y]: readonly [number, number]): number[] => [...px.data.subarray((y * px.width + x) * 4, (y * px.width + x) * 4 + 4)];
@@ -67,8 +67,8 @@ function rimSteps(px: Pixels): { lit: number; shade: number } {
 }
 
 test("a paint body is opaque over its loaded length; bristle lines are not", async (t) => {
-  const oil = await stroke(t, { brush: "oil", colour: GREY });
-  const lines = await stroke(t, { brush: "bristle", colour: GREY });
+  const oil = await stroke(t, { brush: "oil", color: GRAY });
+  const lines = await stroke(t, { brush: "bristle", color: GRAY });
   if (oil === undefined || lines === undefined) return;
   t.diagnostic(`opaque share: oil ${opaqueShare(oil).toFixed(4)}, bristle ${opaqueShare(lines).toFixed(4)}`);
   assert.ok(opaqueShare(oil) >= 0.99);
@@ -76,8 +76,8 @@ test("a paint body is opaque over its loaded length; bristle lines are not", asy
 });
 
 test("oil's rims catch the upper-left light: the top band is lighter than the middle, the bottom darker; gouache's are not", async (t) => {
-  const oil = await stroke(t, { brush: "oil", colour: GREY });
-  const gouache = await stroke(t, { brush: "gouache", colour: GREY });
+  const oil = await stroke(t, { brush: "oil", color: GRAY });
+  const gouache = await stroke(t, { brush: "gouache", color: GRAY });
   if (oil === undefined || gouache === undefined) return;
   const o = rimSteps(oil);
   const g = rimSteps(gouache);
@@ -87,7 +87,7 @@ test("oil's rims catch the upper-left light: the top band is lighter than the mi
 });
 
 test("the three presets differ: in most pixels, in their brightest highlight, and in how soon the paint runs out", async (t) => {
-  const shots = await Promise.all((["oil", "acrylic", "gouache"] as const).map((brush) => stroke(t, { brush, colour: "#a0a0a0" })));
+  const shots = await Promise.all((["oil", "acrylic", "gouache"] as const).map((brush) => stroke(t, { brush, color: "#a0a0a0" })));
   const [oil, acrylic, gouache] = shots;
   if (oil === undefined || acrylic === undefined || gouache === undefined) return;
   const all = { x0: 0, x1: SIZE.width, y0: 0, y1: SIZE.height };
@@ -123,7 +123,7 @@ async function overPaint(t: TestContext, s: { under: (v: View) => Drawing; picku
   });
 }
 
-const slab = (colour: string) => (v: View): Drawing => v.line(20, Y, 70, Y, { stroke: colour, weight: 40, brush: "bristle", gesture: { pressure: "even", seed: 3 } });
+const slab = (color: string) => (v: View): Drawing => v.line(20, Y, 70, Y, { stroke: color, weight: 40, brush: "bristle", gesture: { pressure: "even", seed: 3 } });
 /** Red under the start, then blue over it inside a clip that hides it all. */
 const hiddenBlue = (v: View): Drawing => [slab("#d02020")(v), v.clip([[200, 0], [210, 0], [210, 5]], slab("#2040e0")(v))];
 
@@ -149,6 +149,6 @@ test("a paint body picks up the latest source under its start (a stroke hidden b
   assert.ok(p.green < q.green - 10);
   assert.ok(p.blue <= q.blue + 1);
   assert.deepEqual(picked.data, again.data);
-  assert.ok(b.light < bq.light - 10, "black is a colour, not a miss");
+  assert.ok(b.light < bq.light - 10, "black is a color, not a miss");
   assert.deepEqual(alone.data, alonePlain.data, "control: nothing under the start, nothing picked up");
 });

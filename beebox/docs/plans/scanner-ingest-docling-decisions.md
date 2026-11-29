@@ -40,7 +40,7 @@ invisible until someone compares two cards. The pin also means one cached uv
 environment per host rather than one per upstream release. **Note for the
 reviewer:** the plan text said `uvx docling <pdf>`; the real 2.x CLI has a
 `convert` subcommand (`docling convert <pdf>`), and `--force-ocr` is deprecated
-in favour of `--ocr-mode` (D7) — the plan was written against an older CLI.
+in favor of `--ocr-mode` (D7) — the plan was written against an older CLI.
 The pin is duplicated in `deploy/setup-server.sh` for the model pre-fetch;
 they must move together. **Revisit:** on any Docling upgrade — re-read
 `docling convert --help`, then `bbx pdf reanalyze` a sample and diff.
@@ -87,7 +87,7 @@ will surface rather than hide.
 
 ## D7. `--ocr --ocr-mode full_page` for `--force-ocr`, not the deprecated flag
 
-Docling 2.117 deprecates `--force-ocr` in favour of `--ocr-mode full_page`;
+Docling 2.117 deprecates `--force-ocr` in favor of `--ocr-mode full_page`;
 both still work, one will stop. This only ever runs behind
 `bbx pdf reanalyze --force-ocr`, so the known long-document force-OCR bug
 (#1499) stays an escape-hatch-only risk, as the plan said. `--languages` maps

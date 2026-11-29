@@ -26,7 +26,7 @@ h2 small { color: #827d75; font-size: .78em; font-weight: 500; }
 .pill-info { background: #dbe7fa; color: #294f99; }.pill-success { background: #dcefe0; color: #28633b; }.pill-warning { background: #fbeab8; color: #765300; }.pill-danger { background: #f5dbd4; color: #84351f; }.pill-accent { background: #eee4fb; color: #6543ac; }.pill-manual { background: #8c5700; color: #fff; }
 .workstream-search { display: flex; width: min(42rem, 100%); gap: .5rem; margin: 1.2rem 0; }.workstream-search input { min-width: 0; flex: 1; padding: .5rem .65rem; border: 1px solid #b9b4ac; border-radius: .35rem; background: white; }
 .workstream-section { margin-top: 1.8rem; }.workstream-section > ul { margin: .6rem 0 0; padding: 0; list-style: none; border-top: 1px solid #e1ddd7; }.workstream-row { padding: .7rem 0; border-bottom: 1px solid #e1ddd7; }/* Fixed column tracks: a long description, a two-line note, an extra pill, or a
-   second button changes only its own cell, never where the neighbours sit. */
+   second button changes only its own cell, never where the neighbors sit. */
 .workstream-row-main { display: grid; grid-template-columns: 14rem minmax(0, 1fr) 12rem 15rem 11rem; min-width: 0; align-items: center; gap: .75rem; }.workstream-name { min-width: 0; overflow-wrap: anywhere; font-weight: 700; text-decoration: none; }.workstream-name span { display: inline-block; width: 1.75rem; }.workstream-description { min-width: 0; overflow-wrap: anywhere; }.workstream-note { min-width: 0; text-align: right; }.workstream-status { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; min-width: 0; }.agent-state { padding: .18rem .55rem; border-radius: 999px; background: #edf0f4; color: #586678; font: 650 .76rem/1.2 system-ui, sans-serif; white-space: nowrap; }.agent-state-live { background: #dcefe0; color: #28633b; }.workstream-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; min-width: 0; }.workstream-actions .action-progress, .workstream-actions .action-error { flex-basis: 100%; text-align: right; font-size: .78rem; }.workstream-issues { display: grid; gap: .22rem; margin: .55rem 0 0 2rem; }
 .workstream-exhibits { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .9rem; margin: .55rem 0 0 2rem; font-size: .88rem; }.exhibit-links { display: contents; margin: 0; padding: 0; list-style: none; }.exhibit-links li { min-width: 0; overflow-wrap: anywhere; }.exhibits-all { font-weight: 700; }.workstream-issue { display: grid; grid-template-columns: 10rem minmax(0, 1fr) auto; align-items: center; gap: .55rem; padding: .25rem .45rem; border-radius: .3rem; color: #315ba8; text-decoration: none; }.workstream-issue:hover { background: #f0f4fb; }.issue-association { display: flex; gap: .2rem; }.association-owned, .association-discovered { padding: .12rem .38rem; border-radius: 999px; background: #dbe7fa; color: #294f99; font: 700 .7rem/1 system-ui, sans-serif; }.association-discovered { background: #f7e6b5; color: #765300; }.association-inactive { background: #efefee; color: #928d86; font-weight: 500; }.workstream-issue-copy { display: flex; min-width: 0; flex-direction: column; }.workstream-issue-copy small { color: #706b64; }.workstream-issue-manual { background: #8c5700; color: white; font-weight: 650; }.workstream-issue-manual:hover { background: #754900; }.workstream-issue-manual .workstream-issue-copy small { color: #fff7; }.workstream-issue-manual .association-owned, .workstream-issue-manual .association-discovered { background: #fff3; color: white; }
 .loading-skeleton { display: grid; gap: .7rem; margin-top: 2rem; }.loading-skeleton span { display: block; height: 3.5rem; border-radius: .5rem; background: linear-gradient(100deg, #f0ede8, #fbfaf8, #f0ede8); }.error-state, .empty-state { margin: 2rem 0; padding: 1rem; border: 1px solid #e4c5bd; border-radius: .4rem; color: #84351f; }.warning-state { margin: 1rem 0; padding: .75rem 1rem; border: 1px solid #d7bd76; border-radius: .4rem; background: #fff8e5; color: #765300; }.warning-state p { margin-bottom: .35rem; font-weight: 700; }.warning-state ul { margin: 0; padding-left: 1.25rem; }
@@ -63,8 +63,8 @@ h2 small { color: #827d75; font-size: .78em; font-weight: 500; }
   /*
    * Stated, not inherited. Inside rendered markdown, Tailwind Typography styles
    * `pre` for ITS code block — a dark background with light text — and only the
-   * background is overridden above, so an unstated colour leaves light-grey
-   * source on a light-grey card.
+   * background is overridden above, so an unstated color leaves light-gray
+   * source on a light-gray card.
    */
   color: #24292e;
   font: 0.85rem/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -76,13 +76,13 @@ h2 small { color: #827d75; font-size: .78em; font-weight: 500; }
 /*
  * Rendered prose gets a measure. The page column is 1500px wide because a
  * directory listing and a source file want it; a paragraph of English at that
- * width is unreadable. Left-aligned rather than centred, to sit under the
+ * width is unreadable. Left-aligned rather than centered, to sit under the
  * header and the file's own path.
  */
 .browse-prose { max-width: 46rem; }
 
 /*
- * highlight.js colours, copied from `workstreams-app/src/router/server/docs.ts` so the doc reader this
+ * highlight.js colors, copied from `workstreams-app/src/router/server/docs.ts` so the doc reader this
  * browser consolidates and the browser itself render code identically.
  */
 .hljs-comment, .hljs-quote { color: #6a737d; font-style: italic; }

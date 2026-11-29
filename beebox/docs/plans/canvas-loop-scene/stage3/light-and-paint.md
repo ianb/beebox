@@ -33,12 +33,12 @@ frame.
 
 **WebGPU** (`render.ts`, one module for the browser and Dawn). Per frame:
 (1) one instanced draw of SDF quads writes three targets with premultiplied
-blending: colour, material A (bevel width, relief height, shine, coverage),
+blending: color, material A (bevel width, relief height, shine, coverage),
 material B (shadow amount, caster height, emissive, coverage). Coverage is
 the alpha of each target, so materials composite by coverage as R8 says.
 (2) A second draw writes an object id per pixel (draw order = id). (3) A
 jump flood (compute) finds each pixel's distance to its own object's
-outline. A seed is an outline pixel whose neighbour is behind it (lower id),
+outline. A seed is an outline pixel whose neighbor is behind it (lower id),
 so an occluding shape in front does not make a false edge. The flood starts
 at the widest bevel, not the canvas size: 7 passes at ratio 2. (4) Height =
 round bevel profile of that distance + relief. (5) Lighting (compute): normal
@@ -53,11 +53,11 @@ curve is the identity below 0.8 and a soft shoulder above. (6) Wash: a
 separable Gaussian blur, then one pass with bleed (read position displaced by
 noise), abstraction (30% toward the blur), and Bousseau's density model
 C' = C − (C − C²)(d − 1), where d adds blotch (low-frequency noise),
-granulation (paper height) and edge darkening (|colour − blur|); then a
+granulation (paper height) and edge darkening (|color − blur|); then a
 paper multiply. (7) Hatching: tone from a small cross of samples; four line
 layers (two diagonals, near-horizontal, near-vertical) appear at tone 0.3,
 0.2, 0.12 and 0.06, with wobble and gaps from noise, lines fixed in scene
-coordinates; ink is the colour darkened, over a tint toward paper white. All
+coordinates; ink is the color darkened, over a tint toward paper white. All
 noise is a 32-bit integer hash (PCG) on integer coordinates.
 
 **CanvasKit** (`ck-light.ts`, one module for the browser and Node). CanvasKit
@@ -120,7 +120,7 @@ tone, weight and density of the hatching are the same (crops within 1.4%).
 
 No Skia reference exists for lighting (it is new), so criterion 2 against
 today's renderer does not apply. By eye against today's hand-built rooms
-(exhibit): see "Does the look generalise" below.
+(exhibit): see "Does the look generalize" below.
 
 ### Stability over time (criteria section 3)
 
@@ -184,7 +184,7 @@ reads per sample) takes 107 s for one 1280 × 760 frame.
   cross-hatched the whole room; tone thresholds need to follow the scene's
   range.
 
-## Does the look generalise
+## Does the look generalize
 
 Partly. Bevel-from-outline gives every object the same rounded, pillowed
 edge. On cushions, a frame, a screen bezel or a table top it reads well. On
@@ -221,7 +221,7 @@ lighting mechanism.
   and a shoulder above; light energy units and exposure need stating.
 - **Spot direction out of the plane.** The cone is an in-plane angle only.
 - **Hatching levels** relative to the scene's tone range, plus angle,
-  spacing and ink colour.
+  spacing and ink color.
 - **Noise as integer hash or image.** For one look in two engines, noise must
   be an integer hash (WGSL) or come from an image; SkSL `sin` hashes differ
   between CPU and GPU.

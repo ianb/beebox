@@ -6,7 +6,7 @@
  * boolean, a nullable `run` handle, and an `intentionalStop` latch — three fields
  * whose only legal combinations were a subset the types never expressed. This
  * models the phases explicitly so illegal states (streaming with no run, busy
- * while idle) are unrepresentable, and centralises the legal moves in one
+ * while idle) are unrepresentable, and centralizes the legal moves in one
  * table the write sites assert against.
  *
  * Phases:

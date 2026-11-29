@@ -4,7 +4,7 @@
  *
  * A job card's refs get their target files read and dropped verbatim into the
  * reactor prompt (`core/reactor/batch-jobs.ts`). For a ref that points at a
- * metadata card (an inbox item, a chat thread) that's the intended behaviour.
+ * metadata card (an inbox item, a chat thread) that's the intended behavior.
  * For a ref that points at raw external bytes — the canonical case is an
  * email-message's `body-file`, a `.txt` of attacker-authored email content —
  * auto-inlining would feed untrusted content straight into context. Which one a
@@ -18,9 +18,9 @@
  * {@link collectInlineRefs} walks a schema + its parsed value together and
  * returns only the inline-safe refs. **Default (an un-migrated bare
  * `z.object({ ref: z.string() })`) is treated as inline** — that preserves the
- * pre-distinction behaviour, where every ref was inlined. Opacity is opt-in, so
+ * pre-distinction behavior, where every ref was inlined. Opacity is opt-in, so
  * a schema author must consciously mark a content ref opaque; the mechanism
- * fails open to the legacy behaviour rather than silently dropping refs.
+ * fails open to the legacy behavior rather than silently dropping refs.
  *
  * The kind rides on the schema via zod 4's `.meta()` (retrievable with
  * `.meta()`), not on the parsed value — a brand on the value would launder

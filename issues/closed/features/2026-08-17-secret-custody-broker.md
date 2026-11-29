@@ -131,7 +131,7 @@ The boxholder explicitly asked for best practices rather than invention:
 - **Disclosure.** Does the caller get the value, a short-lived derived
   credential, or only the result of an operation?
 - **Audit.** What is recorded, where does it go, and who reads it? An access log
-  nobody reads is theatre — pair it with something that surfaces anomalies.
+  nobody reads is theater — pair it with something that surfaces anomalies.
 - **Rotation.** The property the current copy-the-file model most badly lacks.
   Rotating a shared key today means finding every box that holds a copy.
 - **Provisioning a new box**, which is where this started — see

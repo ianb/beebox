@@ -32,7 +32,7 @@ execution diverged from the plan below:
 
 The rest of this document is the original plan, preserved as the design record.
 
-Retire the duplicated raw Fastify routes in `src/webapp/routes/` in favour of
+Retire the duplicated raw Fastify routes in `src/webapp/routes/` in favor of
 their tRPC equivalents, so each endpoint has one implementation. The end state:
 raw Fastify is used **only** for non-JSON bytes (file/image/audio upload &
 download, byte streaming) and callers that aren't our tRPC client (the Telegram
@@ -187,7 +187,7 @@ user (already computed by the box-scope preHandler, `server-box-scope.ts:62,73`)
 into the tRPC `createContext`. Then `trpc.ts` gains middleware that asserts a
 user (`authedProcedure`) / the box owner (`ownerProcedure`), throwing `TRPCError`
 `UNAUTHORIZED`/`FORBIDDEN` — mirroring `addOwnerCheck`'s allow/deny and owner
-source exactly, so behaviour is preserved and only the enforcement point moves.
+source exactly, so behavior is preserved and only the enforcement point moves.
 
 **First implementation chunk.** Extend `createContext` with the request user +
 add the two procedure builders, with a doctest proving `ownerProcedure` rejects a
@@ -209,12 +209,12 @@ per-box state + the rolling-file append. The rest are shape-check-then-repoint.
 
 **Why this needs to change.** These are true duplicates — two implementations,
 already drifted (e.g. the telegram-disconnect ENOENT handling and `baseServerUrl`
-normalisation slopo flagged). Deleting the raw side makes the tRPC version the
+normalization slopo flagged). Deleting the raw side makes the tRPC version the
 single source and resolves the drift by removal — *once the tRPC side is
 complete*.
 
 **Direction.** Per endpoint: (1) **read both sides** and bring the tRPC procedure
-to behavioural parity — same return shape, same fields, same side effects
+to behavioral parity — same return shape, same fields, same side effects
 (commit, file writes), same error handling — and put it behind `ownerProcedure`
 if the raw side was owner-gated; (2) switch the frontend call from
 `fetch(getApiBase()/withBase()...)` to the tRPC client; (3) delete the raw
@@ -282,7 +282,7 @@ delete the raw route yet.
 `useBusSubscription` over WS), purge "SSE"/"via SSE" comments in
 `routes/chat-send-routes.ts:4`, `server.ts:177`, `server-box-scope.ts:49,67,93,153`,
 and remove the `ssr/setup.ts` EventSource polyfill if nothing constructs an
-`EventSource` after Track 2. Pure naming/comment hygiene — no behaviour change.
+`EventSource` after Track 2. Pure naming/comment hygiene — no behavior change.
 
 **Why this needs to change.** The comments claim a design (SSE) the code no
 longer uses, which misleads readers mid-migration.
@@ -306,7 +306,7 @@ caller. Resolution: Track 0 is a hard prerequisite for Track 1's admin deletes.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | tRPC admin procedure stays `publicProcedure` after raw owner-route deleted | Track 0 doctest asserts `ownerProcedure` rejects non-owner | `ownerProcedure` gate | Would be **silent** (unauthorized success) — the doctest + "audit all routers" step is the guard |
-| Raw handler deleted but its tRPC twin is only *partial* — confirmed for `updateBoxConfig` (no `googleServices`, no commit), `boxConfig` (no `ownerEmail`), and `debugLog` (no per-box state, no rolling-file append); plus the drift (ENOENT swallow, trailing-slash normalisation) | Per-endpoint: read both, doctest the reconciled behaviour | Bring the procedure to parity *before* delete (Track 1 "What") | Silent (missing field / dropped commit / lost log persistence) — mitigated by read-both-bring-to-parity-then-delete |
+| Raw handler deleted but its tRPC twin is only *partial* — confirmed for `updateBoxConfig` (no `googleServices`, no commit), `boxConfig` (no `ownerEmail`), and `debugLog` (no per-box state, no rolling-file append); plus the drift (ENOENT swallow, trailing-slash normalization) | Per-endpoint: read both, doctest the reconciled behavior | Bring the procedure to parity *before* delete (Track 1 "What") | Silent (missing field / dropped commit / lost log persistence) — mitigated by read-both-bring-to-parity-then-delete |
 | A frontend caller of a deleted raw route is missed | grep `getApiBase\(\)` after each track; typecheck catches tRPC client typos | 404 at runtime | **Clear** — 404, not silent |
 | Old beebox-clerk build hits `/api/clerk/*` after the raw route is deleted | manual: extension release gates the delete | keep raw clerk mounted through the transition window | Clear (extension breaks visibly) — avoided by not deleting until the extension ships |
 | `/api/views` list has a caller we didn't find, deleted as "dead" | grep before delete | add `views.list` instead of deleting | Clear (404) |
@@ -357,7 +357,7 @@ caller. Resolution: Track 0 is a hard prerequisite for Track 1's admin deletes.
 - **Google-services admin procedure shape** — three new procedures
   (`googleStatus`/`googleSetup`/`googleDisconnect`) or fold into the existing
   `gmailConfig`/`updateGmailConfig`? Lean: separate procedures mirroring the raw
-  endpoints (smallest behaviour delta). Settle in Track 2 chunk 1.
+  endpoints (smallest behavior delta). Settle in Track 2 chunk 1.
 - **clerk transition mechanism** — dual-mount (raw + tRPC) until the extension
   ships, or a single cut coordinated with an extension release? Lean: dual-mount,
   delete raw in a follow-up once the extension is out. Boxholder's call on cadence.
@@ -391,8 +391,8 @@ Tracks 1–4 each land as their own commits; the plan completes when 0–4 are i
 
 - **Test posture** (`docs/testing.md` — tests as design tool, not coverage): a
   doctest for `ownerProcedure` (the security gate); a doctest per *reconciled*
-  behaviour where the raw and tRPC sides had drifted (admin telegram-disconnect
-  ENOENT, `baseServerUrl` normalisation) asserting the surviving contract; new
+  behavior where the raw and tRPC sides had drifted (admin telegram-disconnect
+  ENOENT, `baseServerUrl` normalization) asserting the surviving contract; new
   tRPC procedures (chat control-plane, clerk) get route-doctests via
   `makeTestServer()`. No test for pure call-site repoints where the procedure
   already had coverage.

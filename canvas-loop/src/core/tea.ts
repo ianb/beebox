@@ -81,7 +81,7 @@ export interface SelectParam extends ParamText {
 export interface TextParam extends ParamText {
   type: "text";
   default: string;
-  /** Grey words shown while the box is empty. */
+  /** Gray words shown while the box is empty. */
   placeholder?: string;
   multiline?: boolean;
   /** The longest value accepted; the box stops typing there and a longer value is rejected. */
@@ -336,7 +336,7 @@ export interface View {
   curve(points: readonly Vec2[], closed: boolean, style: Style): DrawingNode;
   /** The path commands `curve` would draw, for `clip(...)` or `path(...)`. */
   curvePath(points: readonly Vec2[], closed?: boolean): PathCommand[];
-  /** A tube's closed outline around a smooth centreline (limbs, stems, tails). */
+  /** A tube's closed outline around a smooth centerline (limbs, stems, tails). */
   tube(points: readonly Vec2[], options: TubeOptions): PathCommand[];
   /** A closed outline grown (`distance` > 0) or shrunk (< 0) along its normals. */
   offset(points: readonly Vec2[], distance: number): Vec2[];
@@ -371,7 +371,7 @@ export interface View {
   mask(maskArt: Drawing, children: Drawing): DrawingNode;
   /** A number between keyframes `[[time, value], …]` at time `t`, eased within each span. */
   tween(keys: readonly Keyframe<number>[], t: number, ease?: EaseName): number;
-  /** `tween` for tuples (points, colour channels). */
+  /** `tween` for tuples (points, color channels). */
   tweenPoint(keys: readonly Keyframe<readonly number[]>[], t: number, ease?: EaseName): number[];
   /** An easing curve at `u` (clamped to 0..1). */
   ease(name: EaseName, u: number): number;

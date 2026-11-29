@@ -1,5 +1,5 @@
 /**
- * Where a backend's style direction goes — the pure decision at the centre of
+ * Where a backend's style direction goes — the pure decision at the center of
  * multi-backend TTS (`plan:tts-backend-selection`, Track 3).
  *
  * The boxholder writes style direction once, on the personality card's

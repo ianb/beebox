@@ -141,7 +141,7 @@ function onPointerMove(state: GestureState, event: Extract<GestureEvent, { type:
   if (event.canSwipe) {
     return result({ ...state, mode: "swiping", pointers, lastTap: null }, [{ type: "beginSwipe" }]);
   }
-  // A lone image has no neighbour to swipe to: release, no action.
+  // A lone image has no neighbor to swipe to: release, no action.
   return result(
     { ...state, mode: "idle", pointers: withoutPointer(state.pointers, event.pointerId), lastTap: null },
     [{ type: "releasePointer", pointerId: event.pointerId }],

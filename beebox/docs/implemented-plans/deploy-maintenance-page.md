@@ -295,7 +295,7 @@ Skip: purely operational infrastructure; no box agent sees any of it.
 - `test/deploy/deploy-page.doctest.md` (moved to `beebox/test/deploy/page.doctest.md`) — wording thresholds, and the built
   page executed in `node:vm` with a stub document.
 - `test/deploy/nginx-deploy-page.doctest.md` — starts a real nginx on the repo
-  conf (paths and ports substituted), asserts the four spike behaviours.
+  conf (paths and ports substituted), asserts the four spike behaviors.
 - `test/deploy/deploy-window.doctest.md` (moved to `beebox/test/deploy/window.doctest.md`) — runs `bbx-deploy-window` against a
   temp dir: open/down/close, median, stale overwrite, malformed history.
 - `test/deploy/deploy-exit.doctest.md` — outcome classification.

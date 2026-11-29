@@ -84,7 +84,7 @@ const countingInit = (): { t: number } => {
 test("an inline module literal (stable sub-refs) does NOT reset the sketch on parent re-render", async () => {
   inits = 0;
   const { root } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params }, gpu }));
-  assert.equal(inits, 1, "the sketch initialised once at mount");
+  assert.equal(inits, 1, "the sketch initialized once at mount");
   // Re-render with a brand-new wrapper object built from the SAME sub-references.
   await renderSettled(root, React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params }, gpu }));
   assert.equal(inits, 1, "no re-init: the runtime was not torn down and recreated (no frame-0 reset / reseed)");
@@ -96,7 +96,7 @@ test("an inline module literal (stable sub-refs) does NOT reset the sketch on pa
 test("a genuinely new update function still restarts the sketch (keying stays correct)", async () => {
   inits = 0;
   const { root } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params }, gpu }));
-  assert.equal(inits, 1, "initialised once");
+  assert.equal(inits, 1, "initialized once");
   // Only the update reference changes — a real identity change must recreate.
   await renderSettled(root, React.createElement(SketchFigure, { module: { init: countingInit, update: (m: unknown) => m, draw, params }, gpu }));
   assert.equal(inits, 2, "the runtime was recreated when a sub-identity genuinely changed");

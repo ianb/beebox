@@ -392,7 +392,7 @@ final class SpeechDictation: ObservableObject {
     #if DEBUG
     /// Test seam: deliver a recognizer result without a live audio session, the
     /// way `start`'s recognition callbacks do. The keyword hold/commit/discard
-    /// behaviour is otherwise only reachable through the microphone.
+    /// behavior is otherwise only reachable through the microphone.
     func ingestRecognizedSpeechForTesting(_ spoken: String) {
         let generation = recognitionGeneration ?? UUID()
         recognitionGeneration = generation

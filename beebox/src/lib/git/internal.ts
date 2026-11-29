@@ -82,7 +82,7 @@ export class GitIndexLockError extends GitCommandError {
 /**
  * Whether a recorded failure message describes git-index contention rather
  * than broken work. Matches our own marker AND git's raw `index.lock` wording,
- * so a box agent's own `git` failing inside a scheduled script is recognised
+ * so a box agent's own `git` failing inside a scheduled script is recognized
  * too — that writer never runs our code and cannot carry our marker.
  *
  * A stale-lock failure is NOT contention and is excluded: it is a defect that
@@ -201,7 +201,7 @@ export function gitWithInput(options: {
  * Staged blob sizes for repo-root-relative paths, in ONE git process.
  *
  * `git cat-file -s :path` per file is the obvious spelling and costs a process
- * spawn each. That is not a micro-optimisation: a fresh `bbx init` stages 126
+ * spawn each. That is not a micro-optimization: a fresh `bbx init` stages 126
  * files, and spawning `cat-file` 126 times accounted for roughly 4 of its 5.7
  * seconds — a cost every boxholder and every housekeeping commit pays, since
  * `stageAll` is on the wakeup path.
@@ -213,7 +213,7 @@ export function gitWithInput(options: {
  *
  * A path with no staged blob — a staged deletion — answers `<spec> missing`
  * and is simply absent from the result, matching the per-file version's
- * behaviour of catching that error and skipping (a deletion is not "adding a
+ * behavior of catching that error and skipping (a deletion is not "adding a
  * big file").
  */
 async function stagedBlobSizes(boxRoot: string, paths: string[]): Promise<Map<string, number>> {

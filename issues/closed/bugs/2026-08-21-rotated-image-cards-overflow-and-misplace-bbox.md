@@ -39,8 +39,8 @@ same `rotate(Ndeg)` string to `BboxOverlay`
 (`beebox/src/frontend/src/renderers/image.tsx:116-128`). The overlay is a
 small absolutely-positioned box, sized in percent of the unrotated container
 (`beebox/src/frontend/src/components/ui/BboxOverlay.tsx:19-31`), and a
-transform rotates it about its own centre. Rotating the marker about its own
-centre does not map it onto the rotated image, so the purple rectangle lands
+transform rotates it about its own center. Rotating the marker about its own
+center does not map it onto the rotated image, so the purple rectangle lands
 somewhere else in the frame.
 
 Observed on `box/inbox/scan-20260429T0246-6c66f791.attach/photo-001.image.card`
@@ -89,4 +89,4 @@ before you call the fix done. Details in
 
 ## Audit 2026-10-22
 
-Still true. Pointers moved: the padding is `wrapOrthogonal` at `beebox/src/frontend/src/components/ui/Image.tsx:200-202` (`padding: "15% 0"`). The rotation string reaches `BboxOverlay` at `beebox/src/frontend/src/renderers/image.tsx:130-137`. `BboxOverlay.tsx` still applies the transform about its own centre.
+Still true. Pointers moved: the padding is `wrapOrthogonal` at `beebox/src/frontend/src/components/ui/Image.tsx:200-202` (`padding: "15% 0"`). The rotation string reaches `BboxOverlay` at `beebox/src/frontend/src/renderers/image.tsx:130-137`. `BboxOverlay.tsx` still applies the transform about its own center.

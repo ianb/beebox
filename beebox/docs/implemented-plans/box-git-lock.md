@@ -21,7 +21,7 @@ separately-raced operations.
 The lock is a **cooperation optimization, not a correctness barrier**. It can
 never make a box worse off than it is today: when it cannot be acquired within
 its budget, the caller logs loudly and proceeds unlocked, which is exactly
-today's behaviour. That property is deliberate and load-bearing — a wedged
+today's behavior. That property is deliberate and load-bearing — a wedged
 production box is a worse failure than the one being fixed.
 
 ## Issues addressed
@@ -43,7 +43,7 @@ turned up no other open item.
 
 - `docs/engineering-principles.md` **§4 Resilient AND never silent — and never
   resilient to the impossible.** The wait is bounded; its expiry is loud; and
-  the degradation on expiry is to today's behaviour, not to a new failure.
+  the degradation on expiry is to today's behavior, not to a new failure.
 - `docs/engineering-principles.md` **§6 Right-sized defensiveness.** The lock
   cannot make cooperating writers safe from a non-cooperating one (a box agent
   shelling out to raw `git`). The design must not pretend otherwise, and this
@@ -70,7 +70,7 @@ turned up no other open item.
 | Stale profiles: `default` 5 min, `request` 15 s | `src/lib/file-lock.ts:171-174` | **Reuse `default`.** Our critical section runs a `git` subprocess, which is exactly the case the module comment says stays on `default`: *"a lock whose critical section runs a subprocess or arbitrary caller work stays on `default`."* The 5-min stale window vs. the 60 s wait budget is a real tension — see Track A.4. |
 | Reentrancy detection by `AsyncLocalStorage` of held keys | `src/lib/card-lock.ts:103-121`; the error class at `src/lib/card-lock.ts:82-92` | **Reuse the mechanism, invert the decision** — see "Reentrant pass-through vs. throwing". |
 | The single path-scoped stage+commit door | `src/lib/git.ts:309` (moved to `beebox/src/lib/git/core.ts`) `stageAndCommitPaths` | **Reuse** — gains a lock around its span. |
-| One-shot index-lock retry | `src/lib/git.ts:146` (moved to `beebox/src/lib/git/core.ts`) `withIndexLockRetry` | **Keep** — it is the only defence against a non-cooperating writer (a box agent's raw `git`, a git-lfs hook). It stops being the primary mechanism and becomes the honest reporter of external contention (Track D). |
+| One-shot index-lock retry | `src/lib/git.ts:146` (moved to `beebox/src/lib/git/core.ts`) `withIndexLockRetry` | **Keep** — it is the only defense against a non-cooperating writer (a box agent's raw `git`, a git-lfs hook). It stops being the primary mechanism and becomes the honest reporter of external contention (Track D). |
 | Index-lock error detection by message match | `src/lib/git-internal.ts:43-45` (moved to `beebox/src/lib/git/internal.ts`): `return message.includes("index.lock");` | **Reuse, and follow its precedent** for the cross-process marker in Track D. |
 | Bespoke in-process commit chain for capture | `src/core/capture/prepare.ts:102 (moved to `beebox/src/core/capture/prepare/core.ts`),136,152` | **Delete** — subsumed by the new lock's in-process layer. |
 | Deferral of tick's housekeeping commit while a chat is active | `src/cli/commands/tick-helpers.ts:189-201` (moved to `beebox/src/cli/tick-helpers.ts`) | **Reuse, unchanged** — see "NOT in scope". |
@@ -289,7 +289,7 @@ it atomic.
 - Wrapping is safe under nesting **because the lock is reentrant** (A.2):
   `stageAndCommitPaths` holds the span and its inner `stageFiles` /
   `commitPaths` pass straight through.
-- `withIndexLockRetry` stays, inside the lock, unchanged in behaviour but with
+- `withIndexLockRetry` stays, inside the lock, unchanged in behavior but with
   a new failure type — see Track D.
 
 **First implementation chunk.** The `git.ts` edits plus a doctest asserting a
@@ -299,7 +299,7 @@ nested call does not deadlock and acquires the file lock exactly once.
 
 **What.** The nine call sites listed in "What already exists" wrap their span in
 `withBoxGitLock`, and `src/core/capture/prepare.ts` (moved to `beebox/src/core/capture/prepare/core.ts`)'s bespoke `commitChain` /
-`withCommitLock` / `commitPathsSerialized` are deleted in favour of it.
+`withCommitLock` / `commitPathsSerialized` are deleted in favor of it.
 
 **Why this needs to change.** `stageAll` then `commit` under two separate lock
 acquisitions is the exact interleaving the closed audit's Track H deferred: a
@@ -497,7 +497,7 @@ question.
 | Nested `withBoxGitLock` in one async context (`stageAndCommitPaths` → `stageFiles`) | New: `git-lock.doctest.md` asserts a nested call completes and acquires once | ALS pass-through, checked before the queue (A.2, A.3) | N/A — does not fail |
 | A holder is SIGKILLed mid-span (tick's 10-min script timeout) | New: `git-lock-recovery.doctest.md`, using `file-lock.doctest.md:40-56`'s crashed-holder helper | Contenders wait 60 s, then proceed unlocked and succeed (A.4) | **Clear** — loud `console.error` naming the dead holder's pid |
 | A box agent's raw `git` holds `index.lock` longer than 60 s | New: doctest holds a real `.git/index.lock` and asserts a bounded, typed failure | 60 s wait → unlocked attempt → `withIndexLockRetry` → `GitIndexLockError` | **Clear** — typed, carries `[git-contended]`, distinct in health (Track D) |
-| Lock is stolen mid-span (machine slept > 5 min while holding) | Not tested (would need a 5-min test) | `onCompromised` logs loudly (`file-lock.ts:266-280`) | **Clear** — loud `console.error`; degrades to today's behaviour |
+| Lock is stolen mid-span (machine slept > 5 min while holding) | Not tested (would need a 5-min test) | `onCompromised` logs loudly (`file-lock.ts:266-280`) | **Clear** — loud `console.error`; degrades to today's behavior |
 | A non-cooperating writer's staged entries get co-committed by our whole-tree writer | No | None — see "The limits, stated precisely" #1 | **Silent, and accepted** — unchanged from today; path-scoped commits are immune, tick already defers |
 | `withBoxGitLock` called on a directory that is not a repo | Existing `git.ts` doctests cover the non-repo error | Run unlocked; git reports it | **Clear** — git's own message |
 | `git rev-parse --absolute-git-dir` fails transiently | No | Treated as "not a repo": run unlocked, do not cache | **Silent** — accepted: the operation then behaves exactly as it does today (root `CLAUDE.md`, stop-over-engineering) |
@@ -530,7 +530,7 @@ question.
   another checkout) commits without taking it. The old writer is then exactly a
   non-cooperating writer, with the limits stated above — it can still lose a
   race, and its staged entries are still visible to a whole-tree sweep. Neither
-  is a regression; both are today's behaviour. Nothing wedges, and both sides
+  is a regression; both are today's behavior. Nothing wedges, and both sides
   converge on the next deploy.
 - **A box agent that never takes the lock** — **ADDRESSED as a stated limit.**
   See "The limits, stated precisely". The design does not depend on the agent
@@ -555,13 +555,13 @@ question.
   *during* the run. A pre-run deferral gate cannot see that. The lock can.
   Deferral and locking answer different questions and the issue conflates them.
 - **Batching or dropping `bbx feedback`'s commit.** See Open questions — a
-  behaviour change that needs the developer's call, and the lock removes its
+  behavior change that needs the developer's call, and the lock removes its
   urgency.
 - **Locking read operations.** Would serialize the whole system for no
   correctness gain.
 - **A cross-machine lock.** `file-lock.ts:1-40` scopes the primitive to one
   machine; boxes are written from one machine.
-- **Replacing `withIndexLockRetry`.** It remains the only defence against a
+- **Replacing `withIndexLockRetry`.** It remains the only defense against a
   non-cooperating writer, and Track D's honest reporter.
 - **Giving `bbx` a central error handler and distinct exit codes.** Track D uses
   a message token instead; the exit-code route would change every command's
@@ -579,7 +579,7 @@ question.
   ("recorded") would weaken. **Lean: keep the commit**, because the lock makes
   its cost a short wait rather than a failure, and because the alternative
   trades a durability guarantee for a contention win we no longer need. This is
-  a behaviour change either way, so it is the developer's call; Track E ships
+  a behavior change either way, so it is the developer's call; Track E ships
   the safe half (one span instead of two) regardless.
 - **Is 60 s the right budget?** It is a guess informed by the shape of the
   problem, not a measurement. **Lean: ship 60 s.** Fail-open makes the cost of

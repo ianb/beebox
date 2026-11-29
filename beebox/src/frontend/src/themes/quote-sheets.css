@@ -16,7 +16,7 @@
   pointer-events: none;
   border: 1px solid #6b573223;
   /* A light catch on the top edge and corner. Dark papers set a fainter
-     one: white at these strengths greys a dark slip. */
+     one: white at these strengths grays a dark slip. */
   border-top-color: var(--bbx-slip-edge-light, #ffffffcc);
   border-radius: var(--bbx-sheet-radius, 8px);
   background-color: var(--bbx-quote-layer-paper, #fff);

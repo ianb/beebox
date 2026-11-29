@@ -1,5 +1,5 @@
 // Wheel and pinch lines in a headless run (plan:canvas-loop-wheel-and-pinch,
-// B1/B2): an aimed gesture uses its target's centre without moving the
+// B1/B2): an aimed gesture uses its target's center without moving the
 // scripted pointer; a gesture the sketch does not declare fails the run
 // before any frame; transcript lines name the message `update` received.
 import assert from "node:assert/strict";

@@ -3,7 +3,7 @@
  * Spliced into `checkScript` after `fail`, `describe` and `namesOf`.
  *
  * `pointTarget(locator)` finds the ref's element among the elements stacked at
- * the centre of the box upstream reported, by that box (preferring one that
+ * the center of the box upstream reported, by that box (preferring one that
  * carries the snapshot's name). Two unrelated candidates (neither inside the
  * other) are refused as `covered`: a cover with the control's box and name
  * cannot be told apart from the control. The topmost element there must be

@@ -6,7 +6,7 @@ The on-disk shape of a beebox. This is the canonical reference for beebox develo
 
 ## What a box is
 
-A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoot` in `src/lib/box-identity.ts`), so a `git clone` of a box is a box. It's a git repository (`bbx init` initialises one), and the working tree is the entire state of the system — there is no separate database. Boxes live outside this repo (typically `~/src/boxes/<name>/`) so agents operating inside a box don't inherit this repo's AGENTS.md.
+A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoot` in `src/lib/box-identity.ts`), so a `git clone` of a box is a box. It's a git repository (`bbx init` initializes one), and the working tree is the entire state of the system — there is no separate database. Boxes live outside this repo (typically `~/src/boxes/<name>/`) so agents operating inside a box don't inherit this repo's AGENTS.md.
 
 A box has **one root**, and everything about the box lives under it:
 the npm package (`package.json`, `src/`, `node_modules/` — which is also where the
@@ -302,7 +302,7 @@ missing step.
 
 ## Verifying
 
-- `bbx status` summarises the current pipeline contents.
+- `bbx status` summarizes the current pipeline contents.
 - `bbx validate` validates every card against its schema.
 - `git status` shows uncommitted state — useful when something feels off after a partial wakeup.
 

@@ -101,10 +101,10 @@ void test("Corrections and decisions show up at the start and end of long conver
 
 // ## `renderSessionCompact` is exactly the composition of the two
 //
-// This is the regression anchor for the retrospective observer, whose behaviour
+// This is the regression anchor for the retrospective observer, whose behavior
 // must not have changed when the module was split. Under the cap, the composed
 // form equals the raw render; over it, it equals the elided render.
-void test("This is the regression anchor for the retrospective observer, whose behaviour...", async (t) => {
+void test("This is the regression anchor for the retrospective observer, whose behavior...", async (t) => {
   t.teardown(async () => {
     try {
       await box.cleanup();

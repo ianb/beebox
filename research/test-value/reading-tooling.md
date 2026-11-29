@@ -29,7 +29,7 @@ Docs baseline (`beebox/docs/testing.md`, `beebox/docs/testing/check.md`): tests 
 | `bbx drive status` text report (3 checkText incl. "Not in folder: 1") | W3 | R2/R8 (human CLI output, nothing parses it) | partly; the "quiet" re-run check is R6 of the first | no |
 | legacy `folders` config -> card conversion; idempotent second sync; log text | W3/W4-ish migration | R4 + R8 (log line text) | yes | no |
 | conversion refuses occupied dir; refuses dir with two mounts; refuses `../escaped` | W3 | R4 + R3 (path escape) + R8 (3 long log strings incl. unrelated not-in-folder lines) | yes | no |
-| corrupt config -> `{ok:false}` and sync failure, never "no mounts" | W2-flavoured (stated failure mode) | R1 + R4 | yes ("would silently drop the mounts it still owes a conversion") | no |
+| corrupt config -> `{ok:false}` and sync failure, never "no mounts" | W2-flavored (stated failure mode) | R1 + R4 | yes ("would silently drop the mounts it still owes a conversion") | no |
 | path-outside-box refusals ×5, box-root-absolute mounts (`/_content/...`) | W3 (shared/ref-path fail-closed) | R3 | yes | no; 5 near-identical refusals are R6 of one claim across 3 entrypoints (defensible: 3 code paths) |
 | symlinked dir refused on final filename, for link/mount/unmount | W2 ("Round-7 hardening finding 3 ... would write New.glink.card straight into src/") | R3 | yes | no |
 
@@ -123,8 +123,8 @@ Cite: `"A transient failure is classified..."` → `t.check(failure, { name: "Go
 | missing `id`/`trashed` -> issues list | W3 | R2 (external API drift detection) | yes | no |
 | missing `sheetId` -> issue | W3 | R2 | yes | no; R6-ish of the previous |
 | recursive doc (table-in-cell, deep nesting) | W3 ("recurses through z.lazy") | R1 (the lazy recursion is a thing an edit breaks) | yes | yes for the same reason: a no-op validator passes |
-| read-only share omits `revisionId` | W2-flavoured (a real response shape) | R2 | yes | yes (no-op passes) |
-| numeric/boolean sheet cells | W2-flavoured | R2 | yes | yes (no-op passes) |
+| read-only share omits `revisionId` | W2-flavored (a real response shape) | R2 | yes | yes (no-op passes) |
+| numeric/boolean sheet cells | W2-flavored | R2 | yes | yes (no-op passes) |
 
 Counts: W3 4, W2 2. R2 4, R7 1, R1 1, R6 1. Why 5/6. Six of ten checks are the weak `t.check("ok","ok")` idiom (a doctest-era leftover: the conversion kept "it did not throw" as a check). The accept-side claims are real (a too-strict schema would reject real Google payloads) but the assertion form cannot distinguish "accepted" from "not validated".
 
@@ -203,7 +203,7 @@ Cite W2: `"an unstaged modification keeps its first character"` → `assert.deep
 | vector modes refuse without vector | W3 | R1 | no | no |
 | no service -> text search still answers | W3 | R1 | no | no |
 | where clause restricts | W3 | R1 | no | no |
-| semantic: a doc is its own nearest neighbour; exclude works | W3 | R7-ish (property of the deterministic fake embedder as much as of the ranker) | no | partly |
+| semantic: a doc is its own nearest neighbor; exclude works | W3 | R7-ish (property of the deterministic fake embedder as much as of the ranker) | no | partly |
 
 Counts: W3 15, W2 2, W4 1. R1 16, R2 1, R4 1, R7 1. Why ≈ 9/20 (lowest in sample). Several `.length` asserts (`assert.equal(x.length, 5)`), which the beebox rule bans.
 
@@ -399,7 +399,7 @@ Weak examples (pass against a no-op): 9 of ≈ 190. Six are the `t.check("ok","o
 
 3. bin/ and schedules/ tests differ in character from beebox app tests in three ways: they use `node:assert` (test-select and test-graph cannot run inside the suite they select; the others followed), they test pure functions over small literal inputs with one claim per `test()` and the claim in the title, and they carry more dated W2 citations. beebox app tests are longer narrative files (one `test()` with 10–18 checks: auth-status, recency, drafts) where the prose comment between checks carries the why. The narrative form yields higher why-coverage; the assert form yields more distinct claims per line.
 
-4. Tests of service fakes: none in the sample is a test *of* a fake. tailscale.test.ts, mounts, drafts, issues all drive real logic through a fake (`createFakeTailscaleDeps`, `createFakeGoogleDrive`, `createFakeGoogleGmail`, `createFakeEmbeddings`). The one R7-ish case is issues' "a document is its own nearest neighbour", which holds because the fake embedder is deterministic, so it proves the fake plus the ranker together.
+4. Tests of service fakes: none in the sample is a test *of* a fake. tailscale.test.ts, mounts, drafts, issues all drive real logic through a fake (`createFakeTailscaleDeps`, `createFakeGoogleDrive`, `createFakeGoogleGmail`, `createFakeEmbeddings`). The one R7-ish case is issues' "a document is its own nearest neighbor", which holds because the fake embedder is deterministic, so it proves the fake plus the ranker together.
 
 5. R8 is the main dead weight, and it rides on good tests. Tailscale's 12-row table is R1 per row, but each row also pins a 100-character `nextStep` and a doc link; mounts' conversion tests pin three-line log output including lines about other cards; claude-chat pins `disallowedTools` in array order. These break on a restyle and on a bug alike, so a failure needs reading to classify. selection-anchor's `roundTrip()` normalizer and claude-chat's landmark test (projected to four booleans) show the alternative.
 

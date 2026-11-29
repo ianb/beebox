@@ -23,7 +23,7 @@ The system's central premise is that agents author code as part of operating a b
 2. **Schemas are a stub package.** `config/schemas/package.json` is `{"type":"module"}` with no dependencies. To define a real schema the agent would want `import { z } from "zod"; import { element } from "cardworks";` — same as built-in schemas in `src/schemas/`. Today this works only by accident (transitive resolution from the beebox install) and gives no IDE help inside the box.
 3. **Tricks have a marker package.json with no toolchain.** `tricks/package.json` is `{"name":"tricks","private":true,"type":"module"}` — enough to get ESM resolution but no dependencies, no types, no tests.
 4. **No type-checking inside the box.** An agent editing `views/todos.tsx` has no `tsc` to run. Errors surface only at view-render time in the browser. There is no IDE LSP because there's no `tsconfig.json` and no `node_modules`.
-5. **No way to share customisations across boxes.** Two boxes that want the same custom view, schema, or connector copy files. There is no `pnpm install some-callback-plugin`.
+5. **No way to share customizations across boxes.** Two boxes that want the same custom view, schema, or connector copy files. There is no `pnpm install some-callback-plugin`.
 6. **The "extension surface" is implicit and growing.** Views, schemas, tricks today; tomorrow probably custom connectors, custom procedure steps, custom inbox routers, custom command handlers. Each one re-invents its own loader.
 
 **Secondary driver — isolation between coexisting boxes.** All boxes on a server share one Node process and one OS user. Box A's connector code can read Box B's `config/connectors/*.secret.json`. A buggy view, runaway agent, or hung connector affects every box. Network egress is uncapped per-box. Important on its own, but it wouldn't justify upending the deploy model. It's a co-benefit of the same architectural change that fixes #1–6.
@@ -47,7 +47,7 @@ Keep the box as data. Improve the loaders so authoring hurts less:
 - Generate a `tsconfig.json` + `box-types.d.ts` into each box on `bbx init` so an IDE opening the box gets `ViewProps`, schema helpers, etc. — without an actual `node_modules`.
 - Pre-install a single shared `node_modules` somewhere (e.g. `~/.beebox/node_modules` or symlinked into each box) so `import "react"` and `import "zod"` resolve.
 
-**What it doesn't fix:** sharing customisations across boxes, version pinning per box, real `npm test` inside a box, custom connectors as packages.
+**What it doesn't fix:** sharing customizations across boxes, version pinning per box, real `npm test` inside a box, custom connectors as packages.
 
 ### Option B — Hybrid: a `plugins/` package inside the box
 
@@ -71,7 +71,7 @@ Carve out a single subdirectory of the box that is a real Node package, leave th
 
 The beebox server, when serving a box, looks at `<box>/plugins/package.json`, runs `npm install` if needed, and loads modules normally. The view compiler becomes "import the module," not "esbuild + regex." Schemas register through a real import. Custom connectors get a published surface (`registerConnector`).
 
-Boxes with no customisations don't have a `plugins/` directory and pay nothing.
+Boxes with no customizations don't have a `plugins/` directory and pay nothing.
 
 **What this preserves:** boxes are still primarily data; the code surface is one carved-out subdirectory; one beebox version still serves all boxes (the package.json depends on `beebox` but is satisfied by the parent install or a peer-resolved symlink).
 
@@ -251,7 +251,7 @@ Existing boxes (`test1`, etc.) need a one-time conversion to the `src/` + `data/
 2. Move existing box content into `data/`: `box/`, `store/`, `config/`, `people/`, `procedure/`, `.beebox/`, etc., plus the `.bbx-box` marker.
 3. Move agent-authored code into `src/`: `views/` → `src/views/`, `config/schemas/` → `src/schemas/`, `tricks/` → `src/tricks/`.
 4. Rewrite the few imports that relied on injected globals (`window.__cbReact` in views, transitive resolution in schemas).
-5. `pnpm install` to materialise `node_modules` and the lockfile.
+5. `pnpm install` to materialize `node_modules` and the lockfile.
 6. Provision an OS user (`bbx provision-box`), register the systemd unit, switch the nginx route from "shared serve" to "per-box backend."
 
 A migration script can do steps 1–5 mechanically; step 6 is the deploy ritual. Cutover is per-box: the legacy shared-process server keeps running for un-migrated boxes during the transition window.
@@ -423,19 +423,19 @@ hearthside:    pnpm --filter hearthside dev   # → some internal port
 id:              pnpm --filter callback-id dev    # → :4001 (dev stub)
 ```
 
-The router already presents `localhost:3210/<segment>/<box>/...` — same URL shape as production. Today's router uses the first segment for *worktree* selection; the boxes-as-packages variant would either fold box selection into the same segment or add a second level. Either way the URL shape and lazy-start behaviour are inherited from the existing router.
+The router already presents `localhost:3210/<segment>/<box>/...` — same URL shape as production. Today's router uses the first segment for *worktree* selection; the boxes-as-packages variant would either fold box selection into the same segment or add a second level. Either way the URL shape and lazy-start behavior are inherited from the existing router.
 
 ### 5.3 Auth in dev
 
 The local identity service is a stub: it reads `DEV_EMAIL` from env (or per-box `.env.dev`), unconditionally issues a session, and the proxy injects `X-Authenticated-Email`. Per-box `config/box.json` is still consulted — so you can still test "this email isn't on the allow-list" 403 paths without standing up Google OAuth.
 
-This matches the existing behaviour ("On localhost/dev (no `GOOGLE_OAUTH_CLIENT_ID` set), auth is disabled entirely") in cleaner shape: not "auth disabled" but "auth via a dev stub that always says yes." The per-box code path is identical to production.
+This matches the existing behavior ("On localhost/dev (no `GOOGLE_OAUTH_CLIENT_ID` set), auth is disabled entirely") in cleaner shape: not "auth disabled" but "auth via a dev stub that always says yes." The per-box code path is identical to production.
 
 ### 5.4 The `bbx` CLI
 
 `bbx` is a workspace bin exposed by `beebox`. Inside the workspace, `pnpm exec bbx wakeup` (or just `bbx` if `~/src/beebox/node_modules/.bin/` is on PATH) runs the local source. Inside an arbitrary box outside dev (`cd ~/src/boxes/some-box && bbx wakeup`), the box's own `node_modules/.bin/bbx` resolves — same script, but bound to that box's pinned `beebox` version.
 
-That gives the right behaviour for both worlds: dev iteration uses workspace source; a production-shaped box invocation uses its pinned version.
+That gives the right behavior for both worlds: dev iteration uses workspace source; a production-shaped box invocation uses its pinned version.
 
 ### 5.5 Trade-offs vs today
 
@@ -464,7 +464,7 @@ Reasoning, in priority order:
 3. **Isolation between boxes falls out as a co-benefit.** Per-box processes + per-box OS users (see `box-user-account-spec.md`). Important but secondary — it wouldn't justify the deploy upheaval on its own.
 4. **Update policy is hard fleet update with revert, not per-box pinning.** Library bumps push to every box; failed smoke tests revert that box to the previous version. Keeps the fleet on one version most of the time; reverted boxes are exceptional and visible (§3.3, §7.2).
 5. **Sharing becomes possible.** Reusable plugin packages can ship via `pnpm add beebox-plugin-<name>`. Today this requires copying files between boxes.
-6. **Cost is real but bounded.** Per-box processes (modest memory), bootstrap complexity (scaffolding, `pnpm install`), production reshaping (oauth2-proxy + per-box systemd units + fleet-update script). One-time or amortised.
+6. **Cost is real but bounded.** Per-box processes (modest memory), bootstrap complexity (scaffolding, `pnpm install`), production reshaping (oauth2-proxy + per-box systemd units + fleet-update script). One-time or amortized.
 
 Sequence of work, if we go ahead:
 
@@ -562,7 +562,7 @@ Failure mode within a per-box upgrade: same as fleet — if `pnpm install` or th
 
 ### 7.4 Agent-authored changes on the server
 
-The biggest behavioural shift. Today, an agent committing a `.tsx` view inside a box just changes a file the loader will re-read. Under Option C, an agent committing source code may need an install + restart — which makes the system feel less robust and adds a new failure mode.
+The biggest behavioral shift. Today, an agent committing a `.tsx` view inside a box just changes a file the loader will re-read. Under Option C, an agent committing source code may need an install + restart — which makes the system feel less robust and adds a new failure mode.
 
 Two fundamentally different stances. Worth picking one explicitly.
 
@@ -632,7 +632,7 @@ Constraint this imposes on library development: beebox can never break the on-di
 
 ### 7.8 Rollback
 
-Two flavours:
+Two flavors:
 
 **Automatic per-box revert** is built into the fleet update (§7.2). A box whose smoke test fails gets its `package.json` and `pnpm-lock.yaml` reverted, previous library version reinstalled, service kept running on the old code. No operator action needed in the moment — but the box is now stuck on a stale version, visible in the fleet log, requiring follow-up.
 
@@ -694,7 +694,7 @@ Trade-off: today is one push, tomorrow is two-or-three commands depending on wha
 
 ## 8. Open questions
 
-- **Stance A vs Stance B for agent-authored code (§7.4).** Recommendation is start with B, allow A as opt-in. Validate this against actual agent behaviour — what does the agent today try to edit that wouldn't fit the plugin surface? If the answer is "lots of things," reconsider.
+- **Stance A vs Stance B for agent-authored code (§7.4).** Recommendation is start with B, allow A as opt-in. Validate this against actual agent behavior — what does the agent today try to edit that wouldn't fit the plugin surface? If the answer is "lots of things," reconsider.
 - **What's the plugin surface, exactly?** Views, schemas, tricks are obvious. Procedure steps? Custom prompts/personalities? Inbox routers? Connectors-with-no-running-state? Each one needs a hot-reload implementation. Pick the minimum that covers actual agent edits today.
 - **Per-OS-user vs shared user with chroot/namespace.** Per-OS-user is the simplest enforcement boundary and works on stock Linux. Containers are stronger but heavier. Threat model question: protect against compromised connector code (per-OS-user is enough), or against malicious box authors (containers needed)? Single-operator today, so per-OS-user.
 - **Smoke test scope.** Recommendation is typecheck + boot + `/health`. Is that enough to catch the failures that matter? Should we add a quick `bbx validate` of a few representative cards, a smoke render of the dashboard, or run a tiny subset of the box's own tests?

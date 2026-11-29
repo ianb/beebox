@@ -4,7 +4,7 @@
  * layered story the page tells.
  *
  * The text here is the story: the pillar vibes, the per-doc curator notes,
- * the onboarding-ring flavour. Edit these tables to reshape the narrative.
+ * the onboarding-ring flavor. Edit these tables to reshape the narrative.
  * Rendering lives in doc-graph-html-render.ts; the entrypoint is
  * doc-graph-html.ts.
  */
@@ -220,7 +220,7 @@ export const CURATOR: CuratorSection[] = [
 export interface RingDef {
   level: number;
   name: string;
-  flavour: string;
+  flavor: string;
   trigger: string;
 }
 
@@ -228,31 +228,31 @@ export const RING_DEFS: RingDef[] = [
   {
     level: 0,
     name: "Always in the room",
-    flavour: "Loaded with every session, before the first turn.",
+    flavor: "Loaded with every session, before the first turn.",
     trigger: "Root AGENTS.md and anything it @-includes.",
   },
   {
     level: 1,
     name: "On the way in",
-    flavour: "Auto-loads when Claude opens a file in that directory.",
+    flavor: "Auto-loads when Claude opens a file in that directory.",
     trigger: "Nested AGENTS.md files act as per-area guides.",
   },
   {
     level: 2,
     name: "One link away",
-    flavour: "Reached by following a link from the loaded layers.",
+    flavor: "Reached by following a link from the loaded layers.",
     trigger: "Mentioned in AGENTS.md, frontend.md, code-style.md — Claude opens them on demand.",
   },
   {
     level: 3,
     name: "Two links away",
-    flavour: "Reachable in two hops — the docs the docs lead to.",
+    flavor: "Reachable in two hops — the docs the docs lead to.",
     trigger: "Background reading the agent finds while pulling on a thread.",
   },
   {
     level: 4,
     name: "Out in the field",
-    flavour: "Not linked from the loaded layers — found by traversal, search, or tool output.",
+    flavor: "Not linked from the loaded layers — found by traversal, search, or tool output.",
     trigger: "Working notes, archaeology, speculative designs. See the Curator's stroll below.",
   },
 ];

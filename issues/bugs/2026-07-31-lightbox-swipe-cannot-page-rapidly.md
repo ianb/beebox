@@ -19,7 +19,7 @@ A committed swipe defers the index change to the END of its flight:
 `onNavigate(step)` from the spring's `onDone`
 (`beebox/src/frontend/src/lib/lightbox-gesture-controller/controller.ts`, the
 `commitSwipe` case). That was deliberate — it makes the React index swap
-invisible, because the incoming peer is already dead centre when it happens.
+invisible, because the incoming peer is already dead center when it happens.
 
 The cost is that the navigation isn't real until the animation ends. And
 `onPointerDown` (same file, ~line 300) does this on any grab while settling:

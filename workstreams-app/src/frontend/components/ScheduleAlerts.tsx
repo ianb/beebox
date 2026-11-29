@@ -8,7 +8,7 @@ import { WorkstreamActions } from "./WorkstreamActions.js";
 import type { ScheduleAlert, ScheduleAlertPriority } from "../../shared/schedules.js";
 import type { Workstream } from "../types.js";
 
-/** The same words and colours the popups use: the page and the notification
+/** The same words and colors the popups use: the page and the notification
  *  say one thing. */
 const priorityTones = {
   important: "danger",

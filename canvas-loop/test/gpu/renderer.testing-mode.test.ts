@@ -81,7 +81,7 @@ const gpu: GpuSource = { prepared: { kind: "stamp", contours: [], width: 1, wobb
 const mark = (node: ShapeNode | undefined, a?: { erase?: boolean; box?: Item["box"] }): Item => ({ ...common, ...(a?.box === undefined ? {} : { box: a.box }), erase: a?.erase ?? false, k: "mark", mark: { box: common.box, ox: 0, oy: 0, gpu }, tinted: false, paint, brush, node });
 const layer = (child: Job, opacity: number): Item => ({ ...common, erase: false, k: "layer", job: child, mask: undefined, opacity });
 
-test("peak slots: one per drawn colour mark item; a mark's peak leaves out the opacity of the layers around it", () => {
+test("peak slots: one per drawn color mark item; a mark's peak leaves out the opacity of the layers around it", () => {
   const a = shape("line");
   const b = shape("curve");
   const c = shape("arc");

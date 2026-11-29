@@ -40,7 +40,7 @@ they are direction, not open questions:
 3. **Coords only** — store/return `lat,lng` + accuracy. No
    reverse-geocoding in v1 (no service exists; it would add a
    third-party dependency that receives the coords).
-4. **`get` only** — no `clear`, no `set`. `clear` is privacy theatre
+4. **`get` only** — no `clear`, no `set`. `clear` is privacy theater
    (the next capture rewrites it); real consent control is the
    permission grant + toggle. `get` reports `unknown` when absent and
    age + a `stale` flag when present.
@@ -412,7 +412,7 @@ track's shape is fully specified above.
   geocoder is a third-party dependency that receives the coords; defer
   until there's a demonstrated need. (Rationale: don't-build-beyond-the-
   task; privacy — don't send coords out.)
-- **`bbx location clear` / `set`.** Settled: `clear` is privacy theatre;
+- **`bbx location clear` / `set`.** Settled: `clear` is privacy theater;
   `set` is unneeded for v1. Real consent control is the permission +
   toggle.
 - **Location in the per-turn snapshot.** Settled: on-demand only, to keep

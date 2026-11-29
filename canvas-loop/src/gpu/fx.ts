@@ -1,4 +1,4 @@
-// Effect passes over one finished layer (R5 step 2): colour adjustments, blur,
+// Effect passes over one finished layer (R5 step 2): color adjustments, blur,
 // wash, hatching and paper (painterly.ts), an author's shader (shader-user.ts), then glow and shadow drawn beneath,
 // both made from the layer as it was before the effects. One texture per pass; the compositing probe's shared pages are
 // not built yet. A large glow, shadow or blur is drawn on a coarser grid (`blurFx`); bevel, lighting, wash and
@@ -78,7 +78,7 @@ const coarseSigma = (sigma: number, f: number): number => Math.sqrt(Math.max(blu
  * is small, else on a coarser grid, each axis its own factor f. The grid is the job's device space (inside a kept
  * picture, raster space before the placement's whole-pixel translation): `rect` extended so both ends are multiples
  * of f, padded with transparency; each coarse texel is the mean of its f×f texels; the coarse layer is blurred with
- * σ/f (less what the resampling spreads); the result is read back bilinearly, coarse texel k's centre at (k + 0.5)·f,
+ * σ/f (less what the resampling spreads); the result is read back bilinearly, coarse texel k's center at (k + 0.5)·f,
  * and cropped to `rect`. Premultiplied throughout.
  */
 export function blurFx(src: GPUTexture, a: { sigma: Sigma; f: Frame; rect: R }): GPUTexture {
@@ -103,7 +103,7 @@ export function blurFx(src: GPUTexture, a: { sigma: Sigma; f: Frame; rect: R }):
   return out;
 }
 
-/** v[1] = (has shadow, has glow, dx, dy), v[2] shadow colour, v[3] glow colour, v[4].x glow strength. */
+/** v[1] = (has shadow, has glow, dx, dy), v[2] shadow color, v[3] glow color, v[4].x glow strength. */
 function combineFields(plan: FxPlan): number[] {
   const { glow, shadow } = plan;
   const head = [shadow === undefined ? 0 : 1, glow === undefined ? 0 : 1, shadow?.dx ?? 0, shadow?.dy ?? 0];

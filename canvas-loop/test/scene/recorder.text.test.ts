@@ -44,7 +44,7 @@ test("a halo widens the bounds by its band on every side", () => {
   });
 });
 
-test("keepInside slides a centred label back inside the canvas; textBounds measures where no transform moves it", () => {
+test("keepInside slides a centered label back inside the canvas; textBounds measures where no transform moves it", () => {
   recorder({ width: 200, height: 100 }).record((v) => {
     const options = { size: 16, align: "center", valign: "middle", keepInside: true } as const;
     const plain = v.textBounds("Hydrogen · 1.008 u", { x: 10, y: 50 }, { ...options, keepInside: false });

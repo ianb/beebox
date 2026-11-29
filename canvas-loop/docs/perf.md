@@ -76,8 +76,8 @@ its scripts.
 
 A mark whose strongest pixel lands below about 8% opacity (after its paint,
 brush and paper grain) is too faint to see. Headless runs warn with the
-mark's line and its centre, in its picture's coordinates or the canvas's:
-`faint mark (curve centred at (120,80) in canvas coordinates): its paint,
+mark's line and its center, in its picture's coordinates or the canvas's:
+`faint mark (curve centered at (120,80) in canvas coordinates): its paint,
 brush and paper grain reach only 5% opacity, so it will barely show`. For a mark that is meant to be that
 faint, give its style `gesture: { faint: true }`. The `opacity` of the groups
 and placements around a mark is not counted, so fading a stain or a banner
@@ -93,7 +93,7 @@ const OUTLINE: Style = { stroke: "#1f2a1f", weight: 3, brush: "ink" };
 const ROWS = Array.from({ length: 20 }, (_, i) => i);
 
 return [
-  v.curve(BODY, true, { fill: "#7ccf6a" }),                                   // 1. flat base colour
+  v.curve(BODY, true, { fill: "#7ccf6a" }),                                   // 1. flat base color
   v.clip(v.curvePath(BODY, true),                                             // 2. marks, kept inside the shape
     ROWS.map((i) => v.line(100 + i * 8, 300, 140 + i * 8, 200, HATCH))),
   v.curve(BODY, true, OUTLINE),                                               // 3. the outline, last

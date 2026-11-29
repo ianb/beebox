@@ -8,7 +8,7 @@ import "@ianbicking/tap-check/tap";
 import { isImageFileName } from "../../src/lib/binary-files.js";
 import { isImagePath } from "../../src/components/chat/message-parsing.js";
 
-void test("every image extension is recognised, in any case", async (t) => {
+void test("every image extension is recognized, in any case", async (t) => {
   t.check(
     ["a.png", "a.jpg", "a.jpeg", "a.gif", "a.webp", "a.avif", "a.bmp", "a.svg", "a.ico", "A.PNG"].map(isImageFileName),
     [true, true, true, true, true, true, true, true, true, true],

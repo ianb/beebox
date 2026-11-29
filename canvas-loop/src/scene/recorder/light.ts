@@ -1,7 +1,7 @@
 // Lighting at the call (R8): `group({ lighting })`, `v.light` and
 // `style.material`, checked and copied with their defaults filled in, and the
-// painterly effects' options (`wash`, `hatching`, `paper`). Colours are parsed
-// by the renderer; here a colour must be a non-empty string.
+// painterly effects' options (`wash`, `hatching`, `paper`). Colors are parsed
+// by the renderer; here a color must be a non-empty string.
 import { SketchUsageError } from "../../core/errors.js";
 import type { Vec2 } from "../../core/paint.js";
 import type { Effects, Light, Lighting, Material } from "../../core/tea.js";
@@ -32,7 +32,7 @@ function optNum(value: unknown, a: { where: string; range: Range }): void {
 }
 
 function color(value: unknown, where: string): void {
-  if (typeof value !== "string" || value.trim() === "") throw fail(where, "must be a CSS colour string");
+  if (typeof value !== "string" || value.trim() === "") throw fail(where, "must be a CSS color string");
 }
 
 /** `effects.wash`, `effects.hatching` and `effects.paper`, checked. */

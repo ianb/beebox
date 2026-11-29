@@ -15,7 +15,7 @@
  * below. Click the chip / caption to navigate to the source via the
  * surrounding `onNavigate` context.
  *
- * Stale-ref behaviour: the chip always renders. If the target was
+ * Stale-ref behavior: the chip always renders. If the target was
  * archived/renamed/deleted between when the ref was written and when
  * the doc is read, click navigates anyway — the router shows the
  * target's missing state. Future tweak after dogfooding if the silent

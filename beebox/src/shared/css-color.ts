@@ -1,8 +1,8 @@
 /**
- * The colour syntaxes a card's symbol may use.
+ * The color syntaxes a card's symbol may use.
  *
  * Six forms and nothing else: `#rgb`, `#rrggbb`, `hsl()`, `hsla()`, `rgb()`,
- * `rgba()`. No named colours, no `color-mix()`, `lab()`, `oklch()`.
+ * `rgba()`. No named colors, no `color-mix()`, `lab()`, `oklch()`.
  *
  * This is far narrower than CSS on purpose. The only complete validator is
  * `CSS.supports("color", value)`, which does not exist in Node, so a
@@ -12,7 +12,7 @@
  *
  * The check is deliberately syntactic, not semantic: it does not verify that a
  * hue is under 360 or that a percentage is under 100. A browser clamps those;
- * the point here is to catch a value that is not a colour at all.
+ * the point here is to catch a value that is not a color at all.
  */
 
 /** `#rgb` or `#rrggbb` — no 4- or 8-digit (alpha) hex, which the six forms exclude. */
@@ -30,11 +30,11 @@ const HEX = /^#[\da-f]{3}$|^#[\da-f]{6}$/i;
 const FUNCTIONAL =
   /^(?:hsla?|rgba?)\(\s*(?:none|[+-]?(?:\d+\.?\d*|\.\d+)(?:%|deg|grad|rad|turn)?)(?:\s*[,/]?\s*(?:none|[+-]?(?:\d+\.?\d*|\.\d+)(?:%|deg|grad|rad|turn)?))*\s*\)$/i;
 
-export function isCssColour(value: string): boolean {
+export function isCssColor(value: string): boolean {
   const trimmed = value.trim();
   if (trimmed === "") return false;
   return HEX.test(trimmed) || FUNCTIONAL.test(trimmed);
 }
 
 /** What the lint message tells an author who wrote something else. */
-export const CSS_COLOUR_FORMS = "#rgb, #rrggbb, hsl(), hsla(), rgb(), or rgba()";
+export const CSS_COLOR_FORMS = "#rgb, #rrggbb, hsl(), hsla(), rgb(), or rgba()";

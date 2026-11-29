@@ -10,7 +10,7 @@ resolution: implemented
 ---
 
 **Closed 2026-08-24** — cause located and fixed on `main` (f89b7a45, workstream
-`browse-click`). agent-browser 0.27.0's `click` is a box-centre CDP mouse
+`browse-click`). agent-browser 0.27.0's `click` is a box-center CDP mouse
 event with no preconditions, and `@eN` refs are renumbered on every snapshot
 (not in document order), so a number read off an older snapshot names a
 different valid element and the click lands there — `✓ Done`. `bin/browse`

@@ -226,7 +226,7 @@ void test("Splits an href into the cases the Markdown renderer cares about.", as
 
 // ### control: pointers
 //
-// `control:` points at a control in the running interface rather than at content, so it is recognised before the generic scheme test that would otherwise make it `external`. The address is a `bbx-` DOM id; `action` and `description` ride in a query string parsed with `URLSearchParams`.
+// `control:` points at a control in the running interface rather than at content, so it is recognized before the generic scheme test that would otherwise make it `external`. The address is a `bbx-` DOM id; `action` and `description` ride in a query string parsed with `URLSearchParams`.
 void test("control: points at a control in the running interface rather than at content,...", async (t) => {
   t.check(classifyMarkdownHref("control:bbx-composer-mic"), {
     kind: "control",

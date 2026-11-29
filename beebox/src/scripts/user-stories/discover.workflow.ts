@@ -264,7 +264,7 @@ ${prior.join("\n")}
 Full detail is in the earlier JSON files at ${OUT}/areas/${unit.slug}.r*.json — read them.
 
 Your job this round is to find what those passes MISSED. Look where earlier passes skip: error
-and empty states, configuration and flags that change behaviour, secondary entry points,
+and empty states, configuration and flags that change behavior, secondary entry points,
 admin and maintenance paths, capability reachable only from another surface, capability implied
 by a schema or a route that has no obvious UI.
 

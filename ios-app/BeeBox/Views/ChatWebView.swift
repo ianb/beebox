@@ -522,7 +522,7 @@ struct ChatWebView: UIViewRepresentable {
             // playing. The replacement document is not playing it, so the
             // request is abandoned rather than re-armed — stopping speech the
             // new page just started is worse than the press already being
-            // honoured natively (the microphone opened on the press).
+            // honored natively (the microphone opened on the press).
             inflightSpeechStopRequestID = nil
             if let request = speechStopRequest {
                 speechStopRequest = nil

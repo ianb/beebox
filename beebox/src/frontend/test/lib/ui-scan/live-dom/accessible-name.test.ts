@@ -150,7 +150,7 @@ void test("alt applies only where it means something — an <img>, an <area>, or
 //
 // An icon-only button with no label, no title and no text yields `""`. The scan
 // drops it rather than emitting an empty name — it has no name the agent could use
-// in prose and none the user would recognise — and counts the drop in the header so
+// in prose and none the user would recognize — and counts the drop in the header so
 // the omission is visible rather than silent.
 void test("An icon-only button with no label, no title and no text yields \"\".", async (t) => {
   await t.checkText(

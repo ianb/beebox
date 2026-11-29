@@ -113,7 +113,7 @@ function stroke(pts: readonly (readonly [number, number])[], how: { step: number
 
 /** Each case is drawn in a 42 × 42 cell. */
 export const CELL = 42;
-// A subpixel-offset centre.
+// A subpixel-offset center.
 const C = 20.37;
 const D = 20.61;
 const polar = (deg: number, len: number): [number, number] => [C + Math.cos((deg * Math.PI) / 180) * len, D + Math.sin((deg * Math.PI) / 180) * len];

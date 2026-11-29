@@ -73,9 +73,9 @@ const PLACES = {
 } as const satisfies Record<string, Place>;
 
 const SCREENS_AT = onScreen(PLACES.tellies, [690, 380]);
-const SCREENS: Rim = { colour: "#9ff0d8", reach: 460, x: SCREENS_AT[0], y: SCREENS_AT[1] };
+const SCREENS: Rim = { color: "#9ff0d8", reach: 460, x: SCREENS_AT[0], y: SCREENS_AT[1] };
 function rimFor(p: Place): Rim {
-  return { colour: SCREENS.colour, x: p.from[0] + (SCREENS.x - p.to[0]) / p.s, y: p.from[1] + (SCREENS.y - p.to[1]) / p.s, reach: SCREENS.reach / p.s };
+  return { color: SCREENS.color, x: p.from[0] + (SCREENS.x - p.to[0]) / p.s, y: p.from[1] + (SCREENS.y - p.to[1]) / p.s, reach: SCREENS.reach / p.s };
 }
 
 // --- Copied from intra-lounge-side/scene-tea.ts (design coordinates) ----------------------------
@@ -119,8 +119,8 @@ function shelves(v: View, rim: Rim): Drawing {
         const width = kind < 0.4 ? 30 : kind < 0.75 ? 13 : 38;
         const height = kind < 0.4 ? 52 : kind < 0.75 ? 62 - hash(row, x, 112) * 12 : 36;
         if (x + width > 376) break;
-        const colours = ["#c2ae84", "#6d7458", "#844a3a", "#43506a", "#a99678", "#5d554c"];
-        const fill = colours[Math.floor(hash(row, x, 113) * colours.length)] ?? "#c2ae84";
+        const colors = ["#c2ae84", "#6d7458", "#844a3a", "#43506a", "#a99678", "#5d554c"];
+        const fill = colors[Math.floor(hash(row, x, 113) * colors.length)] ?? "#c2ae84";
         const lean = kind > 0.9 ? 0.25 : 0;
         drawn.push(v.at({ translate: [x, y], rotate: lean }, ((): Drawing => {
           const parts: Drawing[] = [];
@@ -166,7 +166,7 @@ function cabinet(v: View, rim: Rim): Drawing {
     [[800, 362], [890, 400], [910, 470], [905, 556]],
     [[612, 290], [560, 320], [530, 372]],
   ];
-  for (const [i, line] of lines.entries()) out.push(stroke(v, line, { seed: 170 + i, weight: 3.4, colour: i % 2 === 0 ? "#1c1814" : "#3a2e3a", amp: 1.5 }));
+  for (const [i, line] of lines.entries()) out.push(stroke(v, line, { seed: 170 + i, weight: 3.4, color: i % 2 === 0 ? "#1c1814" : "#3a2e3a", amp: 1.5 }));
   return out;
 }
 
@@ -193,7 +193,7 @@ function vending(v: View, rim: Rim): Drawing {
   // New here: a hand-lettered card taped to the tank.
   out.push(v.at({ translate: [x + 2, 506], rotate: 0.06 }, [
     blob(v, [[-26, -9], [26, -9], [26, 9], [-26, 9]], { fill: "#e8e0c8", seed: 187, line: 1, amp: 0.3 }),
-    v.text("FLAVOUR: YES", { x: 0, y: 0 }, { size: 6.5, fill: "#3a2a20", align: "center", valign: "middle", style: "bold" }),
+    v.text("FLAVOR: YES", { x: 0, y: 0 }, { size: 6.5, fill: "#3a2a20", align: "center", valign: "middle", style: "bold" }),
   ]));
   return out;
 }
@@ -242,14 +242,14 @@ function state(i: number, t: number): { rgb: RGB; level: number; error: boolean 
   if (tl.show === "static") level = 0.55 + hash(i, t, 11) * 0.35;
   return { rgb: error ? [255, 58, 48] : SHOW[tl.show], level: error ? 1.2 : level, error };
 }
-function glyphs(v: View, a: { x: number; y: number; w: number; h: number; colour: string; rows: number; seed: number; shift: number }): Drawing {
+function glyphs(v: View, a: { x: number; y: number; w: number; h: number; color: string; rows: number; seed: number; shift: number }): Drawing {
   const out: Drawing[] = [];
   const lh = a.h / a.rows, gw = lh * 0.6;
   for (let row = 0; row < a.rows; row++) {
     const len = Math.floor(hash(a.seed, row + a.shift, 1) * (a.w / gw - 1));
     for (let c = 0; c < len; c++) {
       if (hash(a.seed * 31 + c, row + a.shift, 2) < 0.25) continue;
-      out.push(v.rect(a.x + 3 + c * gw, a.y + 3 + row * lh, gw * 0.65, lh * 0.55, { fill: a.colour }));
+      out.push(v.rect(a.x + 3 + c * gw, a.y + 3 + row * lh, gw * 0.65, lh * 0.55, { fill: a.color }));
     }
   }
   return out;
@@ -270,8 +270,8 @@ function picture(v: View, tl: Telly, i: number, t: number): Drawing {
       }
       drawn.push(v.rect(x, y, w, h, { fill: rgba([st.rgb[0] * 0.12, st.rgb[1] * 0.12, st.rgb[2] * 0.12], 1) }));
       switch (tl.show) {
-        case "text": drawn.push(glyphs(v, { ...s, colour: col, rows: 8, seed: i, shift: Math.floor(t / 3) })); break;
-        case "hex": drawn.push(glyphs(v, { ...s, colour: col, rows: 6, seed: i * 7, shift: Math.floor(t / 40) })); break;
+        case "text": drawn.push(glyphs(v, { ...s, color: col, rows: 8, seed: i, shift: Math.floor(t / 3) })); break;
+        case "hex": drawn.push(glyphs(v, { ...s, color: col, rows: 6, seed: i * 7, shift: Math.floor(t / 40) })); break;
         case "bars":
           for (let b = 0; b < 7; b++) {
             const bh = (0.2 + 0.7 * Math.abs(Math.sin(t * 0.07 * (1 + (b % 3)) + b * 1.7))) * h * 0.8;
@@ -286,7 +286,7 @@ function picture(v: View, tl: Telly, i: number, t: number): Drawing {
         }
         case "roll":
           drawn.push(v.rect(x, y, w, h, { fill: "#1a2a9a" }));
-          drawn.push(glyphs(v, { ...s, colour: "#dfe6ff", rows: 5, seed: i * 3, shift: 0 }));
+          drawn.push(glyphs(v, { ...s, color: "#dfe6ff", rows: 5, seed: i * 3, shift: 0 }));
           drawn.push(v.rect(x, y + ((t * 1.4) % (h + 14)) - 7, w, 6, { fill: "rgba(200,215,255,0.55)" }));
           break;
         case "static": {
@@ -399,7 +399,7 @@ export const ARCHIVE_LOUNGE: RoomSpec = {
   ],
   paintWall: wallPieces,
   paintFurniture: furniture,
-  rim: { x: SCREENS.x, y: SCREENS.y, colour: SCREENS.colour, reach: SCREENS.reach },
+  rim: { x: SCREENS.x, y: SCREENS.y, color: SCREENS.color, reach: SCREENS.reach },
   live: (v, t) => {
     const out: Drawing[] = [];
     for (const [i, tl] of TELLIES.entries()) {
@@ -421,7 +421,7 @@ export const ARCHIVE_LOUNGE: RoomSpec = {
     out.push(bareBulb(v, 3.3, 2.2, 3.0));
     if (hash(Math.floor(t / 2), 0, 61) < 0.18) {
       const [bx, by] = at(3.3, 2.2, PLANES.sofa);
-      out.push(glow(v, bx, by, { rx: 60, colour: "#ffdc96", alpha: 0.6 }));
+      out.push(glow(v, bx, by, { rx: 60, color: "#ffdc96", alpha: 0.6 }));
     }
     out.push(amaEye(v, 7.15, 2.6, t));
     const w = pacing(t, 0.5, 8.3, 0.009);

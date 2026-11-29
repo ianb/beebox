@@ -551,7 +551,7 @@ instead, answered by a decision, not a design document.
   optional; old state files parse (additive counters); pre-change husks with
   snippet titles self-heal on first title pass while their transcript lives,
   and dead ones go through the per-box repair. Boxes that never enable the
-  schedule keep today's behaviour except the quoted labels and the absent
+  schedule keep today's behavior except the quoted labels and the absent
   creation title — both pure display, both the point.
 
 ## NOT in scope

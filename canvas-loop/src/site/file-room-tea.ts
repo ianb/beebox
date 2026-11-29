@@ -55,7 +55,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg): Model {
 }
 
 const LEVEL_LIST = Array.from({ length: LEVELS }, (_, k) => k);
-/** Colour an unlit level's pictures are drawn in: nearly black, with just enough edge to sense. */
+/** Color an unlit level's pictures are drawn in: nearly black, with just enough edge to sense. */
 const DARK = "rgba(1,1,3,0.985)";
 
 function levelScene(v: View, spec: { k: number }): Drawing {

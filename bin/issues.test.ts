@@ -325,7 +325,7 @@ void test("semantic ranking finds the issue whose own vector is the query", asyn
   const vector = refreshed.vectors.get(target);
   assert.ok(vector);
   const self = await runSearch({ db: refreshed.db, mode: "semantic", vector, limit: 5 });
-  assert.equal(self[0]?.path, target, "a document is its own nearest neighbour");
+  assert.equal(self[0]?.path, target, "a document is its own nearest neighbor");
   const others = await runSearch({
     db: refreshed.db, mode: "semantic", vector, limit: 5, exclude: new Set([target]),
   });

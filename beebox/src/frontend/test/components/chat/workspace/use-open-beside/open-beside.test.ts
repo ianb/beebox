@@ -43,7 +43,7 @@ void test("Outside a workspace pane (no workspace, or a surface no pane provides
   t.check(listLinkRoute({ workspace: false, mobile: false, pane: null }), { kind: "href" });
 });
 
-// ## The workspace honours it
+// ## The workspace honors it
 //
 // The plate is open in the left pane. Opening a card from it with the route's
 // destination puts the card in the right pane, and the plate stays where it

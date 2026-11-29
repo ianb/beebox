@@ -1,8 +1,8 @@
-// Pickup (plan:canvas-loop-oil-paint-effects, track 2): a paint body with `pickup` drags the colour
+// Pickup (plan:canvas-loop-oil-paint-effects, track 2): a paint body with `pickup` drags the color
 // of the stroke under its start. Lowering walks a scope's drawings in draw order; before it lowers a
-// brushed stroke it asks the scope's `PickupIndex` for the latest earlier source whose centre line
+// brushed stroke it asks the scope's `PickupIndex` for the latest earlier source whose center line
 // passes within that source's half width of the stroke's first point, then adds the stroke as a
-// source if it leaves paint of its own colour. Positions are device pixels. It does not model
+// source if it leaves paint of its own color. Positions are device pixels. It does not model
 // visibility: an eraser does not remove a source, and lowering leaves out what is inside clips and
 // masks. Sources are flattened only when a stroke asks, so a scope without pickup costs one walk.
 import type { Vec2 } from "../core/paint.js";
@@ -11,17 +11,17 @@ import { det } from "./mat.js";
 import type { Geom, Mat, ShapeNode } from "./nodes.js";
 import { geomContours } from "./geom-contours.js";
 
-/** A stroke that leaves paint of its own colour: its geometry under `matrix` (to device pixels), its half width there (device px), its colour (`0xRRGGBB`). */
+/** A stroke that leaves paint of its own color: its geometry under `matrix` (to device pixels), its half width there (device px), its color (`0xRRGGBB`). */
 export interface PickupSource {
   readonly geom: Geom;
   readonly matrix: Mat;
   readonly half: number;
-  readonly colour: number;
+  readonly color: number;
 }
 
 interface Entry {
   readonly ord: number;
-  readonly colour: number;
+  readonly color: number;
   readonly half: number;
   /** Each contour's device points, closed contours with their first point again at the end. */
   readonly lines: readonly (readonly Vec2[])[];
@@ -72,7 +72,7 @@ export class PickupIndex {
     this.#queued.push({ source, ord: this.#ord++ });
   }
 
-  /** The colour of the latest source added so far whose centre line passes within its half width of `p`, or undefined. */
+  /** The color of the latest source added so far whose center line passes within its half width of `p`, or undefined. */
   under(p: Vec2): number | undefined {
     this.#flush();
     let best: Entry | undefined;
@@ -82,7 +82,7 @@ export class PickupIndex {
       if (e !== undefined && hits(e, p)) best = e;
     }
     for (const e of this.#broad) if (e.ord > (best?.ord ?? -1) && hits(e, p)) best = e;
-    return best?.colour;
+    return best?.color;
   }
 
   #flush(): void {
@@ -99,7 +99,7 @@ export class PickupIndex {
           box.y1 = Math.max(box.y1, y + r);
         }
       }
-      const e: Entry = { ord, colour: source.colour, half: r, lines, box };
+      const e: Entry = { ord, color: source.color, half: r, lines, box };
       const [cx0, cy0, cx1, cy1] = [box.x0, box.y0, box.x1, box.y1].map((v) => Math.floor(v / CELL));
       if (cx0 === undefined || cy0 === undefined || cx1 === undefined || cy1 === undefined || !Number.isFinite(cx0 + cy0 + cx1 + cy1)) continue;
       // Far from the origin, cell numbers stop being exact integers (a loop over them would not end): test such a source directly.
@@ -137,8 +137,8 @@ export function startOf(n: ShapeNode, m: Mat): Vec2 | undefined {
 }
 
 /**
- * Stroke `n` under `m` as a pickup source, or undefined when it leaves no paint of its own colour:
- * no brush, weight 0, a gradient or transparent colour, a smear, an eraser, opacity 0, or (stamp and
+ * Stroke `n` under `m` as a pickup source, or undefined when it leaves no paint of its own color:
+ * no brush, weight 0, a gradient or transparent color, a smear, an eraser, opacity 0, or (stamp and
  * bristle) flow 0.
  */
 export function sourceOf(n: ShapeNode, a: { matrix: Mat; colors: ColorParser }): PickupSource | undefined {
@@ -151,5 +151,5 @@ export function sourceOf(n: ShapeNode, a: { matrix: Mat; colors: ColorParser }):
   const [r, g, bl, alpha] = a.colors(stroke);
   if (alpha <= 0) return undefined;
   const byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
-  return { geom: n.geom, matrix: a.matrix, half: (weight / 2) * scale, colour: (byte(r) << 16) | (byte(g) << 8) | byte(bl) };
+  return { geom: n.geom, matrix: a.matrix, half: (weight / 2) * scale, color: (byte(r) << 16) | (byte(g) << 8) | byte(bl) };
 }

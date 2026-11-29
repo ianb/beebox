@@ -271,7 +271,7 @@ help.
 | fjord | 469 | tide scene, port of gallery `fjord-tides` | archive: 469 lines, one scene; gradient-in-clip is a doc snippet. Its two users (dev demo, react-ssr test) switch to `brushes` |
 | night-room | 157 | lit group, `castsShadow` heights, `toneCurve`, emissive window, spot light | keep, trim to the lesson; add `v.noise` flicker on the lamp (from scene-night-room-sol) |
 | orbit | 277 | every param kind; `reset` trigger restores the model, not params; mode union; clicks a moving planet by position math | keep, rewrite with named planets (drops `hitTest`, about 120 lines) |
-| paint-mixing | 69 | smudge, wet, colour jitter, paper | keep; add an events file |
+| paint-mixing | 69 | smudge, wet, color jitter, paper | keep; add an events file |
 | scale | 111 | names and nested targets; `row` and `column` | keep |
 | sound | 111 | notes and samples, a voice id counter, `at` is frame + 1 | keep; name the bars instead of `barAt` |
 | still-life | 80 | hatching on a tonal scene | mine → `looks` |
@@ -297,7 +297,7 @@ help.
 | guitar-strings | 202 | `pluck` voices, strum by crossing strings | archive: `sound` covers the voice rules with the sounds TEA.md recommends; TEA.md:552-553 says use `pluck` *"only when nothing below fits"*. TEA.md:681 link moves |
 | gull-market | 2,604 | brushed picture-book page; `form()` painter | archive: its `form()` (`kit-tea.ts:76-127`) is the BRUSHES.md:61-63 crescent and :388-403 clip recipe, composed; the rest is one picture |
 | intra-atrium | 587 | per-pixel room, painted statues | archive: project-specific lighting math |
-| intra-lounge | 1,121 | ray-traced bake relit per frame; depth-mask occlusion | archive: specialised (see NOT in scope) |
+| intra-lounge | 1,121 | ray-traced bake relit per frame; depth-mask occlusion | archive: specialized (see NOT in scope) |
 | intra-lounge-drawn | 775 | cached still room, multiply dim, screen glows | archive: the recipe is BRUSHES.md:444-447 |
 | intra-lounge-side | 904 | the lounge from the side | archive: near-duplicate |
 | intra-map | 1,016 | floor plan; one piece list drawn three ways | archive: project-specific |
@@ -319,8 +319,8 @@ help.
 | pell-anim | 2,185 | click lights a lamp; every later effect eased from `frame - at` | mine → `lamps` (`sketch-tea.ts:268-273`: `smooth((model.frame - model.lamp.at) / 40)`) |
 | pendulum-lab | 978 | RK4 lab with trials and a graph | archive: project-scale |
 | periodic-trends | 1,140 | table and chart linked | archive: superseded by its rerun |
-| periodic-trends-2 | 627 | linked views, colour ramp legend, arrow keys | archive: linked hover is obvious once "Names and hits" is read |
-| scene-market-opus-a | 196 | one picture recoloured by `deps` | archive: model comparison; recolouring is the TEA.md:401-416 snippet |
+| periodic-trends-2 | 627 | linked views, color ramp legend, arrow keys | archive: linked hover is obvious once "Names and hits" is read |
+| scene-market-opus-a | 196 | one picture recolored by `deps` | archive: model comparison; recoloring is the TEA.md:401-416 snippet |
 | scene-market-opus-b | 230 | jointed arm; `toCanvas` hand | archive: model comparison; `toCanvas` is TEA.md:516-518 |
 | scene-market-sol | 107 | stalls | archive: model comparison |
 | scene-night-room-opus-a | 191 | panned room, flicker dip | archive: model comparison |
@@ -350,9 +350,9 @@ section that sends a reader to it.
 | 7 | `pendulum` | Physics stepped in `update`: each tick advances a fixed 1/60 s (the check's fps), split into substeps for a stable integration; a length slider placed on the canvas, whose change restarts the swing | TEA.md "Frame-N guarantee"; canvas-loop AGENTS.md "Use determinism to verify" | new, from scene-pendulum-opus-a | length changes; snapshots at period marks |
 | 8 | `paint` | Strokes from the pointer kept as data, drawn through a chain of pictures (each picture places the previous one and adds one stroke), so a finished stroke costs one stroke, not the whole page. Pressure stays the `"taper"` preset; a stroke's `seed` is set as BRUSHES.md:438-440 says, without comment | BRUSHES.md "Gestures", "Animation and pictures"; TEA.md "Pictures" | new, from paint-simple | three drags; snapshot |
 | 9 | `brushes` | Every preset under every pressure, interactively | BRUSHES.md "Brushes" | keep | param sweeps |
-| 10 | `paint-mixing` | Smudge, wet paint, colour jitter, paper in one small landscape | BRUSHES.md "Colour variation", "Smudge and wet paint", "Paper" | keep | snapshot |
-| 11 | `looks` | Wash and hatching on one scene: wash wants colour fields, hatching wants a tonal range | BRUSHES.md "Effects" | merge of washed-shapes and still-life | `look` param plain → wash → hatching |
-| 12 | `effects` | Blur, glow, shadow, mask fade, tween, colour adjustment | BRUSHES.md "Effects", "Making something glow"; TEA.md "Scopes" (`mask`) | keep | snapshots across the firefly loop |
+| 10 | `paint-mixing` | Smudge, wet paint, color jitter, paper in one small landscape | BRUSHES.md "Color variation", "Smudge and wet paint", "Paper" | keep | snapshot |
+| 11 | `looks` | Wash and hatching on one scene: wash wants color fields, hatching wants a tonal range | BRUSHES.md "Effects" | merge of washed-shapes and still-life | `look` param plain → wash → hatching |
+| 12 | `effects` | Blur, glow, shadow, mask fade, tween, color adjustment | BRUSHES.md "Effects", "Making something glow"; TEA.md "Scopes" (`mask`) | keep | snapshots across the firefly loop |
 | 13 | `night-room` | A lit room: lights, materials, caster heights, tone curve, a flickering lamp | BRUSHES.md "Lighting", "Making something glow" | trim + flicker | param changes |
 
 Why each earns its place, against the rule:
@@ -646,7 +646,7 @@ No critical gap: every row is tested or fails loudly.
    naming the commit. Alternative: copy them to the ignored
    `scratch/showcases/` beside Thimble Quay.
 3. **A `v.pixels` example.** The review argued that a position-pure field
-   (colour from world coordinates, so separately filled rectangles join; see
+   (color from world coordinates, so separately filled rectangles join; see
    `game-world-tiles/field-tea.ts:208-229`) teaches something TEA.md:445-448
    does not. Lean: no; it serves tiled maps, which box figures rarely draw.
    It would replace no current target; it would be a fourteenth example.
@@ -678,7 +678,7 @@ Run it after Track F: `pnpm knowledge-audit run --box ~/src/boxes/test1
 - The Track F test: every example has a box-doc section and every doc link to
   an example resolves.
 - The existing GPU tests hold the fixtures (walker goldens, cache
-  equivalence) and `scale`'s and `orbit`'s exact behaviour.
+  equivalence) and `scale`'s and `orbit`'s exact behavior.
 
 No new test tier and no mocks.
 

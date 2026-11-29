@@ -23,7 +23,7 @@ changes make the message reach the screen on both paths, with no iOS change:
 
 Not exercised: a live simulator walk against a closed box. The rendering claim
 rests on `WKWebView` displaying a `text/plain` 503 body, which is its standard
-behaviour for a top-level navigation.
+behavior for a top-level navigation.
 
 
 Before `box-maintenance-no-wedge` (see

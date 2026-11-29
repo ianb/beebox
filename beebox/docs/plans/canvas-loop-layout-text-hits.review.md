@@ -13,7 +13,7 @@ Reviewer: codex `gpt-6-astra` (rounds 1 and 2, effort high), codex
 | 3 | Layout-box rejection drops hits on a picture body outside its box and on backgrounds | Rejection removed (see round 2) |
 | 4 | `keepInside` re-layout would turn runs into plain text | `TextFacts.keep` keeps the runs; test added |
 | 5 | Budget did not price the smallest version of all three requests | Re-split into core (~1,840) and extras (~310); per-run fill dropped; simplest version no longer relies on Unicode subscripts |
-| 6 | A sub glyph rasterised against `top` sits off its shifted baseline | Runs nodes draw on the alphabetic baseline |
+| 6 | A sub glyph rasterized against `top` sits off its shifted baseline | Runs nodes draw on the alphabetic baseline |
 | 7 | Flow item boundaries undefined for components returning lists | Items are flattened nodes; wrap a component in `v.at({}, …)` |
 | 8 | The A+B-only subscript workaround cancels its own shift | Scenario text corrected |
 | 9 | Distance-to-polyline stroke hits ignore caps, joins and dashes | Plain strokes hit-test the renderer's stroke rings |

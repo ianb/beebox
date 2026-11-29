@@ -34,18 +34,18 @@ const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 void test("contrast ratio matches WCAG's reference points", (t) => {
   t.check(r2(contrastRatio([0, 0, 0], [255, 255, 255])), 21);
-  // #767676 is the lightest grey that passes AA on white.
+  // #767676 is the lightest gray that passes AA on white.
   t.check(r2(contrastRatio([0x76, 0x76, 0x76], [255, 255, 255])), 4.54);
   t.check(r2(contrastRatio([0x77, 0x77, 0x77], [255, 255, 255])), 4.48);
   t.end();
 });
 
 void test("normal text needs 4.5:1; large text and a placeholder 3:1", (t) => {
-  const grey: TextRun["fg"] = [0x90, 0x90, 0x90, 1];
+  const gray: TextRun["fg"] = [0x90, 0x90, 0x90, 1];
   const white = image({ left: [255, 255, 255] });
-  t.check(scoreRuns(white, page([run({ fg: grey })])).map((f) => [f.kind, f.ratio]), [["text", 3.19]]);
-  t.check(scoreRuns(white, page([run({ fg: grey, large: true })])), []);
-  t.check(scoreRuns(white, page([run({ fg: grey, placeholder: true })])), []);
+  t.check(scoreRuns(white, page([run({ fg: gray })])).map((f) => [f.kind, f.ratio]), [["text", 3.19]]);
+  t.check(scoreRuns(white, page([run({ fg: gray, large: true })])), []);
+  t.check(scoreRuns(white, page([run({ fg: gray, placeholder: true })])), []);
   t.end();
 });
 
@@ -58,14 +58,14 @@ void test("a texture speck passes; a band wider than the percentile fails", (t) 
 });
 
 void test("translucent text is composited over each sample", (t) => {
-  // Black at 30% over white reads as light grey.
+  // Black at 30% over white reads as light gray.
   t.check(scoreRuns(image({ left: [255, 255, 255] }), page([run({ fg: [0, 0, 0, 0.3] })])).map((f) => f.ratio), [2.11]);
   t.end();
 });
 
 void test("a faded group fades its own background with the text", (t) => {
   // Black text on a white panel at 50% opacity over a black backdrop: the
-  // capture shows the panel as mid grey, and the text stays black on it.
+  // capture shows the panel as mid gray, and the text stays black on it.
   const sample: Rgb = [127.5, 127.5, 127.5];
   const [text, bg] = composite({ fg: [0, 0, 0, 1], group: { opacity: 0.5, bg: [255, 255, 255] } }, sample);
   t.check(text.map(Math.round), [0, 0, 0]);

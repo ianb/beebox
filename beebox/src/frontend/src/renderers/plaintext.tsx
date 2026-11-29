@@ -1,7 +1,7 @@
 /**
  * Plaintext renderer — catch-all fallback for any text file.
  *
- * Reads the shell-loaded content and renders it as monospace, coloured by
+ * Reads the shell-loaded content and renders it as monospace, colored by
  * language where it has one (`CodeText`). Registered at
  * priority 1 for every non-card, non-directory path so something always
  * matches. Binary files (images, audio, etc.) use their own renderers.

@@ -9,7 +9,7 @@ resolution: implemented
 ---
 
 Fixed 2026-10-08: the id-less ref check (`browse/src/point-check-script.ts`)
-finds the ref's element among `document.elementsFromPoint` at the box centre by
+finds the ref's element among `document.elementsFromPoint` at the box center by
 the box upstream reported, and refuses `covered` unless the topmost element is
 that element, inside it, or its own `<label>`. Name or no name. When no element
 there has the box (the control does not take the pointer), the old name check
@@ -31,7 +31,7 @@ band, so the tool reported a success the app never saw.
 Todo checkboxes carry no `bbx-` id, so `checkedAction` takes the `@eN` path
 (`browse/src/act.ts:274-278`; the doc comment says "only geometry can be
 checked"). The ref path runs `checkAtBox` (`act.ts:251-269`): `judgeBox` for
-size and viewport, then an `elementFromPoint` check at the box centre
+size and viewport, then an `elementFromPoint` check at the box center
 (`browse/src/controls.ts:288-295`). That check reports `covered` only when the
 element at the point does not carry the snapshot's name for the ref. It
 tests a name substring (`namesOf(el)…includes(want)`). A large covering

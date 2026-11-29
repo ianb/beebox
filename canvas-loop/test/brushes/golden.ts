@@ -79,7 +79,7 @@ export function goldenDabs(name: string): { stride: number; strokes: { soft: boo
   return { stride, strokes };
 }
 
-/** One bristle's run of points [a, z] (z included); a drawn run has its half width, alpha, colour and each point's strip sides. */
+/** One bristle's run of points [a, z] (z included); a drawn run has its half width, alpha, color and each point's strip sides. */
 export type GoldenRun = { readonly a: number; readonly z: number } & ({ readonly drawn: false } | { readonly drawn: true; readonly hw: number; readonly alpha: number; readonly rgb: readonly number[]; readonly sides: Float32Array });
 
 /** A bristle contour: one sample (a dot: brush space, less the origin) or bristles of runs. */

@@ -16,7 +16,7 @@ v.path(commands, style)                 v.curve(points, closed, style)
 
 - Points are `Vec2` tuples, `[x, y]`.
 - `rect` and `roundRect` take the top-left corner and a width and height.
-  `circle`, `ellipse` and `arc` take the centre and radii, as Canvas2D and SVG
+  `circle`, `ellipse` and `arc` take the center and radii, as Canvas2D and SVG
   do (not p5's diameter): `v.circle(50, 50, 10, …)` is 20 across.
 - `roundRect` takes one radius, or a list of 1 to 4 in Canvas2D order: `[a]`
   every corner; `[a, b]` top-left and bottom-right `a`, the others `b`;
@@ -48,7 +48,7 @@ v.path([
 ```
 
 - A gradient's `stops` is a list of `ColorStop` pairs, `[offset, color]`:
-  `offset` runs 0..1 along the gradient and `color` is a CSS colour string.
+  `offset` runs 0..1 along the gradient and `color` is a CSS color string.
   `v.linearGradient(0, 0, 0, 200, [[0, "#9ec3e6"], [1, "#f3e2c4"]])` fades
   down the first 200 px.
 
@@ -68,14 +68,14 @@ All stroked shapes take their style's brush: `line`, `curve`, `path`, `polygon`,
   `["close"]`. Each `move` starts a separate piece. Each piece tapers on its own.
 
 A shape whose style has no `stroke` gets no mark. A fill is always flat
-colour. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).
+color. For textured shading, draw marks inside a `clip` (see "Faint marks" in [perf.md](perf.md#faint-marks)).
 
 ## Shape helpers
 
 These return data, so their results work with any style and with `clip`:
 
 - `tube(points, { width, profile? })` returns the closed outline of a tube
-  (an arm, a leg, a stem, a tail) around a smooth centreline through `points`,
+  (an arm, a leg, a stem, a tail) around a smooth centerline through `points`,
   with round ends. `profile` is an envelope (as for pressure) that scales the
   width along the tube: `[[0, 1], [1, 0.6]]` narrows it toward the end.
   Draw it with `v.path(outline, style)`, clip with `v.clip(outline, …)`.

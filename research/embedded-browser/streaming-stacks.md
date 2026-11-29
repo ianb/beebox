@@ -47,7 +47,7 @@ Scores use "yes", "partial", "no", or "unverified". Dates are release dates.
 
 | | neko | Selkies 2.x | linuxserver chromium / webtop | KasmVNC | Kasm Workspaces CE | noVNC + VNC | Guacamole | Xpra |
 |---|---|---|---|---|---|---|---|---|
-| Licence (SPDX) | Apache-2.0 | MPL-2.0 (GPL parts optional) | GPL-3.0 | GPL-2.0 | Other / source-available (unverified detail) | MPL-2.0 core, VNC servers GPL-2.0 | Apache-2.0 | GPL-2.0; html5 client MPL-2.0 |
+| License (SPDX) | Apache-2.0 | MPL-2.0 (GPL parts optional) | GPL-3.0 | GPL-2.0 | Other / source-available (unverified detail) | MPL-2.0 core, VNC servers GPL-2.0 | Apache-2.0 | GPL-2.0; html5 client MPL-2.0 |
 | Stars | 22.6k | 2.4k | 407 / 4.5k | 5.3k | n/a (images repo 1.2k) | 14.1k | 1.7k client, 4.0k server | 3.0k |
 | Last release | v3.2.0, 2026-10-15 | 2.1.0, 2026-10-21 | rolling, 2026-10-28 | v1.5.2, 2026-10-24 | n/a | v1.7.0, 2026-04-28 | 1.6.0 (tag) | v6.5.5, 2026-10-12 |
 | Maintainers | 1 dominant | 1 dominant | 2 active | 3 active | company | 2 to 3 | ASF project | 1 dominant |
@@ -126,7 +126,7 @@ neko instance needs its own mux port.
   Chromium's download folder, unless configured.
 - IME: v3.2.0 states that "IME and on-screen keyboard text" are handled as key
   events ([release notes](https://github.com/m1k1o/neko/releases/tag/v3.2.0)).
-  Issue [#547](https://github.com/m1k1o/neko/issues/547) (IME behaviour) is still open.
+  Issue [#547](https://github.com/m1k1o/neko/issues/547) (IME behavior) is still open.
 
 **Phone and iOS evidence.** v3.2.0 replaced the Vue 2 client with a React 19
 client two weeks before this note. Open issues since then:
@@ -292,7 +292,7 @@ without Docker. The interposer sockets refuse paths owned by another account
 [docker-webtop](https://github.com/linuxserver/docker-webtop) (GPL-3.0, 4,464
 stars, a full desktop) are packaging layers on
 [docker-baseimage-selkies](https://github.com/linuxserver/docker-baseimage-selkies)
-(GPL-3.0, 231 stars). They inherit Selkies behaviour and add: a `CHROME_CLI`
+(GPL-3.0, 231 stars). They inherit Selkies behavior and add: a `CHROME_CLI`
 variable for flags, basic auth through `CUSTOM_USER`/`PASSWORD` (no auth by
 default), a `SUBFOLDER` for reverse proxying, `/config` for the profile.
 Contributors: thelamer plus automation.
@@ -308,7 +308,7 @@ proxy port; the image evidently contains a forwarder (unverified). Mobile:
 issue [#73](https://github.com/linuxserver/docker-chromium/issues/73) reports a
 "Waiting for Stream" hang on Android Chromium; switching the encoder to JPEG
 fixed it. That predates Selkies 2.x (closed 2026-04). The images are
-Docker-only. They take their sharing and token behaviour from Selkies.
+Docker-only. They take their sharing and token behavior from Selkies.
 
 The images are a convenient proof of concept for "Selkies plus Chromium plus
 CDP" within an afternoon. They are a poor production base for beebox because
@@ -361,7 +361,7 @@ document CDP either; a search of that repo's issues for "remote debugging" and
 
 **Kasm Workspaces (the platform).** Community Edition is "for non-commercial
 use" with "up to 5 concurrent sessions"
-([Kasm licence page](https://docs.kasm.com/docs/reference/license)). The
+([Kasm license page](https://docs.kasm.com/docs/reference/license)). The
 platform itself is a Docker-based orchestrator with its own database and web
 app. It is not open source in the sense beebox wants, and it duplicates box
 lifecycle. Reject.
@@ -395,8 +395,8 @@ history of bugs (not re-verified for 1.7.0). IME: partial (unverified).
 `--remote-debugging-port` and a `--user-data-dir`. No stack-specific problem.
 
 **Why it still matters.** It has the smallest moving parts, the most users,
-permissive core licence, runs as an unprivileged Unix user, and has no WebRTC.
-It is the baseline to compare bandwidth, latency, and phone behaviour against.
+permissive core license, runs as an unprivileged Unix user, and has no WebRTC.
+It is the baseline to compare bandwidth, latency, and phone behavior against.
 
 ## Apache Guacamole
 
@@ -492,8 +492,8 @@ iOS webview, an agent on CDP, and a person who takes over and hands back.
 | Selkies 2.x (native, not the linuxserver images) | **Adapt; the strongest candidate to prototype first.** | One TCP port through the existing proxy, MPL-2.0, runs unprivileged as a Unix user without Docker (pip, deb, AppImage, `selkies session`), token roles for viewer and controller, tested touch modes and Safari support, active fixes. Against it: 5-week-old rewrite, effectively one author, no CDP recipe (must be tested), no built-in handoff. |
 | linuxserver chromium/webtop | **Later / reject as base.** | Docker-only packaging of Selkies. Useful for a quick CDP and phone experiment because the compose recipe in issue #71 exists. |
 | KasmVNC | **Later.** | Good no-Docker story and a one-port transport, GPL-2.0, but weaker phone issues (open iOS pinch and Android pointer bugs), Chromium-only clipboard, iframe friction, no handoff. Revisit if Selkies stalls. |
-| Kasm Workspaces CE | **Reject.** | Non-commercial licence, 5-session cap, duplicates box lifecycle, Docker platform. |
-| noVNC + TigerVNC/Xvfb | **Later, as the baseline control.** | Simplest and least capable. Run it once to measure phone behaviour and bandwidth against Selkies. Pixel encodings are older. |
+| Kasm Workspaces CE | **Reject.** | Non-commercial license, 5-session cap, duplicates box lifecycle, Docker platform. |
+| noVNC + TigerVNC/Xvfb | **Later, as the baseline control.** | Simplest and least capable. Run it once to measure phone behavior and bandwidth against Selkies. Pixel encodings are older. |
 | Guacamole | **Reject.** | A Java gateway and database duplicating beebox's users and auth. Its JS client has no advantage over noVNC here. |
 | Xpra | **Reject for now.** | Phone input is the weakest of the group, one maintainer, and sharing semantics aimed at multiple desktops. Its single-window model is attractive and deserves a short look later (unverified). |
 
@@ -501,7 +501,7 @@ iOS webview, an agent on CDP, and a person who takes over and hands back.
 
 The phone path. A pixel stream inside a webview on iOS has three separate
 failure points: touch-to-pointer mapping and soft-keyboard focus (neko #719,
-#566; KasmVNC #329), codec and autoplay behaviour in Safari (neko #626; Selkies
+#566; KasmVNC #329), codec and autoplay behavior in Safari (neko #626; Selkies
 #469, fixed), and, for WebRTC stacks, ports and TURN. Selkies in WebSocket mode
 removes the third. The first two need a real iPhone and the beebox iOS webview
 to test, because the issue evidence above is third-party and version-specific.

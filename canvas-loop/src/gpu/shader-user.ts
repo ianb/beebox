@@ -42,7 +42,7 @@ export class ShaderCompileError extends SketchUsageError {
 
 const units = new Map<string, { source: string; pack: (inputs: ShaderEffect["inputs"]) => Float32Array<ArrayBuffer> }>();
 
-/** The generated source of `effect` (its inputs struct, then its guarded code) and its packed inputs. Memoised by code and input types. */
+/** The generated source of `effect` (its inputs struct, then its guarded code) and its packed inputs. Memoized by code and input types. */
 export function shaderUnit(effect: ShaderEffect): { source: string; values: Float32Array<ArrayBuffer> } {
   const types = Object.entries(effect.inputs ?? {}).map(([k, v]) => `${k}:${typeof v === "number" ? 1 : v.length}`);
   const key = `${types.join(",")}\n${effect.code}`;

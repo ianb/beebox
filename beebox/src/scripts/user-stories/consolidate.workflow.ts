@@ -192,7 +192,7 @@ reply stream in" are one story.
 ## What NOT to merge
 
 - Stories at genuinely different scopes. If one covers a capability and another covers a specific
-  sub-case with its own distinct behaviour, keep both.
+  sub-case with its own distinct behavior, keep both.
 - Stories that share a subject but describe different actions ("attach an image" vs "paste an
   image from the clipboard" may or may not be the same — read them and decide; "attach an image"
   vs "delete an attachment" are not).

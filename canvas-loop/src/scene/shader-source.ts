@@ -204,7 +204,7 @@ function checkInput(name: string, value: unknown): void {
   const fits = (n: unknown): boolean => typeof n === "number" && Number.isFinite(Math.fround(n));
   if (fits(value)) return;
   const ok = Array.isArray(value) && value.length >= 2 && value.length <= 4 && Array.from({ length: value.length }, (_, k): unknown => value[k]).every(fits);
-  if (!ok) throw shaderError(`${where} must be a finite number or 2–4 of them (a colour as [r, g, b]), got ${JSON.stringify(value)}`);
+  if (!ok) throw shaderError(`${where} must be a finite number or 2–4 of them (a color as [r, g, b]), got ${JSON.stringify(value)}`);
 }
 
 /** `effects.shader`, checked at the call: `code` (see `checkShaderCode`) and at most 16 `inputs`. */

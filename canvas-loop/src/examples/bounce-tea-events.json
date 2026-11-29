@@ -8,7 +8,7 @@
   { "frame": 16, "type": "mousemove", "x": 204, "y": 202 },
   { "frame": 17, "type": "mousemove", "x": 213, "y": 195 },
   { "frame": 18, "type": "mousemove", "x": 222, "y": 188 },
-  { "frame": 18, "type": "snapshot", "label": "held, off centre" },
+  { "frame": 18, "type": "snapshot", "label": "held, off center" },
   { "frame": 19, "type": "mouseup", "x": 222, "y": 188 },
   { "frame": 34, "type": "snapshot", "label": "thrown" },
   { "frame": 60, "type": "snapshot", "label": "bouncing" },

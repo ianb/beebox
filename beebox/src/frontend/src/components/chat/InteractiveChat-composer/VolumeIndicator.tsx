@@ -8,7 +8,7 @@ const MAX_BAR_PX = 40;
 /**
  * Live mic-volume bars shown while recording, ported from memory-atlas: the
  * newest sample leads, older samples trail at reduced opacity. Reads the
- * level from the mic-level bridge (the capture pipeline owns the analyser),
+ * level from the mic-level bridge (the capture pipeline owns the analyzer),
  * so flat bars mean no audio is reaching the recorder — a direct "is the
  * mic actually hearing me / is the right mic selected" signal, including
  * during interruptions. `degraded` (session recovering from a network or

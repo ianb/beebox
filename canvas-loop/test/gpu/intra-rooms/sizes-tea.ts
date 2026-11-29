@@ -2,32 +2,32 @@
 // rooms' shared 1280 × 760 canvas, with the back wall's foot at y = 600): what a pixel is worth, how depth shows,
 // and how big people and things are. Every drawing sizes itself from here.
 //
-// The view is orthographic: a metre is PX_PER_M pixels anywhere in the room, near
+// The view is orthographic: a meter is PX_PER_M pixels anywhere in the room, near
 // or far. Depth shows only in where a thing stands: its foot is DEPTH_PX_PER_M
-// pixels lower on the screen for every metre it stands out from the back wall. So a
+// pixels lower on the screen for every meter it stands out from the back wall. So a
 // person is the same height at the back wall and at the front of the room; what
 // changes is how low their feet are, and what they pass in front of or behind.
 
-/** Pixels per metre, in every direction, at every depth. */
+/** Pixels per meter, in every direction, at every depth. */
 export const PX_PER_M = 145;
 /** The screen y of the back wall's foot. */
 export const BACK_FOOT_Y = 600;
-/** How far down the screen a foot moves for each metre out from the back wall. */
+/** How far down the screen a foot moves for each meter out from the back wall. */
 export const DEPTH_PX_PER_M = 34;
 
 /** The shared canvas for every room. */
 export const VIEW_W = 1280, VIEW_H = 760;
 
-/** Metres to pixels. */
-export function m(metres: number): number {
-  return metres * PX_PER_M;
+/** Meters to pixels. */
+export function m(meters: number): number {
+  return meters * PX_PER_M;
 }
-/** The screen y of a foot standing `depth` metres out from the back wall. */
+/** The screen y of a foot standing `depth` meters out from the back wall. */
 export function footY(depth: number): number {
   return BACK_FOOT_Y + depth * DEPTH_PX_PER_M;
 }
 
-/** Depths of the room's planes, metres out from the back wall. */
+/** Depths of the room's planes, meters out from the back wall. */
 export const PLANES = {
   /** Things against the back wall: shelves, cabinet, sets, vending machine, doors. */
   wall: 0.35,
@@ -39,7 +39,7 @@ export const PLANES = {
   front: 3.4,
 } as const;
 
-/** Sizes in metres, for an Intra room: a 1970s bunker, worn and improvised. */
+/** Sizes in meters, for an Intra room: a 1970s bunker, worn and improvised. */
 export const SIZES = {
   ceiling: { h: 3.0, note: "the sky-screen panels hang from it" },
   woman: { h: 1.65, w: 0.42, note: "head 0.23" },

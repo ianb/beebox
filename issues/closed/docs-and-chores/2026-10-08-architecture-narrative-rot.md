@@ -1,5 +1,5 @@
 ---
-title: "spirit.md and the architecture narrative describe behaviour that shipped differently or never shipped; boxholder rulings needed"
+title: "spirit.md and the architecture narrative describe behavior that shipped differently or never shipped; boxholder rulings needed"
 workstream: skills-review
 area: beebox
 labels: [docs, design]

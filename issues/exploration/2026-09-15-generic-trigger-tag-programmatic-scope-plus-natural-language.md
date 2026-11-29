@@ -108,7 +108,7 @@ own. Start with the filter; earn the language.
 
 **One call over unrelated conditions can blur them.** Asking a single agent
 "which of these twelve fired?" invites joint reasoning, where a vivid candidate
-drags its neighbours along. The call should be a classification with one
+drags its neighbors along. The call should be a classification with one
 independent verdict per `id` and the evidence it rested on, not a free-form
 selection — the event digest supplied once, each condition judged on its own.
 

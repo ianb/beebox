@@ -1,7 +1,7 @@
 // # Schedule alert digest and filing (bin/lib/schedules-digest.ts, schedules-filing.ts)
 //
 // The boxholder deals with schedules once a day. Only `important` pops up when
-// it is raised; everything else waits for one daily popup that summarises all
+// it is raised; everything else waits for one daily popup that summarizes all
 // schedules (`plan:schedule-alert-signal`). A condition that stays open
 // for a week is filed as a private issue instead of repeating — nothing retries
 // forever.

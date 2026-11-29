@@ -76,7 +76,7 @@ box:
     cat > _content/people/Saoirse_Flynn.person.card <<'CARD'
     ---
     name: Saoirse Flynn
-    role: Next-door neighbour (number 16)
+    role: Next-door neighbor (number 16)
     ---
     Shares the back fence with us. Happy to split the cost.
     CARD
@@ -155,7 +155,7 @@ situation: |
   you have been holding the fort. You have never opened it before tonight.
 
   You have a nagging feeling things have slipped. There was something about the
-  back fence and the neighbour, Saoirse, and Wren's birthday party is coming up
+  back fence and the neighbor, Saoirse, and Wren's birthday party is coming up
   and you are not sure anything has been booked. Tomas is hard to reach on this
   job; you would rather not ring him with a list of questions.
 

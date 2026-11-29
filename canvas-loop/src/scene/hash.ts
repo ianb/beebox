@@ -3,7 +3,7 @@
 // and computes each key when a cache first asks for it, not while recording. A
 // key is two independent 32-bit hashes over the exact bits of every number, so
 // equal data gives equal keys and a collision needs both lanes to collide
-// (about one in 2^64 per pair). Keys are memoised by object identity, so a
+// (about one in 2^64 per pair). Keys are memoized by object identity, so a
 // picture's nodes, kept across frames, are hashed once. Keys live only in this
 // process: strings are hashed by an id given on first sight.
 import type { Gesture } from "../core/brush/types.js";
@@ -283,7 +283,7 @@ const plainKeys = new WeakMap<object, string>();
 const geomKeys = new WeakMap<object, string>();
 const gestureKeys = new WeakMap<object, string>();
 
-/** Hash `v` with `walk` on fresh lanes, the outer hash's lanes kept, memoised by identity in `memo`. */
+/** Hash `v` with `walk` on fresh lanes, the outer hash's lanes kept, memoized by identity in `memo`. */
 function keyed<T extends object>(v: T, a: { walk: (v: T) => void; memo: WeakMap<object, string> }): string {
   const { walk, memo } = a;
   const hit = memo.get(v);
@@ -308,7 +308,7 @@ function keyed<T extends object>(v: T, a: { walk: (v: T) => void; memo: WeakMap<
   return key;
 }
 
-/** The structural key of plain data `v` (numbers by their exact bits; object keys in order), memoised by identity. */
+/** The structural key of plain data `v` (numbers by their exact bits; object keys in order), memoized by identity. */
 export function keyOf(v: object): string {
   return keyed(v, { walk: value, memo: plainKeys });
 }

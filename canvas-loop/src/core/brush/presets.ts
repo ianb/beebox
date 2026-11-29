@@ -81,7 +81,7 @@ const WASH: StampBrush = {
   sizeJitter: 0.15,
 };
 
-/** Drags the drawing under it along the stroke; lays down no colour of its own. */
+/** Drags the drawing under it along the stroke; lays down no color of its own. */
 const SMUDGE: SmearBrush = {
   kind: "smear",
   opacity: 1,
@@ -95,7 +95,7 @@ const SMUDGE: SmearBrush = {
   color: 0,
 };
 
-/** Wet paint: lays down the stroke colour and mixes it with the paint it crosses. */
+/** Wet paint: lays down the stroke color and mixes it with the paint it crosses. */
 const WET: SmearBrush = {
   kind: "smear",
   opacity: 1,

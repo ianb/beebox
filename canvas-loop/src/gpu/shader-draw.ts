@@ -8,21 +8,21 @@
 // - DRAW_WGSL: the compositing probe's draw shader, reading coverage from the
 //   atlas instead of looping over edges. A draw is one quad over its box in the
 //   target layer; layers are premultiplied rgba8unorm. A draw's source (`src`)
-//   is a coverage piece (0), a layer (1, with a mask 2; its colour holds a
+//   is a coverage piece (0), a layer (1, with a mask 2; its color holds a
 //   placement's tint), a brushed mark in the
-//   mark atlas painted (3) or carrying its own colours (4), a glyph cell (5),
+//   mark atlas painted (3) or carrying its own colors (4), a glyph cell (5),
 //   a turned picture's layer sampled bilinearly through an affine map (6), or
 //   an axis-aligned rectangle's piece, covering each pixel by its overlap with
 //   the rectangle, summed as the atlas sums its two upright edges, with no
 //   atlas cell (7).
 //   Brushed marks lose grain to the paper and take their opacity here, once.
-//   In a lit group's material layers (R8) a draw's colour is replaced by its
+//   In a lit group's material layers (R8) a draw's color is replaced by its
 //   material (`mat`), keeping the paint's alpha, so material composites by
-//   coverage exactly as colour does.
+//   coverage exactly as color does.
 // - drawWgsl(true): the same shader for testing mode's faint-mark check. A draw
 //   whose record carries a peak index (clipA.z, 1 and up) also writes its
 //   resolved alpha (paint alpha × coverage × paper grain × brush opacity, before
-//   any clip) into that slot of a storage buffer with an atomic max. Its colour
+//   any clip) into that slot of a storage buffer with an atomic max. Its color
 //   output is the plain shader's.
 import { COMPOSE_WGSL } from "./shader-compose.js";
 import { PAPER_WGSL } from "./shader-paper.js";
@@ -124,7 +124,7 @@ fn texel(t: texture_2d<f32>, q: vec2i, o: vec4f, edge: bool) -> vec4f {
   else if (q.x < 0 || q.y < 0 || q.x >= i32(o.z) || q.y >= i32(o.w)) { return vec4f(0); }
   return textureLoad(t, k + vec2i(o.xy), 0);
 }
-// Bilinear sample of that cell at p (texel centres at half-integers).
+// Bilinear sample of that cell at p (texel centers at half-integers).
 fn bilinear(t: texture_2d<f32>, p: vec2f, o: vec4f, edge: bool) -> vec4f {
   let g = p - 0.5; let i = floor(g); let f = g - i; let q = vec2i(i);
   let a = texel(t, q, o, edge); let b = texel(t, q + vec2i(1, 0), o, edge);
@@ -142,7 +142,7 @@ fn markAt(d: Draw, pix: vec2f) -> vec4f {
   if (q.x < 0 || q.y < 0 || q.x >= d.covO.z || q.y >= d.covO.w) { return vec4f(0); }
   return textureLoad(auxT, vec2i(q + d.covA.xy), 0);
 }
-// pap0, pap1.xy: an affine map of the pixel centre (to the paper, or to a glyph cell's texels).
+// pap0, pap1.xy: an affine map of the pixel center (to the paper, or to a glyph cell's texels).
 fn mapped(d: Draw, pix: vec2f) -> vec2f {
   let p = pix + 0.5;
   return vec2f(d.pap0.x * p.x + d.pap0.z * p.y + d.pap1.x, d.pap0.y * p.x + d.pap0.w * p.y + d.pap1.y);
@@ -178,7 +178,7 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
     case 1u, 2u: {
       *cov = 1.0;
       s = ld(srcT, pix, d.srcO) * d.opacity;
-      // A placement's multiply (by its alpha), then its tint: the colours move toward it by its alpha, the layer's alpha kept (zero: none).
+      // A placement's multiply (by its alpha), then its tint: the colors move toward it by its alpha, the layer's alpha kept (zero: none).
       s = vec4f(s.rgb * mix(vec3f(1.0), d.inv0.rgb, d.inv0.a), s.a);
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
       if (d.src == 2u) { s = s * ld(maskT, pix, d.maskO).a; }
@@ -197,7 +197,7 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
     case 4u: { *cov = 1.0; s = markAt(d, pix); }
     default: { *cov = bilinear(auxT, mapped(d, pix), vec4f(d.covA.xy, d.covO.zw), false).r; s = paint(d, pix); }
   }
-  // A lit group's material layer (R8): the material in place of the colour, with the paint's alpha.
+  // A lit group's material layer (R8): the material in place of the color, with the paint's alpha.
   if (d.mat.w > 0) { s = vec4f(d.mat.rgb * s.a, s.a); }
   if (d.pap1.w > 0) {
     let q = vec2i(floor(mapped(d, pix)));

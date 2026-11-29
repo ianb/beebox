@@ -35,8 +35,8 @@ function fountain(v: View, x: number, depth: number): Drawing {
   const ub = m(0.42);
   out.push(blob(v, [[px - 14, py - m(0.98)], [px + 14, py - m(0.98)], [px + ub, py - m(1.16)], [px + ub + 4, py - m(1.22)], [px - ub - 4, py - m(1.22)], [px - ub, py - m(1.16)]], { fill: STONE, light: "#d8ccb8", dark: "#7a6e60", seed: 2013, line: 2.2 }));
   // Old water stains and limescale where the water used to spill.
-  for (const dx of [-ub + 6, -ub * 0.4, ub * 0.5, ub - 6]) out.push(stroke(v, [[px + dx, py - m(1.16)], [px + dx * 0.9, py - m(0.5)]], { seed: 2014 + dx, weight: 5, colour: "rgba(60,80,70,0.35)", amp: 1.4 }));
-  out.push(stroke(v, [[px, py - m(1.22)], [px, py - m(1.36)]], { seed: 2020, weight: 4, colour: "#8a8e94" }));
+  for (const dx of [-ub + 6, -ub * 0.4, ub * 0.5, ub - 6]) out.push(stroke(v, [[px + dx, py - m(1.16)], [px + dx * 0.9, py - m(0.5)]], { seed: 2014 + dx, weight: 5, color: "rgba(60,80,70,0.35)", amp: 1.4 }));
+  out.push(stroke(v, [[px, py - m(1.22)], [px, py - m(1.36)]], { seed: 2020, weight: 4, color: "#8a8e94" }));
   // The atom: a chrome ball with three orbits, one bent.
   const [ax, ay] = [px, py - m(1.46)];
   out.push(blob(v, ellipsePts(ax, ay, 11, 11), { fill: "#c8ccd0", light: "#ffffff", dark: "#6a6e74", seed: 2021, line: 1.8 }));
@@ -54,7 +54,7 @@ function wallFountain(v: View, x: number): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, 1.35, 0);
   const [, by] = at(x, 0.8, 0);
-  out.push(stroke(v, [[cx, cy + 14], [cx + 2, by - 6]], { seed: 2100, weight: 12, colour: "rgba(60,110,70,0.5)", amp: 1.2 }));
+  out.push(stroke(v, [[cx, cy + 14], [cx + 2, by - 6]], { seed: 2100, weight: 12, color: "rgba(60,110,70,0.5)", amp: 1.2 }));
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2;
     out.push(blob(v, [[cx + Math.cos(a - 0.15) * 30, cy + Math.sin(a - 0.15) * 30], [cx + Math.cos(a) * 46, cy + Math.sin(a) * 46], [cx + Math.cos(a + 0.15) * 30, cy + Math.sin(a + 0.15) * 30]], { fill: "#c8a050", seed: 2101 + k, line: 1.4, amp: 0.3 }));
@@ -80,7 +80,7 @@ function speakerRock(v: View): Drawing {
   const [x, depth] = ROCK;
   const [px, py] = at(x, 0, depth);
   out.push(blob(v, [[px - 46, py], [px + 46, py], [px + 50, py - 34], [px - 50, py - 34]], { fill: "#6a5a4a", light: "#8a7660", dark: "#3a2e24", seed: 2200, line: 2.2 }));
-  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - 40 + i * 20, py - 34], [px - 44 + i * 20 + hash(i, 0, 2201) * 8, py - 50 - hash(i, 1, 2202) * 10]], { seed: 2203 + i, weight: 3, colour: "#4a8a3a", amp: 0.6 }));
+  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - 40 + i * 20, py - 34], [px - 44 + i * 20 + hash(i, 0, 2201) * 8, py - 50 - hash(i, 1, 2202) * 10]], { seed: 2203 + i, weight: 3, color: "#4a8a3a", amp: 0.6 }));
   out.push(blob(v, [[px - 30, py - 34], [px + 32, py - 34], [px + 26, py - 70], [px + 4, py - 84], [px - 22, py - 72]], { fill: "#8a8478", light: "#aaa496", dark: "#5a564e", seed: 2210, line: 2.2, shadeSide: "right" }));
   // The grille shows through a chip in the "rock".
   out.push(blob(v, ellipsePts(px + 4, py - 58, 12, 9), { fill: "#2a2a2e", seed: 2211, line: 1.4 }));
@@ -120,8 +120,8 @@ function wallPieces(v: View): Drawing {
   // Paranoia: the plaza's own clearance.
   const [sx, sy] = at(4.05, 2.0, 0);
   out.push(blob(v, roundRectPts(sx - 50, sy - 15, 100, 30, 4), { fill: "#7a3ab8", seed: 2500, line: 1.6 }));
-  out.push(stencil(v, "QUIET IS A PRIVILEGE", { x: sx, y: sy - 5 }, { size: 7, colour: "#f0e0ff" }));
-  out.push(stencil(v, "CLEARANCE: VIOLET", { x: sx, y: sy + 6 }, { size: 7, colour: "#f8d848" }));
+  out.push(stencil(v, "QUIET IS A PRIVILEGE", { x: sx, y: sy - 5 }, { size: 7, color: "#f0e0ff" }));
+  out.push(stencil(v, "CLEARANCE: VIOLET", { x: sx, y: sy + 6 }, { size: 7, color: "#f8d848" }));
   return out;
 }
 
@@ -130,8 +130,8 @@ function furniture(v: View): Drawing {
     speakerRock(v),
     fountain(v, 2.9, 1.1),
     plant(v, 7.0, 0.7, { h: 0.65, leaf: "#8a5ac8", seed: 2600 }),
-    bench(v, 1.35, 1.6, { w: 1.5, colour: "#8a5ac0", seed: 2610 }),
-    bench(v, 7.6, 1.7, { w: 1.4, colour: "#8a5ac0", seed: 2620 }),
+    bench(v, 1.35, 1.6, { w: 1.5, color: "#8a5ac0", seed: 2610 }),
+    bench(v, 7.6, 1.7, { w: 1.4, color: "#8a5ac0", seed: 2620 }),
     bollard(v, 0.5, 2.2),
     bollard(v, 5.0, 2.1),
     bollard(v, 8.3, 2.3),
@@ -167,7 +167,7 @@ export const QUIET_PLAZA: RoomSpec = {
   trim: "#4a2a6a",
   sky: "shifting-stars",
   floor: "terrazzo",
-  floorColour: "#8a8494",
+  floorColor: "#8a8494",
   ambient: "#8a88b8",
   exits: [
     { to: "Feedback Booth", kind: "edge-left", label: "Feedback Booth", glow: "#6b7280" },
@@ -181,7 +181,7 @@ export const QUIET_PLAZA: RoomSpec = {
     for (const [i, [x, d]] of ([[0.5, 2.2], [5.0, 2.1], [8.3, 2.3]] as const).entries()) {
       const [px, py] = at(x, 0.55, d);
       const flick = hash(Math.floor(t / 3), i, 2700) < 0.08 ? 0.3 : 1;
-      out.push(glow(v, px, py + 20, { rx: 90, ry: 40, colour: "#ffc860", alpha: 0.4 * flick }));
+      out.push(glow(v, px, py + 20, { rx: 90, ry: 40, color: "#ffc860", alpha: 0.4 * flick }));
     }
     out.push(waterSound(v, t));
     out.push(amaEye(v, 7.2, 2.2, t));

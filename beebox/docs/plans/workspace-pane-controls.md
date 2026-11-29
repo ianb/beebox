@@ -68,7 +68,7 @@ is merged. Quoted text identifies the relevant code when line numbers move.
 | `src/frontend/src/components/chat/everywhere/use-conversation-route.ts:75`: `if (overlay) window.history.back();` | Preserve Back semantics for mobile transcript covering a card; replace participating route adapter. |
 | `src/frontend/src/components/chat/sidecar-tabs.ts:27-30`: `tabs: SidecarTab[];` and `activePath: string \| null;` | Replace the single strip state with two pane records and one global tab identity domain. |
 | `sidecar-tabs.ts:82,87-89`: `state.tabs.find((t) => t.target.path === target.path)`; “One tab per path.” | Preserve path identity globally, including updates of viewer/params/viewState in place. |
-| `sidecar-tabs.ts:103-105`: “Closing the active tab falls back to its neighbour” | Preserve neighbor selection within the source pane. |
+| `sidecar-tabs.ts:103-105`: “Closing the active tab falls back to its neighbor” | Preserve neighbor selection within the source pane. |
 | `sidecar-tabs.ts:46`: `MAX_UNPINNED_TABS = 12` | Retain a total cap of twelve unpinned tabs; protect both pane selections and pinned tabs. Do not double the cap accidentally. |
 | `src/frontend/src/components/chat/sidecar-tabs-storage.ts:4`: “sessionStorage, per browser tab, per box, per conversation” | Preserve conversation ownership for this scope. Landmark ownership is explicitly deferred. Add versioned two-pane storage and development-worktree scoping. |
 | `sidecar-tabs-storage.ts:27-28`: key includes `boxSlug` and `sessionInput` | Current key does not identify development worktree. Do not import ambiguous foreign legacy state. |

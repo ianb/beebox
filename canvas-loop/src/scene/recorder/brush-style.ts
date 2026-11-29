@@ -42,7 +42,7 @@ export function resolveBrushStroke(style: Style, at: { call: string; paper: Pape
     const what = brush.color > 0 ? "wet" : "smudge";
     if (style.effects !== undefined) throw new SketchUsageError({ detail: `${at.call}: a ${what} brush with effects has nothing to read (R2): draw it without effects, or put it in a group` });
     if ((style.blend !== undefined && style.blend !== "normal") || style.erase === true) throw new SketchUsageError({ detail: `${at.call}: a ${what} brush cannot erase or blend; draw it with the normal blend` });
-    if (brush.color > 0 && style.stroke !== undefined && typeof style.stroke !== "string") throw new SketchUsageError({ detail: `${at.call}: a wet brush needs a solid stroke colour, not a gradient` });
+    if (brush.color > 0 && style.stroke !== undefined && typeof style.stroke !== "string") throw new SketchUsageError({ detail: `${at.call}: a wet brush needs a solid stroke color, not a gradient` });
   }
   return { brush, gesture: copyGesture(style.gesture, at.call), blend: style.blend ?? own, own, paper: at.paper };
 }

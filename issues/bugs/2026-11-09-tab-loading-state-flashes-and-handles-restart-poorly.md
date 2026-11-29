@@ -19,7 +19,7 @@ short delay. A slow load should still show it.
 
 **Box restarting.** When the box is down for a restart, a tab that opens has
 no earlier body to show. It falls to `FileErrorState`, which shows the
-failure in danger colours and a "Try again" button. The person must retry by
+failure in danger colors and a "Try again" button. The person must retry by
 hand, and the error reads as a fault, not as a wait. The tab should recognize
 that the box is restarting, say so, and load the card when the box is back.
 

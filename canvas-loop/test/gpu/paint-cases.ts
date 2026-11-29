@@ -69,7 +69,7 @@ export async function painterlyBounds(handle: GpuHandle, t: TestContext): Promis
       if (plain.data[i + 3] !== fx.data[i + 3]) alphaChanged++;
       for (let k = 0; k < 3; k++) if ((fx.data[i + k] ?? 0) > (plain.data[i + k] ?? 0) + 1 && "paper" in effects) lighter++;
     }
-    assert.equal(alphaChanged, 0, `${Object.keys(effects).join(",")} changes colour only, never alpha`);
+    assert.equal(alphaChanged, 0, `${Object.keys(effects).join(",")} changes color only, never alpha`);
     assert.equal(lighter, 0, "paper only darkens");
   }
 }
@@ -86,7 +86,7 @@ export async function pigmentMoves(handle: GpuHandle, t: TestContext): Promise<v
     assert.equal(d.differ, 0, `ratio ${ratio}: wash, hatching and paper move with the group`);
   }
   // A quarter turn: device (x, y) = (200 − y, x) in the group's coordinates. Shapes and brushes
-  // themselves rasterise a little differently turned, so the effects must add no more than that.
+  // themselves rasterize a little differently turned, so the effects must add no more than that.
   const turnDiff = async (effects: Effects | undefined): Promise<{ differ: number; max: number }> => {
     const draw = (v: View): Drawing => v.group(effects === undefined ? {} : { effects }, scene(v));
     const plain = await renderOnce(handle, { size, draw });
@@ -115,7 +115,7 @@ export async function pigmentMoves(handle: GpuHandle, t: TestContext): Promise<v
 
 /**
  * The share of a patch's pixels the hatching inked: darker by more than a fifth than the plain
- * colour and than the paper between its lines (the patch's lightest hatched value, which lifts
+ * color and than the paper between its lines (the patch's lightest hatched value, which lifts
  * toward paper where lines carry the tone).
  */
 function inkShare(pair: { plain: Pixels; hatched: Pixels }, rect: readonly [number, number, number, number]): number {

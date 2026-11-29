@@ -2,7 +2,7 @@
 //
 // `twemojiSvgPath` (`lib/twemoji.ts`) turns a box's emoji symbol into the path of
 // Twemoji's SVG for it. The artwork is pure shapes, so rasterizing it needs no
-// font on the server and comes out in colour — which rendering the character as
+// font on the server and comes out in color — which rendering the character as
 // text does not.
 
 import { test } from "tap";

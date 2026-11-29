@@ -6,7 +6,7 @@ import { anchorShown, placeButtons, placePopup } from "../../../src/scene/html/p
 
 const stage = { w: 240, h: 160 };
 
-test("a popup opens on its side, centred across, a gap from the anchor", () => {
+test("a popup opens on its side, centered across, a gap from the anchor", () => {
   assert.deepEqual(placePopup({ anchor: [120, 100], side: "top", size: { w: 80, h: 40 }, stage, gap: 8 }), { side: "top", rect: { x: 80, y: 52, w: 80, h: 40 } });
   assert.deepEqual(placePopup({ anchor: [60, 80], side: "right", size: { w: 50, h: 30 }, stage, gap: 8 }), { side: "right", rect: { x: 68, y: 65, w: 50, h: 30 } });
 });

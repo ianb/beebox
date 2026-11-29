@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Desktop notification for a failed deploy, macOS flavour. Point
+# Desktop notification for a failed deploy, macOS flavor. Point
 # BBX_DEPLOY_NOTIFY at this (or at your own equivalent) in deploy/target.env;
 # deploy.sh calls it as `notify-macos <title> <message>`.
 #

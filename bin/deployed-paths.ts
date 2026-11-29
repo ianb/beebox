@@ -15,7 +15,7 @@
 
 /**
  * Anchored alternation over repo-relative paths, in POSIX ERE — the exact text
- * `.husky/post-commit` passes to `grep -qE`. Kept as ERE (not a JS-flavoured
+ * `.husky/post-commit` passes to `grep -qE`. Kept as ERE (not a JS-flavored
  * rewrite) so the drift test can compare the two literally.
  */
 export const DEPLOYED_PATHS_PATTERN =

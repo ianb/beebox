@@ -96,7 +96,7 @@ write to one. So a brand-new box cannot take a scan, a photo import, a Gmail
 attachment, or a card submission — the first of those fails loudly with a
 `git add` error and the images stranded on disk, and the last loses the bytes
 with no error at all. This plan makes `git annex init` part of creating a box,
-and makes the writers that cannot honour the manifest scheme say so instead of
+and makes the writers that cannot honor the manifest scheme say so instead of
 failing at `git add`.
 
 **Issues addressed:**
@@ -189,7 +189,7 @@ over the ignore-block seam rather than eliminating them.
 `src/core/install-validation-hooks.ts:226-235` exits 1 on every commit once
 `.git/annex/` exists and the binary is absent, with the comment *"Once annexed,
 a missing binary is fatal — committing without the clean filter puts asset bytes
-straight into history."* That is correct behaviour and must not be weakened; the
+straight into history."* That is correct behavior and must not be weakened; the
 plan's answer is a preflight that refuses before the box exists (Track 1,
 chunk 1), not a softer hook.
 
@@ -333,7 +333,7 @@ named above.
 
 ### Track 2 — asset writers refuse the manifest scheme
 
-**What.** The four writers that cannot honour the manifest scheme gate on
+**What.** The four writers that cannot honor the manifest scheme gate on
 `isAnnexBox` before writing, mirroring `promote.ts:238-247`.
 
 **Why this needs to change.** Track 1 fixes new boxes; it does nothing for a box

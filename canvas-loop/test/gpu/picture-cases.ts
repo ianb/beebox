@@ -84,7 +84,7 @@ export async function placeOptions(handle: GpuHandle): Promise<void> {
     ];
   } });
   assert.deepEqual(rgbaAt(multiplied, [50, 20]), [255, 0, 0, 255], "yellow × red is red");
-  // A tint moves the colours toward its colour by its alpha and keeps the picture's alpha: through kept tiles and through an image's layer.
+  // A tint moves the colors toward its color by its alpha and keeps the picture's alpha: through kept tiles and through an image's layer.
   const tinted = await renderOnce(handle, { size, draw: (v) => [
     v.place(square(v), 10, 10, { tint: "rgba(0, 0, 255, 0.25)" }),
     v.place(square(v), 40, 10, { tint: "#0000ff", opacity: 0.5 }),
@@ -118,10 +118,10 @@ export async function pixelImages(handle: GpuHandle): Promise<void> {
     return v.at({ scale: 20 }, v.place(image, 0, 0));
   } });
   const r = (x: number): number => rgbaAt(px, [x, 10])[0] ?? 0;
-  assert.equal(r(2), 0, "the first pixel's own colour near its left edge");
+  assert.equal(r(2), 0, "the first pixel's own color near its left edge");
   assert.equal(r(38), 255);
   assert.ok(Math.abs(r(20) - 128) <= 8, `sampled smoothly between pixels (got ${r(20)})`);
-  assert.ok(r(15) < r(20) && r(20) < r(25), "bilinear: a ramp between the two pixel centres");
+  assert.ok(r(15) < r(20) && r(20) < r(25), "bilinear: a ramp between the two pixel centers");
   assert.equal(alphaAt(px, [45, 10]), 0, "nothing outside the image");
 }
 
@@ -170,7 +170,7 @@ export async function pictureSpill(handle: GpuHandle): Promise<void> {
   assert.ok(box.x < -40 && box.y < -10, "the box reaches the squashed line and the blurred square at negative coordinates");
 }
 
-/** `multiply` scales each colour channel of the placed picture by its colour, by the colour's alpha, and keeps one instanced draw. */
+/** `multiply` scales each color channel of the placed picture by its color, by the color's alpha, and keeps one instanced draw. */
 export async function placeMultiply(handle: GpuHandle): Promise<void> {
   const size = { width: 120, height: 40 };
   const white = (v: View, fill: string): ReturnType<View["picture"]> => v.picture({ key: `w-${fill}`, width: 20, height: 20 }, () => v.rect(0, 0, 20, 20, { fill }));
@@ -191,16 +191,16 @@ export async function placeMultiply(handle: GpuHandle): Promise<void> {
   }
   const plain = await renderOnce(handle, { size, draw: (v) => ramp(v) });
   for (const x of [92, 105, 118]) assert.deepEqual(rgbaAt(px, [x, 20]), rgbaAt(plain, [x, 20]), `a gradient in the same job keeps its gradient at x=${x}`);
-  // One run of 100 placements of one picture, alternating colours and none, stays one instanced draw.
-  const COLOURS = ["#ff0000", "#00ff00", "#0000ff", undefined] as const;
+  // One run of 100 placements of one picture, alternating colors and none, stays one instanced draw.
+  const COLORS = ["#ff0000", "#00ff00", "#0000ff", undefined] as const;
   const grid = { width: 200, height: 100 };
   const run = async (multiply: boolean): Promise<{ draws: number; pixels: Awaited<ReturnType<typeof renderOnce>> }> => {
     // The tile path's batching of placements (the mesh path draws each placement in its own range, plan Track 4).
     const renderer = new GpuRenderer(handle, { meshes: false });
     try {
       const scene = new SceneRecorder(grid).record((v) => Array.from({ length: 100 }, (_, i) => {
-        const colour = COLOURS[i % 4];
-        return v.place(white(v, "#ffffff"), (i % 10) * 20, Math.floor(i / 10) * 10, multiply && colour !== undefined ? { multiply: colour } : {});
+        const color = COLORS[i % 4];
+        return v.place(white(v, "#ffffff"), (i % 10) * 20, Math.floor(i / 10) * 10, multiply && color !== undefined ? { multiply: color } : {});
       })).scene;
       const pixels = await renderer.render(scene, 1);
       return { draws: renderer.stats.draws, pixels };
@@ -210,7 +210,7 @@ export async function placeMultiply(handle: GpuHandle): Promise<void> {
   };
   const [mixed, control] = [await run(true), await run(false)];
   assert.ok(control.draws <= 2, `100 plain placements are one instanced draw: ${control.draws}`);
-  assert.equal(mixed.draws, control.draws, "multiply colours do not break the batch");
+  assert.equal(mixed.draws, control.draws, "multiply colors do not break the batch");
   // The last row, placements 90 to 93, cycles blue, none, red, green.
   for (const [i, want] of [[0, [0, 0, 255]], [1, [255, 255, 255]], [2, [255, 0, 0]], [3, [0, 255, 0]]] as const) {
     assert.deepEqual(rgbaAt(mixed.pixels, [i * 20 + 15, 95]).slice(0, 3), want, `placement ${90 + i}`);

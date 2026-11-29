@@ -3,7 +3,7 @@
  * router's control plane over its unix socket, the wall-clock budget, and the
  * cold-start wait. bin/smoke.ts owns the walk itself and calls into this.
  *
- * Split out of bin/smoke.ts for size; behaviour is unchanged.
+ * Split out of bin/smoke.ts for size; behavior is unchanged.
  *
  * See issues/closed/exploration/2026-08-26-merge-time-smoke-tier.md.
  */

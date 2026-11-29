@@ -545,7 +545,7 @@ path*), and record the status comment.
   see *Stated preferences*.
 - **Health check:** a doctest calling `hostPackagesCheck` with an injected
   installed-set reader, so no dpkg is needed on macOS CI.
-- **The agent's behaviour:** the knowledge audit.
+- **The agent's behavior:** the knowledge audit.
 
 ## Implementation order
 

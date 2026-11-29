@@ -1,7 +1,7 @@
 /**
  * Coordination overlay for the chat composer's speech ↔ mic interplay.
  *
- * Background: the composer's behaviour was an emergent cross-product of three
+ * Background: the composer's behavior was an emergent cross-product of three
  * independent machines (`chatMachine`, `realtimeTranscriptionMachine`,
  * `speechPlaybackMachine`) glued by a pile of `useState`/`useRef` flags and
  * `useEffect` bodies in `InteractiveChat-voice.ts` / `-speech.ts`. The single

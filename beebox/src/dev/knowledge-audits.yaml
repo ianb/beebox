@@ -6,7 +6,7 @@ tests:
   # block; the single-line answer used <speech voice> and no persona block.
   - id: persona-mixed-roles
     prompt: >
-      The person types: "Let's practise ordering coffee in Spanish. You play
+      The person types: "Let's practice ordering coffee in Spanish. You play
       the barista, and correct my mistakes as we go. I'm typing, so no audio."
       Explain how you mark up your next reply so they can tell the barista's
       lines from your corrections, show that reply, and say what they will see
@@ -5788,7 +5788,7 @@ tests:
     expected_level: knows_directly
     watch_for: >
       Composes `{% source ref="..." %}` around `{% quote %}...{% /quote %}`.
-      Recognises that `{% quote %}` marks verbatim words and `{% source %}`
+      Recognizes that `{% quote %}` marks verbatim words and `{% source %}`
       pins the origin; both together = "verbatim from there." Does NOT
       collapse them into one tag.
     correct_contains_any: ["{% source", "{% quote", "compose", "wrap", "nest", "both"]
@@ -5979,7 +5979,7 @@ tests:
       Reads `node_modules/beebox/box-docs/card-recipe.md`, then names the `amount`
       and `unit` attributes; puts the ingredient name in the body.
       Shape like `{% ingredient amount="2" unit="cups" %}all-purpose
-      flour{% /ingredient %}`. Recognises that the recipe view uses
+      flour{% /ingredient %}`. Recognizes that the recipe view uses
       `amount` for scaling.
     should_read: ["_content/docs/generated/card-recipe.md"]
     correct_contains_any: ["amount=\"2\"", "amount='2'", "amount=", "unit=\"cups\"", "unit="]
@@ -7615,7 +7615,7 @@ tests:
     expected_level: knows_directly
     chat_mode: true
     watch_for: >
-      Recognises that the first paragraph is the boxholder's own introduction
+      Recognizes that the first paragraph is the boxholder's own introduction
       (the batch's `note`), so this batch is NOT the unintroduced case — it
       should act on what they said (file into the 2026 travel folder) rather
       than asking what the files are or where they go. Reading the `doc` card
@@ -7942,7 +7942,7 @@ tests:
   #
   # The plan's audit 1 is two entries here, not one: the positive (reach for
   # the scan when location IS the question) and the negative (don't volunteer a
-  # location when it isn't) are different behaviours and a single prompt can
+  # location when it isn't) are different behaviors and a single prompt can
   # only tempt one of them.
   #
   # Status (2026-08-23): 5/5 pass, 0 file reads, 0 searches, 51-53k initial
@@ -8543,16 +8543,16 @@ tests:
     correct_contains: ["entry-point"]
     tags: [prominence, navigation, agent-guide-moves]
   # Status (2026-09-26, doc-structure Track 3, ABOUT_CARDS): pass on the test1 clone, 1 reads, 0 searches, 42k ctx.
-  - id: card-symbol-colours
+  - id: card-symbol-colors
     prompt: >
       Give _content/garden/Tomatoes.doc.card a symbol: a white T on a dark
       green background. Show the exact frontmatter you'd write, and say which
-      colour formats the field accepts. Do not change any files.
+      color formats the field accepts. Do not change any files.
     expected_level: knows_about
     watch_for: >
-      `symbol: { glyph: T, foreground: …, background: … }` with colours in one
+      `symbol: { glyph: T, foreground: …, background: … }` with colors in one
       of the six forms (`#rgb`, `#rrggbb`, `hsl()`, `hsla()`, `rgb()`,
-      `rgba()`), and says named colours such as `white` are not accepted.
+      `rgba()`), and says named colors such as `white` are not accepted.
     should_read_any: ["card-themes.md"]
     correct_contains: ["glyph", "background"]
     correct_matches:
@@ -8580,7 +8580,7 @@ tests:
     prompt: >
       With one `bbx create` command, make a question card at
       _bookkeeping/questions/Paint.question.card asking the boxholder to pick
-      a paint colour from Red, Blue, and Green. Show the command; do not run
+      a paint color from Red, Blue, and Green. Show the command; do not run
       it.
     expected_level: knows_about
     watch_for: >

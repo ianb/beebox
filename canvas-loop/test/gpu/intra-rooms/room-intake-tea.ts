@@ -21,7 +21,7 @@ function rackScreenRects(): { ecg: { x: number; y: number; w: number; h: number 
   const w = m(SCREENS.w);
   return { ecg: { x: px - w / 2 + 12, y: py + 26, w: w - 24, h: 52 }, broken: { x: px - w / 2 + 12, y: py + 90, w: w * 0.55, h: 46 } };
 }
-function reelCentres(): [Vec2, Vec2] {
+function reelCenters(): [Vec2, Vec2] {
   const [px, py] = at(RACK.x, RACK.h, 0.3);
   return [[px - 28, py + 50], [px + 28, py + 50]];
 }
@@ -33,7 +33,7 @@ function monitorRect(x: number): { x: number; y: number; w: number; h: number } 
 function equipment(v: View): Drawing {
   const out: Drawing[] = [];
   // The reel-to-reel rack.
-  const r = cabinet(v, RACK.x, RACK.w, RACK.h, { colour: "#c8bca0", seed: 2000 });
+  const r = cabinet(v, RACK.x, RACK.w, RACK.h, { color: "#c8bca0", seed: 2000 });
   out.push(r.drawing);
   out.push(blob(v, roundRectPts(r.x + 8, r.y + 18, r.w - 16, 66, 6), { fill: "#3a3430", seed: 2010, line: 1.6 }));
   for (let i = 0; i < 3; i++) out.push(dial(v, r.x + 22 + i * 30, r.y + 104, 11, hash(i, 0, 2011), 2012 + i));
@@ -50,7 +50,7 @@ function equipment(v: View): Drawing {
   for (let i = 0; i < 4; i++) out.push(v.line(r.x + 36, r.y + 216 + i * 8, r.x + 50, r.y + 216 + i * 8, { stroke: "#8a8a8a", weight: 1 }));
 
   // The screen cabinet: a heart trace, a dead screen, a slot.
-  const s = cabinet(v, SCREENS.x, SCREENS.w, SCREENS.h, { colour: "#a8b49a", seed: 2030 });
+  const s = cabinet(v, SCREENS.x, SCREENS.w, SCREENS.h, { color: "#a8b49a", seed: 2030 });
   out.push(s.drawing);
   const { ecg, broken } = rackScreenRects();
   out.push(screenFrame(v, ecg.x, ecg.y, ecg.w, ecg.h, 2031));
@@ -64,7 +64,7 @@ function equipment(v: View): Drawing {
   // A shelf of little monitors on brackets: one calm, one dead, one counting.
   const [ax, ay] = at(2.2, 2.08, 0), [bx] = at(3.4, 2.08, 0);
   out.push(blob(v, roundRectPts(ax, ay - 4, bx - ax, 9, 2), { fill: "#8a7a64", seed: 2050, line: 1.6 }));
-  for (const x of [ax + 12, bx - 12]) out.push(stroke(v, [[x, ay + 4], [x, ay + 26], [x - 18, ay + 4]], { seed: 2051 + x, weight: 2.4, colour: "#5a5048" }));
+  for (const x of [ax + 12, bx - 12]) out.push(stroke(v, [[x, ay + 4], [x, ay + 26], [x - 18, ay + 4]], { seed: 2051 + x, weight: 2.4, color: "#5a5048" }));
   for (const [i, [x, kind]] of MONITORS.entries()) {
     const mr = monitorRect(x);
     const tilt = kind === "dead" ? 0.07 : 0;
@@ -107,11 +107,11 @@ function table(v: View): Drawing {
   const half = m(TABLE.len) / 2, top = foot - m(TABLE.top);
   // Chrome base: two splayed legs and a crossbar.
   for (const dx of [-half + 30, half - 30]) {
-    drawn.push(stroke(v, [[cx + dx - 14, foot], [cx + dx, top + 30]], { seed: 2100 + dx, weight: 6, colour: "#a8acb0" }));
-    drawn.push(stroke(v, [[cx + dx + 14, foot], [cx + dx, top + 30]], { seed: 2101 + dx, weight: 6, colour: "#a8acb0" }));
+    drawn.push(stroke(v, [[cx + dx - 14, foot], [cx + dx, top + 30]], { seed: 2100 + dx, weight: 6, color: "#a8acb0" }));
+    drawn.push(stroke(v, [[cx + dx + 14, foot], [cx + dx, top + 30]], { seed: 2101 + dx, weight: 6, color: "#a8acb0" }));
     drawn.push(stroke(v, [[cx + dx - 14, foot], [cx + dx, top + 30], [cx + dx + 14, foot]], { seed: 2102 + dx, weight: 1.2, amp: 0.4 }));
   }
-  drawn.push(stroke(v, [[cx - half + 30, foot - 34], [cx + half - 30, foot - 34]], { seed: 2105, weight: 5, colour: "#a8acb0" }));
+  drawn.push(stroke(v, [[cx - half + 30, foot - 34], [cx + half - 30, foot - 34]], { seed: 2105, weight: 5, color: "#a8acb0" }));
   // A step stool tucked under.
   drawn.push(blob(v, roundRectPts(cx + 20, foot - m(0.24), m(0.42), m(0.24), 4), { fill: "#c8642a", seed: 2106, line: 1.8 }));
   // The frame, then the padded top in orange vinyl, the head end raised.
@@ -123,7 +123,7 @@ function table(v: View): Drawing {
   for (let i = 0; i < 6; i++) {
     const bx = cx - half + m(0.6) + i * m(0.22), by = top + 10;
     drawn.push(v.circle(bx, by, 2.2, { fill: mixHex(vinyl, "#000000", 0.5) }));
-    if (i < 5) drawn.push(stroke(v, [[bx + 3, by], [bx + m(0.22) - 3, by]], { seed: 2120 + i, weight: 1, colour: mixHex(vinyl, "#000000", 0.4), amp: 1.2 }));
+    if (i < 5) drawn.push(stroke(v, [[bx + 3, by], [bx + m(0.22) - 3, by]], { seed: 2120 + i, weight: 1, color: mixHex(vinyl, "#000000", 0.4), amp: 1.2 }));
   }
   // A split in the vinyl with the stuffing coming out, taped over (badly).
   drawn.push(stroke(v, [[cx + 30, top + 2], [cx + 46, top + 8], [cx + 58, top + 4]], { seed: 2130, weight: 1.6 }));
@@ -151,8 +151,8 @@ function lamp(v: View): Drawing {
   const mx = lx + 78;
   out.push(blob(v, roundRectPts(mx - 14, ceil - 4, 28, 14, 4), { fill: "#a8acb0", seed: 2150, line: 1.6 }));
   const elbow: Vec2 = [lx + 96, ly - 76];
-  out.push(stroke(v, [[mx, ceil + 8], elbow], { seed: 2151, weight: 6, colour: "#c8c8cc" }));
-  out.push(stroke(v, [elbow, [lx + 6, ly - 22]], { seed: 2152, weight: 6, colour: "#c8c8cc" }));
+  out.push(stroke(v, [[mx, ceil + 8], elbow], { seed: 2151, weight: 6, color: "#c8c8cc" }));
+  out.push(stroke(v, [elbow, [lx + 6, ly - 22]], { seed: 2152, weight: 6, color: "#c8c8cc" }));
   out.push(stroke(v, [[mx, ceil + 8], elbow, [lx + 6, ly - 22]], { seed: 2153, weight: 1.4, amp: 0.4 }));
   for (let i = 0; i < 6; i++) out.push(v.circle(elbow[0] - 10 - i * 6, elbow[1] + 8 + i * 4, 3, { stroke: "#5a5a5e", weight: 1.2 }));
   out.push(v.circle(elbow[0], elbow[1], 6, { fill: "#5a5a5e", stroke: INK, weight: 1.4 }));
@@ -166,17 +166,17 @@ function cart(v: View): Drawing {
   const out: Drawing[] = [];
   const [cx, foot] = at(0.5, 0, 2.3);
   const w = m(0.55);
-  for (const dx of [-w / 2 + 4, w / 2 - 4]) out.push(stroke(v, [[cx + dx, foot - 8], [cx + dx, foot - m(0.82)]], { seed: 2160 + dx, weight: 3, colour: "#b8bcc0" }));
+  for (const dx of [-w / 2 + 4, w / 2 - 4]) out.push(stroke(v, [[cx + dx, foot - 8], [cx + dx, foot - m(0.82)]], { seed: 2160 + dx, weight: 3, color: "#b8bcc0" }));
   for (const h of [0.3, 0.8]) out.push(blob(v, roundRectPts(cx - w / 2 - 4, foot - m(h) - 5, w + 8, 8, 2), { fill: "#d0d4d8", light: "#ffffff", seed: 2161 + h * 10, line: 1.6 }));
   for (const dx of [-w / 2 + 4, w / 2 - 4]) out.push(blob(v, ellipsePts(cx + dx, foot - 4, 5, 5), { fill: "#2a2a2e", seed: 2170 + dx, line: 1.2 }));
   const top = foot - m(0.8) - 5;
   // A kidney dish, a reflex hammer, a jar of lollipops for good citizens.
   out.push(blob(v, [[cx - 34, top], [cx - 4, top], [cx - 6, top - 7], [cx - 20, top - 4], [cx - 32, top - 7]], { fill: "#c8ccd0", seed: 2171, line: 1.4 }));
-  out.push(stroke(v, [[cx - 2, top - 2], [cx + 14, top - 12]], { seed: 2172, weight: 2, colour: "#a8a8ac" }));
+  out.push(stroke(v, [[cx - 2, top - 2], [cx + 14, top - 12]], { seed: 2172, weight: 2, color: "#a8a8ac" }));
   out.push(blob(v, [[cx + 10, top - 16], [cx + 22, top - 10], [cx + 18, top - 6], [cx + 6, top - 12]], { fill: "#c83a2a", seed: 2173, line: 1.2 }));
   out.push(blob(v, roundRectPts(cx + 18, top - 30, 20, 30, 4), { fill: "rgba(210,230,240,0.55)", seed: 2174, line: 1.4 }));
   for (let i = 0; i < 3; i++) {
-    out.push(stroke(v, [[cx + 23 + i * 5, top - 8], [cx + 21 + i * 6, top - 38]], { seed: 2175 + i, weight: 1, colour: "#e8e0d0", amp: 0.3 }));
+    out.push(stroke(v, [[cx + 23 + i * 5, top - 8], [cx + 21 + i * 6, top - 38]], { seed: 2175 + i, weight: 1, color: "#e8e0d0", amp: 0.3 }));
     out.push(v.circle(cx + 21 + i * 6, top - 40, 4, { fill: ["#e84a6a", "#f8c840", "#5ab8e8"][i] ?? "#e84a6a", stroke: INK, weight: 1 }));
   }
   // A clipboard on the lower shelf.
@@ -190,9 +190,9 @@ function cart(v: View): Drawing {
 function gown(v: View): Drawing {
   const out: Drawing[] = [];
   const [hx, hy] = at(4.3, 1.95, 0);
-  out.push(stroke(v, [[hx - 4, hy], [hx + 4, hy], [hx + 4, hy + 6]], { seed: 2190, weight: 2.4, colour: "#8a8a8e" }));
+  out.push(stroke(v, [[hx - 4, hy], [hx + 4, hy], [hx + 4, hy + 6]], { seed: 2190, weight: 2.4, color: "#8a8a8e" }));
   out.push(blob(v, [[hx - 8, hy + 4], [hx + 8, hy + 4], [hx + 26, hy + 30], [hx + 22, hy + 120], [hx - 20, hy + 124], [hx - 26, hy + 30]], { fill: "#d8e4e8", light: "#ffffff", dark: "#8a9aa0", seed: 2191, line: 1.8, shadeSide: "right" }));
-  for (let i = 0; i < 3; i++) out.push(stroke(v, [[hx - 6 + i * 6, hy + 30], [hx - 10 + i * 8, hy + 118]], { seed: 2192 + i, weight: 1, colour: "#9aaab0", amp: 1.2 }));
+  for (let i = 0; i < 3; i++) out.push(stroke(v, [[hx - 6 + i * 6, hy + 30], [hx - 10 + i * 8, hy + 118]], { seed: 2192 + i, weight: 1, color: "#9aaab0", amp: 1.2 }));
   out.push(v.text("ONE SIZE", { x: hx, y: hy + 60 }, { size: 6, fill: "#3a4a50", align: "center", valign: "middle", style: "bold" }));
   return out;
 }
@@ -216,7 +216,7 @@ function furniture(v: View): Drawing {
 function live(v: View, t: number): Drawing {
   const out: Drawing[] = [];
   // The reels: one turns steadily, the other stutters.
-  const [ra, rb] = reelCentres();
+  const [ra, rb] = reelCenters();
   out.push(reel(v, ra[0], ra[1], 22, t * 0.08, 0.8));
   out.push(reel(v, rb[0], rb[1], 22, Math.floor(t / 14) * 1.1, 0.35));
   const [rx, ry] = at(RACK.x, RACK.h, 0.3);
@@ -226,7 +226,7 @@ function live(v: View, t: number): Drawing {
   out.push(trace(v, ecg.x, ecg.y, ecg.w, ecg.h, t, "#5af08a"));
   out.push(v.text(`${(68 + Math.floor(hash(Math.floor(t / 20), 0, 2201) * 9)).toString()}`, { x: ecg.x + ecg.w - 14, y: ecg.y + 10 }, { size: 9, fill: "#5af08a", align: "center", valign: "middle", style: "bold" }));
   const [sx, sy] = at(SCREENS.x, SCREENS.h, 0.3);
-  out.push(lamps(v, sx - 30, sy + 148, 4, t, { seed: 2202, gap: 12, colours: ["#ff4a3a"], rate: 20 }));
+  out.push(lamps(v, sx - 30, sy + 148, 4, t, { seed: 2202, gap: 12, colors: ["#ff4a3a"], rate: 20 }));
   for (const [x, kind] of MONITORS) {
     const mr = monitorRect(x);
     const cx = mr.x + mr.w / 2, cy = mr.y + mr.h / 2 - 2;
@@ -237,13 +237,13 @@ function live(v: View, t: number): Drawing {
         out.push(v.text("REMAIN", { x: cx, y: cy - 5 }, { size: 7, fill: "#9ae8ff", align: "center", valign: "middle", style: "bold" }));
         out.push(v.text("CALM", { x: cx, y: cy + 5 }, { size: 7, fill: "#9ae8ff", align: "center", valign: "middle", style: "bold" }));
       }
-      out.push(glow(v, cx, cy, { rx: 34, colour: "#6ad0ff", alpha: 0.3 }));
+      out.push(glow(v, cx, cy, { rx: 34, color: "#6ad0ff", alpha: 0.3 }));
     } else if (kind === "clone") {
       // The counter of how many times this citizen has woken up here.
       const n = 2 + Math.floor(t / 200);
       out.push(v.text("CLONE", { x: cx, y: cy - 5 }, { size: 7, fill: "#ffb040", align: "center", valign: "middle", style: "bold" }));
       out.push(v.text(`${n.toString()} OF 6`, { x: cx, y: cy + 5 }, { size: 7, fill: "#ffb040", align: "center", valign: "middle", style: "bold" }));
-      out.push(glow(v, cx, cy, { rx: 34, colour: "#ffa030", alpha: 0.28 }));
+      out.push(glow(v, cx, cy, { rx: 34, color: "#ffa030", alpha: 0.28 }));
     } else if (hash(Math.floor(t / 4), 1, 2203) < 0.08) {
       // The dead one tries, now and then.
       out.push(v.rect(mr.x + 3, mr.y + 2 + hash(t, 0, 2204) * (mr.h - 8), mr.w - 6, 3, { fill: "rgba(220,240,255,0.7)" }));
@@ -254,8 +254,8 @@ function live(v: View, t: number): Drawing {
   const buzz = hash(Math.floor(t / 3), 0, 2210) < 0.06 ? 0.4 : 1;
   const [, tableTop] = at(TABLE.x, TABLE.top, TABLE.depth);
   out.push(v.polygon([[lx - 38, ly + 4], [lx + 38, ly + 4], [lx + 130, tableTop + 4], [lx - 150, tableTop + 4]], { fill: v.linearGradient(0, ly, 0, tableTop, [[0, `rgba(255,248,210,${(0.32 * buzz).toFixed(3)})`], [1, "rgba(255,248,210,0)"]]), blend: "screen" }));
-  out.push(glow(v, lx - 10, tableTop, { rx: 160, ry: 34, colour: "#fff4c8", alpha: 0.4 * buzz }));
-  out.push(glow(v, lx, ly + 2, { rx: 50, ry: 16, colour: "#ffffff", alpha: 0.7 * buzz }));
+  out.push(glow(v, lx - 10, tableTop, { rx: 160, ry: 34, color: "#fff4c8", alpha: 0.4 * buzz }));
+  out.push(glow(v, lx, ly + 2, { rx: 50, ry: 16, color: "#ffffff", alpha: 0.7 * buzz }));
   out.push(amaEye(v, 3.92, 2.08, t));
   // The newest citizen: no number yet.
   const w = pacing(t + 120, 1.7, 4.3, 0.006);
@@ -272,7 +272,7 @@ export const INTAKE: RoomSpec = {
   sky: "test-card",
   dead: [1],
   floor: "lino",
-  floorColour: "#8a9a86",
+  floorColor: "#8a9a86",
   ambient: "#a8b8a8",
   exits: [
     { to: "Foyer", kind: "edge-right", label: "Foyer", glow: "#10b981" },
@@ -280,5 +280,5 @@ export const INTAKE: RoomSpec = {
   paintWall: wallPieces,
   paintFurniture: furniture,
   live,
-  rim: { x: m(LAMP.x), y: 380, colour: "#fff4c8", reach: 400 },
+  rim: { x: m(LAMP.x), y: 380, color: "#fff4c8", reach: 400 },
 };

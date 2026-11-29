@@ -1,8 +1,8 @@
-// The glyph atlas (draft section 7): each glyph is rasterised once by the
+// The glyph atlas (draft section 7): each glyph is rasterized once by the
 // runtime's own 2D canvas, at its device size, baseline, halo width and
 // quarter-pixel offset, and its coverage kept on the CPU. Each frame packs the
 // glyphs it uses onto r8 pages. Headless testing mode also asks the same
-// rasteriser which characters a font has no glyph for (`GlyphWatch`).
+// rasterizer which characters a font has no glyph for (`GlyphWatch`).
 import type { MakeRaster, RasterCtx } from "../device/open.js";
 import type { AtlasPage } from "./atlas.js";
 import { shelfPack } from "./atlas.js";
@@ -21,7 +21,7 @@ export interface GlyphKey {
   readonly fy: number;
 }
 
-/** A rasterised glyph: its cell, the pen position inside it, and its coverage row by row. */
+/** A rasterized glyph: its cell, the pen position inside it, and its coverage row by row. */
 export interface GlyphCell {
   readonly w: number;
   readonly h: number;
@@ -45,7 +45,7 @@ export class GlyphCache {
     this.#make = make;
   }
 
-  /** Forget every rasterised glyph and the 2D canvas they were drawn on (sleep). */
+  /** Forget every rasterized glyph and the 2D canvas they were drawn on (sleep). */
   clear(): void {
     this.#cells.clear();
     this.#ctx = undefined;

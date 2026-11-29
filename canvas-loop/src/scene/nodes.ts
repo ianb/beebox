@@ -90,7 +90,7 @@ export interface AtNode {
 }
 /** A lit group's settings (R8), defaults filled in. */
 export interface LightingRec {
-  /** CSS colour; its channels multiply the surface colour everywhere, before any lamp. */
+  /** CSS color; its channels multiply the surface color everywhere, before any lamp. */
   readonly ambient: string;
   readonly shadows: "none" | "hard" | "soft";
   /** Stops: the lit result is multiplied by 2^exposure before the tone curve. */
@@ -214,9 +214,9 @@ export interface PlaceNode {
   readonly erase: boolean;
   /** A material for the picture's shapes that have none, inside a lit group (R8). */
   readonly material: Material | undefined;
-  /** A colour the picture's colours move toward, by its alpha, as the kept image is laid down. */
+  /** A color the picture's colors move toward, by its alpha, as the kept image is laid down. */
   readonly tint: string | undefined;
-  /** A colour the picture's colour channels are multiplied by, by its alpha, before the tint. */
+  /** A color the picture's color channels are multiplied by, by its alpha, before the tint. */
   readonly multiply: string | undefined;
 }
 

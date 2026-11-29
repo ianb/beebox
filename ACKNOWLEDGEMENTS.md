@@ -6,7 +6,7 @@ An entry appears here when we adopted an idea, changed it to fit, or used it as 
 
 Licensed assets that we redistribute are listed at the end. The research notes under [`research/`](research/) record the projects we evaluated, including the ones we took nothing from.
 
-Add an entry in the same commit that lands the idea. Name the source as its project presents it, link it, state its licence, say what we took in one line, and name the file it landed in.
+Add an entry in the same commit that lands the idea. Name the source as its project presents it, link it, state its license, say what we took in one line, and name the file it landed in.
 
 ## Ideas we adopted
 
@@ -60,7 +60,7 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 ### restic, by the restic contributors
 
-- **Source:** [restic](https://github.com/restic/restic) (BSD 2-Clause; [licence](beebox/deploy/restic-LICENSE)).
+- **Source:** [restic](https://github.com/restic/restic) (BSD 2-Clause; [license](beebox/deploy/restic-LICENSE)).
 - **What we took:** Its encrypted, deduplicated repository and snapshot, check, retention, and restore commands as the backup format and engine.
 - **Where it landed:** `beebox/src/core/box-backup/`, `beebox/deploy/install-restic.sh`, and `beebox/docs/backups.md`.
 
@@ -72,7 +72,7 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 ### A (more) Modern CSS Reset, by Andy Bell
 
-- **Source:** https://piccalil.li/blog/a-more-modern-css-reset/ (blog post; no licence stated; we wrote our own rule from the idea)
+- **Source:** https://piccalil.li/blog/a-more-modern-css-reset/ (blog post; no license stated; we wrote our own rule from the idea)
 - **What we took:** One global `prefers-reduced-motion` rule that sets animation and transition durations near zero on every element; we added a spinner exemption that slows it instead.
 - **Where it landed:** `beebox/src/frontend/src/index.css`
 
@@ -80,7 +80,7 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 - **Source:** https://github.com/addyosmani/agent-skills (MIT)
 - **What we took:**
-  - From `code-simplification`, `api-and-interface-design`, and `deprecation-and-migration`: behaviour-preserving simplification, Hyrum's Law as a check on interface changes, and "code is a liability".
+  - From `code-simplification`, `api-and-interface-design`, and `deprecation-and-migration`: behavior-preserving simplification, Hyrum's Law as a check on interface changes, and "code is a liability".
   - From `frontend-ui-engineering` and `performance-optimization`: frontend habits (primitives first, data kept apart from presentation, loading, empty, and error states, an accessibility baseline, no "AI aesthetic") and reserved image space against layout shift.
   - From `context-engineering`: principles that we folded into our own box-prompt skill. These are attention budget over window size, write it down, why and not just what, an example beats a description, pointers and not copies, and ingested text as data.
   - From `spec-driven-development`: the "Common rationalizations" table (excuse, then reality) and the "Red flags" list, to stop an agent from talking itself past a rule. Superpowers' Common-Mistakes and Red-Flags structure was a second example.
@@ -136,7 +136,7 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 ### Imbue Studio, by Imbue
 
-- **Source:** `.agents/shared/references/user-facing-language.md` in https://github.com/imbue-ai/default-workspace-template (no licence stated for that file; we took its structure and wrote our own text)
+- **Source:** `.agents/shared/references/user-facing-language.md` in https://github.com/imbue-ai/default-workspace-template (no license stated for that file; we took its structure and wrote our own text)
 - **What we took:** One reference for everything the person reads: who is reading, a table of "invisible plumbing" words with lay translations, bad/good pairs, and three triggers for switching to technical words.
 - **Where it landed:** `beebox/docs/box/speaking-to-the-person.md`, the SPEAKING section of `beebox/src/core/agent-guide/guide.md`
 
@@ -258,7 +258,7 @@ Field conventions and published methods, not one project's idea. One line each, 
 
 ### Easing equations, by Robert Penner
 
-- **Source:** Robert Penner's easing equations, *Programming Macromedia Flash MX* (2002), chapter 7; [robertpenner.com/easing](http://robertpenner.com/easing/) (BSD licence), as drawn at [easings.net](https://easings.net/).
+- **Source:** Robert Penner's easing equations, *Programming Macromedia Flash MX* (2002), chapter 7; [robertpenner.com/easing](http://robertpenner.com/easing/) (BSD license), as drawn at [easings.net](https://easings.net/).
 - **What we took:** the sine, quad, cubic, quart, quint, expo, circ, back, elastic and bounce curves in their in, out and in-out forms.
 - **Where it landed:** `canvas-loop/src/core/ease.ts`
 
@@ -270,14 +270,14 @@ Field conventions and published methods, not one project's idea. One line each, 
 
 ### Sequence and Series local time, from Remotion
 
-- **Source:** [Remotion](https://www.remotion.dev/docs/sequence) (`remotion-dev/remotion`, Remotion licence; ideas only, no code), `<Sequence>` and `<Series>`.
+- **Source:** [Remotion](https://www.remotion.dev/docs/sequence) (`remotion-dev/remotion`, Remotion license; ideas only, no code), `<Sequence>` and `<Series>`.
 - **What we took:** spans of time that start where the one before ended, with local time inside each; as typed values instead of components.
 - **Where it landed:** `canvas-loop/src/core/motion/span.ts` (`span`, `after`, `series`, `local`)
 
 ### OKLab, by Björn Ottosson
 
-- **Source:** "A perceptual color space for image processing", 2020, [bottosson.github.io/posts/oklab](https://bottosson.github.io/posts/oklab/) (published colour space).
-- **What we took:** colours as OKLCH triples, mixed along straight lines in OKLab so hues don't swing through grey.
+- **Source:** "A perceptual color space for image processing", 2020, [bottosson.github.io/posts/oklab](https://bottosson.github.io/posts/oklab/) (published color space).
+- **What we took:** colors as OKLCH triples, mixed along straight lines in OKLab so hues don't swing through gray.
 - **Where it landed:** `canvas-loop/src/core/color.ts`
 
 ### Animation principles, by Frank Thomas and Ollie Johnston, and Richard Williams
@@ -294,17 +294,17 @@ Field conventions and published methods, not one project's idea. One line each, 
 
 ## Licensed assets we redistribute
 
-Code dependencies are not listed; their licences travel in `node_modules`. This section is for assets we redistribute and display, where the licence asks for a credit a person can find.
+Code dependencies are not listed; their licenses travel in `node_modules`. This section is for assets we redistribute and display, where the license asks for a credit a person can find.
 
 ### Twemoji, by Twitter, Inc and other contributors
 
 - **Package:** `@twemoji/svg`
-- **Licence:** artwork [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/); code MIT
+- **License:** artwork [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/); code MIT
 - **Used for:** a box's mark wherever a surface needs a raster rather than a character: the Apple touch icon, the web-app manifest icons, and notification icons (`beebox/src/core/box/icon.ts`, `beebox/src/lib/twemoji.ts`).
-- **Why the artwork rather than a font:** librsvg renders emoji as monochrome line art, and the deployed server installs no emoji font, so drawing emoji as text would give a blank square in production. Twemoji ships each emoji as shapes, which need no font and come out in colour at any size. There is no in-app credit today because the app has no About surface; if one is added, this credit belongs on it.
+- **Why the artwork rather than a font:** librsvg renders emoji as monochrome line art, and the deployed server installs no emoji font, so drawing emoji as text would give a blank square in production. Twemoji ships each emoji as shapes, which need no font and come out in color at any size. There is no in-app credit today because the app has no About surface; if one is added, this credit belongs on it.
 
 ### Kenney audio packs, by Kenney Vleugels
 
 - **Source:** [kenney.nl](https://kenney.nl/assets) — Interface Sounds, Impact Sounds, RPG Audio, Casino Audio, Digital Audio, Music Jingles.
-- **Licence:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (credit not required; given here).
+- **License:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (credit not required; given here).
 - **Used for:** the recorded sounds a canvas-loop figure plays by name (`kind: "sample"`). The selected originals and each pack's `License.txt` are in `canvas-loop/sounds/kenney/`; `canvas-loop/src/core/sound/library/catalog.ts` names them.

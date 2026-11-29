@@ -2,7 +2,7 @@
 //
 // A `.gfolder.card` mirrors a Drive folder into **the directory the card sits
 // in**. These tests cover the decision core first (`planFolderSync` — pure, no
-// Drive, no disk), then the same behaviours end to end through the connector and
+// Drive, no disk), then the same behaviors end to end through the connector and
 // the fake Drive service.
 
 import { test } from "tap";

@@ -10,7 +10,7 @@ export interface TextLine {
   text: string;
   /** Left edge of the line, after alignment. */
   x: number;
-  /** Vertical centre of the line (draw with baseline "middle"). */
+  /** Vertical center of the line (draw with baseline "middle"). */
   y: number;
   width: number;
 }
@@ -104,7 +104,7 @@ function startY(box: TextBox, at: { valign: TextOptions["valign"]; height: numbe
 /**
  * Lay `content` out in `box` at font size `size`. Without `w`, `align` places
  * the text about `x`; without `h`, `valign` places it about `y`. So
- * `{x, y}` with `align:"center", valign:"middle"` centres text on a point, and
+ * `{x, y}` with `align:"center", valign:"middle"` centers text on a point, and
  * `{x, y, w, h}` writes into a box.
  */
 export function layoutText(content: string, at: { size: number; box: TextBox; options: TextOptions; measure: Measure }): TextLayout {

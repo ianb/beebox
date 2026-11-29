@@ -81,7 +81,7 @@ harmless shell noise.
 
 ## Fix
 
-The escaping. The neighbouring lines get it right —
+The escaping. The neighboring lines get it right —
 `--arg tty "\$(tty 2>/dev/null || true)"` uses unescaped inner quotes and works.
 The same shape here would too.
 

@@ -325,22 +325,22 @@ void test("On the root place the page shows the count line after the summary", a
 // ## On a card, the page takes the card's ink
 //
 // The place page draws on the landmark card itself, so its quiet text and
-// links use the card's colours (`card-soft`), not the app grey that is dark
-// on dark under Gilt or Tempest. Off a material they keep the app grey.
-/** The colour classes on the element whose text is exactly `label`. */
-function colourOf(html: string, label: string) {
+// links use the card's colors (`card-soft`), not the app gray that is dark
+// on dark under Gilt or Tempest. Off a material they keep the app gray.
+/** The color classes on the element whose text is exactly `label`. */
+function colorOf(html: string, label: string) {
   const tag = [...html.matchAll(/<(?:button|p)[^>]*class="([^"]*)"[^>]*>([^<]*)(?=<)/g)].find((m) => m[2] === label);
   return (tag?.[1] ?? "").split(" ").filter((c) => /^(hover:)?text-(warm|card)-/.test(c));
 }
 
 void test("on a card's material the empty-place line and the counts retry take card ink", async (t) => {
   const onCard = await render({ payload: payload({ openers: [] }), rootCounts: "unavailable", onRetryCounts: () => {}, material: true }, startedLending);
-  t.check({ browse: colourOf(onCard, "Open Lending in Browse"), retry: colourOf(onCard, "Retry") }, {
+  t.check({ browse: colorOf(onCard, "Open Lending in Browse"), retry: colorOf(onCard, "Retry") }, {
     browse: ["text-card-soft", "hover:text-card-ink"],
     retry: ["text-card-soft", "hover:text-card-ink"],
   });
   const offCard = await render({ payload: payload({ openers: [] }), rootCounts: "unavailable", onRetryCounts: () => {} }, startedLending);
-  t.check({ browse: colourOf(offCard, "Open Lending in Browse"), retry: colourOf(offCard, "Retry") }, {
+  t.check({ browse: colorOf(offCard, "Open Lending in Browse"), retry: colorOf(offCard, "Retry") }, {
     browse: ["text-warm-700", "hover:text-warm-900"],
     retry: ["text-warm-700", "hover:text-warm-900"],
   });

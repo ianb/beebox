@@ -17,7 +17,7 @@ what they had already said.
 
 Details from the developer: this is the web client (iOS not checked). After
 the replay the recorder comes back, but reset: it starts over from empty. The
-HQ transcription pass does not recover the earlier audio either, so it is lost. The expected behaviour is that
+HQ transcription pass does not recover the earlier audio either, so it is lost. The expected behavior is that
 recording and playback can happen together, or that playback is refused or
 paused while recording, with the recording kept either way.
 

@@ -177,7 +177,7 @@ test("a real path after an option is still an explicit file list", () => {
 
 test("a test-file path that names no file is refused, not widened to the whole tier", () => {
   // `pnpm test beebox/test/x.test.ts` run inside beebox/: the path is
-  // monorepo-relative, so it names nothing, and the old behaviour appended
+  // monorepo-relative, so it names nothing, and the old behavior appended
   // every file in the tier.
   assert.throws(
     () =>

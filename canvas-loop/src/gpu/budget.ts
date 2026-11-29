@@ -11,7 +11,7 @@
 // sketch                 r1 reads  r2 reads  passes  r2 brush  r2 tiles  r2 clip  r2 light  warns
 // gallery detail         27 M      87 M      125     0         0         0        0         passes
 // card stack             51 M      209 M     75      0.9 M     2.4 M     0        0         reads, tiles
-// watercolour diorama    88 M      353 M     41      261 M     3.2 M     1,522 M  0         reads, brush, tiles, clip
+// watercolor diorama    88 M      353 M     41      261 M     3.2 M     1,522 M  0         reads, brush, tiles, clip
 // spring tiles (before)  12 M      65 M      80      0         0         0        0         —
 // depth gallery          5.1 M     28 M      73      0         0         0        0         —
 // stars celebration      10 M      34 M      24      0         0         0        0         —

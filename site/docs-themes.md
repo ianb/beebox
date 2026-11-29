@@ -203,7 +203,7 @@ valid only in that type. Figures, animated or interactive graphics the agent
 writes, draw in the browser on WebGPU, and the agent can render one without a
 screen and look at it. Activity triggers (November 2026) let the agent write a
 small watcher that reads what the person does in a view or figure and speaks up
-when they are stuck or done. Figures also take images, textures and colour effects, and
+when they are stuck or done. Figures also take images, textures and color effects, and
 oil, acrylic and gouache brushes (November 2026), and a figure that reads keys
 declares them and shows corner brackets until the person clicks or tabs in. In
 chat, bigger builds (a view, a figure, a schema change) go to a background

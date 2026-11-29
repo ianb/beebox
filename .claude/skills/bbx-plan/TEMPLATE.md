@@ -50,7 +50,7 @@ list as the frontmatter. If none, "none" and the terms you searched. -->
 ## Prior art (external)
 
 <!-- Research external premises that a design decision depends on: library
-     or framework limitations, bugs or surprising behaviour you may hit, named
+     or framework limitations, bugs or surprising behavior you may hit, named
      patterns that cover a mechanism you're inventing. One line + URL per
      finding. "No prior art found for X" is a finding when it bears on the
      decision; write it. If no decision depends on an external premise, state
@@ -99,7 +99,7 @@ list as the frontmatter. If none, "none" and the terms you searched. -->
      <specific case>, per <principle>". Never "isn't as clean". If you can't
      name what the complexity buys, shrink the plan. Usual over-builds: a new
      abstraction where a caller arg would do, a daemon where a one-shot would
-     do, defence against a failure that can't happen, a generalization with one
+     do, defense against a failure that can't happen, a generalization with one
      caller. -->
 
 ## Subplans
@@ -158,13 +158,13 @@ list as the frontmatter. If none, "none" and the terms you searched. -->
 
 ## What will hold this after it ships
 
-<!-- Not "will there be tests" — which tier reaches this behaviour and what it
+<!-- Not "will there be tests" — which tier reaches this behavior and what it
      costs to write. When a DECISION is the risky part, extract it as a pure
      function so the test tiers reach it, instead of a heavier tier to test
      it in place. Two traps: a new test tier is a norm for every future agent
      and a mock written by the bug's author encodes the bug — say explicitly
      if one is needed; a tour is the walk written down and kept true weekly
-     (docs/testing/tours.md), not a regression anchor for behaviour — put behaviour
+     (docs/testing/tours.md), not a regression anchor for behavior — put behavior
      that must stay true in a test. -->
 
 ## Implementation order

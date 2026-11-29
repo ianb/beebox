@@ -200,7 +200,7 @@
    "label": "simulated users",
    "kind": "process",
    "key": true,
-   "detail": "An agent plays one person with one goal, knowing only \"an AI-powered app for organising your life\", and walks a fresh copy of the app. 74 issues trace to these walks.",
+   "detail": "An agent plays one person with one goal, knowing only \"an AI-powered app for organizing your life\", and walks a fresh copy of the app. 74 issues trace to these walks.",
    "show": [
     "open",
     "closed"

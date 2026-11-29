@@ -211,7 +211,7 @@ export interface RadialGradient {
   readonly x2: number;
   readonly y2: number;
   readonly r2: number;
-  /** Vertical squash about the centre (height ÷ width); absent means circular. */
+  /** Vertical squash about the center (height ÷ width); absent means circular. */
   readonly scaleY?: number;
   readonly stops: readonly ColorStop[];
 }
@@ -301,7 +301,7 @@ export interface Lighting {
   /** Brightness of the lit result in stops (default 0): +1 doubles the light, −1 halves it. */
   readonly exposure?: number;
   /**
-   * How light maps to colour, 0..1 (default 0: lit colour clips at white).
+   * How light maps to color, 0..1 (default 0: lit color clips at white).
    * Toward 1, a film-like curve: shadows go deeper and highlights roll off
    * softly instead of clipping. Middle tones stay about where they were.
    */
@@ -359,9 +359,9 @@ export interface PlaceOptions {
   readonly opacity?: number;
   readonly blend?: BlendMode;
   readonly erase?: boolean;
-  /** A colour the picture's colours move toward, by the colour's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the picture's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
+  /** A color the picture's colors move toward, by the color's alpha (`"oklch(0.85 0.04 240 / 0.4)"`: 40% of the way); the picture's alpha is kept. Applied as the kept image is laid down, so it costs no new version. */
   readonly tint?: string;
-  /** A colour each colour channel of the picture is multiplied by, by the colour's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
+  /** A color each color channel of the picture is multiplied by, by the color's alpha (`"#ffb070"`: all the way); darks stay dark and the alpha is kept. Applied before `tint`, and like it costs no new version. */
   readonly multiply?: string;
   /** Names the drawing: pointer messages report the names under the pointer, and warnings and scene outlines show it. Draws nothing; need not be unique. */
   readonly name?: string;

@@ -14,7 +14,7 @@ No waitlist access was available; nothing here comes from hands-on use.
 | [A more radical Imbue](https://ideas.imbue.com/p/a-more-radical-imbue) (Albrecht) | 2026-01-30 | After Sculptor shipped the founders "forgot why we were here"; the company reorganized into many small open-source projects each with one owner. Explains why Studio is one of nine products and why its parts are scattered across repos. |
 | Launch video (2:16, in [Kanjun Qiu's X post](https://x.com/kanjun/status/2105718770518167941)) | 2026-10-01 | Transcribed below. The frames show the actual UI. |
 | [Imbue's X post](https://x.com/imbue_ai/status/2105720859260600709) | 2026-10-01 | Quote of the above; "your software should work for you, your tools should be yours, and computing should expand human agency." |
-| [Research-preview terms](https://imbue.com/terms) | 2026-07-06 | Imbue claims no ownership of user content but takes a licence "including training and finetuning any AI models in connection with the Services"; the user "can choose, through the Services, how Imbue may use certain components". Names Anthropic as a third-party resource. |
+| [Research-preview terms](https://imbue.com/terms) | 2026-07-06 | Imbue claims no ownership of user content but takes a license "including training and finetuning any AI models in connection with the Services"; the user "can choose, through the Services, how Imbue may use certain components". Names Anthropic as a third-party resource. |
 | [Privacy notice](https://imbue.com/privacy) | 2026-08-14 | Collects account, content, device and usage data; "we will monitor and review your use of the research preview platform"; no encryption claim. The policy predates the launch and does not name Studio. |
 | [About](https://imbue.com/about) | 2026-10 | Mission framing ("Make tech serve humans"), investors. No headcount or business model. |
 
@@ -27,7 +27,7 @@ kept `minds:` and `MINDS_*` because they are shared with the desktop app).
 
 | Repo | Role | Activity on 2026-10-08 |
 |---|---|---|
-| `default-workspace-template` | The workspace: "your agent's home". The Dockerfile, apps, services, skills, chat, system interface. "All of the base code for a studio" is this repo; it carries no licence file (see "Licences"). | 2,587 files; PR #817 merged the same day; 800+ PRs. |
+| `default-workspace-template` | The workspace: "your agent's home". The Dockerfile, apps, services, skills, chat, system interface. "All of the base code for a studio" is this repo; it carries no license file (see "Licenses"). | 2,587 files; PR #817 merged the same day; 800+ PRs. |
 | `mngr`, `apps/minds/` | The desktop app (Electron via ToDesktop) and the Python backend that creates workspaces, authenticates the browser, proxies, and publishes shares. README title: "Imbue Studio". | v0.8.5 on all three release channels, mac and linux. |
 | `*-mind-template` (14 repos) | Starter templates installed by the `use-template` skill. | Pushed 2026-09-10/11; "minds inspiration v1" and "minds template v2". |
 | `latchkey` | Credential injection for agent HTTP calls; the integrations layer. | Bundled 2.21.0. |
@@ -39,18 +39,18 @@ kept `minds:` and `MINDS_*` because they are shared with the desktop app).
 See [architecture.md](architecture.md), [permissions-models-integrations.md](permissions-models-integrations.md),
 and [starter-templates.md](starter-templates.md) for what was read.
 
-### Licences
+### Licenses
 
 Checked in the clones and with `gh api repos/imbue-ai/<repo>` on 2026-10-08.
 
-| Code | Licence |
+| Code | License |
 |---|---|
 | `mngr` repo root | MIT, "except for subfolders that have their own LICENSE file" |
-| `mngr/apps/minds` (the Studio desktop app) | Fair Core License 1.0, MIT future licence (FCL-1.0-MIT): any use except a "Competing Use"; MIT on the second anniversary of each release |
-| `default-workspace-template` repo root | No licence file; GitHub reports none |
+| `mngr/apps/minds` (the Studio desktop app) | Fair Core License 1.0, MIT future license (FCL-1.0-MIT): any use except a "Competing Use"; MIT on the second anniversary of each release |
+| `default-workspace-template` repo root | No license file; GitHub reports none |
 | `default-workspace-template/system/apps/system_interface` (the shell) | FCL-1.0-MIT |
-| the chat app, skills, hooks, services in the template | No licence file |
-| `*-mind-template` starters | No licence file |
+| the chat app, skills, hooks, services in the template | No license file |
+| `*-mind-template` starters | No license file |
 | `latchkey`, `detent`, `datalib`, `sculptor` | MIT (latchkey's README reserves the right to change future releases) |
 | `vet`, `cloud-in-a-bottle` | AGPL-3.0 |
 

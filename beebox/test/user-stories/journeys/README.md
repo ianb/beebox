@@ -134,7 +134,7 @@ a journey is never half-provisioned by a missing file.
 
 ## The rules that make the output worth reading
 
-- **The walker knows one sentence** — that this is an AI-powered app for organising your
+- **The walker knows one sentence** — that this is an AI-powered app for organizing your
   life — and no product vocabulary, no routes, no source, no docs, no catalog.
 - **Asking the assistant is a first-class path**, not cheating. In the first pilot it
   was the *only* path that worked, which is itself the finding.

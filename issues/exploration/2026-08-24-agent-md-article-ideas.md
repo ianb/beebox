@@ -53,7 +53,7 @@ sometimes lands better with an agent:
 
 - **Fewest words for human-facing text** — we have this as Simplified Technical
   English in `issues/AGENTS.md`, plus standing feedback about compression.
-- **Layered abstraction, each layer talking only to its neighbour; drivers
+- **Layered abstraction, each layer talking only to its neighbor; drivers
   encapsulating low-level mechanics** — `docs/module-map.md` and the
   `lib`/`shared`/`core` boundary.
 - **A new session per feature** — this is the worktree-session model, arrived at

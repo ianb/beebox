@@ -18,11 +18,11 @@ Ranked candidates (cost in brackets; details in [Ranked candidates](#ranked-cand
 5. Short painting advice in the brush docs, adapted from their advice section (S).
 6. Per-bristle paint reservoir with pressure- and speed-dependent release (M).
 7. Paint height from brushed strokes, lit by the existing lit groups (L).
-8. Kubelka-Munk mixing for `wet` and bristle colour mixing (S-M).
+8. Kubelka-Munk mixing for `wet` and bristle color mixing (S-M).
 9. A woven canvas grain option for `v.paper` (S).
 
 Surprises:
-- `хватит` ("enough") is not a stopping tool. It answers "how many millimetres of stroke will the paint left on the brush last". Knowing when to stop has no tool; only advice point 7 covers it.
+- `хватит` ("enough") is not a stopping tool. It answers "how many millimeters of stroke will the paint left on the brush last". Knowing when to stop has no tool; only advice point 7 covers it.
 - The hint system deliberately gives facts and at least two tools, in an order shuffled by seed, and never says what to do. canvas-loop warnings name a fix. Their reason: an agent told what to do stops deciding (the "automaton" trap in their advice).
 - The monotony detector reads only the stroke log, never pixels. canvas-loop has the same inputs in its scene tree.
 - Their help search can cost more than reading the docs: one common word (`нагрузка`, "load") matches 138 lines of the reference, about 108 KB, because single lines run to 7,000 characters.
@@ -32,7 +32,7 @@ Surprises:
 
 The top-level [README](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/README.md) addresses people and models separately. A model reads the advice section, then the user guide, then searches the reference. The [CLAUDE.md](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/CLAUDE.md) repeats the same entry path.
 
-The agent writes a Python program. It makes a `Холст` (canvas), brushes from nine presets, and calls `х.мазок(points, colour, brush, layer=…)` per stroke. Each stroke is built from simulated hairs, paint on them, pressure, and the relief of paint already on the canvas. There are no stamps or texture images. A canvas writes a JSONL log of every pixel-affecting call; `python -m кисть.повтор log.jsonl` replays it bit for bit.
+The agent writes a Python program. It makes a `Холст` (canvas), brushes from nine presets, and calls `х.мазок(points, color, brush, layer=…)` per stroke. Each stroke is built from simulated hairs, paint on them, pressure, and the relief of paint already on the canvas. There are no stamps or texture images. A canvas writes a JSONL log of every pixel-affecting call; `python -m кисть.повтор log.jsonl` replays it bit for bit.
 
 Sizes:
 
@@ -77,17 +77,17 @@ Status key: has / partial / missing / n/a. A bare doc name (`brush-strokes.md`) 
 | 18 | Crop with reference | [глаз.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/глаз.py) `взгляд` | Region at integer zoom, target beside it at the same scale | partial: `run --zoom`, `cli zoom` (`perf.md`); no reference beside |
 | 19 | Views sheet | [глаз.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/глаз.py) `виды` | Nine panels: squint, value masses, tone, chroma, warm/cool, edges, thickness, wetness, stroke directions | missing |
 | 20 | Far view with worst spots | [глаз.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/глаз.py) `обзор` | Whole sheet with 3-5 boxes where it differs most from the target, each at 1:1 | missing; `cli diff` compares two frames |
-| 21 | Stroke answer | [ответ.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/ответ.py) | Each stroke returns measured colour, coverage, gaps, width, wet pickup, breaks, edge | partial: the faint-mark warning measures one property per mark (`perf.md`) |
+| 21 | Stroke answer | [ответ.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/ответ.py) | Each stroke returns measured color, coverage, gaps, width, wet pickup, breaks, edge | partial: the faint-mark warning measures one property per mark (`perf.md`) |
 | 22 | Hints | [подсказки.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/подсказки.py) | Facts with numbers plus two or more tools; no instruction | has, in another form: `cli run` warnings, each naming a fix |
 | 23 | Monotony mirror | [однообразие.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/однообразие.py) | What a series of strokes has in common, and whether their places form a grid | missing |
 | 24 | Manner from a sample | [манера.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/манера.py) | Palette, tone spread, edges, directions, stroke length and width of a painting image and of the canvas, one ruler | missing |
-| 25 | Paint left on the brush | [хватит.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/хватит.py) | Simulated bench: millimetres before coverage halves | n/a: no persistent load |
+| 25 | Paint left on the brush | [хватит.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/хватит.py) | Simulated bench: millimeters before coverage halves | n/a: no persistent load |
 | 26 | Calibration tables | [калибровка.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/калибровка.py), [фактура.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/фактура.py), [край.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/край.py) | Inverse functions: the load that gives a coverage, furrow strength or edge softness | missing; the brush table gives "typical `weight`" only (`brush-strokes.md`) |
 | 27 | Variants of a chunk | [варианты.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/варианты.py) | n attempts of one region in forked processes; pick one by eye into canvas and log | missing |
 | 28 | Parameter sweep | [перебор.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/перебор.py) | Same strokes at several values of one parameter; one "before \| variants" sheet with measures | missing; params are changed one run at a time |
 | 29 | Stroke log and replay | [журнал.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/журнал.py), [повтор.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/повтор.py) | Every call as JSONL; replay with checkpoints, `--stage`, `--object` | has, in another form: the sketch is the record, and a re-run reproduces the pixels (`AGENTS.md`) |
 | 30 | Notes in the log | G §1 (`х.заметка`) | "What I saw, what I change" stored beside the strokes | has: `run --note` with `CANVAS_LOOP_CHECKPOINTS` (`README.md`) |
-| 31 | Retroactive edit | [задним.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/задним.py) | Change log lines by filter (recolour, shift, delete) and rebuild only what they touch | n/a: edit the sketch and re-run |
+| 31 | Retroactive edit | [задним.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/задним.py) | Change log lines by filter (recolor, shift, delete) and rebuild only what they touch | n/a: edit the sketch and re-run |
 | 32 | Help search | [справка.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/справка.py) | Print reference lines holding all words, under their section heading | partial: `Looking for:` rule, index in `start.md`, topic files |
 | 33 | Needs map | G «Карта» | Table: need, the tools for it and how they differ, reference line ranges | has: the Index in `start.md` |
 | 34 | Symptom table | G §5 | About 60 rows: what you see, the cause, the fix | partial: "a table of mistakes and what you see" (`draw-basics.md`) |
@@ -103,7 +103,7 @@ This section describes each visible effect so that a clean reimplementation can 
 A stroke is a cross-section profile of paint film, pulled along a path.
 - **Path.** Input points become a spline, resampled at a step of at most 0.5 px. Each sample has pressure, speed and a brush angle that lags behind the path direction.
 - **Leading hairs** stand 2-3 px apart across the brush. Under each tip the film is thin: this is a furrow.
-- **Ridges** lie between leading hairs. A ridge carries paint. It has its own reservoir, its own paint colour, and its own drop on the tip.
+- **Ridges** lie between leading hairs. A ridge carries paint. It has its own reservoir, its own paint color, and its own drop on the tip.
 - **Strands** group 3-7 ridges. A strand has a shared length (when it lifts off), load, tone offset and lag.
 - The brush composition is rebuilt from the stroke's seed each time.
 - **Contact.** A ridge touches the canvas when pressure exceeds its strand's threshold. With more pressure the footprint widens and strands spread apart. Thresholds depend mostly on the strand, so a strand lifts off almost at once, and the tail ends in strands, not needles.
@@ -116,7 +116,7 @@ canvas-loop's `bristle` brush (`src/gpu/shader-bristle.ts`) has a simpler versio
 A furrow is the trace of a leading hair's tip. In aibrush its depth and fill change along the stroke; its position does not.
 - **Tip reserve.** The tip's paint runs out and refills from the reservoir higher on the hair. A full tip lets paint flow in behind it: a shallow, narrow furrow. An empty tip scrapes: a deep, wide furrow, down to the bottom of the film for a stiff hair. Consumption is counted in paint spent (pressure × contact), not in path length.
 - **Skip.** A hair catches, bends and jumps forward 1.5-4.5 px without touching. Where it lands it leaves a small drop, a bright point under light. Skips are more frequent in thick paint, under a light hand, and always on a ridge of underlying paint.
-- **Clumping.** Neighbouring hairs stick together and part. The ridge between them sinks, and two furrows read as one wide one. Pressure spreads the hairs and removes clumping.
+- **Clumping.** Neighboring hairs stick together and part. The ridge between them sinks, and two furrows read as one wide one. Pressure spreads the hairs and removes clumping.
 
 ### Paint load and how it runs out
 
@@ -126,7 +126,7 @@ The model has two stores per ridge: a **reservoir** in the hair body and a **dro
 - Under light pressure a full thick-paint brush leaves a thicker ridge of paint; heavy pressure flattens it and pushes the surplus to the sides.
 - The tip refills from the reservoir while the reservoir lasts. The reservoir drains in proportion to paint spent.
 - **As a ridge empties it lays narrower and sparser, not thinner.** The deposited thickness factor is clamped (drop/full between 0.45 and 1.6). Coverage per ridge is roughly drop/full, modulated by an uneven reserve along the stroke and by the underlying relief, then passed through a steep ramp. So a dry trace is sharp broken lines, not a haze. Their notes say a thinning haze read as "a sticker".
-- **Live paint.** `к.набрать(colour, amount)` puts a finite amount on the brush. Strokes without a colour spend it, and the trace gets poorer stroke by stroke. Without an amount the brush is full at every stroke.
+- **Live paint.** `к.набрать(color, amount)` puts a finite amount on the brush. Strokes without a color spend it, and the trace gets poorer stroke by stroke. Without an amount the brush is full at every stroke.
 - **End shapes.** Lift-off with pressure leaves a blob at the end. `'подъём'` (lift) ends in a wedge. A short stroke (1.3-3 widths) comes out narrower than the brush, because the brush lands and lifts within it.
 - **Dry-brush release.** A field `reserve` (in brush widths) starts the stroke dense and then breaks it into islands.
 
@@ -138,30 +138,30 @@ canvas-loop: each bristle has a `dryAt` distance derived from `load` × the mark
 - Paint dries only when the program calls `х.подсушить(fraction, area=…)`. Time does not pass on its own.
 - **Pickup.** Each ridge removes a fraction of the wet film under it, roughly pickup × (0.4 + 0.6 × pressure) × wet / (wet + 0.05 × reference thickness), capped at 0.92. The removed volume goes into the tip drop and mixes there in K/S space with the brush's own paint. The mixed drop is laid further along.
 - **Cushion.** A loaded brush rides on a cushion of its own paint. It reaches the paint underneath only when pressure pushes through. The cushion thins over about five brush widths of travel.
-- **Edges on wet paint.** Outer ridges give little of their own paint and relay the paint under them. The colour transition at the stroke edge comes out toothed, at a depth of 2-15 px (scaled to brush width) that varies along the stroke.
+- **Edges on wet paint.** Outer ridges give little of their own paint and relay the paint under them. The color transition at the stroke edge comes out toothed, at a depth of 2-15 px (scaled to brush width) that varies along the stroke.
 - **Ridge of surplus.** Picked-up paint that does not fit on the tips is pushed out as a ridge beyond the stroke edge.
 - **Dirt.** Paint picked up stays on the brush and appears in the next 2-3 strokes until `к.вытереть()` (wipe). A hint fires when a dirty brush lays foreign tone far from where it picked it up.
-- **Blending.** A wiped soft brush (load 0) moves only wet paint of its own layer. Over wet paint a soft brush removes as much as it lays, so tone does not build; it builds only over dry paint. Many passes over one wet spot turn it grey.
+- **Blending.** A wiped soft brush (load 0) moves only wet paint of its own layer. Over wet paint a soft brush removes as much as it lays, so tone does not build; it builds only over dry paint. Many passes over one wet spot turn it gray.
 
-canvas-loop's `wet` and `smudge` (`src/gpu/shader-smear.ts`) are dab-based: each dab picks up the pixels under it into a carried buffer (`strength` sets how much is kept), optionally mixes in the stroke colour (`color`), and lays the buffer down through a hard or soft round tip. The mix is a linear blend of RGBA. There is no film, no layer or wet state, and nothing carries to the next mark.
+canvas-loop's `wet` and `smudge` (`src/gpu/shader-smear.ts`) are dab-based: each dab picks up the pixels under it into a carried buffer (`strength` sets how much is kept), optionally mixes in the stroke color (`color`), and lays the buffer down through a hard or soft round tip. The mix is a linear blend of RGBA. There is no film, no layer or wet state, and nothing carries to the next mark.
 
 ### Pigment mixing (Kubelka-Munk)
 
-- Colour becomes a 12-band reflectance curve over 400-700 nm. Three smooth basis spectra (sigmoid edges near 492 nm and 588 nm) sum to one; linear RGB weights them. Reflectance is kept between 0.008 and 0.985.
+- Color becomes a 12-band reflectance curve over 400-700 nm. Three smooth basis spectra (sigmoid edges near 492 nm and 588 nm) sum to one; linear RGB weights them. Reflectance is kept between 0.008 and 0.985.
 - Scattering S = R + 0.15 (light pigments scatter more, as white does, so black does not swallow white at the first drop). Absorption K = (1 − R)² / (2R) × S.
-- K and S mix linearly by fraction. Reflectance returns via R = 1 + q − √(q² + 2q), q = K/S, and back to RGB by least squares on the same basis. A colour that is not mixed survives the round trip exactly.
+- K and S mix linearly by fraction. Reflectance returns via R = 1 + q − √(q² + 2q), q = K/S, and back to RGB by least squares on the same basis. A color that is not mixed survives the round trip exactly.
 - Their limits list notes blue over wet cream turns green at the seams.
 
-Cost: 24 floats per colour and a per-band square root. On the GPU this is cheap per pixel; the cost is the carried state in `wet`.
+Cost: 24 floats per color and a per-band square root. On the GPU this is cheap per pixel; the cost is the carried state in `wet`.
 
 ### Paint kinds and glazing
 
-- Each paint has a **turbidity**: the fraction of the film that covers with its own colour. Opaque 1; semi-opaque and transparent are constants in their numbers file (transparent is 0.03); glazing 0; medium is a colourless film that adds only thickness.
+- Each paint has a **turbidity**: the fraction of the film that covers with its own color. Opaque 1; semi-opaque and transparent are constants in their numbers file (transparent is 0.03); glazing 0; medium is a colorless film that adds only thickness.
 - **Coverage from thickness.** Alpha = 1 − exp(−h / τ), with τ scaled by the brush's hiding power. Thin film shows through; thick film covers.
-- **Transmission.** The clear part of a film darkens what is under it, as light passes through twice: transmitted = colour^(thickness × (1 − turbidity) / k).
+- **Transmission.** The clear part of a film darkens what is under it, as light passes through twice: transmitted = color^(thickness × (1 − turbidity) / k).
 - Consequences they document: a light veil covers 2-5× less than a dark one at the same load; "transparent" at turbidity 0.03 still lightens a dark ground (L 23 to 40-54); a glaze with a narrow brush is paler than with a wide one at the same load, because load is a film thickness defined for a 40 px brush.
 - **Thinner** (`разбавитель`, 0-1) makes the film thinner, more transparent and level, and makes dry breaks last longer.
-- **Level** (`ровно`) lets opaque fluid paint close its furrows and join neighbouring wet strokes without a seam.
+- **Level** (`ровно`) lets opaque fluid paint close its furrows and join neighboring wet strokes without a seam.
 
 canvas-loop approximates glazing with `opacity`, `blend: "multiply"` (the `marker` default) and the `wash` brush and effect. None depends on film thickness.
 
@@ -172,9 +172,9 @@ canvas-loop approximates glazing with `opacity`, `blend: "multiply"` (the `marke
 - **Light** is fixed, from the upper left: direction (−0.55, −0.62, 0.56), normalized.
 - **Matte factor** = (n · L) / L_z, so a flat surface gives 1. It is clipped to 0-3, then blended toward 1 by a strength (default 0.4: "thin paint barely shows relief, impasto reads"), with a floor of 0.05.
 - **Highlight**: Blinn-Phong with the half vector, exponent 24, weight 0.10 × strength, minus the flat surface's own highlight so flat paint gets none.
-- **Surface finish** at output: matte (exponent 6, weight 0.02, a slight white haze), semi-gloss (16, 0.40, colour saturated by a power of 1.06), varnish (40, 1.20, power 1.12). The default looks matte; their symptom table warns impasto then looks "like plaster".
-- **Interreflection.** A rough face sends less light to the viewer than a flat one. Light paint returns the lost light: lit colour = c × (m + c × D), where D is the window's deficit 1 − blur(m) with a Gaussian of 8 px. Dark paint returns almost none, so furrow shadows stay.
-- **Overflow.** Light above white in a channel spreads equally to neighbours below white (Gaussian, σ 8 px), instead of clipping. Without it white impasto went grey under light (−6.4 L).
+- **Surface finish** at output: matte (exponent 6, weight 0.02, a slight white haze), semi-gloss (16, 0.40, color saturated by a power of 1.06), varnish (40, 1.20, power 1.12). The default looks matte; their symptom table warns impasto then looks "like plaster".
+- **Interreflection.** A rough face sends less light to the viewer than a flat one. Light paint returns the lost light: lit color = c × (m + c × D), where D is the window's deficit 1 − blur(m) with a Gaussian of 8 px. Dark paint returns almost none, so furrow shadows stay.
+- **Overflow.** Light above white in a channel spreads equally to neighbors below white (Gaussian, σ 8 px), instead of clipping. Without it white impasto went gray under light (−6.4 L).
 - **Cast shadow** (off by default): march from each pixel toward the light over the smoothed height field. A pixel darkens when relief stands above the ray. Penumbra widens with distance, approximated by sampling progressively blurred height maps (σ, 2σ, 4σ, 8σ). Far shadows fade toward a step limit.
 
 canvas-loop has lit groups (`light.md`): material layers carry normals, shine and caster height, and `bevel` derives normals from blurred coverage of a shape (`src/gpu/material.ts`, `BevelPlan`). That is a ready lighting pass. What is missing is a height field written by brushed strokes: each bristle strip could add its thickness, and the strip's own ridge-and-furrow profile would give normals. Their matte formula and the subtract-flat-highlight trick map directly onto `shader-light.ts`.
@@ -189,7 +189,7 @@ canvas-loop's paper (`src/gpu/shader-paper.ts`) is two octaves of value noise pl
 
 ### Dry brush
 
-The `сухая` preset is a flat bristle brush, 36 px, two rows, high hair-step jitter, stiffness spread 0.5, reserve 7, viscosity 0.75, pickup 0.25, dryness 0.3, load `'протирка'` (scrub, 0.10). The `'сухая'` load is a half-empty brush loaded at the tip only: the drop never fills from the hair, so the trace breaks wherever the reserve is thin and wherever the surface is low. With grain on, the brush catches thread tops. Field `fibers` adds fibre streaks.
+The `сухая` preset is a flat bristle brush, 36 px, two rows, high hair-step jitter, stiffness spread 0.5, reserve 7, viscosity 0.75, pickup 0.25, dryness 0.3, load `'протирка'` (scrub, 0.10). The `'сухая'` load is a half-empty brush loaded at the tip only: the drop never fills from the hair, so the trace breaks wherever the reserve is thin and wherever the surface is low. With grain on, the brush catches thread tops. Field `fibers` adds fiber streaks.
 
 canvas-loop: `bristle` with low `load` dries out along the mark, and `chalk` breaks on the paper grain. Neither breaks on underlying relief, because there is none.
 
@@ -231,7 +231,7 @@ canvas-loop has `v.clip` and `v.mask` for clean edges, and group `erase`. Neithe
 
 G §1 sets a six-step cycle, one "chunk" at a time (a chunk is what one function paints and one crop checks):
 1. **Probe and load.** Look up the load for a coverage, the furrows or the edge before laying. Otherwise test on a small canvas, `х.проба` (one stroke, canvas untouched) or `х.перебор` (a sweep).
-2. **Lay.** A Python loop over places, colour, brush and path. Take a `снимок` (snapshot) and a `пометка` (stage and object label) first. Read the answers of the first strokes.
+2. **Lay.** A Python loop over places, color, brush and path. Take a `снимок` (snapshot) and a `пометка` (stage and object label) first. Read the answers of the first strokes.
 3. **Crop.** `х.взгляд` at 1× or 2-4×, at most about 600×600 px, with the reference beside it. Open the image and look. "Do not open the whole sheet." Whole-sheet structure through `виды` and `обзор`, or a quarter-scale replay.
 4. **Measure.** With engine calls, not your own pixel code. "The number confirms the eye, it doesn't replace it."
 5. **Mirror after a series.** `х.однообразие(объект=…)` after tens of strokes of one technique. Monotony is not visible in a 1:1 crop; it is visible from afar.
@@ -243,24 +243,24 @@ canvas-loop's loop (`canvas-loop/AGENTS.md`) is write, run, read the transcript,
 
 ### Eyes: crops, views, far view
 
-- `взгляд`: an 8-bit PNG of a region, integer zoom by pixel replication, with one or more references beside it at the same scale (an image, another canvas, or a colour function f(x, y)). Options hide layers or show only layers below one, and switch surface finish and light.
+- `взгляд`: an 8-bit PNG of a region, integer zoom by pixel replication, with one or more references beside it at the same scale (an image, another canvas, or a color function f(x, y)). Options hide layers or show only layers below one, and switch surface finish and light.
 - `виды`: one sheet of nine panels over a grid of cells (cell = long side / size):
   - squint: lightness blurred by about 1/60 of the long side;
   - masses: the squint in five equal steps between its min and max;
-  - tone (OKLab L on a 0-255 grey scale), chroma, warm/cool (a, b projected on the 60° hue axis);
+  - tone (OKLab L on a 0-255 gray scale), chroma, warm/cool (a, b projected on the 60° hue axis);
   - edges: lightness step over four cells; an edge is a step ≥ 8 L; hard when more than 60% of the step falls in one cell;
   - thickness and wetness;
   - stroke direction, width and length of the top stroke in each cell, read from the stroke log.
   With a target, the target's squint sits beside the canvas's.
 - `обзор`: the whole region scaled down, with 3-5 numbered boxes where mean |dL| against the target is largest (non-overlapping squares), then each box at 1:1, canvas beside target.
 
-Every lightness number is OKLab L expressed on a 0-255 grey scale (grey (v, v, v) has L = v). Their symptom table lists 5-15 L errors from measuring in sRGB channels.
+Every lightness number is OKLab L expressed on a 0-255 gray scale (gray (v, v, v) has L = v). Their symptom table lists 5-15 L errors from measuring in sRGB channels.
 
 canvas-loop's tools (`perf.md`): `--zoom` crops beside each frame, `--scene` outline, `--outline` boxes, `cli diff`. None shows value structure. A `--views` sheet (squint, five value masses, hard and soft edges) would help any sketch with a composition, not only painted ones. canvas-loop rarely has a target image, so `обзор` matters less.
 
 ### Stroke answers and hints
 
-Each `х.мазок` returns the stroke's box plus measures: colour of the trace on canvas (L, C, h), how much it covered what lay there, the body coverage, the fraction of the trace with no paint, width, how much wet paint it took, where and why it broke, and the edge (fringe in px and a word: hard, soft, ragged). Cheap measures come at once; costly ones on first access. The guide tells the agent to read the answers of the first strokes of a batch.
+Each `х.мазок` returns the stroke's box plus measures: color of the trace on canvas (L, C, h), how much it covered what lay there, the body coverage, the fraction of the trace with no paint, width, how much wet paint it took, where and why it broke, and the edge (fringe in px and a word: hard, soft, ragged). Cheap measures come at once; costly ones on first access. The guide tells the agent to read the answers of the first strokes of a batch.
 
 Hints ([подсказки.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/подсказки.py)) print to stderr as `подсказка: <fact> — под рукой: <tool>, <tool>[, …]` ("hint: … — at hand: …"). Design rules:
 - a fact without judgement, with numbers;
@@ -269,24 +269,24 @@ Hints ([подсказки.py](https://github.com/neokrasav4ik/aibrush/blob/e6c9
 - each kind fires once per object (or layer, stage) per sheet; one line per boundary (object or stage change, save, close), at most three per process; the rest wait in `х.подсказки`;
 - state persists in `<log>.подсказки.json` and is rolled back with the log.
 
-Triggers include: 40+ strokes in one object with one brush, one 30° angle sector and one load ("series"); the third start of a stage from the same save; 1,000 strokes since the last look while the whole canvas was output ("eyes"); 10+ empty strokes while fewer than 1% of stroke answers were read; the first stroke of a new layer covering under 0.1; a soft brush over the same wet tile 20+ times; dirt carried; place monotony; dotting; colour by formula (most early strokes not from the palette); neighbouring strokes' named colours within σ 0.010 in a, b and σ 4 in L ("colour spread").
+Triggers include: 40+ strokes in one object with one brush, one 30° angle sector and one load ("series"); the third start of a stage from the same save; 1,000 strokes since the last look while the whole canvas was output ("eyes"); 10+ empty strokes while fewer than 1% of stroke answers were read; the first stroke of a new layer covering under 0.1; a soft brush over the same wet tile 20+ times; dirt carried; place monotony; dotting; color by formula (most early strokes not from the palette); neighboring strokes' named colors within σ 0.010 in a, b and σ 4 in L ("color spread").
 
 canvas-loop's warnings (`cli run`) are correctness and cost warnings, and each names a fix. That fits them: a fix for a stale model or a faint mark is not a matter of taste. For aesthetic warnings (monotony, dotting) the aibrush rule is worth copying: state the fact and the tools, not a verdict.
 
 ### Fragment tests: variants and sweeps
 
 - `х.варианты(chunk, n, area)`: `chunk(region, i)` paints on a copy of a region; n copies run in forked processes from the canvas as it was. Each returns an image, the function's return value and its monotony mirror. `х.взять(v)` puts the chosen one into the canvas and log as if painted directly. Variants can be written to a folder (with a `рядом.png` sheet) and chosen in a later run.
-- `х.перебор(strokes, load=[…])`: the same strokes at several values of one parameter (a stroke argument or a brush field); identical seeds, so only the parameter differs. Output: one "before | variants" sheet and per-variant measures (mean colour, changed area, see-through, stroke answers, difference to a target).
+- `х.перебор(strokes, load=[…])`: the same strokes at several values of one parameter (a stroke argument or a brush field); identical seeds, so only the parameter differs. Output: one "before | variants" sheet and per-variant measures (mean color, changed area, see-through, stroke answers, difference to a target).
 
 This tooling is how they enforce advice point 6 ("a test is cheap; the sheet is expensive"). canvas-loop can change params, but one value per run. A sweep that renders one frame at several values of one param into one labelled sheet would be the canvas-loop form. The `brushes` example (`src/examples/brushes-tea.ts`) is a hand-made version of such a sheet.
 
 ### Manner from a sample
 
 [манера.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/манера.py) measures a painting image and the canvas with one ruler, from pixels only, at a working scale of 4 px/mm:
-- palette: colour blurred by 0.5 mm, binned in OKLab steps of 0.02; the number of bins covering 90% of area, the effective count exp(entropy), the main 8;
-- tone within a patch: σ of L around a 4 mm blur, per pixel, p10/p50/p90; same for colour;
+- palette: color blurred by 0.5 mm, binned in OKLab steps of 0.02; the number of bins covering 90% of area, the effective count exp(entropy), the main 8;
+- tone within a patch: σ of L around a 4 mm blur, per pixel, p10/p50/p90; same for color;
 - edges: cells of 0.5 mm; step over 2 mm ≥ 8 L; hard when more than 60% of the step falls in one cell;
-- direction: structure tensor of lightness in a window; stroke direction is across the gradient; coherence 0-1; 30° sectors; median difference between neighbouring places;
+- direction: structure tensor of lightness in a window; stroke direction is across the gradient; coherence 0-1; 30° sectors; median difference between neighboring places;
 - stroke length and width: autocorrelation of texture (lightness minus its blur) along and across the local direction, at lags 0.5-16 mm; the lag where it falls to half;
 - brush-mark width: chords between edges across the local direction, every 2 mm, kept only when edges continue as a band on the next line and the inside has fine texture;
 - the difference: canvas / sample per feature, reported as "narrower" or "wider" from a ratio of 1.5; and 50 mm cells of the canvas that are more uniform or more varied than the sample.
@@ -312,7 +312,7 @@ Source: [однообразие.py](https://github.com/neokrasav4ik/aibrush/blob
 
 ### Inputs
 
-Only the stroke log (JSONL), never pixels. It does not touch the canvas and uses no random numbers. A zone is chosen by object label, stage, layer, area (stroke centre inside a box) or a list of log lines. Strokes on a dropped layer and lifting tools are skipped.
+Only the stroke log (JSONL), never pixels. It does not touch the canvas and uses no random numbers. A zone is chosen by object label, stage, layer, area (stroke center inside a box) or a list of log lines. Strokes on a dropped layer and lifting tools are skipped.
 
 Per stroke it reads:
 - **length**: polyline length of the stroke's points;
@@ -321,31 +321,31 @@ Per stroke it reads:
 - **width**: the stroke's size or the brush's;
 - **pressure profile**: the stroke's pressure field, end type and entry, or five samples of point pressure;
 - **brush**: all brush fields except name and width (brushes made twice with the same fields are one);
-- **colour**, **load**, **centre** (middle of the path).
+- **color**, **load**, **center** (middle of the path).
 For fan and ragged brushes, length and width are counted per tuft line.
 
 ### Statistics
 
-- **Bins.** Length and width in octaves (steps of ×2). Angle in 30° sectors, centred so 0° is the middle of the first. Load in steps of 0.1. Other features as exact values.
+- **Bins.** Length and width in octaves (steps of ×2). Angle in 30° sectors, centered so 0° is the middle of the first. Load in steps of 0.1. Other features as exact values.
 - **Effective variants** n_eff = exp(entropy of the bin shares).
 - **Narrowness** of a feature = 1 − ln(n_eff) / ln(min(6, number of strokes)). Six effective variants or more scores 0.
 - **Score** "one technique with jitter" = mean narrowness of length, angle, width, pressure and brush, 0-1. From 0.5 the report says it looks like one technique.
 - **Angles** use axial circular statistics: mean of e^(2iθ), mean angle = arg / 2, σ = √(−2 ln R) / 2 in degrees.
 - **Dotting.** Per stroke, length / width, and trace area (length × width plus a disc of the width). A stroke shorter than 1.5 of its width is a "dot". From 30% dots the report adds the dotting sentence. Their calibration: a dotted painting 52%, normal brushwork 3%. Dotting is not in the score.
-- **Colour.** Distinct colours exactly (rounded) and "by eye" (OKLab binned at 0.02, about 2 L); named swatches, and the share of strokes not from the palette.
+- **Color.** Distinct colors exactly (rounded) and "by eye" (OKLab binned at 0.02, about 2 L); named swatches, and the share of strokes not from the palette.
 - **Wiping.** The share of strokes with the brush wiped before them; mentioned from 90%, not scored.
 
 ### Regularity: grid or random
 
-Over stroke centres, in log order:
-- nearest-neighbour distance (k-d tree) and its σ / mean (grid about 0.1-0.3, random about 0.5, a hand following form higher);
+Over stroke centers, in log order:
+- nearest-neighbor distance (k-d tree) and its σ / mean (grid about 0.1-0.3, random about 0.5, a hand following form higher);
 - Clark-Evans R = mean nearest distance / (0.5 × √(convex hull area / n)) (grid 1.4-2, random about 1, clustered below 1);
-- orientational order: max over m = 2, 4, 6 of |mean e^(imφ)| for the vectors to the nearest neighbour (rows, squares, hexagons give 1);
-- step / neighbour: median distance from each stroke to the next in the log, over the mean nearest distance (a hand or a row 1-2; random jumps across the zone);
+- orientational order: max over m = 2, 4, 6 of |mean e^(imφ)| for the vectors to the nearest neighbor (rows, squares, hexagons give 1);
+- step / neighbor: median distance from each stroke to the next in the log, over the mean nearest distance (a hand or a row 1-2; random jumps across the zone);
 - repeated step: share of steps that repeat the previous step vector within 25%;
 - uniformity of x, y, angle and length: a Kolmogorov-Smirnov D against uniform on the value range, scored 1 − max(D − 0.87/√n, 0) / 0.25.
 - grid = max(repeated step, mean(clip((0.35 − σ/mean) / 0.25), clip((order − 0.3) / 0.5)));
-- random = mean(1 − clip(|R − 1| / 0.35), clip((step/neighbour − 2) / 4), mean uniformity of x and y, mean uniformity of angle and length);
+- random = mean(1 − clip(|R − 1| / 0.35), clip((step/neighbor − 2) / 4), mean uniformity of x and y, mean uniformity of angle and length);
 - from 0.5 the larger names the verdict. Fewer than 5 strokes: "too few".
 
 ### Places: a mirror with an address
@@ -360,7 +360,7 @@ The sheet is cut into cells of 50 mm (400 px without a scale). A place is zone (
 | length | σ / mean | 0.6 | 0.2 |
 | angle | circular σ, degrees | 30° | 10° |
 
-The place score is the mean. From 0.6 a place is among the worst; at most 8 are listed, and a map PNG colours each cell by its worst place. Their pilots: a portrait's background fill 0.80-0.92, a cobbled pavement 0.69-0.80, the hand-made features of a portrait 0.10.
+The place score is the mean. From 0.6 a place is among the worst; at most 8 are listed, and a map PNG colors each cell by its worst place. Their pilots: a portrait's background fill 0.80-0.92, a cobbled pavement 0.69-0.80, the hand-made features of a portrait 0.10.
 
 ### Output and wording
 
@@ -368,7 +368,7 @@ The place score is the mean. From 0.6 a place is among the worst; at most 8 are 
 - "strokes N — looks like one technique with jitter (0.72)" or "strokes N — different techniques (0.31)";
 - per feature: "angle 45°±15 — 60 %", "length p10–p90 (σ/mean), variants 2.3", "one brush" or "brushes 3, the most common 80 %", "pressure profile …";
 - "N % of strokes shorter than 1.5 of their width — looks like dotting, not brushwork";
-- "places look like a grid with jitter (0.7): the step to the next repeats the previous in 64 % — rows", or "… like uniform randomness (0.6): R 1.0, step to the next 4.2 neighbour distances (jumps)";
+- "places look like a grid with jitter (0.7): the step to the next repeats the previous in 64 % — rows", or "… like uniform randomness (0.6): R 1.0, step to the next 4.2 neighbor distances (jumps)";
 - a place: "object «background», box (x0, y0, x1, y1): N strokes, score — narrow: one brush «flat» 100 %, angle 40°±6°";
 - with a sample: "the sample has 2.4 times more variants".
 The module doc ends: "This is a mirror, not a ban: what to do with the number is the model's decision."
@@ -385,8 +385,8 @@ Series (40+ strokes, one brush, one 30° sector, one load), place monotony (30+ 
 
 ### Mapping to canvas-loop
 
-canvas-loop needs no log. The scene tree of a frame (`run --scene`) already holds every brushed mark: its points (after transforms), `weight`, `brush` preset and fields, `gesture.pressure`, colour and `seed`. The `name` and group nesting give zones in place of their object labels. So the experiment is:
-1. Walk a captured frame's brushed marks; compute length, chord angle, bend, width, pressure profile (five samples of the keyframes), brush identity (preset + fields), colour.
+canvas-loop needs no log. The scene tree of a frame (`run --scene`) already holds every brushed mark: its points (after transforms), `weight`, `brush` preset and fields, `gesture.pressure`, color and `seed`. The `name` and group nesting give zones in place of their object labels. So the experiment is:
+1. Walk a captured frame's brushed marks; compute length, chord angle, bend, width, pressure profile (five samples of the keyframes), brush identity (preset + fields), color.
 2. Zones: the nearest named ancestor, else the whole frame. Cells: 400 px in place of 50 mm, or scale by canvas size.
 3. Apply the bins, narrowness, score, dotting share and regularity above, unchanged.
 4. Print a fact line per zone in the transcript, and optionally a cell map overlay like `--outline`.
@@ -418,10 +418,10 @@ The paint docs should carry a short version: about five lines in `brush-strokes.
 | 2 | Dotting warning: share of brushed marks shorter than 1.5 widths, from 30% | S | same walk as 1, or the existing warning pass; `facts/brush-strokes.yaml` | Their most concrete pitfall number; extends the existing short-mark sentence into a check |
 | 3 | Param sweep: `run --sweep name=a,b,c` renders one frame per value into one labelled sheet | M | `src/headless/` CLI and capture; `README.md`; `facts/perf.yaml` | Makes advice point 6 cheap; replaces one-run-per-value |
 | 4 | Views sheet: squint, five value masses, hard and soft edges, warm/cool, from a captured frame | S-M | `src/headless/` (beside `zoom`); `facts/perf.yaml` → `perf.md` | Composition faults show in masses, not in crops; pixel-only, works for every sketch |
-| 5 | Painting advice in the brush docs | S | `facts/brush-strokes.yaml` → `docs/brush-strokes.md` | Cheap; targets the agent behaviour the tools assume |
+| 5 | Painting advice in the brush docs | S | `facts/brush-strokes.yaml` → `docs/brush-strokes.md` | Cheap; targets the agent behavior the tools assume |
 | 6 | Bristle reservoir: release by pressure and speed; empty bristles break into narrower, sparser lines | M | `src/gpu/shader-bristle.ts`, `brush-pack.ts`, `brush-strokes.md` facts; brush golden fixtures | Most visible gain in paint realism for the cost |
 | 7 | Stroke height field and impasto light: bristle strips write thickness (ridges and furrows) into a material layer that lit groups already shade; subtract-flat highlight, overflow | L | `src/gpu/material.ts`, `light.ts`, `shader-light.ts`, `shader-bristle.ts`, `light.md` facts | Their biggest visual signature; reuses our lighting; touches the frame budget |
-| 8 | Kubelka-Munk mixing for `wet` (and an option for bristle colour mixes) | S-M | `src/gpu/shader-smear.ts`, `brush-strokes.md` facts | Yellow over blue gives green today only by RGB luck; K/S makes mixes muddy in the right way |
+| 8 | Kubelka-Munk mixing for `wet` (and an option for bristle color mixes) | S-M | `src/gpu/shader-smear.ts`, `brush-strokes.md` facts | Yellow over blue gives green today only by RGB luck; K/S makes mixes muddy in the right way |
 | 9 | Woven canvas grain as a `v.paper` option | S | `src/gpu/shader-paper.ts`, `src/gpu/painterly.ts`, `brush-gestures.md` facts | Small; reads as canvas instead of paper |
 | 10 | Symptom rows for brushes in the mistakes table | S | `facts/draw-basics.yaml` or `facts/brush-strokes.yaml` | Indexed by what the agent sees |
 

@@ -18,14 +18,14 @@ function statue(v: View, x: number, pose: number, seed: number): Drawing {
   const top = py - m(0.42);
   const robe: Vec2[] = [[px - m(0.27), top], [px + m(0.27), top], [px + m(0.22), top - h * 0.55], [px + m(0.2), top - h * 0.68], [px + m(0.08), top - h * 0.72], [px - m(0.08), top - h * 0.72], [px - m(0.2), top - h * 0.68], [px - m(0.22), top - h * 0.55]];
   out.push(blob(v, robe, { fill: "#c6a07a", light: "#e0c09a", dark: "#7a5a46", seed: seed + 1, line: 2.2, shadeSide: "right" }));
-  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - m(0.16) + i * m(0.08), top - h * 0.4], [px - m(0.17) + i * m(0.08), top - 4]], { seed: seed + 2 + i, weight: 1.6, colour: "#8a6a50", amp: 0.8 }));
+  for (let i = 0; i < 5; i++) out.push(stroke(v, [[px - m(0.16) + i * m(0.08), top - h * 0.4], [px - m(0.17) + i * m(0.08), top - 4]], { seed: seed + 2 + i, weight: 1.6, color: "#8a6a50", amp: 0.8 }));
   const headY = top - h * 0.8;
   if (pose === 2) out.push(blob(v, [[px - m(0.14), top - h * 0.7], [px - m(0.12), headY - m(0.14)], [px + m(0.04), headY - m(0.18)], [px + m(0.14), headY - m(0.06)], [px + m(0.14), top - h * 0.7]], { fill: "#bc9670", light: "#dcb890", seed: seed + 8, line: 2.2 }));
   else out.push(blob(v, ellipsePts(px, headY, m(0.1), m(0.13)), { fill: "#c6a07a", light: "#e8c8a2", seed: seed + 8, line: 2.2 }));
   if (pose === 1) out.push(blob(v, [[px + m(0.16), top - h * 0.66], [px + m(0.24), top - h * 0.66], [px + m(0.26), top - h * 1.02], [px + m(0.18), top - h * 1.02]], { fill: "#c6a07a", light: "#e0c09a", seed: seed + 9, line: 2 }));
   // Dust on the shoulders and head.
-  for (const [dx, dy] of [[-0.14, h * 0.69], [0.12, h * 0.69]] as const) out.push(stroke(v, [[px + m(dx) - 10, top - dy], [px + m(dx) + 10, top - dy]], { seed: seed + 20 + dx * 10, weight: 2.5, colour: "#e8dcc8", amp: 0.5 }));
-  if (pose !== 2) out.push(stroke(v, [[px - 8, headY - m(0.12)], [px + 8, headY - m(0.12)]], { seed: seed + 30, weight: 2.5, colour: "#e8dcc8", amp: 0.4 }));
+  for (const [dx, dy] of [[-0.14, h * 0.69], [0.12, h * 0.69]] as const) out.push(stroke(v, [[px + m(dx) - 10, top - dy], [px + m(dx) + 10, top - dy]], { seed: seed + 20 + dx * 10, weight: 2.5, color: "#e8dcc8", amp: 0.5 }));
+  if (pose !== 2) out.push(stroke(v, [[px - 8, headY - m(0.12)], [px + 8, headY - m(0.12)]], { seed: seed + 30, weight: 2.5, color: "#e8dcc8", amp: 0.4 }));
   return out;
 }
 
@@ -56,7 +56,7 @@ export const ATRIUM: RoomSpec = {
   sky: "sunset",
   dead: [1],
   floor: "terrazzo",
-  floorColour: "#a88a6a",
+  floorColor: "#a88a6a",
   ambient: "#a89ab0",
   exits: [
     { to: "Foyer", kind: "edge-left", label: "Foyer", glow: "#10b981" },
@@ -69,7 +69,7 @@ export const ATRIUM: RoomSpec = {
   live: (v, t) => {
     const out: Drawing[] = [];
     // The frozen sun, low in the west, and dust drifting in its light.
-    out.push(glow(v, -40, at(0, 3.0, 0)[1], { rx: 520, ry: 420, colour: "#ff9a40", alpha: 0.35 }));
+    out.push(glow(v, -40, at(0, 3.0, 0)[1], { rx: 520, ry: 420, color: "#ff9a40", alpha: 0.35 }));
     for (let i = 0; i < 50; i++) {
       const x = ((hash(i, 0, 1) * m(8.8) + t * 0.2) % m(8.8)), y = at(0, 0.5 + hash(i, 1, 2) * 3.2, 0.8)[1] + Math.sin(t * 0.02 + i) * 8;
       out.push(v.circle(x, y, 1, { fill: `rgba(255,214,160,${(0.3 + 0.3 * Math.sin(t * 0.04 + i)).toFixed(3)})` }));
@@ -79,6 +79,6 @@ export const ATRIUM: RoomSpec = {
     out.push(citizen(v, { x: w.x, facing: w.facing, pose: "walk", suit: "#3a6a9a", collar: "#f97316", number: "07" }, t));
     return out;
   },
-  rim: { x: -40, y: 300, colour: "#ffb070", reach: 700 },
+  rim: { x: -40, y: 300, color: "#ffb070", reach: 700 },
 };
 

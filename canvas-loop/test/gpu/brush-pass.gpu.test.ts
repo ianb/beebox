@@ -271,7 +271,7 @@ interface DabWorst {
   failures: string[];
 }
 
-/** Every GPU dab against its golden CPU dab: the same count and zero-alpha dabs, centres within 2e-3 device px, radius and alpha within 1e-4, RGB within 1/255. */
+/** Every GPU dab against its golden CPU dab: the same count and zero-alpha dabs, centers within 2e-3 device px, radius and alpha within 1e-4, RGB within 1/255. */
 async function compareDabs(handle: GpuHandle, a: { reqs: readonly ExpandRequest[]; ratio: number; golden: string }): Promise<DabWorst> {
   const placed = placeStamps(a.reqs, { ratio: a.ratio, golden: a.golden });
   const renderer = new GpuRenderer(handle);
@@ -311,7 +311,7 @@ async function compareDabs(handle: GpuHandle, a: { reqs: readonly ExpandRequest[
 
 function reportDabs(t: TestContext, a: { w: DabWorst; what: string }): void {
   const { w, what } = a;
-  t.diagnostic(`${what}: ${w.dabs} dabs, ${w.compared} compared (${w.skipped} skipped); largest centre difference ${w.pos.toExponential(2)} device px, radius ${w.r.toExponential(2)}, alpha ${w.a.toExponential(2)}, RGB ${(w.rgb * 255).toFixed(3)}/255`);
+  t.diagnostic(`${what}: ${w.dabs} dabs, ${w.compared} compared (${w.skipped} skipped); largest center difference ${w.pos.toExponential(2)} device px, radius ${w.r.toExponential(2)}, alpha ${w.a.toExponential(2)}, RGB ${(w.rgb * 255).toFixed(3)}/255`);
   assert.deepEqual(w.failures, []);
 }
 
@@ -393,8 +393,8 @@ test("a stamp far from the origin, translated back, lands where the CPU puts it 
   const f = new Float32Array(g.data);
   assert.equal(g.count, 1);
   const x = (f[0] ?? NaN) + p.box.x0;
-  t.diagnostic(`box x0 ${p.box.x0}; dab centre at device x ${x}`);
-  assert.ok(Math.abs(x - 10) <= 2e-3, `the dab's centre lands at device x 10 (got ${x})`);
+  t.diagnostic(`box x0 ${p.box.x0}; dab center at device x ${x}`);
+  assert.ok(Math.abs(x - 10) <= 2e-3, `the dab's center lands at device x 10 (got ${x})`);
   reportDabs(t, { w: await compareDabs(handle, { reqs, ratio: 1, golden: "far" }), what: "far stamp" });
 });
 
@@ -413,7 +413,7 @@ test("a far contour of the same stamp stroke does not move a near one (per-conto
   const f = new Float32Array(g.data);
   assert.equal(g.count, 2, "one dab per contour");
   const near = (f[DAB_FLOATS] ?? NaN) + p.box.x0;
-  t.diagnostic(`box x0 ${p.box.x0}; the near dab's centre at device x ${near}`);
+  t.diagnostic(`box x0 ${p.box.x0}; the near dab's center at device x ${near}`);
   assert.ok(Math.abs(near - 10.25) <= 2e-3, `the near dab lands at x 10.25 (got ${near})`);
 });
 

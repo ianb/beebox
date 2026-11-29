@@ -27,11 +27,11 @@ The **shadow tiddler** mechanism is the part with the most in it:
 > overwritten by creating a tiddler with the same title, but deleting that
 > tiddler restores the underlying tiddler value from the plugin.
 
-So local customisation is *layering*, not forking. Every constituent of every
+So local customization is *layering*, not forking. Every constituent of every
 plugin — including the core, which is itself the plugin `$:/core` — can be
 overridden by creating a same-titled ordinary tiddler, and the override is
 removed by deleting it. There is no fork, no patch, no merge, and the
-customisation is trivially separable from the thing customised. That property is
+customization is trivially separable from the thing customized. That property is
 what makes "extract personal work and make it shareable" a packaging step rather
 than an archaeology step: the personal layer is already a distinct set of
 tiddlers, by construction.
@@ -84,7 +84,7 @@ question directly:
 | `widget` | "Widgets encapsulate DOM rendering and refreshing" — **a new rendering primitive** |
 | `wikirule` | "Individual parser rules for the main WikiText parser" — **new markup syntax** |
 | `parser` | parsers for new content types |
-| `storyview` | list-widget animation/behaviour modules |
+| `storyview` | list-widget animation/behavior modules |
 | `macro` | JavaScript macro definitions |
 | `route`, `authenticator`, `command`, `saver`, `startup`, `tiddlerdeserializer`, `upgrader`, `tiddlerfield`, `wikimethod`, `utils`, … | server routes, CLI commands, persistence, lifecycle, field semantics |
 
@@ -140,7 +140,7 @@ by `list-before` / `list-after` (see [expressing-content.md §4](expressing-cont
 `$:/tags/SideBar`, `$:/tags/Stylesheet`, ~60 documented insertion points. Adding
 a tiddler with the tag adds the thing.
 
-The loading behaviour follows the tier split exactly:
+The loading behavior follows the tier split exactly:
 
 > Plugins that contain JavaScript modules require a reload of the wiki before
 > they will work. Plugins that do not contain JavaScript modules are
@@ -180,8 +180,8 @@ same surface remains open to code when needed. It also matches the hot-reload
 split we already have — `src/core/schema-watcher.ts` hot-reloads box-local
 schemas; a code-bearing plugin would not.
 
-**A2. Overlay, not fork, as the customisation primitive.** Shadow tiddlers make
-"customise a shipped thing" and "extract my customisation" the same operation
+**A2. Overlay, not fork, as the customization primitive.** Shadow tiddlers make
+"customize a shipped thing" and "extract my customization" the same operation
 from opposite directions. Our nearest existing instance is template stock
 tracking (`config/template-versions.json`), which detects divergence rather than
 layering over it. If a box starts with its own plugin, the plugin's contents

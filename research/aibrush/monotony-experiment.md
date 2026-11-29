@@ -32,7 +32,7 @@ Every `shape` that has `style.brush` and a stroke paint is one mark. The geometr
 
 Zone: the nearest `name` on an `at`, `group` or `place` node. Without a name, the zone is the innermost picture key. Without a picture, the zone is `(top)`.
 
-Some marks are drawn again at the same place with the same shape and brush: a picture placed over itself, or a cross-fade between two versions of a picture. The walk counts these marks once. In the dusk piece, `land` is placed three times during the cross-fade, which doubled the marks. Before this deduplication, the nearest-neighbour distances were 0, Clark-Evans R was 0, and the regularity numbers were nonsense.
+Some marks are drawn again at the same place with the same shape and brush: a picture placed over itself, or a cross-fade between two versions of a picture. The walk counts these marks once. In the dusk piece, `land` is placed three times during the cross-fade, which doubled the marks. Before this deduplication, the nearest-neighbor distances were 0, Clark-Evans R was 0, and the regularity numbers were nonsense.
 
 ## Features
 
@@ -47,10 +47,10 @@ Some marks are drawn again at the same place with the same shape and brush: a pi
 | Octave bins, 30° sectors, n_eff, narrowness, score | as in the survey | score = mean narrowness of length, angle, width, pressure, brush |
 | Axial circular mean and σ | as in the survey | |
 | Dotting: share shorter than 1.5 widths, flagged from 30 % | as in the survey | |
-| Colour: exact count, "by eye" OKLab 0.02 bins, n_eff, L p10-p90 on the 0-255 grey scale, chroma | stroke paint; `oklch()` parsed directly, other CSS through a Canvas2D context | gradients use their first stop |
-| Regularity: NN σ/mean, Clark-Evans R, orientational order (m = 2, 4, 6), step/neighbour, repeated step, KS uniformity, grid and random scores | mark centres (mid-arc), in scene order | scene order stands in for log order |
+| Color: exact count, "by eye" OKLab 0.02 bins, n_eff, L p10-p90 on the 0-255 gray scale, chroma | stroke paint; `oklch()` parsed directly, other CSS through a Canvas2D context | gradients use their first stop |
+| Regularity: NN σ/mean, Clark-Evans R, orientational order (m = 2, 4, 6), step/neighbor, repeated step, KS uniformity, grid and random scores | mark centers (mid-arc), in scene order | scene order stands in for log order |
 | Places: zone × cell, ramps for brush, load, width, length, angle | cell = ⅓ of the long side; at least 12 marks | the survey uses 400 px cells with 30 strokes; canvases here are 420-960 px |
-| Cell map PNG | `out/<piece>/monotony-map.png` | the frame tinted per place, with mark centres |
+| Cell map PNG | `out/<piece>/monotony-map.png` | the frame tinted per place, with mark centers |
 
 ### Added
 
@@ -68,7 +68,7 @@ Some marks are drawn again at the same place with the same shape and brush: a pi
 - **Share of strokes not from a palette:** canvas-loop has no palette concept. Dropped.
 - **Fan and ragged tuft lines:** canvas-loop has no such brushes. Dropped.
 - **Point pressure:** only the gesture envelope is recorded. The envelope is used.
-- **Per-bristle and per-dab colour jitter (`hueJitter`, `lightJitter`):** this jitter is made in the shader and is not in the scene. The colour counts include only the stroke colour, so they undercount these marks.
+- **Per-bristle and per-dab color jitter (`hueJitter`, `lightJitter`):** this jitter is made in the shader and is not in the scene. The color counts include only the stroke color, so they undercount these marks.
 - **The sketch line that drew a mark:** `ShapeNode` does not record it. The faint-mark warning gets a line through the renderer's peaks. A product version should name the line of the narrowest recipe. Without that line, a place has only a box and a zone name to point to.
 - **Comparison with a sample ("manner"):** canvas-loop sketches seldom have a target. Dropped.
 
@@ -78,8 +78,8 @@ Four sketches are in `scratch/monotony/sketches/`. Each is 600×400.
 
 | Sketch | What it is | Expected | Result |
 |---|---|---|---|
-| `one-recipe` | 600 bristle strokes, one per 20 px cell, length 30±6, angle 20°±10, weight 10, colour by height | one technique, grid | score 0.86, grid 0.94, 6 of 6 places at 1.00 |
-| `dotted` | 1,800 pencil dabs, 3-7 px long and 7 px wide, at random places, coloured by a picture function | dotting, random places | 100 % dots, random 0.99 (R 1.01), score 0.74 |
+| `one-recipe` | 600 bristle strokes, one per 20 px cell, length 30±6, angle 20°±10, weight 10, color by height | one technique, grid | score 0.86, grid 0.94, 6 of 6 places at 1.00 |
+| `dotted` | 1,800 pencil dabs, 3-7 px long and 7 px wide, at random places, colored by a picture function | dotting, random places | 100 % dots, random 0.99 (R 1.01), score 0.74 |
 | `grid-jitter` | 16 rows of 20 brick marks, ±1 px jitter, bristle and chalk on alternate rows | grid even with two brushes | score 0.92, grid 1.00, step repeats 91 % |
 | `varied` | sky washes, three hill curves, ink trunk, a clumped crown with three brushes and two sizes, a grass clump, chalk path; named groups | different techniques; primary area visible | score 0.17; crown 0.35; grass zone 0.86 and one place ≥ 0.6 |
 
@@ -91,11 +91,11 @@ Columns:
 - `cover`: summed trace area / canvas area (overlaps add up, so the value can exceed 100 %);
 - `areaDir`: the share of trace area in the most common 30° sector;
 - `lenOct` / `widOct`: effective variants of the length and width octaves;
-- `colours`: exact colours / colours by eye;
+- `colors`: exact colors / colors by eye;
 - `worst`: places ≥ 0.6 / all places;
 - `compact`: fact lines without the cover gate → fact lines with it.
 
-| Piece | marks | cover | score | dots | brushes (most common) | angle | areaDir | lenOct | widOct | colours | places | worst | compact |
+| Piece | marks | cover | score | dots | brushes (most common) | angle | areaDir | lenOct | widOct | colors | places | worst | compact |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | ex: `brushes-tea` frame 0 | 4 | 14 % | – | 0 % | 1 (bristle) | 172±33 | 77 % at 0° | 1.0 | 1.0 | 4/4 | too few | 0/0 | 0 → 0 |
 | ex: `paint-tea` frame 119 | 3 | 10 % | – | 0 % | 1 (bristle) | 26±45 | 47 % at 0° | 1.9 | 1.0 | 3/3 | too few | 0/0 | 0 → 0 |
@@ -108,7 +108,7 @@ Columns:
 | piece: mochi-must-not-fall, frame 299 | 551 | 65 % | 0.19 | 11 % | 17 (ink 64 %) | 98±64 | 88 % at 0° | 4.8 | 4.0 | 37/37 | neither | 0/8 | 0 → 0 |
 | piece: pointer-forest, frame 0 | 1,247 | 36 % | 0.48 | 0 % | 2 (ink 88 %) | 95±24 | 90 % at 0° | 4.8 | 3.4 | 223/45 | neither | 21/21 | 3 → 0 |
 | piece: thimble-quay, frame 119 | 3,763 | 749 % | 0.26 | 9 % | 16 (ink 44 %) | 4±38 | 94 % at 0° | 5.2 | 5.5 | 144/134 | neither | 0/20 | 0 → 0 |
-| piece: watercolour-diorama, frame 119 | 102 | 170 % | 0.14 | 0 % | 21 (bristle 22 %) | 2±27 | 94 % at 0° | 7.7 | 5.7 | 24/24 | neither | 0/3 | 0 → 0 |
+| piece: watercolor-diorama, frame 119 | 102 | 170 % | 0.14 | 0 % | 21 (bristle 22 %) | 2±27 | 94 % at 0° | 7.7 | 5.7 | 24/24 | neither | 0/3 | 0 → 0 |
 | sketch: one-recipe | 600 | 75 % | 0.86 | 0 % | 1 (bristle) | 20±6 | 73 % at 30° | 1.9 | 1.0 | 62/15 | grid 0.94 | 6/6 | 2 → 2 |
 | sketch: dotted | 1,800 | 26 % | 0.74 | 100 % | 1 (pencil) | 145±82 | 18 % at 120° | 1.8 | 1.0 | 194/31 | random 0.99 | 6/6 | 2 → 2 |
 | sketch: grid-jitter | 320 | 35 % | 0.92 | 0 % | 2 (bristle 50 %) | 0±0 | 100 % at 0° | 1.0 | 1.0 | 60/8 | grid 1.00 | 6/6 | 2 → 2 |
@@ -138,10 +138,10 @@ Right:
 
 Wrong or blind:
 - It is blind to repetition in plain shapes. In these pieces, that is where repetition is most visible. A plain-shape recipe count finds the cobblestones, but it cannot tell intentional texture from monotony.
-- It missed the watercolour streaks. Monotony made with many brush variants (different opacity, load or width) has a low score, because brush identity counts every field change as a new technique.
+- It missed the watercolor streaks. Monotony made with many brush variants (different opacity, load or width) has a low score, because brush identity counts every field change as a new technique.
 - The pressure profile adds to the score in every piece where the agent never set pressure: everything defaults to `taper`.
 - Zones from generated picture keys (`sheet-0-6`, `sheet-0-29`) break one recipe into many small zones.
-- The place score flags texture that is narrow by intent (grass clumps, pavements). aibrush's own pilots show the same behaviour.
+- The place score flags texture that is narrow by intent (grass clumps, pavements). aibrush's own pilots show the same behavior.
 - Without the deduplication step, a cross-fade made Clark-Evans R 0. A product version needs this step.
 
 ## Output style
@@ -154,7 +154,7 @@ The compact form (`monotony-compact.txt`) prints only facts that pass a threshol
 monotony:
   brushed marks: 600, their traces add up to 75 % of the canvas area
   600 brushed marks share one technique with jitter (0.86): one brush bristle (covering 75 % of the canvas), length variants 1.9, width variants 1.0, angle 20°±6
-  mark places form a grid with jitter (0.94): the step to the next mark repeats the previous in 30 %, nearest-neighbour σ/mean 0.11
+  mark places form a grid with jitter (0.94): the step to the next mark repeats the previous in 30 %, nearest-neighbor σ/mean 0.11
   at hand: brush presets and fields (brush-strokes.md), gesture pressure and wobble (brush-gestures.md), run --zoom, run --scene
 ```
 
@@ -186,4 +186,4 @@ The lines state numbers and name tools. They do not say what to do. One phrase, 
    - key brush identity on kind plus the fields that change the look most (for example `bristles`, `tip`, `spacing`), and ignore opacity.
 3. **Plain-shape repetition:** not in scope for a brush mirror. If it is wanted, it is a different tool, and it has the same problem of telling intentional texture from monotony. File it only if a sketch agent's output shows the problem.
 
-Cost of the experiment code: 835 lines of TypeScript (`detect.ts` 560, `report.ts` 179, `run.ts` 96). Detection time was not measured separately. It is O(n) plus a grid nearest-neighbour search, and it did not noticeably slow the 3,763-mark run.
+Cost of the experiment code: 835 lines of TypeScript (`detect.ts` 560, `report.ts` 179, `run.ts` 96). Detection time was not measured separately. It is O(n) plus a grid nearest-neighbor search, and it did not noticeably slow the 3,763-mark run.

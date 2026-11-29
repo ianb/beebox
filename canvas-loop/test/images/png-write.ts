@@ -1,5 +1,5 @@
 // A small PNG writer for image fixtures: 8-bit RGBA, no filtering, and an
-// optional colour profile (an ICC v2 matrix/TRC profile built here), so a
+// optional color profile (an ICC v2 matrix/TRC profile built here), so a
 // test can make a PNG whose pixels are not sRGB without shipping a vendor
 // profile. Used by the decode-contract test and make-fixtures.ts.
 import { deflateSync } from "node:zlib";
@@ -150,22 +150,22 @@ function profileWith(a: { colorants: readonly [Xyz, Xyz, Xyz]; name: string; cur
   return Buffer.concat([header, table, ...bodies]);
 }
 
-const P3_COLOURS = [
+const P3_COLORS = [
   [200, 100, 50],
   [100, 170, 140],
   [128, 128, 128],
   [255, 255, 255],
 ] as const;
 
-/** The decode-contract fixture's pixels: four colours in Display P3 (gamma 2.2), opaque in row 0 and at alpha 128 in row 1. */
+/** The decode-contract fixture's pixels: four colors in Display P3 (gamma 2.2), opaque in row 0 and at alpha 128 in row 1. */
 export const DISPLAY_P3_FIXTURE = {
   width: 4,
   height: 2,
-  rgba: Uint8Array.from([...P3_COLOURS.flatMap((c) => [...c, 255]), ...P3_COLOURS.flatMap((c) => [...c, 128])]),
+  rgba: Uint8Array.from([...P3_COLORS.flatMap((c) => [...c, 255]), ...P3_COLORS.flatMap((c) => [...c, 128])]),
 };
 
 /**
- * The fixture's colours in sRGB: each P3 value linearised with `FIXTURE_GAMMA`, taken through the
+ * The fixture's colors in sRGB: each P3 value linearized with `FIXTURE_GAMMA`, taken through the
  * P3 colorants to XYZ (D50) and back through sRGB's, then sRGB-encoded. The first two differ from
  * the P3 values by 16 or more in a channel, so a decoder that ignores the profile fails.
  */
@@ -176,15 +176,15 @@ export const DISPLAY_P3_AS_SRGB = [
   [255, 255, 255],
 ] as const;
 
-/** The AVIF fixtures' pixels, 32×16: the `P3_COLOURS` as four 8×8 blocks a row, both rows opaque (the AVIF encoder here writes no alpha). Block centres are at x 4, 12, 20, 28. */
+/** The AVIF fixtures' pixels, 32×16: the `P3_COLORS` as four 8×8 blocks a row, both rows opaque (the AVIF encoder here writes no alpha). Block centers are at x 4, 12, 20, 28. */
 export const P3_BLOCKS = {
   width: 32,
   height: 16,
-  rgba: Uint8Array.from(Array.from({ length: 32 * 16 }, (_, i) => [...(P3_COLOURS[Math.floor((i % 32) / 8)] ?? [0, 0, 0]), 255]).flat()),
+  rgba: Uint8Array.from(Array.from({ length: 32 * 16 }, (_, i) => [...(P3_COLORS[Math.floor((i % 32) / 8)] ?? [0, 0, 0]), 255]).flat()),
 };
 
 /**
- * The `P3_COLOURS` as Display P3 with the sRGB transfer (as the P3 AVIF states it), in sRGB: linearised
+ * The `P3_COLORS` as Display P3 with the sRGB transfer (as the P3 AVIF states it), in sRGB: linearized
  * with the sRGB curve, through the P3 colorants and back through sRGB's. The first two differ from the
  * P3 values by 15 or more in a channel.
  */

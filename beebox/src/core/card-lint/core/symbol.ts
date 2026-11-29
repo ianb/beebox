@@ -10,7 +10,7 @@
 import type { LintIssue } from "../../../cards/lint-format.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { countGraphemes } from "../../../shared/graphemes.js";
-import { isCssColour, CSS_COLOUR_FORMS } from "../../../shared/css-colour.js";
+import { isCssColor, CSS_COLOR_FORMS } from "../../../shared/css-color.js";
 import { MAX_GLYPH_GRAPHEMES } from "../../../shared/card-symbol.js";
 
 /**
@@ -64,11 +64,11 @@ export function symbolIssues(fields: Record<string, unknown>): LintIssue[] {
   }
   for (const key of ["foreground", "background"]) {
     const value = symbol[key];
-    if (typeof value !== "string" || isCssColour(value)) continue;
+    if (typeof value !== "string" || isCssColor(value)) continue;
     issues.push({
       type: "validation",
       severity: "warning",
-      message: `symbol.${key} is not a colour this box accepts (${CSS_COLOUR_FORMS}) — it is ignored`,
+      message: `symbol.${key} is not a color this box accepts (${CSS_COLOR_FORMS}) — it is ignored`,
     });
   }
   return issues;

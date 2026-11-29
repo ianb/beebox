@@ -118,7 +118,7 @@ void test("When the local file differs from the recorded hash, we don't overwrit
 `,
   });
 
-  // And the recorded hash is **not** updated (so if the user copies the parked version into place later, the next install can recognise it and overwrite cleanly):
+  // And the recorded hash is **not** updated (so if the user copies the parked version into place later, the next install can recognize it and overwrite cleanly):
 
   const entryBefore = (await readVersions(box))[REL];
   t.check(entryBefore, { sha256: sha("v1\n"), "installed-at": isoDate(), stock: "v1\n", pending: sha("v2\n") });
@@ -149,7 +149,7 @@ void test("listParkedTemplateUpdates returns the original relpaths that currentl
 
 // ## Bootstrap — pre-existing file with no recorded hash
 //
-// A box that was installed before the version tracker existed has files but no `template-versions.json` entry. If local matches the new template, we silently adopt the hash. If local doesn't match (could be user-edited or an old template version we can't recognise), we park — the conservative call:
+// A box that was installed before the version tracker existed has files but no `template-versions.json` entry. If local matches the new template, we silently adopt the hash. If local doesn't match (could be user-edited or an old template version we can't recognize), we park — the conservative call:
 void test("A box that was installed before the version tracker existed has files but no...", async (t) => {
   const box = await makeBox();
   await put({ box, rel: REL, content: "v1\n" });
@@ -170,7 +170,7 @@ void test("A box that was installed before the version tracker existed has files
 // a box still carrying it takes the update instead of parking — the case that
 // otherwise leaves the longest-running boxes silently frozen on old templates. A
 // hash that isn't listed still parks: the mechanism widens what counts as
-// recognised stock, it doesn't stop protecting edited files.
+// recognized stock, it doesn't stop protecting edited files.
 void test("priorStockHashes names stock content shipped before this file was tracked, so...", async (t) => {
   const run = async (local: string) => {
     const box = await makeBox();
@@ -223,7 +223,7 @@ void test("Guide templates regenerate their created-at timestamps every install.
 
 // ## Box-owned fields — a toggle doesn't freeze the box on old content
 //
-// Some card templates have fields the box owns as per-box *state* rather than definition — the canonical case is a schedule's `enabled`. `boxOwnedFields` strips those before the customised-or-not comparison, so a box that only toggled `enabled` still reads as unmodified stock and takes a definition update, with its own `enabled` carried onto the new version. Three cases, each starting from an installed v1 schedule:
+// Some card templates have fields the box owns as per-box *state* rather than definition — the canonical case is a schedule's `enabled`. `boxOwnedFields` strips those before the customized-or-not comparison, so a box that only toggled `enabled` still reads as unmodified stock and takes a definition update, with its own `enabled` carried onto the new version. Three cases, each starting from an installed v1 schedule:
 //
 // - the box only disables it, upstream ships v2: `overwritten`, with v2's definition and the box's `enabled: false` preserved (not parked, not re-enabled);
 // - the box disables it AND edits the definition: still `parked` — real customization is never clobbered;

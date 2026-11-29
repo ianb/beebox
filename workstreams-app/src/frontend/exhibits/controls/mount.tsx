@@ -15,7 +15,7 @@ import sheet from "../styles.css?inline";
 export const CONTROLS_HEIGHT_PX = 48;
 
 // styles.css styles :root and body, neither of which exists inside a shadow
-// tree, so the bar would inherit the page's font, colour, and colour scheme.
+// tree, so the bar would inherit the page's font, color, and color scheme.
 const HOST_BASELINE = ":host { display: block; font: 14px/1.4 system-ui, -apple-system, sans-serif; color: #292724; color-scheme: light; }";
 
 /** Appends the bar to the page. Nothing to do on a path with no store exhibit. */

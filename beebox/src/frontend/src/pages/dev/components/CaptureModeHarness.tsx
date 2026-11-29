@@ -91,8 +91,8 @@ const fakeBehavior: FakeUploadBehavior = { seconds: 4, fail: false };
 
 /**
  * A faithful upload double: it takes real time, reports real progress, and
- * honours the abort signal. An instant-resolving fake cannot show any of the
- * behaviour that actually broke in the field — serialization, the percentage
+ * honors the abort signal. An instant-resolving fake cannot show any of the
+ * behavior that actually broke in the field — serialization, the percentage
  * readout, Done-while-uploads-are-pending, or Skip.
  */
 async function fakeUpload(opts: {

@@ -9,7 +9,7 @@ discovered-in: worktree-app-shell — first full iOS suite run through bin/apple
 resolution: implemented
 ---
 
-Fixed by the commit that carries this issue's `Issue:` trailer. Both waits in `BoxScreenStoreTests` now also wait for `outbox.inFlight` to empty, which happens only after the attempt's save. The retry test failed after 144 of 200 iterations before the fix and passed 500/500 after. Its neighbour `testAnAnswerAfterLeaving…` had the same flake and passed 1200/1200 for the class. Full `bin/apple-test --ios` passed three times.
+Fixed by the commit that carries this issue's `Issue:` trailer. Both waits in `BoxScreenStoreTests` now also wait for `outbox.inFlight` to empty, which happens only after the attempt's save. The retry test failed after 144 of 200 iterations before the fix and passed 500/500 after. Its neighbor `testAnAnswerAfterLeaving…` had the same flake and passed 1200/1200 for the class. Full `bin/apple-test --ios` passed three times.
 
 `BoxScreenStoreTests.testThePersonsRetryOfAWaitingRowFollowsUp`
 (`ios-app/BeeBoxTests/BoxScreenStoreTests.swift:385`) failed once in a full
@@ -21,7 +21,7 @@ branch does not touch the box screen store.
 Likely cause, not verified: the test waits only for `store.followUp != nil`
 after the offline submit (`:392`), then retries the outbox entry (`:399`). It
 does not wait for the first submit to leave `outbox.inFlight`, which the
-neighbouring `testALaunchRetryOnlyUpdatesTheRows` does (`:410`,
+neighboring `testALaunchRetryOnlyUpdatesTheRows` does (`:410`,
 `client.submitted.count == 1 && store.outbox.inFlight.isEmpty`). Under load the
 retry can find the entry still in flight.
 
@@ -49,7 +49,7 @@ status is `.sending`, and `BoxScreenView.outboxRow` shows "Sending" with no
 Retry button.
 
 Fix (test only): wait for `store.followUp != nil && store.outbox.inFlight.isEmpty`,
-which is the same wait the neighbouring launch-retry test uses. After the fix,
+which is the same wait the neighboring launch-retry test uses. After the fix,
 500 of 500 iterations passed (load1 266 to 576).
 
 A class run (`BoxScreenStoreTests`, 30 iterations) found a second flake of the
