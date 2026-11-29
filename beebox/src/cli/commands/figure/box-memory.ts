@@ -11,6 +11,7 @@
  */
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
+import { isRecord } from "../../../shared/is-record.js";
 
 export interface BoxMemory {
   /** `memory.current` of the cgroup with the least headroom, in bytes. */
@@ -43,6 +44,17 @@ function readText(file: string): string | undefined {
   }
 }
 
+/** A file's text; "missing" only when it does not exist, `{ error }` for any other read failure. */
+function readTextOrMissing(file: string): string | "missing" | { error: string } {
+  try {
+    return readFileSync(file, "utf8").trim();
+  } catch (e) {
+    const code = isRecord(e) ? e["code"] : undefined;
+    if (code === "ENOENT" || code === "ENOTDIR") return "missing";
+    return { error: `${file} cannot be read (${typeof code === "string" ? code : "error"})` };
+  }
+}
+
 function readCount(file: string): number | undefined {
   const text = readText(file);
   if (text === undefined || !/^\d+$/u.test(text)) return undefined;
@@ -52,19 +64,21 @@ function readCount(file: string): number | undefined {
 /**
  * The `high` count of one cgroup. `memory.events.local` counts the cgroup's
  * own events; `memory.events` also counts its descendants', so a sibling box
- * crossing its own limit would raise the shared slice's count. The file
- * without `.local` is the fallback where `.local` is absent (an old kernel).
- * An error text when neither file can be read.
+ * crossing its own limit would raise the shared slice's count. Only the box's
+ * own cgroup (`own`) falls back to `memory.events` where `.local` is absent
+ * (an old kernel); an ancestor without `.local` contributes no count, so its
+ * headroom still applies but a sibling's throttling cannot stop this run.
+ * An error text when the file used cannot be read.
  */
-function highCount(dir: string): number | { unreadable: string } {
-  for (const name of ["memory.events.local", "memory.events"]) {
+function highCount(dir: string, own: boolean): number | { unreadable: string } {
+  for (const name of own ? ["memory.events.local", "memory.events"] : ["memory.events.local"]) {
     const text = readText(path.join(dir, name));
     if (text === undefined) continue;
     const line = text.split("\n").find((l) => l.startsWith("high "));
     const n = line === undefined ? 0 : Number(line.slice(5));
     return Number.isFinite(n) ? n : { unreadable: `${path.join(dir, name)} has no readable high count` };
   }
-  return { unreadable: `${path.join(dir, "memory.events")} cannot be read` };
+  return own ? { unreadable: `${path.join(dir, "memory.events")} cannot be read` } : 0;
 }
 
 /** Path of the process's cgroup (`0::<path>`), or undefined without cgroup v2. */
@@ -81,23 +95,26 @@ export interface BoxMemoryUnreadable {
 /**
  * The box's memory state. "unguarded" means no limit applies: no
  * `/proc/self/cgroup`, or every ancestor lacks `memory.high` (no controller)
- * or has `max`. A numeric `memory.high` whose `memory.current` or events
+ * or has `max`. A `memory.high` that exists but cannot be read, or a numeric `memory.high` whose `memory.current` or events
  * cannot be read is `{ unreadable }`, not unguarded.
  */
 export function readBoxMemory(options?: BoxMemoryOptions): BoxMemory | BoxMemoryUnreadable | "unguarded" {
   const root = options?.cgroupRoot ?? "/sys/fs/cgroup";
   const own = ownCgroup(options?.procCgroupFile ?? "/proc/self/cgroup");
   if (own === undefined) return "unguarded";
+  const ownRel = path.posix.normalize(`/${own}`);
   let tightest: BoxMemory | undefined;
   let events = 0;
-  for (let rel = path.posix.normalize(`/${own}`); ; rel = path.posix.dirname(rel)) {
+  for (let rel = ownRel; ; rel = path.posix.dirname(rel)) {
     const dir = path.join(root, rel);
-    const highText = readText(path.join(dir, "memory.high"));
+    const highRead = readTextOrMissing(path.join(dir, "memory.high"));
+    if (typeof highRead === "object") return { unreadable: highRead.error };
+    const highText = highRead === "missing" ? undefined : highRead;
     if (highText !== undefined && highText !== "max") {
       if (!/^\d+$/u.test(highText)) return { unreadable: `${path.join(dir, "memory.high")} holds ${JSON.stringify(highText)}` };
       const current = readCount(path.join(dir, "memory.current"));
       if (current === undefined) return { unreadable: `${path.join(dir, "memory.current")} cannot be read` };
-      const count = highCount(dir);
+      const count = highCount(dir, rel === ownRel);
       if (typeof count !== "number") return count;
       events += count;
       const here: BoxMemory = { current, high: Number(highText), highEvents: 0, limitName: path.posix.basename(rel) };

@@ -335,7 +335,11 @@ export class GpuRenderer {
       if (error instanceof Error && error.name === "AbortError") throw new GpuRenderError({ detail: `the GPU stopped during a ${w}×${h} device px frame (its device was lost or ran out of memory), with ${Math.round(this.held.bytes / 1048576) + Math.round(this.held.tileBytes / 1048576)} MB of pooled textures and kept rasters held`, cause: error });
       throw error;
     } finally {
-      await scopes.popAll();
+      // Encoding that threw leaves its scopes open: an allocation error they report (a page that failed to allocate) still poisons the arena.
+      if ((await scopes.popAll()).length > 0) {
+        this.#arena.destroy();
+        kept = false;
+      }
       for (const b of temp) b.destroy();
       if (!kept) for (const t of tiles) this.#rasters.discard(t.tex);
       this.#mesh.endFrame(kept);

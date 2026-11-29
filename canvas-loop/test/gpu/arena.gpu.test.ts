@@ -141,3 +141,36 @@ test("a frame whose arena page failed to allocate draws correctly on the next fr
     cold.destroy();
   }
 });
+
+test("a page allocation failure in a frame whose encoding then throws still drops the pages", async (t) => {
+  if (gpu === undefined) {
+    t.skip("Dawn found no GPU adapter on this machine");
+    return;
+  }
+  const device = gpu.device;
+  const rec = new SceneRecorder({ width: 200, height: 120 }, { text: await openTextMeasurer() });
+  const r = new GpuRenderer(gpu);
+  const cold = new GpuRenderer(gpu, { caches: false });
+  const make = device.createBuffer.bind(device);
+  // A present target without COPY_DST: encoding throws after the arena allocated its page.
+  const target = device.createTexture({ size: [400, 240], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT });
+  try {
+    let failed = 0;
+    device.createBuffer = (d: GPUBufferDescriptor): GPUBuffer => {
+      if (failed > 0 || d.size !== 4 * 1024 * 1024 || (d.usage & GPUBufferUsage.MAP_READ) !== 0) return make(d);
+      failed++;
+      return make({ ...d, usage: d.usage | GPUBufferUsage.MAP_READ });
+    };
+    await assert.rejects(r.present(rec.record((v) => scene(v, 0)).scene, { ratio: 2, target }), (e: unknown) => e instanceof GpuRenderError && e.message.includes("COPY_DST"), "encoding throws at the target check");
+    assert.equal(failed, 1, "the arena's page was the buffer that failed");
+    device.createBuffer = make;
+    assert.equal(r.held.arenaBytes, 0, "the invalid page is dropped although encoding threw first");
+    const px = await r.render(rec.record((v) => scene(v, 0)).scene, 2);
+    assert.deepEqual(px.data, (await cold.render(rec.record((v) => scene(v, 0)).scene, 2)).data, "the next valid frame draws what an uncached renderer draws");
+  } finally {
+    device.createBuffer = make;
+    target.destroy();
+    r.destroy();
+    cold.destroy();
+  }
+});
