@@ -281,7 +281,7 @@ struct PreparedBulkItem: Equatable, Sendable {
     var fileURL: URL
     /// Staged name, and the server's idempotency key for a retry of these bytes.
     var stagedFilename: String
-    /// The name the user would recognise; preserved into the landed batch.
+    /// The name the user would recognize; preserved into the landed batch.
     var originalName: String
     var mimeType: String
     var uploadedAt: String
