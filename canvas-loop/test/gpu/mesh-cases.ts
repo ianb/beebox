@@ -11,6 +11,7 @@ import type { Drawing, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
+import { GpuRenderError } from "../../src/scene/errors.js";
 import type { Pixels } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { rgbaAt } from "./render.js";
@@ -202,11 +203,12 @@ export async function meshCache(handle: GpuHandle): Promise<void> {
     assert.deepEqual((await cold.render(at(1), 2)).data, first.data, "uncached equals cached");
     assert.equal(cold.held.meshBuffers + cold.held.meshCpu, 0, "an uncached renderer keeps no meshes");
     assert.equal(cold.stats.meshes.uploaded, firstUpload, "an uncached frame uploads each chunk once, as a cold cached one does");
+    assert.ok(warm.held.meshChunks > 0 && warm.held.meshCpu === 0, `every uploaded chunk has freed its arrays (${String(warm.held.meshCpu)} bytes held)`);
     warm.release({ keepCpu: true });
     assert.equal(warm.held.meshBuffers + warm.held.meshTargets, 0, "a release frees every GPU buffer and target");
-    assert.ok(warm.held.meshCpu > 0, "keepCpu keeps the compiled chunks");
+    assert.equal(warm.held.meshChunks, 0, "keepCpu drops the uploaded chunks, whose arrays are gone");
     assert.deepEqual((await warm.render(at(1), 2)).data, first.data, "after a CPU-keeping release");
-    assert.equal(warm.stats.meshes.compiled, 0, "nothing compiles again after a CPU-keeping release");
+    assert.ok(warm.stats.meshes.compiled > 0, "the chunks compile again after a CPU-keeping release");
     warm.release();
     assert.equal(warm.held.meshCpu, 0, "a full release drops the chunks");
     assert.deepEqual((await warm.render(at(1), 2)).data, first.data, "after a full release");
@@ -222,6 +224,37 @@ export async function meshCache(handle: GpuHandle): Promise<void> {
   } finally {
     warm.destroy();
     cold.destroy();
+  }
+}
+
+/** A frame whose GPU work fails drops the chunks it uploaded: the next frame compiles them again and draws what a fresh renderer does. */
+export async function meshUploadFailure(handle: GpuHandle): Promise<void> {
+  const size = { width: 200, height: 120 };
+  const rec = new SceneRecorder(size, { text: await openTextMeasurer() });
+  const scene = rec.record((v) => v.place(v.picture({ key: "art", width: 200, height: 120 }, () => art(v)), 0, 0)).scene;
+  const fresh = new GpuRenderer(handle);
+  const r = new GpuRenderer(handle);
+  const queue = handle.device.queue;
+  const submit = queue.submit.bind(queue);
+  try {
+    const want = await fresh.render(scene, 2);
+    // A validation error inside the frame's error scopes: the frame reports it after its chunks were uploaded.
+    queue.submit = (buffers: Iterable<GPUCommandBuffer>): undefined => {
+      handle.device.createTexture({ size: [1, 1], format: "rgba8unorm", usage: 0 });
+      submit(buffers);
+    };
+    await assert.rejects(r.render(scene, 2), GpuRenderError);
+    queue.submit = submit;
+    assert.equal(r.held.meshChunks, 0, "the failed frame's chunks, all uploaded, are dropped");
+    assert.equal(r.held.meshBuffers, 0, "no buffers stay from the failed frame");
+    const again = await r.render(scene, 2);
+    assert.ok(r.stats.meshes.compiled > 0, "the next frame compiles the chunks again");
+    assert.deepEqual(again.data, want.data, "and draws what a fresh renderer draws");
+    assert.equal(r.held.meshCpu, 0, "its uploaded chunks free their arrays");
+  } finally {
+    queue.submit = submit;
+    fresh.destroy();
+    r.destroy();
   }
 }
 

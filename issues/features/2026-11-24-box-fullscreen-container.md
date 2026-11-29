@@ -25,3 +25,7 @@ So fullscreen belongs to where something is shown, not to the thing shown. The b
 - fixed bars outside `<body>` can cover the content.
 
 The plan's letterbox and `?full` sections can be reused.
+
+## Re-encounter (2026-11-28)
+
+Seen again while moving a large map figure (1440×900 canvas) from a standalone page into a real box (worktree-canvas-brushes). The standalone page had its own full-screen button around the figure and its controls. In the box, the figure is a chat-column embed at about 560 px wide, and nothing offers full screen. As a workaround, the figure's factory now calls `mount.requestFullscreen()` when `mountSketch`'s `onEvent` reports a press on its own "Full screen" `v.buttons` item. canvas-loop reports that press on the next animation frame, not inside the click, so Safari may refuse the request; this was checked headless only, not in a browser. The workaround also lives in every figure that wants it, and the fixed-size canvas is not letterboxed in the full-screen mount. A box container would remove all three problems.

@@ -110,7 +110,7 @@ export class GlyphCache {
   build(cells: readonly GlyphCell[], f: { device: GPUDevice; pool: TexturePool }): AtlasPage[] {
     const sizes = shelfPack(cells, Math.max(1024, ...cells.map((c) => c.w + 1)));
     return sizes.map((size, page) => {
-      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm" });
+      const tex = f.pool.acquire({ w: size.w, h: size.h, format: "r8unorm", exact: true });
       for (const c of cells) {
         if (c.slot?.page !== page) continue;
         f.device.queue.writeTexture({ texture: tex, origin: [c.slot.x, c.slot.y] }, c.alpha, { bytesPerRow: c.w }, [c.w, c.h]);

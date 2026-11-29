@@ -9,6 +9,7 @@
 // depth `less` (shader-mesh.ts); entering a clip at level k increments where
 // the stencil is k − 1 (so the members of a union count once), leaving
 // decrements where it is k; neither writes colour or depth.
+import type { Slice } from "./arena.js";
 import type { Frame } from "./frame.js";
 import { beginPass, timed } from "./frame.js";
 import type { GlyphQuad, Job, R } from "./jobs.js";
@@ -202,11 +203,10 @@ export class MeshPass {
     const glyphs = glyphBuffers(ops, { f, device: this.#device, layout: this.#gPage });
     // A band's slot: its offset and size in the batch (the mesh shader), then where it lies on the layer (the composite).
     for (let b = 0; b < bands; b++) new Float32Array(data, (slots.length + b) * UNIFORM_STRIDE, 6).set([0, b * BAND, w, Math.min(BAND, h - b * BAND), r.x0 - a.rect.x0, r.y0 + b * BAND - a.rect.y0]);
-    const uni = this.#device.createBuffer({ size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    this.#device.queue.writeBuffer(uni, 0, data);
-    f.temp.push(uni);
-    const g0 = this.#device.createBindGroup({ layout: this.#g0, entries: [{ binding: 0, resource: { buffer: uni, size: 48 } }, { binding: 1, resource: { buffer: uni, size: 16 } }] });
-    const c0 = this.#device.createBindGroup({ layout: this.#c0, entries: [{ binding: 0, resource: t.resolve.createView() }, { binding: 1, resource: { buffer: uni, size: 32 } }] });
+    // Dynamic offsets are from the slice's start (a multiple of the uniform offset alignment).
+    const uni = f.arena.write(data);
+    const g0 = this.#device.createBindGroup({ layout: this.#g0, entries: [{ binding: 0, resource: { buffer: uni.buffer, offset: uni.offset, size: 48 } }, { binding: 1, resource: { buffer: uni.buffer, offset: uni.offset, size: 16 } }] });
+    const c0 = this.#device.createBindGroup({ layout: this.#c0, entries: [{ binding: 0, resource: t.resolve.createView() }, { binding: 1, resource: { buffer: uni.buffer, offset: uni.offset, size: 32 } }] });
     for (let b = 0; b < bands; b++) {
       const y0 = r.y0 + b * BAND;
       const bh = Math.min(BAND, r.y1 - y0);
@@ -241,18 +241,18 @@ export class MeshPass {
     let ref = -1;
     let slot = -1;
     let group: GPUBindGroup | undefined;
-    let buffers: GPUBuffer | undefined;
+    let buffers: Slice | undefined;
     const pipeline = (p: Pipe): void => {
       if (pipe !== p) pass.setPipeline(this.#pipes[p]);
       pipe = p;
     };
-    const set = (s: { ref: number; slot: number; group: GPUBindGroup; vb: GPUBuffer; ib: GPUBuffer; format: GPUIndexFormat }): void => {
+    const set = (s: { ref: number; slot: number; group: GPUBindGroup; vb: Slice; ib: Slice; format: GPUIndexFormat }): void => {
       if (ref !== s.ref) pass.setStencilReference(s.ref);
       if (slot !== s.slot) pass.setBindGroup(0, a.g0, [s.slot * UNIFORM_STRIDE, a.bandAt]);
       if (group !== s.group) pass.setBindGroup(1, s.group);
       if (buffers !== s.vb) {
-        pass.setVertexBuffer(0, s.vb);
-        pass.setIndexBuffer(s.ib, s.format);
+        pass.setVertexBuffer(0, s.vb.buffer, s.vb.offset, s.vb.size);
+        pass.setIndexBuffer(s.ib.buffer, s.format, s.ib.offset, s.ib.size);
       }
       [ref, slot, group, buffers] = [s.ref, s.slot, s.group, s.vb];
     };

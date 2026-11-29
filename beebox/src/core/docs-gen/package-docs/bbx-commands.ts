@@ -191,7 +191,7 @@ function bbxCommandsCore(): string[] {
     "`_tmp/figure-run/…/out/` (it prints the path); warnings and errors are printed, and an error exits",
     "non-zero. It type-checks the entry and its imports first and does not run a sketch with a type",
     "error. `--scene` writes each captured frame's drawing as an outline into the transcript",
-    "(`--scene first`: only the first). An `<entry stem>-events.json` beside the entry scripts input. See",
+    "(`--scene first`: only the first). An `<entry stem>-events.json` beside the entry scripts input. A run stopped for memory reflects the box's state; retrying at once stops again. See",
     `\`${BOX_PACKAGE_DOCS}/card-figure.md\`, "Checking a canvas-loop figure".`,
     "",
     "## bbx answer",

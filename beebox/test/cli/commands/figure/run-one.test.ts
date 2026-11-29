@@ -7,7 +7,10 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { NoGpuAdapterError } from "@ianbicking/canvas-loop/headless";
-import { runErrorText } from "../../../../src/cli/commands/figure/run-one.js";
+import { promises as fs } from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { INTERNAL_REFUSAL, runFigureOne, runErrorText } from "../../../../src/cli/commands/figure/run-one.js";
 
 void test("No GPU adapter names possible causes and says to ask the boxholder; other errors keep their message", (t) => {
   t.check(
@@ -16,4 +19,17 @@ void test("No GPU adapter names possible causes and says to ask the boxholder; o
   );
   t.check(runErrorText(new Error("initial param \"sped\": the sketch declares no such param")), "initial param \"sped\": the sketch declares no such param");
   t.end();
+});
+
+void test("A job file without the parent's token is refused", async (t) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "bbx-run-one-"));
+  t.teardown(() => fs.rm(dir, { recursive: true, force: true }));
+  const jobFile = path.join(dir, "job.json");
+  await fs.writeFile(jobFile, JSON.stringify({ compiled: path.join(dir, "entry.mjs"), outDir: path.join(dir, "out"), token: "forged" }));
+  const out = t.capture(process.stdout, "write");
+  await runFigureOne(jobFile);
+  const lines = out.args().map(([chunk]) => String(chunk));
+  out.restore();
+  t.check(lines, [`${JSON.stringify({ errors: [INTERNAL_REFUSAL] })}\n`]);
+  t.check(INTERNAL_REFUSAL, "`run-one` is internal: run `bbx figure run <card>`");
 });

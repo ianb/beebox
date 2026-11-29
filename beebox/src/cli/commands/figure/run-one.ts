@@ -11,6 +11,7 @@ import type { ParamsDecl } from "@ianbicking/canvas-loop";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import type { FigureJob } from "./run.js";
+import { JOB_TOKEN_ENV, type FigureJobFile } from "./run-job.js";
 
 /** Frames run after the last scripted event when `--frames` is not given. */
 const TAIL_FRAMES = 60;
@@ -56,9 +57,12 @@ export function runErrorText(error: unknown): string {
   return errorMessage(error);
 }
 
-function isJob(value: unknown): value is FigureJob {
+function isJob(value: unknown): value is FigureJobFile {
   return isRecord(value) && typeof value["compiled"] === "string" && typeof value["outDir"] === "string";
 }
+
+/** The refusal for a call that did not come from `figure run`. */
+export const INTERNAL_REFUSAL = "`run-one` is internal: run `bbx figure run <card>`";
 
 /** Run the job in `jobFile`; prints `{ transcript?, framesRun?, imageCount?, errors, warnings? }` as the last stdout line. */
 export async function runFigureOne(jobFile: string): Promise<void> {
@@ -66,6 +70,12 @@ export async function runFigureOne(jobFile: string): Promise<void> {
   const parsed: unknown = JSON.parse(await fs.readFile(jobFile, "utf8"));
   if (!isJob(parsed)) {
     process.stdout.write(`${JSON.stringify({ errors: ["figure run-one: malformed job file"] })}\n`);
+    return;
+  }
+  // Handshake variable set only by runFigureJob for its own child; not configuration, so it bypasses lib/env.ts.
+  const token = process.env[JOB_TOKEN_ENV];
+  if (token === undefined || token === "" || parsed.token !== token) {
+    process.stdout.write(`${JSON.stringify({ errors: [INTERNAL_REFUSAL] })}\n`);
     return;
   }
   const job = parsed;

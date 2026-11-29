@@ -1,5 +1,6 @@
 // A mesh batch's glyph quads (mesh-pass.ts) as vertices: one vertex and one
 // index buffer per batch each frame, drawn page run by page run.
+import type { Slice } from "./arena.js";
 import type { Frame } from "./frame.js";
 import type { Op } from "./mesh-pass.js";
 
@@ -16,8 +17,8 @@ interface GlyphRange {
 /** A batch's glyph vertices and indices this frame, and each glyph op's runs in them. */
 export interface GlyphDraws {
   readonly ops: ReadonlyMap<Op, readonly GlyphRange[]>;
-  readonly vb: GPUBuffer | undefined;
-  readonly ib: GPUBuffer | undefined;
+  readonly vb: Slice | undefined;
+  readonly ib: Slice | undefined;
 }
 
 /**
@@ -84,11 +85,5 @@ const { f, device } = a;
     if (pages.length > 0) ranges.set(op, pages);
   }
   if (all.length === 0) return { ops: ranges, vb: undefined, ib: undefined };
-  const buffer = (data: ArrayBufferView<ArrayBuffer>, usage: number): GPUBuffer => {
-    const b = device.createBuffer({ size: Math.max(16, Math.ceil(data.byteLength / 4) * 4), usage: usage | GPUBufferUsage.COPY_DST });
-    device.queue.writeBuffer(b, 0, data);
-    f.temp.push(b);
-    return b;
-  };
-  return { ops: ranges, vb: buffer(v, GPUBufferUsage.VERTEX), ib: buffer(Uint32Array.from(all), GPUBufferUsage.INDEX) };
+  return { ops: ranges, vb: f.arena.write(v), ib: f.arena.write(Uint32Array.from(all)) };
 }
