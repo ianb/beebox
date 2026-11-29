@@ -27,6 +27,8 @@ A production box ran several background agents in one box. Each had to coordinat
 
 The guard also refused or stopped renders that should have fit: even 3-frame runs were refused or stopped. Before one render the guard reported the box at 1.88 to 1.89 of 2.00 GiB, while the processes at that moment summed to roughly 0.6 GB plus a browser of about 650 MB.
 
-## Open question (unverified): the guard may count reclaimable cache
+## Fixed (2026-11-29): the guard counted reclaimable cache
 
-`readBoxMemory` reads `memory.current` (`beebox/src/cli/commands/figure/box-memory.ts:17,115`). In cgroup v2, `memory.current` includes reclaimable page cache. The watchdog also stops the run when `memory.highEvents` rises above its start value (`beebox/src/cli/commands/figure/run-job.ts:165`), and reclaim of cache can raise that count. So the guard may refuse or stop renders on a box that is mostly cache. The code does not read `memory.stat` (for example `inactive_file`) to subtract cache. Check the numbers on a live box before changing the guard: compare `memory.current` with the sum of `anon` and `kernel` in `memory.stat` at a refusal.
+Confirmed on production (read-only): one box's `memory.current` was 1.39 GB, of which `anon` was 0.48 GB, `inactive_file` 0.27 GB and `slab_reclaimable` 0.41 GB. The shared boxes slice was at 2.56 of 3.00 GB, with 0.91 GB of the same reclaimable cache, so the slice's 0.45 GB of apparent headroom refused every render. The box's `memory.events.local` `high` count was 1.5 million, so any rise stopped a running render.
+
+The guard now subtracts `inactive_file` and `slab_reclaimable` from `memory.current`, and stops a render on memory stall (`memory.pressure` `full avg10` of 10% or more in the box's own cgroup) instead of on the `high` event count (`beebox/src/cli/commands/figure/box-memory.ts`, `run-job.ts`).
