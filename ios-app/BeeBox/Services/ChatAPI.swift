@@ -242,7 +242,7 @@ struct ChatAPI: Sendable {
     }
 
     /// `batch` files the upload under one directory per composed message
-    /// (`ComposerUploadBatch`). Nil uploads keep the server's flat behaviour,
+    /// (`ComposerUploadBatch`). Nil uploads keep the server's flat behavior,
     /// which is what a draft restored from before batches existed gets.
     func uploadFile(
         data: Data,

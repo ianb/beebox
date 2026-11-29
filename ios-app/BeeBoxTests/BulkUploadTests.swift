@@ -3,7 +3,7 @@ import XCTest
 
 /// Covers the native bulk-upload client: request shaping against
 /// `beebox/docs/mobile-contract.md` §5.6, and the coordinator's bounded
-/// queue / retry behaviour. The transport is stubbed, so these run anywhere;
+/// queue / retry behavior. The transport is stubbed, so these run anywhere;
 /// the memory-and-payload properties they protect can only be *confirmed* on a
 /// real device (see `docs/plans/chat-photo-batch-upload.md`).
 final class BulkUploadTests: XCTestCase {
