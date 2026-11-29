@@ -11,15 +11,16 @@
 // reads its surroundings (smudge, wet, wash, hatching, lighting) is one layer
 // over its whole extent instead (picture-reads.ts). Tiles not placed in the
 // last two frames stay kept while they and the recordings they hold fit in
-// 32 MB, least recently placed destroyed first, so a pose a walk cycle shows again is reused; past 256 MB
-// in all, the least recently placed go first. No texture is held outside that
-// count.
+// 32 MB, least recently placed destroyed first, so a pose a walk cycle shows again is reused; past the
+// budget in all (view-budget.ts: six views' worth, at most 256 MB), the least recently placed go first,
+// never one placed in the frame just drawn. No texture is held outside that count.
 import type { PictureVersion } from "../scene/nodes.js";
 import type { MarkPeak } from "./peaks.js";
 import { weightOf } from "../scene/weight.js";
 import type { R } from "./jobs.js";
 import { heightOf, widthOf } from "./jobs.js";
 import { GpuRenderError } from "../scene/errors.js";
+import { viewBudget } from "./view-budget.js";
 
 /** Tile side in device pixels. */
 export const TILE = 2048;
@@ -79,8 +80,8 @@ export function tilesOver(r: R, phase: readonly [number, number]): R[] {
   const xs = spans(r.x0, r.x1, phase[0]);
   return spans(r.y0, r.y1, phase[1]).flatMap(([y0, y1]) => xs.map(([x0, x1]) => ({ x0, y0, x1, y1 })));
 }
-/** Bytes of kept raster textures before the least recently placed are destroyed. */
-const BUDGET = 256 * 1024 * 1024;
+/** The most bytes of kept raster textures before the least recently placed are destroyed (view-budget.ts). */
+const CEILING = 256 * 1024 * 1024;
 /** Bytes of kept tiles not placed in the last two frames (a walk cycle's other poses) before the least recently placed of them are destroyed. */
 const IDLE_BUDGET = 32 * 1024 * 1024;
 const USES = 0x10 | 0x04 | 0x01 | 0x02; // RENDER_ATTACHMENT | TEXTURE_BINDING | COPY_SRC | COPY_DST
@@ -99,6 +100,7 @@ export class RasterCache {
   readonly #enabled: boolean;
   readonly #tiles = new Map<PictureVersion, Map<string, KeptTile>>();
   #frame = 0;
+  #budget = CEILING;
   hits = 0;
   drawn = 0;
 
@@ -107,8 +109,10 @@ export class RasterCache {
     this.#enabled = enabled;
   }
 
-  beginFrame(): void {
+  /** A new frame on a view of `view` device px. */
+  beginFrame(view: { readonly w: number; readonly h: number }): void {
     this.#frame++;
+    this.#budget = viewBudget(view, CEILING);
     this.hits = 0;
     this.drawn = 0;
   }
@@ -158,7 +162,7 @@ export class RasterCache {
     tex.destroy();
   }
 
-  /** After a frame: destroy the least recently placed tiles while those not placed in the last two frames pass `IDLE_BUDGET`, or all of them pass `BUDGET`. */
+  /** After a frame: destroy the least recently placed tiles while those not placed in the last two frames pass `IDLE_BUDGET`, or all of them pass the budget; never one placed this frame. */
   endFrame(): void {
     const all: { version: PictureVersion; key: string; tile: KeptTile }[] = [];
     for (const [version, map] of this.#tiles) for (const [key, tile] of map) all.push({ version, key, tile });
@@ -167,9 +171,10 @@ export class RasterCache {
     // A kept tile keeps its version's recording alive (the recorder may have dropped it): it counts with the tile.
     const idleCost = (e: { version: PictureVersion; tile: KeptTile }): number => (idle(e.tile) ? tileBytes(e.tile) + weightOf(e.version) : 0);
     let idleBytes = all.reduce((n, e) => n + idleCost(e), 0);
-    if (bytes <= BUDGET && idleBytes <= IDLE_BUDGET) return;
+    const budget = this.#budget;
+    if (bytes <= budget && idleBytes <= IDLE_BUDGET) return;
     for (const e of all.toSorted((a, b) => a.tile.frame - b.tile.frame)) {
-      if (bytes <= BUDGET && idleBytes <= IDLE_BUDGET) break;
+      if ((bytes <= budget && idleBytes <= IDLE_BUDGET) || e.tile.frame === this.#frame) break;
       bytes -= tileBytes(e.tile);
       idleBytes -= idleCost(e);
       this.#drop(e.version, e.key);

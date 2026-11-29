@@ -214,7 +214,7 @@ export class MeshPlacer {
       const clip = e.clip === undefined ? undefined : this.#cache.clip(e.clip, { step, colors: this.#colors });
       if (clip !== undefined) w.used.push(clip);
       const cbox = e.clip === undefined ? undefined : e.clip.map(geomBox).reduce((u, b) => ({ x0: Math.min(u.x0, b.x0), y0: Math.min(u.y0, b.y0), x1: Math.max(u.x1, b.x1), y1: Math.max(u.y1, b.y1) }));
-      if (clip !== undefined && cbox !== undefined) this.#enter(w, { kept: clip, first: 0, count: clip.chunk.indices.length, m: a.m, box: this.#device(a.m, cbox, w) });
+      if (clip !== undefined && cbox !== undefined) this.#enter(w, { kept: clip, first: 0, count: clip.chunk.indexCount, m: a.m, box: this.#device(a.m, cbox, w) });
       this.#program(e.body, { ...a, m: mul(a.m, e.m), wrap: (ns) => a.wrap([e.wrap(ns)]) });
       if (clip !== undefined) this.#leave(w);
     }

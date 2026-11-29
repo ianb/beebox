@@ -3,18 +3,26 @@
 // first drawn. A chunk is a pure function of its nodes and step, so a frame
 // drawn from kept chunks, from fresh ones (`caches: false`: compiled and
 // uploaded every frame, freed after) or after a release gives the same bytes.
-// Past 128 MB of GPU buffers or of CPU arrays the least recently drawn chunks
-// not drawn this frame are dropped, both parts together.
+// A kept chunk's CPU arrays are freed once the frame that uploaded it has
+// validated; a frame that fails drops every chunk it uploaded, so the next one
+// compiles them again. Past the budget (view-budget.ts: six views' worth, at
+// most 128 MB) of GPU buffers or of CPU arrays (chunks not yet uploaded, such
+// as those compiled only to test eligibility) the least recently drawn chunks
+// not drawn in the last frame are dropped.
 import type { ColorParser } from "../scene/colors.js";
 import type { Geom, SceneNode } from "../scene/nodes.js";
+import { GpuRenderError } from "../scene/errors.js";
+import type { Slice } from "./arena.js";
 import type { Chunk } from "./mesh-builder.js";
 import { clipChunk, compileChunk } from "./mesh-compile.js";
+import { viewBudget } from "./view-budget.js";
 
-const BUDGET = 128 * 1024 * 1024;
+const CEILING = 128 * 1024 * 1024;
 
 export interface MeshGpu {
-  readonly vb: GPUBuffer;
-  readonly ib: GPUBuffer;
+  /** Each a whole buffer of its own, as a slice (arena.ts) so a chunk and a frame's glyphs bind alike. */
+  readonly vb: Slice;
+  readonly ib: Slice;
   readonly format: GPUIndexFormat;
   readonly group: GPUBindGroup;
   readonly bytes: number;
@@ -41,6 +49,8 @@ export class MeshCache {
   /** Every kept chunk, least recently drawn first. */
   readonly #lru = new Map<Kept, { slot: Slot; step: number }>();
   #frame = 0;
+  /** Kept chunks uploaded this frame: their arrays are freed when it validates (`endFrame`). */
+  #uploadedNow: Kept[] = [];
   /** This frame: chunks compiled and bytes uploaded. */
   compiled = 0;
   uploaded = 0;
@@ -55,24 +65,36 @@ export class MeshCache {
     let cpu = 0;
     for (const k of this.#lru.keys()) {
       gpu += k.gpu?.bytes ?? 0;
-      cpu += k.chunk.bytes;
+      cpu += k.chunk.cpu === undefined ? 0 : k.chunk.bytes;
     }
     return { meshBuffers: gpu, meshCpu: cpu, meshChunks: this.#lru.size };
   }
 
-  /** A new frame: drop what is past the budgets, least recently drawn first, never what the last frame drew. */
-  beginFrame(): void {
+  /** A new frame on a view of `view` device px: drop what is past the budgets, least recently drawn first, never what the last frame drew. */
+  beginFrame(view: { readonly w: number; readonly h: number }): void {
+    const budget = viewBudget(view, CEILING);
     this.#frame++;
     this.compiled = 0;
     this.uploaded = 0;
     let { meshBuffers: gpu, meshCpu: cpu } = this.held;
     for (const [k, where] of this.#lru) {
-      if (gpu <= BUDGET && cpu <= BUDGET) break;
+      if (gpu <= budget && cpu <= budget) break;
       if (k.frame >= this.#frame - 1) continue;
       gpu -= k.gpu?.bytes ?? 0;
-      cpu -= k.chunk.bytes;
+      cpu -= k.chunk.cpu === undefined ? 0 : k.chunk.bytes;
       this.#drop(k, where);
     }
+  }
+
+  /** The frame ended: when it validated (`ok`), chunks it uploaded free their arrays; else they are dropped, to be compiled again. */
+  endFrame(ok: boolean): void {
+    for (const k of this.#uploadedNow) {
+      const where = this.#lru.get(k);
+      if (where === undefined) continue;
+      if (ok) k.chunk.cpu = undefined;
+      else this.#drop(k, where);
+    }
+    this.#uploadedNow = [];
   }
 
   #drop(...[k, where]: [Kept, { slot: Slot; step: number }]): void {
@@ -153,7 +175,9 @@ export class MeshCache {
   /** `k`'s GPU buffers, uploaded if not yet; a chunk not kept (caches off) is freed with the frame (`temp`). */
   gpu(...[k, a]: [Kept, { layout: GPUBindGroupLayout; temp: GPUBuffer[] }]): MeshGpu {
     if (k.gpu !== undefined) return k.gpu;
-    const c = k.chunk;
+    const c = k.chunk.cpu;
+    // A chunk frees its arrays only with buffers in place; a release that drops the buffers drops the chunk too.
+    if (c === undefined) throw new GpuRenderError({ detail: "a kept mesh chunk without buffers has no arrays left to upload" });
     const make = (data: ArrayBufferView<ArrayBuffer> | ArrayBuffer, usage: number): GPUBuffer => {
       const size = Math.max(16, Math.ceil(data.byteLength / 4) * 4);
       const buf = this.#device.createBuffer({ size, usage: usage | GPUBufferUsage.COPY_DST });
@@ -174,20 +198,22 @@ export class MeshCache {
     const group = this.#device.createBindGroup({ layout: a.layout, entries: [{ binding: 0, resource: { buffer: paints } }, { binding: 1, resource: { buffer: stops } }] });
     const bytes = vb.size + ib.size + paints.size + stops.size;
     this.uploaded += bytes;
-    const gpu = { vb, ib, format: c.indices instanceof Uint16Array ? "uint16" as const : "uint32" as const, group, bytes, buffers: [vb, ib, paints, stops] };
+    const gpu = { vb: { buffer: vb, offset: 0, size: vb.size }, ib: { buffer: ib, offset: 0, size: ib.size }, format: c.indices instanceof Uint16Array ? "uint16" as const : "uint32" as const, group, bytes, buffers: [vb, ib, paints, stops] };
     // A chunk not kept (caches off, a background) is uploaded once for its frame and freed once the frame is submitted.
     if (!this.#enabled || !this.#lru.has(k)) a.temp.push(...gpu.buffers);
+    else this.#uploadedNow.push(k);
     k.gpu = gpu;
     return gpu;
   }
 
-  /** Free every GPU buffer (sleep, device loss); with `keepCpu` the compiled chunks stay, else they go too. */
+  /**
+   * Free every GPU buffer (sleep, device loss), and the chunks that held them: their arrays are gone, and a chunk is
+   * compiled again from its nodes. With `keepCpu` the chunks never uploaded (still holding arrays) stay.
+   */
   release(options?: { keepCpu?: boolean }): void {
-    for (const [k, where] of [...this.#lru]) {
-      for (const b of k.gpu?.buffers ?? []) b.destroy();
-      k.gpu = undefined;
-      if (options?.keepCpu !== true) this.#drop(k, where);
-    }
+    this.#uploadedNow = [];
+    for (const [k, where] of [...this.#lru]) if (options?.keepCpu !== true || k.gpu !== undefined || k.chunk.cpu === undefined) this.#drop(k, where);
     if (options?.keepCpu !== true) this.#byFirst = new WeakMap();
   }
 }
+
