@@ -138,7 +138,7 @@ export function encodeJob(job: Job, f: Frame): void {
   const itemRecsAll = items.map((x) => (pipeOf(x.it) === "backdrop" ? x.recs.map((r) => ({ ...r, bd: x.box })) : x.recs));
   const all: Rec[] = itemRecsAll.flat();
   const packed = pack(all, { rect: job.rect, tex });
-  const g0 = f.device.createBindGroup({ layout: f.pipes.g0, entries: [{ binding: 0, resource: { buffer: storage(f, packed.draws) } }, { binding: 1, resource: { buffer: storage(f, packed.stops) } }, { binding: 2, resource: { buffer: storage(f, packed.edges) } }] });
+  const g0 = f.device.createBindGroup({ layout: f.pipes.g0, entries: [{ binding: 0, resource: storage(f, packed.draws) }, { binding: 1, resource: storage(f, packed.stops) }, { binding: 2, resource: storage(f, packed.edges) }] });
   let index = 0;
   const draw = (pass: GPURenderPassEncoder, a: { t: Textures; count: number }): void => {
     pass.setBindGroup(0, g0);

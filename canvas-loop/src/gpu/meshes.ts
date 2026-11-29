@@ -34,8 +34,8 @@ export class Meshes {
   }
 
   /** This frame's placer, or undefined when the path is off. */
-  beginFrame(...[colors, glyphs, kept]: [ColorParser, GlyphCache, { rasters: RasterCache; images: ImageCache }]): MeshPlacer | undefined {
-    this.#cache.beginFrame();
+  beginFrame(...[colors, glyphs, kept]: [ColorParser, GlyphCache, { rasters: RasterCache; images: ImageCache; view: { w: number; h: number } }]): MeshPlacer | undefined {
+    this.#cache.beginFrame(kept.view);
     this.#pass.beginFrame();
     this.#memo.still.beginFrame(kept.rasters);
     this.#placer = this.#on ? new MeshPlacer({ cache: this.#cache, colors, glyphs, memo: this.#memo, ...kept }) : undefined;
@@ -57,7 +57,12 @@ export class Meshes {
     this.#pass.encodeInto(job, { ...into, cache: this.#cache });
   }
 
-  /** Free GPU buffers and targets (sleep, loss); with `keepCpu` compiled chunks stay. */
+  /** The frame ended, validated (`ok`) or not: see `MeshCache.endFrame`. */
+  endFrame(ok: boolean): void {
+    this.#cache.endFrame(ok);
+  }
+
+  /** Free GPU buffers and targets (sleep, loss), and the chunks uploaded; with `keepCpu` chunks never uploaded stay. */
   release(options?: { keepCpu?: boolean }): void {
     // The frame's placer and the kept text layouts hold glyph cells whose bitmaps a release frees.
     this.#placer = undefined;

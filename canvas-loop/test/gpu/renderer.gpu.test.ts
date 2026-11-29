@@ -32,7 +32,7 @@ import { casterHeights, casterOnCaster, casterOutlineFringe, lightPeaks, smoothP
 import { halfOverReceiver, materialLayerCount, nonReceivingCaster, placedNonReceiver, skyKeepsLight, translucentNonReceiver } from "./receives-shadow-cases.js";
 import { SHAPE_CELLS, drawShapesDraft } from "./shapes.js";
 import { cacheEquivalence, haloMovedOnePixel, portFrames, sameWarmColdOff, washMovedAcrossOrigin } from "./cache-cases.js";
-import { meshCache, meshClips, meshHairlines, meshKinds, meshShared, meshStill } from "./mesh-cases.js";
+import { meshCache, meshClips, meshHairlines, meshKinds, meshShared, meshStill, meshUploadFailure } from "./mesh-cases.js";
 import { budgetConverges, emitSparksBatch, everyPlacementSnaps, hugeArcStart, nestedTilesNeverRefused, originCrossingBatches, overlappingContourClip, poseCycleReuse, rasterMemory, smudgeAcrossTiles, tilePlacedTwice, wideReadingKeepsGrid, wideReadingPicture } from "./raster-cases.js";
 import { frameBudget, mildSkewDraws, nestedThinFeature, turnHistories, turnThroughZero, turnedMaskAndBlend, turningOncePerStep, unevenAndOversized, washReadDomain } from "./turn-cases.js";
 import { keptPictureFaint, measuredTileFaint, peakVariantSameBytes, peaksMeasured } from "./peak-cases.js";
@@ -276,6 +276,7 @@ onGpu("the mesh path's stencil clips: polygons, unions, nested and disjoint clip
 onGpu("hairlines on the mesh path stay continuous and as dark as the tile path's", meshHairlines);
 onGpu("a drawing shared by several pictures compiles once; a background fills each picture's box", meshShared);
 onGpu("mesh frames are the same warm, uncached, after a release and after any zoom history", meshCache);
+onGpu("a frame whose GPU work fails drops the mesh chunks it uploaded", meshUploadFailure);
 onGpu("a still placement keeps its layer and composites it, with the same bytes", meshStill);
 onGpu("a clip to a path whose contours overlap keeps winding coverage", overlappingContourClip);
 onGpu("a wide picture that reads its surroundings is one layer over what can be seen of it", wideReadingPicture);

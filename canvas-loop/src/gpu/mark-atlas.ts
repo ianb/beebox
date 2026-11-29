@@ -8,6 +8,7 @@
 // stamps'. A mark's draw then reads its slot (src 3 or 4 in the draw shader),
 // so a mark's opacity applies once however many dabs, capsules or strips
 // overlap.
+import type { BufferArena } from "./arena.js";
 import type { BristleBrush } from "../core/brush/types.js";
 import type { AtlasPage } from "./atlas.js";
 import { shelfPack } from "./atlas.js";
@@ -106,10 +107,10 @@ export class MarkAtlas {
    * it draws them, its first pass clearing it and later ones with `loadOp:
    * "load"`. With one batch, each page has one pass.
    */
-  build(marks: readonly TexMark[], f: { enc: GPUCommandEncoder; pool: TexturePool; temp: GPUBuffer[]; timer: PassTimer | undefined; stats: FrameStats }): AtlasPage[] {
+  build(marks: readonly TexMark[], f: { enc: GPUCommandEncoder; pool: TexturePool; temp: GPUBuffer[]; arena: BufferArena; timer: PassTimer | undefined; stats: FrameStats }): AtlasPage[] {
     const widest = marks.reduce((w, m) => Math.max(w, widthOf(m.box) + 1), 0);
     const sizes = shelfPack(marks, Math.min(MAX, Math.max(widest, 1024)));
-    const texs = sizes.map((size) => f.pool.acquire({ w: size.w, h: size.h, format: "rgba8unorm" }));
+    const texs = sizes.map((size) => f.pool.acquire({ w: size.w, h: size.h, format: "rgba8unorm", exact: true }));
     const begun = new Set<number>();
     const pass = (page: number, gpu: BatchDraws | undefined): void => {
       const tex = texs[page];
@@ -117,10 +118,10 @@ export class MarkAtlas {
       const first = !begun.has(page);
       begun.add(page);
       const p = f.enc.beginRenderPass({ colorAttachments: [{ view: tex.createView(), loadOp: first ? "clear" : "load", clearValue: [0, 0, 0, 0], storeOp: "store" }], ...timed(f, "marks") });
-      const uni = this.#buffer(new Float32Array([tex.width, tex.height, 0, 0]), { usage: GPUBufferUsage.UNIFORM, temp: f.temp });
+      const uni = f.arena.write(new Float32Array([tex.width, tex.height, 0, 0]));
       const bind = (pipe: GPURenderPipeline): void => {
         p.setPipeline(pipe);
-        p.setBindGroup(0, this.#device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uni } }] }));
+        p.setBindGroup(0, this.#device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: uni }] }));
       };
       for (const d of gpu?.draws ?? []) {
         const r = gpu === undefined ? undefined : within(d.ranges.get(page), gpu.batch);
@@ -186,6 +187,31 @@ export class MarkAtlas {
     pass.setVertexBuffer(0, this.#buffer(data, { usage: GPUBufferUsage.VERTEX, temp: f.temp }));
     pass.draw(6, data.length / DAB_FLOATS);
     pass.end();
+  }
+
+  /** Verification: draw `capsules` on one page of `size` and read its alpha back, row by row (GpuRenderer.capsulePage). */
+  async capsulePage(capsules: Float32Array<ArrayBuffer>, size: { width: number; height: number }): Promise<Uint8Array> {
+    const device = this.#device;
+    const temp: GPUBuffer[] = [];
+    const tex = device.createTexture({ size: [size.width, size.height], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+    try {
+      const enc = device.createCommandEncoder();
+      this.drawCapsules(capsules, { enc, tex, temp });
+      const bytesPerRow = Math.ceil((size.width * 4) / 256) * 256;
+      const read = device.createBuffer({ size: bytesPerRow * size.height, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+      temp.push(read);
+      enc.copyTextureToBuffer({ texture: tex }, { buffer: read, bytesPerRow }, [size.width, size.height]);
+      device.queue.submit([enc.finish()]);
+      await read.mapAsync(GPUMapMode.READ);
+      const src = new Uint8Array(read.getMappedRange());
+      const alpha = new Uint8Array(size.width * size.height);
+      for (let y = 0; y < size.height; y++) for (let x = 0; x < size.width; x++) alpha[y * size.width + x] = src[y * bytesPerRow + x * 4 + 3] ?? 0;
+      read.unmap();
+      return alpha;
+    } finally {
+      for (const b of temp) b.destroy();
+      tex.destroy();
+    }
   }
 
   #buffer(data: Float32Array, b: { usage: number; temp: GPUBuffer[] }): GPUBuffer {
