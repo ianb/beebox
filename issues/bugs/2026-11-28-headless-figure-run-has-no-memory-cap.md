@@ -1,0 +1,28 @@
+---
+title: "A headless figure run has no memory cap, so one large run can stall every box on the server"
+workstream: unattached
+area: figures
+labels: [production, resources]
+filed-by: agent
+discovered-by: human
+discovered-in: worktree-canvas-brushes — a figure card on production failed to load its module and a chat message stayed queued (2026-11-28)
+---
+
+On production (3.8 GB RAM, 4 GB swap, 3 cores), a box agent rendered a large canvas-loop figure headlessly: 350 frames, a 2.9 MB compiled sketch. The child `bbx figure run-one` grew to 1.4 GB resident. The server went into heavy swap, and the process sat in uninterruptible sleep (`D`) at about 25% CPU for an hour.
+
+While it ran, other work on the server stalled:
+
+- `GET /api/figure/module.js` for the same figure in the browser did not answer within 2 minutes. The browser showed "Failed to fetch dynamically imported module". After the run was killed, the same request took 1.2 s.
+- A new chat turn's Claude subprocess did not finish initializing within 60 s (`initialize_timeout`). The chat's cross-process lock was reported `ECOMPROMISED`, and the person's message stayed queued.
+- `codex login status` did not exit within 10 s.
+
+## Two gaps
+
+1. **No memory limit.** `runFigureJob` (`beebox/src/cli/commands/figure/run.ts:227`) spawns the child with a wall-clock `timeout` and `killSignal: "SIGKILL"`, but no heap cap (`--max-old-space-size`) and no cgroup memory limit. A run that needs more memory than the server has free pushes everything into swap rather than failing.
+2. **The agent bypassed `bbx figure run`.** This run used a hand-written job file under the box's `_tmp/` and invoked `timeout 1500 node … figure run-one <job>` directly. GNU `timeout` sends SIGTERM with no `-k`, so the deadline passed 32 minutes before the process was killed by hand. `run-one` is documented as internal (`beebox/src/cli/commands/figure/command.ts:3`), but nothing stops an agent from calling it.
+
+## Possible directions
+
+- Give the `run-one` child a heap cap sized from free memory, and report "ran out of memory: try fewer frames or a larger --every" the way the timeout is reported now.
+- Run the child under the box's systemd slice with a `MemoryMax`, so the kernel stops it before the server swaps.
+- Have `run-one` refuse to start unless its parent is `bbx figure run` (for example, a token in the job file that only `runFigureJob` writes).
