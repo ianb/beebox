@@ -42,7 +42,7 @@ function drawPage(clips: readonly ClipMask[], a: { f: Frame; tex: GPUTexture }):
     return { box, src: 1, rings: c.rings, clip: self, parent };
   });
   const packed = pack(recs, { rect: { x0: 0, y0: 0, x1: tex.width, y1: tex.height }, tex });
-  const g0 = f.device.createBindGroup({ layout: f.pipes.g0, entries: [{ binding: 0, resource: storage(f, packed.draws) }, { binding: 1, resource: storage(f, packed.stops) }, { binding: 2, resource: storage(f, packed.edges) }] });
+  const g0 = f.groups.get(f.pipes.g0, [storage(f, packed.draws), storage(f, packed.stops), storage(f, packed.edges)]);
   const pass = beginPass(f, { tex, clear: true, kind: "clip" });
   pass.setPipeline(f.pipes.draw.clipPage);
   pass.setBindGroup(0, g0);

@@ -30,3 +30,19 @@ test("a getter that writes to an earlier child still runs before that child is f
   assert.doesNotThrow(() => frozen(model));
   assert.ok(model.child.ready && Object.isFrozen(model.child));
 });
+
+test("plain data is walked without a property descriptor per key; a setter alone, a null prototype and arrays still freeze", (t) => {
+  const read = t.mock.method(Object, "getOwnPropertyDescriptor");
+  const tag = { k: { deep: 1 } };
+  Object.setPrototypeOf(tag, null);
+  const model = { cars: Array.from({ length: 50 }, (_, i) => ({ id: i, at: [i, i * 2] })), tag };
+  frozen(model);
+  assert.equal(read.mock.callCount(), 0, "no descriptor read");
+  read.mock.restore();
+  assert.ok(Object.isFrozen(model.cars) && Object.isFrozen(model.cars[3]) && Object.isFrozen(model.cars[3]?.at));
+  assert.ok(Object.isFrozen(tag.k), "a null-prototype object's children");
+  let wrote = 0;
+  const setterOnly = { child: { n: 1 }, set only(v: number) { wrote = v; } };
+  frozen(setterOnly);
+  assert.ok(Object.isFrozen(setterOnly.child) && wrote === 0, "a setter-only key is not called");
+});

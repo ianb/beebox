@@ -25,21 +25,17 @@ export interface GlyphDraws {
  * Every glyph op's quads as vertices (their cells are packed on glyph pages by now) in one vertex buffer and one
  * index buffer for the batch; each op draws page run by page run.
  */
-export function glyphBuffers(...[ops, a]: [readonly Op[], { f: Frame; device: GPUDevice; layout: GPUBindGroupLayout }]): GlyphDraws {
-const { f, device } = a;
+export function glyphBuffers(...[ops, a]: [readonly Op[], { f: Frame; layout: GPUBindGroupLayout }]): GlyphDraws {
+  const { f } = a;
   const ranges = new Map<Op, GlyphRange[]>();
   const quads = ops.reduce((n, op) => n + (op.k === "glyphs" ? op.quads.length : 0), 0);
   if (quads === 0) return { ops: ranges, vb: undefined, ib: undefined };
   const v = new Float32Array(quads * 4 * GLYPH_FLOATS);
   const u = new Uint32Array(v.buffer);
   const all: number[] = [];
-  const groups = new Map<number, GPUBindGroup>();
   const pageGroup = (page: number): GPUBindGroup | undefined => {
     const tex = f.glyphPages[page]?.tex;
-    if (tex === undefined) return undefined;
-    const g = groups.get(page) ?? device.createBindGroup({ layout: a.layout, entries: [{ binding: 2, resource: tex.createView() }] });
-    groups.set(page, g);
-    return g;
+    return tex === undefined ? undefined : f.groups.get(a.layout, [undefined, undefined, tex]);
   };
   let q0 = 0;
   for (const op of ops) {
