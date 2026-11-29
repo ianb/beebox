@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-29T07:18:14Z
-Total documents: 758
+Generated: 2026-11-29T20:17:57Z
+Total documents: 759
 
 ## Issues
 
@@ -20,7 +20,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/box-growth-health-checks.md** — "Box-growth health checks" (679 lines) · shipped history · implemented
 - **docs/implemented-plans/box-schema-reload.md** — "Box-local schema reload — design & implementation plan" (360 lines) · shipped history · implemented
 - **docs/implemented-plans/browse-per-command-cost.md** — "bin/browse per-command cost" (338 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: colour variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: color variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-figure-keys.review.md** — "Plan review — canvas-loop figure keys" (76 lines) · implementation review
 - **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-small-api-additions.md** — "canvas-loop: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
@@ -103,6 +103,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
+- **docs/plans/american-spelling.md** — "American spelling across the monorepo" (381 lines) · proposal · active
 - **docs/plans/canvas-loop-examples.review.md** — "Plan review — canvas-loop examples" (40 lines) · plan review
 - **docs/plans/canvas-loop-layout-text-hits.review.md** — "Cross-model review — canvas-loop layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/canvas-loop-scene/README.md** — "canvas-loop scene: Stage 0 notes" (79 lines) · proposal
@@ -342,6 +343,7 @@ Referenced by:
 - docs/pi-engine.md:51 (mention) — ## Nested AGENTS.md
 - docs/plans/README.md:24 (mention) — findable without masquerading as current docs. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this
 - docs/plans/agent-docs.md:377 (mention) — directory's `AGENTS.md` marks the rest as steering docs).
+- docs/plans/american-spelling.md:73 (mention) — - Root `AGENTS.md`, "Implement and verify": do not weaken lint rules. The check
 - docs/plans/asset-offbox-storage.md:365 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
 - docs/plans/box-commentary-surface.md:383 (mention) — (AGENTS.md exempts "per-box config, throwaway replies, and personal memory"),
 - docs/plans/canvas-loop-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
@@ -695,7 +697,7 @@ Referenced by:
 - docs/implemented-plans/secret-custody.md:162 (mention) — - `code-style.md` — custom error classes, no default parameters, explicit
 - docs/implemented-plans/see-as-the-user.md:40 (mention) — - `beebox/code-style.md` — mechanical rules (no default parameters,
 - docs/implemented-plans/selection-commentary.md:97 (mention) — - `beebox/code-style.md:36` — *"**No default parameters**: handle
-- docs/implemented-plans/slopo-codehealth-adoption.md:48 (mention) — - **`beebox/code-style.md`** — style preferences; the centralise-a-cast
+- docs/implemented-plans/slopo-codehealth-adoption.md:48 (mention) — - **`beebox/code-style.md`** — style preferences; the centralize-a-cast
 - docs/implemented-plans/tailscale-expose-and-protect.md:51 (mention) — - `beebox/code-style.md` — no default parameters, injected-deps
 - docs/implemented-plans/todo-annotation.md:62 (mention) — - `beebox/code-style.md` — exhaustiveness (`assertNever` over status),
 - docs/implemented-plans/todo-collection.md:91 (mention) — - **`beebox/code-style.md`**: no `as`; exhaustive dispatch with `assertNever`;
@@ -709,6 +711,7 @@ Referenced by:
 - docs/implemented-plans/yaml-read-parser.md:58 (mention) — - **Never resilient to the impossible** (`code-style.md`). The fallback to
 - docs/plans/agent-docs.md:398 (mention) — (`beebox/AGENTS.md`, `code-style.md`, `frontend.md`), which are the most
 - docs/plans/agent-points-at-ui.md:66 (mention) — - `beebox/code-style.md` — no default parameters, max two positional
+- docs/plans/american-spelling.md:97 (mention) — guidance files (root and `beebox/` `AGENTS.md`, `beebox/code-style.md`,
 - docs/plans/android-companion-app.md:35 (mention) — - `code-style.md`: the box side of Track 0 (TypeScript) follows the usual
 - docs/plans/asset-annex.md:84 (mention) — - `beebox/code-style.md` — no `any`, max 2 positional params,
 - docs/plans/asset-offbox-storage.md:90 (mention) — - `code-style.md` — no `any`, max 2 positional params, `Result<T,E>`
@@ -837,7 +840,7 @@ Referenced by:
 - ../research/modern-web-guidance/audit/performance.md:5 (mention) — - Weighed against `beebox/frontend.md:5`: "Do not optimize before a measurement shows something is slow." Most of this c
 - ../research/modern-web-guidance/audit/ui-behaviors.md:87 (mention) — - Our guidance: `beebox/frontend.md:113` says task-specific dialogs stay separate from the primitives; `useModalDialog.t
 - ../research/modern-web-guidance/audit/ui-components.md:26 (mention) — - Our guidance: silent on `<details>` vs `Accordion`. `beebox/frontend.md:201` "`<Accordion>` — collapsible disclosure."
-- ../research/modern-web-guidance/audit/visual-js-pwa.md:37 (mention) — - Our guidance: agrees — `beebox/frontend.md` and the jsx-a11y preset cover naming, not colour-only state.
+- ../research/modern-web-guidance/audit/visual-js-pwa.md:37 (mention) — - Our guidance: agrees — `beebox/frontend.md` and the jsx-a11y preset cover naming, not color-only state.
 - ../research/openui/beebox-fit.md:115 (mention) — palette and primitive boundary (`beebox/frontend.md`) would have to wrap or
 
 References:
@@ -1026,7 +1029,7 @@ Title: "Docker packaging" | 42 lines
 
 Referenced by:
 - docs/implemented-plans/portable-engine-dependency.md:165 (mention) — `docs/box-layout.md` (dependency and repair), `docker/README.md`.
-- docs/plans/canvas-loop-box-figures.subplan.md:469 (mention) — moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavour
+- docs/plans/canvas-loop-box-figures.subplan.md:469 (mention) — moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavor
 - docs/plans/container-first.md:591 (mention) — `bbx serve /data/box/content` (`docker/README.md:11`). The root
 
 References:
@@ -1608,6 +1611,7 @@ Referenced by:
 - docs/implemented-plans/workstream-routing.md:39 (mention) — (`beebox/docs/engineering-principles.md:49`): *"Degradation is allowed
 - docs/implemented-plans/workstreams.md:61 (mention) — - `docs/engineering-principles.md` §4 (resilient AND never silent — the
 - docs/plans/agent-points-at-ui.md:45 (mention) — - `docs/engineering-principles.md`
+- docs/plans/american-spelling.md:76 (mention) — (`beebox/docs/engineering-principles.md:127`).
 - docs/plans/android-companion-app.md:24 (mention) — - `docs/engineering-principles.md`: **#1 types are structure** (bridge messages,
 - docs/plans/asset-annex.md:76 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent),
 - docs/plans/asset-offbox-storage.md:81 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent —
@@ -2932,7 +2936,7 @@ Referenced by:
 - docs/implemented-plans/card-reading-properties.md:409 (mention) — 5. Docs: `docs/box/card-themes.md:12-13`, `docs/cards/schemas.md:79`, the
 - docs/theme-authoring.md:103 (link) — `src/shared/card-theme/catalog.ts` (beebox-relative). See [card themes](box/card-themes.md).
 - frontend.md:22 (link) — Properties; see [`docs/box/card-themes.md`](docs/box/card-themes.md) for the
-- ../research/modern-web-guidance/audit/visual-js-pwa.md:50 (mention) — - Applies here: partly — card `symbol:` takes author `background:`/`foreground:` colours (`beebox/docs/box/card-themes.m
+- ../research/modern-web-guidance/audit/visual-js-pwa.md:50 (mention) — - Applies here: partly — card `symbol:` takes author `background:`/`foreground:` colors (`beebox/docs/box/card-themes.md
 
 #### docs/box/conversation-strip.md
 
@@ -3094,7 +3098,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
 - docs/plans/gmail-admission-and-preparation.md:90 (mention) — - `beebox/docs/box/todos.md:39`: `by="agent" assigned="agent"` already represents
 - src/core/agent-guide/guide.md:351 (mention) — against). Mechanics: `node_modules/beebox/box-docs/todos.md`, before adding
-- test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md:89 (mention) — | 14 | Every todo shows a grey "user" tag | Product. The agent wrote `assigned="user"`, a value the todo docs do not def
+- test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md:89 (mention) — | 14 | Every todo shows a gray "user" tag | Product. The agent wrote `assigned="user"`, a value the todo docs do not def
 - test/user-stories/journeys/C-reconnecting/reports/2026-10-09.md:29 (mention) — - `9791d3a` added two todos: "Reply to Marisol about Sunday lunch" (`due` 2026-10-09) and "Check in on this list" (`due`
 - test/user-stories/journeys/F-newcomer/reports/2026-10-08.md:96 (mention) — | 21 | "starts Oct 17" chip; the person never said 17 | Product. The agent wrote `start="-2w"` (`1d8a151`) and did not s
 - test/user-stories/journeys/F-newcomer/reports/2026-10-22.md:102 (mention) — | 44 | Note 14: "what's due before the weekend" answered correctly; council on Monday 26 October; "the list stores only
@@ -4733,7 +4737,7 @@ References:
 
 #### docs/implemented-plans/canvas-brushes-paint.subplan.md **[ORPHAN]**
 
-Title: "canvas-loop: colour variation within a stroke, smudge and wet paint" | 276 lines | shipped history | implemented
+Title: "canvas-loop: color variation within a stroke, smudge and wet paint" | 276 lines | shipped history | implemented
 
 References:
 - → docs/plans/canvas-brushes.md (link)
@@ -5007,7 +5011,7 @@ References:
 Title: "canvas-loop shader effect" | 300 lines | shipped history | implemented
 
 Referenced by:
-- ../research/pixijs-features/README.md:393 (mention) — - Neighbour reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/canvas
+- ../research/pixijs-features/README.md:393 (mention) — - Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/canvas-
 
 References:
 - → docs/plans/canvas-loop-images.md (mention)
@@ -9984,6 +9988,16 @@ References:
 - → docs/testing/tours.md (mention)
 - → docs/plans/android-companion-app.md (mention)
 
+#### docs/plans/american-spelling.md **[ORPHAN]**
+
+Title: "American spelling across the monorepo" | 381 lines | proposal | active
+
+References:
+- → AGENTS.md (mention)
+- → docs/engineering-principles.md (mention)
+- → code-style.md (mention)
+- → src/core/agent-guide/guide.md (mention)
+
 #### docs/plans/android-companion-app.md
 
 Title: "Native Android companion app" | 763 lines | proposal | partial
@@ -10221,7 +10235,7 @@ References:
 
 #### docs/plans/canvas-loop-memory.md
 
-Title: "canvas-loop memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 231 lines | proposal | partial
+Title: "canvas-loop memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 256 lines | proposal | partial
 
 Referenced by:
 - ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
@@ -12847,7 +12861,7 @@ Referenced by:
 - docs/plans/public-site.md:97 (mention) — `docs/tours.md:39-50`) — the future automated-screenshot pipeline if
 - docs/testing.md:53 (link) — | [Tours](testing/tours.md) | Does each page render and pass axe at both viewports? | no; walked weekly | tens of second
 - frontend.md:178 (link) — Every static interactive control carries a stable `id="bbx-<area>-<control>"`: kebab-case and unique app-wide (axe `dupl
-- ../.claude/skills/bbx-plan/TEMPLATE.md:167 (mention) — (docs/testing/tours.md), not a regression anchor for behaviour — put behaviour
+- ../.claude/skills/bbx-plan/TEMPLATE.md:167 (mention) — (docs/testing/tours.md), not a regression anchor for behavior — put behavior
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:231 (mention) — - **Lives in:** `beebox/docs/testing/tours.md`, `beebox/docs/testing/smoke.md`, `schedules/smoke-review/`, `schedules/to
 - ../dev/devprocess-talk/reports/sweep-quality.md:107 (mention) — - **Lives in:** `beebox/test/tours/` (10 `.tour.` files: `git ls-files beebox | grep -c '\.tour\.'`), `beebox/docs/testi
 - ../dev/devprocess-talk/reports/sweep-unattended-multimodel.md:219 (mention) — - **Lives in:** `schedules/tour-check/`, `beebox/docs/testing/tours.md`.
@@ -13311,6 +13325,7 @@ Referenced by:
 - docs/implemented-plans/remove-telegram.md:152 (mention) — - **Agent-facing text:** `src/core/agent-guide/guide.md:309, 405`,
 - docs/implemented-plans/retire-memo.md:230 (mention) — memo mentions in `agent-guide/guide.md:79,285,406`, `capture-session.tsx:84`,
 - docs/implemented-plans/whats-new.md:155 (mention) — (`src/core/agent-guide/guide.md:136`, next to the `agent-changes.md` line)
+- docs/plans/american-spelling.md:99 (mention) — `beebox/src/core/agent-guide/guide.md`) for `american|british|spelling`: no
 - docs/plans/prompt-surface-cleanup-evaluation.md:655 (mention) — moot (the prose moved into `src/core/agent-guide/guide.md`). The rest of this
 - docs/prompts/review.md:67 (mention) — - **Elevate only the inviolable.** A truly inviolable rule moves into The Laws (the `## THE_LAWS` section of `src/core/a
 - docs/questions.md:331 (mention) — the QUESTIONS section of `src/core/agent-guide/guide.md`, which is always-on
@@ -13743,7 +13758,7 @@ Referenced by:
 - ../issues/features/2026-09-21-course-study-home-last-next-uncertain.md:47 (link) — Partly met, less than on 2026-10-08, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-
 - ../issues/features/2026-09-27-ack-badge-design-review.md:64 (link) — Seen again in four walks. The ack popover prints `ack.ref` as the link text (`beebox/src/frontend/src/components/chat/ac
 - ../issues/features/2026-10-08-course-session-cannot-open-with-the-tutor.md:34 (link) — Mostly met, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-09-2.md) (rows 46, 49, 67
-- ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md:37 (link) — Improved by agent behaviour, not by the product, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/repo
+- ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md:37 (link) — Improved by agent behavior, not by the product, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/repor
 
 References:
 - → ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md (link)
@@ -13802,7 +13817,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-23-first-screen-says-nothing-about-what-this-is.md:124 (link) — Partly met after the landmark-arrival work. Met: the first view now shows openers and a place page ([C](../../../beebox/
 - ../issues/features/2026-09-21-course-study-home-last-next-uncertain.md:47 (link) — Partly met, less than on 2026-10-08, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-
 - ../issues/features/2026-09-27-ack-badge-design-review.md:64 (link) — Seen again in four walks. The ack popover prints `ack.ref` as the link text (`beebox/src/frontend/src/components/chat/ac
-- ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md:37 (link) — Improved by agent behaviour, not by the product, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/repo
+- ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md:37 (link) — Improved by agent behavior, not by the product, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/repor
 
 References:
 - → ../issues/closed/bugs/2026-09-21-fresh-chat-reservation-suppresses-openers.md (link)
@@ -13892,7 +13907,7 @@ Referenced by:
 - test/user-stories/journeys/README.md:66 (mention) — places the assets, composes the prompt from `walker-prompt.md`, and snapshots the box
 - ../dev/devprocess-talk/chunks/walker-props-prompt.md:5 (mention) — source: beebox/test/user-stories/journeys/walker-prompt.md (260955f1d); slide 01b
 - ../dev/journeys/overview.md:5 (link) — Sources: [the design plan](../../beebox/docs/plans/user-story-journeys.md), [the journeys README](../../beebox/test/user
-- ../dev/journeys/reports/sweep-walks.md:22 (mention) — | **One sentence of knowledge.** "That this is an AI-powered app for organising their life. That is the whole briefing"
+- ../dev/journeys/reports/sweep-walks.md:22 (mention) — | **One sentence of knowledge.** "That this is an AI-powered app for organizing their life. That is the whole briefing"
 - ../issues/closed/docs-and-chores/2026-10-22-walker-prompt-gaps-from-the-2026-10-22-walks.md:14 (mention) — Each item below changed what a walker recorded, and each is a line in `beebox/test/user-stories/journeys/walker-prompt.m
 - ../issues/closed/features/2026-10-22-journey-walker-gets-simulated-notifications.md:25 (mention) — - Advancing time is a walk event, so it belongs in the journey's situation text, not the walker's choice ("Do not invent
 
@@ -14134,7 +14149,7 @@ References:
 Title: "B-inventory, 2026-08-23 (run 6)" | 49 lines
 
 Referenced by:
-- ../dev/journeys/reports/sweep-walks.md:22 (mention) — | **One sentence of knowledge.** "That this is an AI-powered app for organising their life. That is the whole briefing"
+- ../dev/journeys/reports/sweep-walks.md:22 (mention) — | **One sentence of knowledge.** "That this is an AI-powered app for organizing their life. That is the whole briefing"
 
 References:
 - → ../issues/closed/bugs/2026-08-08-implementation-vocab-leaks-into-ui.md (link)
@@ -14273,7 +14288,7 @@ Referenced by:
 - ../issues/closed/features/2026-08-23-first-screen-says-nothing-about-what-this-is.md:124 (link) — Partly met after the landmark-arrival work. Met: the first view now shows openers and a place page ([C](../../../beebox/
 - ../issues/closed/features/2026-10-09-place-page-tiles-omit-the-card-summary.md:50 (link) — [B-inventory](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-09.md) row 57,
 - ../issues/decisions/2026-10-08-structured-card-front-hides-its-facts.md:56 (link) — Seen again in three walks. [A](../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-09.md) (row 27): a loan
-- ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md:37 (link) — Improved by agent behaviour, not by the product, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/repo
+- ../issues/features/2026-10-08-long-turn-gives-no-sign-of-progress.md:37 (link) — Improved by agent behavior, not by the product, per [D2](../../beebox/test/plugins/courseware/journeys/D-chemistry/repor
 
 References:
 - → ../issues/closed/bugs/2026-10-09-place-page-heading-uses-filename-not-label.md (link)
