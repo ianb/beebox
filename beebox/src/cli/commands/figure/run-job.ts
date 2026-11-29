@@ -71,7 +71,7 @@ const V8_HEAP_FATAL = /FATAL ERROR:[^\n]*(?:heap out of memory|Reached heap limi
  * The child writes into `<job dir>/out`; once it has run (whatever its outcome), that directory replaces the card's
  * stable `job.outDir` by rename, if it wrote a transcript. A refused run, or one stopped before its transcript, leaves the previous output alone.
  */
-export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions }): Promise<FigureRunResult> {
+export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions; cancelled?: () => boolean }): Promise<FigureRunResult> {
   const { cardRel, job } = args;
   const jobDir = path.dirname(job.compiled);
   const staging = path.join(jobDir, "out");
@@ -116,7 +116,7 @@ interface SpawnOutcome {
   guardOff: boolean;
 }
 
-async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions; staging: string }): Promise<SpawnOutcome> {
+async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions; cancelled?: () => boolean; staging: string }): Promise<SpawnOutcome> {
   const { boxRoot, cardRel, job, timeoutMs, staging } = args;
   const refused = (errors: string[]): SpawnOutcome => ({ result: { card: cardRel, ok: false, errors, warnings: [] }, ran: false, guardOff: false });
   const jobFile = path.join(path.dirname(job.compiled), "job.json");
@@ -127,6 +127,8 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
   const startMemory = readBoxMemory(args.memory);
   const refusal = admissionRefusal(args.memory, startMemory);
   if (refusal !== null) return refused([refusal]);
+  // A termination signal that arrived while this card was preparing: start no render.
+  if (args.cancelled?.() === true) return refused(["not started: figure run was asked to stop"]);
   const startEvents = typeof startMemory === "object" && "highEvents" in startMemory ? startMemory.highEvents : 0;
   let guardOff = startMemory === "unguarded";
   let unreadable: string | undefined;

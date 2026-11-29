@@ -464,3 +464,14 @@ void test("A signal cancels the whole command: the next card does not start", as
   t.check(signal, "SIGTERM");
   t.check(process.listenerCount("SIGTERM"), before);
 });
+
+void test("A stop requested while a card is preparing starts no render for it", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, cancelled: () => true });
+  t.check(result.ok, false);
+  t.check(result.errors, ["not started: figure run was asked to stop"]);
+});
