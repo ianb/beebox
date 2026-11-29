@@ -103,9 +103,8 @@ export interface CallSite {
   readonly stack?: string | undefined;
 }
 
-/** The current call's stack, kept for a check that decides later (after the frame, or after its render) whether to warn. */
-export function callSite(): CallSite {
-  const error = capture();
+/** A site kept from `error`: its line and stack formatted on first read, by the engine's own formatter (source maps apply). */
+function siteOf(error: CallSiteError): CallSite {
   let line: { at: string | undefined } | undefined;
   return {
     get line() {
@@ -116,6 +115,85 @@ export function callSite(): CallSite {
       return error.stack;
     },
   };
+}
+
+/** A V8 stack frame as `Error.prepareStackTrace` receives it: generated positions, before any source map. */
+interface RawFrame {
+  getFileName(): string | null | undefined;
+  getLineNumber(): number | null;
+  getColumnNumber(): number | null;
+}
+
+/** The caller's stack as V8's frames, or undefined where the engine has no structured stacks (not V8). */
+function rawFrames(): readonly RawFrame[] | undefined {
+  const captureStack: unknown = Reflect.get(Error, "captureStackTrace");
+  if (typeof captureStack !== "function") return undefined;
+  const prepare: unknown = Reflect.get(Error, "prepareStackTrace");
+  const limit: unknown = Reflect.get(Error, "stackTraceLimit");
+  let frames: readonly RawFrame[] | undefined;
+  Reflect.set(Error, "prepareStackTrace", (_: Error, raw: readonly RawFrame[]) => {
+    frames = raw;
+    return "";
+  });
+  Reflect.set(Error, "stackTraceLimit", 64);
+  try {
+    const holder: { stack?: unknown } = {};
+    Reflect.apply(captureStack, Error, [holder, rawFrames]);
+    // Reading the stack runs `prepareStackTrace`, which keeps the frames.
+    return holder.stack === undefined ? undefined : frames;
+  } finally {
+    Reflect.set(Error, "prepareStackTrace", prepare);
+    Reflect.set(Error, "stackTraceLimit", limit);
+  }
+}
+
+const rawFile = (frame: RawFrame): string => (frame.getFileName() ?? "").replace(/^file:\/\//, "");
+
+let rawPaths: RuntimePaths | undefined;
+
+/** The runtime's paths as raw frames name them: the generated file, which is the bundle when canvas-loop runs bundled. */
+function ownRawPaths(): RuntimePaths {
+  if (rawPaths !== undefined) return rawPaths;
+  const own = rawFrames()?.[0];
+  rawPaths = runtimePaths({ moduleUrl: import.meta.url, ownFrame: own === undefined ? undefined : `${rawFile(own)}:0:0` });
+  return rawPaths;
+}
+
+/** The key of a site: the first frame outside the runtime and its callers up to the runner, as generated positions; undefined when no frame is the sketch's. */
+function siteKey(frames: readonly RawFrame[]): string | undefined {
+  const { runtime, roots } = ownRawPaths();
+  let key: string | undefined;
+  for (const frame of frames) {
+    const file = rawFile(frame);
+    if (key === undefined && (file === "" || runtime.some((dir) => file.startsWith(dir)))) continue;
+    if (roots.some((dir) => file.startsWith(dir))) break;
+    key = `${key ?? ""}${file}:${String(frame.getLineNumber())}:${String(frame.getColumnNumber())}\n`;
+  }
+  return key;
+}
+
+/** How many sites a run keeps; past it, a call from a new place keeps its own stack, as before interning. */
+const MAX_SITES = 10_000;
+
+/**
+ * A run's call sites (one per recorder). A drawing call made again from the
+ * same place, by the same callers, shares the first call's site, so a frame's
+ * thousands of calls keep one stack per place instead of one each.
+ */
+export class CallSites {
+  readonly #sites = new Map<string, CallSite>();
+
+  /** The current call's site, kept for a check that decides later (after the frame, or after its render) whether to warn. */
+  here(): CallSite {
+    const frames = rawFrames();
+    const key = frames === undefined ? undefined : siteKey(frames);
+    const found = key === undefined ? undefined : this.#sites.get(key);
+    if (found !== undefined) return found;
+    // An ordinary error at the same depth: its `.stack` is the engine's text, source-mapped and with absolute paths.
+    const site = siteOf(capture());
+    if (key !== undefined && this.#sites.size < MAX_SITES) this.#sites.set(key, site);
+    return site;
+  }
 }
 
 /** ` (at path:line:col)` for a message, or "" when the sketch's line is not known. */

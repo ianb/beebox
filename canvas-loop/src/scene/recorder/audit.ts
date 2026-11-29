@@ -2,6 +2,7 @@
 // recorder audits: drawings off the canvas (off-canvas.ts), text checks
 // (text-checks.ts), and the call site of each brushed mark the renderer may
 // find too faint to see (its readback happens after the frame's render).
+import { CallSites } from "../call-site.js";
 import type { CallSite } from "../call-site.js";
 import type { Mat, ShapeNode } from "../nodes.js";
 import { OffCanvas } from "./off-canvas.js";
@@ -18,6 +19,8 @@ export interface MarkSite {
 export class Audit {
   readonly offCanvas: OffCanvas;
   readonly text: TextChecks;
+  /** The run's call sites: one stack per place the sketch draws from. */
+  readonly sites = new CallSites();
   /** Brushed marks whose strength the faint-mark check judges, with where the sketch drew them. */
   readonly #marks = new WeakMap<ShapeNode, MarkSite>();
 

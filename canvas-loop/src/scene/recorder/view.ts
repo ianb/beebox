@@ -23,7 +23,6 @@ import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
 import { checkAt, checkColours, checkGeom, checkNumbers, checkPoints } from "./checks.js";
 import type { Geom, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
-import { callSite } from "../call-site.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER, resolvePaper } from "./brush-style.js";
 import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
@@ -160,7 +159,7 @@ export class SceneRecorder extends PureHelpers implements View {
   #stamp<N extends SceneNode>(node: N, call: string): N & DrawingNode {
     if (this.#colors !== undefined) checkColours(node, this.#colors);
     const made = Object.assign(node, { [MADE_IN]: this.#notes.frame });
-    this.#sites?.set(made, callSite());
+    if (this.#audit !== undefined) this.#sites?.set(made, this.#audit.sites.here());
     if (this.#again === 0) this.#made?.set(made, call);
     return made;
   }
