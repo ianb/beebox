@@ -1,6 +1,6 @@
 // The playground page: a tab bar over the bundled sketches, a live canvas driven
 // by the browser Runtime, an auto-generated param panel, and a record panel that
-// serialises every interaction to the headless events-file format. All wiring
+// serializes every interaction to the headless events-file format. All wiring
 // goes through the Runtime's input methods, so hand interaction and scripted
 // replay converge on one representation.
 import { attachSketch } from "../mount.js";

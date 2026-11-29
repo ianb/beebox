@@ -106,11 +106,11 @@ function lampTable(v: View, cast: Caster, at: { x: number; flicker: number }): D
 const SPINES = ["#7b3b2e", "#2f4a5c", "#8a7a4a", "#4b5a3a", "#6a4e6e", "#a3683a", "#384048"];
 
 /** Book widths and heights along one shelf, from the row number, until the shelf is full. */
-function books(row: number): { x: number; w: number; h: number; colour: string }[] {
-  const out: { x: number; w: number; h: number; colour: string }[] = [];
+function books(row: number): { x: number; w: number; h: number; color: string }[] {
+  const out: { x: number; w: number; h: number; color: string }[] = [];
   for (let k = 0, x = 548; x < 620; k++) {
     const w = 6 + ((row * 7 + k * 5) % 6);
-    out.push({ x, w, h: 34 + ((row * 3 + k * 11) % 16), colour: SPINES[(row * 3 + k) % SPINES.length] ?? "#555" });
+    out.push({ x, w, h: 34 + ((row * 3 + k * 11) % 16), color: SPINES[(row * 3 + k) % SPINES.length] ?? "#555" });
     x += w + 1;
   }
   return out;
@@ -124,7 +124,7 @@ function shelf(v: View, cast: Caster): Drawing {
       const y = 132 + row * 58;
       return [
         v.rect(546, y, 80, 4, { fill: "#2c2018", material: m }),
-        books(row).map((b) => v.rect(b.x, y - b.h, b.w, b.h, { fill: b.colour, material: { bevel: 1.5, ...m } })),
+        books(row).map((b) => v.rect(b.x, y - b.h, b.w, b.h, { fill: b.color, material: { bevel: 1.5, ...m } })),
       ];
     }),
   ];

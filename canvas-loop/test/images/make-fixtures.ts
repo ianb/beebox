@@ -45,14 +45,14 @@ function badge(size: number): Uint8Array {
   return rgba;
 }
 
-/** One colour, `size` square, opaque. */
-function solid(colour: readonly [number, number, number], size: number): Uint8Array {
+/** One color, `size` square, opaque. */
+function solid(color: readonly [number, number, number], size: number): Uint8Array {
   const rgba = new Uint8Array(size * size * 4);
-  for (let i = 0; i < size * size; i++) rgba.set([...colour, 255], i * 4);
+  for (let i = 0; i < size * size; i++) rgba.set([...color, 255], i * 4);
   return rgba;
 }
 
-/** ffmpeg to a 10-bit AVIF tagged with these colour primaries and transfer (full range, BT.709 matrix). */
+/** ffmpeg to a 10-bit AVIF tagged with these color primaries and transfer (full range, BT.709 matrix). */
 function avif(a: { from: string; to: string; primaries: string; transfer: string; frames?: boolean }): void {
   const tags = `setparams=color_primaries=${a.primaries}:color_trc=${a.transfer}:colorspace=bt709:range=pc,format=yuv420p10le`;
   const input = a.frames === true ? ["-framerate", "2", "-i", a.from] : ["-i", a.from];

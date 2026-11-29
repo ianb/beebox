@@ -8,7 +8,7 @@ import type { Geom, Mat } from "../../src/scene/nodes.js";
 
 const ID: Mat = [1, 0, 0, 1, 0, 0];
 const line = (a: readonly [number, number], b: readonly [number, number]): Geom => ({ kind: "poly", points: [a, b], closed: false });
-const src = (geom: Geom, colour: number): PickupSource => ({ geom, matrix: ID, half: 4, colour });
+const src = (geom: Geom, color: number): PickupSource => ({ geom, matrix: ID, half: 4, color });
 
 test("the latest source under the point wins, across the grid and the sources too big for it", () => {
   const index = new PickupIndex();
@@ -31,7 +31,7 @@ test("a closed shape's closing edge counts; an open one's does not; a scaled sou
   open.add(src({ kind: "poly", points: [[0, 0], [100, 0], [100, 100], [0, 100]], closed: false }, 0x123456));
   assert.equal(open.under([1, 50]), undefined);
   const scaled = new PickupIndex();
-  scaled.add({ geom: line([0, 0], [10, 0]), matrix: [3, 0, 0, 3, 0, 0], half: 6, colour: 0xabcdef });
+  scaled.add({ geom: line([0, 0], [10, 0]), matrix: [3, 0, 0, 3, 0, 0], half: 6, color: 0xabcdef });
   assert.equal(scaled.under([15, 5]), 0xabcdef);
   assert.equal(scaled.under([15, 7]), undefined);
 });

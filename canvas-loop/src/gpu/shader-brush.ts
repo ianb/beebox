@@ -16,7 +16,7 @@
 // and each sample of an ink stroke into one capsule instance, in device pixels;
 // `smears` (shader-smear.ts) turns each sample of a smudge or wet stroke into
 // one smear dab; `bristles` walks one bristle of one contour and writes its runs
-// as mitred strips, `(n − 1) × 6` run vertices.
+// as mitered strips, `(n − 1) × 6` run vertices.
 import { POINT_WORDS } from "../scene/brush/expand.js";
 import { MIX_WGSL } from "./shader-paper.js";
 import { BRISTLES_WGSL } from "./shader-bristle.js";
@@ -171,8 +171,8 @@ fn pressure(c: u32, t: f32) -> f32 {
 }
 `;
 
-// `shiftColour`: hue and HSL lightness shifted, channels rounded to 0..255.
-const COLOUR_WGSL = /* wgsl */ `
+// `shiftColor`: hue and HSL lightness shifted, channels rounded to 0..255.
+const COLOR_WGSL = /* wgsl */ `
 fn toHsl(c: vec3f) -> vec3f {
   let mx = max(c.r, max(c.g, c.b));
   let mn = min(c.r, min(c.g, c.b));
@@ -200,7 +200,7 @@ fn fromHsl(hsl: vec3f) -> vec3f {
   }
   return floor((v + m) * 255.0 + 0.5);
 }
-fn shiftColour(base: vec3f, hue: f32, light: f32) -> vec3f {
+fn shiftColor(base: vec3f, hue: f32, light: f32) -> vec3f {
   let hsl = toHsl(base / 255.0);
   return fromHsl(vec3f((((hsl.x + hue) % 360.0) + 360.0) % 360.0, hsl.y, clamp(hsl.z + light, 0.0, 1.0)));
 }
@@ -214,11 +214,11 @@ fn shiftColour(base: vec3f, hue: f32, light: f32) -> vec3f {
 // Stroke record words: 0-3 brush space → device (linear), 4 a bristle dot (no dab skipped), 5 unused (the
 // offset to the mark's own pixels is per contour, words 14-15), 6-9 the slot, 10 width (brush space), 11 pixel ratio;
 // a stamp: 12 sizeJitter, 13 sizeByPressure, 14 flow, 15 opacityByPressure,
-// 16 scatter, 17 soft, 18 hueJitter, 19 lightJitter, 20-22 the base colour
+// 16 scatter, 17 soft, 18 hueJitter, 19 lightJitter, 20-22 the base color
 // (0..255), 23 jittered; ink: 12 thinning, 13 opacityByPressure; smear: 12 sizeByPressure, 13 flow,
 // 14 opacityByPressure; bristle: 12 bristles (rounded), 13 flow, 14 load,
 // 15 spread, 16 the paint medium (0 lines, 1 oil, 2 acrylic, 3 gouache), 17 the pickup amount,
-// 18-23 as a stamp's, 24 the under colour (0xRRGGBB).
+// 18-23 as a stamp's, 24 the under color (0xRRGGBB).
 //
 // The \`capsules\` entry: sample i of an ink contour of n samples is written as
 // capsule instance i, from sample i to sample i + 1 (mark-atlas.ts's layout: ax,
@@ -231,7 +231,7 @@ fn shiftColour(base: vec3f, hue: f32, light: f32) -> vec3f {
 // full-pressure line keeps its width.
 export const INSTANCES_WGSL = /* wgsl */ `
 ${PRELUDE}
-${COLOUR_WGSL}
+${COLOR_WGSL}
 @group(0) @binding(2) var<storage, read> smp: array<Sample>;
 @group(0) @binding(3) var<storage, read_write> dab: array<f32>;
 fn sf(st: u32, w: u32) -> f32 { return bitcast<f32>(rec[st + w]); }
@@ -257,7 +257,7 @@ fn sv(st: u32, w: u32) -> vec4f { return vec4f(sf(st, w), sf(st, w + 1u), sf(st,
   if (sf(st, 23u) > 0.5) {
     let hue = sf(st, 18u) * (2.0 * rand1(seed, 13u, k) - 1.0);
     let light = sf(st, 19u) * (2.0 * rand1(seed, 14u, k) - 1.0);
-    rgb = shiftColour(vec3f(sf(st, 20u), sf(st, 21u), sf(st, 22u)), hue, light) / 255.0;
+    rgb = shiftColor(vec3f(sf(st, 20u), sf(st, 21u), sf(st, 22u)), hue, light) / 255.0;
   }
   // A bristle dot (stroke word 4) is never skipped: a bristle stroke draws every dot.
   let shown = (radius > 0.05 && alpha > 0.0) || sf(st, 4u) > 0.5;

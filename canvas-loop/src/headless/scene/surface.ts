@@ -1,5 +1,5 @@
 // The scene surface of a headless run: each `draw` is recorded as a scene
-// (testing mode: pictures audited, colours parsed at the call, unknown fonts
+// (testing mode: pictures audited, colors parsed at the call, unknown fonts
 // warned, characters with no glyph warned), and a captured frame is rendered
 // by the GPU renderer on Dawn, measuring each brushed mark for the faint-mark
 // warning and the frame's brushed marks for the dotting warning. One
@@ -20,7 +20,7 @@ import type { UtilText } from "../tea-util.js";
 import { outlinesOf } from "./outlines.js";
 import { LABEL_HEIGHT, hitOverlay } from "./hit-overlay.js";
 import { hitGrid } from "../../scene/hit/walk.js";
-import { faintState, faintWarnings, markCentre } from "./faint.js";
+import { faintState, faintWarnings, markCenter } from "./faint.js";
 import { countDots, dottingWarning } from "./dotting.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
@@ -255,7 +255,7 @@ export class SceneSurface implements FrameSurface {
     const marks = this.#renderer.peaks.flatMap((p) => {
       const site = this.#recorder.markSite(p.node);
       if (site === undefined) return [];
-      return [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; }, get centre() { return markCentre(p.node.geom, site.matrix); } }];
+      return [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });
   }

@@ -24,7 +24,7 @@ its brushed marks. Without a brush it does nothing.
 - `seed` fixes a mark's random character (wobble, scatter, bristle drying).
   Without a seed, a mark's randomness comes from its own points only. Adding
   or removing **another** mark never changes this one, and changing its brush,
-  pressure, width or colour keeps its wobble. Moving one of its points changes
+  pressure, width or color keeps its wobble. Moving one of its points changes
   all of its randomness, unless you give it a `seed`.
 
 `--seed` on the command line does not change brush marks.

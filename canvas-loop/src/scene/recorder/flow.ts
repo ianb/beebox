@@ -29,7 +29,7 @@ function checked(call: Flow, options: FlowOptions): Required<Omit<FlowOptions, "
   return o;
 }
 
-/** Where along the cross axis `b` is aligned: its top (left), middle (centre), bottom (right) or baseline (a box with none by its bottom). */
+/** Where along the cross axis `b` is aligned: its top (left), middle (center), bottom (right) or baseline (a box with none by its bottom). */
 function crossEdge(b: Bounds, a: { along: "x" | "y"; mode: string }): number {
   const start = a.along === "x" ? b.x : b.y;
   const size = a.along === "x" ? b.w : b.h;

@@ -33,7 +33,7 @@ function rotRect(o: { cx: number; cy: number; w: number; h: number; a: number })
   return ([[-o.w / 2, -o.h / 2], [o.w / 2, -o.h / 2], [o.w / 2, o.h / 2], [-o.w / 2, o.h / 2]] as const).map(([x, y]): Vec2 => [o.cx + x * c - y * s, o.cy + x * s + y * c]);
 }
 
-/** Four coloured bars, one a gradient fading to 30% alpha. */
+/** Four colored bars, one a gradient fading to 30% alpha. */
 function backdrop(x: number, y: number): FxNode[] {
   const g: LinearGradient = { kind: "linear-gradient", x1: 0, y1: y + 30, x2: 0, y2: y + 150, stops: [[0, "#264653"], [1, "rgba(233,196,106,0.3)"]] };
   return [rect(x + 10, y + 30, 45, 120, "#e63946"), rect(x + 55, y + 30, 45, 120, "#2a9d8f"), rect(x + 100, y + 30, 45, 120, "#f4a261"), rect(x + 145, y + 30, 45, 120, { fill: g })];

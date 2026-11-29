@@ -1,8 +1,8 @@
-// Colour jitter, smudge, wet paint and paper in one small landscape. Smudge
+// Color jitter, smudge, wet paint and paper in one small landscape. Smudge
 // and wet paint move paint already drawn, so they come after what they mix
 // with: zigzag smudges soften the seam between the sky's two bands, and a wet
 // yellow glaze mixes into the orange. The hills and grass jitter each
-// bristle's and dab's colour. Linked from docs/brush-strokes.md
+// bristle's and dab's color. Linked from docs/brush-strokes.md
 // and docs/brush-gestures.md.
 import type { Drawing, Msg, RootDrawing, Style, Util, Vec2, View } from "@ianbicking/canvas-loop";
 

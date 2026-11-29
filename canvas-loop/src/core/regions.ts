@@ -45,7 +45,7 @@ export function inRoundRect(...args: [p: Vec2, x: number, y: number, w: number, 
   if (!inRect(p, x, y, w, h)) return false;
   const b = normal({ x, y, w, h });
   const r = Math.max(0, Math.min(radius, b.w / 2, b.h / 2));
-  // The nearest corner circle's centre: a point past it on both axes is in that corner.
+  // The nearest corner circle's center: a point past it on both axes is in that corner.
   const cx = Math.min(Math.max(p[0], b.x + r), b.x + b.w - r);
   const cy = Math.min(Math.max(p[1], b.y + r), b.y + b.h - r);
   return Math.hypot(p[0] - cx, p[1] - cy) <= r;

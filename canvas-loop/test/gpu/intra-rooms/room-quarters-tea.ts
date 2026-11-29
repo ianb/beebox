@@ -47,13 +47,13 @@ function bed(v: View, b: Bed, seed: number): Drawing {
   return out;
 }
 
-function desk(v: View, colour: string, seed: number): Drawing {
+function desk(v: View, color: string, seed: number): Drawing {
   const out: Drawing[] = [];
   const { x0, x1 } = DESK;
   const d = PLANES.wall;
-  out.push(slab(v, { x0, x1, h0: 0.7, h1: 0.76, depth: d }, { fill: colour, seed, line: 2 }));
-  out.push(slab(v, { x0: x0 + 0.03, x1: x0 + 0.08, h0: 0, h1: 0.7, depth: d }, { fill: mixHex(colour, "#000000", 0.3), seed: seed + 1, line: 1.4 }));
-  out.push(slab(v, { x0: x1 - 0.45, x1: x1 - 0.03, h0: 0, h1: 0.7, depth: d }, { fill: colour, seed: seed + 2, shade: true }));
+  out.push(slab(v, { x0, x1, h0: 0.7, h1: 0.76, depth: d }, { fill: color, seed, line: 2 }));
+  out.push(slab(v, { x0: x0 + 0.03, x1: x0 + 0.08, h0: 0, h1: 0.7, depth: d }, { fill: mixHex(color, "#000000", 0.3), seed: seed + 1, line: 1.4 }));
+  out.push(slab(v, { x0: x1 - 0.45, x1: x1 - 0.03, h0: 0, h1: 0.7, depth: d }, { fill: color, seed: seed + 2, shade: true }));
   for (let k = 0; k < 3; k++) {
     const [kx, ky] = at(x1 - 0.24, 0.58 - k * 0.22, d);
     out.push(v.line(kx - 10, ky, kx + 10, ky, { stroke: "#c9a46a", weight: 3 }));
@@ -63,24 +63,24 @@ function desk(v: View, colour: string, seed: number): Drawing {
 }
 
 /** A desk lamp: chrome dome on a stem. Its light is drawn per frame. */
-function deskLamp(v: View, x: number, colour: string): Drawing {
+function deskLamp(v: View, x: number, color: string): Drawing {
   const [px, py] = at(x, 0.76, PLANES.wall);
   return [
     blob(v, ellipsePts(px, py - 3, 14, 4), { fill: "#4a4a4e", seed: 7000 + x, line: 1.4 }),
-    stroke(v, [[px, py - 4], [px + 6, py - 50], [px + 22, py - 60]], { seed: 7001 + x, weight: 3, colour: "#8a8e94" }),
-    blob(v, [[px + 10, py - 60], [px + 40, py - 66], [px + 46, py - 50], [px + 18, py - 46]], { fill: colour, light: mixHex(colour, "#ffffff", 0.4), seed: 7002 + x, line: 1.8 }),
+    stroke(v, [[px, py - 4], [px + 6, py - 50], [px + 22, py - 60]], { seed: 7001 + x, weight: 3, color: "#8a8e94" }),
+    blob(v, [[px + 10, py - 60], [px + 40, py - 66], [px + 46, py - 50], [px + 18, py - 46]], { fill: color, light: mixHex(color, "#ffffff", 0.4), seed: 7002 + x, line: 1.8 }),
   ];
 }
-function lampLight(v: View, x: number, colour: string, alpha: number): Drawing {
+function lampLight(v: View, x: number, color: string, alpha: number): Drawing {
   const [px, py] = at(x, 0.76, PLANES.wall);
-  return glow(v, px + 34, py - 20, { rx: 110, ry: 80, colour, alpha });
+  return glow(v, px + 34, py - 20, { rx: 110, ry: 80, color, alpha });
 }
 
-function nameplate(v: View, name: string, colour: string): Drawing {
+function nameplate(v: View, name: string, color: string): Drawing {
   const [x, y] = at(3.15, 1.95, 0);
   return [
     blob(v, roundRectPts(x - 46, y - 12, 92, 24, 4), { fill: "#d8d0c0", seed: 7010, line: 1.6 }),
-    v.rect(x - 42, y - 8, 8, 16, { fill: colour }),
+    v.rect(x - 42, y - 8, 8, 16, { fill: color }),
     v.text(name.toUpperCase(), { x: x + 4, y }, { size: 9, fill: "#2a2018", align: "center", valign: "middle", style: "bold" }),
   ];
 }
@@ -89,7 +89,7 @@ function nameplate(v: View, name: string, colour: string): Drawing {
 
 interface Dress {
   bed: Bed;
-  deskColour?: string;
+  deskColor?: string;
   lamp?: string;
   wall?: (v: View) => Drawing;
   furniture?: (v: View) => Drawing;
@@ -107,24 +107,24 @@ function label(v: View, text: string, p: Vec2, rotate = 0): Drawing {
   ]);
 }
 
-/** A stack of books or binders, standing (px, y the base). Colours cycle. */
-function stack(v: View, x: number, y: number, n: number, a: { w: number; colours: readonly string[]; seed: number; askew?: number }): Drawing {
+/** A stack of books or binders, standing (px, y the base). Colors cycle. */
+function stack(v: View, x: number, y: number, n: number, a: { w: number; colors: readonly string[]; seed: number; askew?: number }): Drawing {
   const out: Drawing[] = [];
   let top = y;
   for (let i = 0; i < n; i++) {
     const h = 7 + hash(i, 0, a.seed) * 5, dx = a.askew === undefined ? 0 : (hash(i, 1, a.seed) - 0.5) * a.askew;
-    out.push(blob(v, [[x + dx, top], [x + dx + a.w, top], [x + dx + a.w, top - h], [x + dx, top - h]], { fill: a.colours[i % a.colours.length] ?? "#c8c0a8", seed: a.seed + i, line: 1.2, amp: 0.3 }));
+    out.push(blob(v, [[x + dx, top], [x + dx + a.w, top], [x + dx + a.w, top - h], [x + dx, top - h]], { fill: a.colors[i % a.colors.length] ?? "#c8c0a8", seed: a.seed + i, line: 1.2, amp: 0.3 }));
     top -= h;
   }
   return out;
 }
 
 /** A sheet of paper lying or pinned at p, tilted. */
-function sheet(v: View, p: Vec2, a: { rotate: number; seed: number; w?: number; h?: number; colour?: string }): Drawing {
+function sheet(v: View, p: Vec2, a: { rotate: number; seed: number; w?: number; h?: number; color?: string }): Drawing {
   const w = a.w ?? 18, h = a.h ?? 22;
   return v.at({ translate: p, rotate: a.rotate }, ((): Drawing => {
     const drawn: Drawing[] = [];
-    drawn.push(blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], { fill: a.colour ?? "#f4f0e0", seed: a.seed, line: 1, amp: 0.3 }));
+    drawn.push(blob(v, [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], { fill: a.color ?? "#f4f0e0", seed: a.seed, line: 1, amp: 0.3 }));
     for (let k = 0; k < 3; k++) drawn.push(v.line(-w / 2 + 3, -h / 2 + 5 + k * 5, w / 2 - 3 - hash(k, 0, a.seed) * 6, -h / 2 + 5 + k * 5, { stroke: "rgba(40,40,60,0.6)", weight: 0.8 }));
     return drawn;
   })());
@@ -174,7 +174,7 @@ const DOUG: Dress = {
     const out: Drawing[] = [];
     // Desk heaped: a globe, a toaster, a mug, a lava lamp (its blobs move per frame).
     const [dx, dy] = at(DESK.x0 + 0.12, 0.76, PLANES.wall);
-    out.push(stack(v, dx, dy, 4, { w: 30, colours: ["#c84a3a", "#3a6ac8", "#e8c83a"], seed: 7130, askew: 12 }));
+    out.push(stack(v, dx, dy, 4, { w: 30, colors: ["#c84a3a", "#3a6ac8", "#e8c83a"], seed: 7130, askew: 12 }));
     out.push(blob(v, ellipsePts(dx + 60, dy - 22, 18, 18), { fill: "#4a8ac8", light: "#7ab0e8", seed: 7131, line: 1.6 }));
     out.push(blob(v, [[dx + 46, dy - 22], [dx + 76, dy - 30], [dx + 52, dy - 16]], { fill: "#5aa84a", seed: 7132, line: 1 }));
     out.push(blob(v, roundRectPts(dx + 112, dy - 30, 26, 30, 4), { fill: "#c8ccd0", light: "#ffffff", seed: 7133, line: 1.6 }));
@@ -207,7 +207,7 @@ const DOUG: Dress = {
     out.push(blob(v, [[lx - 10, ly], [lx + 10, ly], [lx + 6, ly - 12], [lx - 6, ly - 12]], { fill: "#5a5a60", seed: 7150, line: 1.4 }));
     out.push(v.polygon([[lx - 6, ly - 12], [lx + 6, ly - 12], [lx + 10, ly - 44], [lx + 4, ly - 60], [lx - 4, ly - 60], [lx - 10, ly - 44]], { fill: "rgba(255,120,60,0.55)" }));
     for (let k = 0; k < 3; k++) out.push(v.ellipse(lx + Math.sin(t * 0.03 + k) * 2, ly - 18 - (((t * 0.3 + k * 15) % 40)), 4, 5 + Math.sin(t * 0.05 + k), { fill: "#ff4a8a" }));
-    out.push(glow(v, lx, ly - 36, { rx: 60, colour: "#ff6a8a", alpha: 0.3 }));
+    out.push(glow(v, lx, ly - 36, { rx: 60, color: "#ff6a8a", alpha: 0.3 }));
     return out;
   },
   occupant: { x: 1.6, depth: 0.95, facing: 1, pose: "sit", suit: "#a84a5a", number: "08", hair: "#c87a3a", skin: "#e8b090" },
@@ -215,10 +215,10 @@ const DOUG: Dress = {
 
 const MARTA: Dress = {
   bed: { blanket: "#d86a9a", mess: 0 },
-  deskColour: "#e8e0d0",
+  deskColor: "#e8e0d0",
   wall: (v) => {
     const out: Drawing[] = [];
-    out.push(frame(v, { x: 1.75, h: 1.6, w: 0.5, hh: 0.34, seed: 7200, colour: "#c8a040" }, (w, h) => {
+    out.push(frame(v, { x: 1.75, h: 1.6, w: 0.5, hh: 0.34, seed: 7200, color: "#c8a040" }, (w, h) => {
       return [
         v.text("TIDINESS", { x: 0, y: -h * 0.25 }, { size: 8, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }),
         v.text("CITATION", { x: 0, y: -h * 0.05 }, { size: 8, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }),
@@ -248,7 +248,7 @@ const MARTA: Dress = {
     // A square taped on the floor where the chair belongs, and the chair in it.
     const [qx, qy] = at(3.35, 0, 1.0);
     out.push(v.polygon([[qx - 30, qy - 6], [qx + 30, qy - 6], [qx + 34, qy + 8], [qx - 34, qy + 8]], { stroke: "#f8f048", weight: 2 }));
-    out.push(shellChair(v, 3.35, 1.0, { colour: "#d86a9a", facing: 1, seed: 7230 }));
+    out.push(shellChair(v, 3.35, 1.0, { color: "#d86a9a", facing: 1, seed: 7230 }));
     return out;
   },
   live: (v, t) => tickingClock(v, 2.6, 2.3, t),
@@ -264,21 +264,21 @@ const FRIDA: Dress = {
     const [bx, by] = at(1.15, 1.25, 0), [ex, ey] = at(2.75, 2.15, 0);
     out.push(blob(v, [[bx, by], [ex, by], [ex, ey], [bx, ey]], { fill: "#b88a58", dark: "#7a5a30", seed: 7300, line: 2.2 }));
     const pins: Vec2[] = FRIDA_NOTES.map(([u, h]) => at(1.15 + u * 1.6, h, 0));
-    for (const [i, p] of pins.entries()) out.push(sheet(v, p, { rotate: (hash(i, 0, 7301) - 0.5) * 0.4, seed: 7302 + i, colour: i % 3 === 0 ? "#f8f0a0" : "#f4f0e0" }));
+    for (const [i, p] of pins.entries()) out.push(sheet(v, p, { rotate: (hash(i, 0, 7301) - 0.5) * 0.4, seed: 7302 + i, color: i % 3 === 0 ? "#f8f0a0" : "#f4f0e0" }));
     for (let i = 0; i + 1 < pins.length; i++) {
       const p = pins[i] ?? [0, 0], q = pins[(i + 3) % pins.length] ?? p;
       out.push(v.line(p[0], p[1] - 8, q[0], q[1] - 8, { stroke: "#c82a2a", weight: 1.2 }));
     }
     for (const p of pins) out.push(v.circle(p[0], p[1] - 8, 2.4, { fill: "#c82a2a" }));
     // More notes, escaping across the wall.
-    for (let i = 0; i < 9; i++) out.push(sheet(v, at(2.9 + hash(i, 0, 7320) * 2.0, 1.2 + hash(i, 1, 7320) * 1.0, 0), { rotate: (hash(i, 2, 7320) - 0.5) * 0.6, seed: 7321 + i, w: 14, h: 16, colour: i % 2 === 0 ? "#f8f0a0" : "#f4f0e0" }));
+    for (let i = 0; i < 9; i++) out.push(sheet(v, at(2.9 + hash(i, 0, 7320) * 2.0, 1.2 + hash(i, 1, 7320) * 1.0, 0), { rotate: (hash(i, 2, 7320) - 0.5) * 0.6, seed: 7321 + i, w: 14, h: 16, color: i % 2 === 0 ? "#f8f0a0" : "#f4f0e0" }));
     return out;
   },
   furniture: (v) => {
     const out: Drawing[] = [];
     const [dx, dy] = at(DESK.x0 + 0.06, 0.76, PLANES.wall);
-    out.push(stack(v, dx, dy, 9, { w: 34, colours: ["#f4f0e0", "#f8f0a0", "#e8e4d8"], seed: 7330, askew: 8 }));
-    out.push(stack(v, dx + 110, dy, 6, { w: 30, colours: ["#f4f0e0", "#e8e4d8"], seed: 7340, askew: 10 }));
+    out.push(stack(v, dx, dy, 9, { w: 34, colors: ["#f4f0e0", "#f8f0a0", "#e8e4d8"], seed: 7330, askew: 8 }));
+    out.push(stack(v, dx + 110, dy, 6, { w: 30, colors: ["#f4f0e0", "#e8e4d8"], seed: 7340, askew: 10 }));
     // A typewriter.
     out.push(blob(v, [[dx + 44, dy], [dx + 100, dy], [dx + 96, dy - 20], [dx + 48, dy - 22]], { fill: "#3a5a4a", light: "#5a7a6a", seed: 7350, line: 1.8 }));
     out.push(blob(v, roundRectPts(dx + 46, dy - 30, 52, 8, 3), { fill: "#2a2a2a", seed: 7351, line: 1.2 }));
@@ -287,7 +287,7 @@ const FRIDA: Dress = {
     for (let i = 0; i < 8; i++) out.push(sheet(v, at(1.0 + hash(i, 0, 7360) * 1.6, 0.5, BED.depth + hash(i, 1, 7360) * 0.2), { rotate: (hash(i, 2, 7360) - 0.5) * 1.2, seed: 7361 + i, w: 22, h: 10 }));
     for (const [k, [x, d]] of ([[3.05, 1.2], [3.45, 1.9], [1.3, 2.3], [4.9, 1.5]] as const).entries()) {
       const [px, py] = at(x, 0, d);
-      out.push(stack(v, px - 18, py, 4 + k * 2, { w: 36, colours: ["#f4f0e0", "#f8f0a0", "#e8e4d8"], seed: 7370 + k * 10, askew: 6 }));
+      out.push(stack(v, px - 18, py, 4 + k * 2, { w: 36, colors: ["#f4f0e0", "#f8f0a0", "#e8e4d8"], seed: 7370 + k * 10, askew: 6 }));
     }
     for (let i = 0; i < 6; i++) {
       const [px, py] = at(0.9 + hash(i, 0, 7390) * 4.0, 0, 1.5 + hash(i, 1, 7390) * 1.2);
@@ -300,14 +300,14 @@ const FRIDA: Dress = {
     const u = (t % 120) / 120;
     const [sx, sy] = at(2.3, 1.9, 0.3);
     const [, fy] = at(2.3, 0, 1.6);
-    return sheet(v, [sx + Math.sin(u * 9) * 26 + u * 40, sy + (fy - sy) * u], { rotate: Math.sin(u * 9) * 0.6, seed: 7395, w: 16, h: 18, colour: "#f8f0a0" });
+    return sheet(v, [sx + Math.sin(u * 9) * 26 + u * 40, sy + (fy - sy) * u], { rotate: Math.sin(u * 9) * 0.6, seed: 7395, w: 16, h: 18, color: "#f8f0a0" });
   },
   occupant: { x: 3.4, depth: 1.05, facing: 1, pose: "sit", suit: "#a88a3a", number: "21", hair: "#8a4a2a", skin: "#e8b898" },
 };
 
 const JUNE: Dress = {
   bed: { blanket: "#5aa8a0", mess: 0 },
-  deskColour: "#d8d0c0",
+  deskColor: "#d8d0c0",
   wall: (v) => {
     const out: Drawing[] = [];
     // A scroll: the brush stroke says BREATHE; a smaller hand adds the rest.
@@ -323,7 +323,7 @@ const JUNE: Dress = {
     // A plastic bonsai, a sand tray with raked lines, one sock where it should not be.
     const [bx, by] = at(DESK.x0 + 0.3, 0.76, PLANES.wall);
     out.push(blob(v, roundRectPts(bx - 18, by - 10, 36, 10, 3), { fill: "#3a5a5a", seed: 7410, line: 1.4 }));
-    out.push(stroke(v, [[bx, by - 10], [bx - 4, by - 26], [bx + 6, by - 36]], { seed: 7411, weight: 3, colour: "#5a3a2a" }));
+    out.push(stroke(v, [[bx, by - 10], [bx - 4, by - 26], [bx + 6, by - 36]], { seed: 7411, weight: 3, color: "#5a3a2a" }));
     for (const [dx, dy, r] of [[-8, -30, 12], [10, -40, 10], [2, -48, 8]] as const) out.push(blob(v, ellipsePts(bx + dx, by + dy, r, r * 0.6), { fill: "#3ac85a", seed: 7412 + dx, line: 1.2 }));
     const [tx, ty] = at(3.4, 0, 1.6);
     out.push(blob(v, [[tx - 50, ty], [tx + 50, ty], [tx + 46, ty - 12], [tx - 46, ty - 12]], { fill: "#e8d8b0", dark: "#a8987a", seed: 7420, line: 1.8 }));
@@ -338,7 +338,7 @@ const JUNE: Dress = {
     const out: Drawing[] = [];
     // The picture over the bed will not hang straight.
     const tilt = 0.06 + Math.sin(t * 0.02) * 0.05;
-    out.push(frame(v, { x: 1.75, h: 1.6, w: 0.5, hh: 0.34, tilt, seed: 7450, colour: "#5a3a2a" }, (w, h) => {
+    out.push(frame(v, { x: 1.75, h: 1.6, w: 0.5, hh: 0.34, tilt, seed: 7450, color: "#5a3a2a" }, (w, h) => {
       return [
         v.rect(-w / 2, -h / 2, w, h, { fill: "#a8d8d0" }),
         v.circle(0, -h * 0.05, h * 0.22, { fill: "#f8f0e0" }),
@@ -376,7 +376,7 @@ const LANA: Dress = {
   },
   furniture: (v) => {
     return [
-      shellChair(v, 3.35, 1.0, { colour: "#5ac87a", facing: 1, seed: 7520 }),
+      shellChair(v, 3.35, 1.0, { color: "#5ac87a", facing: 1, seed: 7520 }),
       plant(v, 4.95, 0.7, { h: 0.7, seed: 7530 }),
     ];
   },
@@ -386,7 +386,7 @@ const LANA: Dress = {
     const hues = ["#ff9a8a", "#ffd08a", "#9affb0", "#8ad0ff", "#c89aff"];
     const p = (t / 90) % hues.length, i = Math.floor(p), f = p - i;
     const c = mixHex(hues[i] ?? "#fff", hues[(i + 1) % hues.length] ?? "#fff", f);
-    out.push(glow(v, m(2.6), at(0, 1.6, 1)[1], { rx: m(3.2), ry: 300, colour: c, alpha: 0.42 }));
+    out.push(glow(v, m(2.6), at(0, 1.6, 1)[1], { rx: m(3.2), ry: 300, color: c, alpha: 0.42 }));
     const [cx, cy] = at(1.75, 1.65, 0);
     const a = Math.PI + (0.4 + 0.15 * Math.sin(t * 0.03)) * Math.PI;
     out.push(v.line(cx, cy + 14, cx + Math.cos(a) * 38, cy + 14 + Math.sin(a) * 38, { stroke: "#1a1a1a", weight: 2 }));
@@ -407,10 +407,10 @@ const LANA: Dress = {
 
 const HAROLD: Dress = {
   bed: { blanket: "#6a72c8", mess: 0 },
-  deskColour: "#5a4a3a",
+  deskColor: "#5a4a3a",
   wall: (v) => {
     const out: Drawing[] = [];
-    out.push(frame(v, { x: 1.75, h: 1.65, w: 0.6, hh: 0.36, seed: 7600, colour: "#3a2a1a" }, (w, h) => {
+    out.push(frame(v, { x: 1.75, h: 1.65, w: 0.6, hh: 0.36, seed: 7600, color: "#3a2a1a" }, (w, h) => {
       return [
         v.text("RULE 1: FOLLOW", { x: 0, y: -h * 0.28 }, { size: 8, fill: "#1a1a3a", align: "center", valign: "middle", style: "bold" }),
         v.text("THE RULES.", { x: 0, y: -h * 0.08 }, { size: 8, fill: "#1a1a3a", align: "center", valign: "middle", style: "bold" }),
@@ -432,11 +432,11 @@ const HAROLD: Dress = {
     const out: Drawing[] = [];
     // Rulebooks in square towers: on the desk, at the bed's foot, by the chair.
     const [dx, dy] = at(DESK.x0 + 0.08, 0.76, PLANES.wall);
-    out.push(stack(v, dx, dy, 8, { w: 34, colours: ["#3a4a8a", "#8a2a2a", "#2a2a2a"], seed: 7620 }));
-    out.push(stack(v, dx + 44, dy, 6, { w: 34, colours: ["#8a2a2a", "#2a2a2a", "#3a4a8a"], seed: 7630 }));
+    out.push(stack(v, dx, dy, 8, { w: 34, colors: ["#3a4a8a", "#8a2a2a", "#2a2a2a"], seed: 7620 }));
+    out.push(stack(v, dx + 44, dy, 6, { w: 34, colors: ["#8a2a2a", "#2a2a2a", "#3a4a8a"], seed: 7630 }));
     for (const [k, [x, d, n]] of ([[3.1, 0.9, 12], [3.45, 0.9, 9], [3.1, 1.8, 6], [0.5, 2.0, 7]] as const).entries()) {
       const [px, py] = at(x, 0, d);
-      out.push(stack(v, px - 20, py, n, { w: 40, colours: ["#3a4a8a", "#8a2a2a", "#2a2a2a", "#5a6a3a"], seed: 7640 + k * 20 }));
+      out.push(stack(v, px - 20, py, n, { w: 40, colors: ["#3a4a8a", "#8a2a2a", "#2a2a2a", "#5a6a3a"], seed: 7640 + k * 20 }));
     }
     const [gx, gy] = at(DESK.x1 - 0.2, 0.76, PLANES.wall);
     out.push(blob(v, roundRectPts(gx - 18, gy - 8, 36, 8, 2), { fill: "#5a3a1a", seed: 7690, line: 1.2 }));
@@ -461,7 +461,7 @@ const HAROLD: Dress = {
 
 const GREG: Dress = {
   bed: { blanket: "#7a8494", mess: 0 },
-  deskColour: "#8a8a8a",
+  deskColor: "#8a8a8a",
   wall: (v) => {
     const out: Drawing[] = [];
     // A jumpsuit on a hook, a towel on another; a poster that just says POSTER.
@@ -479,7 +479,7 @@ const GREG: Dress = {
     const [mx, my] = at(DESK.x0 + 0.3, 0.76, PLANES.wall);
     out.push(blob(v, roundRectPts(mx - 9, my - 20, 18, 20, 3), { fill: "#e8e4d8", seed: 7720, line: 1.4 }));
     out.push(v.arc(mx + 10, my - 10, 5, -1.4, 1.4, { stroke: INK, weight: 1.6 }));
-    out.push(crate(v, 3.3, 0.8, { w: 0.45, h: 0.22, colour: "#c83a2a", seed: 7730 }));
+    out.push(crate(v, 3.3, 0.8, { w: 0.45, h: 0.22, color: "#c83a2a", seed: 7730 }));
     for (const dx of [0, 0.16]) {
       const [bx, by] = at(1.3 + dx, 0, 1.3);
       out.push(blob(v, [[bx, by], [bx + 22, by], [bx + 22, by - 8], [bx + 8, by - 10], [bx + 8, by - 28], [bx, by - 28]], { fill: "#3a2a1a", seed: 7740 + dx * 100, line: 1.4 }));
@@ -515,14 +515,14 @@ const MILTON: Dress = {
     for (const [k, l] of ["IN", "OUT"].entries()) {
       const x = ix + k * 58;
       out.push(blob(v, [[x, iy], [x + 50, iy], [x + 50, iy - 12], [x, iy - 12]], { fill: "#8a8e94", seed: 7810 + k, line: 1.4 }));
-      out.push(stencil(v, l, { x: x + 25, y: iy - 6 }, { size: 7, colour: "#1a1a1a" }));
+      out.push(stencil(v, l, { x: x + 25, y: iy - 6 }, { size: 7, color: "#1a1a1a" }));
     }
-    out.push(stack(v, ix + 2, iy - 12, 9, { w: 46, colours: ["#f4f0e0", "#f8e0d0"], seed: 7820, askew: 10 }));
+    out.push(stack(v, ix + 2, iy - 12, 9, { w: 46, colors: ["#f4f0e0", "#f8e0d0"], seed: 7820, askew: 10 }));
     for (let i = 0; i < 14; i++) out.push(crumple(v, at(0.6 + hash(i, 0, 7830) * 4.4, 0.07, 0.9 + hash(i, 1, 7830) * 1.8), 7831 + i, 10 + hash(i, 2, 7830) * 4));
     // The bin, empty.
     const [bx, by] = at(4.95, 0, 1.2);
     out.push(blob(v, [[bx - 16, by], [bx + 16, by], [bx + 20, by - 40], [bx - 20, by - 40]], { fill: "#5a5e64", dark: "#2a2e34", seed: 7850, line: 1.8, shadeSide: "right" }));
-    out.push(shellChair(v, 3.35, 1.0, { colour: "#a83a3a", facing: 1, seed: 7860 }));
+    out.push(shellChair(v, 3.35, 1.0, { color: "#a83a3a", facing: 1, seed: 7860 }));
     return out;
   },
   live: (v, t) => {
@@ -537,10 +537,10 @@ const MILTON: Dress = {
 const GLORIA_WALL = 5.05;
 const GLORIA: Dress = {
   bed: { blanket: "#e87a7a", mess: 0 },
-  deskColour: "#c8a878",
+  deskColor: "#c8a878",
   wall: (v) => {
     const out: Drawing[] = [];
-    out.push(frame(v, { x: 1.75, h: 1.65, w: 0.5, hh: 0.3, seed: 7900, colour: "#e8b8a8" }, (_w, h) => {
+    out.push(frame(v, { x: 1.75, h: 1.65, w: 0.5, hh: 0.3, seed: 7900, color: "#e8b8a8" }, (_w, h) => {
       return [
         v.text("WELCOME,", { x: 0, y: -h * 0.18 }, { size: 9, fill: "#a83a4a", align: "center", valign: "middle", style: "italic", font: "Georgia, serif" }),
         v.text("FRIEND", { x: 0, y: h * 0.16 }, { size: 9, fill: "#a83a4a", align: "center", valign: "middle", style: "italic", font: "Georgia, serif" }),
@@ -553,17 +553,17 @@ const GLORIA: Dress = {
   },
   furniture: (v) => {
     const out: Drawing[] = [];
-    out.push(shellChair(v, 3.1, 1.3, { colour: "#e87a7a", facing: 1, seed: 7920 }));
+    out.push(shellChair(v, 3.1, 1.3, { color: "#e87a7a", facing: 1, seed: 7920 }));
     out.push(tulipTable(v, 3.75, 1.35, { w: 0.5, h: 0.55, seed: 7930 }));
-    out.push(shellChair(v, 4.4, 1.3, { colour: "#e8a07a", facing: -1, seed: 7940 }));
+    out.push(shellChair(v, 4.4, 1.3, { color: "#e8a07a", facing: -1, seed: 7940 }));
     const [tx, ty] = at(3.75, 0.55, 1.35);
     out.push(blob(v, [[tx - 14, ty - 2], [tx + 14, ty - 2], [tx + 16, ty - 20], [tx + 4, ty - 26], [tx - 4, ty - 26], [tx - 16, ty - 20]], { fill: "#f4f0e8", light: "#ffffff", seed: 7950, line: 1.4 }));
-    out.push(stroke(v, [[tx + 16, ty - 16], [tx + 26, ty - 22]], { seed: 7951, weight: 2.4, colour: "#f4f0e8" }));
+    out.push(stroke(v, [[tx + 16, ty - 16], [tx + 26, ty - 22]], { seed: 7951, weight: 2.4, color: "#f4f0e8" }));
     for (const dx of [-30, 26]) out.push(blob(v, roundRectPts(tx + dx - 5, ty - 10, 10, 9, 2), { fill: "#f4f0e8", seed: 7952 + dx, line: 1 }));
     // The stool under the glass.
     const [sx, sy] = at(GLORIA_WALL - 0.1, 0, 0.45);
     out.push(blob(v, ellipsePts(sx, sy - m(0.6), 20, 5), { fill: "#c8a878", seed: 7960, line: 1.4 }));
-    for (const dx of [-14, 14]) out.push(stroke(v, [[sx + dx * 0.6, sy - m(0.6)], [sx + dx, sy]], { seed: 7961 + dx, weight: 3, colour: "#7a5a3a" }));
+    for (const dx of [-14, 14]) out.push(stroke(v, [[sx + dx * 0.6, sy - m(0.6)], [sx + dx, sy]], { seed: 7961 + dx, weight: 3, color: "#7a5a3a" }));
     return out;
   },
   live: (v, t) => {
@@ -611,7 +611,7 @@ const LILY: Dress = {
     // A watering can, a mister, on the floor by the bed.
     const [wx, wy] = at(1.25, 0, 1.9);
     out.push(blob(v, [[wx - 18, wy], [wx + 18, wy], [wx + 16, wy - 28], [wx - 16, wy - 28]], { fill: "#5a9ad8", light: "#8ac0f0", seed: 8100, line: 1.8 }));
-    out.push(stroke(v, [[wx + 16, wy - 10], [wx + 40, wy - 34]], { seed: 8101, weight: 4, colour: "#5a9ad8" }));
+    out.push(stroke(v, [[wx + 16, wy - 10], [wx + 40, wy - 34]], { seed: 8101, weight: 4, color: "#5a9ad8" }));
     return out;
   },
   live: (v, t) => {
@@ -621,11 +621,11 @@ const LILY: Dress = {
     const [, top] = at(2.6, 3.0, 0);
     for (const dx of [-60, 60]) out.push(v.line(gx + dx, top, gx + dx, gy, { stroke: "#2a2a2e", weight: 1.2 }));
     out.push(blob(v, roundRectPts(gx - 70, gy - 6, 140, 12, 5), { fill: "#5a5a60", seed: 8110, line: 1.6 }));
-    out.push(glow(v, gx, gy + 120, { rx: 360, ry: 200, colour: "#c86aff", alpha: 0.18 + 0.06 * Math.sin(t * 0.04) }));
+    out.push(glow(v, gx, gy + 120, { rx: 360, ry: 200, color: "#c86aff", alpha: 0.18 + 0.06 * Math.sin(t * 0.04) }));
     const [cx, cy] = at(3.35, 0.85, 2.0);
     out.push(v.at({ translate: [cx, cy], rotate: 0.3 }, [
       blob(v, [[-14, 0], [14, 0], [12, -20], [-12, -20]], { fill: "#e8c83a", seed: 8120, line: 1.4 }),
-      stroke(v, [[12, -8], [30, -24]], { seed: 8121, weight: 3, colour: "#e8c83a" }),
+      stroke(v, [[12, -8], [30, -24]], { seed: 8121, weight: 3, color: "#e8c83a" }),
     ]));
     for (let k = 0; k < 4; k++) {
       const u = ((t + k * 8) % 32) / 32;
@@ -663,7 +663,7 @@ const HENRY: Dress = {
     const [sx, sy] = at(0.75, 0, 1.6);
     drawn.push(blob(v, roundRectPts(sx - 34, sy - 50, 68, 50, 6), { fill: "#8a5a3a", light: "#a87a5a", dark: "#4a2a1a", seed: 8220, line: 2, shadeSide: "right" }));
     drawn.push(v.rect(sx - 34, sy - 30, 68, 4, { fill: "#4a2a1a" }));
-    drawn.push(stroke(v, [[sx - 10, sy - 50], [sx - 8, sy - 60], [sx + 8, sy - 60], [sx + 10, sy - 50]], { seed: 8221, weight: 3, colour: "#2a1a10" }));
+    drawn.push(stroke(v, [[sx - 10, sy - 50], [sx - 8, sy - 60], [sx + 8, sy - 60], [sx + 10, sy - 50]], { seed: 8221, weight: 3, color: "#2a1a10" }));
     drawn.push(v.at({ translate: [sx + 20, sy - 20], rotate: 0.2 }, v.rect(-8, -5, 16, 10, { fill: "#f4f0e0", stroke: INK, weight: 0.8 })));
     const [bx, by] = at(1.25, 0, 1.75);
     drawn.push(blob(v, [[bx - 22, by], [bx + 22, by], [bx + 18, by - 30], [bx - 18, by - 30]], { fill: "#3a5a3a", seed: 8230, line: 1.8 }));
@@ -675,7 +675,7 @@ const HENRY: Dress = {
 
 const YOURS: Dress = {
   bed: { blanket: "#d8dce0", mess: 0 },
-  deskColour: "#c8ccd0",
+  deskColor: "#c8ccd0",
   wall: (v) => {
     const out: Drawing[] = [];
     out.push(vent(v, 4.3, 2.3, 0.5));
@@ -699,7 +699,7 @@ const YOURS: Dress = {
     out.push(stroke(v, [[gx, gy - 14], [gx + 4, gy]], { seed: 8302, weight: 1 }));
     out.push(v.at({ translate: [gx + 6, gy + 18], rotate: 0.1 }, [
       blob(v, [[-30, -14], [30, -14], [30, 14], [-30, 14]], { fill: "#f8f048", seed: 8303, line: 1.2, amp: 0.3 }),
-      v.text("SANITISED FOR YOU", { x: 0, y: -6 }, { size: 5.5, fill: "#2a2a2e", align: "center", valign: "middle", style: "bold" }),
+      v.text("SANITIZED FOR YOU", { x: 0, y: -6 }, { size: 5.5, fill: "#2a2a2e", align: "center", valign: "middle", style: "bold" }),
       v.text("PREV. OCCUPANT:", { x: -6, y: 4 }, { size: 5, fill: "#2a2a2e", align: "center", valign: "middle" }),
       v.rect(16, 0, 12, 7, { fill: "#1a1a1a" }),
     ]));
@@ -731,13 +731,13 @@ const YOURS: Dress = {
 
 // --- The rooms ---------------------------------------------------------------------------------
 
-function quarters(name: string, colour: string, dress: Dress): RoomSpec {
+function quarters(name: string, color: string, dress: Dress): RoomSpec {
   const lamp = dress.lamp ?? "#e8a040";
   return {
     id: `quarters-${name.toLowerCase()}`,
     name: `Quarters: ${name}`,
     width: 5.2,
-    wall: colour,
+    wall: color,
     sky: "calm-static",
     dead: name === "Yours" ? [] : [1],
     floor: "carpet",
@@ -745,7 +745,7 @@ function quarters(name: string, colour: string, dress: Dress): RoomSpec {
     exits: [{ to: "Hallway", kind: "edge-left", label: "Hallway", glow: "#34d399" }],
     paintWall: (v) => {
       return [
-        nameplate(v, name, colour),
+        nameplate(v, name, color),
         amaSpeaker(v, SPEAKER[0], SPEAKER[1]),
         dress.wall?.(v),
       ];
@@ -753,7 +753,7 @@ function quarters(name: string, colour: string, dress: Dress): RoomSpec {
     paintFurniture: (v) => {
       return [
         bed(v, dress.bed, 7020),
-        desk(v, dress.deskColour ?? "#8a6a4a", 7030),
+        desk(v, dress.deskColor ?? "#8a6a4a", 7030),
         deskLamp(v, DESK.x1 - 0.2, lamp),
         dress.furniture?.(v),
       ];
@@ -763,7 +763,7 @@ function quarters(name: string, colour: string, dress: Dress): RoomSpec {
       out.push(lampLight(v, DESK.x1 - 0.2, "#ffc880", name === "Yours" ? 0.12 : 0.3));
       out.push(dress.live?.(v, t));
       out.push(amaEye(v, SPEAKER[0], SPEAKER[1], t));
-      if (dress.occupant !== undefined) out.push(citizen(v, { ...dress.occupant, collar: colour }, t));
+      if (dress.occupant !== undefined) out.push(citizen(v, { ...dress.occupant, collar: color }, t));
       return out;
     },
   };

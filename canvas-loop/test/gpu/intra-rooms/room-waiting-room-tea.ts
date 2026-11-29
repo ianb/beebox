@@ -4,7 +4,7 @@
 // 047; your ticket says 9,413,882. The clocks keep HERE, THERE, LATER and NEVER.
 import type { Drawing, View } from "@ianbicking/canvas-loop";
 import { type RoomSpec, at, blob, glow, hash, mixHex, roundRectPts, stroke } from "./kit-tea.js";
-import { mouldedChair, placard, speech } from "./parts-b-tea.js";
+import { moldedChair, placard, speech } from "./parts-b-tea.js";
 import { amaEye, amaSpeaker, citizen, clock, plant, poster, tubeGlow, tubeLight } from "./props-tea.js";
 import { m } from "./sizes-tea.js";
 
@@ -29,7 +29,7 @@ function paintWall(v: View): Drawing {
   const hw = m(0.9), hh = m(0.8);
   drawn.push(blob(v, roundRectPts(hx - hw / 2 - 10, hy - hh / 2 - 10, hw + 20, hh + 30, 6), { fill: "#8a8478", light: "#a8a296", seed: 4000, line: 2.2 }));
   drawn.push(blob(v, [[hx - hw / 2, hy - hh / 2], [hx + hw / 2, hy - hh / 2], [hx + hw / 2, hy + hh / 2], [hx - hw / 2, hy + hh / 2]], { fill: "#b8b0a0", dark: "#6a6458", seed: 4001, line: 1.8, shadeSide: "bottom" }));
-  for (let y = hy - hh / 2 + 8; y < hy + hh / 2; y += 9) drawn.push(stroke(v, [[hx - hw / 2 + 2, y], [hx + hw / 2 - 2, y]], { seed: 4002 + y, weight: 1, colour: "#6a6458", amp: 0.3 }));
+  for (let y = hy - hh / 2 + 8; y < hy + hh / 2; y += 9) drawn.push(stroke(v, [[hx - hw / 2 + 2, y], [hx + hw / 2 - 2, y]], { seed: 4002 + y, weight: 1, color: "#6a6458", amp: 0.3 }));
   drawn.push(blob(v, [[hx - hw / 2 - 14, hy + hh / 2 + 4], [hx + hw / 2 + 14, hy + hh / 2 + 4], [hx + hw / 2 + 14, hy + hh / 2 + 16], [hx - hw / 2 - 14, hy + hh / 2 + 16]], { fill: "#6a5040", seed: 4010, line: 2 }));
   drawn.push(v.arc(hx + 34, hy + hh / 2 + 4, 8, Math.PI, Math.PI * 2, { fill: "#c8b060", stroke: "#241c17", weight: 1.4 }));
   drawn.push(placard(v, hx - 6, hy - 4, ["BACK IN", "5 MINUTES"], { w: 78, size: 10, bg: "#f0ead8", ink: "#3a2a20", seed: 4011, rot: -0.05 }));
@@ -40,7 +40,7 @@ function paintWall(v: View): Drawing {
   drawn.push(v.rect(nx - 40, ny - 4, 80, 26, { fill: "#140808" }));
   // Ticket dispenser on a post, one ticket out.
   const [dx, dy] = at(0.55, 0, 0.6);
-  drawn.push(stroke(v, [[dx, dy], [dx, dy - m(1.0)]], { seed: 4030, weight: 6, colour: "#9a9aa0" }));
+  drawn.push(stroke(v, [[dx, dy], [dx, dy - m(1.0)]], { seed: 4030, weight: 6, color: "#9a9aa0" }));
   drawn.push(blob(v, roundRectPts(dx - 22, dy - m(1.3), 44, m(0.32), 10), { fill: "#c83a2a", light: "#e86a5a", dark: "#7a1a10", seed: 4031, line: 2, shadeSide: "right" }));
   drawn.push(v.text("TAKE A", { x: dx, y: dy - m(1.22) }, { size: 7, fill: "#f8f0e0", align: "center", valign: "middle", style: "bold" }));
   drawn.push(v.text("NUMBER", { x: dx, y: dy - m(1.13) }, { size: 7, fill: "#f8f0e0", align: "center", valign: "middle", style: "bold" }));
@@ -76,14 +76,14 @@ function furniture(v: View): Drawing {
     const [bx0, by] = at(xs[0] - 0.3, 0.2, d), [bx1] = at(xs[4] + 0.3, 0.2, d);
     for (const [i, x] of xs.entries()) {
       const broken = row === 1 && i === 2;
-      out.push(mouldedChair(v, x, d, { colour: CHAIRS[(i + row) % CHAIRS.length] ?? "#e8783a", facing: 1, seed: 4100 + row * 20 + i, tilt: broken ? 0.22 : 0 }));
+      out.push(moldedChair(v, x, d, { color: CHAIRS[(i + row) % CHAIRS.length] ?? "#e8783a", facing: 1, seed: 4100 + row * 20 + i, tilt: broken ? 0.22 : 0 }));
     }
     out.push(blob(v, [[bx0, by - 4], [bx1, by - 4], [bx1, by + 4], [bx0, by + 4]], { fill: "#8a8a90", light: "#b8b8c0", seed: 4150 + row, line: 1.6, amp: 0.3 }));
   }
   // A side table buried in magazines, and a pile on the floor.
   const [tx, ty] = at(4.4, 0, 1.4);
   out.push(blob(v, roundRectPts(tx - m(0.35), ty - m(0.42), m(0.7), 10, 3), { fill: "#6a5040", light: "#8a7060", seed: 4160, line: 2 }));
-  for (const lx of [-m(0.3), m(0.27)]) out.push(stroke(v, [[tx + lx, ty - m(0.4)], [tx + lx, ty]], { seed: 4161 + lx, weight: 4, colour: "#3a2a20" }));
+  for (const lx of [-m(0.3), m(0.27)]) out.push(stroke(v, [[tx + lx, ty - m(0.4)], [tx + lx, ty]], { seed: 4161 + lx, weight: 4, color: "#3a2a20" }));
   out.push(magazines(v, 4.38, 0.44, 1.4, ["TUMBLERS TODAY", "SURFACE LIVING '77", "OXYGEN DIGEST", "GROGNAK #3", "WAITING MONTHLY"], 4170));
   out.push(magazines(v, 3.95, 0, 2.3, ["BUNKER & GARDEN", "POPULAR HYGIENE", "TUMBLERS TODAY", "AMA'S WEEKLY"], 4180));
   out.push(magazines(v, 5.0, 0, 2.2, ["WHAT TO EXPECT", "WHEN WAITING", "THE NEW 1978", "SPRING LOOKS"], 4190));
@@ -100,9 +100,9 @@ export const WAITING_ROOM: RoomSpec = {
   sky: "overcast",
   dead: [2],
   floor: "lino",
-  floorColour: "#7a7a6a",
+  floorColor: "#7a7a6a",
   ambient: "#a8a8b4",
-  freshPaint: { from: 4.7, to: 6.6, colour: "#e8b8a0" },
+  freshPaint: { from: 4.7, to: 6.6, color: "#e8b8a0" },
   exits: [
     { to: "Solitude Cubes", kind: "edge-left", label: "Solitude Cubes", glow: "#6366f1" },
   ],
@@ -122,7 +122,7 @@ export const WAITING_ROOM: RoomSpec = {
     const [nx, ny] = at(6.0, 2.4, 0);
     const k = t % 110, ding = k > 70 && k < 84;
     out.push(v.text(ding ? "048" : "047", { x: nx, y: ny + 9 }, { size: 20, fill: "#ff3a2a", align: "center", valign: "middle", style: "bold", font: "Courier New, monospace" }));
-    out.push(glow(v, nx, ny + 9, { rx: 50, ry: 20, colour: "#ff3a2a", alpha: 0.3 }));
+    out.push(glow(v, nx, ny + 9, { rx: 50, ry: 20, color: "#ff3a2a", alpha: 0.3 }));
     if (ding) out.push(speech(v, nx + 40, ny - 24, "ding!", 1, { size: 10 }));
     else if (k >= 84 && k < 100) out.push(speech(v, nx + 40, ny - 24, "...correction.", 0.9, { size: 10 }));
     // The waiting: one reads, one sleeps, one has given up and stares at the clocks.
@@ -142,5 +142,5 @@ export const WAITING_ROOM: RoomSpec = {
     out.push(amaEye(v, 6.75, 2.5, t));
     return out;
   },
-  rim: { x: 230, y: 230, colour: "#e8f0ff", reach: 500 },
+  rim: { x: 230, y: 230, color: "#e8f0ff", reach: 500 },
 };

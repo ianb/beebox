@@ -2,7 +2,7 @@
 // corrupt file alike: Skia (headless) draws transparent pixels for image data
 // that does not inflate, where a browser may draw part of it. Every chunk's
 // length and CRC must hold up to IEND, the IDAT data must inflate (zlib) to
-// exactly the bytes the IHDR's size, depth, colour type and interlacing need
+// exactly the bytes the IHDR's size, depth, color type and interlacing need
 // (the runtime's inflater stops just past that many), and every scanline,
 // in every Adam7 pass, must start with a filter type PNG defines (0–4).
 
@@ -21,7 +21,7 @@ function crc32(bytes: Uint8Array): number {
   return (c ^ 0xff_ff_ff_ff) >>> 0;
 }
 
-/** Samples per pixel for each PNG colour type. */
+/** Samples per pixel for each PNG color type. */
 const CHANNELS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 
 /** Adam7: each pass's first column and row, and its column and row steps. */
@@ -37,9 +37,9 @@ const ADAM7 = [
 
 /** The filtered image data's rows: per pass (one when not interlaced), how many and each one's length with its filter byte. */
 function rowLayout(ihdr: DataView): { rows: number; length: number }[] | string {
-  const [width, height, depth, colour, interlace] = [ihdr.getUint32(16), ihdr.getUint32(20), ihdr.getUint8(24), ihdr.getUint8(25), ihdr.getUint8(28)];
-  const channels = CHANNELS[colour];
-  if (channels === undefined || ![1, 2, 4, 8, 16].includes(depth)) return `has colour type ${colour} at bit depth ${depth}, which PNG does not define`;
+  const [width, height, depth, color, interlace] = [ihdr.getUint32(16), ihdr.getUint32(20), ihdr.getUint8(24), ihdr.getUint8(25), ihdr.getUint8(28)];
+  const channels = CHANNELS[color];
+  if (channels === undefined || ![1, 2, 4, 8, 16].includes(depth)) return `has color type ${color} at bit depth ${depth}, which PNG does not define`;
   const pass = (w: number, h: number): { rows: number; length: number } => (w === 0 || h === 0 ? { rows: 0, length: 0 } : { rows: h, length: 1 + Math.ceil((w * channels * depth) / 8) });
   if (interlace === 0) return [pass(width, height)];
   return ADAM7.map(([x0, y0, dx, dy]) => pass(Math.ceil(Math.max(0, width - x0) / dx), Math.ceil(Math.max(0, height - y0) / dy)));

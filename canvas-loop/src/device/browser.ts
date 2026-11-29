@@ -26,7 +26,7 @@ export function browserRaster(): MakeRaster {
 
 export function browser2d(): Ctx2D {
   const Offscreen: unknown = Reflect.get(globalThis, "OffscreenCanvas");
-  if (typeof Offscreen !== "function") throw new GpuRenderError({ detail: "no OffscreenCanvas for colours and text" });
+  if (typeof Offscreen !== "function") throw new GpuRenderError({ detail: "no OffscreenCanvas for colors and text" });
   const canvas: unknown = Reflect.construct(Offscreen, [1, 1]);
   const getContext: unknown = typeof canvas === "object" && canvas !== null ? Reflect.get(canvas, "getContext") : undefined;
   if (typeof getContext !== "function") throw new GpuRenderError({ detail: "OffscreenCanvas has no getContext" });

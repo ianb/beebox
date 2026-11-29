@@ -81,7 +81,7 @@
       hits to sound. A dropped voice stays dropped; later ones show as
       `sound dropped "hit-9" thud: …`. Both runtimes drop the same voices.
     - Headless runs write `sound.wav` and `sound.png` (the waveform, a red mark at
-      each voice start, a grey line each second) beside the frames, and a
+      each voice start, a gray line each second) beside the frames, and a
       transcript line per voice (`sound sample "hit-3" ding #3`). The same voice
       renders the same samples in both runtimes.
     - In a browser, sound starts after the first click, key press or control

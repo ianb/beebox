@@ -247,7 +247,7 @@ function clothes(v: View, sec: number, fast: boolean): Drawing {
   for (let x = 0; x < canvas.width; x += 1.2 * PXM) drawn.push(v.line(x, 30, x, WALL, { stroke: "rgba(0,0,0,0.18)", weight: 2 }));
   drawn.push(v.rect(0, WALL - 46, canvas.width, 46, { fill: "#6e6e58" }));
   drawn.push(v.rect(0, WALL, canvas.width, 260, { fill: "#b9ab8e" }));
-  drawn.push(v.text("At the rooms' scale (145 px per metre).", { x: 16, y: 12 }, { size: 13, fill: "#f4ecd8", align: "left", valign: "top" }));
+  drawn.push(v.text("At the rooms' scale (145 px per meter).", { x: 16, y: 12 }, { size: 13, fill: "#f4ecd8", align: "left", valign: "top" }));
   for (const w of WALKERS) drawn.push(walkerInRoom(v, w, sec, fast));
   const coat = WALKERS[0]?.outfit, skirt = WALKERS[1]?.outfit;
   if (coat) drawn.push(closeUp(v, 0, "Coat: front and back panels (pink) hang from the hips", [["confident", 1]], coat, sec, { kind: "man", height: 0.5 }, fast));

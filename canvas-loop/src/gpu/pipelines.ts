@@ -30,9 +30,9 @@ export interface Pipelines {
   readonly peak: () => PeakPipelines;
 }
 
-function blendOf(colour: readonly [GPUBlendFactor, GPUBlendFactor], alpha?: readonly [GPUBlendFactor, GPUBlendFactor]): GPUBlendState {
-  const [src, dst] = colour;
-  const [srcA, dstA] = alpha ?? colour;
+function blendOf(color: readonly [GPUBlendFactor, GPUBlendFactor], alpha?: readonly [GPUBlendFactor, GPUBlendFactor]): GPUBlendState {
+  const [src, dst] = color;
+  const [srcA, dstA] = alpha ?? color;
   return { color: { srcFactor: src, dstFactor: dst, operation: "add" }, alpha: { srcFactor: srcA, dstFactor: dstA, operation: "add" } };
 }
 

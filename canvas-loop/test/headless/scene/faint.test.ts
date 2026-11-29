@@ -3,7 +3,7 @@
 // rest are suppressed; each says where its mark is.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FAINT, faintState, faintWarnings, markCentre } from "../../../src/headless/scene/faint.js";
+import { FAINT, faintState, faintWarnings, markCenter } from "../../../src/headless/scene/faint.js";
 import type { Drawing, View } from "../../../src/core/tea.js";
 import type { SceneNode, ShapeNode } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
@@ -41,13 +41,13 @@ test("after 8 warnings, one says the rest are suppressed, then none; a line is r
 });
 
 test("a faint mark says where it is: on the canvas at the top level, in its picture's coordinates in a picture body", () => {
-  const [top] = faintWarnings([{ call: "line", alpha: 0.02, line: "a.ts:3:5", centre: [412.4, 233.6] }], faintState());
-  assert.ok(top?.startsWith("faint mark (line centred at (412,234) in canvas coordinates): "), top);
-  const [inPicture] = faintWarnings([{ call: "line", alpha: 0.02, line: "a.ts:3:5", picture: 'picture "hills" [1]', centre: [900, 246] }], faintState());
-  assert.ok(inPicture?.startsWith('faint mark (line in picture "hills" [1], centred at (900,246) in the picture\'s coordinates): '), inPicture);
+  const [top] = faintWarnings([{ call: "line", alpha: 0.02, line: "a.ts:3:5", center: [412.4, 233.6] }], faintState());
+  assert.ok(top?.startsWith("faint mark (line centered at (412,234) in canvas coordinates): "), top);
+  const [inPicture] = faintWarnings([{ call: "line", alpha: 0.02, line: "a.ts:3:5", picture: 'picture "hills" [1]', center: [900, 246] }], faintState());
+  assert.ok(inPicture?.startsWith('faint mark (line in picture "hills" [1], centered at (900,246) in the picture\'s coordinates): '), inPicture);
 });
 
-test("the recorder keeps each brushed mark's transform: its centre lands under the translates around it, and a picture body's starts at the picture's origin", () => {
+test("the recorder keeps each brushed mark's transform: its center lands under the translates around it, and a picture body's starts at the picture's origin", () => {
   const rec = new SceneRecorder({ width: 200, height: 100 }, { audit: true });
   const brushed = { stroke: "#000", weight: 4, brush: "ink" } as const;
   const frame = rec.record((v: View): Drawing => [
@@ -66,20 +66,20 @@ test("the recorder keeps each brushed mark's transform: its centre lands under t
   const at = shapes.map((n) => {
     const site = rec.markSite(n);
     assert.ok(site !== undefined);
-    return [site.picture, markCentre(n.geom, site.matrix)];
+    return [site.picture, markCenter(n.geom, site.matrix)];
   });
   assert.deepEqual(at, [[undefined, [105, 20]], ['picture "tuft"', [5, 10]]]);
 });
 
-test("a path's trailing move draws nothing and does not move the centre; an outline with nothing drawn gives no position", () => {
+test("a path's trailing move draws nothing and does not move the center; an outline with nothing drawn gives no position", () => {
   const path = { kind: "path", commands: [["move", 10, 10], ["line", 20, 10], ["move", 10000, 10000]] } as const;
-  assert.deepEqual(markCentre(path, [1, 0, 0, 1, 0, 0]), [15, 10]);
-  const empty = markCentre({ kind: "poly", points: [], closed: false }, [1, 0, 0, 1, 0, 0]);
-  const [out] = faintWarnings([{ call: "polygon", alpha: 0.02, line: "a.ts:3:5", centre: empty }], faintState());
+  assert.deepEqual(markCenter(path, [1, 0, 0, 1, 0, 0]), [15, 10]);
+  const empty = markCenter({ kind: "poly", points: [], closed: false }, [1, 0, 0, 1, 0, 0]);
+  const [out] = faintWarnings([{ call: "polygon", alpha: 0.02, line: "a.ts:3:5", center: empty }], faintState());
   assert.ok(out?.startsWith("faint mark (polygon): "), out);
 });
 
-test("a small circle scaled up gets its centre within a pixel", () => {
-  const [x, y] = markCentre({ kind: "ellipse", x: 0, y: 0, rx: 0.5, ry: 0.5 }, [1000, 0, 0, 1000, 500, 500]);
+test("a small circle scaled up gets its center within a pixel", () => {
+  const [x, y] = markCenter({ kind: "ellipse", x: 0, y: 0, rx: 0.5, ry: 0.5 }, [1000, 0, 0, 1000, 500, 500]);
   assert.ok(Math.abs(x - 500) < 1 && Math.abs(y - 500) < 1, `${x},${y}`);
 });

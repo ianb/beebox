@@ -1,5 +1,5 @@
 // `run --timing`: how long each frame's draw (and, for TEA, the fold) takes,
-// summarised into the transcript. Wall-clock, so the summary differs between
+// summarized into the transcript. Wall-clock, so the summary differs between
 // runs; the rendered frames do not.
 
 function ms(start: bigint): number {

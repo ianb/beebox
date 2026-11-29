@@ -21,7 +21,7 @@ import type { AtOptions, GroupOptions, Light, Paper, Picture, PictureOptions, Pl
 import { RemovedCallError, STATEMENT_DRAW, UnsupportedCallError } from "../errors.js";
 import { IDENTITY, matrixOf } from "../mat.js";
 import type { ColorParser } from "../colors.js";
-import { checkAt, checkColours, checkGeom, checkNumbers, checkPoints } from "./checks.js";
+import { checkAt, checkColors, checkGeom, checkNumbers, checkPoints } from "./checks.js";
 import type { Geom, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
 import { DEFAULT_PAPER, resolvePaper } from "./brush-style.js";
@@ -88,7 +88,7 @@ export class SceneRecorder extends PureHelpers implements View {
 
   /**
    * `seed` is the run's seed, which `noise` uses (draft 2.3 section 15); default 0. `params` resolve `control` calls.
-   * With `colors`, colours are parsed at the call (an unparsable one is an error there); with `fontKnown`, text in a
+   * With `colors`, colors are parsed at the call (an unparsable one is an error there); with `fontKnown`, text in a
    * font family the runtime does not have warns; with `glyphMissing`, a character the font has no glyph for warns. With `onNote`, each log, warning and hint is also given to it as it
    * happens, including in a `draw` that then throws. `images` are what `image` draws (preloaded, scene/images/preload.ts).
    */
@@ -155,9 +155,9 @@ export class SceneRecorder extends PureHelpers implements View {
     return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes };
   }
 
-  /** `node`, stamped with this frame, its colours checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
+  /** `node`, stamped with this frame, its colors checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
   #stamp<N extends SceneNode>(node: N, call: string): N & DrawingNode {
-    if (this.#colors !== undefined) checkColours(node, this.#colors);
+    if (this.#colors !== undefined) checkColors(node, this.#colors);
     const made = Object.assign(node, { [MADE_IN]: this.#notes.frame });
     if (this.#audit !== undefined) this.#sites?.set(made, this.#audit.sites.here());
     if (this.#again === 0) this.#made?.set(made, call);

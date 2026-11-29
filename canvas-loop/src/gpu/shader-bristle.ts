@@ -1,15 +1,15 @@
 // The `bristles` entry of shader-brush.ts's instances module (canvas-loop-gpu-brushes.subplan.md,
 // chunk 7): one thread per unit, a contour and one of its bristles, walking the
-// contour's samples and writing each run as a mitred strip; a port of the CPU
+// contour's samples and writing each run as a mitered strip; a port of the CPU
 // expansion's `paintBristle` and the mark atlas's `runStrip`, both deleted in
 // chunk 9 (test/fixtures/brush-golden/ holds their numbers). It uses that module's prelude
 // (the uniform, records, hash), its samples (binding 2) and output (binding 3),
-// `placed`'s stroke-record readers and `shiftColour`; its units are binding 1.
+// `placed`'s stroke-record readers and `shiftColor`; its units are binding 1.
 
 /**
  * Floats per bristle run vertex (mark-atlas.ts's run layout), and the vertices per sample segment of one bristle (two triangles).
  * Floats 0-20 as written by `emitRun`; a paint body (plan:canvas-loop-oil-paint-effects) also writes 3 its seed (low 24 bits),
- * 21 its medium, 22 its pickup amount, 23 its under colour, and per corner 24-27 the drifted offset, the half width (device
+ * 21 its medium, 22 its pickup amount, 23 its under color, and per corner 24-27 the drifted offset, the half width (device
  * px), t (arc length in stroke widths), the film, and 28-31 the width taper, the distance from the run's end (device px),
  * the stroke width (device px), the bristle count. Bristle lines write 0 in all of these; shader-mark.ts `runFs` reads them.
  */
@@ -33,7 +33,7 @@ export const BRISTLES_WGSL = /* wgsl */ `
 // The \`bristles\` entry: one thread per unit (a contour and one of its bristles): the bristle
 // (offset, strength, thickness, where it runs dry), its points along the samples, runs broken
 // where the level changes (the boundary point shared, with the earlier run's level), each run of
-// two or more points and a level above 0 stroked at its average width, as a mitred strip.
+// two or more points and a level above 0 stroked at its average width, as a mitered strip.
 // Segment j of the contour's samples is written as run vertices 6j to 6j + 5 of the unit's
 // range; a segment in a run that is not drawn is all zeros.
 @group(0) @binding(1) var<storage, read> units: array<vec4u>;
@@ -124,9 +124,9 @@ fn lenOr1(v: vec2f) -> f32 {
   let l = length(v);
   return select(l, 1.0, l == 0.0);
 }
-// The strip's mitred side offset at point p, with the run's neighbours q (before) and r (after),
-// \`first\` or \`last\` at a run end: the unit mitre direction times its length, \`e\` from the centre line.
-fn mitre(p: vec2f, q: vec2f, r: vec2f, ends: vec2<bool>, e: f32) -> vec2f {
+// The strip's mitered side offset at point p, with the run's neighbors q (before) and r (after),
+// \`first\` or \`last\` at a run end: the unit miter direction times its length, \`e\` from the center line.
+fn miter(p: vec2f, q: vec2f, r: vec2f, ends: vec2<bool>, e: f32) -> vec2f {
   var a = p - q;
   var b = r - p;
   if (ends.x) { a = b; }
@@ -188,12 +188,12 @@ fn emitRun(w: Walk, run: vec2u, level: f32, wavg: f32, at: RunAt) {
   var prev = bpoint(w, a).p;
   var cur = prev;
   var next = bpoint(w, a + 1u).p;
-  var side = mitre(cur, prev, next, vec2<bool>(true, false), e);
+  var side = miter(cur, prev, next, vec2<bool>(true, false), e);
   var ca = cornerAt(w, a, run);
   for (var i = a; i < z; i++) {
     var after = next;
     if (i + 2u <= z) { after = bpoint(w, i + 2u).p; }
-    let side1 = mitre(next, cur, after, vec2<bool>(false, i + 1u == z), e);
+    let side1 = miter(next, cur, after, vec2<bool>(false, i + 1u == z), e);
     let cb = cornerAt(w, i + 1u, run);
     // Each corner's distance (device px) from the run's ends, for antialiasing along the strip: exact on a
     // run's first and last segment, large elsewhere; a one-segment run is not faded. Zero for bristle lines.
@@ -233,15 +233,15 @@ fn emitRun(w: Walk, run: vec2u, level: f32, wavg: f32, at: RunAt) {
     ca = cb;
   }
 }
-// The bristle's colour: black coverage, or (jittered) its own colour: the paint shifted by bristle b's hue and light.
+// The bristle's color: black coverage, or (jittered) its own color: the paint shifted by bristle b's hue and light.
 fn shiftedInk(w: Walk) -> vec3f {
   if (sf(w.st, 23u) <= 0.5) { return vec3f(0.0); }
   let hue = sf(w.st, 18u) * (2.0 * rand1(w.seed, 13u, w.b) - 1.0);
   let light = sf(w.st, 19u) * (2.0 * rand1(w.seed, 14u, w.b) - 1.0);
-  return shiftColour(vec3f(sf(w.st, 20u), sf(w.st, 21u), sf(w.st, 22u)), hue, light) / 255.0;
+  return shiftColor(vec3f(sf(w.st, 20u), sf(w.st, 21u), sf(w.st, 22u)), hue, light) / 255.0;
 }
 // A paint-body bristle (k: its offset, the stroke width, the bristle count, the contour's length): by strand
-// of four and by bristle, from the seed, its paint share, strip thickness (overlapping its neighbours),
+// of four and by bristle, from the seed, its paint share, strip thickness (overlapping its neighbors),
 // where its paint runs out, and its start and end. Outer bristles touch down later (a soft, rounded entry);
 // lift-off is a slant across the width plus a length per strand and bristle, so the end is cut ragged.
 // Ends reach up to 0.25 of the width past the path.

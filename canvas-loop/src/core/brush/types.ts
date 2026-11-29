@@ -62,9 +62,9 @@ export interface StampBrush extends BrushCommon {
   readonly scatter: number;
   /** Random dab size variation, 0..1. */
   readonly sizeJitter: number;
-  /** Each dab shifts its hue by up to ± this many degrees, 0..180 (default 0). Needs a solid stroke colour. */
+  /** Each dab shifts its hue by up to ± this many degrees, 0..180 (default 0). Needs a solid stroke color. */
   readonly hueJitter?: number;
-  /** Each dab shifts its lightness by up to ± this much, 0..1 (default 0). Needs a solid stroke colour. */
+  /** Each dab shifts its lightness by up to ± this much, 0..1 (default 0). Needs a solid stroke color. */
   readonly lightJitter?: number;
 }
 
@@ -78,16 +78,16 @@ export interface BristleBrush extends BrushCommon {
   readonly load: number;
   /** Random variation in bristle placement and thickness, 0..1. */
   readonly spread: number;
-  /** Each bristle shifts its hue by up to ± this many degrees, 0..180 (default 0). Needs a solid stroke colour. */
+  /** Each bristle shifts its hue by up to ± this many degrees, 0..180 (default 0). Needs a solid stroke color. */
   readonly hueJitter?: number;
-  /** Each bristle shifts its lightness by up to ± this much, 0..1 (default 0). Needs a solid stroke colour. */
+  /** Each bristle shifts its lightness by up to ± this much, 0..1 (default 0). Needs a solid stroke color. */
   readonly lightJitter?: number;
   /**
    * The paint the bristles lay as one opaque body, with that medium's relief, rims and sheen
-   * under a fixed light from the upper left. Absent: separate bristle lines. Needs a solid stroke colour.
+   * under a fixed light from the upper left. Absent: separate bristle lines. Needs a solid stroke color.
    */
   readonly medium?: PaintMedium;
-  /** How much of the colour under the stroke's start it drags along, 0..1 (default 0). Needs a `medium`. */
+  /** How much of the color under the stroke's start it drags along, 0..1 (default 0). Needs a `medium`. */
   readonly pickup?: number;
 }
 
@@ -111,7 +111,7 @@ export interface SmearBrush extends BrushCommon {
   readonly opacityByPressure: number;
   /** How long the carried paint lasts, 0..1: at each dab the brush keeps this much of its load and picks up the rest from under it. */
   readonly strength: number;
-  /** How much of the stroke colour the brush mixes into its load at each dab, 0..1. 0 = smudge only (the stroke colour is not used). */
+  /** How much of the stroke color the brush mixes into its load at each dab, 0..1. 0 = smudge only (the stroke color is not used). */
   readonly color: number;
 }
 

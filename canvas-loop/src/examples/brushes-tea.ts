@@ -22,10 +22,10 @@ export function update(model: Model, _msg: Msg, _u: Util<typeof params>): Model 
   return model;
 }
 
-const COLOURS = ["#1d2a44", "#b0563a", "#2f6b3a"] as const;
+const COLORS = ["#1d2a44", "#b0563a", "#2f6b3a"] as const;
 
 function strokes(v: View, brush: Style): Drawing {
-  return COLOURS.map((stroke, i) => {
+  return COLORS.map((stroke, i) => {
     const y = 85 + i * 70;
     return v.curve([[30, y + 10], [130, y - 20], [250, y + 18], [330, y - 6]], false, { ...brush, stroke });
   });

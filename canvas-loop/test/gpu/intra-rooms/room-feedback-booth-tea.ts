@@ -49,7 +49,7 @@ function paintWall(v: View): Drawing {
   out.push(v.rect(sx - 22, sy - 3, 44, 6, { fill: "#1a1210" }));
   out.push(v.text("SUGGESTIONS", { x: sx, y: sy - 12 }, { size: 7, fill: "#3a2a10", align: "center", valign: "middle", style: "bold" }));
   out.push(v.text("all considered", { x: sx, y: sy + 13 }, { size: 6, fill: "#3a2a10", align: "center", valign: "middle", style: "italic" }));
-  out.push(pipe(v, [[SLOT_X, 1.12], [SLOT_X, 0.5], [SLOT_X + 0.25, 0.25], [SLOT_X + 0.25, -0.1]], { colour: "#8a6a4a", width: 0.14, seed: 7030 }));
+  out.push(pipe(v, [[SLOT_X, 1.12], [SLOT_X, 0.5], [SLOT_X + 0.25, 0.25], [SLOT_X + 0.25, -0.1]], { color: "#8a6a4a", width: 0.14, seed: 7030 }));
   out.push(amaSpeaker(v, 1.2, 2.05));
   // The terminal's label.
   const [lx, ly] = at(TERM.x, 1.62, 0);
@@ -60,8 +60,8 @@ function paintWall(v: View): Drawing {
 
 function furniture(v: View): Drawing {
   const out: Drawing[] = [];
-  // The terminal on its moulded desk, with a keyboard.
-  out.push(crate(v, TERM.x, 0.45, { w: 0.7, h: 0.92, colour: "#e8783a", seed: 7100 }));
+  // The terminal on its molded desk, with a keyboard.
+  out.push(crate(v, TERM.x, 0.45, { w: 0.7, h: 0.92, color: "#e8783a", seed: 7100 }));
   out.push(crt(v, TERM, 7101));
   const [kx, ky] = at(TERM.x + 0.05, 0.92, 0.75);
   out.push(blob(v, [[kx - 34, ky], [kx + 34, ky], [kx + 30, ky - 8], [kx - 30, ky - 8]], { fill: "#c8b898", seed: 7110, line: 1.6 }));
@@ -71,7 +71,7 @@ function furniture(v: View): Drawing {
   out.push(blob(v, ellipsePts(ix, iy, 30, 8), { fill: "#3a3a3e", light: "#5a5a60", seed: 7120, line: 2 }));
   out.push(v.text("INCINERATOR", { x: ix, y: iy + 16 }, { size: 6, fill: "#e8b83a", align: "center", valign: "middle", style: "bold" }));
   // A coffee urn on a cabinet: the real reason people come.
-  out.push(crate(v, 3.42, 0.45, { w: 0.55, h: 0.8, colour: "#7a5a3a", seed: 7130 }));
+  out.push(crate(v, 3.42, 0.45, { w: 0.55, h: 0.8, color: "#7a5a3a", seed: 7130 }));
   const [ux, uy] = at(3.42, 0.8, 0.45);
   out.push(blob(v, roundRectPts(ux - 18, uy - m(0.42), 36, m(0.42), 8), { fill: "#c8c8cc", light: "#f0f0f4", dark: "#7a7a80", seed: 7131, line: 2, shadeSide: "right" }));
   out.push(v.rect(ux - 4, uy - 10, 8, 6, { fill: "#2a2a2e" }));
@@ -94,7 +94,7 @@ export const FEEDBACK_BOOTH: RoomSpec = {
   trim: "#7a4a2a",
   sky: "paper-planes",
   floor: "carpet",
-  floorColour: "#7a3a2a",
+  floorColor: "#7a3a2a",
   ambient: "#c8b8a8",
   exits: [
     { to: "Quiet Plaza", kind: "edge-right", label: "Quiet Plaza", glow: "#a855f7" },
@@ -114,10 +114,10 @@ export const FEEDBACK_BOOTH: RoomSpec = {
       drawn.push(v.text(shown, { x: s.x + 4, y: s.y + 6 + i * 8 }, { size: 6, fill: "#70ff90", style: "bold", font: "Courier New, monospace" }));
     }
     if (Math.floor(t / 10) % 2 === 0) drawn.push(v.rect(s.x + 4, s.y + 36, 4, 6, { fill: "#70ff90" }));
-    drawn.push(glow(v, s.x + s.w / 2, s.y + s.h / 2, { rx: 90, ry: 70, colour: "#60ff90", alpha: 0.28 + 0.04 * Math.sin(t * 0.3) }));
+    drawn.push(glow(v, s.x + s.w / 2, s.y + s.h / 2, { rx: 90, ry: 70, color: "#60ff90", alpha: 0.28 + 0.04 * Math.sin(t * 0.3) }));
     // The incinerator glows when the pipe swallows a suggestion.
     const [ix, iy] = at(SLOT_X + 0.25, 0, 0.55);
-    drawn.push(glow(v, ix, iy, { rx: 40, ry: 14, colour: "#ff7a20", alpha: 0.25 + 0.35 * pulse(t, 90, 30, 20) }));
+    drawn.push(glow(v, ix, iy, { rx: 40, ry: 14, color: "#ff7a20", alpha: 0.25 + 0.35 * pulse(t, 90, 30, 20) }));
     // At the terminal, typing.
     drawn.push(citizen(v, { x: TERM.x + 0.55, depth: 1.0, facing: -1, pose: "stand", suit: "#5a5a8a", collar: "#6b7280", number: "88" }, t));
     // The chat by the corkboard.
@@ -137,5 +137,5 @@ export const FEEDBACK_BOOTH: RoomSpec = {
     drawn.push(amaEye(v, 1.2, 2.05, t));
     return drawn;
   },
-  rim: { x: 200, y: 330, colour: "#a0ffb0", reach: 300 },
+  rim: { x: 200, y: 330, color: "#a0ffb0", reach: 300 },
 };

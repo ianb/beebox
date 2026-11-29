@@ -3,17 +3,17 @@
 // group is called (`toLocal`), so pigment and lines move, turn and scale with
 // the group (draft section 4). All noise is the paper's 32-bit integer hash.
 // - wash (Bousseau et al. 2006): read through a bleed displacement, pull the
-//   colour a little toward its blur, then the density model
+//   color a little toward its blur, then the density model
 //   C' = C − (C − C²)(d − 1), with d from blotches, paper granulation (the
 //   scope's paper) and edge darkening (|layer − blur|).
 // - hatching (after Praun et al. 2001, tonal art maps): tone is the blurred
-//   layer's luminance, normalised by the group's own tone range (a histogram
+//   layer's luminance, normalized by the group's own tone range (a histogram
 //   pass). Lines come in three families; each line has its own tone threshold,
 //   so lines appear one by one as tone darkens (light bare, mid single hatch,
 //   dark cross-hatch). Lines are drawn in patches, like hand hatching: each
 //   patch has its own small angle and spacing change and phase, and each line
 //   in it is a stroke with tapered ends, wobble, breaks and pencil grain.
-// - paper: colour darkened in the paper's valleys, alpha unchanged (decision 4).
+// - paper: color darkened in the paper's valleys, alpha unchanged (decision 4).
 import { PAPER_WGSL } from "./shader-paper.js";
 
 export const PAINTERLY_WGSL = /* wgsl */ `
@@ -24,8 +24,8 @@ struct P {
   tl1: vec4f,      // e, f, pixel ratio, local units per device pixel
   ld: vec4f,       // local -> texel, linear part: a, b, c, d
   wash: vec4f,     // granulate, edges, blotch, bleed (local units)
-  hatch: vec4f,    // amount, angle, spacing (local units), has a colour
-  ink: vec4f,      // hatching colour, straight alpha
+  hatch: vec4f,    // amount, angle, spacing (local units), has a color
+  ink: vec4f,      // hatching color, straight alpha
   paper: vec4f,    // effects.paper amount; paper scale, lo, hi (paper pixels)
   ids: vec4u,      // paper seed, paper row width
   hold: vec4f,     // texels x0, y0, x1, y1: reads past it take the nearest texel inside (the canvas edge); empty for none
@@ -50,7 +50,7 @@ fn at(t: texture_2d<f32>, p0: vec2i) -> vec4f {
   if (q.x < 0 || q.y < 0 || q.x >= pu.region.z || q.y >= pu.region.w) { return vec4f(0); }
   return textureLoad(t, p, 0);
 }
-// Bilinear at texel position x (texel centres at half-integers); outside the region transparent.
+// Bilinear at texel position x (texel centers at half-integers); outside the region transparent.
 fn smp(t: texture_2d<f32>, x: vec2f) -> vec4f {
   let g = x - 0.5; let i = floor(g); let f = g - i; let q = vec2i(i);
   return mix(mix(at(t, q), at(t, q + vec2i(1, 0)), f.x), mix(at(t, q + vec2i(0, 1)), at(t, q + vec2i(1, 1)), f.x), f.y);
@@ -86,7 +86,7 @@ fn wideAlong(x: vec2f, dir: vec2f) -> vec4f {
 // - blooms: occasional backruns, lighter inside with a hard dark rim (blotch);
 // - shape: heavier near a shape's edges and lighter in its middle, heavier
 //   toward its bottom where the bead of wet paint settled (edges);
-// - drying edges: a dark line where the wash met dry paper or another colour,
+// - drying edges: a dark line where the wash met dry paper or another color,
 //   its strength wandering along the edge (edges);
 // - granulation: pigment settling into the paper's tooth, faint (granulate).
 @fragment fn wash(i: VOut) -> @location(0) vec4f {
@@ -108,7 +108,7 @@ fn wideAlong(x: vec2f, dir: vec2f) -> vec4f {
   var c = S.rgb / S.a;
   if (B.a > 0) { c = mix(c, B.rgb / B.a, 0.2); }
   let gran = pu.wash.x; let edges = pu.wash.y; let blotch = pu.wash.z;
-  // How far inside a region of one colour: the wide blur's coverage, less where its colour differs.
+  // How far inside a region of one color: the wide blur's coverage, less where its color differs.
   let Wc = select(c, W.rgb / W.a, W.a > 0.02);
   let interior = clamp(W.a / S.a, 0.0, 1.0) * (1.0 - smoothstep(0.04, 0.3, length(c - Wc)));
   // Pooling: patches about a shape's size.
@@ -123,7 +123,7 @@ fn wideAlong(x: vec2f, dir: vec2f) -> vec4f {
   // Shape: above minus below is positive at a region's bottom, where the bead settled.
   let down = toTexel(vec2f(0, 10));
   let side = smp(wideT, y - down).a - smp(wideT, y + down).a;
-  // Drying edges: the outline (alpha falling in the small blur) and colour boundaries, wandering in strength.
+  // Drying edges: the outline (alpha falling in the small blur) and color boundaries, wandering in strength.
   let outline = clamp((S.a - B.a) / S.a * 2.2, 0.0, 1.0);
   let boundary = select(0.0, clamp(length(c - B.rgb / B.a) * 1.6, 0.0, 1.0), B.a > 0.02);
   let wander = 0.3 + 1.1 * smoothstep(0.25, 0.75, noise2(seed, 27u, q / 22.0));
@@ -152,7 +152,7 @@ fn hh(seed: u32, k: u32, a: i32, b: i32) -> f32 { return rnd(seed, k, (bitcast<u
 
 // A family of hatch lines: its angle, spacing (local units) and index.
 struct Fam { th: f32, sp: f32, k: u32 };
-// Thresholds by family and line parity: a line shows where the normalised tone is below its own threshold.
+// Thresholds by family and line parity: a line shows where the normalized tone is below its own threshold.
 fn threshold(k: u32, even: bool) -> f32 {
   if (k == 0u) { return select(0.5, 0.64, even); }
   if (k == 1u) { return select(0.27, 0.37, even); }
@@ -169,10 +169,10 @@ fn toneAt(q: vec2f, own: f32) -> f32 {
   let B = at(auxT, vec2i(floor(x)));
   return select(own, lum(B.rgb / B.a), B.a > 0.02);
 }
-// How far a patch centred at local point q turns its lines toward the form: family f's lines
+// How far a patch centered at local point q turns its lines toward the form: family f's lines
 // lie along the tone's contours (perpendicular to its gradient) turned by the family's offset,
 // so crossing families stay crossed; up to 0.35 rad, by how strong the gradient is, measured
-// over most of a patch's length so neighbouring patches turn alike.
+// over most of a patch's length so neighboring patches turn alike.
 fn formTurn(q: vec2f, f: Fam, r: f32) -> f32 {
   let own = toneAt(q, 0.5);
   let g = vec2f(toneAt(q + vec2f(r, 0), own) - toneAt(q - vec2f(r, 0), own), toneAt(q + vec2f(0, r), own) - toneAt(q - vec2f(0, r), own));
@@ -185,7 +185,7 @@ fn formTurn(q: vec2f, f: Fam, r: f32) -> f32 {
 // Each family's angle from the first: the cross family at about 65°; the darkest fills in near the first.
 fn famOffset(k: u32) -> f32 { return select(select(0.3, 1.15, k == 1u), 0.0, k == 0u); }
 // One patch (row r, column c) of family f: the ink of its nearest stroke at uv (the family's frame), up to 1.
-// A patch: its centre in the family's frame and how far its lines turn from the family's angle.
+// A patch: its center in the family's frame and how far its lines turn from the family's angle.
 struct Patch { ctr: vec2f, da: f32 };
 fn patchAt(f: Fam, rc: vec2i) -> Patch {
   let PL = PLEN * f.sp; let PW = PWID * f.sp;
@@ -231,7 +231,7 @@ fn familyInk(f: Fam, q: vec2f, t: f32) -> f32 {
   let PL = PLEN * f.sp; let PW = PWID * f.sp;
   let r0 = i32(floor(uv.y / PW));
   // Patches turn, so a pixel can lie in any of the 3 × 3 nearest; it takes the one it is most inside,
-  // so neighbouring patches meet without their lines crossing.
+  // so neighboring patches meet without their lines crossing.
   var best = 1e9; var bw = vec2f(0); var brc = vec2i(0);
   for (var r = r0 - 1; r <= r0 + 1; r++) {
     let c0 = i32(floor((uv.x - rowShift(f, r)) / PL));
@@ -264,11 +264,11 @@ fn toneRange() -> vec2f { return vec2f(bitcast<f32>(tone[64]), bitcast<f32>(tone
   if (t < 0.2) { ink = max(ink, familyInk(Fam(th + famOffset(2u), sp * 0.9, 2u), q, t)); }
   let grain = paperAt(pu.paper.yzw, pu.ids.x, i32(pu.ids.y), paperPx(q));
   ink = ink * (1.0 - 0.3 * grain) * (0.8 + 0.2 * (1.0 - t));
-  // The default ink: the colour darkened toward graphite, never lighter than half the colour.
+  // The default ink: the color darkened toward graphite, never lighter than half the color.
   let own = min(mix(c * 0.3, vec3f(0.13, 0.13, 0.16), 0.35), c * 0.5);
   let inkC = select(own, pu.ink.rgb, pu.hatch.w > 0);
   let k = clamp(ink * pu.hatch.x * select(1.0, pu.ink.a, pu.hatch.w > 0), 0.0, 1.0);
-  // The lines carry the tone: under them the colour lifts toward paper, more where it is darker.
+  // The lines carry the tone: under them the color lifts toward paper, more where it is darker.
   let base = mix(c, mix(c, vec3f(0.96, 0.95, 0.92), 0.35), pu.hatch.x * smoothstep(0.7, 0.2, t));
   return vec4f(mix(base, inkC, k) * S.a, S.a);
 }

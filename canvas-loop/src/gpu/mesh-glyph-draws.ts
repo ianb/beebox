@@ -4,7 +4,7 @@ import type { Slice } from "./arena.js";
 import type { Frame } from "./frame.js";
 import type { Op } from "./mesh-pass.js";
 
-/** Floats per glyph vertex: position (device px), texel in the cell, the cell on its page (x, y, w, h), colour (unorm8×4), id. */
+/** Floats per glyph vertex: position (device px), texel in the cell, the cell on its page (x, y, w, h), color (unorm8×4), id. */
 export const GLYPH_FLOATS = 10;
 
 /** A run of one glyph op's indices on one glyph page. */
@@ -43,7 +43,7 @@ export function glyphBuffers(...[ops, a]: [readonly Op[], { f: Frame; layout: GP
     // Runs of consecutive quads on one page, in paint order (a page switch starts a run, never reorders).
     const runs: { page: number; idx: number[] }[] = [];
     const q8 = (x: number): number => Math.max(0, Math.min(255, Math.round(x * 255)));
-    const colour = (q8(op.color[0]) | (q8(op.color[1]) << 8) | (q8(op.color[2]) << 16) | (q8(op.color[3]) << 24)) >>> 0;
+    const color = (q8(op.color[0]) | (q8(op.color[1]) << 8) | (q8(op.color[2]) << 16) | (q8(op.color[3]) << 24)) >>> 0;
     for (const [i, q] of op.quads.entries()) {
       const slot = q.cell.slot;
       if (slot === undefined) continue;
@@ -58,7 +58,7 @@ export function glyphBuffers(...[ops, a]: [readonly Op[], { f: Frame; layout: GP
       for (const [k, c] of corners.entries()) {
         const o = ((q0 + i) * 4 + k) * GLYPH_FLOATS;
         v.set([c[0], c[1], c[2], c[3], slot.x, slot.y, q.cell.w, q.cell.h], o);
-        u[o + 8] = colour;
+        u[o + 8] = color;
         // The op's uniform carries its base id: a quad adds only its index.
         u[o + 9] = i;
       }

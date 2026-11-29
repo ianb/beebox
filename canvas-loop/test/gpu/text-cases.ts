@@ -1,5 +1,5 @@
 // Text on the GPU, run by renderer.gpu.test.ts: labels against the Skia painter's
-// render of the same calls (frozen in test/fixtures/scene-parity/). Glyph rasterisation may differ by eye; where each label's ink
+// render of the same calls (frozen in test/fixtures/scene-parity/). Glyph rasterization may differ by eye; where each label's ink
 // sits and how big it is must match (within a pixel), and `v.text` must return
 // today's bounds.
 import assert from "node:assert/strict";

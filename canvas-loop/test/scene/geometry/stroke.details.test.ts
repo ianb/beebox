@@ -41,7 +41,7 @@ test("dashOffset on a closed square: a dash through the seam joins only when the
   assert.deepEqual(inDash.pieces[0]?.pts.slice(0, 2), [0, 6], "the joined dash begins 74 along, on the closing side");
 });
 
-test("miterLimit: a 90° corner is mitred at √2 and bevelled at 1.41; a reversal at a huge limit takes a bevel and no NaN", () => {
+test("miterLimit: a 90° corner is mitered at √2 and bevelled at 1.41; a reversal at a huge limit takes a bevel and no NaN", () => {
   const corner: Poly = { pts: [0, 0, 10, 0, 10, 10], closed: false };
   const join = (miterLimit: number): number => strokeRings(corner, { style: style({ miterLimit }), scale: 1 }).filter((r) => r.length === 8 && r[0] === 10 && r[1] === 0).length;
   assert.equal(join(Math.SQRT2), 1, "a miter is a four-point ring at the corner");

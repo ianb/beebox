@@ -5,6 +5,10 @@ us more. Every change lands here — hand-written and terse.
 
 ## 0.2.0
 
+- **American spelling.** Docs, facts, examples and messages say color,
+  center, gray and -ize. No API name changes; the `paint` example's param is
+  `color` and its events file names it so. CSS color names in British
+  spelling still parse.
 - **`v.control` in `<SketchFigure>` and the playground.** Both now place
   the input over the canvas and leave it out of the panel, as `mountSketch`
   does; the playground's Answer box example takes typed answers.
@@ -120,17 +124,17 @@ us more. Every change lands here — hand-written and terse.
   may be `undefined`) gets a type-check line saying to return a list. A
   faint-mark warning for a mark drawn in a picture body names the picture
   version (`faint mark (line in picture "wood-oak-2" [3])`).
-- **`place(…, { tint })`.** A colour the placed picture's colours move
-  toward, by the colour's alpha, keeping the picture's alpha. It is applied
+- **`place(…, { tint })`.** A color the placed picture's colors move
+  toward, by the color's alpha, keeping the picture's alpha. It is applied
   as the kept image is laid down (a per-draw value in the draw shader), so
   far trees can take haze from one picture with no new version or layer.
-  Inside a lit group the tint colours the picture, not its materials.
-- **Perceptual colours.** Every colour reads `oklch()`, `oklab()` and
+  Inside a lit group the tint colors the picture, not its materials.
+- **Perceptual colors.** Every color reads `oklch()`, `oklab()` and
   `color-mix(in oklab | oklch | srgb, …)`, parsed by canvas-loop itself so
   both runtimes agree (a 2D context refused them headless and would read
   them back unparsed in a browser). `none` reads as 0. `color-mix` mixes
-  its colours as given and fits the result. A colour outside sRGB keeps its
-  lightness and hue and loses chroma. A bad colour's error gives an
+  its colors as given and fits the result. A color outside sRGB keeps its
+  lightness and hue and loses chroma. A bad color's error gives an
   `oklch()` example.
 - **What new picture versions cost.** BRUSHES.md ("Animation and pictures")
   says a new version is recorded and drawn again at every scale it is placed
@@ -245,12 +249,12 @@ us more. Every change lands here — hand-written and terse.
   its imports and its exports against the TEA contract before rendering;
   `--no-typecheck` skips it. `checkSketchTypes` is exported from `./headless`.
   The style's `cap` and `join` values are no longer checked at run time.
-- **Changed behaviour** (draft section 12):
+- **Changed behavior** (draft section 12):
   - Effect lengths follow their group's transform: a group drawn at half
     scale blurs half as far, and a shadow's offset turns with it.
   - `keepInside` inside a picture keeps text inside the picture's box.
   - Pictures keep what spills past their box; sprites cut it.
-  - `effects.paper` darkens colour only where the group drew; `paperTexture`
+  - `effects.paper` darkens color only where the group drew; `paperTexture`
     painted over everything drawn so far.
   - `control`, `cursor`, `log` and `snapshot` are errors inside a picture
     body.
@@ -288,10 +292,10 @@ us more. Every change lands here — hand-written and terse.
   An old call draws twice as big: halve the size arguments. Every call in this
   repo was rewritten by script, with renders byte-identical.
 
-- **Colour variation, smudge and wet paint.** Stamp and bristle brushes take
+- **Color variation, smudge and wet paint.** Stamp and bristle brushes take
   `hueJitter` (degrees) and `lightJitter` (0..1): each dab or bristle gets its
   own nearby shade, seeded by the mark. A new brush kind, `smear`, with
-  presets `smudge` (drags the paint under it) and `wet` (lays down its colour
+  presets `smudge` (drags the paint under it) and `wet` (lays down its color
   mixed with what it crosses); fields `strength` and `color`. Wet paint picks
   up from the drawing as it was before the stroke. `PainterCore` now takes its
   canvas as a `surface: Layer` (was `ctx`). `@napi-rs/canvas` 1.0.2 → 1.1.0:
@@ -327,7 +331,7 @@ us more. Every change lands here — hand-written and terse.
 
 - **Effects, masks, more blends, tween** (gaps found by reading klad's
   drawing format). `group` takes `effects`: `blur`, `glow`, `shadow`, and
-  colour adjustments (`hue`, `saturation`, `brightness`, `contrast`,
+  color adjustments (`hue`, `saturation`, `brightness`, `contrast`,
   `grayscale`, `sepia`, `invert`). `v.mask(maskBody, body)` is a soft,
   alpha-proportional mask. Blends add `"add"`, `"difference"`,
   `"exclusion"`, `"hue"`, `"saturation"`, `"color"`, `"luminosity"`; an
@@ -407,7 +411,7 @@ us more. Every change lands here — hand-written and terse.
 - **Mark seed from points only.** A mark's randomness no longer depends on its
   brush, gesture or width, so tuning those keeps the same wobble.
 - **Shape helpers and texture** (round-2 asks). `tube(points, { width,
-  profile })` returns a limb outline around a smooth centreline;
+  profile })` returns a limb outline around a smooth centerline;
   `offset(points, distance)` grows or shrinks a closed outline;
   `clip([shapes…], body)` clips to a union; `ellipseGradient(x, y, w, h,
   stops)` fills an ellipse; `paperTexture(amount)` shows the paper across the
@@ -443,7 +447,7 @@ us more. Every change lands here — hand-written and terse.
   destination-out and source-in fills under a transform to the quadrant past
   the translation origin, so erasing a translated or rotated shape cleared only
   part of it. Erasing under a transform now draws via a layer composited under
-  identity, and gradient-coloured marks paint the gradient on a second layer.
+  identity, and gradient-colored marks paint the gradient on a second layer.
   The Painter's primitives move to `engine.ts` over a `PainterCore` (`core.ts`).
 - **Checkpoints.** `CANVAS_LOOP_CHECKPOINTS=<dir>` saves every `run` (sources,
   events, frames, transcript, `--note`); `cli checkpoints <dir>` builds a page

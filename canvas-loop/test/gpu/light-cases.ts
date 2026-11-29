@@ -21,7 +21,7 @@ function linear(px: Pixels, at: readonly [number, number]): number {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
 
-/** A grey floor lit by one low lamp at the left; `body` adds casters. */
+/** A gray floor lit by one low lamp at the left; `body` adds casters. */
 function room(body: (v: View) => Drawing) {
   const lighting: Lighting = { ambient: "#202020", shadows: "hard" };
   return (v: View): Drawing => v.group({ lighting }, [
@@ -282,7 +282,7 @@ export async function nestedLighting(handle: GpuHandle): Promise<void> {
   ]);
   const lit = await renderOnce(handle, { size, draw: draw(true) });
   const unlit = await renderOnce(handle, { size, draw: draw(false) });
-  assert.deepEqual(rgbaAt(unlit, [40, 40]), [255, 0, 0, 255], "the inner result keeps its colour: it is not darkened by the outer ambient");
+  assert.deepEqual(rgbaAt(unlit, [40, 40]), [255, 0, 0, 255], "the inner result keeps its color: it is not darkened by the outer ambient");
   assert.deepEqual(rgbaAt(lit, [150, 60]), rgbaAt(unlit, [150, 60]), "the inner group's light does not light the outer floor");
 }
 
@@ -336,7 +336,7 @@ export async function materialScopes(handle: GpuHandle): Promise<void> {
   assert.ok(Buffer.from(bare.data).equals(Buffer.from(ignored.data)), "outside a lit group a material is ignored");
 }
 
-/** An emissive, unlit room: what a body draws shows its own colour, so coverage mistakes show as dark fringes. */
+/** An emissive, unlit room: what a body draws shows its own color, so coverage mistakes show as dark fringes. */
 function dark(body: (v: View) => Drawing) {
   return (v: View): Drawing => v.group({ lighting: { ambient: "#000000" } }, body(v));
 }
@@ -354,7 +354,7 @@ export async function translucentMaterial(handle: GpuHandle): Promise<void> {
   assert.ok(Math.abs(a - 128) <= 1 && Math.abs(r - a) <= 1 && g === 0 && b === 0, `half-alpha emissive red stays half-alpha red (got ${r},${g},${b},${a})`);
 }
 
-/** A feathered mask and a blurred nested lit group cut colour and material alike. */
+/** A feathered mask and a blurred nested lit group cut color and material alike. */
 export async function featheredCoverage(handle: GpuHandle): Promise<void> {
   const masked = await renderOnce(handle, { size, draw: dark((v) => v.mask(
     v.group({ effects: { blur: 6 } }, v.rect(50, 30, 60, 60, { fill: "#000" })),
@@ -400,23 +400,23 @@ export async function lightPeaks(handle: GpuHandle, t: TestContext): Promise<voi
     const renderer = new GpuRenderer(handle);
     try {
       const px = await renderer.render(scene, 1);
-      const grey = (at: readonly [number, number]): number => {
+      const gray = (at: readonly [number, number]): number => {
         const [r = 0, g = 0, b = 0] = rgbaAt(px, at);
         return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
       };
-      const peak = grey(c.peak);
-      const away = grey([180, 60]);
+      const peak = gray(c.peak);
+      const away = gray([180, 60]);
       t.diagnostic(`${c.light.kind}: rendered ${away.toFixed(3)} beyond its reach, ${peak.toFixed(3)} at its peak`);
       assert.ok(Math.abs(away - Number(m[3])) < 0.02, `ambient alone: reported ${m[3]}, rendered ${away.toFixed(3)}`);
       assert.ok(Math.abs(peak - Number(m[4])) < 0.02, `at the peak: reported ${m[4]}, rendered ${peak.toFixed(3)}`);
-      if ("behind" in c) assert.ok(Math.abs(grey(c.behind) - away) < 0.01, "behind the spot: ambient only");
+      if ("behind" in c) assert.ok(Math.abs(gray(c.behind) - away) < 0.01, "behind the spot: ambient only");
     } finally {
       renderer.destroy();
     }
   }
 }
 
-/** Mean |luminance − mean of its 3×3 neighbourhood| over the pixels `where` picks: pixel-scale noise. */
+/** Mean |luminance − mean of its 3×3 neighborhood| over the pixels `where` picks: pixel-scale noise. */
 function pixelNoise(px: Pixels, where: (x: number, y: number) => boolean): { noise: number; count: number } {
   const lum = (x: number, y: number): number => {
     const [r = 0, g = 0, b = 0] = rgbaAt(px, [x, y]);

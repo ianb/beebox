@@ -35,8 +35,8 @@ async function loadFrame(path: string): Promise<Frame> {
   return { width: image.width, height: image.height, data, canvas };
 }
 
-/** A pixel's brightness as seen over mid grey (so erasing to transparent reads as a real change of tone). */
-function greyedLum(data: Uint8ClampedArray, i: number): number {
+/** A pixel's brightness as seen over mid gray (so erasing to transparent reads as a real change of tone). */
+function grayedLum(data: Uint8ClampedArray, i: number): number {
   const alpha = (data[i * 4 + 3] ?? 0) / 255;
   const rgb = (data[i * 4] ?? 0) + (data[i * 4 + 1] ?? 0) + (data[i * 4 + 2] ?? 0);
   return rgb * alpha + 3 * 128 * (1 - alpha);
@@ -55,8 +55,8 @@ function changedMask(a: Frame, b: Frame): { mask: Uint8Array; stats: DiffStats }
     for (let c = 0; c < 4; c += 1) d = Math.max(d, Math.abs((a.data[i * 4 + c] ?? 0) - (b.data[i * 4 + c] ?? 0)));
     deltaSum += d;
     if (d > THRESHOLD) {
-      const lumA = greyedLum(a.data, i);
-      const lumB = greyedLum(b.data, i);
+      const lumA = grayedLum(a.data, i);
+      const lumB = grayedLum(b.data, i);
       mask[i] = lumB <= lumA ? 1 : 2;
       changed += 1;
       const x = i % a.width;
@@ -97,8 +97,8 @@ function highlight(b: Frame, mask: Uint8Array): Buffer {
   const ctx = out.getContext("2d");
   const image = ctx.createImageData(b.width, b.height);
   for (const [i, m] of mask.entries()) {
-    const grey = ((b.data[i * 4] ?? 0) + (b.data[i * 4 + 1] ?? 0) + (b.data[i * 4 + 2] ?? 0)) / 3;
-    const faded = 200 + grey * 0.2;
+    const gray = ((b.data[i * 4] ?? 0) + (b.data[i * 4 + 1] ?? 0) + (b.data[i * 4 + 2] ?? 0)) / 3;
+    const faded = 200 + gray * 0.2;
     // Magenta: the pixel got darker (paint added). Green: it got lighter (paint removed or lightened).
     const [r, g, bl] = m === 1 ? [230, 0, 160] : m === 2 ? [0, 170, 60] : [faded, faded, faded];
     image.data[i * 4] = r;

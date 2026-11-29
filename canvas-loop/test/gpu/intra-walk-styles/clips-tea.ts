@@ -3,7 +3,7 @@
 // Each clip: the steady strides of one take, seen from the side, averaged, as Fourier
 // series over one stride ([mean, cos1, sin1, cos2, sin2, ...]). Angles are absolute
 // segment angles in degrees from vertical, forward positive (feet: from horizontal,
-// toe up positive); L is the near side. `air` is metres the lowest foot is off the
+// toe up positive); L is the near side. `air` is meters the lowest foot is off the
 // floor (flight). Phase 0 is the near foot furthest forward.
 
 export interface Clip {

@@ -1,7 +1,7 @@
 // Bristle on the GPU (canvas-loop-gpu-brushes.subplan.md, chunk 7): the
 // `bristles` entry's strips against the CPU runs, bristle by bristle (golden
 // numbers recorded before chunk 9 deleted the CPU expansion: kinds.ts
-// `paintBristle`'s runs and mark-atlas.ts `runStrip`'s mitred sides), with hue
+// `paintBristle`'s runs and mark-atlas.ts `runStrip`'s mitered sides), with hue
 // and light jitter; one-sample bristle contours as dabs; every strip
 // inside the mark's box; with the buffer limit forced small, batches cut only
 // between bristles, the same bytes and pixels as one batch; a bristle over the
@@ -88,7 +88,7 @@ const TRIS = [[0, 2, 4], [4, 2, 6]] as const;
 /**
  * A drawn run's strip vertices as mark-atlas.ts `runStrip` wrote them, from
  * its golden sides: per segment two triangles, each vertex its corner placed
- * by the slot, the half width, the colour and alpha, the slot, the
+ * by the slot, the half width, the color and alpha, the slot, the
  * triangle's corners and their signed distances across (± the half width
  * plus one pixel).
  */
@@ -264,7 +264,7 @@ test("the bristles entry writes the brush sheet's and the focused bristle strips
 test("the bristles entry gives each bristle its hue and light jitter as the CPU did", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
-  // Recorded at ratio 1 only: the colours do not depend on the ratio.
+  // Recorded at ratio 1 only: the colors do not depend on the ratio.
   const w = await compareStrips(handle, { reqs: brushRequests(scene(BRISTLES_SIZE, drawBristleJitter), handle.colors), ratio: 1, golden: "jitter-r1" });
   reportStrips(t, { w, what: "jitter, ratio 1" });
   assert.equal(w.dots, 1);
@@ -377,7 +377,7 @@ test("a one-sample bristle dot far below 0.05 brush px is drawn at a high pixel 
     // The canvas has no background: alpha there is the dot's.
     const px = await renderer.render(s, 32);
     const at = (160 * px.width + 160) * 4 + 3;
-    t.diagnostic(`alpha at the dot's centre: ${px.data[at]}`);
+    t.diagnostic(`alpha at the dot's center: ${px.data[at]}`);
     assert.ok((px.data[at] ?? 0) > 0, "the dot is drawn");
   } finally {
     renderer.destroy();

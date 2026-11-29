@@ -2,7 +2,7 @@
 // every group's and style's `effects.shader`, inside placed pictures too,
 // including versions recorded in earlier frames whose bodies did not run this
 // frame. One entry per distinct source (the first place it is found), so a
-// picture placed many times, or nested, adds its shaders once. Memoised per
+// picture placed many times, or nested, adds its shaders once. Memoized per
 // picture version.
 import type { Effects } from "../core/tea.js";
 import type { PictureVersion, Scene, SceneNode } from "../scene/nodes.js";

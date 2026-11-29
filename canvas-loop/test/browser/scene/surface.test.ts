@@ -1,7 +1,7 @@
 // The scene surface after a lost device: a figure torn down while its new
 // device is still opening stays torn down, and a failed reopen can be tried
-// again. A colour the page cannot parse fails at the call. The GPU, canvas,
-// lease and colour parser are stand-ins.
+// again. A color the page cannot parse fails at the call. The GPU, canvas,
+// lease and color parser are stand-ins.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openTextMeasurer } from "../../../src/device/open.js";
@@ -57,9 +57,9 @@ const renderer = (): SurfaceRenderer => ({
   stats: { pictures: [], work: emptyWork(), turns: { tilesRefused: 0 } } as unknown as SurfaceRenderer["stats"],
 });
 
-// The page's parser knows six-digit hex colours only.
+// The page's parser knows six-digit hex colors only.
 const colors: ColorParser = (css) => {
-  if (!/^#[\da-f]{6}$/i.test(css)) throw new SketchUsageError({ detail: `"${css}" is not a CSS colour` });
+  if (!/^#[\da-f]{6}$/i.test(css)) throw new SketchUsageError({ detail: `"${css}" is not a CSS color` });
   return [0, 0, 0, 1];
 };
 
@@ -106,9 +106,9 @@ test("a reopen that fails leaves the figure lost, and the next wake tries again"
   await s.destroy();
 });
 
-test("a colour the page cannot parse fails at the call, naming the call and the field (dev-loop: browser colours)", async () => {
+test("a color the page cannot parse fails at the call, naming the call and the field (dev-loop: browser colors)", async () => {
   const { s } = await surface(async () => fakeLease(), (v) => v.rect(0, 0, 10, 10, { fill: "#ggg" }));
-  assert.throws(() => s.draw({}, {}), (e: unknown) => e instanceof SketchUsageError && /rect fill "#ggg" is not a CSS colour/.test(e.message));
+  assert.throws(() => s.draw({}, {}), (e: unknown) => e instanceof SketchUsageError && /rect fill "#ggg" is not a CSS color/.test(e.message));
   await s.destroy();
 });
 

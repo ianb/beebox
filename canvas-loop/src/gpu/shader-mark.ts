@@ -1,10 +1,10 @@
 // WGSL for the mark atlas (Stage 3 brushes probe): each brushed mark's dabs and
 // bristle runs accumulate in its slot with premultiplied source-over, as the
 // Skia scratch layer does, so overlaps inside one mark build tone. Dabs are
-// instanced quads with an analytic hard or soft tip; bristle runs are mitred
+// instanced quads with an analytic hard or soft tip; bristle runs are mitered
 // strips whose coverage across the run is the exact box-filtered width. A
 // fragment outside its slot is discarded, so a mark cut to what can be seen
-// never spills into a neighbour. Tips and distances are computed in the mark's
+// never spills into a neighbor. Tips and distances are computed in the mark's
 // own pixels (the fragment's page pixel less the slot corner), so a mark looks
 // the same wherever it is packed. Ink capsules (canvas-loop-gpu-brushes.subplan.md,
 // "Ink: capsule geometry") are drawn by their own pipeline with a \`max\` blend:
@@ -18,7 +18,7 @@ struct U { size: vec4f };
 @group(0) @binding(0) var<uniform> u: U;
 fn ndc(p: vec2f) -> vec4f { return vec4f(p.x / u.size.x * 2.0 - 1.0, 1.0 - p.y / u.size.y * 2.0, 0.0, 1.0); }
 fn inSlot(p: vec2f, s: vec4f) -> bool { return p.x >= s.x && p.y >= s.y && p.x < s.z && p.y < s.w; }
-// The pixel centre in the mark's own pixels: page pixel less the slot corner, in integers,
+// The pixel center in the mark's own pixels: page pixel less the slot corner, in integers,
 // so no compiler reassociation can mix the slot into the arithmetic that follows.
 fn local(pos: vec2f, s: vec4f) -> vec2f { return vec2f(vec2i(floor(pos)) - vec2i(s.xy)) + 0.5; }
 

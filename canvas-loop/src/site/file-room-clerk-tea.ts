@@ -153,7 +153,7 @@ const torsoPicture = (v: View): Picture => v.picture({ key: "clerk-torso", paper
 
 const CARD_EDGES: readonly (readonly [Vec2, Vec2])[] = [[[-20, -13], [20, -14]], [[20, -14], [21, 13]], [[21, 13], [-19, 14]], [[-19, 14], [-20, -13]]];
 
-/** An index card with a red rule and pencil lines. Centred on (0, 0). */
+/** An index card with a red rule and pencil lines. Centered on (0, 0). */
 export function cardPicture(v: View): Picture {
   return v.picture({ key: "card", paper: { scale: 3, contrast: 0.5, seed: 6 } }, () => [
     v.polygon([[-20, -13], [20, -14], [21, 13], [-19, 14]], { fill: "#eadfc2" }),
@@ -163,7 +163,7 @@ export function cardPicture(v: View): Picture {
   ]);
 }
 
-/** An accordion stilt `height` pixels tall: crossed scissor bars between a foot plate and a shoe plate. Bottom centre at (0, 0). */
+/** An accordion stilt `height` pixels tall: crossed scissor bars between a foot plate and a shoe plate. Bottom center at (0, 0). */
 function stiltPicture(v: View, height: number): Picture {
   return v.picture({ key: `stilt-${height}`, paper: { scale: 3, contrast: 0.5, seed: 7 } }, () => {
     const n = Math.max(1, Math.round(height / 13));

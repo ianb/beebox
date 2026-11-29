@@ -10,7 +10,7 @@ import type { ColorParser } from "../scene/colors.js";
 import { colorsFrom } from "../scene/colors.js";
 import { browser2d, browserRaster, NoImage, openOn } from "./browser.js";
 
-/** The part of a runtime 2D canvas context that rasterises glyphs (napi-rs canvas headless, OffscreenCanvas in a browser). */
+/** The part of a runtime 2D canvas context that rasterizes glyphs (napi-rs canvas headless, OffscreenCanvas in a browser). */
 export interface RasterCtx {
   font: string;
   textBaseline: string;
@@ -33,9 +33,9 @@ export interface GpuHandle {
   readonly device: GPUDevice;
   /** The coverage atlas format: r32float when the device can blend it, else r16float. */
   readonly atlasFormat: "r32float" | "r16float";
-  /** CSS colours, parsed as the runtime's 2D canvas parses them. */
+  /** CSS colors, parsed as the runtime's 2D canvas parses them. */
   readonly colors: ColorParser;
-  /** 2D contexts for the glyph atlas: the runtime's own text rasteriser. */
+  /** 2D contexts for the glyph atlas: the runtime's own text rasterizer. */
   readonly raster: MakeRaster;
   /** The device can time passes ('timestamp-query' was asked for and granted). */
   readonly timestamps: boolean;

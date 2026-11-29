@@ -6,7 +6,7 @@
 // measures each mark (gpu/peaks.ts); this decides which to warn about: each
 // sketch line once per run, at most 8, then one line saying the rest are
 // suppressed. `gesture({ faint: true })` marks are never measured. A warning
-// says where the mark is: the centre of its outline's box, in its picture's
+// says where the mark is: the center of its outline's box, in its picture's
 // coordinates or the canvas's, since a helper's line does not say which of its
 // marks is the faint one.
 import { polylines } from "../../scene/geometry/flatten.js";
@@ -24,12 +24,12 @@ export interface MeasuredMark {
   readonly line: string | undefined;
   /** The picture version whose body drew it, as `picture "tuft" [1]`; undefined at the top level. */
   readonly picture?: string | undefined;
-  /** The centre of the mark's outline box, in its picture's coordinates (or the canvas's at the top level). */
-  readonly centre?: readonly [number, number] | undefined;
+  /** The center of the mark's outline box, in its picture's coordinates (or the canvas's at the top level). */
+  readonly center?: readonly [number, number] | undefined;
 }
 
-/** The centre of the box around `geom`'s drawn outline under `matrix` (a path's trailing `move` draws nothing and is left out). */
-export function markCentre(geom: Geom, matrix: Mat): [number, number] {
+/** The center of the box around `geom`'s drawn outline under `matrix` (a path's trailing `move` draws nothing and is left out). */
+export function markCenter(geom: Geom, matrix: Mat): [number, number] {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   // Flattened fine enough for the coordinates the warning prints.
   for (const poly of polylines(geom, Math.max(1, maxScale(matrix)))) {
@@ -44,10 +44,10 @@ export function markCentre(geom: Geom, matrix: Mat): [number, number] {
   return x0 <= x1 ? [(x0 + x1) / 2, (y0 + y1) / 2] : [Number.NaN, Number.NaN];
 }
 
-/** `line in picture "tuft" [1], centred at (12,30) in the picture's coordinates`: the call, and where its mark is. */
+/** `line in picture "tuft" [1], centered at (12,30) in the picture's coordinates`: the call, and where its mark is. */
 function where(m: MeasuredMark): string {
-  const c = m.centre;
-  const at = c === undefined || !Number.isFinite(c[0]) ? "" : `centred at (${Math.round(c[0])},${Math.round(c[1])}) in ${m.picture === undefined ? "canvas" : "the picture's"} coordinates`;
+  const c = m.center;
+  const at = c === undefined || !Number.isFinite(c[0]) ? "" : `centered at (${Math.round(c[0])},${Math.round(c[1])}) in ${m.picture === undefined ? "canvas" : "the picture's"} coordinates`;
   if (m.picture === undefined) return at === "" ? m.call : `${m.call} ${at}`;
   return `${m.call} in ${m.picture}${at === "" ? "" : `, ${at}`}`;
 }

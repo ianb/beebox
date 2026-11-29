@@ -5,7 +5,7 @@ import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
 import { INK, at, blob, ellipsePts, glow, hash, mixHex, rivet, roundRectPts, stroke } from "./kit-tea.js";
 import { m } from "./sizes-tea.js";
 
-/** A hue (0..360) at saturation s and value l (0..1) as #rrggbb, for colours that
+/** A hue (0..360) at saturation s and value l (0..1) as #rrggbb, for colors that
  * move with time and still work with `glow`. */
 export function hueHex(h: number, s: number, l: number): string {
   const k = (n: number): number => (n + h / 30) % 12;
@@ -14,14 +14,14 @@ export function hueHex(h: number, s: number, l: number): string {
   return `#${[0, 8, 4].map((n) => Math.round(f(n) * 255).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** A box of equipment standing against the wall: moulded casing, a chrome strip, a
- * vent at the foot. x is its centre (m), w and h its size (m). Returns its screen rect and its drawing. */
-export function cabinet(v: View, x: number, w: number, h: number, a: { depth?: number; colour?: string; seed: number }): { x: number; y: number; w: number; h: number; drawing: Drawing } {
+/** A box of equipment standing against the wall: molded casing, a chrome strip, a
+ * vent at the foot. x is its center (m), w and h its size (m). Returns its screen rect and its drawing. */
+export function cabinet(v: View, x: number, w: number, h: number, a: { depth?: number; color?: string; seed: number }): { x: number; y: number; w: number; h: number; drawing: Drawing } {
   const [px, py] = at(x, 0, a.depth ?? 0.3);
-  const pw = m(w), ph = m(h), c = a.colour ?? "#c8bca0";
+  const pw = m(w), ph = m(h), c = a.color ?? "#c8bca0";
   const drawing = [
     blob(v, [[px - pw / 2, py], [px + pw / 2, py], [px + pw / 2 + 2, py - ph + 10], [px + pw / 2 - 10, py - ph], [px - pw / 2 + 10, py - ph], [px - pw / 2 - 2, py - ph + 10]], { fill: c, light: mixHex(c, "#ffffff", 0.3), dark: mixHex(c, "#000000", 0.35), seed: a.seed, shadeSide: "right", line: 2.4 }),
-    stroke(v, [[px - pw / 2 + 6, py - ph + 14], [px + pw / 2 - 6, py - ph + 14]], { seed: a.seed + 1, weight: 3, colour: "#e8e8ec", amp: 0.3 }),
+    stroke(v, [[px - pw / 2 + 6, py - ph + 14], [px + pw / 2 - 6, py - ph + 14]], { seed: a.seed + 1, weight: 3, color: "#e8e8ec", amp: 0.3 }),
     blob(v, roundRectPts(px - pw / 2 + 8, py - 30, pw - 16, 20, 4), { fill: mixHex(c, "#000000", 0.45), seed: a.seed + 2, line: 1.4, amp: 0.3 }),
     [0, 1, 2].map((i) => v.line(px - pw / 2 + 14, py - 25 + i * 5, px + pw / 2 - 14, py - 25 + i * 5, { stroke: "#1a1614", weight: 1.4 })),
     rivet(v, px - pw / 2 + 7, py - ph + 22),
@@ -45,7 +45,7 @@ export function crackedScreen(v: View, x: number, y: number, w: number, h: numbe
   for (let i = 0; i < 6; i++) {
     const ang = (i / 6) * Math.PI * 2 + hash(seed, i, 2);
     const r = Math.min(w, h) * (0.35 + hash(seed, i, 3) * 0.4);
-    out.push(stroke(v, [[cx, cy], [cx + Math.cos(ang) * r * 0.5 + 3, cy + Math.sin(ang) * r * 0.5], [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]], { seed: seed + i, weight: 1, colour: "#8a9aa0", amp: 0.8 }));
+    out.push(stroke(v, [[cx, cy], [cx + Math.cos(ang) * r * 0.5 + 3, cy + Math.sin(ang) * r * 0.5], [cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]], { seed: seed + i, weight: 1, color: "#8a9aa0", amp: 0.8 }));
   }
   out.push(v.at({ translate: [x + w / 2, y + h / 2], rotate: -0.18 }, [
     v.rect(-w * 0.55, -7, w * 1.1, 14, { fill: "rgba(232,222,170,0.92)" }),
@@ -69,21 +69,21 @@ export function reel(v: View, cx: number, cy: number, r: number, ang: number, fu
 }
 
 /** A row of indicator lamps blinking in a pattern of their own. */
-export function lamps(v: View, x: number, y: number, n: number, t: number, a: { seed: number; gap?: number; colours?: readonly string[]; rate?: number }): Drawing {
+export function lamps(v: View, x: number, y: number, n: number, t: number, a: { seed: number; gap?: number; colors?: readonly string[]; rate?: number }): Drawing {
   const out: Drawing[] = [];
-  const colours = a.colours ?? ["#ff4a3a", "#f8c840", "#5ae07a"];
+  const colors = a.colors ?? ["#ff4a3a", "#f8c840", "#5ae07a"];
   const gap = a.gap ?? 9, rate = a.rate ?? 12;
   for (let i = 0; i < n; i++) {
     const on = hash(i, Math.floor((t + hash(i, 0, a.seed) * rate) / rate), a.seed) < 0.55;
-    const c = colours[i % colours.length] ?? "#ff4a3a";
+    const c = colors[i % colors.length] ?? "#ff4a3a";
     out.push(v.circle(x + i * gap, y, 2.6, { fill: on ? c : mixHex(c, "#1a1414", 0.75) }));
-    if (on) out.push(glow(v, x + i * gap, y, { rx: 9, colour: c, alpha: 0.5 }));
+    if (on) out.push(glow(v, x + i * gap, y, { rx: 9, color: c, alpha: 0.5 }));
   }
   return out;
 }
 
 /** An ECG-style trace scrolling across a screen rect. */
-export function trace(v: View, x: number, y: number, w: number, h: number, t: number, colour: string, beat = 46): Drawing {
+export function trace(v: View, x: number, y: number, w: number, h: number, t: number, color: string, beat = 46): Drawing {
   const pts: Vec2[] = [];
   const mid = y + h * 0.6;
   for (let i = 0; i <= 40; i++) {
@@ -92,8 +92,8 @@ export function trace(v: View, x: number, y: number, w: number, h: number, t: nu
     pts.push([x + 3 + u * (w - 6), mid + k * h * 0.5]);
   }
   return [
-    v.curve(pts, false, { stroke: colour, weight: 1.6 }),
-    glow(v, x + w / 2, mid, { rx: w * 0.6, ry: h * 0.6, colour, alpha: 0.18 }),
+    v.curve(pts, false, { stroke: color, weight: 1.6 }),
+    glow(v, x + w / 2, mid, { rx: w * 0.6, ry: h * 0.6, color, alpha: 0.18 }),
   ];
 }
 
@@ -108,14 +108,14 @@ export function signBox(v: View, cx: number, cy: number, w: number, h: number, t
 }
 
 /** Music notes rising from (x, y) and drifting, fading as they go. */
-export function notes(v: View, x: number, y: number, t: number, a: { colour: string; seed: number; n?: number; rise?: number }): Drawing {
+export function notes(v: View, x: number, y: number, t: number, a: { color: string; seed: number; n?: number; rise?: number }): Drawing {
   const out: Drawing[] = [];
   const n = a.n ?? 4, rise = a.rise ?? 110;
   for (let i = 0; i < n; i++) {
     const u = ((t * 0.012 + i / n + hash(i, 0, a.seed) * 0.2) % 1);
     const nx = x + Math.sin(u * 6 + i * 2) * 18 + (hash(i, 1, a.seed) - 0.5) * 30, ny = y - u * rise;
     const alpha = Math.sin(u * Math.PI);
-    const c = `rgba(${[1, 3, 5].map((s) => Number.parseInt(a.colour.slice(s, s + 2), 16)).join(",")},${alpha.toFixed(3)})`;
+    const c = `rgba(${[1, 3, 5].map((s) => Number.parseInt(a.color.slice(s, s + 2), 16)).join(",")},${alpha.toFixed(3)})`;
     out.push(v.ellipse(nx, ny, 4.5, 3.4, { fill: c }));
     out.push(v.line(nx + 4, ny, nx + 4, ny - 14, { stroke: c, weight: 1.6 }));
     if (i % 2 === 0) out.push(v.line(nx + 4, ny - 14, nx + 11, ny - 10, { stroke: c, weight: 2 }));
@@ -124,12 +124,12 @@ export function notes(v: View, x: number, y: number, t: number, a: { colour: str
 }
 
 /** A thick cable lying slack between two points (px). */
-export function cable(v: View, a: Vec2, b: Vec2, sag: number, seed: number, colour = "#2a2a2e"): Drawing {
+export function cable(v: View, a: Vec2, b: Vec2, sag: number, seed: number, color = "#2a2a2e"): Drawing {
   const pts: Vec2[] = Array.from({ length: 9 }, (_, i): Vec2 => {
     const u = i / 8;
     return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + Math.sin(u * Math.PI) * sag];
   });
-  return stroke(v, pts, { seed, weight: 3.4, colour, amp: 1.5 });
+  return stroke(v, pts, { seed, weight: 3.4, color, amp: 1.5 });
 }
 
 /** A dial with a needle at `u` (0..1). */

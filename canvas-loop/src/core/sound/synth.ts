@@ -32,7 +32,7 @@ function seedOf(text: string): number {
 
 /**
  * Karplus–Strong: a noise burst one period long circulates through a delay
- * line; each pass averages neighbouring samples, so high partials fade first.
+ * line; each pass averages neighboring samples, so high partials fade first.
  * `brightness` smooths the first burst; `decay` sets the overall fade.
  */
 function pluck(

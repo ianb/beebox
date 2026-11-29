@@ -37,7 +37,7 @@ const tsResolve: Plugin = {
 };
 
 function renderHtml(js: string): string {
-  // Neutralise any `</script>` that could close the inline block early.
+  // Neutralize any `</script>` that could close the inline block early.
   const safe = js.replace(/<\/script>/gi, "<\\/script>");
   return `<!doctype html>
 <html lang="en">

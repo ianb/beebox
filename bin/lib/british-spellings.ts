@@ -113,8 +113,10 @@ export const KEPT_LITERALS: readonly { text: string; reason: string }[] = [
   { text: "we maximise the possibilities", reason: "quotation from TiddlyWiki's documentation" },
   { text: "Behaviour / Output", reason: "section names of a quoted external article" },
   { text: "Background/Behaviour/Output", reason: "section names of a quoted external article" },
-  { text: "px.colour.rgb", reason: "negative fixture: a shader that reads a field Pixel does not have" },
-  { text: "line 2: .*colour/", reason: "the diagnostic the broken-shader fixture expects" },
+  { text: "px.colour", reason: "negative fixture: a shader that reads a field Pixel does not have" },
+  { text: "line 2: .*colour/", reason: "the diagnostic the broken-shader fixtures expect" },
+  { text: "Centred label", reason: "label text frozen in canvas-loop/test/fixtures/scene-parity/text.png and text-bounds.json" },
+  { text: "Centred in a box", reason: "label text frozen in canvas-loop/test/fixtures/scene-parity/text.png and text-bounds.json" },
   { text: "loose({ colour: \"#000\" })", reason: "negative fixture: a misspelt style key the recorder must reject" },
   { text: "/\"colour\"/", reason: "the diagnostic the misspelt-key fixture expects" },
 ];

@@ -6,7 +6,7 @@
 // screen. Each cache keeps the working set of the frame it last drew whatever
 // the budget.
 //
-// Chosen 2026-11-28 on the neighbourhood map at 1512×945, pixel ratio 1.89
+// Chosen 2026-11-28 on the neighborhood map at 1512×945, pixel ratio 1.89
 // (2858×1786 device px): its mesh working set is 57-85 MB a frame (12-18
 // bytes a view pixel) and its tiles 35-37 MB, so 6 views (122 MB) keep a
 // pan-and-zoom session's chunks and tiles and refuse only far-away ones.

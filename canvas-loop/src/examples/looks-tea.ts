@@ -1,5 +1,5 @@
-// Wash and hatching on one still life: wash wants fields of colour, hatching
-// wants a range of tone. Each object is a flat colour lit from the left, from
+// Wash and hatching on one still life: wash wants fields of color, hatching
+// wants a range of tone. Each object is a flat color lit from the left, from
 // highlight to core shadow, so the scene gives both looks what they need.
 // Linked from docs/effects.md.
 import type { Drawing, Msg, ParamValues, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
@@ -22,7 +22,7 @@ export function update(model: Model, _msg: Msg, _u: Util<typeof params>): Model 
 
 const TABLE = 262;
 
-/** A left-lit fill across [x0, x1]: highlight, the colour, then its shadow. */
+/** A left-lit fill across [x0, x1]: highlight, the color, then its shadow. */
 function lit(v: View, at: { x0: number; x1: number }, tones: readonly [string, string, string]): ReturnType<View["linearGradient"]> {
   return v.linearGradient(at.x0, 0, at.x1, 0, [[0, tones[0]], [0.35, tones[1]], [1, tones[2]]]);
 }

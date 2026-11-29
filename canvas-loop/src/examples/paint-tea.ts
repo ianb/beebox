@@ -6,16 +6,16 @@
 // docs/draw-pictures.md.
 import type { DeepReadonly, Drawing, Msg, ParamValues, ParamsDecl, PointerMsg, RootDrawing, Util, Vec2, View } from "@ianbicking/canvas-loop";
 
-const COLOURS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
+const COLORS = { ochre: "#c98a2b", indigo: "#2f3f73", madder: "#a8382f", sap: "#4d7a3a" } as const;
 
 export const params = {
-  colour: { type: "select", options: ["indigo", "ochre", "madder", "sap"], default: "indigo", label: "Colour" },
+  color: { type: "select", options: ["indigo", "ochre", "madder", "sap"], default: "indigo", label: "Color" },
 } as const satisfies ParamsDecl;
 
 export const canvas = { width: 560, height: 380 };
 
 interface Stroke {
-  colour: string;
+  color: string;
   points: readonly Vec2[];
 }
 
@@ -33,7 +33,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util<typeof p
   switch (msg.phase) {
     case "down":
       u.handled("start");
-      return { ...model, wet: { colour: COLOURS[u.params.colour], points: [[msg.x, msg.y]] } };
+      return { ...model, wet: { color: COLORS[u.params.color], points: [[msg.x, msg.y]] } };
     case "move":
       if (model.wet === null) return model;
       u.handled("paint");
@@ -63,7 +63,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
 }
 
 function paint(v: View, stroke: DeepReadonly<Stroke>, seed: number): Drawing {
-  return stroke.points.length > 1 && v.curve(stroke.points, false, { stroke: stroke.colour, weight: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
+  return stroke.points.length > 1 && v.curve(stroke.points, false, { stroke: stroke.color, weight: 22, brush: { preset: "bristle", lightJitter: 0.06 }, gesture: { seed } });
 }
 
 /** The paper and the first `count` strokes: the picture before it, plus one stroke. */

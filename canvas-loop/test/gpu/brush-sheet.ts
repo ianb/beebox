@@ -50,7 +50,7 @@ export function drawSheet(v: SheetView): Drawing {
   return out;
 }
 
-/** Coloured stripes and two ink lines, then a smudge and a wet stroke across them (320×160). */
+/** Colored stripes and two ink lines, then a smudge and a wet stroke across them (320×160). */
 export function drawSmear(v: SheetView): Drawing {
   const out: Drawing[] = [];
   out.push(v.background("#f4efe2"));

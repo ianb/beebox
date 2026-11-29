@@ -83,7 +83,7 @@ export function recordText(given: string | readonly TextRun[], at: { box: TextBo
   let runs: TextRunSpan[] | undefined;
   const first = lines[0];
   if (typeof given !== "string" && first !== undefined) {
-    // A smaller glyph rasterised against "top" or "middle" would sit off by the
+    // A smaller glyph rasterized against "top" or "middle" would sit off by the
     // difference in gaps, so a runs line moves once to the alphabetic baseline
     // at the fitted size, and each run's dy moves from there exactly.
     const laidRuns = runLine(given, { x: x0, y: first.y + measurer.baselineGap(font, baseline), base: { size, font: o.font, style: o.style }, measurer });

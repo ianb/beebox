@@ -7,10 +7,10 @@
 
 Three tools, often used together:
 
-- **A glow effect** (`effects: { glow }`) puts a coloured halo around a shape
+- **A glow effect** (`effects: { glow }`) puts a colored halo around a shape
   or group. It does not light anything else.
 - **An emissive material** (`material: { emissive: 1 }`) keeps a shape's own
-  colour inside a lit group, however dark the lighting.
+  color inside a lit group, however dark the lighting.
 - **A light** (`v.light`) lights the shapes around it in a lit group.
 
 ## Glow strength

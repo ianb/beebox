@@ -2,7 +2,7 @@
 // (the Canvas2D painter's checks, kept), and the unknown-font check (text.ts). Labels that overlap other labels in one
 // frame (text bounds under their transform, each pair once per run, at most
 // 10 pairs), and characters the font has no glyph for (headless only: the
-// runtime's rasteriser answers `glyphMissing`). Text in a picture body is
+// runtime's rasterizer answers `glyphMissing`). Text in a picture body is
 // collected when the body records and counted again where each placement puts
 // it; mask artwork is never seen and is not checked.
 import type { TextBounds } from "../../core/paint.js";

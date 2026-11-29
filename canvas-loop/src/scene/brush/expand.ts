@@ -37,14 +37,14 @@ export interface SmearSet {
   readonly brush: SmearBrush;
   readonly tint: undefined;
 }
-/** A stamp stroke: prepared for the GPU, which lays its dabs. `tint` is the paint's alpha when each dab carries its own colour. */
+/** A stamp stroke: prepared for the GPU, which lays its dabs. `tint` is the paint's alpha when each dab carries its own color. */
 export interface StampSet {
   readonly kind: "stamp";
   readonly prepared: Prepared;
   readonly brush: StampBrush;
   readonly tint: number | undefined;
 }
-/** An ink stroke: prepared for the GPU, which draws it as capsules. Ink takes no colour jitter, so no `tint`. */
+/** An ink stroke: prepared for the GPU, which draws it as capsules. Ink takes no color jitter, so no `tint`. */
 export interface InkSet {
   readonly kind: "ink";
   readonly prepared: Prepared;
@@ -101,14 +101,14 @@ export interface PreparedContour {
   readonly cell: number;
 }
 
-/** A brushed stroke prepared for the GPU: its contours, width and wobble in brush space, jitter base colour, and a conservative box. */
+/** A brushed stroke prepared for the GPU: its contours, width and wobble in brush space, jitter base color, and a conservative box. */
 export interface Prepared {
   readonly kind: BrushKind;
   readonly contours: readonly PreparedContour[];
   readonly width: number;
   readonly wobble: number;
   readonly base: { r: number; g: number; b: number; a: number } | undefined;
-  /** A paint body's under colour (`0xRRGGBB`): the earlier stroke under its start that it picks up (scene/pickup.ts). */
+  /** A paint body's under color (`0xRRGGBB`): the earlier stroke under its start that it picks up (scene/pickup.ts). */
   readonly under: number | undefined;
   /** Every sample lies inside, wobble included (brush space). */
   readonly box: { x0: number; y0: number; x1: number; y1: number };
@@ -122,7 +122,7 @@ export interface ExpandRequest {
   /** The logical transform of the call (no pixel ratio); only its linear part matters. */
   readonly linear: Mat;
   readonly colors: ColorParser;
-  /** The colour under the stroke's start, for a paint body with `pickup` (`0xRRGGBB`); chosen by lowering. */
+  /** The color under the stroke's start, for a paint body with `pickup` (`0xRRGGBB`); chosen by lowering. */
   readonly under?: number | undefined;
 }
 
@@ -162,19 +162,19 @@ function checkFinite(contours: readonly Contour[]): void {
 }
 
 /**
- * Whether the GPU lays the stroke in its own colour (baked into the mark, so the
- * paint is part of the expansion's key): colour jitter, or a paint body, whose
- * shading needs its colour.
+ * Whether the GPU lays the stroke in its own color (baked into the mark, so the
+ * paint is part of the expansion's key): color jitter, or a paint body, whose
+ * shading needs its color.
  */
-function bakesColour(brush: Brush): boolean {
+function bakesColor(brush: Brush): boolean {
   if (brush.kind === "ink" || brush.kind === "smear") return false;
   return (brush.hueJitter ?? 0) > 0 || (brush.lightJitter ?? 0) > 0 || (brush.kind === "bristle" && brush.medium !== undefined);
 }
 
-function baseColour(paint: Paint, by: { colors: ColorParser; brush: Brush }): { r: number; g: number; b: number; a: number } {
+function baseColor(paint: Paint, by: { colors: ColorParser; brush: Brush }): { r: number; g: number; b: number; a: number } {
   if (typeof paint !== "string") {
     const what = by.brush.kind === "bristle" && by.brush.medium !== undefined ? `brush medium "${by.brush.medium}" needs` : "hueJitter and lightJitter need";
-    throw new SketchUsageError({ detail: `${what} a solid stroke colour, not a gradient` });
+    throw new SketchUsageError({ detail: `${what} a solid stroke color, not a gradient` });
   }
   const { colors } = by;
   const [r, g, b, a] = colors(paint);
@@ -205,7 +205,7 @@ function prepareIn(req: ExpandRequest, b: Mat): Prepared | undefined {
   const contours = c.local.map((k) => prepareContour(k, { b, brush, gesture, width: c.width, box }));
   const wobble = gesture.wobble ?? 0;
   const grown = { x0: box.x0 - wobble, y0: box.y0 - wobble, x1: box.x1 + wobble, y1: box.y1 + wobble };
-  const base = bakesColour(brush) ? baseColour(req.paint, { colors: req.colors, brush }) : undefined;
+  const base = bakesColor(brush) ? baseColor(req.paint, { colors: req.colors, brush }) : undefined;
   const under = brush.kind === "bristle" && (brush.pickup ?? 0) > 0 ? req.under : undefined;
   return { kind: brush.kind, contours, width: c.width, wobble, base, under, box: grown };
 }
@@ -249,8 +249,8 @@ export class BrushExpander {
   expand(req: ExpandRequest): Expanded | undefined {
     const { b, q } = brushSpace(req.linear);
     const { brush, gesture } = req.stroke;
-    // The geometry, brush and gesture by their structural keys (hashed when first asked for); the paint and under colour only where they are expanded in.
-    const paint = bakesColour(brush) || brush.kind === "smear" ? JSON.stringify(req.paint) : "";
+    // The geometry, brush and gesture by their structural keys (hashed when first asked for); the paint and under color only where they are expanded in.
+    const paint = bakesColor(brush) || brush.kind === "smear" ? JSON.stringify(req.paint) : "";
     const under = brush.kind === "bristle" && (brush.pickup ?? 0) > 0 ? (req.under ?? -1) : "";
     const key = `${geomKey(req.geom)}|${req.weight}|${keyOf(brush)}|${gestureKey(gesture)}|${linearKey(b)}|${paint}|${under}`;
     this.stats.strokes++;
