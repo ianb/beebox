@@ -7,7 +7,7 @@
 import type { Effects, Material } from "../core/tea.js";
 import { arcSweep } from "./geometry/flatten.js";
 import { brushGrowth } from "./brush-reach.js";
-import { apply, det, matrixOf, maxScale, mul } from "./mat.js";
+import { det, matrixOf, maxScale, mul } from "./mat.js";
 import type { Geom, Mat, PictureVersion, PixelsVersion, SceneNode, ShapeStyle } from "./nodes.js";
 
 export interface Box {
@@ -36,10 +36,27 @@ export function boxOf(points: readonly (readonly [number, number])[]): Box {
 const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
 const pad = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 
-/** `b` under `m`: the box around its four corners. */
+/**
+ * `b` under `m`: the box around its four corners. Each coordinate is a sum of one term in x and one in y, so its
+ * extremes are the sums of each term's extremes; rounding is monotone, so this equals the corner-by-corner box.
+ * Called per entry per frame (mesh-place.ts): it allocates only the result.
+ */
 export function transformed(m: Mat, b: Box): Box {
   if (b.x0 > b.x1) return b;
-  return boxOf([apply(m, [b.x0, b.y0]), apply(m, [b.x1, b.y0]), apply(m, [b.x0, b.y1]), apply(m, [b.x1, b.y1])]);
+  const ax = m[0] * b.x0;
+  const bx = m[0] * b.x1;
+  const cx = m[2] * b.y0;
+  const dx = m[2] * b.y1;
+  const ay = m[1] * b.x0;
+  const by = m[1] * b.x1;
+  const cy = m[3] * b.y0;
+  const dy = m[3] * b.y1;
+  return {
+    x0: Math.min(ax, bx) + Math.min(cx, dx) + m[4],
+    y0: Math.min(ay, by) + Math.min(cy, dy) + m[5],
+    x1: Math.max(ax, bx) + Math.max(cx, dx) + m[4],
+    y1: Math.max(ay, by) + Math.max(cy, dy) + m[5],
+  };
 }
 
 /** An arc's swept part (its fill closes the chord): the end points and every axis direction it passes. */
