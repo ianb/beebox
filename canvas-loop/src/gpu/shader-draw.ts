@@ -11,7 +11,10 @@
 //   is a coverage piece (0), a layer (1, with a mask 2; its colour holds a
 //   placement's tint), a brushed mark in the
 //   mark atlas painted (3) or carrying its own colours (4), a glyph cell (5),
-//   or a turned picture's layer sampled bilinearly through an affine map (6).
+//   a turned picture's layer sampled bilinearly through an affine map (6), or
+//   an axis-aligned rectangle's piece, covering each pixel by its overlap with
+//   the rectangle, summed as the atlas sums its two upright edges, with no
+//   atlas cell (7).
 //   Brushed marks lose grain to the paper and take their opacity here, once.
 //   In a lit group's material layers (R8) a draw's colour is replaced by its
 //   material (`mat`), keeping the paint's alpha, so material composites by
@@ -63,6 +66,18 @@ fn G(f: f32) -> f32 { if (f <= 0) { return 0.0; } if (f >= 1) { return f - 0.5; 
 // Testing mode: the peak slots, and the write into them.
 const PEAK_BINDING = /* wgsl */ "@group(2) @binding(0) var<storage, read_write> peaks: array<atomic<u32>>;";
 const PEAK_WRITE = /* wgsl */ "if (d.clipA.z > 0) { atomicMax(&peaks[u32(d.clipA.z)], u32(round(clamp(s.a * *cov, 0.0, 1.0) * 65535.0))); }";
+
+// An axis-aligned rectangle (src 7).
+const RECT_WGSL = /* wgsl */ `
+// An axis-aligned rectangle (covA: x0, y0, x1, y1 in its piece's pixels, as the atlas places edges): each upright
+// edge's area right of it times the pixel's rows inside, left minus right, as the atlas's edge passes add them.
+fn rectCover(d: Draw, pix: vec2f) -> f32 {
+  let q = pix - d.covO.xy;
+  if (q.x < 0 || q.y < 0 || q.x >= d.covO.z || q.y >= d.covO.w) { return 0.0; }
+  let h = max(min(q.y + 1, d.covA.w) - max(q.y, d.covA.y), 0.0);
+  return min(abs(clamp(q.x + 1 - d.covA.x, 0.0, 1.0) * h - clamp(q.x + 1 - d.covA.z, 0.0, 1.0) * h), 1.0);
+}
+`;
 
 /** The draw shader; with `peaks`, the testing-mode variant that also writes each marked draw's peak alpha. */
 export function drawWgsl(peaks: boolean): string {
@@ -121,6 +136,7 @@ fn cover(d: Draw, pix: vec2f) -> f32 {
   if (q.x < 0 || q.y < 0 || q.x >= d.covO.z || q.y >= d.covO.w) { return 0.0; }
   return min(abs(textureLoad(atlasT, vec2i(q + d.covA.xy), 0).r), 1.0);
 }
+${RECT_WGSL}
 fn markAt(d: Draw, pix: vec2f) -> vec4f {
   let q = pix - d.covO.xy;
   if (q.x < 0 || q.y < 0 || q.x >= d.covO.z || q.y >= d.covO.w) { return vec4f(0); }
@@ -177,6 +193,7 @@ fn source(d: Draw, pix: vec2f, cov: ptr<function, f32>) -> vec4f {
       s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);
     }
     case 3u: { *cov = markAt(d, pix).a; s = paint(d, pix); }
+    case 7u: { *cov = rectCover(d, pix); s = paint(d, pix); }
     case 4u: { *cov = 1.0; s = markAt(d, pix); }
     default: { *cov = bilinear(auxT, mapped(d, pix), vec4f(d.covA.xy, d.covO.zw), false).r; s = paint(d, pix); }
   }

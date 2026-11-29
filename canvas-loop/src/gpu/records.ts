@@ -20,6 +20,8 @@ export interface Rec {
   readonly paint?: PaintRec;
   /** Where the source's cell sits: its device rectangle (x, y, w, h) and its slot on a page. */
   readonly cov?: { readonly o: readonly number[]; readonly slot: readonly [number, number] };
+  /** An axis-aligned rectangle's bounds in its piece's own pixels (src 7), in place of an atlas slot. */
+  readonly rect?: readonly number[] | undefined;
   readonly job?: Job;
   /** Whole device pixels from the job's raster space to the target's. */
   readonly shift?: readonly [number, number];
@@ -72,7 +74,7 @@ function itemRecsOf(it: Item, a: { box: R; clip: ClipRef | undefined; mode: numb
   switch (it.k) {
     case "shape": {
       const p = it.piece;
-      return [{ box, src: 0, mode, paint: it.paint, clip, cov: { o: rectO(p.box), slot: [p.slot?.x ?? 0, p.slot?.y ?? 0] } }];
+      return [{ box, src: p.rect === undefined ? 0 : 7, mode, paint: it.paint, clip, cov: { o: rectO(p.box), slot: [p.slot?.x ?? 0, p.slot?.y ?? 0] }, rect: p.rect }];
     }
     case "layer": {
       const layer: Rec = { box, src: it.mask === undefined ? 1 : 2, mode, job: it.job, ...(it.mask === undefined ? {} : { mask: it.mask }), ...(it.shift === undefined ? {} : { shift: it.shift }), clip, opacity: it.opacity, tint: it.tint, multiply: it.multiply };
@@ -152,6 +154,7 @@ export function pack(recs: readonly Rec[], tgt: { rect: R; tex: GPUTexture }): {
       if (r.multiply !== undefined) f.set(r.multiply, o + 12);
     }
     if (r.cov !== undefined) f.set([...r.cov.o, ...r.cov.slot], o + 24);
+    if (r.rect !== undefined) f.set(r.rect, o + 28);
     if (r.rings !== undefined) f.set(packRings(r.rings, edges), o + 30);
     packSources(r, { f, o });
     if (r.bd !== undefined) f.set(rectO(r.bd), o + 44);
