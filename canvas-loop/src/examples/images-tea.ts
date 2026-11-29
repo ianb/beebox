@@ -25,7 +25,7 @@ export interface Model {
 
 const SPIN = 0.8;
 const BIG = 2;
-const CENTRE = { x: 110, y: 110 } as const;
+const CENTER = { x: 110, y: 110 } as const;
 
 export function init(): Model {
   return { pending: false, spunAt: undefined, spun: 0 };
@@ -63,9 +63,9 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const [w, h] = [pic.width, pic.height];
   return [
     v.background("#f1ede4"),
-    v.at({ translate: [CENTRE.x, CENTRE.y], rotate: turn(v, model), scale: BIG, name: "badge" }, [v.place(pic, -w / 2, -h / 2)]),
+    v.at({ translate: [CENTER.x, CENTER.y], rotate: turn(v, model), scale: BIG, name: "badge" }, [v.place(pic, -w / 2, -h / 2)]),
     v.column({ x: 230, y: 40, gap: 14 }, [1, 0.75, 0.5].map((s, i) => v.at({ scale: s }, [v.place(pic, 0, 0, { opacity: 1 - i * 0.3 })]))),
     v.place(pic, 300, 150, { tint: "oklch(0.55 0.15 250 / 0.6)" }),
-    v.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTRE.x, y: 200 }, { size: 12, fill: "#57534e", align: "center" }),
+    v.text(`${w}×${h} px, drawn at ${BIG}×`, { x: CENTER.x, y: 200 }, { size: 12, fill: "#57534e", align: "center" }),
   ];
 }

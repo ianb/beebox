@@ -1,5 +1,5 @@
 // Testing mode's faint-mark readback (dev-loop row 42). Each brushed mark
-// item drawn in colour gets a slot; its draws run the peak-writing variant of
+// item drawn in color gets a slot; its draws run the peak-writing variant of
 // the draw shader (shader-draw.ts), which keeps the largest alpha the item's
 // composite draw resolves (paint alpha × coverage × paper grain × brush
 // opacity) with an atomic max. The slots are read back once per rendered
@@ -9,7 +9,7 @@
 // few faint frames is not a mistake. A picture tile drawn this frame keeps its
 // marks' strengths beside its kept raster (rasters.ts); a later frame that
 // reuses the tile takes them as they are. Mask layers are stencils and
-// material layers are not colour, so neither is measured.
+// material layers are not color, so neither is measured.
 import type { ShapeNode } from "../scene/nodes.js";
 import type { Item, Job } from "./jobs.js";
 import { inter, isEmpty } from "./jobs.js";

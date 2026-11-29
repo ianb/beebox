@@ -50,13 +50,13 @@ export function ink(seed: number, weight = 2.2): Style {
 const WASH: BrushPreset = { preset: "wash", opacity: 0.35 };
 const HATCH: BrushPreset = { preset: "pencil", opacity: 0.5 };
 
-/** A filled shape: flat colour, then inside it a few washes of lighter and darker
+/** A filled shape: flat color, then inside it a few washes of lighter and darker
  * paint, hatching on its shaded side, and an inked outline. */
 /** A light that paints bright edges on the sides of shapes facing it. */
 export interface Rim {
   x: number;
   y: number;
-  colour: string;
+  color: string;
   /** How far it reaches, px. */
   reach: number;
 }
@@ -118,15 +118,15 @@ export function rimLight(v: View, outline: readonly Vec2[], rim: Rim): Drawing {
     const facing = (nx * lx + ny * ly) / d;
     const k = facing * Math.max(0, 1 - d / rim.reach);
     if (k < 0.12) continue;
-    drawn.push(v.line(p[0] - nx * 1.8, p[1] - ny * 1.8, q[0] - nx * 1.8, q[1] - ny * 1.8, { stroke: rim.colour, weight: 2.6, blend: "screen", brush: { preset: "chalk", opacity: Math.min(1, k * 1.4) }, gesture: { seed: i, faint: true } }));
+    drawn.push(v.line(p[0] - nx * 1.8, p[1] - ny * 1.8, q[0] - nx * 1.8, q[1] - ny * 1.8, { stroke: rim.color, weight: 2.6, blend: "screen", brush: { preset: "chalk", opacity: Math.min(1, k * 1.4) }, gesture: { seed: i, faint: true } }));
   }
   return drawn;
 }
 
 /** A line drawn by hand: a cable, a pipe edge, a crack. */
-export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; weight?: number; colour?: string; amp?: number }): Drawing {
+export function stroke(v: View, pts: readonly Vec2[], a: { seed: number; weight?: number; color?: string; amp?: number }): Drawing {
   const line = a.amp === 0 ? [...pts] : wobble(pts, { seed: a.seed, amp: a.amp ?? 1, closed: false, step: 10 });
-  return v.curve(line, false, { ...ink(a.seed, a.weight ?? 2), stroke: a.colour ?? INK });
+  return v.curve(line, false, { ...ink(a.seed, a.weight ?? 2), stroke: a.color ?? INK });
 }
 
 /** A rivet: a dot with a highlight. */

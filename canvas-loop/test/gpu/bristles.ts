@@ -1,9 +1,9 @@
 // Bristle strokes for the GPU `bristles` entry (canvas-loop-gpu-brushes.subplan.md,
-// chunk 7): a plain stroke, a closed loop, sharp corners (mitres), a dry stroke
+// chunk 7): a plain stroke, a closed loop, sharp corners (miters), a dry stroke
 // whose bristles skip, one bristle and 64, no spread and full spread, wobble,
 // a rotation and a non-uniform scale, a one-sample dot (alone and beside a
-// longer contour), and hue and light jitter on colours where the HSL conversion
-// has edge cases (grey, a hue near 0°/360°, near white and black).
+// longer contour), and hue and light jitter on colors where the HSL conversion
+// has edge cases (gray, a hue near 0°/360°, near white and black).
 import type { Drawing, View } from "../../src/core/tea.js";
 
 export const BRISTLES_SIZE = { width: 360, height: 300 };
@@ -24,8 +24,8 @@ export function drawBristles(v: View): Drawing {
 
 export function drawBristleJitter(v: View): Drawing {
   const out: Drawing[] = [];
-  const colours = ["#c0392b", "#808080", "#ff0010", "#f2f0ff", "#0a0a14", "#2f6b3a"];
-  for (const [i, stroke] of colours.entries()) {
+  const colors = ["#c0392b", "#808080", "#ff0010", "#f2f0ff", "#0a0a14", "#2f6b3a"];
+  for (const [i, stroke] of colors.entries()) {
     const y = 20 + i * 40;
     out.push(v.curve([[20, y], [90, y - 10], [170, y + 8]], false, { stroke, weight: 14, brush: { preset: "bristle", hueJitter: 40, lightJitter: 0.25 } }));
     out.push(v.curve([[190, y], [260, y + 8], [340, y - 6]], false, { stroke, weight: 10, brush: { preset: "bristle", hueJitter: 180, lightJitter: 1 } }));

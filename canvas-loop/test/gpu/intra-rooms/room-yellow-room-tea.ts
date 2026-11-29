@@ -1,4 +1,4 @@
-// Yellow Room. From intra-game: "Yellow Room: walls, floor and ceiling all vibrant yellow. A single uncomfortable chair in the centre facing nothing in particular. Static blue sky with large fluffy clouds that never move."
+// Yellow Room. From intra-game: "Yellow Room: walls, floor and ceiling all vibrant yellow. A single uncomfortable chair in the center facing nothing in particular. Static blue sky with large fluffy clouds that never move."
 // Exits (1): Solitude Cubes (edge-right).
 // Someone keeps painting it yellow: over the plates, over the ceiling beam, over Ama
 // (all but her eye). The chair faces a taped-off patch of wall marked NOTHING.
@@ -31,12 +31,12 @@ function paintWall(v: View): Drawing {
   // Drips under the dado rail and at the plates' top edge.
   for (let i = 0; i < 14; i++) {
     const x = 30 + hash(i, 0, 2002) * (w - 60), y = BACK_FOOT_Y - m(i % 2 === 0 ? 1.0 : 0.5);
-    out.push(stroke(v, [[x, y], [x + 1, y + 10 + hash(i, 1, 2003) * 26]], { seed: 2004 + i, weight: 4, colour: YELLOW_HI, amp: 0.4 }));
+    out.push(stroke(v, [[x, y], [x + 1, y + 10 + hash(i, 1, 2003) * 26]], { seed: 2004 + i, weight: 4, color: YELLOW_HI, amp: 0.4 }));
   }
   // NOTHING: a taped rectangle on the wall, which the chair faces.
   const [nx, ny] = at(3.55, 1.25, 0);
   const tape = "rgba(240,236,220,0.9)";
-  for (const [a, b] of [[[-50, -60], [50, -60]], [[50, -60], [50, 60]], [[50, 60], [-50, 60]], [[-50, 60], [-50, -60]]] as const) out.push(stroke(v, [[nx + a[0], ny + a[1]], [nx + b[0], ny + b[1]]], { seed: 2010 + a[0] + b[1], weight: 6, colour: tape, amp: 0.8 }));
+  for (const [a, b] of [[[-50, -60], [50, -60]], [[50, -60], [50, 60]], [[50, 60], [-50, 60]], [[-50, 60], [-50, -60]]] as const) out.push(stroke(v, [[nx + a[0], ny + a[1]], [nx + b[0], ny + b[1]]], { seed: 2010 + a[0] + b[1], weight: 6, color: tape, amp: 0.8 }));
   out.push(v.text("NOTHING", { x: nx, y: ny - 8 }, { size: 13, fill: "#6a4a08", align: "center", valign: "middle", style: "bold" }));
   out.push(v.text("(in particular)", { x: nx, y: ny + 10 }, { size: 10, fill: "#6a4a08", align: "center", valign: "middle", style: "italic" }));
   // Clearance notice.
@@ -111,7 +111,7 @@ function furniture(v: View): Drawing {
     const [px, py] = at(x, 0, 0.6 + i * 0.25);
     out.push(blob(v, [[px - 14, py], [px + 14, py], [px + 14, py - m(0.22)], [px - 14, py - m(0.22)]], { fill: "#d8d8d0", light: "#f0f0e8", dark: "#8a8a80", seed: 2060 + i, line: 1.8, shadeSide: "right" }));
     out.push(blob(v, [[px - 12, py - m(0.16)], [px + 12, py - m(0.16)], [px + 12, py - m(0.07)], [px - 12, py - m(0.07)]], { fill: YELLOW, seed: 2062 + i, line: 1 }));
-    out.push(stroke(v, [[px - 14, py - m(0.22)], [px - 12, py - m(0.22) - 8], [px + 6, py - m(0.22) - 4]], { seed: 2064 + i, weight: 3, colour: YELLOW_HI, amp: 0.6 }));
+    out.push(stroke(v, [[px - 14, py - m(0.22)], [px - 12, py - m(0.22) - 8], [px + 6, py - m(0.22) - 4]], { seed: 2064 + i, weight: 3, color: YELLOW_HI, amp: 0.6 }));
   }
   const [lx, ly] = at(0.46, 0.08, 0.6);
   out.push(v.text("SUNSHINE No.5", { x: lx, y: ly - 18 }, { size: 6, fill: "#3a2a10", align: "center", valign: "middle", style: "bold" }));
@@ -121,7 +121,7 @@ function furniture(v: View): Drawing {
   out.push(chair(v));
   // WET PAINT sign, on its own little stand.
   const [wx, wy] = at(1.75, 0, 2.3);
-  out.push(stroke(v, [[wx, wy], [wx, wy - m(0.7)]], { seed: 2058, weight: 3, colour: "#6a6a70" }));
+  out.push(stroke(v, [[wx, wy], [wx, wy - m(0.7)]], { seed: 2058, weight: 3, color: "#6a6a70" }));
   out.push(placard(v, wx, wy - m(0.75), ["WET PAINT", "(SINCE 1979)"], { w: 80, size: 9, bg: "#f8f4e0", ink: "#c02a1a", seed: 2059, rot: 0.06 }));
   return out;
 }
@@ -134,7 +134,7 @@ export const YELLOW_ROOM: RoomSpec = {
   trim: "#d8a018",
   sky: "still-clouds",
   floor: "lino",
-  floorColour: "#d8b020",
+  floorColor: "#d8b020",
   ambient: "#f4ecd4",
   exits: [
     { to: "Solitude Cubes", kind: "edge-right", label: "Solitude Cubes", glow: "#6366f1" },
@@ -143,7 +143,7 @@ export const YELLOW_ROOM: RoomSpec = {
   paintFurniture: furniture,
   live: (v, t) => {
     const out: Drawing[] = [];
-    out.push(glow(v, m(W) / 2, BACK_FOOT_Y - m(1.6), { rx: 380, ry: 300, colour: "#fff0a0", alpha: 0.22 }));
+    out.push(glow(v, m(W) / 2, BACK_FOOT_Y - m(1.6), { rx: 380, ry: 300, color: "#fff0a0", alpha: 0.22 }));
     // The clouds never move because the sky is paused.
     if (Math.floor(t / 20) % 2 === 1) {
       const [y0] = panelBand(YELLOW_ROOM);
@@ -154,13 +154,13 @@ export const YELLOW_ROOM: RoomSpec = {
     // A fresh drip creeping down from the dado rail.
     const [dx, dy] = at(1.75, 1.0, 0);
     const len = 6 + ((t * 0.25) % 40);
-    out.push(stroke(v, [[dx, dy], [dx, dy + len]], { seed: 2060, weight: 4, colour: YELLOW_HI, amp: 0 }));
+    out.push(stroke(v, [[dx, dy], [dx, dy + len]], { seed: 2060, weight: 4, color: YELLOW_HI, amp: 0 }));
     out.push(v.circle(dx, dy + len + 1, 3, { fill: YELLOW_HI }));
     // The painter, rolling another coat, roller going up and down the wall.
     const roll = 0.5 + 0.5 * Math.sin(t * 0.12);
     const [hx, hy] = at(0.95, 1.05, 1.1);
     const [rx, ry] = at(0.42, 1.1 + roll * 1.3, 0.05);
-    out.push(stroke(v, [[hx, hy], [rx, ry]], { seed: 2061, weight: 3, colour: "#8a6a3a", amp: 0 }));
+    out.push(stroke(v, [[hx, hy], [rx, ry]], { seed: 2061, weight: 3, color: "#8a6a3a", amp: 0 }));
     out.push(blob(v, roundRectPts(rx - 8, ry - 18, 16, 36, 6), { fill: YELLOW_HI, seed: 2062, line: 1.8, amp: 0.3 }));
     out.push(citizen(v, { x: 1.05, depth: 1.1, facing: -1, pose: "stand", suit: "#c8a020", collar: "#ca8a04", number: "88", hair: "#6a4a2a" }, t));
     // A visitor contemplating NOTHING, leaning in now and then for a closer look.
@@ -172,5 +172,5 @@ export const YELLOW_ROOM: RoomSpec = {
     out.push(blob(v, ellipsePts(ex, ey, 3, 3), { fill: "rgba(255,90,60,0.5)", seed: 2063, line: 0.4 }));
     return out;
   },
-  rim: { x: 334, y: 120, colour: "#fff4b0", reach: 600 },
+  rim: { x: 334, y: 120, color: "#fff4b0", reach: 600 },
 };

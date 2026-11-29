@@ -122,7 +122,7 @@ const WEBP: ImageFormat = {
   },
 };
 
-/** AVIF: an ISOBMFF `ftyp` box first; avif.ts reads the brand, the primary item's size and its colour. */
+/** AVIF: an ISOBMFF `ftyp` box first; avif.ts reads the brand, the primary item's size and its color. */
 const AVIF: ImageFormat = {
   name: "AVIF",
   mime: "image/avif",

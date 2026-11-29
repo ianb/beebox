@@ -60,7 +60,7 @@ fn unionCover(pix: vec2f, start: u32, count: u32) -> f32 {
   }
   return vec4f(c, 0, 0, 1);
 }
-// W3C compositing formulas on unpremultiplied colours; modes numbered as BLEND_MODES.
+// W3C compositing formulas on unpremultiplied colors; modes numbered as BLEND_MODES.
 fn sep(m: u32, s: f32, b: f32) -> f32 {
   switch m {
     case 1u: { return s * b; }

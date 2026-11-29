@@ -41,7 +41,7 @@ function brushJob(m: GpuMark): BrushJob {
 /**
  * A bristle stroke's contours of one sample, as a stamp job: such a contour
  * is one hard dab of radius
- * `width / 2 × (0.35 + 0.65 p)` at the brush flow, in bristle 0's colour, which
+ * `width / 2 × (0.35 + 0.65 p)` at the brush flow, in bristle 0's color, which
  * is the `dabs` entry's dab 0 with sizeByPressure 0.65 and nothing else
  * varied; `dot` keeps the stamp skip rule off, since a bristle stroke draws every
  * dot. Undefined when the stroke has none.

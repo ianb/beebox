@@ -2,7 +2,7 @@
 // chunk B2): a message at frame N is hit-tested against the scene frame N−1
 // drew, since frame N's events dispatch before frame N's draw. Frame 0 has no
 // scene, so no targets. The transcript names what each click landed on. An
-// entry with a `target` aims at the named drawing's centre (chunk B3), and a
+// entry with a `target` aims at the named drawing's center (chunk B3), and a
 // bad aim stops the run. The scale example (B5) runs its own events file plus
 // one click in empty space, which examples:check would fail as unhandled.
 import assert from "node:assert/strict";
@@ -57,7 +57,7 @@ test("targets come from the scene of frame N−1: none at frame 0, and the same 
   assert.match(transcript, /pointer down \(30,30\)(?! on)/);
 });
 
-test("a target entry clicks the named drawing's centre; a later move keeps the point; a bad aim stops the run", async () => {
+test("a target entry clicks the named drawing's center; a later move keeps the point; a bad aim stops the run", async () => {
   const seen: string[] = [];
   const module = toTeaModule({
     canvas: { width: 100, height: 60 },
@@ -75,7 +75,7 @@ test("a target entry clicks the named drawing's centre; a later move keeps the p
   const bad = tmpDir();
   const result = await teaRun(teaRunOptions(module, { outDir: bad, frames: 3, events: [{ frame: 1, type: "mousedown", target: "ring" }] }));
   assert.equal(result.errors.length, 1);
-  assert.match(result.errors[0] ?? "", /frame 1: mousedown target "ring": its centre \(70,20\) lands on no named drawing; aim with x and y/);
+  assert.match(result.errors[0] ?? "", /frame 1: mousedown target "ring": its center \(70,20\) lands on no named drawing; aim with x and y/);
 });
 
 test("the scale example adds weights by pan name and removes a nested weight", async () => {

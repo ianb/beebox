@@ -37,11 +37,11 @@ test("a brushed stroke takes the style's blend when set, else the brush's (R1, d
   assert.deepEqual(pencil?.style.brush?.gesture, { pressure: "swell", seed: 4 });
 });
 
-test("smudge and wet: no effects (R2), no blend or erase; wet needs a solid colour; gestures are checked", () => {
+test("smudge and wet: no effects (R2), no blend or erase; wet needs a solid color; gestures are checked", () => {
   const smudge = { stroke: "#000", brush: "smudge" } as const;
   assert.throws(() => record((v) => v.line(0, 0, 1, 1, { ...smudge, effects: { blur: 1 } })), usage(/a smudge brush with effects has nothing to read \(R2\)/));
   assert.throws(() => record((v) => v.line(0, 0, 1, 1, { ...smudge, erase: true })), usage(/a smudge brush cannot erase or blend/));
-  assert.throws(() => record((v) => v.line(0, 0, 1, 1, { stroke: v.linearGradient(0, 0, 1, 0, [[0, "#000"], [1, "#fff"]]), brush: "wet" })), usage(/a wet brush needs a solid stroke colour/));
+  assert.throws(() => record((v) => v.line(0, 0, 1, 1, { stroke: v.linearGradient(0, 0, 1, 0, [[0, "#000"], [1, "#fff"]]), brush: "wet" })), usage(/a wet brush needs a solid stroke color/));
   assert.throws(() => record((v) => v.line(0, 0, 1, 1, { stroke: "#000", brush: "ink", gesture: { wobble: -1 } })), usage(/gesture wobble must be a finite number ≥ 0/));
   // @ts-expect-error -- not a preset; the runtime must refuse it
   assert.throws(() => record((v) => v.line(0, 0, 1, 1, { stroke: "#000", brush: "nib" })), usage(/unknown brush "nib"/));

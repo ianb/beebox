@@ -116,7 +116,7 @@
       `[[time, value], …]` (sorted by time) at time `t`, eased within each span:
       `v.tween([[0, 40], [30, 260], [60, 260]], model.frame, "in-out")`. It holds
       the first and last values outside the keys. `v.tweenPoint` does the same
-      for tuples (points, colour channels). Eases: `"linear"` (default), `"in"`,
+      for tuples (points, color channels). Eases: `"linear"` (default), `"in"`,
       `"out"`, `"in-out"`, `"out-back"` (overshoots and settles), `"step"`
       (holds, then jumps at the span's end). A keyframe `[time, value, ease]`
       eases the span it starts with its own curve. Two keyframes at the same time

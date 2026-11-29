@@ -1,4 +1,4 @@
-// A text line as glyph quads: each glyph's cell, rasterised at the line's
+// A text line as glyph quads: each glyph's cell, rasterized at the line's
 // device scale, mapped onto the device by the call's transform. Under a
 // translation and uniform scale the pen snaps to a quarter pixel and the cell
 // lands on whole device pixels, so the glyph is copied unresampled; under

@@ -43,19 +43,19 @@ A style's `brush` is a preset name or a preset with fields changed. The presets:
 | `airbrush` | stamp | soft, even spray with no texture: glows and gradients | 20–80 |
 | `wash` | stamp | broad, soft-edged, translucent tone with a little paper texture: shadows | 20–80 |
 | `bristle` | bristle | a loaded paint brush; separate bristle lines that dry out on long strokes | 12–40 |
-| `oil` | bristle | thick opaque paint: soft raised rims, grooves, a gloss on the ridges; drags the colour under its start | 6–40 |
+| `oil` | bristle | thick opaque paint: soft raised rims, grooves, a gloss on the ridges; drags the color under its start | 6–40 |
 | `acrylic` | bristle | the same body with crisp rims, little gloss, and paint that runs dry sooner | 6–40 |
 | `gouache` | bristle | flat, matte, opaque paint with almost no relief | 6–40 |
-| `smudge` | smear | drags the paint already under it along the stroke; adds no colour | 10–40 |
-| `wet` | smear | wet paint: lays down the stroke colour mixed with the paint it crosses | 10–40 |
+| `smudge` | smear | drags the paint already under it along the stroke; adds no color | 10–40 |
+| `wet` | smear | wet paint: lays down the stroke color mixed with the paint it crosses | 10–40 |
 
 The `wash` brush is one stroke of tone; `effects: { wash }` ([effects.md](effects.md)) turns a
-whole group into watercolour.
+whole group into watercolor.
 
 To stop a marker multiplying, set the blend: `brush: { preset: "marker", blend: "normal" }`,
 or `blend: "normal"` in the style.
 
-Texture needs size and contrast. A brush in a colour close to the colour under
+Texture needs size and contrast. A brush in a color close to the color under
 it, or a bristle or chalk mark shorter than a few widths, reads as flat tone
 or as noise. Use `--zoom` ([perf.md](perf.md)) to see what a mark really looks like.
 
@@ -81,12 +81,12 @@ variable needs the `BrushPreset` type:
 | `load` | bristle | paint per bristle, as a fraction of the mark's length; lower is drier |
 | `spread` | bristle | random variation between bristle lines; a paint body (`medium`) keeps its own |
 | `medium` | bristle | `"oil"`, `"acrylic"` or `"gouache"`: one opaque paint body with that medium's relief, rims and sheen; absent, separate bristle lines |
-| `pickup` | bristle | with a `medium`: how much of the colour under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0.1, `gouache` 0) |
+| `pickup` | bristle | with a `medium`: how much of the color under the stroke's start it drags along, 0..1 (`oil` 0.5, `acrylic` 0.1, `gouache` 0) |
 | `hueJitter` | stamp, bristle | each dab or bristle shifts its hue by up to ± this many degrees, 0..180 |
 | `lightJitter` | stamp, bristle | each dab or bristle shifts its lightness by up to ± this much, 0..1 |
 | `tip`, `spacing`, `flow`, `sizeByPressure`, `opacityByPressure` | smear | as for stamp brushes |
 | `strength` | smear | how far the picked-up paint is carried, 0..1; higher drags it further |
-| `color` | smear | how much of the stroke colour goes into the brush at each dab, 0..1; 0 is a pure smudge |
+| `color` | smear | how much of the stroke color goes into the brush at each dab, 0..1; 0 is a pure smudge |
 
 Example: [`brushes`](../src/examples/brushes-tea.ts) — every preset under every pressure, chosen with params.
 
@@ -100,7 +100,7 @@ scales with the mark: a 10 px dab shows a lit rim and a dark rim, a 40 px
 stroke shows its grooves.
 
 - `oil` invites wet blending and glazing: soft rims, a gloss on the
-  ridges, and strokes that drag the colour under their start.
+  ridges, and strokes that drag the color under their start.
 - `acrylic` invites layering and hard edges: crisp rims, little gloss,
   and paint that runs dry and breaks up sooner.
 - `gouache` invites flat, opaque shapes: matte, almost no relief, no drag.
@@ -109,10 +109,10 @@ stroke shows its grooves.
 v.curve([[40, 80], [90, 70], [140, 84]], false, { stroke: "#e8a030", weight: 14, brush: "oil" })
 ```
 
-An `oil` stroke drags the colour under its start along its bristle
+An `oil` stroke drags the color under its start along its bristle
 lanes, in streaks that fade within one or two widths: leaves pull the sky
-into their starts, dabs pick up their neighbours. The renderer chooses
-that colour: the colour of the latest earlier brushed stroke whose centre
+into their starts, dabs pick up their neighbors. The renderer chooses
+that color: the color of the latest earlier brushed stroke whose center
 line passes within its half width of the start, in the same picture (or
 at the top level). Lower it with `pickup`:
 `brush: { preset: "oil", pickup: 0.2 }`; `pickup: 0` turns it off.
@@ -121,12 +121,12 @@ at the top level). Lower it with `pickup`:
   dragged with a brush; a flat fill or a background is not picked up.
 - A stroke inside a clip, a mask, or a group with a `clip` or opacity 0
   is never picked up, and an eraser does not stop it.
-- One drawing picks up one colour, at its first point, for all its
+- One drawing picks up one color, at its first point, for all its
   contours.
 
-- A paint brush needs a solid stroke colour, not a gradient.
+- A paint brush needs a solid stroke color, not a gradient.
 - The light is fixed, from the upper left, and baked into the stroke's
-  colour, so a kept picture that is turned turns its light with it. It
+  color, so a kept picture that is turned turns its light with it. It
   is not a lit group's light, and `material.relief` is a different
   setting that works only inside a lit group.
 - A mark shorter than one sample step (an eighth of its width, at most
@@ -197,13 +197,13 @@ first !== undefined && rest.length > 0 &&
   length, faint tail included. Name a trail only when a click on its tail
   should count.
 
-## Colour variation
+## Color variation
 
-Real paint is never one flat colour. `hueJitter` and `lightJitter` give each
+Real paint is never one flat color. `hueJitter` and `lightJitter` give each
 dab (stamp brushes) or each bristle (bristle brushes) its own nearby shade,
 fixed by the mark's seed. Small values read as paint: `lightJitter: 0.08`
 on a bristle brush, `hueJitter: 10` on chalk. Large values read as confetti.
-They need a solid stroke colour, not a gradient.
+They need a solid stroke color, not a gradient.
 
 ```ts
 v.curve(STEM, false, { stroke: "#4f7a3a", weight: 24, brush: { preset: "bristle", hueJitter: 12, lightJitter: 0.1 } })
@@ -216,18 +216,18 @@ Example: [`paint-mixing`](../src/examples/paint-mixing-tea.ts) — jittered bris
 `smudge` and `wet` move paint that is already drawn, so put them **after**
 what they should mix with.
 
-- `smudge` ignores its stroke colour (any colour will do). Drag it from a
-  colour into its neighbour to soften an edge or blend two areas. Over empty
+- `smudge` ignores its stroke color (any color will do). Drag it from a
+  color into its neighbor to soften an edge or blend two areas. Over empty
   or flat paper it changes nothing.
-- `wet` lays down its stroke colour and mixes it with what it crosses: yellow
-  over blue turns green. Over plain paper it mixes with the paper colour; raise
-  `color` toward 1 for more of its own colour.
+- `wet` lays down its stroke color and mixes it with what it crosses: yellow
+  over blue turns green. Over plain paper it mixes with the paper color; raise
+  `color` toward 1 for more of its own color.
 - A smudge keeps dragging what it has already smeared, so one long zigzag
   stroke along an edge blends it better than many short ones. Wet paint mixes
   only with the paint that was there before the stroke.
 - Inside a `group`, they only move that group's paint.
 - They cannot erase, use a blend mode or take `effects`; `wet` needs a solid
-  stroke colour.
+  stroke color.
 
 ```ts
 v.curve(ZIGZAG_ALONG_EDGE, false, { stroke: "#000", weight: 14, brush: "smudge" }), // blend two areas

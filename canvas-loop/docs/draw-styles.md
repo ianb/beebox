@@ -1,7 +1,7 @@
-# Styles, colours and gradients
+# Styles, colors and gradients
 <!-- Produced from canvas-loop/facts/draw-styles.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()`.
+This file covers `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`.
 
 ## Style
 
@@ -48,15 +48,15 @@ the call and the key. After the run, a drawing that was off the canvas on
 every frame, or text with no box (`w`) that crossed the canvas edge on every
 frame, gets a warning naming its line.
 
-## Colours
+## Colors
 
 Colors are CSS strings: hex (`"#38bdf8"`), names (`"tomato"`), `rgb()`,
 `rgba()`, `hsl()`, and the perceptual `oklch()`, `oklab()` and
 `color-mix()` (`none` reads as 0). Build a palette in OKLCH: lightness 0..1, chroma 0..about
 0.37, hue in degrees, so equal steps look equal and a hue keeps its
-lightness. Mix two colours with `color-mix(in oklab, a, b 30%)` (also `in
-oklch`, the short way round the hue circle, and `in srgb`); the colours
-are mixed as given, then fitted. Every colour draws in sRGB: one outside it
+lightness. Mix two colors with `color-mix(in oklab, a, b 30%)` (also `in
+oklch`, the short way round the hue circle, and `in srgb`); the colors
+are mixed as given, then fitted. Every color draws in sRGB: one outside it
 keeps its lightness and hue and loses chroma until it fits.
 
 ```ts
@@ -64,11 +64,11 @@ const LEAF = (light: number, hue: number): string => `oklch(${light} 0.14 ${hue}
 const mist = (c: string, t: number): string => `color-mix(in oklab, ${c}, oklch(0.9 0.03 230) ${Math.round(t * 100)}%)`;
 ```
 
-- A translucent colour mixes with what is under it: pink at 50% over green
-  turns brownish grey. For a clean tint, paint an opaque core and soften its
+- A translucent color mixes with what is under it: pink at 50% over green
+  turns brownish gray. For a clean tint, paint an opaque core and soften its
   edge with `wash` or `airbrush`.
-- `blend: "screen"` lightens toward white; it does not add colour. For
-  coloured light, use `"normal"` at a lower opacity, or `"overlay"`.
+- `blend: "screen"` lightens toward white; it does not add color. For
+  colored light, use `"normal"` at a lower opacity, or `"overlay"`.
 
 ## Gradients and transforms
 

@@ -19,7 +19,7 @@ Each scope takes its children as its last argument and returns one node.
 - `v.group({ name?, opacity?, blend?, effects?, lighting?, clip? }, children)`
   draws its children on their own layer, then composites the layer once.
   `erase` inside a group erases only the group's pixels. `effects` adds blur,
-  a glow, a drop shadow, colour adjustments, a wash or hatching; `lighting`
+  a glow, a drop shadow, color adjustments, a wash or hatching; `lighting`
   lights it (see [effects.md](effects.md)). `name` labels the group
   in warnings and `--scene` outlines.
 - `v.mask(maskArt, children)` keeps `children` where `maskArt` paints, in
@@ -87,6 +87,6 @@ v.column({ x: 300, y: 330, gap: 6, align: "center" }, [
   between; wrap it to make one: `v.at({}, arrow(v))`.
 - The positions are fixed when the call returns. Text with `keepInside` that
   later slides back inside the canvas moves alone; the flow keeps the box
-  from the call, so the text can then overlap its neighbour.
+  from the call, so the text can then overlap its neighbor.
 
 Example: [`scale`](../src/examples/scale-tea.ts) — a caption laid out as a column holding a row.

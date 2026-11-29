@@ -37,10 +37,10 @@ export function draw(v: View): RootDrawing {
   its `width` and `height` are the file's pixels, `at` scales and rotates
   it (scaled up, it blurs), and `opacity`, `tint` and `blend` apply.
   Call `v.image` in each `draw`; the decoded image is kept for the run.
-- **Decoding.** Pixels are converted to sRGB (a file with no colour
+- **Decoding.** Pixels are converted to sRGB (a file with no color
   profile is taken as sRGB) with straight alpha, as `v.pixels` gives them.
   The browser and headless runs decode with different libraries, so a
-  colour can differ by a level or two between them; each run is the same
+  color can differ by a level or two between them; each run is the same
   every time. An animated PNG or WebP draws its default image when
   present, otherwise the first frame; an animated AVIF (an image
   sequence) is refused before `init`, as its frames cannot be sized before
@@ -57,7 +57,7 @@ export function draw(v: View): RootDrawing {
 - **JPEG.** A JPEG is drawn turned by its EXIF orientation, in both
   runtimes, and its `width` and `height` are after turning (a photo
   taken upright is upright). An ICC profile is converted to sRGB. A JPEG
-  has no alpha. Baseline and progressive, grey or colour, 8-bit JPEGs are
+  has no alpha. Baseline and progressive, gray or color, 8-bit JPEGs are
   drawn; refused before `init`: arithmetic coding, 12-bit samples,
   lossless and hierarchical JPEGs (not every browser decodes them), CMYK
   (the two runtimes convert it differently), a deferred height, two EXIF
@@ -65,7 +65,7 @@ export function draw(v: View): RootDrawing {
   orientation or one in the Exif sub-IFD, and a file cut short (no end
   marker). A file whose image data
   is damaged but whole is not detected: both runtimes draw the same wrong
-  pixels, or grey for rows that are missing.
+  pixels, or gray for rows that are missing.
 - **Limits**, checked before anything decodes: each file at most 4 MB;
   a sketch's declared files at most 4 MB in all; at most 2048 px a side;
   at most 32 MiB of decoded pixels in all (width × height × 4 bytes per

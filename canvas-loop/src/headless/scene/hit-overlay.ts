@@ -1,6 +1,6 @@
 // `run --hits` on the scene surface: what a click at each integer point of a
 // captured frame hits (`hitGrid`, the walk a click takes), as an image to
-// draw over the frame. Each named path gets a colour: a tint where the first
+// draw over the frame. Each named path gets a color: a tint where the first
 // pass hits, a hatch where only `hitPad` catches the point, and a darker edge
 // where the path's area meets another path or none. One label per path, at
 // the top-left point of its largest connected region, or the nearest free
@@ -24,7 +24,7 @@ export interface OverlayChunk {
   readonly data: Uint8ClampedArray;
 }
 
-/** A label box (`LABEL_HEIGHT` tall) at canvas (x, y), and its colour. */
+/** A label box (`LABEL_HEIGHT` tall) at canvas (x, y), and its color. */
 export interface OverlayLabel {
   readonly text: string;
   readonly x: number;
@@ -55,7 +55,7 @@ const PALETTE = ["#e6194b", "#3cb44b", "#4363d8", "#f58231", "#911eb4", "#42d4f4
 /** A path as the transcript and scripted aims write it: innermost first, `"button" in "panel"`. */
 export const pathText = (targets: readonly string[]): string => targets.map((t) => JSON.stringify(t)).join(" in ");
 
-/** A fixed colour per path (FNV-1a of its text). */
+/** A fixed color per path (FNV-1a of its text). */
 export function colorOf(path: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < path.length; i++) h = Math.imul(h ^ (path.codePointAt(i) ?? 0), 0x01000193) >>> 0;

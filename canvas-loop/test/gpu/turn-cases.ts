@@ -234,7 +234,7 @@ export async function turnedMaskAndBlend(handle: GpuHandle): Promise<void> {
     if (red > 40 && red < 220) soft++;
   }
   assert.ok(soft > 100, `soft samples along the rotated edges (${soft})`);
-  // The erase cuts the first picture: its centre shows the white background.
+  // The erase cuts the first picture: its center shows the white background.
   assert.ok((placed.data[(120 * placed.width + 140) * 4] ?? 0) > 240, "the erase cut the mask");
   const blend = (inner: (v: View, d: Drawing) => Drawing) => (v: View): Drawing => [
     v.rect(0, 0, 160, 120, { fill: "#f2c14e" }),

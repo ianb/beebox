@@ -1,13 +1,13 @@
 // WGSL for group and shape effects, ported from the Stage 3 compositing probe.
 // Each pass draws one quad over a layer's valid region (v[0], in a texture of
 // size v[9]); reads stay inside that region.
-// - fxMatrix: colour adjustments one by one, clamped after each (CSS filter definitions).
+// - fxMatrix: color adjustments one by one, clamped after each (CSS filter definitions).
 // - fxBlur: one direction of a separable blur with Skia's kernel (three boxes),
 //   optionally holding reads inside a rectangle (the wash's canvas edge).
 // - fxCombine: the effected layer over its shadow over its glow (R5).
 // - fxDown, fxUp: a large blur's reduced-resolution grid (fx.ts `blurFx`):
 //   each coarse texel the mean of its factor × factor layer texels, and back
-//   to the layer bilinearly from coarse texel centres.
+//   to the layer bilinearly from coarse texel centers.
 
 export const FX_WGSL = /* wgsl */ `
 struct Fx { v: array<vec4f, 10> };
@@ -87,7 +87,7 @@ fn adjust(kind: u32, v: f32, c: vec3f) -> vec3f {
   for (var y = 0; y < k.y; y++) { for (var x = 0; x < k.x; x++) { acc += tl(t0, p * k + vec2i(x, y) - o, slot); } }
   return acc / f32(k.x * k.y);
 }
-// v[1] as fxDown's; v[2].xy = the coarse layer's size. Coarse texel j's centre is at (j + 0.5)·factor in the grid.
+// v[1] as fxDown's; v[2].xy = the coarse layer's size. Coarse texel j's center is at (j + 0.5)·factor in the grid.
 @fragment fn fxUp(i: FOut) -> @location(0) vec4f {
   let f = fx[i.id]; let k = f.v[1].xy;
   let slot = vec4f(0, 0, f.v[2].xy);
@@ -98,7 +98,7 @@ fn adjust(kind: u32, v: f32, c: vec3f) -> vec3f {
   return mix(a, b, t.y);
 }
 // t0 = the effected layer, t1 = the blurred shadow source, t2 = the blurred glow source.
-// v[1] = (has shadow, has glow, shadow dx, shadow dy), v[2] = shadow colour, v[3] = glow colour, v[4].x = glow strength (any value, not only whole).
+// v[1] = (has shadow, has glow, shadow dx, shadow dy), v[2] = shadow color, v[3] = glow color, v[4].x = glow strength (any value, not only whole).
 @fragment fn fxCombine(i: FOut) -> @location(0) vec4f {
   let f = fx[i.id]; let p = vec2i(floor(i.pos.xy));
   let E = textureLoad(t0, p, 0);

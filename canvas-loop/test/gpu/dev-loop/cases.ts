@@ -145,15 +145,15 @@ export const CASES: readonly DevLoopCase[] = [
     draw: (v) => v.rect(0, 0, 10, 10, loose({ colour: "#000" })),
   },
   {
-    id: "bad-colour",
-    mistake: "a colour string that does not parse",
+    id: "bad-color",
+    mistake: "a color string that does not parse",
     channel: "error",
     names: [/rect/, /fill/, /"#ggg"/, CASE_FILE],
     draw: (v) => v.rect(0, 0, 10, 10, { fill: "#ggg" }),
   },
   {
-    id: "bad-effect-colour",
-    mistake: "a glow colour that does not parse",
+    id: "bad-effect-color",
+    mistake: "a glow color that does not parse",
     channel: "error",
     names: [/glow/, /"warm yellow"/, CASE_FILE],
     draw: (v) => v.group({ effects: { glow: { blur: 4, color: "warm yellow" } } }, v.rect(0, 0, 10, 10, fill)),
@@ -301,7 +301,7 @@ export const CASES: readonly DevLoopCase[] = [
   },
   {
     id: "transparent-pixels",
-    mistake: "a pixels fill that writes colour but leaves alpha 0",
+    mistake: "a pixels fill that writes color but leaves alpha 0",
     channel: "warning",
     names: [/pixels "field"/, /transparent/, CASE_FILE],
     draw: (v) => v.place(v.pixels({ key: "field", width: 4, height: 4 }, ({ data }) => {
@@ -393,7 +393,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-mark",
     mistake: "a brushed mark too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centred at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture\({ faint: true }\)/, CASE_FILE],
+    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity, so it will barely show/m, /gesture\({ faint: true }\)/, CASE_FILE],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", weight: 3, brush: "pencil" }),
   },
   {
@@ -488,7 +488,7 @@ export const CASES: readonly DevLoopCase[] = [
     id: "faint-ink",
     mistake: "a translucent ink line too faint to see",
     channel: "warning",
-    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centred at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
+    names: [/^\*\*\[frame 0]\*\* warn: faint mark \(line centered at \(38,28\) in canvas coordinates\): its paint, brush and paper grain reach only [0-7]% opacity/m, CASE_FILE],
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.04)", weight: 3, brush: "ink" }),
   },
   {

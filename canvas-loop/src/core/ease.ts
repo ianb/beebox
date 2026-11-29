@@ -73,7 +73,7 @@ const EASES: Record<string, Curve> = {
   ])),
 };
 
-/** A keyframe value: a number, or a tuple of numbers (a point, a colour's channels). */
+/** A keyframe value: a number, or a tuple of numbers (a point, a color's channels). */
 export type TweenValue = number | readonly number[];
 
 /**
@@ -139,7 +139,7 @@ export function tween(...args: [readonly Keyframe<number>[], number, EaseName?])
   return va + (vb - va) * k;
 }
 
-/** `tween` for tuples of numbers (a point, a colour's channels), each keyframe the same length. */
+/** `tween` for tuples of numbers (a point, a color's channels), each keyframe the same length. */
 export function tweenPoint(...args: [readonly Keyframe<readonly number[]>[], number, EaseName?]): number[] {
   const [keys, t, name] = args;
   const { a, b, k } = locate(keys, { t, ease: name });

@@ -1,6 +1,6 @@
-// Props shared by the rooms, all sized in metres from sizes-tea.ts and drawn in the
-// kit's hand. x is metres from the room's left; depth is metres out from the back
-// wall; h is metres above the floor.
+// Props shared by the rooms, all sized in meters from sizes-tea.ts and drawn in the
+// kit's hand. x is meters from the room's left; depth is meters out from the back
+// wall; h is meters above the floor.
 import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
 import { INK, at, blob, ellipsePts, glow, hash, ink, mixHex, rivet, roundRectPts, stroke } from "./kit-tea.js";
 import { BACK_FOOT_Y, PLANES, footY, m } from "./sizes-tea.js";
@@ -24,7 +24,7 @@ export function amaEye(v: View, x: number, h: number, t: number): Drawing {
   const k = talking ? 0.6 + 0.4 * Math.abs(Math.sin(t * 0.4)) : 0.35 + 0.1 * Math.sin(t * 0.05);
   return [
     v.circle(cx, cy, 5, { fill: `rgba(255,60,40,${k.toFixed(3)})` }),
-    glow(v, cx, cy, { rx: 26, colour: "#ff4030", alpha: 0.35 * k }),
+    glow(v, cx, cy, { rx: 26, color: "#ff4030", alpha: 0.35 * k }),
   ];
 }
 
@@ -78,18 +78,18 @@ export function vent(v: View, x: number, h: number, w = 0.6): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, h, 0);
   out.push(blob(v, roundRectPts(cx - m(w) / 2, cy - 18, m(w), 36, 5), { fill: "#8a8a8e", dark: "#4a4a4e", seed: 910 + x, line: 2 }));
-  for (let i = 0; i < 5; i++) out.push(stroke(v, [[cx - m(w) / 2 + 8, cy - 12 + i * 6], [cx + m(w) / 2 - 8, cy - 12 + i * 6]], { seed: 911 + i + x, weight: 2, colour: "#2a2a2e", amp: 0.2 }));
+  for (let i = 0; i < 5; i++) out.push(stroke(v, [[cx - m(w) / 2 + 8, cy - 12 + i * 6], [cx + m(w) / 2 - 8, cy - 12 + i * 6]], { seed: 911 + i + x, weight: 2, color: "#2a2a2e", amp: 0.2 }));
   return out;
 }
 
-/** A run of pipe along the wall: points as [x, h] in metres. */
-export function pipe(v: View, pts: readonly (readonly [number, number])[], a: { width?: number; colour?: string; seed?: number } = {}): Drawing {
+/** A run of pipe along the wall: points as [x, h] in meters. */
+export function pipe(v: View, pts: readonly (readonly [number, number])[], a: { width?: number; color?: string; seed?: number } = {}): Drawing {
   const out: Drawing[] = [];
   const run = pts.map(([x, h]) => at(x, h, 0));
   const t = v.tube(run, { width: m(a.width ?? 0.11) });
-  const c = a.colour ?? "#7a6650";
+  const c = a.color ?? "#7a6650";
   out.push(v.path(t, { fill: c }));
-  out.push(stroke(v, run.map(([x, y]): Vec2 => [x, y - m(a.width ?? 0.11) * 0.25]), { seed: (a.seed ?? 920) + 1, weight: 2.5, colour: mixHex(c, "#ffffff", 0.35), amp: 0.5 }));
+  out.push(stroke(v, run.map(([x, y]): Vec2 => [x, y - m(a.width ?? 0.11) * 0.25]), { seed: (a.seed ?? 920) + 1, weight: 2.5, color: mixHex(c, "#ffffff", 0.35), amp: 0.5 }));
   out.push(v.path(t, ink(a.seed ?? 920, 2)));
   for (const [i, [x, y]] of run.entries()) if (i > 0 && i < run.length - 1) out.push(blob(v, roundRectPts(x - 6, y - m(a.width ?? 0.11) * 0.75, 12, m(a.width ?? 0.11) * 1.5, 3), { fill: mixHex(c, "#000000", 0.25), seed: (a.seed ?? 920) + 2 + i, line: 1.4, amp: 0.3 }));
   return out;
@@ -108,7 +108,7 @@ export function clock(v: View, x: number, h: number, time: number): Drawing {
 }
 
 /** Faded bunting strung along the wall: someone tried to make it festive. */
-export function bunting(v: View, x0: number, x1: number, h: number, colours: readonly string[] = ["#d84a3a", "#e8b83a", "#3a8ac8", "#5aa84a"]): Drawing {
+export function bunting(v: View, x0: number, x1: number, h: number, colors: readonly string[] = ["#d84a3a", "#e8b83a", "#3a8ac8", "#5aa84a"]): Drawing {
   const out: Drawing[] = [];
   const [ax, ay] = at(x0, h, 0), [bx] = at(x1, h, 0);
   const sag = 30;
@@ -118,7 +118,7 @@ export function bunting(v: View, x0: number, x1: number, h: number, colours: rea
   for (let i = 0; i < n; i++) {
     const [px, py] = curve((i + 0.5) / n);
     if (hash(i, 0, 941 + x0) < 0.12) continue; // one fell off
-    out.push(blob(v, [[px - 11, py], [px + 11, py], [px, py + 22]], { fill: mixHex(colours[i % colours.length] ?? "#d84a3a", "#c8c0b0", 0.4), seed: 942 + i, line: 1.2, amp: 0.4 }));
+    out.push(blob(v, [[px - 11, py], [px + 11, py], [px, py + 22]], { fill: mixHex(colors[i % colors.length] ?? "#d84a3a", "#c8c0b0", 0.4), seed: 942 + i, line: 1.2, amp: 0.4 }));
   }
   return out;
 }
@@ -131,41 +131,41 @@ export function tubeLight(v: View, x: number, h: number, w = 1.2): Drawing {
     v.rect(cx - m(w) / 2 + 6, cy - 2, m(w) - 12, 4, { fill: "#f0f0e0" }),
   ];
 }
-export function tubeGlow(v: View, x: number, h: number, t: number, a: { w?: number; colour?: string; flicker?: boolean } = {}): Drawing {
+export function tubeGlow(v: View, x: number, h: number, t: number, a: { w?: number; color?: string; flicker?: boolean } = {}): Drawing {
   const out: Drawing[] = [];
   const [cx, cy] = at(x, h, 0);
   const off = a.flicker === true && hash(Math.floor(t / 2), Math.floor(x * 10), 951) < 0.2;
   if (off) return out;
-  out.push(glow(v, cx, cy + 20, { rx: m(a.w ?? 1.2) * 0.9, ry: 90, colour: a.colour ?? "#e8f0ff", alpha: 0.32 }));
+  out.push(glow(v, cx, cy + 20, { rx: m(a.w ?? 1.2) * 0.9, ry: 90, color: a.color ?? "#e8f0ff", alpha: 0.32 }));
   return out;
 }
 
 // --- Hanging from the ceiling ---------------------------------------------------------------
 
 /** A 70s globe lamp on a cord, hanging to height h. */
-export function globeLamp(v: View, x: number, h: number, ceilingH: number, colour = "#f0a040"): Drawing {
+export function globeLamp(v: View, x: number, h: number, ceilingH: number, color = "#f0a040"): Drawing {
   const [cx, cy] = at(x, h, PLANES.sofa);
   const [, top] = at(x, ceilingH, 0);
   return [
     stroke(v, [[cx, top], [cx + 2, (top + cy) / 2], [cx, cy - 22]], { seed: 960 + x, weight: 1.6 }),
-    blob(v, ellipsePts(cx, cy, 22, 22), { fill: colour, light: mixHex(colour, "#ffffff", 0.4), dark: mixHex(colour, "#000000", 0.3), seed: 961 + x, line: 2 }),
+    blob(v, ellipsePts(cx, cy, 22, 22), { fill: color, light: mixHex(color, "#ffffff", 0.4), dark: mixHex(color, "#000000", 0.3), seed: 961 + x, line: 2 }),
     blob(v, ellipsePts(cx, cy + 12, 12, 5), { fill: "#fff0c0", seed: 962 + x, line: 1.2 }),
   ];
 }
-export function lampGlow(v: View, x: number, h: number, colour = "#ffb060", alpha = 0.4): Drawing {
+export function lampGlow(v: View, x: number, h: number, color = "#ffb060", alpha = 0.4): Drawing {
   const [cx, cy] = at(x, h, PLANES.sofa);
-  return glow(v, cx, cy + 40, { rx: 140, ry: 160, colour, alpha });
+  return glow(v, cx, cy + 40, { rx: 140, ry: 160, color, alpha });
 }
 
 // --- Furniture -------------------------------------------------------------------------------
 
 /** A 70s shell chair on a pedestal, seen from the side, facing left or right. */
-export function shellChair(v: View, x: number, depth: number, a: { colour?: string; facing?: 1 | -1; seed?: number } = {}): Drawing {
+export function shellChair(v: View, x: number, depth: number, a: { color?: string; facing?: 1 | -1; seed?: number } = {}): Drawing {
   const out: Drawing[] = [];
-  const c = a.colour ?? "#e86a2a", f = a.facing ?? 1, seed = a.seed ?? x * 7;
+  const c = a.color ?? "#e86a2a", f = a.facing ?? 1, seed = a.seed ?? x * 7;
   const [px, py] = at(x, 0, depth);
   out.push(blob(v, ellipsePts(px, py - 3, m(0.24), 5), { fill: "#a8a8ac", seed, line: 1.6 }));
-  out.push(stroke(v, [[px, py - 4], [px, py - m(0.4)]], { seed: seed + 1, weight: 4, colour: "#b8b8bc" }));
+  out.push(stroke(v, [[px, py - 4], [px, py - m(0.4)]], { seed: seed + 1, weight: 4, color: "#b8b8bc" }));
   const shell: Vec2[] = [[px - f * m(0.28), py - m(0.4)], [px + f * m(0.3), py - m(0.42)], [px + f * m(0.3), py - m(0.5)], [px - f * m(0.12), py - m(0.5)], [px - f * m(0.24), py - m(0.95)], [px - f * m(0.34), py - m(0.9)], [px - f * m(0.36), py - m(0.5)]];
   out.push(blob(v, shell, { fill: c, light: mixHex(c, "#ffffff", 0.35), dark: mixHex(c, "#000000", 0.35), seed: seed + 2, line: 2.2 }));
   out.push(blob(v, [[px - f * m(0.1), py - m(0.5)], [px + f * m(0.26), py - m(0.5)], [px + f * m(0.24), py - m(0.56)], [px - f * m(0.08), py - m(0.58)]], { fill: "#e8dcc0", seed: seed + 3, line: 1.4 }));
@@ -173,8 +173,8 @@ export function shellChair(v: View, x: number, depth: number, a: { colour?: stri
 }
 
 /** A tulip table: one stem, a round top. */
-export function tulipTable(v: View, x: number, depth: number, a: { w?: number; h?: number; colour?: string; seed?: number } = {}): Drawing {
-  const w = m(a.w ?? 0.8), h = m(a.h ?? 0.72), c = a.colour ?? "#e8e0d0", seed = a.seed ?? x * 11;
+export function tulipTable(v: View, x: number, depth: number, a: { w?: number; h?: number; color?: string; seed?: number } = {}): Drawing {
+  const w = m(a.w ?? 0.8), h = m(a.h ?? 0.72), c = a.color ?? "#e8e0d0", seed = a.seed ?? x * 11;
   const [px, py] = at(x, 0, depth);
   return [
     blob(v, ellipsePts(px, py - 3, w * 0.35, 6), { fill: c, seed, line: 1.6 }),
@@ -184,9 +184,9 @@ export function tulipTable(v: View, x: number, depth: number, a: { w?: number; h
 }
 
 /** A plain bench. */
-export function bench(v: View, x: number, depth: number, a: { w?: number; colour?: string; seed?: number } = {}): Drawing {
+export function bench(v: View, x: number, depth: number, a: { w?: number; color?: string; seed?: number } = {}): Drawing {
   const out: Drawing[] = [];
-  const w = m(a.w ?? 1.6), c = a.colour ?? "#8a6a4a", seed = a.seed ?? x * 5;
+  const w = m(a.w ?? 1.6), c = a.color ?? "#8a6a4a", seed = a.seed ?? x * 5;
   const [px, py] = at(x, 0, depth);
   out.push(blob(v, roundRectPts(px - w / 2, py - m(0.47), w, m(0.08), 4), { fill: c, light: mixHex(c, "#ffffff", 0.3), seed, line: 2 }));
   for (const lx of [px - w / 2 + 14, px + w / 2 - 22]) out.push(blob(v, roundRectPts(lx, py - m(0.4), 8, m(0.4), 2), { fill: "#3a3a3e", seed: seed + lx, line: 1.4 }));
@@ -194,9 +194,9 @@ export function bench(v: View, x: number, depth: number, a: { w?: number; colour
 }
 
 /** A couch seen from the back (facing the wall) or the front (facing us). */
-export function couch(v: View, x: number, depth: number, a: { w?: number; colour?: string; facing: "wall" | "us"; seed?: number }): Drawing {
+export function couch(v: View, x: number, depth: number, a: { w?: number; color?: string; facing: "wall" | "us"; seed?: number }): Drawing {
   const out: Drawing[] = [];
-  const w = m(a.w ?? 2.0), c = a.colour ?? "#8c6b3e", seed = a.seed ?? x * 3;
+  const w = m(a.w ?? 2.0), c = a.color ?? "#8c6b3e", seed = a.seed ?? x * 3;
   const [px, py] = at(x, 0, depth);
   const back = a.facing === "wall";
   const armH = m(0.62), backH = m(0.85), seatH = m(0.45);
@@ -218,9 +218,9 @@ export function couch(v: View, x: number, depth: number, a: { w?: number; colour
 }
 
 /** A crate, a cabinet: a plain box with a lid line. */
-export function crate(v: View, x: number, depth: number, a: { w: number; h: number; colour?: string; seed?: number }): Drawing {
+export function crate(v: View, x: number, depth: number, a: { w: number; h: number; color?: string; seed?: number }): Drawing {
   const [px, py] = at(x, 0, depth);
-  const c = a.colour ?? "#8a6a42";
+  const c = a.color ?? "#8a6a42";
   return [
     blob(v, [[px - m(a.w) / 2, py], [px + m(a.w) / 2, py], [px + m(a.w) / 2, py - m(a.h)], [px - m(a.w) / 2, py - m(a.h)]], { fill: c, light: mixHex(c, "#ffffff", 0.25), dark: mixHex(c, "#000000", 0.35), seed: a.seed ?? x * 17, line: 2.2, shadeSide: "right" }),
     stroke(v, [[px - m(a.w) / 2 + 4, py - m(a.h) + 10], [px + m(a.w) / 2 - 4, py - m(a.h) + 10]], { seed: (a.seed ?? x * 17) + 1, weight: 1.4, amp: 0.4 }),
@@ -293,7 +293,7 @@ export function crt(v: View, c: Crt, seed: number): Drawing {
 // --- People ---------------------------------------------------------------------------------
 
 export interface Citizen {
-  /** Metres from the room's left. */
+  /** Meters from the room's left. */
   x: number;
   depth?: number;
   facing?: 1 | -1;
@@ -329,8 +329,8 @@ export function citizen(v: View, p: Citizen, t: number): Drawing {
     }
     const ty = sit ? 12 : 0;
     drawn.push(blob(v, [[-14, -58 + ty], [14, -58 + ty], [12, -112 + ty], [0, -116 + ty], [-12, -112 + ty]], { fill: suit, light: mixHex(suit, "#ffffff", 0.25), dark: mixHex(suit, "#000000", 0.3), seed: 808, shadeSide: "left", line: 2 }));
-    // A belt, the collar in the room colour, a number on the chest.
-    drawn.push(stroke(v, [[-13, -66 + ty], [13, -66 + ty]], { seed: 809, weight: 3, colour: "#2a2420", amp: 0.3 }));
+    // A belt, the collar in the room color, a number on the chest.
+    drawn.push(stroke(v, [[-13, -66 + ty], [13, -66 + ty]], { seed: 809, weight: 3, color: "#2a2420", amp: 0.3 }));
     drawn.push(blob(v, [[-10, -112 + ty], [10, -112 + ty], [6, -104 + ty], [-6, -104 + ty]], { fill: collar, seed: 810, line: 1.4 }));
     // The number reads the right way round whichever way they face.
     if (p.number !== undefined) drawn.push(v.at({ translate: [3, -92 + ty], scale: [f, 1] }, v.text(p.number ?? "", { x: 0, y: 0 }, { size: 7, fill: "#f0e8d0", align: "center", valign: "middle", style: "bold" })));
@@ -343,7 +343,7 @@ export function citizen(v: View, p: Citizen, t: number): Drawing {
   })());
 }
 
-/** The x a walker reaches at frame t, pacing between a and b (metres), and their facing. */
+/** The x a walker reaches at frame t, pacing between a and b (meters), and their facing. */
 export function pacing(t: number, a: number, b: number, speed = 0.009): { x: number; facing: 1 | -1 } {
   const span = b - a;
   const d = (t * speed) % (span * 2);

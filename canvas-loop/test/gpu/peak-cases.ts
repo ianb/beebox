@@ -1,5 +1,5 @@
 // Testing mode's faint-mark readback (gpu/peaks.ts): the peak-writing draw
-// leaves colour output byte-identical, and the peaks it reads are the marks'
+// leaves color output byte-identical, and the peaks it reads are the marks'
 // resolved alpha, before the opacity of the groups around them.
 import assert from "node:assert/strict";
 import type { GpuHandle } from "../../src/device/open.js";
@@ -43,8 +43,8 @@ export async function peakVariantSameBytes(handle: GpuHandle): Promise<void> {
   const plain = await renderWith(handle, { scene, peaks: false });
   const measured = await renderWith(handle, { scene, peaks: true });
   assert.deepEqual(plain.peaks, [], "a renderer made without peaks measures none");
-  assert.equal(measured.peaks.length, 7, "every brushed mark drawn in colour has a peak");
-  assert.ok(Buffer.from(measured.px.data).equals(Buffer.from(plain.px.data)), "the peak-writing draw leaves the colour output byte-identical");
+  assert.equal(measured.peaks.length, 7, "every brushed mark drawn in color has a peak");
+  assert.ok(Buffer.from(measured.px.data).equals(Buffer.from(plain.px.data)), "the peak-writing draw leaves the color output byte-identical");
 }
 
 export async function peaksMeasured(handle: GpuHandle): Promise<void> {

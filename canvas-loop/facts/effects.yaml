@@ -21,7 +21,7 @@
       `"soft-light"`, `"hard-light"`, `"color-dodge"`, `"color-burn"`, `"add"`
       (light sums toward white: sparks, fire), `"difference"`, `"exclusion"`,
       and `"hue"`, `"saturation"`, `"color"`, `"luminosity"` (take that property
-      from the group, the rest from what is under it: `"color"` tints a grey
+      from the group, the rest from what is under it: `"color"` tints a gray
       drawing). An unknown name is an error.
     - A style's `blend` does the same for one shape.
     - A style with `erase: true` removes pixels: the fill, stroke or mark cuts a
@@ -73,19 +73,19 @@
     | `glow` | `{ blur, color, strength? }`: a halo in `color` around what the group drew; `strength` 1–6 (default 2, fractions too) builds it brighter |
     | `shadow` | `{ x?, y?, blur?, color }`: a drop shadow, offset and softened |
     | `hue` | rotate hues, degrees |
-    | `saturation`, `brightness`, `contrast` | factors: 1 unchanged, 0 grey / black / flat |
+    | `saturation`, `brightness`, `contrast` | factors: 1 unchanged, 0 gray / black / flat |
     | `grayscale`, `sepia`, `invert` | amounts 0..1 |
-    | `wash` | `{ granulate?, edges?, blotch?, bleed? }`: watercolour. `granulate` (default 0.5) settles pigment into the paper; `edges` (0.5) darkens where a colour meets paper or another colour; `blotch` (0.4) pools pigment unevenly, with blooms above about 0.2; `bleed` lets edges wander by that many pixels |
+    | `wash` | `{ granulate?, edges?, blotch?, bleed? }`: watercolor. `granulate` (default 0.5) settles pigment into the paper; `edges` (0.5) darkens where a color meets paper or another color; `blotch` (0.4) pools pigment unevenly, with blooms above about 0.2; `bleed` lets edges wander by that many pixels |
     | `hatching` | `{ amount, angle?, spacing?, color? }`: pencil lines that show tone. The lightest third of the group's own tone range stays bare, half tones get single lines, shadows crossed lines. `angle` in radians (default π/4), `spacing` in pixels (default 6) |
     | `paper` | paper tooth in what the group drew, 0..1 |
     | `shader` | `{ code, inputs? }`: your own WGSL per pixel (see [Your own shader](#your-own-shader)) |
 
-- id: effects-blur-colour
+- id: effects-blur-color
   kind: feature
   tier: topic
   source: BRUSHES.md#effects
   text: |
-    Colour adjustments apply first, then `blur`, `wash`, `hatching`, `paper` and `shader`.
+    Color adjustments apply first, then `blur`, `wash`, `hatching`, `paper` and `shader`.
     The glow and the shadow are drawn beneath the group, from what it drew
     before these effects. For another order, nest groups: the inner group's
     effects come first. The glow does not brighten the group itself (add
@@ -128,4 +128,4 @@
   tier: topic
   source: BRUSHES.md#effects
   text: |
-    Examples: [`looks`](./src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](./src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and colour adjustment.
+    Examples: [`looks`](./src/examples/looks-tea.ts) — wash and hatching on one still life; [`effects`](./src/examples/effects-tea.ts) — blur, glow, shadow, mask fade and color adjustment.

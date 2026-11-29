@@ -25,7 +25,7 @@ import { SceneSurface } from "../surface.js";
 import type { SceneSurfaceDeps } from "../surface.js";
 import type { DecodedImages } from "../../../scene/images/preload.js";
 
-/** Where a figure gets its device, text measuring and colour parsing. Default: the page's shared WebGPU device and the browser's 2D context. Tests and dev tools pass stand-ins. */
+/** Where a figure gets its device, text measuring and color parsing. Default: the page's shared WebGPU device and the browser's 2D context. Tests and dev tools pass stand-ins. */
 export interface FigureGpu {
   readonly lease?: LeaseGpu;
   readonly text?: TextMeasurer;

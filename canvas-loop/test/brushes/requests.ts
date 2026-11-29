@@ -7,9 +7,9 @@ import type { ColorParser } from "../../src/scene/colors.js";
 import { mul } from "../../src/scene/mat.js";
 import type { Mat, Scene, SceneNode } from "../../src/scene/nodes.js";
 
-/** A parser for scenes whose brushes need no colour (no hue or light jitter). */
+/** A parser for scenes whose brushes need no color (no hue or light jitter). */
 export const NO_COLORS: ColorParser = (css) => {
-  throw new Error(`no colour parser in this test (asked for ${css})`);
+  throw new Error(`no color parser in this test (asked for ${css})`);
 };
 
 /** An expand request and where its call's transform puts the stroke (logical px). */

@@ -36,7 +36,7 @@ export interface Model {
   pressing: boolean;
 }
 
-/** The camera kept so the canvas never shows past the map's edges (centred when the map is smaller than the view). */
+/** The camera kept so the canvas never shows past the map's edges (centered when the map is smaller than the view). */
 function clamp(m: Model): Model {
   const viewW = canvas.width / m.zoom;
   const viewH = canvas.height / m.zoom;

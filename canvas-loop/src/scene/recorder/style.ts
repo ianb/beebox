@@ -49,7 +49,7 @@ export function copyCommands(commands: readonly PathCommand[]): PathCommand[] {
 export function copyPaint(paint: Paint, where: string): Paint {
   if (typeof paint === "string") return paint;
   if (paint.kind === "radial-gradient" && (paint.x1 !== paint.x2 || paint.y1 !== paint.y2)) {
-    throw new UnsupportedCallError({ call: `${where} radial gradient with two centres`, detail: "concentric radial gradients only" });
+    throw new UnsupportedCallError({ call: `${where} radial gradient with two centers`, detail: "concentric radial gradients only" });
   }
   return structuredClone(paint);
 }
@@ -82,7 +82,7 @@ function checkNumber(value: unknown, range: readonly [string, number, number]): 
 function checkPart(part: object, a: { name: string; keys: readonly string[] }): void {
   for (const key of Object.keys(part)) if (!a.keys.includes(key)) throw effectError(`${a.name} has no "${key}" (${a.keys.join(", ")})`);
   const color: unknown = Reflect.get(part, "color");
-  if (typeof color !== "string" || color.trim() === "") throw effectError(`${a.name}.color must be a CSS colour string`);
+  if (typeof color !== "string" || color.trim() === "") throw effectError(`${a.name}.color must be a CSS color string`);
 }
 
 function checkEffects(effects: Effects): void {
@@ -202,7 +202,7 @@ export function resolvePlace(options: PlaceOptions | undefined): { name: string 
   const blend = o.blend ?? "normal";
   compositeOp(blend);
   for (const key of ["tint", "multiply"] as const) {
-    if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `place ${key} must be a CSS colour string, got ${typeof o[key]}` });
+    if (o[key] !== undefined && typeof o[key] !== "string") throw new SketchUsageError({ detail: `place ${key} must be a CSS color string, got ${typeof o[key]}` });
   }
   return { name: checkName(o.name, "place"), hitPad: checkHitPad(o.hitPad, "place"), opacity, blend, erase: o.erase ?? false, material: copyMaterial(o.material, "place"), tint: o.tint, multiply: o.multiply };
 }

@@ -1,13 +1,13 @@
 // WGSL for lit groups (R8), ported from the Stage 3 light-and-paint probe.
-// - LIGHT_WGSL: one quad over the colour layer. Per pixel: the normal and shine
+// - LIGHT_WGSL: one quad over the color layer. Per pixel: the normal and shine
 //   from material layer 0, emissive and shadow-casting amount from layer 1
 //   (premultiplied by coverage; shading divides by it, so a translucent
 //   shape keeps its own emissive and shine, and a missing material is flat matte);
 //   per light, Lambert diffuse, Blinn-Phong shine, a windowed falloff to
 //   `reach`, a spot's cone; a 2D shadow by marching toward the light through
 //   the casting amount. Lighting is in linear light and clips at 1. The
-//   result is colour × ((1 − e)(ambient + lights) + e) for emissive e, so an
-//   emissive pixel keeps its colour: a nested lit group is not lit twice.
+//   result is color × ((1 − e)(ambient + lights) + e) for emissive e, so an
+//   emissive pixel keeps its color: a nested lit group is not lit twice.
 //   Shadows: each caster stands at its own height (material layer 1); a
 //   sample blocks where its caster's top is above the ray from the pixel to
 //   the light, so taller casters and lower lights cast longer shadows. A
@@ -43,7 +43,7 @@ fn inO(t: texture_2d<f32>, p: vec2i, o: vec4f) -> vec4f {
 export const LIGHT_WGSL = /* wgsl */ `
 struct LU {
   size: vec4f,    // the target texture's size; this layer's origin in canvas device px (shading works in canvas px)
-  region: vec4f,  // the colour layer's valid texels
+  region: vec4f,  // the color layer's valid texels
   aO: vec4f,      // material layer 0: where its texel 0 sits in this layer, and its size
   bO: vec4f,      // material layer 1
   ambient: vec4f, // rgb; shadows (0 none, 1 hard, 2 soft)
@@ -62,7 +62,7 @@ struct Lt { pos: vec4f, col: vec4f, p: vec4f };
 @group(0) @binding(5) var matBs: texture_2d<f32>;
 @group(0) @binding(6) var matC: texture_2d<f32>;
 ${QUAD}
-// Interleaved gradient noise (Jimenez 2014): a deterministic per-pixel offset in 0..1 whose neighbours differ evenly.
+// Interleaved gradient noise (Jimenez 2014): a deterministic per-pixel offset in 0..1 whose neighbors differ evenly.
 fn ign(p: vec2i) -> f32 { return fract(52.9829189 * fract(0.06711056 * f32(p.x) + 0.00583715 * f32(p.y))); }
 fn s2l(c: vec3f) -> vec3f { return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045)); }
 fn l2s(c: vec3f) -> vec3f { return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, c * 12.92, c <= vec3f(0.0031308)); }
@@ -99,7 +99,7 @@ fn inCasters(P: vec2f, D: vec2f, tmax: f32) -> vec2f {
 // sits in a caster, whose own run must be seen to its end. Samples are 2 device px per pixel
 // ratio apart, at most 8 px; past 256 samples (a march over 2048 px at the widest spacing)
 // the spacing grows instead, and casters thinner than it can be missed.
-// The march's caster layer read bilinearly at canvas position c (texel centres at half-integers), so a
+// The march's caster layer read bilinearly at canvas position c (texel centers at half-integers), so a
 // sample between texels does not snap to one: the penumbra varies smoothly with the pixel.
 fn castersAt(c: vec2f) -> vec4f {
   // Weights from the canvas position alone (the layer's origin is whole pixels, taken off as integers), so the
@@ -121,7 +121,7 @@ fn blockAt(P: vec3f, L: vec3f, t: f32) -> f32 {
 // sits in a caster, whose own run must be seen to its end. Samples are 2 device px per pixel
 // ratio apart, at most 8 px; past 256 samples (a march over 2048 px at the widest spacing)
 // the spacing grows instead, and casters thinner than it can be missed. Within each run of
-// samples on casters, the strongest block is refined around its sample by a halving search, so neighbouring pixels find nearly the same maximum: the penumbra is smooth, not
+// samples on casters, the strongest block is refined around its sample by a halving search, so neighboring pixels find nearly the same maximum: the penumbra is smooth, not
 // speckled by where each pixel's samples happen to fall. The start offset is interleaved
 // gradient noise by canvas pixel (deterministic, low-discrepancy), against banding.
 fn shadow(P: vec3f, L: vec3f, recvIn: bool) -> f32 {
@@ -192,9 +192,9 @@ fn refine(P: vec3f, L: vec3f, tb: vec2f, dt: f32) -> f32 {
   let albedo = s2l(C.rgb / C.a);
   // A caster's outline pixel is partly the caster and partly what lies below it, which the caster can
   // shadow. Each light's visibility is taken at both heights and mixed by each part's share of the
-  // pixel's colour (per channel), with the two colours read from the most and least covered of the
-  // eight neighbours. Shading the whole pixel at the caster's height lit the part below where its
-  // neighbours are in shadow: bright flecks along a figure's shadowed side.
+  // pixel's color (per channel), with the two colors read from the most and least covered of the
+  // eight neighbors. Shading the whole pixel at the caster's height lit the part below where its
+  // neighbors are in shadow: bright flecks along a figure's shadowed side.
   let edge = recvIn && onCaster < 0.98;
   var share = vec3f(1);
   if (edge) {

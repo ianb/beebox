@@ -174,7 +174,7 @@ test("missing glyph, through the recorder: once per font and character, naming t
   assert.equal(glyphMessage("\u{1F600}", { style: "italic", family: "serif" }), 'text: the font "italic serif" has no glyph for "\u{1F600}" (U+1F600); it draws as an empty box or nothing');
 });
 
-test("missing glyph: the glyph atlas's rasteriser tells a private-use character from a letter", () => {
+test("missing glyph: the glyph atlas's rasterizer tells a private-use character from a letter", () => {
   const watch = new GlyphWatch((size) => createCanvas(size.width, size.height).getContext("2d"));
   const font = { style: "normal", family: "sans-serif" };
   assert.equal(watch.missing("a", font), false);

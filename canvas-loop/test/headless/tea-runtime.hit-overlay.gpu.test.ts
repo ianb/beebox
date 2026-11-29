@@ -22,7 +22,7 @@ async function framePixels(file: string): Promise<(x: number, y: number) => Rgba
   return (x, y) => [...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 4)];
 }
 
-/** A white canvas with a grey rect named "box" (30..90 × 30..50, hitPad 4), moved 40 px right each frame, and a named rect at y = 0. */
+/** A white canvas with a gray rect named "box" (30..90 × 30..50, hitPad 4), moved 40 px right each frame, and a named rect at y = 0. */
 const sketch = (size: { width: number; height: number }) => toTeaModule({
   canvas: size,
   init: () => ({ frame: 0 }),

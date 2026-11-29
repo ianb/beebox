@@ -11,7 +11,7 @@ const LABELS = ["A-C", "D-F", "G-J", "K-M", "N-P", "Q-S", "T-V", "W-Z", "1931", 
 
 const WOOD: readonly string[] = ["#8c5a37", "#7e4f31", "#94623c", "#85553a"];
 const STEEL: readonly string[] = ["#3c4c52", "#364650", "#42545a", "#3a4a54"];
-const bodyColour = (variant: number): string => (variant < 2 ? "#6a3f27" : "#2e3b40");
+const bodyColor = (variant: number): string => (variant < 2 ? "#6a3f27" : "#2e3b40");
 /** Old-size art units: a cabinet is 170 wide and 332 tall, a drawer face 150 by 72. */
 const CAB_W = 170;
 const CAB_H = 332;
@@ -24,7 +24,7 @@ export interface FaceSpec {
   row: number;
 }
 
-/** A drawer face centred on (0, 0): painted panel, grain strokes, hatched shadow, label holder and pull. */
+/** A drawer face centered on (0, 0): painted panel, grain strokes, hatched shadow, label holder and pull. */
 export function drawerFace(v: View, spec: FaceSpec): Drawing {
   const { variant: cab, row } = spec;
   const steel = cab >= 2;
@@ -60,7 +60,7 @@ export function facePicture(v: View, spec: FaceSpec): Picture {
 
 /** Index of the card at the clerk's side of a drawer (-1: left, 1: right): the one they take or file. */
 export const cardIndex = (side: -1 | 1): number => (side === -1 ? 3 : 9);
-/** Where a tray card stands, along the tray in old-size units from its centre. */
+/** Where a tray card stands, along the tray in old-size units from its center. */
 export const cardX = (i: number): number => -58 + i * 9.6;
 
 /**
@@ -88,7 +88,7 @@ function cabinet(v: View, c: number): Drawing {
   const x0 = -CAB_W / 2;
   const top = -CAB_H;
   const body = corners({ x: x0, y: top, w: CAB_W, h: CAB_H, seed: c + 60, off: 1.5 });
-  const lit = bodyColour(c);
+  const lit = bodyColor(c);
   return [
     v.ellipse(4, 4, 100, 12, { fill: "rgba(0,0,0,0.5)" }),
     v.polygon(body, { fill: lit }),

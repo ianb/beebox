@@ -1,5 +1,5 @@
 // The decode contract, headless (docs/draw-images.md): a PNG or WebP with a
-// non-sRGB profile (Display P3 primaries) decodes to its colours in sRGB, with
+// non-sRGB profile (Display P3 primaries) decodes to its colors in sRGB, with
 // straight alpha; so does a Display P3 AVIF (10-bit); an animated WebP or AVIF
 // gives its first frame; an HDR AVIF is refused. Tolerance: 2 levels opaque, 3
 // at alpha 128 (the canvas it is read back through holds premultiplied
@@ -74,7 +74,7 @@ for (const [name, expected] of [["icc-srgb.avif", [[200, 100, 50], [100, 170, 14
 
 test("headless: an animated WebP draws its first frame (red), as the browser does", async () => {
   const { at } = await decoded("animated.webp");
-  near(at(8, 8), [220, 30, 30], { tolerance: 2, what: "the centre" });
+  near(at(8, 8), [220, 30, 30], { tolerance: 2, what: "the center" });
 });
 
 test("an animated AVIF (image sequence) is refused at preload: its frames cannot be sized before decoding", async () => {

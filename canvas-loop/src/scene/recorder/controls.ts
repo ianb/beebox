@@ -110,7 +110,7 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
   const lines = model.kind === "text" && model.multiline;
   const end = box.x + box.w - (select ? 22 : 6);
   const x = box.x + 6;
-  // A text box shows its placeholder in grey while empty; a multi-line one wraps from the top.
+  // A text box shows its placeholder in gray while empty; a multi-line one wraps from the top.
   const placeholder = model.kind === "text" && model.value === "";
   const label = v.text(shown(model), { x, y: box.y + (lines ? 4 : 0), w: end - x, h: h - (lines ? 8 : 0) }, {
     align: button ? "center" : (box.align ?? "left"),

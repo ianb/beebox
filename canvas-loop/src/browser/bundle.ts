@@ -58,7 +58,7 @@ export async function bundleEntry(entry: string, options?: { names?: boolean }):
 
 /** One HTML document holding `css` and the bundled `js` inline. */
 export function htmlPage(page: { title: string; css: string; js: string }): string {
-  // Neutralise any `</script>` that could close the inline block early.
+  // Neutralize any `</script>` that could close the inline block early.
   const safe = page.js.replace(/<\/script>/giu, "<\\/script>");
   return `<!doctype html>
 <html lang="en">

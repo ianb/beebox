@@ -7,7 +7,7 @@ import { m } from "./sizes-tea.js";
 
 type RGB = readonly [number, number, number];
 
-/** The colour each sky throws down into the room. */
+/** The color each sky throws down into the room. */
 export const SKY_LIGHT: Record<RoomSpec["sky"], string> = {
   sunset: "#ff9040", "pixel-blue": "#5a8cff", "pink-sunset": "#ff70b0", clouds: "#a8c8ff", birds: "#90d8ff", "still-clouds": "#a0c0ff",
   balloons: "#ffb0d0", "night-stars": "#4050a0", beach: "#80d0e0", "paper-planes": "#b0d8ff", canopy: "#80c870", "shifting-stars": "#5060b0",
@@ -18,9 +18,9 @@ function band(v: View, x0: number, x1: number, y0: number, y1: number, stops: [n
   return v.rect(x0, y0, x1 - x0, y1 - y0, { fill: v.linearGradient(0, y0, 0, y1, stops) });
 }
 
-function cloud(v: View, x: number, y: number, s: number, colour: string): Drawing {
+function cloud(v: View, x: number, y: number, s: number, color: string): Drawing {
   const out: Drawing[] = [];
-  for (const [dx, dy, r] of [[0, 0, 10], [10, 3, 7], [-10, 3, 7], [4, -6, 7]] as const) out.push(v.circle(x + dx * s, y + dy * s, r * s, { fill: colour }));
+  for (const [dx, dy, r] of [[0, 0, 10], [10, 3, 7], [-10, 3, 7], [4, -6, 7]] as const) out.push(v.circle(x + dx * s, y + dy * s, r * s, { fill: color }));
   return out;
 }
 
@@ -265,6 +265,6 @@ export function paintSky(v: View, r: RoomSpec, t: number): Drawing {
   }
   const light = SKY_LIGHT[r.sky];
   if (r.sky !== "dead") out.push(v.rect(-300, y1, m(r.width) + 600, 260, { fill: v.linearGradient(0, y1, 0, y1 + 260, [[0, `${light}38`], [1, `${light}00`]]), blend: "screen" }));
-  for (const [i, [a, b]] of panels(r).entries()) if (r.dead?.includes(i) !== true && r.sky !== "dead") out.push(glow(v, (a + b) / 2, y1 + 6, { rx: (b - a) * 0.6, ry: 40, colour: light, alpha: 0.18 }));
+  for (const [i, [a, b]] of panels(r).entries()) if (r.dead?.includes(i) !== true && r.sky !== "dead") out.push(glow(v, (a + b) / 2, y1 + 6, { rx: (b - a) * 0.6, ry: 40, color: light, alpha: 0.18 }));
   return out;
 }

@@ -33,7 +33,7 @@
   text: |
     - **`lighting`:** `ambient` (the light everywhere, default `"#4d4d4d"`),
       `shadows` (`"none"`, `"hard"`, `"soft"`, default soft), `exposure` (stops,
-      default 0), `toneCurve` (0..1, default 0: lit colour clips at white; toward
+      default 0), `toneCurve` (0..1, default 0: lit color clips at white; toward
       1, deeper shadows and highlights that roll off).
     - **`v.light({ kind, at?, height?, color?, energy?, reach?, direction?, cone? })`:**
       `kind` is `"point"`, `"spot"` or `"directional"`. `at` is in the

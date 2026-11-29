@@ -41,7 +41,7 @@ export interface Outfit {
 export interface Place {
   x: number;
   y: number;
-  /** px per metre. */
+  /** px per meter. */
   s: number;
   facing: 1 | -1;
 }
@@ -63,11 +63,11 @@ type StrokeOpts = Parameters<typeof stroke>[2];
 function line(v: View, o: Outfit, pts: readonly Vec2[], a: StrokeOpts): Drawing {
   const out: Drawing[] = [];
   if (o.fast !== true) out.push(stroke(v, pts, a));
-  else out.push(v.curve(pts, false, { stroke: a.colour ?? INK, weight: a.weight ?? 2 }));
+  else out.push(v.curve(pts, false, { stroke: a.color ?? INK, weight: a.weight ?? 2 }));
   return out;
 }
 
-// --- Geometry in body space (metres, y up, facing +x) -----------------------------------
+// --- Geometry in body space (meters, y up, facing +x) -----------------------------------
 
 const add = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1]];
 const sub = (a: Vec, b: Vec): Vec => [a[0] - b[0], a[1] - b[1]];
@@ -83,8 +83,8 @@ const dirOf = (ang: number): Vec => [Math.sin(ang), -Math.cos(ang)];
 /** A point in a frame tipped by `ang` (positive tips forward), from (forward, up) offsets. */
 const tipped = (o: Vec, ang: number, f: number, u: number): Vec => [o[0] + f * Math.cos(ang) + u * Math.sin(ang), o[1] - f * Math.sin(ang) + u * Math.cos(ang)];
 
-/** A smooth centre line through a, b, c with the corner at b rounded off. */
-function centre(a: Vec, b: Vec, c: Vec): Vec[] {
+/** A smooth center line through a, b, c with the corner at b rounded off. */
+function center(a: Vec, b: Vec, c: Vec): Vec[] {
   const pts: Vec[] = [];
   const p0 = lerp(a, b, 0.78), p1 = lerp(b, c, 0.22);
   for (let i = 0; i <= 6; i++) pts.push(lerp(a, p0, i / 6));
@@ -96,7 +96,7 @@ function centre(a: Vec, b: Vec, c: Vec): Vec[] {
   return pts;
 }
 
-/** A limb outline round a centre line: `front(t)` and `back(t)` give the half-widths
+/** A limb outline round a center line: `front(t)` and `back(t)` give the half-widths
  * at fraction t along it; the far end gets a rounded cap. */
 function sausage(spine: readonly Vec[], front: (t: number) => number, back: (t: number) => number): Vec[] {
   const n = spine.length;
@@ -130,13 +130,13 @@ function legOutline(l: Leg, b: Build): Vec[] {
   const k = b.limb;
   const front = (t: number): number => k * (0.07 - 0.032 * t + 0.008 * bump(t, 0.25, 0.25) - 0.004 * bump(t, 0.5, 0.08));
   const back = (t: number): number => k * (0.075 - 0.045 * t + 0.022 * bump(t, 0.62, 0.16)) + b.seat * 0.6 * bump(t, 0, 0.25);
-  return sausage(centre(l.hip, l.knee, l.ankle), front, back);
+  return sausage(center(l.hip, l.knee, l.ankle), front, back);
 }
 function armOutline(a: Arm, b: Build): Vec[] {
   const k = b.limb;
   const front = (t: number): number => k * (0.045 - 0.016 * t + 0.008 * bump(t, 0.62, 0.15));
   const back = (t: number): number => k * (0.05 - 0.02 * t + 0.01 * bump(t, 0.22, 0.2));
-  return sausage(centre(a.shoulder, a.elbow, a.wrist), front, back);
+  return sausage(center(a.shoulder, a.elbow, a.wrist), front, back);
 }
 /** A mitten: palm and a thumb, along the forearm. */
 function handOutline(a: Arm, b: Build): Vec[] {
@@ -177,7 +177,7 @@ function trunkOutline(ps: Pose, b: Build, puff = 0): Vec[] {
   const front: Vec[] = [];
   for (let t = -0.21; t <= 0.971; t += 0.06) {
     const u = t * T;
-    // Belly: centred low on the trunk, wide; chest: centred about two thirds up,
+    // Belly: centered low on the trunk, wide; chest: centered about two thirds up,
     // falling more steeply below than above.
     const d = baseAt(t) * D + bl * swell(t, 0.3, 0.32, 0.3) + b.chest * swell(t, 0.66, 0.2, 0.1);
     front.push(at(d, u));
@@ -306,7 +306,7 @@ function head(v: View, ps: Pose, lag: Pose, o: Outfit, P: (v: Vec) => Vec2, spee
   out.push(shape(v, o, [at(-0.18, 0.12), at(-0.02, 0.1), at(0.0, -0.22), at(-0.18, -0.25)].map(P), { fill: dark(o.skin, 0.1), seed: o.seed + 51, line: 1.1, amp: 0.2 }));
   const [ex, ey] = P(at(0.6, 0.1));
   out.push(v.circle(ex, ey, Math.max(1.3, R * 0.07 * Math.abs(P([1, 0])[0] - P([0, 0])[0])), { fill: "#1a1010" }));
-  out.push(line(v, o, [at(0.45, 0.28), at(0.75, 0.3)].map(P), { seed: o.seed + 52, weight: 1.6, colour: dark(o.hair, 0.2), amp: 0.2 }));
+  out.push(line(v, o, [at(0.45, 0.28), at(0.75, 0.3)].map(P), { seed: o.seed + 52, weight: 1.6, color: dark(o.hair, 0.2), amp: 0.2 }));
   // Hair: a cap over the crown and the back; a bun or a ponytail that swings.
   const cap: Vec[] = [at(-0.98, -0.2), at(-0.95, 0.4), at(-0.6, 0.95), at(0, 1.18), at(0.6, 1.0), at(0.88, 0.55), at(0.5, 0.62), at(0.1, 0.48), at(-0.25, 0.3), at(-0.55, -0.1)];
   out.push(shape(v, o, cap.map(P), { fill: o.hair, light: light(o.hair, 0.15), seed: o.seed + 53, line: 1.3, amp: 0.35 }));
@@ -346,7 +346,7 @@ function clothRig(v: View, ps: Pose, lag: Pose, speed: number, o: Outfit, P: (v:
 
 // --- The person --------------------------------------------------------------------------
 
-function crease(v: View, o: Outfit, a: Vec, b: Vec, c: Vec, P: (v: Vec) => Vec2, seed: number, colour: string): Drawing {
+function crease(v: View, o: Outfit, a: Vec, b: Vec, c: Vec, P: (v: Vec) => Vec2, seed: number, color: string): Drawing {
   const out: Drawing[] = [];
   const bend = Math.abs(hang(a, b) - hang(b, c));
   if (bend < 0.35) return out;
@@ -355,7 +355,7 @@ function crease(v: View, o: Outfit, a: Vec, b: Vec, c: Vec, P: (v: Vec) => Vec2,
   for (let i = 0; i < n; i++) {
     const s = add(b, scl(back, 0.03 + i * 0.012));
     const side: Vec = [-back[1] * 0.025, back[0] * 0.025];
-    out.push(line(v, o, [add(s, side), add(s, scl(side, -1))].map(P), { seed: seed + i, weight: 1, colour, amp: 0.2 }));
+    out.push(line(v, o, [add(s, side), add(s, scl(side, -1))].map(P), { seed: seed + i, weight: 1, color, amp: 0.2 }));
   }
   return out;
 }
@@ -395,16 +395,16 @@ export function person(v: View, g: Gait, phase: number, speed: number, q: Place,
     const body: Vec[] = [tipped(sh, ps.lean, 0.0, 0.08), tipped(sh, ps.lean, 0.11, 0.0), tipped(sh, ps.lean, 0.135, -0.18), ...coat.front, sag, ...[...coat.back].reverse(), tipped(sh, ps.lean, -0.135, -0.16), tipped(sh, ps.lean, -0.1, 0.02)];
     out.push(shape(v, o, body.map(P), { fill: o.coat, light: light(o.coat, 0.18), dark: dark(o.coat, 0.3), shadeSide: q.facing > 0 ? "left" : "right", seed: o.seed + 11, line: 1.9, amp: 0.5 }));
     // The back vent: a fold line up from the hem.
-    out.push(line(v, o, [hemB, lerp(hemB, coat.back[1] ?? hemB, 0.9)].map(P), { seed: o.seed + 18, weight: 1.1, colour: dark(o.coat, 0.5), amp: 0.3 }));
+    out.push(line(v, o, [hemB, lerp(hemB, coat.back[1] ?? hemB, 0.9)].map(P), { seed: o.seed + 18, weight: 1.1, color: dark(o.coat, 0.5), amp: 0.3 }));
     // Lapel and buttons.
-    out.push(line(v, o, [tipped(sh, ps.lean, 0.08, 0.05), tipped(sh, ps.lean, 0.02, -0.2), tipped(ps.pelvis, ps.lean, 0.11, 0.12)].map(P), { seed: o.seed + 12, weight: 1.2, colour: dark(o.coat, 0.5), amp: 0.3 }));
+    out.push(line(v, o, [tipped(sh, ps.lean, 0.08, 0.05), tipped(sh, ps.lean, 0.02, -0.2), tipped(ps.pelvis, ps.lean, 0.11, 0.12)].map(P), { seed: o.seed + 12, weight: 1.2, color: dark(o.coat, 0.5), amp: 0.3 }));
     for (const u of [0.05, 0.18]) {
       const [bx, by] = P(tipped(ps.pelvis, ps.lean, 0.125, u));
       out.push(v.circle(bx, by, 0.012 * q.s, { fill: "#d8c890" }));
     }
   }
   if (o.collar !== undefined && !coat) out.push(shape(v, o, [tipped(ps.shoulder, ps.lean, -0.07, 0.07), tipped(ps.shoulder, ps.lean, 0.06, 0.07), tipped(ps.shoulder, ps.lean, 0.08, -0.01), tipped(ps.shoulder, ps.lean, -0.08, -0.01)].map(P), { fill: o.collar, seed: o.seed + 13, line: 1.2, amp: 0.25 }));
-  if (o.skirt === undefined && !coat) out.push(line(v, o, [tipped(ps.pelvis, ps.lean, -0.12, 0.09), tipped(ps.pelvis, ps.lean, 0.11, 0.1)].map(P), { seed: o.seed + 14, weight: 2.4, colour: "#2a2420", amp: 0.2 }));
+  if (o.skirt === undefined && !coat) out.push(line(v, o, [tipped(ps.pelvis, ps.lean, -0.12, 0.09), tipped(ps.pelvis, ps.lean, 0.11, 0.1)].map(P), { seed: o.seed + 14, weight: 2.4, color: "#2a2420", amp: 0.2 }));
 
   out.push(head(v, ps, lag, o, P, speed, b));
   if (o.rig === true) out.push(clothRig(v, ps, lag, speed, o, P, b));
@@ -419,15 +419,15 @@ export function person(v: View, g: Gait, phase: number, speed: number, q: Place,
 }
 
 /** The pose's bones, for checking the drawing against the rig. */
-export function bones(v: View, g: Gait, phase: number, q: Place, colour: string): Drawing {
+export function bones(v: View, g: Gait, phase: number, q: Place, color: string): Drawing {
   const ps = pose(g, phase);
   const P = (p: Vec): Vec2 => [q.x + p[0] * q.s * q.facing, q.y - p[1] * q.s];
   const chainOf = (pts: readonly Vec[]): Drawing => {
     const drawn: Drawing[] = [];
-    drawn.push(v.curve(pts.map(P), false, { stroke: colour, weight: 1.2 }));
+    drawn.push(v.curve(pts.map(P), false, { stroke: color, weight: 1.2 }));
     for (const p of pts) {
       const [x, y] = P(p);
-      drawn.push(v.circle(x, y, 1.8, { fill: colour }));
+      drawn.push(v.circle(x, y, 1.8, { fill: color }));
     }
     return drawn;
   };
@@ -446,7 +446,7 @@ export { INK };
 /** A limb seen from the front: a tapered band from a to c, bending at b. */
 function band(a: Vec, b: Vec, c: Vec, ra: number, rb: number, rc: number): Vec[] {
   const w = (t: number): number => (t < 0.5 ? ra + (rb - ra) * t * 2 : rb + (rc - rb) * (t - 0.5) * 2);
-  return sausage(centre(a, b, c), w, w);
+  return sausage(center(a, b, c), w, w);
 }
 
 /** The person standing and looking out of the picture: the middle frame of a turn. */
@@ -480,12 +480,12 @@ export function personFront(v: View, q: Place, o: Outfit, b: Build = REFERENCE):
   const trunk: Vec[] = [...bottom, ...flank(1), ...flank(-1).reverse()];
   out.push(shape(v, o, trunk.map(P), { fill: sleeve, light: light(sleeve, 0.2), dark: dark(sleeve, 0.3), shadeSide: "left", seed: o.seed + 75, line: 1.9, amp: 0.5 }));
   if (o.coat !== undefined) {
-    out.push(line(v, o, [P([0, shY - 0.05 * s]), P([0, coatHem])], { seed: o.seed + 78, weight: 1.3, colour: dark(o.coat, 0.5), amp: 0.3 }));
+    out.push(line(v, o, [P([0, shY - 0.05 * s]), P([0, coatHem])], { seed: o.seed + 78, weight: 1.3, color: dark(o.coat, 0.5), amp: 0.3 }));
     for (const u of [0.15, 0.3, 0.45]) {
       const [bx, by] = P([0.025 * s, hipY + u * s - 0.1 * s]);
       out.push(v.circle(bx, by, 0.012 * q.s, { fill: "#d8c890" }));
     }
-  } else if (o.skirt === undefined) out.push(line(v, o, [P([-b.waist * 1.02, hipY + 0.08 * s]), P([b.waist * 1.02, hipY + 0.08 * s])], { seed: o.seed + 79, weight: 2.4, colour: "#2a2420", amp: 0.2 }));
+  } else if (o.skirt === undefined) out.push(line(v, o, [P([-b.waist * 1.02, hipY + 0.08 * s]), P([b.waist * 1.02, hipY + 0.08 * s])], { seed: o.seed + 79, weight: 2.4, color: "#2a2420", amp: 0.2 }));
   if (o.collar !== undefined && o.coat === undefined) out.push(shape(v, o, [P([-0.1 * s, shY + 0.01 * s]), P([0.1 * s, shY + 0.01 * s]), P([0.05 * s, shY - 0.07 * s]), P([0, shY - 0.03 * s]), P([-0.05 * s, shY - 0.07 * s])], { fill: o.collar, seed: o.seed + 80, line: 1.2, amp: 0.25 }));
   // Arms hang clear of the hips.
   for (const side of [-1, 1]) {
@@ -504,10 +504,10 @@ export function personFront(v: View, q: Place, o: Outfit, b: Build = REFERENCE):
   out.push(shape(v, o, [[-0.86, 0.1], [-0.82, 0.62], [-0.45, 1.02], [0.1, 1.08], [0.6, 0.95], [0.86, 0.55], [0.84, 0.1], [0.65, 0.42], [0.2, 0.62], [-0.35, 0.58], [-0.68, 0.4]].map(([fx, fy]): Vec2 => [hx + (fx ?? 0) * r, hy - (fy ?? 0) * r]), { fill: o.hair, light: light(o.hair, 0.15), seed: o.seed + 91, line: 1.3, amp: 0.35 }));
   for (const side of [-1, 1]) {
     out.push(v.circle(hx + side * r * 0.34, hy - r * 0.05, Math.max(1.3, r * 0.08), { fill: "#1a1010" }));
-    out.push(line(v, o, [[hx + side * r * 0.2, hy - r * 0.25], [hx + side * r * 0.5, hy - r * 0.27]], { seed: o.seed + 93 + side, weight: 1.4, colour: dark(o.hair, 0.2), amp: 0.15 }));
+    out.push(line(v, o, [[hx + side * r * 0.2, hy - r * 0.25], [hx + side * r * 0.5, hy - r * 0.27]], { seed: o.seed + 93 + side, weight: 1.4, color: dark(o.hair, 0.2), amp: 0.15 }));
   }
-  out.push(line(v, o, [[hx, hy + r * 0.05], [hx - r * 0.06, hy + r * 0.3], [hx + r * 0.05, hy + r * 0.33]], { seed: o.seed + 95, weight: 1.2, colour: dark(o.skin, 0.45), amp: 0.1 }));
-  out.push(line(v, o, [[hx - r * 0.2, hy + r * 0.55], [hx, hy + r * 0.6], [hx + r * 0.2, hy + r * 0.55]], { seed: o.seed + 96, weight: 1.3, colour: dark(o.skin, 0.5), amp: 0.1 }));
+  out.push(line(v, o, [[hx, hy + r * 0.05], [hx - r * 0.06, hy + r * 0.3], [hx + r * 0.05, hy + r * 0.33]], { seed: o.seed + 95, weight: 1.2, color: dark(o.skin, 0.45), amp: 0.1 }));
+  out.push(line(v, o, [[hx - r * 0.2, hy + r * 0.55], [hx, hy + r * 0.6], [hx + r * 0.2, hy + r * 0.55]], { seed: o.seed + 96, weight: 1.3, color: dark(o.skin, 0.5), amp: 0.1 }));
   return out;
 }
 

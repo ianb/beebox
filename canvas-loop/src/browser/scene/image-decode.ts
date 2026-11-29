@@ -1,7 +1,7 @@
 // The browser's image decoder (docs/draw-images.md): a PNG's stream is checked
 // first (png-check.ts, with DecompressionStream), then `createImageBitmap`
 // decodes with the orientation from the file, straight alpha and the
-// browser's colour conversion; the bitmap's size is checked against the
+// browser's color conversion; the bitmap's size is checked against the
 // header before anything is allocated to read it back, and it is read back
 // through an sRGB `OffscreenCanvas` as straight-alpha sRGB RGBA. The bitmap
 // closes whether the read succeeds or not, and unread when the figure was torn

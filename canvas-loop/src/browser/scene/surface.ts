@@ -48,7 +48,7 @@ export interface SceneSurfaceDeps {
   /** The sketch's `draw`, called with the recorder as its View (a scene sketch's `draw` takes the draft View). */
   readonly draw: PlaygroundModule["draw"];
   readonly text: TextMeasurer;
-  /** Parses colours at the call (`colorsFrom(browser2d())`, made at mount), so a bad colour fails there, naming the call. */
+  /** Parses colors at the call (`colorsFrom(browser2d())`, made at mount), so a bad color fails there, naming the call. */
   readonly colors: ColorParser;
   /** The sketch's decoded images, which `v.image` draws. */
   readonly images?: DecodedImages;

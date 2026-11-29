@@ -37,11 +37,11 @@ export interface Rec {
   readonly pwidth?: number;
   /** A clip's rings: coverage from their summed winding, computed per pixel. */
   readonly rings?: readonly (readonly number[])[];
-  /** A layer's tint: straight colour, and how far its colours move toward it (alpha). */
+  /** A layer's tint: straight color, and how far its colors move toward it (alpha). */
   readonly tint?: Rgba | undefined;
-  /** A layer's multiply: straight colour, and how far its colour channels are multiplied by it (alpha); packed in the slot a paint keeps its inverse map in. */
+  /** A layer's multiply: straight color, and how far its color channels are multiplied by it (alpha); packed in the slot a paint keeps its inverse map in. */
   readonly multiply?: Rgba | undefined;
-  /** In a material layer (R8): the material, straight, drawn in place of the colour. */
+  /** In a material layer (R8): the material, straight, drawn in place of the color. */
   readonly mat?: Rgba | undefined;
   /** Testing mode: the slot (1 and up) the peak-writing draw keeps this mark's largest alpha in (peaks.ts). */
   readonly peak?: number;
@@ -149,7 +149,7 @@ export function pack(recs: readonly Rec[], tgt: { rect: R; tex: GPUTexture }): {
     f.set([r.box.x0, r.box.y0, r.box.x1, r.box.y1, tgt.rect.x0, tgt.rect.y0, tgt.tex.width, tgt.tex.height], o);
     if (r.paint !== undefined) packPaint(r.paint, { f, u, o, stops });
     else {
-      // A layer has no paint: its colour slot holds the tint, and the inverse-map slot after it the multiply.
+      // A layer has no paint: its color slot holds the tint, and the inverse-map slot after it the multiply.
       if (r.tint !== undefined) f.set(r.tint, o + 8);
       if (r.multiply !== undefined) f.set(r.multiply, o + 12);
     }
