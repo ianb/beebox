@@ -46,13 +46,13 @@ fn unionCover(pix: vec2f, start: u32, count: u32) -> f32 {
   return total / f32(BANDS);
 }
 // One clip on a clip page: its box (clipO, device pixels) sits at clipA.xy. Coverage is
-// one shape's from the coverage atlas (src 0) or a union's by summed winding (src 1,
+// one shape's from the coverage atlas (src 0) or its rectangle (src 7), or a union's by summed winding (src 1,
 // edges at covA.zw), times its parent's (box srcO, at maskO.xy on the page bound as clipT).
 @fragment fn fsClipPage(i: VOut) -> @location(0) vec4f {
   let d = draws[i.id];
   let p = pixOf(d, i.pos) - d.clipA.xy + d.clipO.xy;
   var c: f32;
-  if (d.src == 0u) { c = cover(d, p); } else { c = unionCover(p, u32(d.covA.z), u32(d.covA.w)); }
+  if (d.src == 0u) { c = cover(d, p); } else if (d.src == 7u) { c = rectCover(d, p); } else { c = unionCover(p, u32(d.covA.z), u32(d.covA.w)); }
   if (d.srcO.z > 0) {
     let q = p - d.srcO.xy;
     if (q.x < 0 || q.y < 0 || q.x >= d.srcO.z || q.y >= d.srcO.w) { c = 0.0; }

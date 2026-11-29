@@ -31,12 +31,8 @@ export function runStage(s: Stage, a: { f: Frame; w: number; h: number }): GPUTe
   rec.set([0, 0, w, h], 0);
   rec.set(s.fields, 4);
   rec.set([out.width, out.height], 36);
-  const g0 = f.device.createBindGroup({ layout: f.pipes.f0, entries: [
-    { binding: 0, resource: storage(f, rec.buffer) },
-    { binding: 1, resource: storage(f, new Float32Array(s.kernel ?? [1]).buffer) },
-  ] });
-  const views = [0, 1, 2].map((i) => (s.inputs[i] ?? f.pipes.dummy).createView());
-  const g1 = f.device.createBindGroup({ layout: f.pipes.f1, entries: views.map((resource, binding) => ({ binding, resource })) });
+  const g0 = f.groups.get(f.pipes.f0, [storage(f, rec.buffer), storage(f, new Float32Array(s.kernel ?? [1]).buffer)]);
+  const g1 = f.groups.get(f.pipes.f1, [0, 1, 2].map((i) => s.inputs[i] ?? f.pipes.dummy));
   const pass = beginPass(f, { tex: out, clear: true, kind: "effect" });
   pass.setPipeline(typeof s.pipe === "string" ? f.pipes.fx[s.pipe] : s.pipe);
   pass.setBindGroup(0, g0);

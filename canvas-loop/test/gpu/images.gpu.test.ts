@@ -94,3 +94,35 @@ test("an asset image unsampled for 10 s of wall time is freed; an ordinary image
     cache.destroy();
   }
 });
+
+test("an image taller than one upload band reaches the GPU whole and premultiplied", async (t) => {
+  if (gpu === undefined) {
+    t.skip("Dawn found no GPU adapter on this machine");
+    return;
+  }
+  const { device } = gpu;
+  // 1024 px rows are 4 KB: 256 rows a band, so 600 rows are three bands, the last short.
+  const [width, height] = [1024, 600];
+  const data = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) data.set([i % 251, (i >> 3) % 241, (i >> 7) % 233, (i * 7) % 256], i * 4);
+  const cache = new ImageCache(device);
+  const read = device.createBuffer({ size: data.length, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  try {
+    const tex = cache.get({ kind: "pixels", key: "tall", width, height, deps: undefined, data });
+    const enc = device.createCommandEncoder();
+    enc.copyTextureToBuffer({ texture: tex }, { buffer: read, bytesPerRow: width * 4 }, [width, height]);
+    device.queue.submit([enc.finish()]);
+    await read.mapAsync(GPUMapMode.READ);
+    const got = new Uint8Array(read.getMappedRange().slice(0));
+    const want = new Uint8Array(data.length);
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3] ?? 0;
+      want.set([0, 1, 2].map((k) => Math.round(((data[i + k] ?? 0) * a) / 255)), i);
+      want[i + 3] = a;
+    }
+    assert.ok(Buffer.from(got).equals(Buffer.from(want)), "every row premultiplied, in place");
+  } finally {
+    read.destroy();
+    cache.destroy();
+  }
+});
