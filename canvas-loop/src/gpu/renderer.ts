@@ -122,7 +122,7 @@ export class GpuRenderer {
     this.#gpu = gpu;
     this.#pool = new TexturePool(gpu.device);
     this.#arena = new BufferArena(gpu.device);
-    this.#groups = new BindGroups(gpu.device);
+    this.#groups = new BindGroups(gpu.device, caches);
     this.#pipes = makePipelines(gpu.device);
     this.#atlas = new CoverageAtlas(gpu.device, gpu.atlasFormat);
     this.#marks = new MarkAtlas(gpu.device, { brushLimit: options?.brushLimit });

@@ -24,6 +24,12 @@ test("transformed equals the box around the four transformed corners exactly", (
   }
 });
 
+test("a corner that adds opposite infinities is NaN, as the corner-by-corner box makes it", () => {
+  const b = { x0: -1e308, y0: -1e308, x1: 1e308, y1: 1e308 };
+  const box = transformed([2, 0, 2, 1, 0, 0], b);
+  assert.ok(Number.isNaN(box.x0) && Number.isNaN(box.x1), JSON.stringify(box));
+});
+
 test("an empty box stays empty", () => {
   const empty = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   assert.equal(transformed([2, 0, 0, 2, 5, 5], empty), empty);

@@ -28,13 +28,16 @@ const isTexture = (b: Bound): b is GPUTexture => "createView" in b;
 
 export class BindGroups {
   readonly #device: GPUDevice;
+  readonly #enabled: boolean;
   readonly #groups = new Map<string, { group: GPUBindGroup; frame: number }>();
   #frame = 0;
   /** Bind groups made since this cache was made (tests). */
   created = 0;
 
-  constructor(device: GPUDevice) {
+  /** Disabled, it makes a new group every time (a reference renderer with `caches: false`). */
+  constructor(device: GPUDevice, enabled: boolean) {
     this.#device = device;
+    this.#enabled = enabled;
   }
 
   /** A new frame: groups no frame used for `KEEP_FRAMES` frames go. */
@@ -60,7 +63,7 @@ export class BindGroups {
     for (const [binding, b] of bound.entries()) if (b !== undefined) entries.push({ binding, resource: isTexture(b) ? b.createView() : b });
     const group = this.#device.createBindGroup({ layout, entries });
     this.created++;
-    this.#groups.set(key, { group, frame: this.#frame });
+    if (this.#enabled) this.#groups.set(key, { group, frame: this.#frame });
     return group;
   }
 

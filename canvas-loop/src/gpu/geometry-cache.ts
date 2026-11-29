@@ -83,19 +83,28 @@ export function placePiece(s: LinShape, a: { tx: number; ty: number; cut: R }): 
 export function rectPiece(p: Piece): Piece {
   const r = p.rings.length === 1 ? p.rings[0] : undefined;
   if (r === undefined || r.length < 8) return p;
+  // Every edge vertical or horizontal (a turned or curved shape stops at its first slanted edge), then the bounds.
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i + 1 < r.length; i += 2) {
+    const j = (i + 2) % r.length;
     const [x, y] = [r[i] ?? 0, r[i + 1] ?? 0];
+    if (x !== r[j] && y !== r[j + 1]) return p;
     [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
   }
   const side = (...[a, b]: [number, number]): boolean => a === b && (a === x0 || a === x1);
   const top = (...[a, b]: [number, number]): boolean => a === b && (a === y0 || a === y1);
+  // Once around: the edges' lengths add to the perimeter (a ring twice around, or one doubling back, is longer;
+  // unlike the area, this sum has no cancellation).
+  let length = 0;
   for (let i = 0; i + 1 < r.length; i += 2) {
     const j = (i + 2) % r.length;
     if (!side(r[i] ?? 0, r[j] ?? 0) && !top(r[i + 1] ?? 0, r[j + 1] ?? 0)) return p;
+    length += Math.abs((r[j] ?? 0) - (r[i] ?? 0)) + Math.abs((r[j + 1] ?? 0) - (r[i + 1] ?? 0));
   }
   const area = (x1 - x0) * (y1 - y0);
-  if (!(area > 0) || Math.abs(Math.abs(ringArea(r)) - area) > area * 1e-9) return p;
+  const perimeter = 2 * (x1 - x0 + (y1 - y0));
+  if (!(area > 0) || Math.abs(length - perimeter) > perimeter * 1e-9) return p;
+  if (Math.abs(Math.abs(ringArea(r)) - area) > area * 1e-9) return p;
   const { box, ox, oy } = p;
   return { ...p, rect: [x0 + ox - box.x0, y0 + oy - box.y0, x1 + ox - box.x0, y1 + oy - box.y0] };
 }
