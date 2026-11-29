@@ -25,7 +25,7 @@ restart the shared dev router, commit-with-hooks, the worktree stash hazard.
 ## Verify before building anything
 
 This is a factual question about the Claude Code we run, and their claim is
-about *plugin skills* not auto-loading — which may not generalise to a project
+about *plugin skills* not auto-loading — which may not generalize to a project
 AGENTS.md, since those are believed to propagate to subagents by default. Do not
 build an injection hook on the strength of their finding.
 

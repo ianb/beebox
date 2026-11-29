@@ -30,7 +30,7 @@ redacted.
 class in `beebox/src/frontend/src/index.css`: the text color is
 `color-mix(in srgb, currentColor 50%, #7b6fb0)`, half the surrounding text
 color and half iris, and a 14% iris background marks the passage as once
-redacted. On a light card that gives dark purple-grey text, on a dark card
+redacted. On a light card that gives dark purple-gray text, on a dark card
 light lavender text. `Redacted.tsx` applies the class to inline and block
 reveals, and the block gets padding for the background. The concealed state
 is unchanged. Checked in a browser on the plain, paper, post-it, deck,

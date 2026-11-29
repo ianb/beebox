@@ -108,7 +108,7 @@ there: chat sessions take a lock under `.beebox/active-chats/` precisely
 so "other processes (notably `bbx tick`) can detect a chat is actively producing
 a response and defer housekeeping work that would otherwise race with
 mid-response writes" (`src/core/schedule/state.ts:283-289`). That is this exact
-problem, already recognised and solved — for one writer. A scheduled task that
+problem, already recognized and solved — for one writer. A scheduled task that
 commits should defer on the same signal.
 
 **4. Commit less casually.** Contention is proportional to commit count, and

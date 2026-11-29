@@ -72,5 +72,5 @@ works, but it puts the decision on every caller and leaves the default wrong,
 so it is worth trying the fresh-vs-re-init split first.
 
 Worth checking while in there: `building search index over 18 files...` is
-lowercase where its neighbours are sentence-case, and reports progress for an
+lowercase where its neighbors are sentence-case, and reports progress for an
 operation that then reports completion on the next line.

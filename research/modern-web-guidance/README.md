@@ -105,7 +105,7 @@ where the report gives no single count).
 | `forms/autofill-hints` | [forms](audit/forms.md) | adopt with changes | 9 | do the login `username` change and the identifier attributes; skip the rest. |
 | `forms/validation` | [forms](audit/forms.md) | reject | 1 | reject the CSS approach (no `:user-invalid`); adopt the clear-on-input tweak only if PasswordSection is touched. |
 | `forms/responsive-typography` | [forms](audit/forms.md) | adopt with changes | — | only the zoom fix on ClaudeCodeSection if the admin page is reached on a phone; reject the rest. |
-| `forms/styling-controls` | [forms](audit/forms.md) | adopt with changes | 2 | focus-within on radio cards; accent colour via brand-consistent-forms. |
+| `forms/styling-controls` | [forms](audit/forms.md) | adopt with changes | 2 | focus-within on radio cards; accent color via brand-consistent-forms. |
 | `forms/js-ajax` | [forms](audit/forms.md) | adopt | 4 | adopt (IME portion only). |
 | `forms/identity-security` | [forms](audit/forms.md) | adopt with changes | 2 | reveal toggle on the primitive; skip the second-field and hidden-username items. |
 | `forms/address` | [forms](audit/forms.md) | n/a | 0 | n/a. |
@@ -224,7 +224,7 @@ where the report gives no single count).
 | `viewport-aware-dropdowns` | [css-atoms](audit/css-atoms.md) | reject | 1 | iOS floor lacks anchor positioning, and the JS version handles the on-screen keyboard case. Revisit when the iOS deployment target… |
 | `adapt-scrollbar-to-contrast-preferences` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
 | `apply-webgl-shaders` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
-| `browser-ui-theming` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | nothing to change; the colour-scheme point is covered under dark-mode. |
+| `browser-ui-theming` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | nothing to change; the color-scheme point is covered under dark-mode. |
 | `color` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | no concrete site found. |
 | `complex-shapes` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
 | `contrast-color` | [visual-js-pwa](audit/visual-js-pwa.md) | reject | — | the iOS floor lacks it, and symbols already carry a foreground default. |
@@ -239,12 +239,12 @@ where the report gives no single count).
 | `precise-text-alignment` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
 | `shaped-cutouts` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
 | `soft-edge-content-fade` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | already adopted. |
-| `typography` | [visual-js-pwa](audit/visual-js-pwa.md) | adopt with changes | — | only if the boxholder wants browser font-size honoured; the app is internal and `frontend.md` says not to optimize without measurement.… |
+| `typography` | [visual-js-pwa](audit/visual-js-pwa.md) | adopt with changes | — | only if the boxholder wants browser font-size honored; the app is internal and `frontend.md` says not to optimize without measurement.… |
 | `visual-effects` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | stylistic guidance, no failure to fix. |
 | `visually-stable-font-fallbacks` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
 | `visually-stable-mixed-fonts` | [visual-js-pwa](audit/visual-js-pwa.md) | adopt with changes | — | try `font-size-adjust: from-font` on `.prose`; keep only if it visibly evens out inline code. |
 | `visually-texture-content` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |
-| `calculate-event-differentials` | [visual-js-pwa](audit/visual-js-pwa.md) | reject | 0 | fixed-length units need no zone logic, and a polyfill adds weight for no behaviour change. |
+| `calculate-event-differentials` | [visual-js-pwa](audit/visual-js-pwa.md) | reject | 0 | fixed-length units need no zone logic, and a polyfill adds weight for no behavior change. |
 | `capture-location-agnostic-data` | [visual-js-pwa](audit/visual-js-pwa.md) | reject | — | revisit when Safari ships Temporal. Possible small win without Temporal: put the `.toISOString().slice(0, 10)` pattern (3 sites) behind… |
 | `coordinate-global-events` | [visual-js-pwa](audit/visual-js-pwa.md) | reject | 0 | no zone-converting scheduler in the frontend; box-timezone logic lives on the server. |
 | `sort-high-precision-timestamps` | [visual-js-pwa](audit/visual-js-pwa.md) | n/a | 0 | n/a |

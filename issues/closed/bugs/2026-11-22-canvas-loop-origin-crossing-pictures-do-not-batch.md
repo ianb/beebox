@@ -20,9 +20,9 @@ Measured headless with 3000 placements of a dot picture:
 | Picture | GPU draws per frame | Encode time |
 |---|---|---|
 | `circle(4, 4, 3)` (one side of the origin) | 2 | about 4 ms |
-| `circle(0, 0, 3)` (centred on the origin) | 11,975 | about 42 ms |
+| `circle(0, 0, 3)` (centered on the origin) | 11,975 | about 42 ms |
 
-Centring a picture on its origin is the natural way to write a sprite, and the
+Centering a picture on its origin is the natural way to write a sprite, and the
 docs' own stall and boat examples do it. `canvas-loop/docs/draw-pictures.md` now
 tells authors to draw a picture placed hundreds of times on one side of its
 origin (commit `828f09e7f`). That is a workaround for a renderer quirk. The

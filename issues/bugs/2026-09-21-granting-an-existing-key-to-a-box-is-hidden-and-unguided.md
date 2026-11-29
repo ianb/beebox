@@ -74,7 +74,7 @@ tells them they are stuck; surfacing the grant without answering server-versus
 -agent moves the confusion one step later.
 
 Related: [the add form hides the names that work](../closed/features/2026-09-09-secrets-add-form-hides-the-names-that-work.md)
-solved the neighbouring problem (which names the system recognizes) in the
+solved the neighboring problem (which names the system recognizes) in the
 same form; its approach is the obvious prior art.
 
 ## Partly addressed (2026-09-25, worktree-admin-structure)

@@ -6,7 +6,7 @@ any of them be the shared browser behind an embedded card/panel (desktop web,
 mobile Safari, the iOS webview) that the box agent and the person drive in
 one session, with handoff in both directions?
 
-Method: GitHub API (`gh api`, `gh search issues`) for licence, stars, release
+Method: GitHub API (`gh api`, `gh search issues`) for license, stars, release
 and push dates; shallow clones read for code paths (not run, not installed);
 vendor docs fetched for the hosted products. Star and issue counts are
 snapshots from 2026-10-29. Clone paths below are relative to the repo root of
@@ -26,7 +26,7 @@ Two live-view designs recur, and they decide most of the table:
 
 ## Comparison table
 
-| Project | Licence (SPDX) | Live view | Takes input | Mechanism | Handoff control | CDP for agent | Stars / last push |
+| Project | License (SPDX) | Live view | Takes input | Mechanism | Handoff control | CDP for agent | Stars / last push |
 |---|---|---|---|---|---|---|---|
 | vercel-labs/agent-browser | Apache-2.0 | yes, WS stream + dashboard | yes: mouse, keyboard, touch | CDP screencast JPEG | none found | yes (`--cdp`, `connect`) | 44.9k / 2026-10-29 |
 | steel-dev/steel-browser | Apache-2.0 | yes, `debugUrl` viewer | yes: mouse, keyboard (no touch found) | CDP screencast JPEG q75 | none found | yes (WS proxy) | 7.9k / 2026-10-29 |
@@ -169,7 +169,7 @@ AGPL-3.0 (LICENSE file; README says anti-bot measures are cloud-only).
   `browserStreamClipboard.ts` (160 lines) exist; mobile quality not tested.
 - **Agent interface.** Skyvern is an agent product (LLM plus Playwright), not
   a CDP server for another agent. External CDP access (unverified).
-- **Licence effect.** AGPL-3.0 on a server component linked to a hosted
+- **License effect.** AGPL-3.0 on a server component linked to a hosted
   service requires source disclosure of modifications to network users.
   Copying files into beebox imports that obligation. Reading the design is
   free.
@@ -235,10 +235,10 @@ cleanest small implementation of the protocol beebox would build.
 
 ## Browserless (browserless/browserless)
 
-Dual licence: SSPL-1.0 OR Browserless Commercial License (README line 235;
-LICENSE file). GitHub reports NOASSERTION. SSPL is not an OSI licence; the
+Dual license: SSPL-1.0 OR Browserless Commercial License (README line 235;
+LICENSE file). GitHub reports NOASSERTION. SSPL is not an OSI license; the
 README says closed-source commercial use, including CI, needs a purchased
-licence. 13,873 stars, 14 open issues, v2.58.0 on 2026-10-29. VC-backed
+license. 13,873 stars, 14 open issues, v2.58.0 on 2026-10-29. VC-backed
 company.
 
 - **OSS features.** Puppeteer/Playwright WebSocket endpoint, REST (`/content`,
@@ -257,7 +257,7 @@ company.
 - **Persistence/isolation.** Chromium per connection; `userDataDir` support
   in launch args. Persistent state is premium.
 - **Reading.** Useful as a design reference for "script pauses, hands a URL
-  to a person." Not adoptable under beebox's licence preference.
+  to a person." Not adoptable under beebox's license preference.
 
 ## AetherAI3/agent-browser
 
@@ -396,6 +396,6 @@ native dialogs, file pickers, and `<select>` popups; the Kernel/Neko design
 covers them at the cost of X and root. That trade belongs in a plan, not
 here.
 
-Not verified: iOS Safari behaviour of any viewer (no device test); Neko
+Not verified: iOS Safari behavior of any viewer (no device test); Neko
 embedding docs; Steel's funding; Auto-Browser takeover on a phone;
 whether Browserless's open-source image ships hybrid live view.

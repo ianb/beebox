@@ -26,7 +26,7 @@ On a wide page:
 - Each slider spans the whole page, about 1,800 px, and its value sits at the far right, away from its label.
 - Each hint takes a row of its own.
 - The select stretches to full width.
-- The checkbox sits centred in a page-wide cell, away from its label ("brutally wide").
+- The checkbox sits centered in a page-wide cell, away from its label ("brutally wide").
 - "Show what to click" wraps in the 96 px label column.
 - The trigger button sits alone on a row.
 
@@ -43,13 +43,13 @@ Almost all of it is canvas-loop's:
 - `canvas-loop/src/browser/figure.css` holds about 15 `.cl-param*` rules. The cause of the stretching is `.cl-param-row { display: grid; grid-template-columns: 96px 1fr }` with no width cap.
 - `canvas-loop/src/browser/controls.ts` builds the rows, choosing a control per kind in `controls-model.ts`.
 
-The box only recolours them (`beebox/src/frontend/src/themes/figure-controls.css`, 41 lines, keyed on the same class names). The live page and exhibits add nothing.
+The box only recolors them (`beebox/src/frontend/src/themes/figure-controls.css`, 41 lines, keyed on the same class names). The live page and exhibits add nothing.
 
 Day speed's step and range are the sketch's declaration, not the panel's.
 
 ## Possible changes
 
-1. **Layout.** A responsive grid of control cards about 240–320 px wide. Each label sits with its value on one line, the slider below, and the hint small or as a tooltip. A checkbox sits before its label. A select takes its natural width. Triggers share a row. About 40–80 lines; check with the box's colour overrides and in dark mode.
+1. **Layout.** A responsive grid of control cards about 240–320 px wide. Each label sits with its value on one line, the slider below, and the hint small or as a tooltip. A checkbox sits before its label. A select takes its natural width. Triggers share a row. About 40–80 lines; check with the box's color overrides and in dark mode.
 2. **Control choice by shape.**
    - A whole-number `number` with at most about 10 values becomes buttons.
    - A `select` with at most about 4 options becomes a segmented toggle.

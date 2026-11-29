@@ -33,11 +33,11 @@ Boxholder decisions, already made:
   vocabulary instead of adding a second one.
 - **Text only, for now** — an emoji, typically. No SVG and no image ref in this
   round.
-- **Optional colouring**, as two sibling fields: `symbolForeground` and
-  `symbolBackground`. Any valid CSS colour is allowed; `hsl()` is the preferred
+- **Optional coloring**, as two sibling fields: `symbolForeground` and
+  `symbolBackground`. Any valid CSS color is allowed; `hsl()` is the preferred
   spelling because it is the easiest to reason about. The background renders as
   a circle or a heavily-rounded rectangle behind the mark. Foreground does
-  nothing to most emoji — accepted. A rendered surface honours both; a page
+  nothing to most emoji — accepted. A rendered surface honors both; a page
   title drops them and keeps the character. This is the reason the mark stays
   text: a `<title>` can carry an emoji and cannot carry an SVG.
 - **Landmarks are not a special case.** `navigation.symbol` folds into the
@@ -47,11 +47,11 @@ Boxholder decisions, already made:
 
 ## What the design still has to answer
 
-- **How free-form colour sits beside the semantic palette.** The decision is
-  "any valid CSS colour", which the app's own components do not use — they take
+- **How free-form color sits beside the semantic palette.** The decision is
+  "any valid CSS color", which the app's own components do not use — they take
   tones from `beebox/src/frontend/tailwind.config.js`. The design has to say
-  how an arbitrary `symbolBackground` renders without dragging a second colour
-  system into every surface, and what a symbol with no colours falls back to.
+  how an arbitrary `symbolBackground` renders without dragging a second color
+  system into every surface, and what a symbol with no colors falls back to.
 - **Which surfaces draw it, through what one component.** The pinned sidecar
   tab is the prompt for this (a compact pinned tab has room for a mark and not
   much else — see the closed

@@ -277,7 +277,7 @@ function stepChain(chain: Verlet, a: { root: Vec2; gravity: Vec2; damping: numbe
 **When to use which.**
 
 - **Default to pure-of-time.** Gait from distance, idle, blink, springs from a stored event, delay-line tails, window-replay `follow`. A pure `draw` means looping, seeking to frame N and a re-run give identical pixels. `AGENTS.md` for canvas-loop relies on that ("use determinism to verify... spot-check chosen frames against the closed form").
-- **Use model state** only when the behaviour depends on history that cannot be replayed from a short window: step-triggered feet on arbitrary terrain, verlet chains that collide, ragdoll. Both are deterministic here (fixed 60 Hz `update`), but they cannot be sought without re-running every tick from frame 0.
+- **Use model state** only when the behavior depends on history that cannot be replayed from a short window: step-triggered feet on arbitrary terrain, verlet chains that collide, ragdoll. Both are deterministic here (fixed 60 Hz `update`), but they cannot be sought without re-running every tick from frame 0.
 - **A looping sketch** that must tile at its loop length should stay pure. If it uses state, the sim must be warmed up for a full loop and then verified to return to its start state, or it will pop at the seam.
 - **Path-following characters** (errands in `house-tea.ts`) already have `doing(eps, f)` as a pure function of frame. Use `gait` with `distance = ∫speed` sampled from it. The code already samples `f-4` and `f+4` for velocity; arc length can be sampled the same way, or summed once per errand.
 
@@ -303,7 +303,7 @@ function stepChain(chain: Verlet, a: { root: Vec2; gravity: Vec2; damping: numbe
 | Full ragdoll or physics character | **Reject** | Out of scope for canvas-loop's deterministic 2D sketches. |
 | Perlin gradient noise (vs. `v.noise` value noise) | **Later** | Value noise is enough for wobble. Revisit if banding shows. |
 
-**Next step, if the boxholder wants it.** File an issue under `issues/features/` for `creature.ts` with `gait`, `blink`, `idle`, `spring`, `trail`, `strike`, then rework `person()` as the first consumer and compare frames of before and after. This note does not authorise implementation.
+**Next step, if the boxholder wants it.** File an issue under `issues/features/` for `creature.ts` with `gait`, `blink`, `idle`, `spring`, `trail`, `strike`, then rework `person()` as the first consumer and compare frames of before and after. This note does not authorize implementation.
 
 If an adopt or adapt disposition ships, add credit to `ACKNOWLEDGEMENTS.md` per `research/AGENTS.md`.
 

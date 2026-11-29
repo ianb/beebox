@@ -42,7 +42,7 @@ didn't look at pixels.
 The [todos-ui plan](../../beebox/docs/implemented-plans/todos-ui.md) (2026-09-25) replaced
 the rendering this issue gates: one `TodoItem` component now renders a todo in
 a card body, in frontmatter, and in the list, and todos can be ticked. The
-steps below describe the current behaviour. Use the worktree or main test1 box
+steps below describe the current behavior. Use the worktree or main test1 box
 on the shared dev router; card URLs need the `_content/` segment.
 
 1. Open `/browse/_content/projects/porch-rebuild/Plan.doc.card`. Expect a
@@ -65,5 +65,5 @@ on the shared dev router; card URLs need the `_content/` segment.
 6. Open the directory `/browse/_content/projects/porch-rebuild`. Expect the
    same summary line; "N open" opens the project's todo list beside it.
 
-Confirm the observed result matches the expected behaviour above before
+Confirm the observed result matches the expected behavior above before
 clearing the manual-testing flag.

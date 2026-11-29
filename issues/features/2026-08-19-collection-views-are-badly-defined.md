@@ -400,9 +400,9 @@ system knows they are two views of one source. The `(label, query, view)` triple
 in this issue is a stronger claim than TiddlyWiki makes; the gap is real and
 ours to fill.
 
-**Neighbour-relative ordering instead of priority numbers.** TiddlyWiki's rule
+**Neighbor-relative ordering instead of priority numbers.** TiddlyWiki's rule
 chains are ordered by per-item `list-before` / `list-after` fields naming a
-*neighbour*, over a derived default order. Worth taking for the renderer chain
+*neighbor*, over a derived default order. Worth taking for the renderer chain
 (where `priority: 50` is currently a guess) and for hand-arranging a
 mostly-derived collection without it becoming a hand-authored list.
 
@@ -533,7 +533,7 @@ asks for `?view=` on a directory path. A directory has an address and is a
 ‹type› of this directory", `beebox/src/shared/card-name.ts:1-16`) are the
 existing way to give a directory a card.
 
-**Neighbour, not the same mechanism:**
+**Neighbor, not the same mechanism:**
 [the chat stack of referenced things](2026-09-18-chat-stack-of-referenced-things.md).
 Its set is an explicit list of refs that the agent chooses. It is ephemeral and
 has no address. It shares the rendering half, a per-type item preview, which is
@@ -541,7 +541,7 @@ the unbuilt tile registry.
 
 ## Next-action note (2026-10-06)
 
-Checked as a possible duplicate: it is not. Neighbours are adjacent, not the same scope: the plugins design (blocked on this one), the chat stack of referenced things (an ephemeral list, which this issue already calls a neighbour), and per-link trails. Only the todo instance of a collection landed (2026-09-20); non-todo collections, Markdown embedding, indexing, and box-authored collections remain unbuilt here.
+Checked as a possible duplicate: it is not. Neighbors are adjacent, not the same scope: the plugins design (blocked on this one), the chat stack of referenced things (an ephemeral list, which this issue already calls a neighbor), and per-link trails. Only the todo instance of a collection landed (2026-09-20); non-todo collections, Markdown embedding, indexing, and box-authored collections remain unbuilt here.
 
 ## Re-encounter 2026-10-08 (journey walks)
 

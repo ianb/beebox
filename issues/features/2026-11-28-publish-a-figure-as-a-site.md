@@ -7,7 +7,7 @@ discovered-by: agent
 discovered-in: worktree-canvas-brushes — moving a large map figure into a real box
 ---
 
-A box holds a finished canvas-loop figure (a 1440×900 neighbourhood map with about 40 modules and 1.3 MB of generated data), and the boxholder wants it on a public site. The box has no supported path from a figure card to a published page.
+A box holds a finished canvas-loop figure (a 1440×900 neighborhood map with about 40 modules and 1.3 MB of generated data), and the boxholder wants it on a public site. The box has no supported path from a figure card to a published page.
 
 - `bbx figure` has one verb, `run` (`beebox/src/cli/commands/figure/`). There is no export or page command.
 - `@ianbicking/canvas-loop` is `"private": true` (`canvas-loop/package.json:6`), so a publication project cannot install it and bundle the figure itself.

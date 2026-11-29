@@ -27,7 +27,7 @@ right tab of the admin, but doesn't clearly go to the re-authentication
 interface, which is below the fold."
 
 Expected: the button lands on the sign-in section (scroll into view, or a
-fragment the Admin page honours), with the section visibly focused.
+fragment the Admin page honors), with the section visibly focused.
 
 Where: the readiness block is driven by `agents.readiness`
 (`src/webapp/trpc/routers/agents.ts`); the Admin agents section is

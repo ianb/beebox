@@ -14,7 +14,7 @@ discovered-in: main session — boxholder saw a broken admin page + console erro
 `www-authenticate: Cloudflare-Access`, and no `CF_AppSession` — so tRPC / manifest
 / WebSocket sub-requests are no longer intercepted. (Cloudflare still *proxies* the
 host — `cf-ray` present — which is fine and separate; the boxholder's broader
-"Tailscale-only" goal, i.e. grey-clouding the DNS record, is a distinct follow-up,
+"Tailscale-only" goal, i.e. gray-clouding the DNS record, is a distinct follow-up,
 not part of this bug.)
 
 The deployed box (`box.example.com` — the real family server) is behind a

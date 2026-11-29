@@ -54,7 +54,7 @@ Re-checked every claim against current `main`, since the issue is three weeks ol
   writing a `Workflow:` trailer in `src/core`, `src/cli` or `src/connectors`
   returns nothing, so that filter can still only match pre-rename history.
 
-`bin/issues similar --all` finds no live sibling: its nearest neighbours are
+`bin/issues similar --all` finds no live sibling: its nearest neighbors are
 closed issues from the same 2026-08-21 audit, whose fixes do not touch trailers.
 
 ## Updating the user-story catalog

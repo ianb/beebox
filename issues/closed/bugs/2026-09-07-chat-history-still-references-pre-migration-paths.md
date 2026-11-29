@@ -23,7 +23,7 @@ resolution: wontfix
 > `src/shared/` and become frontend-reachable by a `git mv`, not a port. That
 > was the stated blocker on the read-time option and it does not really hold.
 > And `bbx validate` never scans transcripts, so the caveat below about its ref
-> checks describes no live behaviour.
+> checks describes no live behavior.
 
 In a chat on a box migrated to the one-root layout, images in older messages
 show the "Failed to load" placeholder while newer ones render. The difference

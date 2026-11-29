@@ -49,7 +49,7 @@ Two defects:
    subagent's failed calls should say so, so the parent can resume the work
    instead of asking for a permission that does not exist.
 
-Neighbours: [done-but-still-working state](../../features/2026-09-11-done-but-still-working-state.md),
+Neighbors: [done-but-still-working state](../../features/2026-09-11-done-but-still-working-state.md),
 [chat stop and background subagents](../../decisions/2026-08-25-chat-stop-and-background-subagents.md).
 
 ## Research (2026-10-30)

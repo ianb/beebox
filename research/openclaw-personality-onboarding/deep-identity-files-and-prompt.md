@@ -37,7 +37,7 @@ The distinction between SOUL and IDENTITY is legible in the templates. `SOUL.md`
 you're a guest" — with sections `Core Truths` / `Boundaries` / `Vibe` /
 `Continuity`, and closes with `_This file is yours to evolve. As you learn who
 you are, update it._`. `IDENTITY.md` (`docs/reference/templates/IDENTITY.md`) is
-a five-field record, each field blank with a parenthesised hint on the following
+a five-field record, each field blank with a parenthesized hint on the following
 line:
 
 ```
@@ -89,7 +89,7 @@ frontmatter, no heading awareness.
 `parseIdentityMarkdown(content)` (line 38) splits on newlines and for **every**
 line: trims, strips a leading `- ` bullet, finds the first `:`, takes the left
 side as a label (with `*` and `_` removed, lowercased) and the right side as the
-value (with leading/trailing `*`/`_` stripped). Recognised labels are `name`,
+value (with leading/trailing `*`/`_` stripped). Recognized labels are `name`,
 `emoji`, `creature`, `vibe`, `theme`, `avatar` — anything else is silently
 dropped. There is no `break`, so on repeated labels **the last occurrence in the
 file wins**. Headings, code fences, and prose are not excluded; any line anywhere
@@ -99,7 +99,7 @@ Placeholder rejection is a hardcoded string set (`IDENTITY_PLACEHOLDER_VALUES`,
 lines 14-20) matched after `normalizeIdentityValue()` strips wrapping `*`/`_`,
 strips a wrapping `(...)`, folds en/em dashes to `-`, collapses whitespace, and
 lowercases. That is why the template's em-dash "your signature — pick one that
-feels right" is recognised. The five entries correspond exactly to the five
+feels right" is recognized. The five entries correspond exactly to the five
 template hints; edit a hint in the template without editing the set and the
 placeholder starts being parsed as a real value.
 
@@ -192,7 +192,7 @@ hooks, `web_fetch`, `web_search`, the browser tool, and channel metadata.
 `detectSuspiciousPatterns` has **no non-test caller anywhere in `src/`**. Nothing
 in the bootstrap path calls any of it: `resolveBootstrapContextForRun` →
 `buildBootstrapContextFiles` does truncation and budgeting only. The one
-sanitiser in the prompt path, `sanitizeForPromptLiteral()`
+sanitizer in the prompt path, `sanitizeForPromptLiteral()`
 (`src/agents/sanitize-for-prompt.ts`, strips Unicode Cc/Cf/U+2028/U+2029), is
 applied to the **workspace directory path string**, not to any file content
 (`src/agents/system-prompt.ts:378-380`). The threat model is explicit and
@@ -203,7 +203,7 @@ Two other integrity notes: the loader caches file contents by mtime
 (`readFileWithCache`), and `loadExtraBootstrapFiles()` (workspace.ts:515-581)
 does allow extra glob-matched bootstrap files but requires (a) the resolved path
 stays inside the workspace *after* realpath and (b) the basename is one of the
-recognised bootstrap filenames (`VALID_BOOTSTRAP_NAMES`) — so a workspace cannot
+recognized bootstrap filenames (`VALID_BOOTSTRAP_NAMES`) — so a workspace cannot
 be tricked into injecting arbitrary files.
 
 ## 4. Prompt assembly
@@ -362,7 +362,7 @@ name but a blank (template) SOUL.
 - **The identity parser is a whole-file line scanner with no scoping.** Any line
   containing `Emoji:` anywhere — inside a quote, a code block, a memory excerpt
   pasted into IDENTITY.md — sets the field, and the last one wins.
-- **`Creature` and `Vibe` are parse-only.** Both are recognised by the parser and
+- **`Creature` and `Vibe` are parse-only.** Both are recognized by the parser and
   both collapse into a single config `theme` on promotion; neither has an
   independent consumer.
 - **Docs drift on subagent injection.** `docs/concepts/system-prompt.md` states

@@ -835,7 +835,7 @@ to answer: which tests have ever failed in a way that mattered. Selection ships
 alongside it on the worktree iteration loop only; `/finish` keeps running the
 full suite, so the ledger always has ground truth at the merge boundary.
 
-The measurement above stands as recorded. It is the reason the plan's centre of
+The measurement above stands as recorded. It is the reason the plan's center of
 gravity moved from the speedup to the instrument.
 
 ## Quiet-machine green baseline (2026-08-09) — the measurement this issue owed

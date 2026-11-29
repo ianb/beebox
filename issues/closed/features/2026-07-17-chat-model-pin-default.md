@@ -11,7 +11,7 @@ area: beebox
 **Resolved 2026-08-26** by `docs/implemented-plans/model-engine-policy.md` (Track D, commit `ba5f53255`): the chat model selector pins the box default and a chat without its own pick follows it.
 
 > **Checked 2026-08-14 — not a duplicate.** Tagged `duplicate`; nothing
-> subsumes this, so the tag is removed and the issue stays open. Two neighbours
+> subsumes this, so the tag is removed and the issue stays open. Two neighbors
 > exist and the three are worth reading together, but they are different work:
 >
 > - [default model and non-default indicator](2026-08-03-default-model-and-non-default-indicator.md)

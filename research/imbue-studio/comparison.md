@@ -150,8 +150,8 @@ companion app is filed separately ([mac-companion-app](../../issues/features/202
   can say this in one paragraph.
 - **Reject** the encryption and open-source claims as a model. Bee Box's
   security overview is the right register; Studio's launch wording outruns
-  its code, its terms, and its licence files (the shell and desktop app are
-  Fair Core licensed; the template repo has no licence).
+  its code, its terms, and its license files (the shell and desktop app are
+  Fair Core licensed; the template repo has no license).
 
 ## 4. Model switching
 

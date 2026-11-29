@@ -70,7 +70,7 @@ Three related composer problems, seen on a first-ever file attach in chat:
    drop it.
 
 2. **"Attach file…" vs "Upload files… (send a message first)".** The "+" menu
-   shows both, the second greyed out. A user cannot tell what the difference
+   shows both, the second grayed out. A user cannot tell what the difference
    is or why sending a message first would enable uploading. The operator
    picked the enabled one only because it was "the only door that was open."
    Either merge the two affordances or label them by what they do (e.g. attach
@@ -114,7 +114,7 @@ In the chat composer:
    before 2026-08-25). It should still render the same way — no bare `[image1]`
    appearing in an old bubble. This is the half that a reader narrowed to the
    new form would break, and it cannot be seen from the new messages alone.
-4. **Open the "+" menu.** One file entry, "Add files…", with no greyed-out twin.
+4. **Open the "+" menu.** One file entry, "Add files…", with no grayed-out twin.
 
 ## Re-encounter 2026-10-08 (journey walks)
 

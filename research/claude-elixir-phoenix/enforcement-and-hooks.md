@@ -6,7 +6,7 @@
 **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
 
 Their central bet is that **prose in a config file does not change agent
-behaviour, and hooks do**. Everything below follows from that.
+behavior, and hooks do**. Everything below follows from that.
 
 ## Iron Laws — how much is actually enforced
 
@@ -125,10 +125,10 @@ The `/phx:freeze` skill toggles the sentinel **via Bash, never Edit/Write**,
 specifically so the gate can't block the skill from lifting its own lock. That
 same escape hatch means an agent can `rm` the file. The dependency gate has the
 same shape: a `PHX_SKIP_DEPS_AUDIT=1` env prefix in the same Bash call bypasses
-it entirely, with no distinction between "the human authorised this override"
+it entirely, with no distinction between "the human authorized this override"
 and "the agent routed around a block it disliked."
 
-Both are guardrails against *drift*, not boundaries against misbehaviour. Worth
+Both are guardrails against *drift*, not boundaries against misbehavior. Worth
 adopting on those terms and not oversold — the value is catching an agent
 wandering outside an intended blast radius, which is a real and common failure.
 

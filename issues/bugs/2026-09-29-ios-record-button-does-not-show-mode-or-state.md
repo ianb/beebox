@@ -21,8 +21,8 @@ On web, the record button shows which mode and state voice input is in. The nati
 
 ## iOS (`ios-app/BeeBox/Views/NativeComposerView.swift`, `trailingControl` / `microphoneButton`)
 
-- Idle: `mic.fill` on a grey tertiary-fill circle.
-- Recording: a red `stop.fill` glyph on the same grey circle, with no red fill.
+- Idle: `mic.fill` on a gray tertiary-fill circle.
+- Recording: a red `stop.fill` glyph on the same gray circle, with no red fill.
 - Starting and sending show a spinner.
 - There is no narration icon, no paused state, no overlay, and no animation.
 

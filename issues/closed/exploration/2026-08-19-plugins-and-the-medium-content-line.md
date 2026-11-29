@@ -124,7 +124,7 @@ code as the escalation rather than the entry fee.
 **The extraction path has a mechanism, and it is overlay rather than fork.**
 Plugin constituents load as *shadow tiddlers*: any of them can be overridden by
 creating an ordinary tiddler of the same title, and deleting that tiddler
-restores the shipped version. Local customisation is therefore already a
+restores the shipped version. Local customization is therefore already a
 separable set of records — "what has this wiki changed?" is a listing, not a
 diff, and extracting personal work is packaging rather than archaeology. Our
 nearest existing thing is template stock tracking

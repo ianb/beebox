@@ -25,7 +25,7 @@ wrote months ago.
 `{value, note?}` where `value` is natural language carrying the number and its
 unit together — the schema's own examples are `"2 pages"`, `"7 feet"`,
 `"1200 USD"`, `"45 pounds"`, `"12 servings"`. That shape handles both "4" and
-"4 litres" without forcing a numeric type, which is the right call.
+"4 liters" without forcing a numeric type, which is the right call.
 
 **The field is barely used.** Of the 20 inventory records the 2026-08-24 walk
 produced, **2 carry `measures`.** The glue sticks did, correctly:
@@ -65,7 +65,7 @@ months of corrections, is a migration.
 **Correction to the record.** This was first filed as a missing-field feature
 request, claiming records had nowhere to put a count and that the agent had
 promised a field that did not exist. Both were wrong — the field exists and the
-agent did use it. The claim came from reading one record and generalising. The
+agent did use it. The claim came from reading one record and generalizing. The
 boxholder, who thought quantity was already a thing, was right.
 
 

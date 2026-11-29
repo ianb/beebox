@@ -24,7 +24,7 @@ every tool: not a filter, not a facet, not in `--json`.
 Decide one of:
 
 - **Adopt it** — document it in `issues/AGENTS.md` (a list of catalog story
-  slugs the issue blocks or realises), parse it in `issue-domain.ts`, expose it
+  slugs the issue blocks or realizes), parse it in `issue-domain.ts`, expose it
   as `--stories` in `bin/issues` and a facet in the browser. Useful if the
   story catalog keeps being the source of filed issues.
 - **Drop it** — move the slugs into a body line ("Stories: …") on the ten
