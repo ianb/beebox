@@ -39,7 +39,7 @@ export const BRITISH_TO_AMERICAN: ReadonlyMap<string, string> = new Map([
   // grey
   ["grey", "gray"], ["greys", "grays"], ["greyed", "grayed"], ["greyscale", "grayscale"],
   // -ence, -mme, single words
-  ["licence", "license"], ["licences", "licenses"], ["defence", "defense"], ["defences", "defenses"],
+  ["licence", "license"], ["licences", "licenses"], ["defence", "defense"], ["defences", "defenses"], ["offence", "offense"], ["offences", "offenses"],
   ["programme", "program"], ["programmes", "programs"],
   ["mould", "mold"], ["moulded", "molded"], ["moulding", "molding"], ["plough", "plow"],
   ["practise", "practice"], ["practised", "practiced"], ["practises", "practices"], ["practising", "practicing"],
@@ -91,11 +91,12 @@ export const BRITISH_TO_AMERICAN: ReadonlyMap<string, string> = new Map([
 /**
  * Text kept as written wherever it appears: a name someone else owns, or a
  * negative fixture whose point is the British key. The matcher masks each
- * occurrence before it looks for British forms.
+ * occurrence before it looks for British forms; an `identifier` literal only
+ * where it is a whole identifier (`createAnalyser`, not `createAnalyserFor`).
  */
-export const KEPT_LITERALS: readonly { text: string; reason: string }[] = [
-  { text: "AnalyserNode", reason: "Web Audio API interface" },
-  { text: "createAnalyser", reason: "Web Audio API method" },
+export const KEPT_LITERALS: readonly { text: string; reason: string; identifier?: true }[] = [
+  { text: "AnalyserNode", reason: "Web Audio API interface", identifier: true },
+  { text: "createAnalyser", reason: "Web Audio API method", identifier: true },
   { text: "MITRE", reason: "organization name (MITRE ATT&CK)" },
   { text: "ScanSnap Colour Duplex", reason: "the scanner's own profile name, sent in x-scan-profile" },
   { text: "Harbour Lane", reason: "street name in a fixture address" },
@@ -145,7 +146,9 @@ export interface SpellingHit {
 /** Letters split at camelCase and acronym-to-word steps: `CSSColourFORMS` → `CSS`, `Colour`, `FORMS`. */
 const SUBWORD = /[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+/gu;
 const LETTERS = /[A-Za-z]+/gu;
-const URL = /\bhttps?:\/\/\S+/gu;
+/** A URL, ended by whitespace or the syntax around it: `)`, `]`, `>`, a quote or a comma. */
+const URL = /\bhttps?:\/\/[^\s)\]>"'`,]+/gu;
+const IDENT = /[A-Za-z0-9_$]/u;
 /** Base64 and similar encoded runs: long, with digits and both cases. */
 const ENCODED = /[A-Za-z0-9+/]{40,}={0,2}/gu;
 
@@ -165,8 +168,11 @@ function maskedSpans(line: string): [number, number][] {
   for (const m of line.matchAll(ENCODED)) {
     if (/\d/u.test(m[0]) && /[a-z]/u.test(m[0]) && /[A-Z]/u.test(m[0])) spans.push([m.index, m.index + m[0].length]);
   }
-  for (const { text } of KEPT_LITERALS) {
-    for (let at = line.indexOf(text); at !== -1; at = line.indexOf(text, at + text.length)) spans.push([at, at + text.length]);
+  for (const { text, identifier } of KEPT_LITERALS) {
+    for (let at = line.indexOf(text); at !== -1; at = line.indexOf(text, at + text.length)) {
+      const bounded = !IDENT.test(line[at - 1] ?? " ") && !IDENT.test(line[at + text.length] ?? " ");
+      if (identifier !== true || bounded) spans.push([at, at + text.length]);
+    }
   }
   return spans;
 }

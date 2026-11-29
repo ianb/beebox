@@ -17,8 +17,9 @@
 
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { git, gitTopLevel } from "./lib/git.js";
+import { type AddedLine, newAgainstEveryParent, parseAddedLines } from "./lib/added-lines.js";
 import { americanize, EXEMPT_PATHS, findBritish } from "./lib/british-spellings.js";
 
 /** Produced by a build from other tracked files; regenerate them, never rewrite. */
@@ -93,29 +94,34 @@ function inventory(root: string): number {
   return total;
 }
 
-/** Added lines of the staged diff, by path and new line number. */
-function stagedAdditions(root: string): { path: string; line: number; text: string }[] {
-  const diff = git(["diff", "--cached", "--no-color", "--no-ext-diff", "-U0", "--diff-filter=ACMR"], { cwd: root, onError: "throw" });
-  const added: { path: string; line: number; text: string }[] = [];
-  let path: string | null = null;
-  let next = 0;
-  for (const line of diff.split("\n")) {
-    if (line.startsWith("+++ ")) {
-      path = line === "+++ /dev/null" ? null : line.slice(6);
-    } else if (line.startsWith("@@")) {
-      next = Number(/\+(\d+)/u.exec(line)?.[1] ?? "0");
-    } else if (line.startsWith("+") && path !== null) {
-      added.push({ path, line: next, text: line.slice(1) });
-      next += 1;
-    }
-  }
-  return added;
+/** The lines the index adds against `base`, with header and rename settings fixed. */
+function addedSince(root: string, base: string): AddedLine[] {
+  const patch = git(
+    ["-c", "core.quotePath=false", "diff", "--cached", base, "--no-color", "--no-ext-diff", "-M", "-U0",
+      "--src-prefix=a/", "--dst-prefix=b/", "--diff-filter=ACMRT"],
+    { cwd: root, onError: "throw" },
+  );
+  return parseAddedLines(patch);
+}
+
+/**
+ * The commit's own added lines. In a merge (MERGE_HEAD present after a
+ * conflict), only lines new against every parent: a line either side already
+ * had is inherited, not the resolution's. A clean `git merge` runs no
+ * pre-commit hook, so it checks nothing, as the other staged-content guards.
+ */
+function stagedAdditions(root: string): AddedLine[] {
+  const head = addedSince(root, "HEAD");
+  const mergeHead = resolve(root, git(["rev-parse", "--git-path", "MERGE_HEAD"], { cwd: root, onError: "throw" }));
+  const parents = readText(mergeHead)?.split("\n").filter((l) => l !== "") ?? [];
+  return parents.length === 0 ? head : newAgainstEveryParent(head, parents.map((p) => addedSince(root, p)));
 }
 
 function check(root: string): number {
-  const excluded = attributeExcluded(root, [...new Set(stagedAdditions(root).map((a) => a.path))]);
+  const additions = stagedAdditions(root);
+  const excluded = attributeExcluded(root, [...new Set(additions.map((a) => a.path))]);
   let total = 0;
-  for (const { path, line, text } of stagedAdditions(root)) {
+  for (const { path, line, text } of additions) {
     if (EXEMPT_PATHS.has(path) || excluded.has(path) || LOCKFILES.has(path.split("/").at(-1) ?? "")) continue;
     total += report({ path, line }, text);
   }
