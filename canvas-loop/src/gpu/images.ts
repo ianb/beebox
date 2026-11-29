@@ -10,6 +10,8 @@ import type { PixelsVersion } from "../scene/nodes.js";
 
 const IDLE_FRAMES = 120;
 const IDLE_MS = 10_000;
+/** Bytes per upload band. */
+const BAND_BYTES = 1 << 20;
 
 export class ImageCache {
   readonly #device: GPUDevice;
@@ -51,14 +53,23 @@ export class ImageCache {
       return hit.tex;
     }
     const { width, height, data } = version;
-    const pre = new Uint8Array(data.length);
-    for (let i = 0; i + 3 < data.length; i += 4) {
-      const a = data[i + 3] ?? 0;
-      pre[i + 3] = a;
-      for (let k = 0; k < 3; k++) pre[i + k] = Math.round(((data[i + k] ?? 0) * a) / 255);
+    const tex = this.#device.createTexture({ size: [width, height], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC });
+    // In bands of about 1 MB, premultiplied per band: one whole-image write leaves a transfer chunk its size
+    // mapped in the page and the GPU process (28.7 MB for the map's photo; plan:canvas-loop-memory, Track 11).
+    // COPY_SRC: the upload test reads it back.
+    const row = width * 4;
+    const rows = Math.max(1, Math.floor(BAND_BYTES / row));
+    const band = new Uint8Array(Math.min(rows, height) * row);
+    for (let y = 0; y < height; y += rows) {
+      const n = Math.min(rows, height - y);
+      const base = y * row;
+      for (let i = 0; i < n * row; i += 4) {
+        const a = data[base + i + 3] ?? 0;
+        band[i + 3] = a;
+        for (let k = 0; k < 3; k++) band[i + k] = Math.round(((data[base + i + k] ?? 0) * a) / 255);
+      }
+      this.#device.queue.writeTexture({ texture: tex, origin: [0, y] }, band, { bytesPerRow: row }, [width, n]);
     }
-    const tex = this.#device.createTexture({ size: [width, height], format: "rgba8unorm", usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
-    this.#device.queue.writeTexture({ texture: tex }, pre, { bytesPerRow: width * 4 }, [width, height]);
     this.#tex.set(version, { tex, frame: this.#frame, at: this.#now(), held: this.#frame });
     return tex;
   }
