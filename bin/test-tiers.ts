@@ -191,7 +191,7 @@ export function tierCommand(input: {
   /** Every file `.taprc` includes; only read for the ordinary tier. */
   taprcFiles: string[];
   careful: string[];
-  /** How an argument is recognised as a real path; defaults to the package. */
+  /** How an argument is recognized as a real path; defaults to the package. */
   isFile?: (path: string) => boolean;
 }): string[] {
   const [executable, ...args] = input.command;

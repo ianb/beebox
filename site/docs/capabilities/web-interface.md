@@ -63,10 +63,10 @@ desktop and phone.
 Each kind of card gets its own display: a recipe with scalable amounts, a
 dashboard or a todo list, a document, a spreadsheet, a PDF, a photo, a person,
 or a folder. A plain text or code file (`.txt`, `.py`, `.ts`, and the like)
-opens on the same card surface. Code is coloured by language, in a smaller font
+opens on the same card surface. Code is colored by language, in a smaller font
 with numbered lines, on a fixed light or dark panel that does not follow the
 card theme; a plain text file keeps the card's own paper and type. A code file
-over 64 thousand characters shows uncoloured, and a very long one unnumbered. A
+over 64 thousand characters shows uncolored, and a very long one unnumbered. A
 card shows
 its content on the front; turning it over shows its properties, such as the
 fields of its type, how it was found, its attachments, and its last change.
@@ -74,7 +74,7 @@ Cards can also carry a card theme and a stock: plain, paper, sticky note, or
 letter set, so a recipe or a letter looks distinct from a plain note. The
 interface as a whole has its own theme, and besides the plain ones there are
 about a dozen illustrated ones, light and dark (Night Atlas, Goldfish,
-Doodlebit, Tempest, and others), each with its own artwork. The theme also sets the colour of selected
+Doodlebit, Tempest, and others), each with its own artwork. The theme also sets the color of selected
 text, and each interface theme names the card themes that go with it, so a card
 with no theme of its own follows whichever interface theme it is shown under.
 A card made from other material (scanned files, web pages, other cards) lists

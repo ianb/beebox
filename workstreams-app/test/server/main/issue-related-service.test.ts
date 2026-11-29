@@ -8,7 +8,7 @@
 //
 // The embedder here is a fixture, not the real one: it puts every document
 // mentioning "calendar" on one axis and everything else on another, so a
-// neighbour is a neighbour by construction and the ranking is deterministic.
+// neighbor is a neighbor by construction and the ranking is deterministic.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -63,11 +63,11 @@ const embeddings = fixtureEmbeddings();
 const service = createIssueRelatedService({ mainRoot: root, embeddings });
 const target = { relPath: "bugs/2026-01-05-calendar-drops-events.md", visibility: "public" as const };
 
-// ## Neighbours span open issues, closed issues, and design docs
+// ## Neighbors span open issues, closed issues, and design docs
 //
-// The queried issue never ranks against itself, a closed neighbour is marked
+// The queried issue never ranks against itself, a closed neighbor is marked
 // closed, and a design doc carries no status because it has none.
-void test("The queried issue never ranks against itself, a closed neighbour is marked cl...", async (t) => {
+void test("The queried issue never ranks against itself, a closed neighbor is marked cl...", async (t) => {
   const result = await service.related(target);
   t.check(
     {

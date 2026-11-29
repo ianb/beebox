@@ -14,7 +14,7 @@ function themeCommand(paths: string[]): { command: string; skip?: string }[] {
   }).filter((c) => c.kind === "theme").map(({ command, skip }) => (skip === undefined ? { command } : { command, skip }));
 }
 
-void test("theme paths are recognized; neighbouring frontend paths are not", (t) => {
+void test("theme paths are recognized; neighboring frontend paths are not", (t) => {
   const cases = [
     "beebox/src/frontend/src/themes/deck.css",
     "beebox/src/frontend/src/components/themes/SystemThemePicker.tsx",

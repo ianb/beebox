@@ -1,5 +1,5 @@
 // The durable router log: the pure rotation boundary, the append/rollover
-// behaviour, and the two properties that keep an observability feature from
+// behavior, and the two properties that keep an observability feature from
 // becoming an outage — a write failure must not throw, and no sink at all must
 // be a silent no-op rather than an error.
 

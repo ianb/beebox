@@ -5,7 +5,7 @@
 
 ```text
 FIRST (92294ea1c)
-A friend set up an AI-powered app for organising your life, gave you the link,
+A friend set up an AI-powered app for organizing your life, gave you the link,
 and told you that much and nothing more. You have never used it.
 
 NOW (260955f1d, the next day)

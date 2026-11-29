@@ -4,7 +4,7 @@
 //
 // Duplicated from the server's file-index.ts rather than imported: the frontend
 // and server tsconfigs are separate graphs, and the resident-app precedent is to
-// share patterns, not source (src/server/exhibits/store.ts:9-12). The behaviour
+// share patterns, not source (src/server/exhibits/store.ts:9-12). The behavior
 // is pinned by a test on the server copy; if the two ever disagree, that test
 // is what says so.
 
@@ -18,7 +18,7 @@ export interface IndexedPath {
 }
 
 /**
- * Subsequence match with a bias toward the basename — the behaviour every
+ * Subsequence match with a bias toward the basename — the behavior every
  * quick-open has, and the reason typing `comstore` finds
  * `bin/lib/comments-store.ts`.
  *

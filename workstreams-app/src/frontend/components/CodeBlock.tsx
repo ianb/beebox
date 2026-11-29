@@ -40,7 +40,7 @@ for (const [name, language] of [
 
 /**
  * Extension → grammar. Extensions the corpus actually holds (`git ls-files`),
- * plus the near neighbours of each. `.tsx`/`.jsx` ride the plain grammars: the
+ * plus the near neighbors of each. `.tsx`/`.jsx` ride the plain grammars: the
  * JSX-aware ones are the same modules, and highlight.js reads embedded markup
  * in both.
  */
@@ -76,7 +76,7 @@ export function languageForFence(info: string | null | undefined): string | null
 /**
  * Highlighted markup for `source`, or null when the grammar is unknown or the
  * highlighter throws — the caller then renders the text itself, so a grammar
- * failure costs colour and never content.
+ * failure costs color and never content.
  */
 export function highlightedHtml(source: string, language: string | null): string | null {
   if (language === null || !hljs.getLanguage(language)) return null;

@@ -568,7 +568,7 @@ A multi-agent workflow reads the source, writes "the product can do X" stories, 
 - **Outcome:** Two runs, each producing a batch of issues; the maintenance loop exists but has no recorded use. Workstream-story calls it "started; not settled."
 
 ### User-story journeys (simulated-person walks)
-An agent with browser access plays one person with one goal, knowing only "an AI-powered app for organising your life", walks a fresh box, and writes in-character notes.
+An agent with browser access plays one person with one goal, knowing only "an AI-powered app for organizing your life", walks a fresh box, and writes in-character notes.
 - **Where:** `beebox/test/user-stories/journeys/` (five journeys, walker prompt, provisioning), `beebox/docs/plans/user-story-journeys.md` (draft).
 - **Since:** 2026-08-22 696109c42, 92294ea1c; rounds 2026-08-23 to 25, 09-20 to 21, 10-08 (7df3bd4d9).
 - **Relieved:** "Nothing starts from someone who wants to stop losing track of what they lent out and has never heard the word 'card'."

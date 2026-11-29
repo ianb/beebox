@@ -60,7 +60,7 @@ test("one failing file reads as singular", () => {
   assert.match(message, /^\*\*1 test file fails on main\*\*, not attributable to a landing\./u);
 });
 
-test("titles count what failed, not the colour of the run", () => {
+test("titles count what failed, not the color of the run", () => {
   assert.equal(flakesAlertTitle(["test/a.test.ts"]), "full suite green after re-run: 1 flaky file");
   assert.equal(
     redAlertTitle({ real: ["test/a.test.ts", "test/b.test.ts"], culprits: [] }),

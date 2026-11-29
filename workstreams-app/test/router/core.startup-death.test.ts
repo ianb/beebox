@@ -65,7 +65,7 @@ test("both children dying settles the start once, not twice", async (t) => {
 
   // Attach the handler BEFORE the exits: a rejection that settles with nothing
   // watching is an unhandledRejection, which is the failure mode under test
-  // rather than an artefact to tolerate.
+  // rather than an artifact to tolerate.
   const settled = assert.rejects(started, /vite exited during startup/u);
 
   const { vite, fastify } = children(h);

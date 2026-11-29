@@ -171,7 +171,7 @@ function buildSteps(input: {
     name: "the place menu opens and lists landmarks",
     run: async () => {
       // The click's exit status means nothing — agent-browser dispatches a
-      // mouse event at the box centre and reports success either way — so the
+      // mouse event at the box center and reports success either way — so the
       // assertion is on the consequence, never on the click.
       await session.run(["click", "#bbx-nav-place"]);
       // The FULL tree, not the interactive one: landmark rows are separated

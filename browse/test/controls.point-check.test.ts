@@ -1,6 +1,6 @@
 // # The covered check for a `@eN` ref with no id
 //
-// A ref whose element carries no `bbx-` id is checked at the centre of the box
+// A ref whose element carries no `bbx-` id is checked at the center of the box
 // upstream reports for it. In the 2026-10-08 C-reconnecting walk a todo checkbox
 // sat under the full-width conversation layer; `bin/browse click @ref` printed
 // `✓ Done` and the app saw nothing
