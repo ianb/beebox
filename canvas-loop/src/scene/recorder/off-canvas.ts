@@ -6,11 +6,10 @@
 // loop that draws past the edge (cobbles to x = 780 on a 720 canvas), are not
 // reported: some of what the line draws is on the canvas on some frame. A
 // line with unboxed text crossing the edge on every frame is reported too.
-// Each drawing's line comes from the stack its call kept (the resolve walk
-// checks after `draw` returns), cached by its index in the frame and its
-// call, so an unchanged frame formats no stacks; once no line is a candidate
-// (after the first frame, candidates only drop out), nothing is looked up at
-// all.
+// Each drawing's line comes from the site its call kept (the resolve walk
+// checks after `draw` returns); a site made again from one place is shared
+// and finds its line once (call-site.ts). Once no line is a candidate (after
+// the first frame, candidates only drop out), nothing is looked up at all.
 //
 // Bounds are conservative: a stroke's width, a brush's spread and the reach
 // of effects on the shape and on every group around it count as drawn, so
@@ -93,9 +92,6 @@ export class OffCanvas {
   /** This frame: lines with a drawing off the canvas, and with text across its edge, with their first drawing. */
   #offNow = new Map<string, Seen>();
   #crossingNow = new Map<string, Seen>();
-  /** Each index's call and line as last looked up: a later frame's drawing with the same call takes it without a lookup. */
-  readonly #lineAt = new Map<number, { what: string; line: string }>();
-  #index = 0;
   #frames = 0;
   /** The frame's draw is running (control stand-ins, drawn after it, are not checked). */
   #open = false;
@@ -114,7 +110,6 @@ export class OffCanvas {
   begin(): void {
     this.#offNow = new Map();
     this.#crossingNow = new Map();
-    this.#index = 0;
     this.#open = true;
     this.#outer = 0;
   }
@@ -172,9 +167,8 @@ export class OffCanvas {
   }
 
   #drawing(what: string, a: { box: Box; crossing: boolean; site: CallSite | undefined }): void {
-    const index = this.#index++;
     if (!this.#pending) return;
-    const line = this.#lineOf(index, { what, site: a.site });
+    const line = a.site?.line ?? "";
     const off = this.#isOff(a.box);
     if (!off) this.#onCanvas.add(line);
     for (const [hit, into] of [[off, this.#offNow], [!off && a.crossing, this.#crossingNow]] as const) {
@@ -189,15 +183,6 @@ export class OffCanvas {
     const { width, height } = this.#canvas;
     const outer = this.#outer;
     return b.x1 + outer <= 0 || b.y1 + outer <= 0 || b.x0 - outer >= width || b.y0 - outer >= height;
-  }
-
-  #lineOf(index: number, a: { what: string; site: CallSite | undefined }): string {
-    const { what } = a;
-    const known = this.#lineAt.get(index);
-    if (known?.what === what) return known.line;
-    const line = a.site?.line ?? "";
-    this.#lineAt.set(index, { what, line });
-    return line;
   }
 
   /** After the run: the warnings for lines whose drawings were all off the canvas on every frame (`offCanvasMessages`), and one per line with text across its edge on every frame. */

@@ -1,7 +1,9 @@
 // The frame's buffer arena (plan:canvas-loop-memory, Track 10): once a scene
 // is warm, a frame of shapes, gradients, a clip, an effect, a mesh picture and
 // text makes no GPU buffers but its readback; a frame needing more than a page
-// grows the arena once; and its pixels match a renderer that keeps nothing.
+// grows the arena once; and its pixels match a renderer that keeps nothing. A
+// large page ages out under small slices, and a page the device failed to
+// allocate is not used again.
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 import type { Drawing, View } from "../../src/core/tea.js";
@@ -10,6 +12,7 @@ import { openTextMeasurer } from "../../src/device/open.js";
 import { BufferArena } from "../../src/gpu/arena.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
+import { GpuRenderError } from "../../src/scene/errors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 let gpu: GpuHandle | undefined;
@@ -84,5 +87,57 @@ test("slices are aligned, a slice larger than a page gets a page of its own, and
     assert.equal(arena.created, 2, "two pages, made once");
   } finally {
     arena.destroy();
+  }
+});
+
+test("a large page stops being used once no slice needs it, though small slices go on every frame", (t) => {
+  if (gpu === undefined) {
+    t.skip("Dawn found no GPU adapter on this machine");
+    return;
+  }
+  const arena = new BufferArena(gpu.device);
+  try {
+    arena.beginFrame();
+    arena.write(new Uint8Array(5 * 1024 * 1024));
+    arena.write(new Uint8Array(16));
+    assert.equal(arena.bytes.gpu, (8 + 4) * 1024 * 1024, "an 8 MB page for the large slice, a 4 MB page for the small one");
+    for (let frame = 0; frame < 240; frame++) {
+      arena.beginFrame();
+      arena.write(new Uint8Array(16));
+    }
+    assert.deepEqual(arena.bytes, { gpu: 4 * 1024 * 1024, cpu: 4 * 1024 * 1024 }, "the large page and its CPU copy are freed");
+  } finally {
+    arena.destroy();
+  }
+});
+
+test("a frame whose arena page failed to allocate draws correctly on the next frame", async (t) => {
+  if (gpu === undefined) {
+    t.skip("Dawn found no GPU adapter on this machine");
+    return;
+  }
+  const device = gpu.device;
+  const rec = new SceneRecorder({ width: 200, height: 120 }, { text: await openTextMeasurer() });
+  const r = new GpuRenderer(gpu);
+  const cold = new GpuRenderer(gpu, { caches: false });
+  const make = device.createBuffer.bind(device);
+  try {
+    // The arena's first page comes back invalid, as an allocation the device refused does: its size is reported all the same.
+    let failed = 0;
+    device.createBuffer = (d: GPUBufferDescriptor): GPUBuffer => {
+      if (failed > 0 || d.size !== 4 * 1024 * 1024 || (d.usage & GPUBufferUsage.MAP_READ) !== 0) return make(d);
+      failed++;
+      return make({ ...d, usage: d.usage | GPUBufferUsage.MAP_READ });
+    };
+    await assert.rejects(r.render(rec.record((v) => scene(v, 0)).scene, 2), (e: unknown) => e instanceof GpuRenderError, "the frame on the invalid page fails");
+    assert.equal(failed, 1, "the arena's page was the buffer that failed");
+    device.createBuffer = make;
+    assert.equal(r.held.arenaBytes, 0, "the failed frame's pages are dropped");
+    const px = await r.render(rec.record((v) => scene(v, 0)).scene, 2);
+    assert.deepEqual(px.data, (await cold.render(rec.record((v) => scene(v, 0)).scene, 2)).data, "the next frame draws what an uncached renderer draws");
+  } finally {
+    device.createBuffer = make;
+    r.destroy();
+    cold.destroy();
   }
 });

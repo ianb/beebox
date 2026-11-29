@@ -57,6 +57,15 @@ test("off canvas, through the recorder: a drawing that moves joins the summary; 
   assert.match(out[1] ?? "", /^1 line draws only off the 80×60 canvas while moving, on every frame 0–2: line \d+:\d+ \(rect\) in test\/scene\/recorder\.checks\.test\.ts; a camera/);
 });
 
+test("off canvas, through the recorder: two lines drawing off the canvas at the same index on different frames are told apart", () => {
+  const rec = new SceneRecorder({ width: 80, height: 60 }, { audit: true });
+  for (let t = 0; t < 2; t++) {
+    // Frame 0 draws its first drawing from one line, frame 1 from another; neither line is off on every frame.
+    rec.record((v) => (t === 0 ? v.rect(500, 10, 10, 10, { fill: "#000" }) : v.rect(600, 10, 10, 10, { fill: "#000" })));
+  }
+  assert.deepEqual(rec.offCanvasWarnings(), []);
+});
+
 const rect = (content: string, at: { x: number; y: number; w?: number; h?: number }): TextRect => {
   const [w, h] = [at.w ?? 30, at.h ?? 10];
   return { content, x: at.x, y: at.y, w, h, corners: [[at.x, at.y], [at.x + w, at.y], [at.x, at.y + h], [at.x + w, at.y + h]], site: site(`${content}.ts:1:1`) };

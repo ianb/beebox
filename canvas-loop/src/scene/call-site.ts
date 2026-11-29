@@ -103,16 +103,21 @@ export interface CallSite {
   readonly stack?: string | undefined;
 }
 
-/** A site kept from `error`: its line and stack formatted on first read, by the engine's own formatter (source maps apply). */
-function siteOf(error: CallSiteError): CallSite {
+/**
+ * A site kept from `error`, or from its stack's text: its line found on first
+ * read. The stack is the engine's own text (source maps apply); an unread
+ * `error` formats it on first read, and until then holds the frames' objects.
+ */
+function siteOf(error: CallSiteError | string | undefined): CallSite {
   let line: { at: string | undefined } | undefined;
+  const stack = (): string | undefined => (error instanceof CallSiteError ? error.stack : error);
   return {
     get line() {
-      line ??= { at: sketchFrames(error.stack)[0] };
+      line ??= { at: sketchFrames(stack())[0] };
       return line.at;
     },
     get stack() {
-      return error.stack;
+      return stack();
     },
   };
 }
@@ -190,8 +195,11 @@ export class CallSites {
     const found = key === undefined ? undefined : this.#sites.get(key);
     if (found !== undefined) return found;
     // An ordinary error at the same depth: its `.stack` is the engine's text, source-mapped and with absolute paths.
-    const site = siteOf(capture());
-    if (key !== undefined && this.#sites.size < MAX_SITES) this.#sites.set(key, site);
+    const error = capture();
+    if (key === undefined || this.#sites.size >= MAX_SITES) return siteOf(error);
+    // A kept site keeps the text: an unformatted stack holds its frames' receivers (a sketch's objects) for the run.
+    const site = siteOf(error.stack);
+    this.#sites.set(key, site);
     return site;
   }
 }
