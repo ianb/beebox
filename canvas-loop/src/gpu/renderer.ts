@@ -23,6 +23,7 @@ import type { Pipelines } from "./pipelines.js";
 import { makePipelines } from "./pipelines.js";
 import { TexturePool } from "./pool.js";
 import { BufferArena } from "./arena.js";
+import { BindGroups } from "./bind-groups.js";
 import { SmearPass } from "./smear.js";
 import { readBrushPass } from "./brush-pass.js";
 import type { BrushJob, BrushOutputs, InstanceOutputs, StripOutputs } from "./brush-pass.js";
@@ -67,6 +68,7 @@ export class GpuRenderer {
   readonly #gpu: GpuHandle;
   readonly #pool: TexturePool;
   readonly #arena: BufferArena;
+  readonly #groups: BindGroups;
   readonly #pipes: Pipelines;
   readonly #atlas: CoverageAtlas;
   readonly #marks: MarkAtlas;
@@ -120,6 +122,7 @@ export class GpuRenderer {
     this.#gpu = gpu;
     this.#pool = new TexturePool(gpu.device);
     this.#arena = new BufferArena(gpu.device);
+    this.#groups = new BindGroups(gpu.device);
     this.#pipes = makePipelines(gpu.device);
     this.#atlas = new CoverageAtlas(gpu.device, gpu.atlasFormat);
     this.#marks = new MarkAtlas(gpu.device, { brushLimit: options?.brushLimit });
@@ -150,6 +153,7 @@ export class GpuRenderer {
     this.#kept.beginFrame();
     this.#rasters.beginFrame(this.#pool.view);
     this.#arena.beginFrame();
+    this.#groups.beginFrame();
     const work = new WorkTally();
     const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors, this.#glyphs, { rasters: this.#rasters, images: this.#images, view: this.#pool.view }), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
@@ -163,9 +167,10 @@ export class GpuRenderer {
     const t1 = performance.now();
     const timer = this.#timer;
     const arena = this.#arena;
-    const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, arena, minWidth: widthOf(root.rect), timer });
+    const groups = this.#groups;
+    const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, arena, groups, minWidth: widthOf(root.rect), timer });
     stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
-    const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, arena, timer, stats });
+    const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, arena, groups, timer, stats });
     const glyphPages = this.#glyphs.build(allCells, { device, pool: this.#pool });
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
@@ -173,7 +178,7 @@ export class GpuRenderer {
     const plan = this.#measurePeaks ? planPeaks(jobs, { tilesOnly: a.read === false }) : undefined;
     const peaks = plan === undefined || plan.slots.size === 0 ? undefined : bindPeaks(plan, { device, pipes: this.#pipes.peak(), temp: a.temp });
     const flags = this.#shaders.flagsFor(jobs, { temp: a.temp });
-    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, arena, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur, mesh: (j, into) => this.#mesh.inline(j, { f, ...into }) };
+    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, arena, groups, stats, timer, peaks: peaks?.binding, work, fullBlur: this.#fullBlur, mesh: (j, into) => this.#mesh.inline(j, { f, ...into }) };
     buildClipPages(clips, f);
     work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
@@ -296,6 +301,7 @@ export class GpuRenderer {
   release(options?: { keepCpu?: boolean }): void {
     this.#pool.destroy();
     this.#arena.destroy();
+    this.#groups.clear();
     this.#images.destroy();
     this.#rasters.destroy();
     this.#mesh.release(options);

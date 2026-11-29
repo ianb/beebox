@@ -200,24 +200,25 @@ export class MeshPass {
       new Float32Array(data, i * UNIFORM_STRIDE, 6).set([m[0], m[1], m[2], m[3], m[4] - r.x0, m[5] - r.y0]);
       new Uint32Array(data, i * UNIFORM_STRIDE + 32, 1).set([slot.base]);
     }
-    const glyphs = glyphBuffers(ops, { f, device: this.#device, layout: this.#gPage });
+    const glyphs = glyphBuffers(ops, { f, layout: this.#gPage });
     // A band's slot: its offset and size in the batch (the mesh shader), then where it lies on the layer (the composite).
     for (let b = 0; b < bands; b++) new Float32Array(data, (slots.length + b) * UNIFORM_STRIDE, 6).set([0, b * BAND, w, Math.min(BAND, h - b * BAND), r.x0 - a.rect.x0, r.y0 + b * BAND - a.rect.y0]);
-    // Dynamic offsets are from the slice's start (a multiple of the uniform offset alignment).
+    // The groups bind the arena page from its start, so one serves every batch on the page, frame after frame
+    // (bind-groups.ts); dynamic offsets add the slice's start (a multiple of the uniform offset alignment).
     const uni = f.arena.write(data);
-    const g0 = this.#device.createBindGroup({ layout: this.#g0, entries: [{ binding: 0, resource: { buffer: uni.buffer, offset: uni.offset, size: 48 } }, { binding: 1, resource: { buffer: uni.buffer, offset: uni.offset, size: 16 } }] });
-    const c0 = this.#device.createBindGroup({ layout: this.#c0, entries: [{ binding: 0, resource: t.resolve.createView() }, { binding: 1, resource: { buffer: uni.buffer, offset: uni.offset, size: 32 } }] });
+    const g0 = f.groups.get(this.#g0, [{ buffer: uni.buffer, offset: 0, size: 48 }, { buffer: uni.buffer, offset: 0, size: 16 }]);
+    const c0 = f.groups.get(this.#c0, [t.resolve, { buffer: uni.buffer, offset: 0, size: 32 }]);
     for (let b = 0; b < bands; b++) {
       const y0 = r.y0 + b * BAND;
       const bh = Math.min(BAND, r.y1 - y0);
-      this.#band({ ops, at, glyphs, f, cache: a.cache, t, g0, bandAt: (slots.length + b) * UNIFORM_STRIDE, rect: { x0: r.x0, y0, x1: r.x1, y1: y0 + bh } });
+      this.#band({ ops, at, glyphs, f, cache: a.cache, t, g0, base: uni.offset, bandAt: uni.offset + (slots.length + b) * UNIFORM_STRIDE, rect: { x0: r.x0, y0, x1: r.x1, y1: y0 + bh } });
       // Composite the band over the layer, where it lies.
       const [x, y] = [r.x0 - a.rect.x0, y0 - a.rect.y0];
       const pass = beginPass(f, { tex: a.tex, clear: false, kind: "draw" });
       pass.setViewport(x, y, w, bh, 0, 1);
       pass.setScissorRect(x, y, w, bh);
       pass.setPipeline(this.#composite);
-      pass.setBindGroup(0, c0, [(slots.length + b) * UNIFORM_STRIDE]);
+      pass.setBindGroup(0, c0, [uni.offset + (slots.length + b) * UNIFORM_STRIDE]);
       pass.draw(3);
       f.stats.draws++;
       pass.end();
@@ -226,7 +227,7 @@ export class MeshPass {
   }
 
   /** One band: every op, shape ranges whose box misses the band skipped, resolved into the band target; each draw sets only the state that changed. */
-  #band(a: { ops: readonly Op[]; at: readonly number[]; glyphs: GlyphDraws; f: Frame; cache: MeshCache; t: Targets; g0: GPUBindGroup; bandAt: number; rect: R }): void {
+  #band(a: { ops: readonly Op[]; at: readonly number[]; glyphs: GlyphDraws; f: Frame; cache: MeshCache; t: Targets; g0: GPUBindGroup; base: number; bandAt: number; rect: R }): void {
     const { f, t } = a;
     f.stats.passes++;
     const pass = f.enc.beginRenderPass({
@@ -248,7 +249,7 @@ export class MeshPass {
     };
     const set = (s: { ref: number; slot: number; group: GPUBindGroup; vb: Slice; ib: Slice; format: GPUIndexFormat }): void => {
       if (ref !== s.ref) pass.setStencilReference(s.ref);
-      if (slot !== s.slot) pass.setBindGroup(0, a.g0, [s.slot * UNIFORM_STRIDE, a.bandAt]);
+      if (slot !== s.slot) pass.setBindGroup(0, a.g0, [a.base + s.slot * UNIFORM_STRIDE, a.bandAt]);
       if (group !== s.group) pass.setBindGroup(1, s.group);
       if (buffers !== s.vb) {
         pass.setVertexBuffer(0, s.vb.buffer, s.vb.offset, s.vb.size);
@@ -273,7 +274,7 @@ export class MeshPass {
       const gpu = a.cache.gpu(op.kept, { layout: this.paintLayout, temp: f.temp });
       pipeline(op.k);
       set({ ref: op.k === "enter" ? op.level - 1 : op.level, slot: at, group: gpu.group, vb: gpu.vb, ib: gpu.ib, format: gpu.format });
-      if (op.k === "image") pass.setBindGroup(2, this.#device.createBindGroup({ layout: this.#g2, entries: [{ binding: 0, resource: f.image(op.image).createView() }] }));
+      if (op.k === "image") pass.setBindGroup(2, f.groups.get(this.#g2, [f.image(op.image)]));
       pass.drawIndexed(op.count, 1, op.first);
       f.stats.draws++;
     }

@@ -7,6 +7,7 @@ import { EDGE_WGSL } from "./shader-draw.js";
 import type { Piece, R, Slot } from "./jobs.js";
 import { ATLAS_MAX, heightOf, widthOf } from "./jobs.js";
 import type { BufferArena } from "./arena.js";
+import type { BindGroups } from "./bind-groups.js";
 import type { PoolFormat, TexturePool } from "./pool.js";
 import { timed } from "./frame.js";
 import type { PassTimer } from "./timing.js";
@@ -94,12 +95,11 @@ function edgeData(pieces: readonly Piece[], page: number): Float32Array<ArrayBuf
 }
 
 export class CoverageAtlas {
-  readonly #device: GPUDevice;
   readonly #format: PoolFormat;
   readonly #pipe: GPURenderPipeline;
+  readonly #layout: GPUBindGroupLayout;
 
   constructor(device: GPUDevice, format: "r32float" | "r16float") {
-    this.#device = device;
     this.#format = format;
     const module = device.createShaderModule({ code: EDGE_WGSL });
     const add: GPUBlendComponent = { srcFactor: "one", dstFactor: "one", operation: "add" };
@@ -108,10 +108,11 @@ export class CoverageAtlas {
       vertex: { module, entryPoint: "segVs", buffers: [{ arrayStride: FLOATS * 4, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x4" }] }] },
       fragment: { module, entryPoint: "segFs", targets: [{ format, blend: { color: add, alpha: add } }] },
     });
+    this.#layout = this.#pipe.getBindGroupLayout(0);
   }
 
   /** Pack `pieces`, accumulate their coverage, and return the pages (pool textures the caller releases). */
-  build(pieces: readonly Piece[], f: { enc: GPUCommandEncoder; pool: TexturePool; arena: BufferArena; minWidth: number; timer: PassTimer | undefined }): AtlasPage[] {
+  build(pieces: readonly Piece[], f: { enc: GPUCommandEncoder; pool: TexturePool; arena: BufferArena; groups: BindGroups; minWidth: number; timer: PassTimer | undefined }): AtlasPage[] {
     const widest = pieces.reduce((w, p) => Math.max(w, widthOf(p.box) + GAP), 0);
     const sizes = shelfPack(pieces, Math.min(MAX, Math.max(f.minWidth, widest, 256)));
     return sizes.map((size, page) => {
@@ -122,7 +123,7 @@ export class CoverageAtlas {
         const uni = f.arena.write(new Float32Array([tex.width, tex.height, 0, 0]));
         const edges = f.arena.write(data);
         pass.setPipeline(this.#pipe);
-        pass.setBindGroup(0, this.#device.createBindGroup({ layout: this.#pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: uni }] }));
+        pass.setBindGroup(0, f.groups.get(this.#layout, [uni]));
         pass.setVertexBuffer(0, edges.buffer, edges.offset, edges.size);
         pass.draw(6, data.length / FLOATS);
       }

@@ -9,6 +9,7 @@
 // so a mark's opacity applies once however many dabs, capsules or strips
 // overlap.
 import type { BufferArena } from "./arena.js";
+import type { BindGroups } from "./bind-groups.js";
 import type { BristleBrush } from "../core/brush/types.js";
 import type { AtlasPage } from "./atlas.js";
 import { shelfPack } from "./atlas.js";
@@ -78,6 +79,8 @@ export class MarkAtlas {
   readonly #dab: GPURenderPipeline;
   readonly #run: GPURenderPipeline;
   readonly #capsule: GPURenderPipeline;
+  /** Each draw pipeline's group 0 layout (an auto layout's groups bind only with its own pipeline). */
+  readonly #layouts = new Map<GPURenderPipeline, GPUBindGroupLayout>();
   /** The GPU brush expansion: stamp marks' dabs and ink marks' capsules. */
   readonly brushes: BrushPass;
 
@@ -100,6 +103,15 @@ export class MarkAtlas {
     this.#capsule = device.createRenderPipeline({ layout: "auto", vertex: { module, entryPoint: "capVs", buffers: [attrs("instance", DAB_FLOATS / 4)] }, fragment: { module, entryPoint: "capFs", targets: [{ format: "rgba8unorm", blend: { color: most, alpha: most } }] } });
   }
 
+  #layoutOf(pipe: GPURenderPipeline): GPUBindGroupLayout {
+    let layout = this.#layouts.get(pipe);
+    if (layout === undefined) {
+      layout = pipe.getBindGroupLayout(0);
+      this.#layouts.set(pipe, layout);
+    }
+    return layout;
+  }
+
   /**
    * Pack `marks`, lay their dabs, capsules and strips, and return the pages
    * (pool textures the caller releases). The instances come in batches
@@ -107,7 +119,7 @@ export class MarkAtlas {
    * it draws them, its first pass clearing it and later ones with `loadOp:
    * "load"`. With one batch, each page has one pass.
    */
-  build(marks: readonly TexMark[], f: { enc: GPUCommandEncoder; pool: TexturePool; temp: GPUBuffer[]; arena: BufferArena; timer: PassTimer | undefined; stats: FrameStats }): AtlasPage[] {
+  build(marks: readonly TexMark[], f: { enc: GPUCommandEncoder; pool: TexturePool; temp: GPUBuffer[]; arena: BufferArena; groups: BindGroups; timer: PassTimer | undefined; stats: FrameStats }): AtlasPage[] {
     const widest = marks.reduce((w, m) => Math.max(w, widthOf(m.box) + 1), 0);
     const sizes = shelfPack(marks, Math.min(MAX, Math.max(widest, 1024)));
     const texs = sizes.map((size) => f.pool.acquire({ w: size.w, h: size.h, format: "rgba8unorm", exact: true }));
@@ -121,7 +133,7 @@ export class MarkAtlas {
       const uni = f.arena.write(new Float32Array([tex.width, tex.height, 0, 0]));
       const bind = (pipe: GPURenderPipeline): void => {
         p.setPipeline(pipe);
-        p.setBindGroup(0, this.#device.createBindGroup({ layout: pipe.getBindGroupLayout(0), entries: [{ binding: 0, resource: uni }] }));
+        p.setBindGroup(0, f.groups.get(this.#layoutOf(pipe), [uni]));
       };
       for (const d of gpu?.draws ?? []) {
         const r = gpu === undefined ? undefined : within(d.ranges.get(page), gpu.batch);
