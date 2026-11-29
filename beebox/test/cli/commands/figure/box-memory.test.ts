@@ -9,6 +9,7 @@ import "@ianbicking/tap-check/tap";
 import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { any } from "@ianbicking/tap-check/check";
 import { readBoxMemory } from "../../../../src/cli/commands/figure/box-memory.js";
 
 const MB = 1024 * 1024;
@@ -41,4 +42,27 @@ void test("No numeric memory.high, or no cgroup file, is unguarded", async (t) =
   await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": "1", "memory.high": "max" });
   t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), "unguarded");
   t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: path.join(root, "absent") }), "unguarded");
+});
+
+void test("A numeric memory.high with an unreadable memory.current is unreadable, not unguarded", async (t) => {
+  const { root, proc } = await fake();
+  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
+  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.high": String(2048 * MB), "memory.events": "high 0\n" });
+  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { unreadable: any(String).includes("memory.current") });
+});
+
+void test("A numeric memory.high with no events file is unreadable", async (t) => {
+  const { root, proc } = await fake();
+  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
+  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.high": String(2048 * MB), "memory.current": "1" });
+  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { unreadable: any(String).includes("memory.events") });
+});
+
+void test("memory.events.local counts, so a descendant's throttling does not", async (t) => {
+  const { root, proc } = await fake();
+  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
+  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": "1", "memory.high": String(2048 * MB), "memory.events": "high 9\n", "memory.events.local": "high 1\n" });
+  await cgroup({ root, rel: "boxes.slice" }, { "memory.current": "1", "memory.high": String(4096 * MB), "memory.events": "high 40\n", "memory.events.local": "high 0\n" });
+  const memory = readBoxMemory({ cgroupRoot: root, procCgroupFile: proc });
+  t.check(typeof memory === "object" && "highEvents" in memory ? memory.highEvents : undefined, 1);
 });
