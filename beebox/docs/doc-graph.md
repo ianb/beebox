@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-28T22:30:52Z
-Total documents: 756
+Generated: 2026-11-29T07:18:14Z
+Total documents: 758
 
 ## Issues
 
@@ -133,6 +133,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -189,7 +191,7 @@ Referenced by:
 - docs/box-layout.md:9 (mention) — A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoo
 - docs/box-work.md:14 (mention) — inherits this repo's `AGENTS.md`. `bbx engine init` refuses a nested target
 - docs/box-work.md:28 (link) — for that change ([behavioral notes](../AGENTS.md#behavioral-notes)). At a
-- docs/box/agent-changes.md:44 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
+- docs/box/agent-changes.md:48 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
 - docs/cards/schemas.md:365 (mention) — 5. The agent guide is `@`-included in `AGENTS.md`, so agents always see the card type list
 - docs/cards/validation.md:32 (mention) — A box `AGENTS.md` size warning appears once per file and size tier in each
 - docs/design/extensibility.md:33 (mention) — prompts), don't build it. Small additions — an `AGENTS.md` file with custom
@@ -2898,7 +2900,7 @@ References:
 
 #### docs/box/agent-changes.md
 
-Title: "What changed for box agents" | 46 lines | current reference
+Title: "What changed for box agents" | 50 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:145 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
@@ -2909,6 +2911,7 @@ Referenced by:
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
 
 References:
+- → docs/implemented-plans/canvas-loop-html-layer.md (mention)
 - → docs/box/tricks.md (mention)
 - → docs/plans/canvas-loop-motion.md (mention)
 - → docs/box/markdown.md (mention)
@@ -2936,7 +2939,7 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:26 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
+- docs/box/agent-changes.md:30 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
 #### docs/box/history.md
@@ -2975,7 +2978,7 @@ Referenced by:
 Title: "Markdown in card bodies" | 142 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:21 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
+- docs/box/agent-changes.md:25 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
@@ -2989,7 +2992,7 @@ Referenced by:
 Title: "Add iPhone photos through an Apple Photos album" | 28 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:35 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
+- docs/box/agent-changes.md:39 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
 - docs/box/what-you-could-do.md:44 (mention) — setup](phone-photos.md).
 - docs/implemented-plans/doc-structure-media.md:72 (mention) — `docs/box/phone-photos.md` (box-facing), the card format's attachment rules.
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
@@ -3023,12 +3026,13 @@ References:
 Title: "Publishing a site from this box" | 626 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:45 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
+- docs/box/agent-changes.md:49 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
 - docs/implemented-plans/publication-card-home.md:165 (mention) — - `docs/box/publishing.md`: rewrite sections at lines 14, 80, 82, 129, 542 and 645. One example card plus `static/`; the
 - docs/publishing.md:5 (link) — [`docs/box/publishing.md`](box/publishing.md); this page covers server custody,
 - docs/unimplemented-plans/temporal-everywhere.md:537 (mention) — `docs/box/publishing.md:416` (*`new Date().getFullYear()`* →
 - ../issues/closed/features/2026-10-02-static-publications-render-markdown.md:11 (mention) — Closed: implemented on branch worktree-static-markdown-publish (commits db822652d, 407ea84bf, 058ab8a32). Open questions
 - ../issues/features/2026-10-20-host-real-websites-from-a-box.md:24 (link) — [Publishing](../../beebox/docs/box/publishing.md) serves a `publication`
+- ../issues/features/2026-11-28-publish-a-figure-as-a-site.md:14 (mention) — - Before the move, the map was a single-file HTML page of 3.8 MB built by a dev-repo script. A file over 1 MB in `static
 - ../research/fabric-review.md:94 (mention) — | Streaming desktop drive, canvas, Kanban, client portals with link analytics | **Reject.** The box is already files on
 - ../research/notebooklm/README.md:27 (mention) — | Public "chat with my collection" links, featured notebooks, analytics | **reject** | an agent running for strangers at
 - ../research/openui/beebox-fit.md:101 (mention) — (`beebox/docs/box/publishing.md`). A Markdoc data tag would publish as a
@@ -3052,7 +3056,7 @@ Title: "Writing Box-Local Schemas" | 319 lines | current reference
 Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:281 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
-- docs/box/agent-changes.md:43 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
+- docs/box/agent-changes.md:47 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
 - docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3084,7 +3088,7 @@ Title: "Todos" | 105 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:150 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
-- docs/box/agent-changes.md:38 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
+- docs/box/agent-changes.md:42 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
 - docs/glossary.md:87 (mention) — **now / later** — The two states of an open todo a person sees: *now* (past its `due`, past its `start`, or undated) and
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
@@ -3120,7 +3124,7 @@ Title: "Tricks" | 138 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:139 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
-- docs/box/agent-changes.md:18 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
+- docs/box/agent-changes.md:22 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
 - docs/box/schemas.md:248 (mention) — **Imports.** Schema and view code (a trick keeps its own packages; see `tricks.md`) may only import from the beebox libr
 - docs/implemented-plans/agent-guide-spec.md:621 (mention) — | trick auto-commit and trailer | 6 | `tricks.md` | 5 |
 - docs/implemented-plans/box-agents-md.md:347 (mention) — (`docs/box-guidance.md`, `docs/box-layout.md`, `docs/box/tricks.md`), the
@@ -3135,7 +3139,7 @@ Referenced by:
 Title: "Activity triggers" | 167 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:23 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/agent-changes.md:27 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
 
@@ -3167,7 +3171,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 46 lines | current reference
+Title: "What's new in Bee Box" | 47 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3209,6 +3213,7 @@ Referenced by:
 - ../issues/closed/features/2026-07-29-retire-todo-list-schema.md:20 (mention) — entry). Agent guide, `docs/cards/format.md`, and `knowledge-audits.yaml`
 - ../issues/docs-and-chores/2026-09-20-remove-bbx-todos-verb.md:29 (mention) — - `beebox/docs/cards/format.md` and the implemented todo-annotation plan
 - ../issues/exploration/2026-11-11-look-at-klad-shared-human-agent-painting.md:17 (mention) — folders of plain files with a documented format (`docs/format.md`). `klad
+- ../issues/exploration/2026-11-28-refs-inside-data-attachments.md:12 (mention) — The ref convention covers card frontmatter and Markdoc body tags only (`extractRefs` in `beebox/src/cards/schema.ts`, `b
 
 References:
 - → docs/cards/schemas.md (link)
@@ -4863,6 +4868,7 @@ References:
 Title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
 
 Referenced by:
+- docs/box/agent-changes.md:14 (mention) — - 2026-11-28 (ca7c820a4): New: a canvas-loop figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over t
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
 
 References:
@@ -5043,6 +5049,7 @@ References:
 Title: "canvas-loop: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink" | 218 lines | shipped history | implemented
 
 Referenced by:
+- docs/plans/canvas-loop-memory.md:43 (mention) — - The boxholder, 2026-11-21 (quoted in `docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md`): "we shouldn't have p
 - ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:33 (mention) — Status (2026-11-28, later): the panel inputs were already labelled (correction above). The re-raster on zoom is avoided
 - ../issues/code-quality/2026-11-28-canvas-loop-tile-lowering-heap-churn.md:32 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
 - ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
@@ -9866,6 +9873,7 @@ Referenced by:
 - ../issues/closed/code-quality/2026-05-27-review-asset-manifest-scope.md:10 (mention) — > migration: `docs/media/assets.md` records "3,655 manifests removed", the old
 - ../issues/closed/decisions/2026-08-07-server-backup-story.md:21 (mention) — `numcopies: 1` with no annex remote (`docs/media/assets.md`); only migrations
 - ../issues/closed/features/2026-09-14-every-box-uses-git-annex.md:41 (mention) — in `docs/media/assets.md` — no install or deploy doc says to install it.
+- ../issues/features/2026-11-28-large-text-data-and-figure-imports-vs-annex.md:13 (mention) — - A file over 1 MB in an attach scope whose extension is not on the asset list blocks the commit (`beebox/docs/media/ass
 - ../research/box-backups/2026-10-25-portable-encrypted-backup.md:15 (mention) — | `.git/` including refs and `.git/annex/objects/`, plus working attachment files | Back up | Git push carries history a
 
 References:
@@ -10211,12 +10219,24 @@ References:
 - → docs/box-work.md (mention)
 - → AGENTS.md (mention)
 
+#### docs/plans/canvas-loop-memory.md
+
+Title: "canvas-loop memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 231 lines | proposal | partial
+
+Referenced by:
+- ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
+
+References:
+- → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)
+- → ../issues/code-quality/2026-11-28-canvas-loop-tile-lowering-heap-churn.md (frontmatter)
+- → docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md (mention)
+
 #### docs/plans/canvas-loop-motion.md
 
 Title: "canvas-loop motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
 
 Referenced by:
-- docs/box/agent-changes.md:20 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`,
+- docs/box/agent-changes.md:24 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`,
 - docs/plans/canvas-loop-sketch-helpers.md:11 (mention) — Four more pure helper modules for canvas-loop sketches, importable as values like `@ianbicking/canvas-loop/motion` (plan
 - ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/canvas-loop-motion.md
 - ../research/canvas-loop-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `canvas-loop-motion.md` (the draft plan). Date
@@ -13388,14 +13408,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 
