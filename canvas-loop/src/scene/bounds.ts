@@ -37,26 +37,22 @@ const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min
 const pad = (b: Box, d: number): Box => ({ x0: b.x0 - d, y0: b.y0 - d, x1: b.x1 + d, y1: b.y1 + d });
 
 /**
- * `b` under `m`: the box around its four corners. Each coordinate is a sum of one term in x and one in y, so its
- * extremes are the sums of each term's extremes; rounding is monotone, so this equals the corner-by-corner box.
- * Called per entry per frame (mesh-place.ts): it allocates only the result.
+ * `b` under `m`: the box around its four corners, each corner summed as `apply` sums it (so a corner that adds
+ * opposite infinities is NaN, as before). Called per entry per frame (mesh-place.ts): it allocates only the result.
  */
 export function transformed(m: Mat, b: Box): Box {
   if (b.x0 > b.x1) return b;
-  const ax = m[0] * b.x0;
-  const bx = m[0] * b.x1;
-  const cx = m[2] * b.y0;
-  const dx = m[2] * b.y1;
-  const ay = m[1] * b.x0;
-  const by = m[1] * b.x1;
-  const cy = m[3] * b.y0;
-  const dy = m[3] * b.y1;
-  return {
-    x0: Math.min(ax, bx) + Math.min(cx, dx) + m[4],
-    y0: Math.min(ay, by) + Math.min(cy, dy) + m[5],
-    x1: Math.max(ax, bx) + Math.max(cx, dx) + m[4],
-    y1: Math.max(ay, by) + Math.max(cy, dy) + m[5],
-  };
+  const [a, c, e] = [m[0], m[2], m[4]];
+  const [bb, d, f] = [m[1], m[3], m[5]];
+  const x00 = a * b.x0 + c * b.y0 + e;
+  const x10 = a * b.x1 + c * b.y0 + e;
+  const x01 = a * b.x0 + c * b.y1 + e;
+  const x11 = a * b.x1 + c * b.y1 + e;
+  const y00 = bb * b.x0 + d * b.y0 + f;
+  const y10 = bb * b.x1 + d * b.y0 + f;
+  const y01 = bb * b.x0 + d * b.y1 + f;
+  const y11 = bb * b.x1 + d * b.y1 + f;
+  return { x0: Math.min(x00, x10, x01, x11), y0: Math.min(y00, y10, y01, y11), x1: Math.max(x00, x10, x01, x11), y1: Math.max(y00, y10, y01, y11) };
 }
 
 /** An arc's swept part (its fill closes the chord): the end points and every axis direction it passes. */

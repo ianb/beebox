@@ -38,8 +38,10 @@ function clipSide(r: readonly number[], s: Side): number[] {
       const av = s.axis === 0 ? ax : ay;
       const bv = s.axis === 0 ? bx : by;
       const t = (s.at - av) / (bv - av);
-      // On the side's own axis the crossing is the side exactly (interpolation can miss it by an ulp): a cut rectangle stays one.
-      out.push(s.axis === 0 ? s.at : ax + (bx - ax) * t, s.axis === 1 ? s.at : ay + (by - ay) * t);
+      // An edge along the other axis crosses the side exactly at it (interpolation can miss it by an ulp): a cut
+      // rectangle stays one. Every other edge is interpolated as before.
+      const flat = s.axis === 0 ? ay === by : ax === bx;
+      out.push(flat && s.axis === 0 ? s.at : ax + (bx - ax) * t, flat && s.axis === 1 ? s.at : ay + (by - ay) * t);
     }
   }
   return out;
