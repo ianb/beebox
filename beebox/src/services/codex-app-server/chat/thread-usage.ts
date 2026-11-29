@@ -79,7 +79,7 @@ export function createThreadUsage(options: {
       return next;
     },
     async idle() {
-      await Promise.allSettled([...writes.values()]);
+      await Promise.allSettled(writes.values());
     },
   };
 }

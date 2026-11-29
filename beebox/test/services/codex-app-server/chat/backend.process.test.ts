@@ -45,7 +45,7 @@ const oneTurn: FakeScript = {
   "thread/start": [{ result: threadResponse(P) }],
   "turn/start": [{
     result: turnResponse("turn-1"),
-    then: [
+    followUps: [
       turnStarted(P, { id: "turn-1", rootTurnId: "turn-1" }),
       agentMessage(P, { turnId: "turn-1", id: "m-1", text: "Hello from the fake" }),
       tokenUsage(P, { turnId: "turn-1", input: 10, output: 2 }),
@@ -94,8 +94,8 @@ void test("Stop with no sub-agent ends the run and its process, with no failure 
   const box = await withFakeBinary(t);
   const stopped: FakeScript = {
     "thread/start": [{ result: threadResponse(P) }],
-    "turn/start": [{ result: turnResponse("turn-1"), then: [turnStarted(P, { id: "turn-1", rootTurnId: "turn-1" })] }],
-    "turn/interrupt": [{ result: {}, then: [turnCompleted(P, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" })] }],
+    "turn/start": [{ result: turnResponse("turn-1"), followUps: [turnStarted(P, { id: "turn-1", rootTurnId: "turn-1" })] }],
+    "turn/interrupt": [{ result: {}, followUps: [turnCompleted(P, { id: "turn-1", rootTurnId: "turn-1", status: "interrupted" })] }],
   };
   const { run, lines, seen } = start(t, { box, env: fakeScriptEnv(stopped) });
   run.send([{ type: "text", text: "sleep 30" }]);
