@@ -58,6 +58,10 @@ echo "[pre-commit] .: commit-blocklist-check"
 # allowlist. The checker is silent when the baseline is clean.
 (cd "$REPO_DIR" && pnpm --silent retired-product-name-check)
 
+# Refuse British spellings in the lines this commit adds (plan:american-spelling);
+# the word map and its kept literals are bin/lib/british-spellings.ts.
+(cd "$REPO_DIR" && pnpm --silent american-spelling check)
+
 # Fast, offline security guards over staged content: private keys, unresolved
 # merge markers, and shellcheck for staged hook/bin shell files only.
 echo "[pre-commit] .: staged security checks"

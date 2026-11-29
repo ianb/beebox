@@ -1,6 +1,6 @@
 ---
 title: "American spelling across the monorepo"
-status: draft
+status: active
 workstream: canvas-brushes
 issues: []
 ---
@@ -364,4 +364,17 @@ change spelling only.
   --seed 42`) is byte-identical to the pre-sweep frames; pixel and binary
   goldens are unchanged (`git diff --stat` lists text files only).
 - No data changes shape, so there is no migration.
+- **Implementation record (2026-11-29).** Commits by area: tooling with this
+  plan, canvas-loop, beebox, Apple comments, tooling and small packages,
+  issues and research, then the doc graphs, hook and guidance line. The sweep
+  and its tests turned up kept literals the inventory had not listed: the
+  text-parity labels frozen in `canvas-loop/test/fixtures/scene-parity/`
+  (a renamed label changed measured widths), the broken-shader fixture
+  `px.colour`, the exact image prompt `dev/devprocess-talk/figures/tps.prompt.txt`,
+  and agent-zero file and tool names in research. The full list with reasons
+  is `KEPT_LITERALS`. The final inventory reports 0 hits; the map frame and
+  the paint example's replay frames are byte-identical; no binary file
+  changed. Two workstreams-app tests fail for reasons outside this change (a
+  passed expiry date in `test/router/core/backend-entry.test.ts`, and the
+  sandbox's TMPDIR in `test/router/core.test.ts`).
 - The branch lands as one piece on the boxholder's word.

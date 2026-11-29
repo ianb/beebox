@@ -4,7 +4,7 @@
  * The word map and matcher are `bin/lib/british-spellings.ts`.
  *
  *   check       `.husky/pre-commit`: the lines the staged diff adds, outside
- *               the exempt paths. Prints `path:line: color → color` per hit
+ *               the exempt paths. Prints `path:line: <found> → <American>` per hit
  *               and exits 1 on any. Lines a commit keeps or removes are not
  *               its concern.
  *   inventory   Every writable tracked file (see `writableFiles`). Same output;
