@@ -29,6 +29,7 @@ The box's unit has `MemoryHigh=2G`, `MemoryMax=2560M` and `MemorySwapMax=512M` (
 
 ## Possible directions
 
-- Give the `run-one` child a heap cap sized from free memory, and report "ran out of memory: try fewer frames or a larger --every" the way the timeout is reported now.
-- Run the child under the box's systemd slice with a `MemoryMax`, so the kernel stops it before the server swaps.
-- Have `run-one` refuse to start unless its parent is `bbx figure run` (for example, a token in the job file that only `runFigureJob` writes).
+- **Admission and watchdog in `bbx figure run`.** Read the box's own cgroup (`/proc/self/cgroup`, then `memory.current` and `memory.high` under `/sys/fs/cgroup`). Refuse to start when the headroom is below the run's need, and kill the child when the box gets within a margin of `memory.high`. Report it like the timeout: "stopped: this figure needs about 1.3 GB and the box had 0.6 GB free; close other chats or render locally".
+- **Make `run-one` refuse a direct call**, for example with a token in the job file that only `runFigureJob` writes.
+- **Recover a throttled box (ops, human decision).** `systemd-oomd` with `ManagedOOMMemoryPressure=kill` on the box units would kill a box that stays in reclaim, and socket activation would restart it within about a minute rather than leaving it stalled for an hour.
+- **More memory (human decision, costs money).** Six boxes and the hub share 3.8 GB, so one 1.3 GB render does not fit beside ordinary use.
