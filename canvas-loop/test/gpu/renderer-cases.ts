@@ -131,7 +131,7 @@ export async function failedFrames(handle: GpuHandle): Promise<void> {
     // blur's reach, so its piece in the mark atlas is wider than the atlas.
     const late = new SceneRecorder({ width: 8192, height: 8 }).record((v) => {
       return [
-        v.rect(0, 0, 10, 8, { fill: "#000" }),
+        v.circle(5, 4, 4, { fill: "#000" }),
         v.group({ effects: { blur: 4 } }, v.line(-50, 4, 8300, 4, { stroke: "#000", weight: 3, brush: "pencil" })),
       ];
     }).scene;

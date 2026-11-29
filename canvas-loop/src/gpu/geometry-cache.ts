@@ -68,9 +68,45 @@ export function placePiece(s: LinShape, a: { tx: number; ty: number; cut: R }): 
   if (x1 < cut.x0 || x0 > cut.x1 || y1 < cut.y0 || y0 > cut.y1) return undefined;
   if (x0 >= cut.x0 && x1 <= cut.x1 && y0 >= cut.y0 && y1 <= cut.y1) {
     if (s.live.length === 0) return undefined;
-    return { rings: s.live, box: { x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1) }, ox: tx, oy: ty };
+    return rectPiece({ rings: s.live, box: { x0: Math.floor(x0), y0: Math.floor(y0), x1: Math.ceil(x1), y1: Math.ceil(y1) }, ox: tx, oy: ty });
   }
-  return pieceOf(cutRings(translated(s.rings, [tx, ty]), cut));
+  const p = pieceOf(cutRings(translated(s.rings, [tx, ty]), cut));
+  return p === undefined ? undefined : rectPiece(p);
+}
+
+/**
+ * `p` with its `rect` when it is one ring once around an axis-aligned rectangle (its edges run along the
+ * rectangle's sides, its area is the rectangle's): such a piece needs no atlas cell, its coverage being each
+ * pixel's overlap with it (plan:canvas-loop-memory, Track 13; a full-view background took 98% of an atlas page).
+ * The bounds are in the piece's own pixels, computed as the atlas's edges are (atlas.ts `edgeData`).
+ */
+export function rectPiece(p: Piece): Piece {
+  const r = p.rings.length === 1 ? p.rings[0] : undefined;
+  if (r === undefined || r.length < 8) return p;
+  // Every edge vertical or horizontal (a turned or curved shape stops at its first slanted edge), then the bounds.
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i + 1 < r.length; i += 2) {
+    const j = (i + 2) % r.length;
+    const [x, y] = [r[i] ?? 0, r[i + 1] ?? 0];
+    if (x !== r[j] && y !== r[j + 1]) return p;
+    [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
+  }
+  const side = (...[a, b]: [number, number]): boolean => a === b && (a === x0 || a === x1);
+  const top = (...[a, b]: [number, number]): boolean => a === b && (a === y0 || a === y1);
+  // Once around: the edges' lengths add to the perimeter (a ring twice around, or one doubling back, is longer;
+  // unlike the area, this sum has no cancellation).
+  let length = 0;
+  for (let i = 0; i + 1 < r.length; i += 2) {
+    const j = (i + 2) % r.length;
+    if (!side(r[i] ?? 0, r[j] ?? 0) && !top(r[i + 1] ?? 0, r[j + 1] ?? 0)) return p;
+    length += Math.abs((r[j] ?? 0) - (r[i] ?? 0)) + Math.abs((r[j + 1] ?? 0) - (r[i + 1] ?? 0));
+  }
+  const area = (x1 - x0) * (y1 - y0);
+  const perimeter = 2 * (x1 - x0 + (y1 - y0));
+  if (!(area > 0) || Math.abs(length - perimeter) > perimeter * 1e-9) return p;
+  if (Math.abs(Math.abs(ringArea(r)) - area) > area * 1e-9) return p;
+  const { box, ox, oy } = p;
+  return { ...p, rect: [x0 + ox - box.x0, y0 + oy - box.y0, x1 + ox - box.x0, y1 + oy - box.y0] };
 }
 
 /** Rings moved by `t`. */

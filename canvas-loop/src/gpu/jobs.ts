@@ -62,6 +62,8 @@ export interface Piece {
   readonly box: R;
   readonly ox: number;
   readonly oy: number;
+  /** An axis-aligned rectangle's bounds (x0, y0, x1, y1) in the piece's own pixels: drawn by its overlap with each pixel, with no atlas cell (geometry-cache.ts `rectPiece`). */
+  readonly rect?: readonly [number, number, number, number] | undefined;
   slot?: Slot;
 }
 
@@ -237,11 +239,13 @@ export function packablesOf(jobs: readonly Job[]): { pieces: Piece[]; marks: Tex
   for (const j of jobs) {
     for (const c of j.clips) {
       clips.push(c);
-      if (c.piece !== undefined) pieces.add(c.piece);
+      if (c.piece?.rect === undefined && c.piece !== undefined) pieces.add(c.piece);
     }
     // Only what encoding draws is packed, so the atlases lay no marks the frame then drops.
     for (const it of drawnItems(j)) {
-      if (it.k === "shape") pieces.add(it.piece);
+      if (it.k === "shape") {
+        if (it.piece.rect === undefined) pieces.add(it.piece);
+      }
       else if (it.k === "mark") marks.push(it.mark);
       else if (it.k === "glyphs") for (const q of it.quads) cells.add(q.cell);
     }

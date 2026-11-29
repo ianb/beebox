@@ -2,6 +2,7 @@
 // pipelines, the atlas pages (coverage, marks, glyphs), images, the smear
 // pass, buffers to free after submit, and counts.
 import type { BufferArena } from "./arena.js";
+import type { BindGroups } from "./bind-groups.js";
 import type { PixelsVersion } from "../scene/nodes.js";
 import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
@@ -82,8 +83,8 @@ export interface Frame {
   /** The frame's small buffers, as slices of kept pages (arena.ts). */
   readonly arena: BufferArena;
   readonly stats: FrameStats;
-  /** Texture bind groups made this frame, by their textures. */
-  readonly bindGroups: Map<string, GPUBindGroup>;
+  /** Bind groups kept between frames, by what they bind (bind-groups.ts). */
+  readonly groups: BindGroups;
   /** Timestamp queries per pass, when the renderer times passes. */
   readonly timer: PassTimer | undefined;
   /** Testing mode: draws of marks keep their peak alpha (peaks.ts); undefined when not measuring, or with no marks. */

@@ -27,28 +27,10 @@ interface Textures {
   image?: GPUTexture | undefined;
 }
 
-const ids = new WeakMap<GPUTexture, number>();
-let nextId = 1;
-const idOf = (t: GPUTexture | undefined): number => {
-  if (t === undefined) return 0;
-  let id = ids.get(t);
-  if (id === undefined) {
-    id = nextId++;
-    ids.set(t, id);
-  }
-  return id;
-};
-
-/** The draw shader's texture bind group for `t`, made once per frame for each set of textures. */
+/** The draw shader's texture bind group for `t` (kept between frames, bind-groups.ts). */
 export function textures(f: Frame, t: Textures): GPUBindGroup {
-  const list = [t.src, t.mask, t.clip, t.bd, t.atlas, t.aux, t.image];
-  const key = list.map(idOf).join(",");
-  const hit = f.bindGroups.get(key);
-  if (hit !== undefined) return hit;
-  const views = list.map((x) => (x ?? f.pipes.dummy).createView());
-  const group = f.device.createBindGroup({ layout: f.pipes.g1, entries: views.map((resource, binding) => ({ binding, resource })) });
-  f.bindGroups.set(key, group);
-  return group;
+  const d = f.pipes.dummy;
+  return f.groups.get(f.pipes.g1, [t.src ?? d, t.mask ?? d, t.clip ?? d, t.bd ?? d, t.atlas ?? d, t.aux ?? d, t.image ?? d]);
 }
 
 /**
@@ -138,7 +120,7 @@ export function encodeJob(job: Job, f: Frame): void {
   const itemRecsAll = items.map((x) => (pipeOf(x.it) === "backdrop" ? x.recs.map((r) => ({ ...r, bd: x.box })) : x.recs));
   const all: Rec[] = itemRecsAll.flat();
   const packed = pack(all, { rect: job.rect, tex });
-  const g0 = f.device.createBindGroup({ layout: f.pipes.g0, entries: [{ binding: 0, resource: storage(f, packed.draws) }, { binding: 1, resource: storage(f, packed.stops) }, { binding: 2, resource: storage(f, packed.edges) }] });
+  const g0 = f.groups.get(f.pipes.g0, [storage(f, packed.draws), storage(f, packed.stops), storage(f, packed.edges)]);
   let index = 0;
   const draw = (pass: GPURenderPassEncoder, a: { t: Textures; count: number }): void => {
     pass.setBindGroup(0, g0);
