@@ -1,6 +1,6 @@
 // # readBoxMemory
 //
-// Reads the box's cgroup memory from a fake cgroup tree: the tightest of the
+// Reads the box's cgroup memory from a fake cgroup tree (use less reclaimable cache, and memory stall): the tightest of the
 // box's own limit and its ancestors' decides, and no numeric limit (or no
 // /proc/self/cgroup) is "unguarded".
 
@@ -11,6 +11,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { any } from "@ianbicking/tap-check/check";
 import { readBoxMemory } from "../../../../src/cli/commands/figure/box-memory.js";
+import { admissionRefusal } from "../../../../src/cli/commands/figure/run-job.js";
 
 const MB = 1024 * 1024;
 
@@ -27,13 +28,23 @@ async function fake(): Promise<{ root: string; proc: string }> {
   return { root, proc };
 }
 
-void test("The tightest limit among the box and its ancestors decides; events are summed", async (t) => {
+const PSI = (full: number): string => `some avg10=${full.toFixed(2)} avg60=0.00 avg300=0.00 total=1\nfull avg10=${full.toFixed(2)} avg60=0.00 avg300=0.00 total=1\n`;
+
+void test("The tightest limit among the box and its ancestors decides, counting use without reclaimable cache", async (t) => {
   const { root, proc } = await fake();
   t.teardown(() => fs.rm(root, { recursive: true, force: true }));
-  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": String(500 * MB), "memory.high": String(2048 * MB), "memory.events": "low 0\nhigh 2\nmax 0\n" });
-  await cgroup({ root, rel: "boxes.slice" }, { "memory.current": String(2600 * MB), "memory.high": String(2800 * MB), "memory.events": "high 3\n", "memory.events.local": "high 1\n" });
+  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": String(1400 * MB), "memory.high": String(2048 * MB), "memory.stat": `anon ${String(480 * MB)}\ninactive_file ${String(270 * MB)}\nactive_file ${String(210 * MB)}\nslab_reclaimable ${String(410 * MB)}\n`, "memory.pressure": PSI(1.5) });
+  // The slice's 2600 MB is 900 MB of cache: 1700 MB in use, 1100 MB of headroom, more than the box's 1328.
+  await cgroup({ root, rel: "boxes.slice" }, { "memory.current": String(2600 * MB), "memory.high": String(2800 * MB), "memory.stat": `inactive_file ${String(400 * MB)}\nslab_reclaimable ${String(500 * MB)}\n`, "memory.pressure": PSI(40) });
   await cgroup({ root, rel: "" }, { "memory.current": String(3000 * MB), "memory.high": "max" });
-  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { current: 2600 * MB, high: 2800 * MB, highEvents: 3, limitName: "boxes.slice" });
+  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { used: 1700 * MB, high: 2800 * MB, stall: 1.5, limitName: "boxes.slice" });
+});
+
+void test("Without memory.stat or memory.pressure, all of memory.current is in use and there is no stall", async (t) => {
+  const { root, proc } = await fake();
+  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
+  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": String(900 * MB), "memory.high": String(2048 * MB) });
+  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { used: 900 * MB, high: 2048 * MB, stall: 0, limitName: "box-a.service" });
 });
 
 void test("No numeric memory.high, or no cgroup file, is unguarded", async (t) => {
@@ -47,38 +58,24 @@ void test("No numeric memory.high, or no cgroup file, is unguarded", async (t) =
 void test("A numeric memory.high with an unreadable memory.current is unreadable, not unguarded", async (t) => {
   const { root, proc } = await fake();
   t.teardown(() => fs.rm(root, { recursive: true, force: true }));
-  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.high": String(2048 * MB), "memory.events": "high 0\n" });
+  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.high": String(2048 * MB) });
   t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { unreadable: any(String).includes("memory.current") });
 });
 
-void test("A numeric memory.high with no events file is unreadable", async (t) => {
-  const { root, proc } = await fake();
-  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
-  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.high": String(2048 * MB), "memory.current": "1" });
-  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { unreadable: any(String).includes("memory.events") });
+void test("A memory.high, memory.stat or memory.pressure that exists but cannot be read is unreadable, not unguarded", async (t) => {
+  for (const name of ["memory.high", "memory.stat", "memory.pressure"]) {
+    const { root, proc } = await fake();
+    t.teardown(() => fs.rm(root, { recursive: true, force: true }));
+    await cgroup({ root, rel: "boxes.slice/box-a.service" }, Object.fromEntries(Object.entries({ "memory.current": "1", "memory.high": String(2048 * MB) }).filter(([k]) => k !== name)));
+    // A directory where the file should be: reading it fails with EISDIR, not ENOENT.
+    await fs.mkdir(path.join(root, "boxes.slice/box-a.service", name), { recursive: true });
+    t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { unreadable: any(String).includes(name) });
+  }
 });
 
-void test("memory.events.local counts, so a descendant's throttling does not", async (t) => {
-  const { root, proc } = await fake();
-  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
-  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": "1", "memory.high": String(2048 * MB), "memory.events": "high 9\n", "memory.events.local": "high 1\n" });
-  await cgroup({ root, rel: "boxes.slice" }, { "memory.current": "1", "memory.high": String(4096 * MB), "memory.events": "high 40\n", "memory.events.local": "high 0\n" });
-  const memory = readBoxMemory({ cgroupRoot: root, procCgroupFile: proc });
-  t.check(typeof memory === "object" && "highEvents" in memory ? memory.highEvents : undefined, 1);
-});
-
-void test("A memory.high that exists but cannot be read is unreadable, not unguarded", async (t) => {
-  const { root, proc } = await fake();
-  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
-  // A directory where the file should be: reading it fails with EISDIR, not ENOENT.
-  await fs.mkdir(path.join(root, "boxes.slice/box-a.service/memory.high"), { recursive: true });
-  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { unreadable: any(String).includes("memory.high") });
-});
-
-void test("An ancestor without memory.events.local keeps its headroom but adds no events; the box's own falls back", async (t) => {
-  const { root, proc } = await fake();
-  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
-  await cgroup({ root, rel: "boxes.slice/box-a.service" }, { "memory.current": "1", "memory.high": String(2048 * MB), "memory.events": "high 2\n" });
-  await cgroup({ root, rel: "boxes.slice" }, { "memory.current": String(2000 * MB), "memory.high": String(2100 * MB), "memory.events": "high 40\n" });
-  t.check(readBoxMemory({ cgroupRoot: root, procCgroupFile: proc }), { current: 2000 * MB, high: 2100 * MB, highEvents: 2, limitName: "boxes.slice" });
+void test("Admission counts cache out and refuses a stalled box", async (t) => {
+  // memory.current 1800 of 2048 MB, of which 600 MB is cache: 848 MB of room, enough to start.
+  t.check(admissionRefusal(undefined, { used: 1200 * MB, high: 2048 * MB, stall: 0, limitName: "box-a.service" }), null);
+  t.check(admissionRefusal(undefined, { used: 1800 * MB, high: 2048 * MB, stall: 0, limitName: "boxes.slice" }), any(String).includes("all boxes together using 1.76 of 2.00 GB, not counting cache"));
+  t.check(admissionRefusal(undefined, { used: 500 * MB, high: 2048 * MB, stall: 30, limitName: "box-a.service" }), any(String).includes("waiting on memory 30% of the time"));
 });
