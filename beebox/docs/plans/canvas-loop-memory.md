@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop memory: drop duplicate data, size caches to the view, and guard headless figure runs"
-status: draft
+status: partial
 workstream: canvas-brushes
 issues:
   - ../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md
@@ -204,3 +204,27 @@ None: the agent-facing change is one line in the figure guidance and the refusal
 ## Rollout shape
 
 All tracks land together after cross-model review and the boxholder's yes. Track 1 needs no migration; it is active on the next deploy. Server renders of the map stay off until Track 1 is deployed and the headless acceptance run (b) peaks below 900 MB; Track 1 is best effort, so restoring them also needs one run on production beside an open chat, watched with `memory.current`.
+
+## Outcome (2026-11-29)
+
+Implemented in commits 29df8e9b9, 72690de7a, 699fe167f, 924606a2d and c45590af0. Measured on the map (macOS, Metal):
+
+| Measure | Before | After |
+|---|---|---|
+| `held.meshCpu` | 94.2 MB | 0.47 MB |
+| GPU buffers created in a pan session | ~104,000 | 1,401 |
+| `writeBuffer` calls in a pan session | ~328,000 | 2,059 |
+| Page process `partition_alloc` (memory-infra) | 201 MB | 74 MB |
+| Pool texture creations in a pan session | 1,186 | 678 |
+| Map frame p50 | 30.0 ms | 27.3 ms |
+| Browser GPU + page process footprint after the pan script | 1,740 MB | 1,481 MB |
+| Headless child peak RSS, a capture every frame (60) | 2,058 MB | 1,134 MB |
+| Headless child peak RSS, `--frames 60 --every 1000` | 1,080–1,170 MB | 1,077 MB |
+
+Not shipped, after measurement: Track 4 (`r16float` failed the tolerance at about 16 opposing windings per pixel; filed as `issues/bugs/2026-11-29-canvas-loop-r16float-coverage-overlap-error.md`) and Track 5 (256 or 384 rows were 8–12% slower per frame).
+
+Deviations: Track 6 keeps a free texture up to 30 unused frames under a 32 MB idle cap, instead of a one-frame trim; Track 7 also evicts `v.pixels` images (the map's photo is one); Track 10 (per-frame buffer arena) was added from Track 0's census.
+
+The headless estimate in *Smallest fix and budget* did not hold. The child's peak at sparse captures is JS heap about 360 MB (under the 384 MB cap), external buffers about 114 MB, Dawn about 250 MB, and the figure's GPU objects about 350 MB, which on Metal and on the server's software Vulkan are host memory. The `meshCpu` arrays were outside the V8 heap figure but inside RSS; their removal is offset by V8 using the heap up to its cap. Further headless reductions (a lower heap cap, smaller kept still layers, a smaller headless canvas) need a follow-up plan.
+
+Open human decisions: a hard per-render memory limit outside the box's cgroup, and a guarantee for the render when its `figure run` parent dies abruptly.
