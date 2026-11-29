@@ -134,10 +134,11 @@ export class GpuRenderer {
     this.#mesh = new Meshes(gpu.device, { on: options?.meshes ?? true, caches });
   }
 
-  /** Textures the renderer holds between frames, and their size. */
-  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number } & Meshes["held"] {
+  /** What the renderer holds between frames: textures and their size, kept rasters and meshes, and the buffer arena's pages on the GPU (`arenaBytes`) and their CPU copies (`arenaCpu`). */
+  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number; arenaBytes: number; arenaCpu: number } & Meshes["held"] {
     const r = this.#rasters.held;
-    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, ...this.#mesh.held };
+    const arena = this.#arena.bytes;
+    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, arenaBytes: arena.gpu, arenaCpu: arena.cpu, ...this.#mesh.held };
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
@@ -318,7 +319,11 @@ export class GpuRenderer {
       const out = this.#encode(scene, { ...a, temp, tiles });
       // Popped in the same synchronous step as the pushes and the encode, so no other figure on the device can take this frame's scopes.
       const errors = await scopes.popAll();
-      if (errors.length > 0) throw new GpuRenderError({ detail: errors.map((e) => e.message).join("; ") });
+      if (errors.length > 0) {
+        // A page that failed to allocate reports its size all the same: drop every page so the next frame makes its own.
+        this.#arena.destroy();
+        throw new GpuRenderError({ detail: errors.map((e) => e.message).join("; ") });
+      }
       for (const t of tiles) this.#rasters.store(t.version, t);
       kept = true;
       const result = await finish(out);
