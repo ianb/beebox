@@ -156,7 +156,7 @@ are the ones already visible in `ios-app/BeeBox/Services/`.
   with `API_DEPRECATED_WITH_REPLACEMENT(...)`. Both constants are `0x4` and
   `allowBluetoothHFP` is `API_AVAILABLE(ios(1.0))`, so the replacement needs
   no availability guard at the iOS 17 deployment target. Apple confirmed the
-  behaviour is identical and that the iOS 8 deprecation annotation is a
+  behavior is identical and that the iOS 8 deprecation annotation is a
   mistake:
   [Apple Developer Forums](https://developer.apple.com/forums/thread/797379),
   [Swift Forums](https://forums.swift.org/t/xcode-26-avaudiosession-categoryoptions-allowbluetooth-deprecated/80956).
@@ -196,7 +196,7 @@ are the ones already visible in `ios-app/BeeBox/Services/`.
   I/O; `category` is a separate property set only through `setCategory` and is
   read back through `AVAudioSession.sharedInstance().category`. No API resets
   it. The issue assumed the existing `setActive(false)` calls were enough to
-  restore playback behaviour. They are not, and that is why the symptom
+  restore playback behavior. They are not, and that is why the symptom
   outlives the recording.
 - **Bluetooth route changes break a running `AVAudioEngine` tap.** Connecting a
   Bluetooth device switches the engine's input format (commonly 44.1 kHz to
@@ -307,7 +307,7 @@ Each option, with its reason:
   `if #available(iOS 26.0, *)`, per `ios-app/AGENTS.md:36`. On supporting
   AirPods it keeps full-bandwidth audio in both directions; elsewhere the
   header specifies HFP fallback (`:594`), which is the pre-iOS-26
-  behaviour. There is no downside branch to write.
+  behavior. There is no downside branch to write.
 - **`.playback` for idle.** A2DP is implicitly available for output-only
   categories (`:530-531`), and no dynamics processing is disabled, so playback
   is full-volume on Bluetooth. `.playback` ignores the ring/silent switch —
@@ -323,7 +323,7 @@ Each option, with its reason:
 and `prepareIdle()`. The role stays on the pure function, not on the protocol:
 `activate(role: .idle)` would be representable and wrong, since idle is
 installed without activating (cross-model review, 2026-07-31).
-`CaptureAudioSessionControlling` is deleted in favour of it — one protocol,
+`CaptureAudioSessionControlling` is deleted in favor of it — one protocol,
 not two.
 
 **First implementation chunk.** The new file plus
@@ -438,7 +438,7 @@ No critical gaps. Every row below has either a test or a visible failure.
 | Bluetooth device connects mid-dictation | No — needs hardware | Track 3, same path | Clear |
 | Recording starts while a phone call holds the microphone | No | Existing: `setActive(true)` fails with `InsufficientPriority` (`AVAudioSession.h:249-251`) into the same throw path | Clear |
 | App is backgrounded during capture | No — the observer at `CaptureAcquisition.swift:696-702` has no test; `CaptureAudioSessionTests` covers the equivalent `stop(reason: .interruption)` path, not the notification itself | Existing; unchanged by this plan | Clear |
-| `.playback` idle category plays an earcon while the phone's silent switch is on | No | None — this is the deliberate behaviour change | Clear — deliberate; speech output is not a ringer, decided 2026-07-31 |
+| `.playback` idle category plays an earcon while the phone's silent switch is on | No | None — this is the deliberate behavior change | Clear — deliberate; speech output is not a ringer, decided 2026-07-31 |
 
 ## Agent-flow / user-flow edge cases
 
@@ -489,7 +489,7 @@ modes table above.
 - **`AVAudioSession.setPrefersNoInterruptionsFromSystemAlerts`**, which the
   header recommends alongside high-quality recording
   (`AVAudioSessionTypes.h:600-601`). It suppresses call ringtones during
-  recording — a behaviour change with its own consequences, and not part of
+  recording — a behavior change with its own consequences, and not part of
   the reported bug.
 
 ## Open design questions
@@ -615,7 +615,7 @@ headphones or a speaker paired:
    and that starting dictation again immediately afterwards works — that
    second start is what a leaked input tap would kill.
 7. With the ring/silent switch on, confirm speech output and voice memos
-   still play — that is the intended behaviour of the `.playback` idle
+   still play — that is the intended behavior of the `.playback` idle
    category, not a defect.
 8. While music or a podcast is playing from another app, play a voice memo.
    Confirm both are audible: the idle category mixes rather than ducking.

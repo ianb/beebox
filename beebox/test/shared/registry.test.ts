@@ -19,8 +19,8 @@ const verb = (name: string): Verb => ({ name: () => name });
 // ## A list with a key function
 //
 // Unordered registries sort by key, so a reorder in the file is not a
-// behaviour change.
-void test("Unordered registries sort by key, so a reorder in the file is not a behaviour...", async (t) => {
+// behavior change.
+void test("Unordered registries sort by key, so a reorder in the file is not a behavior...", async (t) => {
   const verbs = defineRegistry<Verb>({
     directory: "./commands",
     entry: "command",

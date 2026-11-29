@@ -74,7 +74,7 @@ requires the export). The CLI warning is dropped. The critical-gap note now
 says the React figure and the playground skip the type check.
 
 ### 8. Merging changes a gesture's meaning and can record an unparsable line
-**Verdict:** accepted. Merging pinches about different centres loses
+**Verdict:** accepted. Merging pinches about different centers loses
 movement, and opposite wheel deltas sum to a forbidden zero. **Change:** one
 intent per DOM event, no rounding of `dx`, `dy`, `scale`; zero samples
 dropped at the DOM; a parity test replays `eventsJSON()` through `teaRun`.
@@ -188,7 +188,7 @@ Codex gpt-6.2-sol (`bin/cross-model-run --engine codex`), plan mode, on the
 - Whether two touches under `pan-x pan-y` reach the page as two pointers on
   iOS Safari and Android Chrome: unverified; a device check gates the touch
   chunk.
-- Safari behaviour rests on cited WebKit sources, not a device run yet.
+- Safari behavior rests on cited WebKit sources, not a device run yet.
 - `cancelled` on `mouseup` is a small change to a message every sketch
   receives (decision 2 in the plan).
 - Further rounds would be verification only, per the cross-model rules.

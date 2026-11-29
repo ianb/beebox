@@ -35,7 +35,7 @@ way: a component is a plain function of `v` and props.
 | `v.paper(settings)` changes canvas-wide state | sets the paper for the rest of the current group, picture or scene | No hidden state (R9). |
 | `at` translate, rotate, scale | adds `skew`, `matrix` | Covers `v.ctx.transform`. |
 | stroke style | adds `cap`, `join` | `pelican-bicycle` set `lineCap` through `v.ctx`. |
-| group effects: colour, blur, glow, shadow | adds `wash`, `hatching`, `paper` | Painterly effects on any group. |
+| group effects: color, blur, glow, shadow | adds `wash`, `hatching`, `paper` | Painterly effects on any group. |
 | (none) | `style.effects` | Effects on one shape. |
 | (none) | `group({ lighting })`, `v.light`, `style.material` | Lighting, rhyming with Godot 2D lights (`energy`, `color`, `height`) and occluders (`castsShadow`). |
 | (none) | `v.pixels(options, fill)` | A fixed-resolution image from computed pixels. |
@@ -74,7 +74,7 @@ brush preset's (`marker` multiplies). Today an explicit `"normal"` still falls
 back to the brush's blend (`canvas-loop/src/core/painter/core.ts:410`);
 **decision 8** changes that, so `blend: "normal"` means normal. `erase` removes target alpha
 by the shape's coverage times its paint's alpha (an `rgba(0,0,0,0.5)` erase
-removes half), as today. `weight: 0` draws no stroke. A colour the runtime
+removes half), as today. `weight: 0` draws no stroke. A color the runtime
 cannot parse is an error when the call is recorded. `smudge` and `wet` read the target as it is when the
 stroke starts (and, for `smudge`, as it changes along the stroke). Near an
 edge of the target, the pickup patch is moved inside the target, as today, so
@@ -100,7 +100,7 @@ behave the same (today they already do, by different means:
 
 **R5, group.** The body draws into a new transparent layer. Then, in order:
 1. lighting, if the group is lit (R8);
-2. effects, in their fixed order: colour adjustments, blur, wash, hatching,
+2. effects, in their fixed order: color adjustments, blur, wash, hatching,
    paper; glow and shadow are drawn beneath the result, made from the layer
    as it was before these effects (today's glow source,
    `canvas-loop/src/core/painter/effects.ts:138`);
@@ -133,25 +133,25 @@ Replay, not a stretched bitmap, is the meaning. A renderer may reuse a raster
 only where the result matches (section 6).
 
 **R8, lit group.** Lighting has its own scope, separate from isolation.
-- **Materials are a second layer.** Alongside colour, the body draws a
+- **Materials are a second layer.** Alongside color, the body draws a
   material layer: each pixel holds surface direction (from `bevel` and
   `relief`), `shine`, `emissive` and shadow-casting amount, with coverage.
   Shapes without a material draw flat matte into it. The material layer
-  composites the way colour does, by coverage: a shape at 10% alpha moves the
+  composites the way color does, by coverage: a shape at 10% alpha moves the
   material underneath 10% of the way toward its own (so a faint overlay barely
-  changes what is below), `erase` removes material coverage with colour
+  changes what is below), `erase` removes material coverage with color
   coverage, and `clip`, `mask` and `opacity` cut both alike.
-- **Effects touch colour, not material.** Blur, wash, hatching and paper change
-  colour only. Pixels that a glow adds are emissive (a glow is light); pixels
-  that a shadow adds are flat matte. A smudge moves colour, not material.
+- **Effects touch color, not material.** Blur, wash, hatching and paper change
+  color only. Pixels that a glow adds are emissive (a glow is light); pixels
+  that a shadow adds are flat matte. A smudge moves color, not material.
 - **Lights.** Every `light` inside the body, at any depth and inside placed
   pictures, lights the group, transformed by its placement: a picture holding
   a lamp brings its light wherever it is placed. A `light` inside a mask body
   does nothing and warns; mask artwork contributes no material.
-- **Shading.** After the body, each pixel is lit: colour × ((1 − e)(ambient +
+- **Shading.** After the body, each pixel is lit: color × ((1 − e)(ambient +
   the lights' sum, each blocked by casters between it and the pixel) + e),
   where e is the pixel's emissive amount. A fully emissive pixel keeps its
-  colour whatever the lighting; this is what makes a nested lit group's result
+  color whatever the lighting; this is what makes a nested lit group's result
   (emissive to the outer group) not lit twice.
   Casters are the material layer's shadow-casting amount, so a half-transparent
   or half-erased caster blocks half as much.
@@ -247,7 +247,7 @@ The renderer, not the sketch, decides what to keep. It may keep:
 - a rasterized group or picture layer whose recorded data, placement scale and
   rotation, pixel ratio, paper and fonts are unchanged (a move by whole device
   pixels may reuse it);
-- inside a lit group, the colour and material layers of a static subtree, but
+- inside a lit group, the color and material layers of a static subtree, but
   never the lit result while any light in the group changes.
 
 A picture whose body measured text is recorded again when fonts finish
@@ -358,7 +358,7 @@ remain Stage 3 probes.
 | Brushes: ink, marker, pencil, chalk, airbrush, wash, bristle | unchanged; section 9 |
 | Brushes: smudge, wet | unchanged; R1; error with effects (R2) |
 | Brush fields: grain, hue jitter, pressure, wobble, seed, faint, spacing, scatter, size jitter | unchanged; seed per section 4 |
-| Effects: colour adjustments, blur, glow, shadow | unchanged; lengths per section 4 |
+| Effects: color adjustments, blur, glow, shadow | unchanged; lengths per section 4 |
 | Opacity, blends, erase, mask, single and union clip, `at`, `group` | R1–R6 |
 | Paper grain, paper texture | R9; `effects.paper` |
 | Text drawing, measurement, warnings | unchanged; sections 7, 10 |
@@ -370,7 +370,7 @@ No row is dropped.
 
 ## 12. Decisions for the boxholder
 
-Behaviour that changes from today, or new policy. Each needs a yes or no.
+Behavior that changes from today, or new policy. Each needs a yes or no.
 1. **Effects follow their group's transform:** lengths scale, and offsets and
    angles rotate and skew with it (section 4). Today they stay in canvas
    pixels and canvas directions.
@@ -378,7 +378,7 @@ Behaviour that changes from today, or new policy. Each needs a yes or no.
    Today, inside a sprite, it keeps text inside the canvas.
 3. **Pictures keep what overflows their box.** Today sprites cut glows and
    shadows at their edge.
-4. **`effects.paper` darkens colour only where the group drew and leaves alpha
+4. **`effects.paper` darkens color only where the group drew and leaves alpha
    unchanged,** using the scope's paper (R9). Today `paperTexture` multiplies a
    paper layer over everything drawn so far and paints into transparent areas.
 5. **New lighting policy** (no lighting exists today): lights inside a picture
@@ -456,7 +456,7 @@ From `stage2-findings.md`:
 
 From the Stage 4 builder (chunks 1–2):
 - **Erase** removes coverage times paint alpha (R1). `weight: 0` means no
-  stroke. An unparsable colour is an error at the call.
+  stroke. An unparsable color is an error at the call.
 - **`at` order:** the options compose as Canvas2D calls in this order:
   `matrix`, `translate`, `rotate`, `skew`, `scale`. So `scale` acts on points
   first and `matrix` last.
@@ -467,7 +467,7 @@ From the Stage 4 builder (chunks 1–2):
   these and says so with an error).
 - **`background`** inside a group or clip fills the canvas rectangle into the
   current layer, inside any clip, as today.
-- **Gradients** interpolate unpremultiplied colours, as Canvas2D and Skia do.
+- **Gradients** interpolate unpremultiplied colors, as Canvas2D and Skia do.
 - **`noise`** is seeded by the run's seed (the same seed as `u.random`), so
   `--seed` changes it and two runs with one seed agree.
 
@@ -495,18 +495,18 @@ From the Stage 4 builder (chunks 1–2):
 
 ## 17. Draft 2.5: lighting and effect details settled in chunk 4
 
-- **Shading** is colour × ((1 − e)(ambient + lights) + e) (R8, corrected: the
-  earlier `+ colour × emissive` lit emissive pixels twice).
+- **Shading** is color × ((1 − e)(ambient + lights) + e) (R8, corrected: the
+  earlier `+ color × emissive` lit emissive pixels twice).
 - **Material values** used for shading are per unit of material coverage, so
   a half-transparent emissive or shiny shape keeps its full emission or shine
   at half coverage; the shadow-casting amount stays coverage-weighted.
-- **Masks** cut material by the mask artwork's colour alpha (including its
-  effects), exactly as they cut colour.
-- **A nested lit group's** emissive coverage is its finished colour alpha
+- **Masks** cut material by the mask artwork's color alpha (including its
+  effects), exactly as they cut color.
+- **A nested lit group's** emissive coverage is its finished color alpha
   (effects included).
 - **Material composites with normal blend,** whatever the shape's blend.
-- **Units:** light and ambient colours are sRGB values applied to linear
-  surface colour; the result clips at 1. There is no tone curve yet.
+- **Units:** light and ambient colors are sRGB values applied to linear
+  surface color; the result clips at 1. There is no tone curve yet.
 - **Directional lights:** `height` is an elevation slope (height ÷ 100).
 - **Casters** all stand at one fixed height (32 units in the lit group's
   coordinates); a caster does not shadow itself or another caster. Caster
@@ -572,7 +572,7 @@ From the Stage 4 builder (chunks 1–2):
   layer.
 - **A caster's outline pixel** is partly the caster and partly what lies
   below it: each light's visibility is taken at both heights and mixed by
-  each part's share of the pixel's colour.
+  each part's share of the pixel's color.
 - **Wash:** granulation is faint and has no per-pixel term. `blotch` adds
   pooling at a shape's scale and, above about 0.2, occasional blooms;
   `edges` adds a drying line whose strength wanders, more pigment toward a
@@ -581,7 +581,7 @@ From the Stage 4 builder (chunks 1–2):
   range stays bare; half tones take single lines, shadows crossed lines,
   the darkest a third family near the first. Lines turn toward the tone's
   contours (up to 0.35 rad) only where the tone changes strongly, and under
-  them the colour lifts toward paper, so the lines carry the tone.
+  them the color lifts toward paper, so the lines carry the tone.
 
 ## 20. Draft 2.8: browser mount and sleep (chunk 6a)
 
@@ -612,7 +612,7 @@ From the Stage 4 builder (chunks 1–2):
   the material layer like the other material values, so a placement's
   `material` can supply it.
 - **One light, several washed groups.** A light lights only the nearest lit
-  group around it. To light neighbouring parts that each have their own
+  group around it. To light neighboring parts that each have their own
   wash, draw one lit group around them and give each part its wash as an
   inner group; the lights go in the outer lit group. A light across separate
   lit groups is not planned until box agents need it.

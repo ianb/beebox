@@ -18,7 +18,7 @@ const FILLER = "remembered ".repeat(Math.ceil(SECTION_SPLIT_THRESHOLD / 20));
 const FRIENDS = [
   "---",
   "title: Friends",
-  "contains: Marisol and Noor, the neighbours who host the summer potluck",
+  "contains: Marisol and Noor, the neighbors who host the summer potluck",
   "---",
   "People I keep up with.",
   "",
@@ -42,7 +42,7 @@ void test("a section result previews its own text under the card's title", async
     fragment: "/Bram",
     kind: "doc",
     title: "Friends",
-    contains: "Marisol and Noor, the neighbours who host the summer potluck",
+    contains: "Marisol and Noor, the neighbors who host the summer potluck",
     excerpt: "Bram moved to Leeds; unsure of his new phone number. remembered remembered remembered remembered remembered remembered remembered...",
   }]);
 });
@@ -53,6 +53,6 @@ void test("a title or summary query finds the card once, not every section", asy
   await box.write("_content/people/Friends.doc.card", FRIENDS);
 
   const byTitle = await searchBox(box.root, { query: "Friends", mode: "text", pathPrefix: "_content/people/" });
-  const bySummary = await searchBox(box.root, { query: "neighbours", mode: "text", pathPrefix: "_content/people/" });
+  const bySummary = await searchBox(box.root, { query: "neighbors", mode: "text", pathPrefix: "_content/people/" });
   t.check([byTitle.results.map((r) => r.fragment), bySummary.results.map((r) => r.fragment)], [[""], [""]]);
 });

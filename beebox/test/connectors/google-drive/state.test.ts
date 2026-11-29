@@ -70,7 +70,7 @@ void test("A sync that updated file A and discovered new file C, merged against 
   //
   // The IDs the connector itself trashed are merged as a set: this writer's
   // additions land, this writer's removals (an ID whose card it just re-created)
-  // are honoured, and an ID a concurrent writer added survives untouched.
+  // are honored, and an ID a concurrent writer added survives untouched.
 
   const snap3 = driveState({ files: {}, driveTrashed: ["gone", "restored"] });
   const fresh3 = driveState({ files: {}, driveTrashed: ["gone", "restored", "concurrent"] });

@@ -72,7 +72,7 @@ export function DocumentIcon() {
     const src = mark.symbol?.src;
     const glyph = mark.symbol?.glyph;
     // A title bar takes a character, never an SVG — which is why the mark's
-    // text form is the one that survives into a favicon, colours dropped.
+    // text form is the one that survives into a favicon, colors dropped.
     if (src !== undefined) href = apiFileUrl(boxSlug, src);
     else if (glyph !== undefined && glyph !== "") href = emojiFaviconUri(glyph);
   }

@@ -87,7 +87,7 @@ Writes, exhaustively:
    viewport. The reply streams in below it and fills the screen without any
    scrolling. If the reply outgrows the screen, it continues below the fold;
    the scroll-to-bottom button shows. (The boxholder's proposal and the
-   ChatGPT/claude.ai behaviour.) The last turn uses a viewport-sized minimum
+   ChatGPT/claude.ai behavior.) The last turn uses a viewport-sized minimum
    (the scroller is a size container) so "at the top" is reachable when the
    reply is short. The current implementation expresses this with
    `SEND_SPACER_MIN_HEIGHT` in [the spacer
@@ -166,7 +166,7 @@ add the rule only if they miss it.
 - `use-stick-to-bottom` (the library the current design mirrors) *is* the
   current model — position-classified following — so adopting it would be the
   same code with less control.
-- The model above needs ~180 lines and every line is device-behaviour we need to
+- The model above needs ~180 lines and every line is device-behavior we need to
   own. A dependency adds review surface and removes the harness's ability to
   swap controllers.
 - Platform primitives: CSS scroll anchoring (`overflow-anchor`) would do rule

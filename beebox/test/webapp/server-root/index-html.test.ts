@@ -36,10 +36,10 @@ void test("The document is served before a route is resolved, so the page half g
 
 // ## A text symbol gets both an SVG and a PNG icon
 //
-// The colour `data:` SVG is what a browser draws when it can. Safari gained
+// The color `data:` SVG is what a browser draws when it can. Safari gained
 // SVG-favicon support only in version 26, so the box's own PNG is declared
 // alongside it and `type=` lets each browser take the one it renders.
-void test("The colour data: SVG is what a browser draws when it can.", async (t) => {
+void test("The color data: SVG is what a browser draws when it can.", async (t) => {
   const stamped = stamp({ name: "Kitchen", symbol: { glyph: "🍳" } });
   const icons = iconsOf(stamped);
   t.check([icons[0]?.startsWith("data:image/svg+xml,"), decodeURIComponent(icons[0] ?? "").includes("🍳"), icons[1]].join(" | "), "true | true | /kitchen/icon-192.png");

@@ -12,7 +12,7 @@
 #   3. Fast-forward advances to the next segment.
 #   4. Stop ends playback.
 #   5. Replay-from jumps to the chosen segment.
-#   6. Menu disabled states when idle (Stop / Fast-forward greyed).
+#   6. Menu disabled states when idle (Stop / Fast-forward grayed).
 #   7. Generation failures remain visible while later segments play.
 #   8. Browser media rejections are reported as failures, not success.
 #

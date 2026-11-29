@@ -17,7 +17,7 @@ import { localOrigin, readOrCreateOriginId } from "../../../../src/core/chat/ses
 // ## the first read mints the id; later reads return the same one
 //
 // `BBX_ORIGIN_ID_FILE` points the helper somewhere other than the real per-user
-// state dir — nothing else about the behaviour changes.
+// state dir — nothing else about the behavior changes.
 void test("BBXORIGINIDFILE points the helper somewhere other than the real per-user stat...", async (t) => {
   t.teardown(async () => {
     try {

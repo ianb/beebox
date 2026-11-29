@@ -129,7 +129,7 @@ Searched to re-verify the conclusions in
   still report Docling struggling on scanned/handwritten input —
   https://slavadubrov.github.io/blog/2026/03/04/ocr-guide/
 - 2026 guidance splits by document type rather than crowning one tool; forms
-  favour OCR pipelines, receipts favour LLM extraction —
+  favor OCR pipelines, receipts favor LLM extraction —
   https://www.vellum.ai/blog/document-data-extraction-llms-vs-ocrs
 - Retry vocabulary is unchanged and canonical: circuit breaker, exponential
   backoff with jitter, retry budget, dead-letter/poison-message —
@@ -252,7 +252,7 @@ it was never established. Leaving that in place means the next expired
 credential on any box re-runs the same loop, and nothing in the system will
 say so.
 
-Track 2 could be dropped in favour of Track 1 alone: a bounded retry stops the
+Track 2 could be dropped in favor of Track 1 alone: a bounded retry stops the
 loop even if the signal stays coarse. That is a real option, and it is the
 cut to make if this plan needs shrinking. It is kept because without it the
 scan pipeline still *stops working* on a box with an unrelated broken
@@ -334,7 +334,7 @@ questions, not its own plan.
   agents do not change credentials. This plan makes the pipeline tolerate it.
 - **Widening the photo flow's own question vocabulary.** Track 3 stops
   documents reaching it, which is the reachable harm. If genuinely-photo
-  material still lands in `unsure`, that is the pre-existing behaviour and out
+  material still lands in `unsure`, that is the pre-existing behavior and out
   of scope here.
 - **The scan guide card as a dispatch input.** The idea that a folder or box
   can *declare* it holds documents is attractive and was raised in the issue,
@@ -360,7 +360,7 @@ questions, not its own plan.
   is cut.
 - **A persistently failing upload still retries on the 6-hour GC sweep and at
   every box start.** SETTLED 2026-09-06, boxholder: *"I guess every 6 hours is
-  okay."* Accepted as documented behaviour rather than fixed. The in-process
+  okay."* Accepted as documented behavior rather than fixed. The in-process
   cap stops the fast re-arm; what remains is a slow poll, and bounding it would
   need durable per-entry dead-letter state for a failure mode that has not been
   observed.

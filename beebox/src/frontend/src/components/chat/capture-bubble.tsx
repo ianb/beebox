@@ -142,7 +142,7 @@ function CameraIcon() {
   );
 }
 
-/** Dot colour per settled phase — the caption's status light. A working capture pulses (`LiveDot`). */
+/** Dot color per settled phase — the caption's status light. A working capture pulses (`LiveDot`). */
 const SETTLED_DOT: Record<Exclude<CaptureBubblePhase, "working">, string> = {
   resolved: "bg-success",
   "failed-fresh": "bg-danger",

@@ -160,8 +160,8 @@ reference PNG crops, golden expansion numbers (JSON), the gate's crops.
 - **The kind painters.** `core/brush/render/kinds.ts:58-89` `paintStamp`,
   `:179-210` `paintBristle`, `:26-52` `paintInk` (perfect-freehand). Port
   stamp and bristle; ink depends on the gate.
-- **Colour jitter.** `core/brush/render/ink.ts:22-30` `jitteredInk` and
-  `colour.ts:79-82` `shiftColour` (HSL). Port.
+- **Color jitter.** `core/brush/render/ink.ts:22-30` `jitteredInk` and
+  `color.ts:79-82` `shiftColor` (HSL). Port.
 - **The mark atlas.** `gpu/mark-atlas.ts:108-128` packs marks into slots and
   lays dabs (one instanced draw) and bristle runs (one triangle-list draw) per
   page. `gpu/shader-mark.ts:7-9`: *"Tips and distances are computed in the
@@ -227,7 +227,7 @@ Existing names are kept. New nouns:
   `f32`), its exact sample count from `resample`'s loop, its step, its seed
   (`hashNumbers([i], seed)`, `expand.ts:116`). Not samples.
 - **Prepared stroke** (new). A stroke's prepared contours, brush space `b`
-  and `q` (`expand.ts:66`), its jitter base colour and a conservative
+  and `q` (`expand.ts:66`), its jitter base color and a conservative
   brush-space box. Identified by today's expansion key (`expand.ts:161`).
   Kept by `BrushExpander` as `MarkSet` is today.
 - **Sample** (existing CPU type, `core/brush/sample.ts:5`). On the GPU, one
@@ -246,7 +246,7 @@ Existing names are kept. New nouns:
 - **Expansion pass** (new). The compute work of one batch: entry points
   `samples`, `dabs`, `capsules`, `bristles`.
 - **Capsule** (new, if the gate passes). One ink segment between consecutive
-  samples: two centres and two radii, drawn into the mark atlas with `max`
+  samples: two centers and two radii, drawn into the mark atlas with `max`
   blending.
 - **Dab** and **Run** (existing, `brush/record-ctx.ts:10-24`); their instance
   layouts stay (`DAB_FLOATS = 12`, `RUN_FLOATS = 24`, `mark-atlas.ts:17-18`).
@@ -268,7 +268,7 @@ chunk 6.
 | `ink` (ink, marker) | CPU perfect-freehand, a coverage piece | **decided at the chunk 1 gate**: capsules (compute, entry `capsules`, plus a capsule draw) or the fallback (one GPU thread per contour runs perfect-freehand's outline) | the capsule union is order-independent; perfect-freehand's outline is sequential per stroke |
 | `bristle` (bristle) | CPU `paintBristle` | after the stop point: **compute**, entry `bristles`, one thread per bristle walking its samples | runs break where the alpha level changes and take the run's average width (`kinds.ts:160`); a sequential walk per bristle keeps that rule exactly |
 | `smear` (smudge, wet) | CPU samples; one workgroup per stroke | after the stop point: **samples from the `samples` entry**; the smear pass stays | the smear is order-dependent (`coverage-matrix.md:61`) |
-| Hue and light jitter (stamp, bristle) | CPU `jitteredInk` | **in the `dabs` and `bristles` entries** | a WGSL `shiftColour` per dab or bristle index |
+| Hue and light jitter (stamp, bristle) | CPU `jitteredInk` | **in the `dabs` and `bristles` entries** | a WGSL `shiftColor` per dab or bristle index |
 | Hatching effect | fragment shader (`gpu/shader-painterly.ts:249`) | **no change** | not brush expansion |
 | Hatch marks drawn with a brush (`walker-sheet/ink-tea.ts:89`) | stamp | as stamp | a brushed path |
 | Dashes on plain strokes | CPU `geometry/dash.ts` | **no change** | not brush expansion |
@@ -304,7 +304,7 @@ The CPU decides, per contour and once, everything that sets an index:
 Per kind, short and closed contours:
 - **Stamp:** one sample, one dab, as today.
 - **Ink, one sample:** a disc of radius `r(p)` at the sample. Today
-  perfect-freehand draws a single point as an off-centre dot (measured: for
+  perfect-freehand draws a single point as an off-center dot (measured: for
   one point of size 4 at pressure 1, outline distances from the point run
   from 1.62 to 4.41). The gate shows this case.
 - **Ink, closed:** the samples already end at the start (step 1), so no extra
@@ -315,13 +315,13 @@ Per kind, short and closed contours:
 ### Ink: capsule geometry (if the gate passes)
 
 For a segment from `A` (radius `rA`) to `B` (radius `rB`), length `L`, and a
-pixel centre `q` in the mark's own pixels:
+pixel center `q` in the mark's own pixels:
 - `t = clamp(dot(q − A, B − A) / L², 0, 1)`; `c = A + t (B − A)`;
 - `d = |q − c|`, the **unsigned** distance from the axis segment, `d ≥ 0`;
 - `r = rA + t (rB − rA)`;
 - coverage `= max(0, min(d + 0.5, r) − max(d − 0.5, −r))`: the length of the
   pixel's span `[d − 0.5, d + 0.5]` inside the band `[−r, r]`, the 1-D box
-  filter the bristle run shader uses across its centreline
+  filter the bristle run shader uses across its centerline
   (`shader-mark.ts:68`). Examples: `r = 2, d = 3` gives 0; `r = 2, d = 2`
   gives 0.5; `r = 0.3, d = 0` gives 0.6, so lines under one pixel keep their
   tone.
@@ -436,7 +436,7 @@ later render passes. Frame memory for brushes is then at most two buffers of
 - **Fallback ink outline:** only between contours; one contour must fit.
 - **Bristle:** only between bristles or contours; a bristle's whole run list
   depends on its whole contour (run breaks, average width per run,
-  `kinds.ts:160`; mitres need the neighbours, `mark-atlas.ts:23-53`). Its
+  `kinds.ts:160`; miters need the neighbors, `mark-atlas.ts:23-53`). Its
   output is `(n − 1) × 6 × 96` bytes for `n` samples, so one bristle fits in
   64 MiB up to about 116,000 samples. A bristle over that is an error that
   names the call. (A 64-bristle stroke of 4,000 samples, 141 MiB in all,
@@ -627,12 +627,12 @@ by the same WebGPU renderer.
 - **What.** The `dabs` entry writes one `DAB_FLOATS` instance per stamp
   sample: size jitter and scatter (`randOf(11)`, `randOf(12)`,
   `kinds.ts:54-55`), radius and alpha (`kinds.ts:64-65`), tip, and jitter
-  colour (channels 13 and 14). Positions are `e · p + offset` in the mark's
+  color (channels 13 and 14). Positions are `e · p + offset` in the mark's
   own pixels. A stamp mark's box is the prepared stroke's box grown by
   `width / 2 × (1 + sizeJitter / 2) + scatter × width / 2 + wobble + 1`,
   mapped by `e` and translated.
 - **Tests.** Dab readback against the CPU dabs after `linMarks`: same count,
-  centres within 2e-3 device px, radius and alpha within 1e-4, the same
+  centers within 2e-3 device px, radius and alpha within 1e-4, the same
   zero-alpha dabs, and **RGB within 1/255 for a stamp with nonzero
   `hueJitter` and `lightJitter`** (a new case; the brush sheet has none). A
   bounds test at the extremes of `scatter`, `sizeJitter` and `wobble`.
@@ -673,8 +673,8 @@ by the same WebGPU renderer.
     - focused contours: 1,049 dabs;
     - walker frame 0: 72,655 dabs.
 
-    Largest differences: centre 4.7e-4 device px, radius 6.2e-6, alpha
-    2.6e-7. A new jitter case (`test/gpu/stamps.ts`) covers grey, wrap-around
+    Largest differences: center 4.7e-4 device px, radius 6.2e-6, alpha
+    2.6e-7. A new jitter case (`test/gpu/stamps.ts`) covers gray, wrap-around
     hue, near white and near black, rotation and non-uniform scale, and
     zero-pressure ends: 1,714 dabs, RGB equal, and the same 72 dabs skipped.
     The walker frame at ratio 1 and 2 hashes the same in a child process
@@ -778,7 +778,7 @@ by the same WebGPU renderer.
     - 1,944 capsules in one cell, drawn forward and in reverse: the same
       bytes.
     - A closed bowtie in half-alpha ink and in a marker without grain: the
-      crossing has the side's colour, and no nearby pixel is darker.
+      crossing has the side's color, and no nearby pixel is darker.
     - `brushBlends` and the ink and marker crops of `brushParity` pass
       unchanged. Ink: luminance 0.01%, contrast 0.07%. Marker: 0.05% and
       0.63%.
@@ -1064,7 +1064,7 @@ by the same WebGPU renderer.
 - **What.** The `bristles` entry: one thread per (contour, bristle). It makes
   the bristle (`kinds.ts:104-118`), walks the samples (`kinds.ts:132-153`),
   splits runs where the level changes and shares the boundary point
-  (`kinds.ts:199-204`), and writes each run's mitred strip
+  (`kinds.ts:199-204`), and writes each run's mitered strip
   (`mark-atlas.ts:23-86`, ported) in a fixed range of `(n − 1) × 6`
   vertices; unused vertices are degenerate.
 - **Tests.** Strip readback against the CPU runs (positions within 2e-3 px;
@@ -1080,10 +1080,10 @@ by the same WebGPU renderer.
   - **The entry.** `bristles` is in `gpu/shader-bristle.ts`, included in the
     instances module. One thread per unit (a contour of two or more samples
     and one of its bristles) makes the bristle, walks the samples, breaks runs
-    where the level changes, and writes each drawn run's mitred strip at
+    where the level changes, and writes each drawn run's mitered strip at
     vertices `6j` to `6j + 5` for segment `j`; segments of undrawn runs (level
-    0, or one point) are zeros. A point is computed again for its neighbours'
-    mitres, from a window of three. `Math.round` of the level is
+    0, or one point) are zeros. A point is computed again for its neighbors'
+    miters, from a window of three. `Math.round` of the level is
     `floor(x + 0.5)` (WGSL `round` rounds half to even).
   - **Units and batches.** `bristleUnits` lists the units in packing order
     with each one's first vertex; `planBatches` cuts them as whole spans, so a
@@ -1104,14 +1104,14 @@ by the same WebGPU renderer.
   - **One-sample contours** are dabs laid by `dabs`, as the plan says:
     `bristleDots` turns them into a stamp job (sizeByPressure 0.65, flow,
     opacityByPressure 0, no jitter of size or place, a hard tip), which gives
-    `width / 2 × (0.35 + 0.65 p)`, bristle 0's colour, and alpha `flow`. The
+    `width / 2 × (0.35 + 0.65 p)`, bristle 0's color, and alpha `flow`. The
     job's `dot` flag (stroke word 4) turns off the stamp skip rule, since
     `paintBristle` draws every dot: from the cross-model review, a dot of
     weight 0.1 at ratio 32 (radius 0.05 brush px, 1.6 device px) was skipped.
     A regression test draws it.
   - **The box.** `gpuBox` grows the prepared box by `bristleReach` (the
     outermost bristle and half the thickest) plus the other half of the
-    thickest bristle, since a strip's mitre reaches up to twice its half width
+    thickest bristle, since a strip's miter reaches up to twice its half width
     plus one pixel; then 2 device px after mapping. The nearest strip vertex
     stays 4.9–5.5 px inside its slot at ratio 1 and 8.9–11.2 px at ratio 2.
   - **The named error.** `checkBristles` runs in `gpuMark` at lowering: *"a
@@ -1130,7 +1130,7 @@ by the same WebGPU renderer.
     Brush sheet (70 bristles, 650 runs), a focused sheet (149 bristles, 1,332
     runs, two dots: closed loop, sharp corners, a dry stroke, 1 and 64
     bristles, wobble, rotation and non-uniform scale) and a jitter sheet (168
-    bristles, 1,608 runs, hue and light jitter on grey, wrap-around hue, near
+    bristles, 1,608 runs, hue and light jitter on gray, wrap-around hue, near
     white and near black), at ratio 1 and 2. Largest differences: position
     1.8e-4 px, half width and distance across 7.6e-6, alpha 3.0e-8, RGB 0.
     The level allowance is narrower than the plan's: a bristle is excused only
@@ -1226,7 +1226,7 @@ by the same WebGPU renderer.
   - **The box.** `SmearRec` keeps `reach`, the prepared box mapped by `e`
     (every sample, wobble included); the item's box and `SmearPass.region`
     grow it by the patch size and 2 px and clamp it as before, where they
-    used the dab centres.
+    used the dab centers.
   - **Tests** (`test/gpu/smear.gpu.test.ts`). Dabs against the CPU's on the
     smear sheet with a rotated, scaled, wobbled smudge and a two-contour wet
     stroke (one a single sample): 673 dabs at ratio 1 and 2, position within
@@ -1241,7 +1241,7 @@ by the same WebGPU renderer.
     (`crops8/`): the smudge and the wet stroke. I see no difference. Astra
     (`astra8.out`, sides drawn per window, key in `crops8/key.json`): *"A and
     B preserve the same brush character in both images"*. It also describes
-    "slight differences in the fine vertical streaks" and colour bands at
+    "slight differences in the fine vertical streaks" and color bands at
     enlargement; the pixels do not differ there (0 pixels at ratio 1, 2 at
     ratio 2).
   - **Measurement** (the Stage 3 smear scene: stripes, two ink lines, one
@@ -1288,14 +1288,14 @@ by the same WebGPU renderer.
     focused, walker frame 0), stamp dabs per sample with the skip flag
     (sheet, focused, jitter, far stamp, and every fourth walker stamp
     stroke: 17,985 of 72,655 dabs), bristle runs with each drawn run's
-    mitred sides and the excused flag (sheet and focused at ratio 1 and 2,
+    mitered sides and the excused flag (sheet and focused at ratio 1 and 2,
     jitter at ratio 1 only, the dot at ratio 32), smear dabs, and the thin
     rows' tone of perfect-freehand's outline by exact area. The whole walker
     would have added 0.7 MB, jitter at ratio 2 0.3 MB. The tests rebuild
     `runStrip`'s vertices from the sides and place dabs by the test's own
     transform. With the CPU path still present every readback test passed
     against them, at the differences chunks 2–8 measured.
-  - **Deleted.** `core/brush/render/` (kind painters, dab, ink, colour, the
+  - **Deleted.** `core/brush/render/` (kind painters, dab, ink, color, the
     Canvas2D mark pipeline, the CPU smear), `scene/brush/record-ctx.ts`,
     `expandOnCpu` and `brushSamples` with the CPU sampling around them,
     `linMarks`, the mark atlas's `#lay`, `runStrip` and CPU dab and run
@@ -1378,7 +1378,7 @@ none
 | An output index written twice or not at all | readback tests (chunks 2, 3, 7) | no | silent |
 | A rewritten input buffer within a frame | chunk 5 split test | inputs written once per frame | silent |
 | Run-to-run difference from compiler or resource reuse | new (chunks 3, 5, 9: fresh device, wake, reuse) | fixed indices | clear in tests |
-| Colour jitter wrong | new (chunks 3, 7: RGB readback) | no | silent |
+| Color jitter wrong | new (chunks 3, 7: RGB readback) | no | silent |
 | Lavapipe's reduced storage limit below four | chunk 6 and 9 VM runs | four per entry | clear: pipeline creation throws |
 | The fractional offset rounds and the texture crawls under a whole-pixel move | existing `brushStability` | `f64` offset | clear in tests |
 
@@ -1528,7 +1528,7 @@ Codex (`gpt-6-astra`), `scratch/cross-model/2026-11-15T13-32-47-840Z-codex.md`,
    Chunks 7–9 are now justified by measured benefit and maintenance cost,
    behind a stop point after chunk 6.
 8. **Verification gaps.** Held: the tests share one device
-   (`gpu.test.ts:39`), and no test exercised colour jitter. Determinism is
+   (`gpu.test.ts:39`), and no test exercised color jitter. Determinism is
    now a tested requirement (fresh device, wake, buffer reuse), with RGB
    readback for jitter.
 

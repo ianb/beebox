@@ -8,7 +8,7 @@
  * two-root layout — see `plan:one-root-box-layout`).
  *
  * Prefer the authoritative slug when you have one: a served box carries
- * `box.slug` (honouring `bbx serve --slug`) through `BoxSpec` and the tRPC
+ * `box.slug` (honoring `bbx serve --slug`) through `BoxSpec` and the tRPC
  * context's `ctx.boxSlug`, and that is what the URL prefix, the webhook
  * mount and the push-subscription store are actually keyed by. Derive from
  * disk only where no such slug is threaded (CLI commands, background sweeps,

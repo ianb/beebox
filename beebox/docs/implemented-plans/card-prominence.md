@@ -283,7 +283,7 @@ boxholder on 2026-09-06 (`headline` was rejected as singular and
 top-of-page; `visibility` was rejected because nothing is ever invisible or
 private; `artifact` was rejected because it means both the deliverable and
 the by-product). Each level is an absolute bar the card either meets or
-does not, never a comparison with its neighbours:
+does not, never a comparison with its neighbors:
 
 > **`prominence`** — who a card is for, and whether the box should put it in
 > front of a reader who is looking around rather than looking for it. Leave

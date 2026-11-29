@@ -397,7 +397,7 @@ tags pick the document; the selection picks the place in it.
   document with its `quoted` text, never dropped.
 
 **Comment mode is a toggle, not an always-on click handler.** Selecting text
-never conflicts with a page's own behaviour, but click-to-comment-on-a-block
+never conflicts with a page's own behavior, but click-to-comment-on-a-block
 does — the issues app has buttons and controls on the very elements that would
 be comment targets. So capture follows the precedent already in the codebase:
 `SourceViewOverlay.tsx` toggles with Ctrl+Shift+S and only then treats tagged

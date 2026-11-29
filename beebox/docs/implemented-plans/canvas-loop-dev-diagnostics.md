@@ -192,7 +192,7 @@ Not a BIG CHANGE.
 ## Prior art (external)
 
 No decision here depends on an external premise except the ESLint flat-config
-behaviour in Track 5, and that track uses the same mechanism that
+behavior in Track 5, and that track uses the same mechanism that
 `canvas-loop/eslint.config.ts:24-40` uses today (a block that sets
 `parserOptions.projectService` and the rule, relying on the preset's
 registered `@typescript-eslint` plugin). No search was needed.
@@ -645,7 +645,7 @@ idle tail or a change from the old version. Two additions:
   captured unless they log, so output size barely changes.
 - Before and after each fix, `cli diff` of every scripted snapshot. Accepted
   differences: images' one-frame spin start. Anything else is a bug in the fix.
-- Unit-style run tests for two behaviours the snapshots do not pin: a sound
+- Unit-style run tests for two behaviors the snapshots do not pin: a sound
   bar clicked with no balls falling turns from gold to played after 10 frames,
   and its voice starts on the click's frame.
 
@@ -696,7 +696,7 @@ None. No sub-question needs its own design step.
 | A step sequencer with a still drawing | Track 1 unit test (`sounded`) | redraws that added a voice do not count | — |
 | A fix leaves an idle tail after the last snapshot | tail frames in `examples:check` | Track 6 | clear (check fails) |
 | The sound fix stops ticking while a bar still rings | Track 6 run test | `tick` keeps the frame while a bar rings | clear (test fails) |
-| A voice declared ahead is dropped with spaced neighbours, and the message gives wrong advice | `voice.test.ts` future-start case | message names the cap and the start frame | clear |
+| A voice declared ahead is dropped with spaced neighbors, and the message gives wrong advice | `voice.test.ts` future-start case | message names the cap and the start frame | clear |
 | A sketch's `console.error` would pass `cli run` but fail the gallery | Track 1 test | `errorLines` makes `cli run` exit 1 | clear |
 | A consumer of `recommended` without type-aware setup | — | documented contract; one consumer today | clear (config error) |
 

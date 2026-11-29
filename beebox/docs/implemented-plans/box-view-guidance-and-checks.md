@@ -17,7 +17,7 @@ advice never changes the exit code.
   plan does the box-view items (B1, A5, A6, A7, A9, and the box audits of
   B7) that the first plan, `modern-web-guidance-adoption.md`, left open.
   The issue also lists items this plan does not touch (its 2026-11-11 note:
-  the dev-agent skill, modal-toast behaviour B11, an HSTS check at the
+  the dev-agent skill, modal-toast behavior B11, an HSTS check at the
   edge, Trusted Types F4), so landing this plan does not close it.
 - `issues/exploration/2026-09-30-replace-or-back-prompt-rules-with-lints.md`:
   this plan backs views-doc rules with checks; the issue's scope is wider.

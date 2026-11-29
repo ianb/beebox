@@ -60,7 +60,7 @@ function normalizeForCompare(text: string): string {
   // turn carries characters the client's optimistic copy never had — the images
   // there are still image blocks, contributing nothing to the text. Comparing
   // the two verbatim then fails, the pending entry is never retired, and the
-  // user sees their own message twice: once with their photos, once with grey
+  // user sees their own message twice: once with their photos, once with gray
   // placeholders. Observed in a journey walk, 2026-08-24.
   return text
     .replaceAll(IMAGE_NOT_DISPLAYED, "")

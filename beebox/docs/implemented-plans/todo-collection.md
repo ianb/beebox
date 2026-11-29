@@ -670,7 +670,7 @@ No critical gap: each row has planned handling and a test.
 
 ## Knowledge audits
 
-New agent-facing behaviour, so audits land run, in
+New agent-facing behavior, so audits land run, in
 `src/dev/knowledge-audits.yaml`:
 
 - Update `todo-annotation-bbx-todos` and `todo-application-query-plate` to

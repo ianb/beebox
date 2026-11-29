@@ -56,7 +56,7 @@ const AppliedSpanSchema = z.object({
  * - `manual` — a human or another agent changed it. Never written again.
  *
  * The transition to `manual` is one-way and re-checked every pass, so an edit
- * made before the session was ever reviewed is still honoured.
+ * made before the session was ever reviewed is still honored.
  */
 const TitleOwnerSchema = z.enum(["unmanaged", "generated", "manual"]);
 

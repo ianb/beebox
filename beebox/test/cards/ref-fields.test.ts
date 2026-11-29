@@ -5,7 +5,7 @@
 // `collectInlineRefs` will auto-inline the target into an agent prompt. A card ref
 // is inline-safe (box metadata); an opaque content ref is never auto-inlined (raw
 // external bytes). An un-migrated bare `z.object({ ref: z.string() })` defaults to
-// inline — the pre-distinction behaviour.
+// inline — the pre-distinction behavior.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";

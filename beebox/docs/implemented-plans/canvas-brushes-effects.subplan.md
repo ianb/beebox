@@ -46,13 +46,13 @@ example.
   another layer's alpha with `destination-in`; it is used by `clip` today.
 - `BlendMode` (`canvas-loop/src/core/paint.ts:220`) lists ten modes;
   `compositeOp` maps `"normal"` to `source-over`.
-- Probe 2026-11-12: `@napi-rs/canvas` 1.0.2 honours `ctx.filter` for
+- Probe 2026-11-12: `@napi-rs/canvas` 1.0.2 honors `ctx.filter` for
   `blur()`, `hue-rotate()`, `saturate()`, `drop-shadow()`, and accepts
   `lighter`, `hue`, `saturation`, `color`, `luminosity`, `difference`,
   `exclusion` as composite ops (pixels checked, not just the setter).
 - Brush marks render as an alpha mask then tint once per mark (the tint is in
   `canvas-loop/src/core/brush/render/mark.ts`; stamps draw black dabs, e.g.
-  `kinds.ts:65`), which is why per-dab colour variation is not in this plan.
+  `kinds.ts:65`), which is why per-dab color variation is not in this plan.
 - `maskLayer` serves `clip`'s union path only; a single-shape `clip` uses
   `ctx.clip()` on the current destination.
 
@@ -61,14 +61,14 @@ example.
 klad `docs/format.md` (format `klad/6`): layer `blend` (adds `add`, `color`,
 `luminosity` over ours), `effects` (blur, glow, outline, shadow, noise,
 displace, haze, relief), `adjust` layers (hue/saturation, levels, curves,
-colour balance, gradient map), layer `mask`, keyframes with eases. Only the
+color balance, gradient map), layer `mask`, keyframes with eases. Only the
 shape of the data is borrowed; no code was read.
 
 ## Ontology
 
 - **Effect**: a post-process on a finished group layer, applied as it is
   composited. Options object `effects` on `GroupOptions`.
-- **Adjustment**: a colour operation in the same `effects` object (hue,
+- **Adjustment**: a color operation in the same `effects` object (hue,
   saturation, brightness, contrast, grayscale, sepia, invert).
 - **Mask**: `v.mask(maskBody, body)` — body's pixels kept in proportion to the
   alpha the mask body paints. Differs from `clip` (hard shape union) by
@@ -82,7 +82,7 @@ shape of the data is borrowed; no code was read.
 2. **Group effects.** `v.group({ effects: { blur?, shadow?, glow?, hue?,
    saturation?, brightness?, contrast?, grayscale?, sepia?, invert? } }, body)`.
    - `blur: px`; `shadow: { x?, y?, blur?, color }`; `glow: { blur, color }`
-     (a centred drop-shadow); adjustments are numbers (degrees for `hue`,
+     (a centered drop-shadow); adjustments are numbers (degrees for `hue`,
      factors for the rest, 1 = unchanged for saturation/brightness/contrast,
      0..1 amounts for grayscale/sepia/invert).
    - Built into one CSS filter string in a fixed order: adjustments, blur,
@@ -134,7 +134,7 @@ None.
 
 ## NOT in scope
 
-- Per-dab colour variation, image brush tips, smudge/wet paint, flood fill
+- Per-dab color variation, image brush tips, smudge/wet paint, flood fill
   (pixel access), outline/noise/displace/relief effects, levels/curves/
   gradient-map adjustments, bones, an animation timeline object.
 

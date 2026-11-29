@@ -28,7 +28,7 @@ What the person sees:
 | Named id missing in this box | Red reason + Retry + Start new | New chat, silently (console warning) |
 | Box unreachable | "Choosing conversation…" while the transport retries (~211 s), then red error + Retry + Start new | "Loading conversation…" while the transport retries, then muted "Couldn't load the conversation." + Retry |
 
-The composer stays typeable throughout; only sending waits (existing behaviour, `sendDisabledReasonFor`, `InteractiveChat/shell.tsx:57-59`). Its tooltip text changes from "Choosing conversation…" to "Loading conversation…".
+The composer stays typeable throughout; only sending waits (existing behavior, `sendDisabledReasonFor`, `InteractiveChat/shell.tsx:57-59`). Its tooltip text changes from "Choosing conversation…" to "Loading conversation…".
 
 Silent fallback is the developer's choice. The cost: a person who follows a link to a husked or expired chat lands in a new chat with no explanation. The husk page (`components/chat-husk/ChatHuskView.tsx`) still exists for direct visits.
 
@@ -44,7 +44,7 @@ Revised after review: the first draft added a background retry loop in the hook.
 
 - Earlier decision, `beebox/docs/plans/chat-everywhere.md:845-847`: *"Explicitly requested unknown IDs, foreign-scope receipts, and still-unavailable results do not become new chats automatically."* The developer reverses this in the handoff quote above. The plan updates that paragraph.
 - Test header "A proven implicit selection never silently changes identity" (`test/components/chat/everywhere/resolve-conversation.test.ts`, ~line 235): same decision; the test is rewritten to the new rule. The receipt's identity role is unchanged where it still matters: recovery re-reserves the exact id before bootstrap (`reservation-recovery.ts`), so a refused first send keeps its conversation (commit `286529c5b`). Only when that recovery cannot produce a usable conversation does the page fall back.
-- Memory/feedback: bias toward strict, fail-closed. A silent identity change is fail-open. Accepted because the developer asked for it, and a refused message that was saved stays reachable: pending sends are stored per box and tab, not per conversation (`use-bound-emission/hook.tsx:88`, `createPendingSendsStore(sessionStorage, { boxSlug, storageScope })`), and `FailedConversationSends` offers **Retry original conversation** / **Restore to draft** on whatever chat is shown. A send the store could not persist (storage quota, `pending-sends.ts:201`) is in memory only and does not survive a reload; that is existing behaviour.
+- Memory/feedback: bias toward strict, fail-closed. A silent identity change is fail-open. Accepted because the developer asked for it, and a refused message that was saved stays reachable: pending sends are stored per box and tab, not per conversation (`use-bound-emission/hook.tsx:88`, `createPendingSendsStore(sessionStorage, { boxSlug, storageScope })`), and `FailedConversationSends` offers **Retry original conversation** / **Restore to draft** on whatever chat is shown. A send the store could not persist (storage quota, `pending-sends.ts:201`) is in memory only and does not survive a reload; that is existing behavior.
 
 ## What already exists
 
@@ -129,7 +129,7 @@ none
 
 ## Knowledge audits
 
-Purely UI behaviour; no agent-facing concept. Skip.
+Purely UI behavior; no agent-facing concept. Skip.
 
 ## What will hold this after it ships
 

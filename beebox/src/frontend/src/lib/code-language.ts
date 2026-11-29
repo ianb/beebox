@@ -1,6 +1,6 @@
 /**
  * The language of a text file, from its extension: a name a person reads on the
- * card's properties face, and the highlight.js grammar that colours it
+ * card's properties face, and the highlight.js grammar that colors it
  * (`components/CodeText`). A file with no entry is plain text.
  */
 
@@ -13,7 +13,7 @@ export type Grammar =
 
 export interface CodeLanguage {
   label: string;
-  /** `null`: shown uncoloured. */
+  /** `null`: shown uncolored. */
   grammar: Grammar | null;
 }
 

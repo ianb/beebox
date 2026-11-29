@@ -148,7 +148,7 @@ The authored docs (README, TEA.md, CHANGELOG, a brushes reference) add about
   `"press"`); or keyframes `[[t, v], …]` interpolated smoothly.
 - **Brush** (new): how a gesture becomes pixels. Plain data:
   `{ kind: "ink" | "stamp" | "bristle", opacity, grain, … }` plus
-  kind-specific fields. Colour comes from the existing `stroke(paint)`, and
+  kind-specific fields. Color comes from the existing `stroke(paint)`, and
   width from `strokeWeight` alone (implementation note: a separate brush
   `size` multiplier was dropped as a second name for the same thing). A brush may carry a `blend` (marker uses
   `multiply`); it applies when the mark composites onto the drawing, and a
@@ -186,7 +186,7 @@ The authored docs (README, TEA.md, CHANGELOG, a brushes reference) add about
 - **Drawer** (experiment): an agent run given the brief, the guide image, and a
   cycle budget. It ends with an account of the process.
 
-Existing names kept: `stroke(paint)` (colour), `strokeWeight`, `fill`,
+Existing names kept: `stroke(paint)` (color), `strokeWeight`, `fill`,
 `PathCommand`, `Vec2`, `Paint`, `clip`.
 
 ## Tracks / scope
@@ -223,7 +223,7 @@ Existing names kept: `stroke(paint)` (colour), `strokeWeight`, `fill`,
 - **First chunk:** the `Ctx2D` additions, the `makeLayer` injection, the
   facades' `ctx` getters routed through the Painter, and `group` with opacity
   and blend. Tests:
-  - Two overlapping **opaque** same-colour circles inside
+  - Two overlapping **opaque** same-color circles inside
     `group({ opacity: 0.5 })` give the same pixel in the overlap as outside it.
   - Two overlapping 50%-opaque circles inside the same group give a darker
     overlap (the reviewer measured alpha 96 vs 63 in Skia).
@@ -249,7 +249,7 @@ Existing names kept: `stroke(paint)` (colour), `strokeWeight`, `fill`,
        canvas space, so it stays fixed to the canvas.
      - A gradient paint is built under the sketch's transform, then drawn
        through a pattern fill. If that proves unworkable in one runtime,
-       marks take solid colours only, and BRUSHES.md says so.
+       marks take solid colors only, and BRUSHES.md says so.
      - The mark's layer covers the mark's device-space bounds, clamped to the
        canvas. Drawing on it uses an offset of `-bounds.x, -bounds.y`, and the
        grain is drawn with the same offset.
@@ -271,7 +271,7 @@ Existing names kept: `stroke(paint)` (colour), `strokeWeight`, `fill`,
      `[x, y, pressure]` with `simulatePressure: false`. Fill the outline.
      Presets: `ink` (thinning 0.6) and `marker` (low thinning, square-ish,
      opacity 0.8, `blend: "multiply"` applied when the mark composites onto
-     the drawing). Test: a marker over a coloured background darkens it.
+     the drawing). Test: a marker over a colored background darkens it.
   5. **Stamp** (`kind: "stamp"`): draw dabs along the samples at spacing
      `size × spacing`. Dab size, alpha, angle and scatter follow pressure and
      speed through brush fields (`sizeByPressure`, `opacityByPressure`,
@@ -444,7 +444,7 @@ Not built: smudge, watercolor, pixel API, layers (see NOT in scope).
 
 ## Agent-flow / user-flow edge cases
 
-- **Wrong one of two similar things:** `stroke("#333")` (colour) vs
+- **Wrong one of two similar things:** `stroke("#333")` (color) vs
   `brush("ink")` (how strokes render). ADDRESSED: both are kept, with p5's
   meaning for `stroke`. A shape drawn with a brush and `noStroke()` gets no
   mark. BRUSHES.md says so in its first paragraph, and the transcript logs a

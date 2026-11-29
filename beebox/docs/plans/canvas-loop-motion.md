@@ -136,7 +136,7 @@ From `research/canvas-loop-animation/`, dated 2026-11-21.
 
 ## Could this be simpler?
 
-The simplest version is Track 1 plus `span`/`series`. It fixes frame counting and schedules, but leaves the survey's top three patterns (waves with a phase, looping phases, fades) and the four walker implementations hand-written in every new sketch. Each helper added beyond that has at least two independent hand-written copies in the survey. Out: `stagger` and `bound` (no repeated use found), curved paths, stateful followers, layout, creature helpers, and the random, geometry and colour modules.
+The simplest version is Track 1 plus `span`/`series`. It fixes frame counting and schedules, but leaves the survey's top three patterns (waves with a phase, looping phases, fades) and the four walker implementations hand-written in every new sketch. Each helper added beyond that has at least two independent hand-written copies in the survey. Out: `stagger` and `bound` (no repeated use found), curved paths, stateful followers, layout, creature helpers, and the random, geometry and color modules.
 
 ## Subplans
 
@@ -158,7 +158,7 @@ None.
 
 ## NOT in scope
 
-- `random` (`hash`, `rng`, `noise1`), `geometry` (`wobble`, `polar`, `ring`, `dist`, hit tests) and `colour` (`oklch`, OKLab mix, `shift`) modules. The survey found byte-identical copies across folders; they get their own plan.
+- `random` (`hash`, `rng`, `noise1`), `geometry` (`wobble`, `polar`, `ring`, `dist`, hit tests) and `color` (`oklch`, OKLab mix, `shift`) modules. The survey found byte-identical copies across folders; they get their own plan.
 - Curved paths with arc-length tables, and `cut` for draw-on strokes.
 - Stateful followers (`springStep`, `decayStep`) and retargeting.
 - `stagger`, `bound`, `any`, `loop(n)`, and timeline values carrying closures.

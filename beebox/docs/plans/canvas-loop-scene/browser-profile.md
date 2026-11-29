@@ -16,7 +16,7 @@ hatching batched).
   warm-up. The runtime draws only when the model changes, so a still figure
   shows 60 fps with few draws.
 - **Profile:** `bin/browse profiler start|stop` on the walker sheet at ratio 2
-  for 4 seconds; summarised by `scratch/profile/summarize.py`.
+  for 4 seconds; summarized by `scratch/profile/summarize.py`.
 
 ## Frame times
 

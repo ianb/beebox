@@ -52,7 +52,7 @@ and why rather than trusting a silently-patched document.
     transcript, model failure, leak-scan rejection) must leave the session
     usable and say so, not fail the run and not fail silently.
   - **#8 One way to do each thing.** There are currently *two* session-list
-    codepaths with different labelling behaviour (Track D). Adding a title
+    codepaths with different labelling behavior (Track D). Adding a title
     without unifying them would make it three.
   - **#10 Testability is architectural.** The reviewer goes behind an interface
     with a scripted fake, as `RetroObserver` already does
@@ -167,7 +167,7 @@ a nightly increment, far below the cap.
   (line 57-65), so there is no way to ask "how long is this span really?". The
   refactor: `renderEntries(entries): string` (pure, uncapped) and
   `elideMiddle(text, max)` stay separate, with `renderSessionCompact` composed
-  from them so retro's behaviour is byte-identical. Chat review gates on
+  from them so retro's behavior is byte-identical. Chat review gates on
   `renderEntries(span).length` and elides only what it hands the model. The module
   also moves out of `retro/` to a shared home, since two subsystems use it.
 - **`parseSessionLog` must be called with an explicit `limit`. [rev]**
@@ -562,7 +562,7 @@ Schema rejection surfaces as a typed failure from `invokeStructured`, which
 counts as an attempt and is reported. **[rev2]** An earlier draft claimed a
 retry-then-deterministic-truncation path; neither exists —
 `agent/index.ts:138` validates and returns, it does not retry, and no truncation
-was written. The honest behaviour is: violating output fails the session for that
+was written. The honest behavior is: violating output fails the session for that
 night and is retried on the next, against the same span. The 4-9 word guideline
 stays prose in the prompt, since enforcing it mechanically would produce worse
 titles than accepting a ten-word one.
@@ -682,7 +682,7 @@ invisible unless someone opened the raw file.
    `chat.ts:162` already does: husk `title`, then transcript snippet, then id
    prefix. The logic becomes one exported helper both call. Whether the two queries
    should merge entirely is left alone — they differ in enumeration source (history
-   JSON vs husk cards), a real behavioural difference. This track unifies
+   JSON vs husk cards), a real behavioral difference. This track unifies
    *labelling*, not enumeration.
 2. `ChatHuskView` renders `contains` and, collapsed by default, the
    `contains-evidence` account. This is the only surface where the boxholder can
@@ -804,7 +804,7 @@ confidence rather than safety.
   `contains-evidence` and `review-span` are new optional fields, so every existing
   card stays valid untouched. Existing husks are untitled or carry a snippet title;
   both start at `titleOwner: "unmanaged"`. Boxes that never enable the schedule keep
-  today's behaviour exactly.
+  today's behavior exactly.
 
 ---
 

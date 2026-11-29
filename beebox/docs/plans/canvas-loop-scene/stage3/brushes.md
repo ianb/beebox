@@ -47,11 +47,11 @@ points (draft 2.2 section 4, decision 7), and the dabs are the same at ratio
 **WebGPU** (`gpu.ts`). Each mark gets a slot in a 2048 × 2048 coverage atlas
 (shelf packing). One atlas pass (4× MSAA plus stencil) draws all marks:
 dabs as one instanced draw with an analytic hard or soft tip; ink outlines
-by stencil-then-cover (nonzero); bristle runs as mitred triangle strips in
+by stencil-then-cover (nonzero); bristle runs as mitered triangle strips in
 one draw. Within a slot, everything accumulates with premultiplied
 source-over, as the Skia scratch layer does. Then one target pass draws one
 quad per mark, in order. The quad reads the slot, cuts the paper grain,
-colours the coverage and applies the mark's opacity once, with the mark's
+colors the coverage and applies the mark's opacity once, with the mark's
 blend (multiply is a fixed-function blend over the opaque target). The paper
 is computed in the fragment shader: a port of `brush/paper.ts` with the same
 32-bit integer hash, so it equals today's paper texture at whole pixels. The
@@ -65,7 +65,7 @@ it reads what is drawn before it.
 
 **CanvasKit** (`ck-render.ts`, the same file in the browser and in Node).
 Per mark: `saveLayer` (bounds, alpha = opacity, blend) → dabs in one
-`drawAtlas` call (a white 128 px dab image with mipmaps, colour per dab by
+`drawAtlas` call (a white 128 px dab image with mipmaps, color per dab by
 `Modulate`) → ink outline as a path → each bristle run as a stroked path →
 paper grain cut with `DstOut` from a paper image → `restore`. The paper image
 is generated in JavaScript, as today. An SkSL runtime shader cannot port the
@@ -183,7 +183,7 @@ Where the time goes:
   (four 2048 px pages). That is the whole cost of "opacity applies once" for
   500 marks. A first version drew each bristle run separately with a stencil
   reference ("once per run"): 68 ms for the stress frame, mostly 4,505 draw
-  calls and round-join discs. Mitred strips in one draw brought it to 14 ms;
+  calls and round-join discs. Mitered strips in one draw brought it to 14 ms;
   the parity measures did not change.
 - **CanvasKit, cached:** CPU-bound and the same at both ratios. Without the
   per-mark `saveLayer` the stress frame takes 40.6 ms (ratio 1) and 45.5 ms
@@ -265,13 +265,13 @@ backend.
   compute it. Place its origin at the picture, not the canvas.
 - Keep marks unchanged between frames cacheable: expansion output keyed by
   the stroke's points, brush and gesture.
-- Bristle runs as strips with mitred joins (no once-per-run stencil). The 5
+- Bristle runs as strips with mitered joins (no once-per-run stencil). The 5
   alpha levels and the average run width can stay.
-- Hue and light jitter: a colour per dab or run vertex (the atlas holds
-  colour, not only coverage). Not exercised by the presets; not tested here.
+- Hue and light jitter: a color per dab or run vertex (the atlas holds
+  color, not only coverage). Not exercised by the presets; not tested here.
 - Smudge and wet stay order-dependent and costly; bake them in a cached node.
-- Colour parsing for jitter and wet paint must not need a canvas context
-  (`colour.ts`); the probe parses hex and `rgba()` itself.
+- Color parsing for jitter and wet paint must not need a canvas context
+  (`color.ts`); the probe parses hex and `rgba()` itself.
 
 ## Open problems
 

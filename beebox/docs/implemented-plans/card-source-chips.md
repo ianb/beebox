@@ -50,7 +50,7 @@ came from; one line keeps the cost small.
   card, not one face away.
 - **Risks:** "feel like a place": chrome on every card front. Guard: it
   appears only when `sources:` has entries; it is one line; the chips use the
-  card's own material colours (`Badge material`), so a themed card stays in
+  card's own material colors (`Badge material`), so a themed card stays in
   its theme.
 
 ### Trust
@@ -62,7 +62,7 @@ Shows only, takes no action.
 - A ref names a file or card that was moved or deleted: the chip still
   shows, and tapping it opens the file view's not-found state, the same as
   the existing `RefLink` on Properties and the in-body citation chip
-  (`components/Markdown/Source.tsx`, "Stale-ref behaviour"). The validator
+  (`components/Markdown/Source.tsx`, "Stale-ref behavior"). The validator
   already reports broken refs.
 - A ref escapes the box (`refToViewTarget` returns null): the chip shows as
   plain text, not a link.
@@ -222,7 +222,7 @@ none
 | ref with `?query` or `#fragment` | new unit test | `parseRef` path part | n/a |
 | ref names a missing file | none | file view not-found state | clear |
 | `sources` shown twice on the front, or missing from Properties, for an empty-body card | view test | `MarkdownCardView` filter; `CardFacts` addition | n/a |
-| malformed `href` (`not a url`) | new unit test | text chip, neighbours unaffected | clear |
+| malformed `href` (`not a url`) | new unit test | text chip, neighbors unaffected | clear |
 
 ## Agent-flow / user-flow edge cases
 

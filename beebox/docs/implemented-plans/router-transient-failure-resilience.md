@@ -97,7 +97,7 @@ Reuse, not rebuild, in every case below.
   `waitForHttp`, `spawn`, `setTimer`, `now`, and `sleep`, *"Enumerated
   deliberately so a reviewer can grep the core for a raw
   `execa`/`setTimeout`/`Date.now`/`fs` call and know it's a bug"*. Every track-1
-  and track-2 behaviour is therefore testable with no real router and no real
+  and track-2 behavior is therefore testable with no real router and no real
   clock.
 - **The deterministic harness.** `workstreams-app/test/router/router-core-harness.ts` (moved to `workstreams-app/test/router/core-harness.ts`)
   provides `FakeClock` (owning every `TimerHandle` the core arms), a
@@ -149,7 +149,7 @@ the router.
 
 All 365 open issue files were swept by keyword, symptom, filename slug, and
 frontmatter `area:`. Only the anchor issue is *resolved* by this plan, so it is
-the only entry in the frontmatter `issues:` list. These neighbours bear on the
+the only entry in the frontmatter `issues:` list. These neighbors bear on the
 design and are recorded so the next reader does not re-derive them:
 
 - **`issues/bugs/2026-08-18-failed-worktree-reports-owner-session-required.md`**
@@ -370,7 +370,7 @@ the authority. Two eviction rules, both deliberate:
   up has no retry history worth keeping.
 - **An explicit `POST /__router/retry/<name>` deletes it too.** A human asking
   for a retry is a fresh start, not the fourth of three. This preserves today's
-  behaviour, where the endpoint always works.
+  behavior, where the endpoint always works.
 
 The map is bounded by the number of worktrees and holds one integer each.
 Requests arriving before `retryAfter` get today's immediate 502 rather than
@@ -862,8 +862,8 @@ tiers reach them, rather than tested in place through a heavier tier:
 **No new test tier.** Every track lands in a tier that already exists, which
 matters because a new tier is a norm every future agent inherits.
 
-No tour is involved: none of this is a walk-through-the-UI behaviour, and the
-behaviour that must stay true is in doctests and unit tests as above.
+No tour is involved: none of this is a walk-through-the-UI behavior, and the
+behavior that must stay true is in doctests and unit tests as above.
 
 ## Implementation order
 
@@ -914,7 +914,7 @@ Tests first, per `beebox/docs/testing.md`. Done-when is the following passing:
   `bin/with-slot.ts` and so are themselves subject to track 5's contention.
 
 **Field verification**, because the tests above run against fakes and the point
-of this plan is behaviour on a real loaded machine. After merge, and only with
+of this plan is behavior on a real loaded machine. After merge, and only with
 the boxholder starting it (the shared router is theirs to restart —
 `bin/AGENTS.md:34`): confirm `~/.cache/beebox/logs/router.log` exists and carries
 `[router …]` lines, which is the exact `grep -c` the issue reports as returning

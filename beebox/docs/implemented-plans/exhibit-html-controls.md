@@ -53,11 +53,11 @@ lines. No server change: `/boot/*` already reaches Vite through `delegate`
   element; the body is the root for a raw page.
 - The shell's boot, `boot/mount.tsx` — the model for a second entry module.
 - `styles.css` with `@tailwind` and `corePlugins.preflight: false`
-  (`vite-assets.ts:52`): no reset leaks, but its `:root` colour/background and
+  (`vite-assets.ts:52`): no reset leaks, but its `:root` color/background and
   `body { margin: 0 }` would restyle the author's page if imported globally.
   Hence the shadow root with the stylesheet imported `?inline`. Inside the
   shadow tree the sheet's `:root` and `body` rules match nothing, so the bar
-  would inherit the page's font, colour, and colour scheme; the mount adds a
+  would inherit the page's font, color, and color scheme; the mount adds a
   `:host` rule for those three.
 - The comment route and the focus route accept any origin-checked page; a raw
   page "may call the routes directly" (`docs/exhibits.md`, Comments). The bar is
@@ -106,7 +106,7 @@ One track.
   doctested.
 - `controls-mount.tsx` — appends the bar (`position: fixed; inset: auto 0 0
   0; min-height: 48px`), attaches `shadowRoot`, adds a `<style>` with the
-  `:host` baseline (font, colour, `color-scheme: light`) and `styles.css?inline`,
+  `:host` baseline (font, color, `color-scheme: light`) and `styles.css?inline`,
   renders `<ExhibitControls scope />` (a row: `ReplyInSessionButton` then
   `CommentPanel` with `contentRef = { current: document.body }`). The composer
   grows the bar upward over the page; the page is never edited. A native
@@ -144,7 +144,7 @@ git) as the hand check.
 
 Simplest: the author adds the script tag and the bar is rendered without a
 shadow root, importing `styles.css` globally. Fails on any page that sets its
-own colour scheme: `:root { color; background }` and `body { margin: 0 }` from
+own color scheme: `:root { color; background }` and `body { margin: 0 }` from
 `styles.css` restyle the author's page, which is the injection the boxholder
 declined by another route. The shadow root is one line and keeps the contract
 "served as-is" true for the page's own DOM.

@@ -86,7 +86,7 @@ void test("The env pair and the stray file are both set here precisely to show t
   const [bad, badWarnings] = await withWarnings(() => getDeepgramCredentials(box.root, { observe: true }));
   t.check({ bad, badWarnings }, {
     bad: null,
-    // The parenthesised parser message belongs to the JS engine, not to this code.
+    // The parenthesized parser message belongs to the JS engine, not to this code.
     badWarnings: [str`[secrets] the stored secret "deepgram" is not valid JSON (${any(String)}) — treating it as not configured. Multi-field credentials are stored as a JSON string.`],
   });
 

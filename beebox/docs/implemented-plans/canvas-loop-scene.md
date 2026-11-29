@@ -104,7 +104,7 @@ npm) running effect shaders headless.
 
 ## Checkpoint 1 decisions (2026-11-15)
 
-The boxholder accepted all thirteen behaviour changes listed in section 12 of
+The boxholder accepted all thirteen behavior changes listed in section 12 of
 `canvas-loop-scene/scene-api-draft.md` (draft 2.1), deferring to the planner on
 the ones it had no view on. Stage 2 probes draft 2.1.
 
@@ -211,9 +211,9 @@ Candidates, all **evaluated only** so far:
 - **CanvasKit** (Skia compiled to WebAssembly with a WebGL backend): the same
   engine headless and in the browser. Needs WebAssembly allowed by the box's
   content security policy (`beebox/src/lib/csp.ts:61`, `script-src 'self'`).
-  **Human decision required** if Stage 0 favours it.
+  **Human decision required** if Stage 0 favors it.
 - **2D deferred lighting** (normal maps from shape outlines, 2D shadow
-  casting), as in many 2D games; Bousseau et al. 2006 for watercolour; Praun
+  casting), as in many 2D games; Bousseau et al. 2006 for watercolor; Praun
   et al. 2001 for hatching by tone.
 
 ## Ontology (draft; Stage 1 settles it)
@@ -225,7 +225,7 @@ Candidates, all **evaluated only** so far:
 - **Key:** a node's identity across frames. Keyed subtrees replace `cache` and
   `sprite`; the renderer decides what to keep.
 - **Effect:** a property of a group, applied to whatever the group contains:
-  blur, glow, shadow, colour adjustment, wash, hatching. One stroke can be its
+  blur, glow, shadow, color adjustment, wash, hatching. One stroke can be its
   own group.
 - **Material and light:** material on shapes (how the surface catches light),
   lights in groups or the scene.
@@ -256,7 +256,7 @@ matrices and probe results go in `beebox/docs/plans/canvas-loop-scene/`.
   gallery exercises and the beebox starters; the 10 `v.ctx` files mapped to
   their replacements.
 - **Coverage matrix, first draft.** One row per brush kind (ink, stamp
-  presets, bristle, smear, wet), effect (blur, glow, shadow, colour
+  presets, bristle, smear, wet), effect (blur, glow, shadow, color
   adjustments), compositing operation (opacity, every blend, erase, mask,
   single and union clip, `at` versus `group` isolation), paper grain, text,
   image, cache, sprite, control, and the new items (light, material, wash,
@@ -273,7 +273,7 @@ matrices and probe results go in `beebox/docs/plans/canvas-loop-scene/`.
   the "before" for every later comparison, with texture crops and short
   animation sequences.
 - **Prior art.** One paragraph per item in Prior art: what it does, what we'd
-  borrow, what an agent would recognise.
+  borrow, what an agent would recognize.
 - **Checkpoint 0:** the boxholder confirms the targets and reads the notes.
   Backend candidates are only shortlisted here. Done 2026-11-14; see
   Checkpoint 0 decisions.

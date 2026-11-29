@@ -681,7 +681,7 @@ UI scan (`docs/plans/agent-points-at-ui.md`, Track 5) rides.
   rejection (§4.7) instead of returning silently. An unknown `kind` is refused on both sides rather
   In `point-at-control` the payload's `id` is the **control's** `bbx-` address, not the command id
   (the envelope carries that separately), and `action` is closed to `point|focus|reveal`. Both are
-  strict: an empty address and an unrecognised action each fail the whole decode, because the web
+  strict: an empty address and an unrecognized action each fail the whole decode, because the web
   degrades an unknown `action=` in a `control:` href to `point` before it ever builds a command, so a
   fourth value arriving here is a bundle skew — and acting on the interface on a guess is the one
   thing this feature must not do. An unknown `kind` is refused on both sides rather
@@ -871,13 +871,13 @@ plays that (`lib/audio/tts-client.ts`), so only the page can stop it.
   the speech keeps playing into it. A page load is the same outcome: a request is **settled on the
   spot** if no document is loaded, and **abandoned** on a provisional navigation or a box/session
   change, never parked and replayed. A stop aimed at an utterance that no longer exists would land
-  on whatever the next document says next, which is worse than the press already being honoured
+  on whatever the next document says next, which is worse than the press already being honored
   natively — the microphone opened on the press regardless.
 
 ### 4.11 Screen wake — native owns the idle timer (no wire)
 
 Not a channel: nothing crosses the bridge. It is here because it is a **split of responsibility**
-that both sides must honour, and honouring it web-side means *not* acting.
+that both sides must honor, and honoring it web-side means *not* acting.
 
 iOS sleeps the display on a system idle timer that only user interaction resets, and a screen lock
 suspends an app with no background-audio mode — so an open microphone in a silent room looks like an
@@ -923,7 +923,7 @@ is not a substitute for it.
   filed bug); a web build that re-acquires its own lock under the native shell breaks nothing —
   native still holds the whole turn — but leaves two mechanisms claiming the screen, which is how
   this stayed confusing. The web half is deliberately **not** in the §11 anchor list for that reason:
-  its failure is comprehensibility, not behaviour.
+  its failure is comprehensibility, not behavior.
 
 ### 4.12 Call state (web → native)
 

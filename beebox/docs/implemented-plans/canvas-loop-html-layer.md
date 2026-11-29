@@ -33,7 +33,7 @@ a figure layer.
 
 ### Situations
 
-- When Priya reads a courseware article with a neighbourhood map figure and
+- When Priya reads a courseware article with a neighborhood map figure and
   clicks the library on the map, I want a small card to open beside the
   library with its hours and a link to its website, so I can read it as
   text, select the address, and follow the link in a new tab.
@@ -132,7 +132,7 @@ An article card with the map figure, in a box, on a laptop:
 ## Smallest fix and budget
 
 **Smallest fix:** one call, `v.popup(key, anchor, markdown)`, with a fixed
-side and no flip, events `link` and `close`, no buttons, a grey
+side and no flip, events `link` and `close`, no buttons, a gray
 box headless. That serves the map's info cards and nothing else.
 
 **Chosen design (first delivery):** two node calls collected at resolve
@@ -282,7 +282,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
   (`beebox/src/frontend/src/themes/figure-controls.css:8`). Box docs ship
   canvas-loop topics listed in `CANVAS_LOOP_TOPICS`
   (`beebox/src/core/docs-gen/package-docs/canvas-loop-doc.ts:25`, `:86`).
-  An outdated figure is recognised by a `was removed:` line
+  An outdated figure is recognized by a `was removed:` line
   (`beebox/src/core/figure-sketch-check.ts:50`).
 - **Page bundles** (`src/browser/bundle.ts:40-56`): esbuild, one ES module,
   no `splitting`, inlined into one HTML file (`htmlPage`); the playground
@@ -582,7 +582,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 - **What:** `src/examples/map-cards-tea.ts` and its events file: a small
   pannable town (wheel and pinch as in `pan-zoom`), four named places, each
   opening a Markdown card with an external link, a `#msg:` link to a
-  neighbour and a close button; `+`, `−`, `Reset` buttons in a corner. The
+  neighbor and a close button; `+`, `−`, `Reset` buttons in a corner. The
   events file clicks a place, follows a `#msg:` link, presses `+`, closes
   the card, and ends in a snapshot. In `registry.ts`; `examples:check`
   must pass.
@@ -594,7 +594,7 @@ sites); `FrameRecord` (`src/scene/recorder/frame.ts:19-37`) and `Drawn`
 
 ## Could this be simpler?
 
-The smallest fix (popups only, no flip, no buttons, a grey box headless,
+The smallest fix (popups only, no flip, no buttons, a gray box headless,
 built in `mountSketch`) is about 1,300 lines. It fails on: the overlay
 buttons the boxholder named ("the popups or buttons"); a card near the edge
 of a small figure, which runs off it (the phone situation); the agent's

@@ -67,7 +67,7 @@ Estimate: ~120 source lines (preflight shell, a pure grouping function in
 ## Prior art (external)
 
 No decision depends on an external premise; git's three-dot diff semantics are
-the only external behaviour, and the ancestor check below removes the case
+the only external behavior, and the ancestor check below removes the case
 where they differ from two-dot.
 
 ## Ontology

@@ -47,10 +47,10 @@ void test("A horizontal drag at fit is prev/next navigation:", async (t) => {
   t.check([r.state.mode, JSON.stringify(r.actions)].join(" "), "swiping [{\"type\":\"beginSwipe\"}]");
 });
 
-// With a lone image there is no neighbour to swipe to, so the same drag releases
+// With a lone image there is no neighbor to swipe to, so the same drag releases
 // the pointer and does nothing (mode back to idle, pointer dropped) rather than
 // starting a gesture that could only ever snap back:
-void test("With a lone image there is no neighbour to swipe to, so the same drag release...", async (t) => {
+void test("With a lone image there is no neighbor to swipe to, so the same drag release...", async (t) => {
   let r = reduceGesture(initialGestureState, { type: "pointerdown", pointerId: 1, point: { x: 0, y: 0 }, time: 0 });
   r = reduceGesture(r.state, { type: "pointermove", pointerId: 1, point: { x: 30, y: 0 }, time: 16, atFit: true, canSwipe: false });
   t.check([r.state.mode, JSON.stringify(r.actions), JSON.stringify(r.state.pointers)].join(" "), "idle [{\"type\":\"releasePointer\",\"pointerId\":1}] {}");

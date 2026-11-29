@@ -218,7 +218,7 @@ async function explain(promise: Promise<unknown>): Promise<string> {
 // not box-scoped. It spans every box on the machine, so these procedures gate on
 // `isAuthenticatedOwner` instead: a real signed-in owner identity, never an
 // opt-out. Otherwise a single box served openly would become a grant surface for
-// its neighbours' credentials.
+// its neighbors' credentials.
 void test("A box member who is not the owner gets nothing, not even the list of names, w...", async (t) => {
   t.teardown(async () => {
     try {

@@ -71,7 +71,7 @@ automatically; this changes the card they write, not when they run.
   the message; the doc still links the recording. Same information as the
   memo had, one card lower.
 - Migration cannot derive a title (empty body, no transcript, no recording):
-  title is the humanised filename (`file-summary.ts` rule), never empty.
+  title is the humanized filename (`file-summary.ts` rule), never empty.
 
 ### Walkthrough
 
@@ -249,7 +249,7 @@ applies them; a verify phase re-scans. Shape copied from
   - **Title:** `title:` field if set; else a leading `# Heading` line
     (removed from the body); else the first non-empty line of body or
     `transcription.text`, markdown markers stripped, cut at 80 characters
-    (`truncateTitle`); else the humanised filename.
+    (`truncateTitle`); else the humanized filename.
   - **Dropped:** `status`; `created` except as the audio card's `via.at`;
     `transcription.language`, `transcription.transcribed-at`, and a
     `transcription-error` with no recording. Each drop is printed with the
@@ -283,7 +283,7 @@ applies them; a verify phase re-scans. Shape copied from
   path-map-plus-resolver design the plan review examined; it is simpler and
   covers more reference forms.)
 - **Retry.** Every write is atomic (`writeFileAtomic`). The runner writes in this order per memo: audio card, recording
-  move, doc, referrer rewrites, memo delete. The planner recognises each
+  move, doc, referrer rewrites, memo delete. The planner recognizes each
   partial state and continues from it: a recording already at its new path
   with an audio card that matches the plan; a doc that matches what the plan
   would write. A doc that exists and differs is a planning error. The

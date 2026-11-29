@@ -143,8 +143,8 @@ void test("todos belongs on every front, so it renders in the shared table.", as
 // case, and a small object that names someone reads as the name with its role
 // beside it.
 void test("The table reads like the rest of the card:", async (t) => {
-  const employer = await renderPerson({ name: "Rosa Quill", "day-job": { name: "Harbour Archive", role: "volunteer" } }, { body: "Notes.\n", schema: null });
-  t.check(/data-card-section="frontmatter">(.*?)<\/dl>/s.exec(employer.html)?.[1]?.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|"), "|Day job|Harbour Archive| (volunteer)|");
+  const employer = await renderPerson({ name: "Rosa Quill", "day-job": { name: "Harbor Archive", role: "volunteer" } }, { body: "Notes.\n", schema: null });
+  t.check(/data-card-section="frontmatter">(.*?)<\/dl>/s.exec(employer.html)?.[1]?.replace(/<[^>]+>/g, "|").replace(/\|+/g, "|"), "|Day job|Harbor Archive| (volunteer)|");
 });
 
 // ## Booleans that are not drawn stay visible

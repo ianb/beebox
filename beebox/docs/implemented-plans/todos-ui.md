@@ -538,7 +538,7 @@ with a `/browse/` href and `FileEntry` titles only expand a preview
 uses a button: both call `workspace.open(target, { destinationPane: oppositePane(pane) })`.
 The pane comes from the context `WorkspaceCanvas` already establishes per
 pane (`WorkspaceCanvas.tsx:59`); outside the workspace (mobile, full page)
-the existing href behaviour stays. Each todo line's text also opens its card,
+the existing href behavior stays. Each todo line's text also opens its card,
 scrolled to the todo where the renderer supports it.
 
 **First implementation chunk.** `onPanel` wiring in `CardRow` with a

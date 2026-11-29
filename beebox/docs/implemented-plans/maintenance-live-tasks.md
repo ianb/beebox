@@ -46,7 +46,7 @@ schedule.
 
 ## Design
 
-No design section: the boxholder decided the behaviour on 2026-11-02 (see the
+No design section: the boxholder decided the behavior on 2026-11-02 (see the
 issue's "Direction"). The one new thing a chat meets is a short note at the
 start of its next turn after a deploy or reload ended its background tasks;
 its wording is in Track 3.
@@ -324,7 +324,7 @@ None.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | A non-generated file dirty before the refresh | Existing test, kept | Dirty-before exclusion | Clear (stays uncommitted) |
-| A chat edits an engine-managed tracked file during the 1–3 s refresh window | No | Same scope `generateDocs` commits at chat start | Silent; accepted (existing behaviour) |
+| A chat edits an engine-managed tracked file during the 1–3 s refresh window | No | Same scope `generateDocs` commits at chat start | Silent; accepted (existing behavior) |
 | Two refreshes overlap (CLI + sweep) | No | Same output; commit under git lock; nothing-to-commit is success (`operations.ts:388-394`) | Harmless |
 | Refresh commit rejected | Existing test, adapted | Marker removed; retry commits generated-class output | Clear (error) |
 | Live-task chat holds a deferrable owner every hour | New test (`chatMayQuiesce`) | Yield → `deferred`; report after a day | Clear (log line, report) |

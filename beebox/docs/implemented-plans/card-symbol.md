@@ -9,11 +9,11 @@ issues:
 # Cards carry a symbol
 
 A card gets a mark: one character — an emoji, usually — optionally on a
-coloured ground, that stands for the card wherever it is listed. Landmarks
+colored ground, that stands for the card wherever it is listed. Landmarks
 already have this and no other card does, which is backwards: a mark belongs to
 a card, not to one schema.
 
-When I pin a document beside chat, I want its tab to be a mark I recognise
+When I pin a document beside chat, I want its tab to be a mark I recognize
 rather than eleven characters of truncated filename, so a row of pinned tabs
 reads at a glance. When I skim a browse listing or a recent-files panel, I want
 the cards I use often to be findable by their mark. And when I retitle a card,
@@ -44,10 +44,10 @@ prominence and must not become a way to spell it).
   field lives in `GLOBAL_CARD_FIELDS`, and the one component that draws it
   lives in `components/ui/`. Anyone looking for either should find it without
   being told.
-- **Principle 3** (*validate at boundaries*): a colour arrives as a free-form
+- **Principle 3** (*validate at boundaries*): a color arrives as a free-form
   string from a card an agent wrote. It is checked where cards are checked.
 - **Principle 6** (*right-sized defensiveness*) and **principle 4** (*resilient
-  and never silent*): a malformed colour is cosmetic. It must not refuse to
+  and never silent*): a malformed color is cosmetic. It must not refuse to
   load the card, and it must not be silently swallowed either — that is what
   the lint-warning channel is for.
 - **beebox/AGENTS.md**, *keep source and docs generic*: the mark is authored per
@@ -67,7 +67,7 @@ prominence and must not become a way to spell it).
   is a hard `CardIOError`.
 - `beebox/src/core/card-lint.ts:319-346` (moved to `beebox/src/core/card-lint/core.ts`) — `unknownKeyWarnings()`: an
   undeclared frontmatter key is stripped in memory and reported as a lint
-  warning, never an error. **Reuse** — this is the channel a bad colour uses.
+  warning, never an error. **Reuse** — this is the channel a bad color uses.
 - `beebox/src/schemas/landmark.ts:38` — `LandmarkSymbol` is
   `z.union([z.string(), z.object({ src: z.string() })])` under
   `navigation.symbol`. **Rebuild as two universal fields** (see Track A).
@@ -87,7 +87,7 @@ prominence and must not become a way to spell it).
   not even agree on the fallback). **Replace all four.**
 - `components/DocumentIcon.tsx:69-74` + `src/shared/favicon.ts:34-40` — turns a
   landmark's mark into the browser tab's favicon via `emojiFaviconUri`, an SVG
-  `<text>` with no colour. **Reuse**; it is the existing proof that the mark has
+  `<text>` with no color. **Reuse**; it is the existing proof that the mark has
   to stay text to survive into a title.
 - `src/frontend/src/file-type-registry.ts:158-178` (`resolveFileTypeUI`),
   `file-types/builtins.tsx:23-52`, `file-types/icons.tsx:32-86` — the *other*
@@ -96,7 +96,7 @@ prominence and must not become a way to spell it).
   **Reuse the slot, add a per-instance override in front of it.**
 - `components/ui/Badge.tsx:16-23` — the chip primitive, but its tones are five
   fixed background/text pairs. **Reuse the sizing and shape conventions, not the
-  `tone` mechanism**: an arbitrary per-card colour cannot be a Tailwind class.
+  `tone` mechanism**: an arbitrary per-card color cannot be a Tailwind class.
 - `components/chat/sidecar-tabs.ts` (the `open` case) and
   `components/chat/InteractiveChat-controls.tsx:131-230` — the strip, its
   `SidecarTab` shape, and the compact pinned tab that prompted this. **Reuse.**
@@ -104,8 +104,8 @@ prominence and must not become a way to spell it).
   `src/schemas/procedure.ts:19` (Zod `.regex()` with a plain-English message),
   `src/schemas/scheduled-script-fields.ts:19-45` (moved to `beebox/src/scheduled-script-fields.ts`) (`.refine()` running a real
   parser), `src/schemas/question.ts:112`. **Follow the regex form.**
-- Searched for an existing CSS-colour validator anywhere in `src/` and **found
-  nothing**; searched for any card field holding a colour and **found nothing**.
+- Searched for an existing CSS-color validator anywhere in `src/` and **found
+  nothing**; searched for any card field holding a color and **found nothing**.
   This plan introduces the first one.
 - `src/webapp/trpc/routers/files.ts` (moved to `beebox/src/webapp/trpc/routers/files/router.ts`) — **`files.summarize`**: a batch endpoint
   taking up to 200 paths and returning `FileSummary` records
@@ -139,7 +139,7 @@ prominence and must not become a way to spell it).
   scrolling strip. Neither disambiguates duplicate favicons — two pinned tabs
   from one site look identical, and the tooltip carries the difference. This
   plan deliberately goes further (an abbreviation on collision), so the
-  behaviour is ours to define and ours to keep stable.
+  behavior is ours to define and ours to keep stable.
 - **Emoji are not one character.** A "single emoji" can be several code points
   (ZWJ sequences, skin-tone modifiers, flags), so `.length` is the wrong ruler
   for "is this glyph short?"; `Intl.Segmenter` with `granularity: "grapheme"` is
@@ -148,7 +148,7 @@ prominence and must not become a way to spell it).
   The plan does **not** truncate a glyph to its first grapheme — that would cut
   a family emoji into a stranger — it counts graphemes to enforce the
   eight-grapheme cap, which is the only reason the counting has to be correct.
-- **`CSS.supports("color", value)`** is the one honest browser-side colour
+- **`CSS.supports("color", value)`** is the one honest browser-side color
   validator, and it does not exist in Node, so a card validated on the server
   cannot use it ([MDN: CSS.supports](https://developer.mozilla.org/en-US/docs/Web/API/CSS/supports_static)).
   A regex over the syntaxes we mean to accept is the portable option; the plan
@@ -160,7 +160,7 @@ prominence and must not become a way to spell it).
   nothing else: the `background` shorthand would still accept a `url(…)`, which
   is why Track A assigns the longhand properties only.
 - Searched for prior art on "abbreviate a title into initials" as a named
-  pattern and **found nothing worth citing** — it is chat-app avatar behaviour
+  pattern and **found nothing worth citing** — it is chat-app avatar behavior
   (Slack, Google), consistently "initials of the first two words", which is what
   Track C adopts.
 
@@ -170,7 +170,7 @@ prominence and must not become a way to spell it).
 
 **What.** Four optional universal fields, and a single `CardMark` component that
 is the only place in the app that turns them into pixels. The four landmark
-renderers are deleted in favour of it.
+renderers are deleted in favor of it.
 
 **Why this needs to change.** A mark is a property of a card; today only one
 schema can have one, and the code that draws it exists four times with three
@@ -234,7 +234,7 @@ something.
 `CardMark` (`components/ui/CardMark.tsx`) takes
 `{ symbol, size, boxSlug, fallback }` — one prop for the whole group — and
 renders, in order: the image when `symbol.src` resolves; else `symbol.glyph`
-as written, in a fixed-size box with the overflow hidden, on the coloured
+as written, in a fixed-size box with the overflow hidden, on the colored
 ground; else
 `fallback` — which callers supply (📍 for a landmark tile, the type icon for a
 file row, initials for a tab), because the four current copies disagreeing about
@@ -247,20 +247,20 @@ see the fields, the enumerations in `docs/cards/schemas.md:72` and the
 `bbx-guide-schemas` skill, and `test/core/search/contains-evidence.doctest.md:31` (moved to `beebox/test/core/search/contains-update.evidence.doctest.md`),
 which asserts today's global-key set.
 
-Colour handling, stated honestly:
+Color handling, stated honestly:
 
-- Each colour key is `z.string().optional()`, so a non-string value
+- Each color key is `z.string().optional()`, so a non-string value
   (`background: 3`) is a hard load error like every other mistyped field. That is the existing
   contract and this plan does not carve an exception into it. Note for authoring:
   an unquoted `#3a7` is a YAML **comment**, so hex needs quotes — a lint warning
   catches the resulting empty value.
-- An invalid colour *string* is a **lint warning** (`card-lint.ts`'s channel)
+- An invalid color *string* is a **lint warning** (`card-lint.ts`'s channel)
   and is ignored at render. Cosmetic input does not get to make a card
   unreadable (principle 6), and does not get to fail silently either
   (principle 4).
-- `isCssColour()` (`src/shared/css-colour.ts`) accepts **six forms and nothing
+- `isCssColor()` (`src/shared/css-color.ts`) accepts **six forms and nothing
   else** (boxholder, 2026-09-05 — "anything else is weird"): `#rgb`,
-  `#rrggbb`, `hsl(…)`, `hsla(…)`, `rgb(…)`, `rgba(…)`. No named colours, no
+  `#rrggbb`, `hsl(…)`, `hsla(…)`, `rgb(…)`, `rgba(…)`. No named colors, no
   `color-mix()`, `lab()`, `oklch()`. This is far narrower than CSS on purpose:
   the only complete validator is `CSS.supports()`, which does not exist in Node,
   so a server-side check that claimed completeness would be lying. The lint
@@ -271,18 +271,18 @@ Colour handling, stated honestly:
   failure surface than the one the inline-style note below covers.
 
 **Vocabulary lock-ins.** `symbol` and its four keys (`glyph`, `src`,
-`foreground`, `background`); `CardMark`; `isCssColour`; "mark" as the word for
+`foreground`, `background`); `CardMark`; `isCssColor`; "mark" as the word for
 the rendered thing and "symbol" for the field.
 
 **First implementation chunk.** The `symbol` object in `GLOBAL_CARD_FIELDS`
-plus `isCssColour` and the lint warnings, with a doctest for the validator and
+plus `isCssColor` and the lint warnings, with a doctest for the validator and
 one for "a card with a symbol round-trips through parse and reserialize". No
 UI.
 
 ### Track B — one source of card identity, live
 
 **What.** A tRPC procedure that answers "for these paths: title, symbol,
-symbol, colours", invalidated on `file-change`. Every surface that lists
+symbol, colors", invalidated on `file-change`. Every surface that lists
 cards it has not loaded uses it.
 
 **Why this needs to change.** The sidecar strip holds a path and a string
@@ -347,7 +347,7 @@ the *title*, which Track B is what makes available.
 
 What this does **not** settle: the boxholder also asked about abbreviating "when
 they don't fit", which is the unpinned tab's problem and is CSS truncation
-today. Treat the rule above as the first pinned-tab behaviour to live with and
+today. Treat the rule above as the first pinned-tab behavior to live with and
 browser-test, not as the final answer to every title-fit case.
 
 **Vocabulary lock-ins.** `abbreviateTitle`, `markAmbiguity`, and the rule that
@@ -395,7 +395,7 @@ symbol.
 ## Could this be simpler?
 
 **The simplest version** is Track A's `symbol` field alone, drawn only in the
-sidecar strip, with no colours, no `symbol.src`, no identity read, and
+sidecar strip, with no colors, no `symbol.src`, no identity read, and
 landmarks left as they are. Perhaps a day's work.
 
 What the fuller plan buys, in order of how much it buys:
@@ -406,16 +406,16 @@ What the fuller plan buys, in order of how much it buys:
   you have already clicked — which is the opposite of what a pinned tab is for.
 - **Track D is the ask**, not scope creep: "landmark should not be a special
   case" was the direction. Skipping it leaves two spellings.
-- **Colours are the most cuttable thing here.** They are cosmetic, they
-  introduce the app's first free-form colour input, and everything else works
+- **Colors are the most cuttable thing here.** They are cosmetic, they
+  introduce the app's first free-form color input, and everything else works
   without them. They stay because the boxholder asked, and because the
   validate-then-warn shape is small — but if the plan has to shrink, this is the
   cut.
 - **`symbol.src` is not extra work**; it is the existing landmark image form,
   which Track D has to carry somewhere.
 
-**Rejected as over-built:** a per-card colour *palette* (a theme, rather than
-two colours); marks on directories as well as cards; a symbol picker UI — the
+**Rejected as over-built:** a per-card color *palette* (a theme, rather than
+two colors); marks on directories as well as cards; a symbol picker UI — the
 field is authored in the card, like every other field; and any attempt to derive
 a mark automatically from the card's type or title, which would make every card
 wear one and turn the signal off.
@@ -436,8 +436,8 @@ None. Four tracks, each one surface, with a settled shape.
 |---|---|---|---|
 | A glyph holds a word, not a mark | yes — `CardMark` doctest + lint doctest | yes — fixed box with overflow hidden, lint error past eight graphemes | blocked at commit |
 | A single emoji is counted as many characters and wrongly rejected | yes — grapheme doctest (ZWJ family, Scotland's flag, skin-toned kiss at ten code points) | yes — `Intl.Segmenter`, not `.length` | would be a false rejection of a valid mark; tested |
-| `symbol.background` is not a colour | yes — `isCssColour` doctest | yes — ignored at render, lint warning | clear |
-| A valid colour makes the mark unreadable (dark on dark) | no | no — accepted; the author picked both | visible to the author immediately |
+| `symbol.background` is not a color | yes — `isCssColor` doctest | yes — ignored at render, lint warning | clear |
+| A valid color makes the mark unreadable (dark on dark) | no | no — accepted; the author picked both | visible to the author immediately |
 | `symbol.src` points outside the box | yes — existing `readLandmarkSymbol` doctest | yes — refused, resolves to null | clear (logged) |
 | `cards.identity` is asked for 200 paths at once | no | partly — it is a per-path read; the caller (the strip) is capped at 12 unpinned + pinned | silent until slow; see open question 2 |
 | A card is deleted while its tab is open | yes — route doctest (missing path omitted) | yes — the tab keeps its fallback label | clear |
@@ -488,7 +488,7 @@ None. Four tracks, each one surface, with a settled shape.
   frontmatter. The landmark of a directory is the existing answer.
 - **`symbol.src` beyond carrying the landmark form forward** — no new image
   authoring, no upload flow, no sizing story.
-- **Colour in the browser favicon** — `emojiFaviconUri` stays as it is; a title
+- **Color in the browser favicon** — `emojiFaviconUri` stays as it is; a title
   and a favicon take the character, not the ground.
 - **The filename-grammar decision**
   ([disallow-dots](../../../issues/decisions/2026-09-05-disallow-dots-in-card-names.md))
@@ -556,24 +556,24 @@ directions.
   executably.
 - **`test/cards/card-symbol.doctest.md` (moved to `beebox/test/shared/card-symbol.doctest.md`)** — the universal fields parse,
   reserialize in schema order, and survive a card that declares none of them;
-  `isCssColour` accepts `hsl(210 40% 50%)`, `hsla(210, 40%, 50%, .5)`, `#3a7`,
+  `isCssColor` accepts `hsl(210 40% 50%)`, `hsla(210, 40%, 50%, .5)`, `#3a7`,
   `#33aa77`, `rgb(1 2 3)`, `rgba(1, 2, 3, .5)` and rejects `rebeccapurple`,
   `color-mix(…)`, `javascript:…`, `#3a7f`, and an empty string.
 - **`test/cards/card-lint-symbol.doctest.md` (moved to `beebox/test/core/card-lint/symbol.doctest.md`)** — the three warnings: a
-  multi-grapheme symbol, a bad colour, a path-shaped symbol.
+  multi-grapheme symbol, a bad color, a path-shaped symbol.
 - **`test/webapp/routes/cards-identity.doctest.md`** — the batch read, including
   a missing path and a card with no title.
 - **A migration doctest** over a fixture box for Track D, run before and after,
   asserting idempotence.
 - **`bin/browse` verification** for what no doctest reaches: two pinned tabs
   sharing a symbol show abbreviations, a unique one shows the mark alone,
-  retitling a card updates its tab without a reload, and a coloured mark renders
+  retitling a card updates its tab without a reload, and a colored mark renders
   its ground.
 - No new test tier and no new mock.
 
 ## Implementation order
 
-1. **A1** — the four fields in `GLOBAL_CARD_FIELDS`, `isCssColour`, the lint
+1. **A1** — the four fields in `GLOBAL_CARD_FIELDS`, `isCssColor`, the lint
    warnings, and their doctests. Nothing renders yet.
 2. **A2** — `CardMark`, with the grapheme rule and caller-supplied fallback.
 3. **D1** — the lightweight landmark readers (`LandmarkObject`,

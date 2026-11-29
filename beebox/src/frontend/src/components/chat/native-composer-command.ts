@@ -242,7 +242,7 @@ function controlActionsFrom(value: unknown): ControlAction[] | null {
   return actions;
 }
 
-/** Parse a native→web command result. Never throws; returns null for anything unrecognised. */
+/** Parse a native→web command result. Never throws; returns null for anything unrecognized. */
 export function nativeCommandResultFromDetail(detail: unknown): NativeCommandResult | null {
   if (!isRecord(detail) || detail.version !== 2) return null;
   const id = nonBlankString(detail.id);

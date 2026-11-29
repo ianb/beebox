@@ -9257,7 +9257,7 @@ test1:
       peak: 31858
       added: 0
       turns: 2
-  card-symbol-colours:
+  card-symbol-colors:
     - date: 2026-09-27T01:25:22.553Z
       boxCommit: c6f26caa172b3dcf3f409a960c595bf66a1232d8
       repoCommit: e38a04ea6664e5be1f5a8de0409b5dd1343c9f69

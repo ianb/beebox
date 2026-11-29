@@ -50,7 +50,7 @@ box-authored styling, with `neutral` as its default stock.
 
 A card's `symbol:` is the small mark that stands for the card in a tab strip, a
 listing, or a tile: `symbol: { glyph: 🍞 }`, optionally with
-`foreground:`/`background:` colours (`#rgb`, `#rrggbb`, `hsl()`,
+`foreground:`/`background:` colors (`#rgb`, `#rrggbb`, `hsl()`,
 `hsla()`, `rgb()`, `rgba()` — nothing else), or `symbol: { src: <box ref
 to an image> }` for a picture. The glyph is an emoji or a letter or two, not
 a word. When to give a card one at all is in the agent guide's ABOUT_CARDS.

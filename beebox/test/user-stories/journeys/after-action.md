@@ -25,7 +25,7 @@ So the rule this whole pass exists to enforce:
 pnpm exec tsx beebox/test/user-stories/journeys/collect.ts <run-id>
 ```
 
-Do this first, before the notes colour your reading. It reads the box's own commits
+Do this first, before the notes color your reading. It reads the box's own commits
 and the screenshot timestamps — an account of the evening that the walker did not
 write and cannot have shaded. Where it and the notes disagree, that disagreement is
 usually the most interesting thing in the run.
@@ -53,7 +53,7 @@ what went wrong. Read the closing sections with the same attention as the log:
   the only place you learn which failure was the one that nearly ended the run.
 - **what I wanted and could not find** — scattered mid-log, not only at the end.
 
-**Give every claim its own line, and never merge one into a neighbour.** The same
+**Give every claim its own line, and never merge one into a neighbor.** The same
 report folded "thrown to a Sign in page mid-session" into the capture 401 because
 both looked like auth. They were different mechanisms with different dispositions
 — one harness, one a filed product issue — and the merged row hid the second for
@@ -111,7 +111,7 @@ Three habits that repeatedly paid:
 - **Read one instance, then check a second.** A count in prose looked like a missing
   schema field until the second record showed the field populated. The finding
   survived; it just became a different, smaller, truer one.
-- **Suspect your own diagnosis before the system's behaviour.** If a mechanism you
+- **Suspect your own diagnosis before the system's behavior.** If a mechanism you
   have asserted does not reproduce, say so and re-open it.
 - **Reproduce before patching, in the cheapest thing that can hold the bug.** The
   duplicate-message bug was settled in seconds by calling one pure function with

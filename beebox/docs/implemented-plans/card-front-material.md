@@ -8,9 +8,9 @@ issues:
 # Card fronts take the card's ink; the theme audit flags app ink in cards
 
 On a dark card theme, a question beside the chat showed dark text on a muddy
-patch, and loading, error and caption lines in card views kept app colours.
+patch, and loading, error and caption lines in card views kept app colors.
 This plan makes text on a card's front follow the card's material, gives the
-question patch a dark-paper colour, and extends `bin/theme-check` so the
+question patch a dark-paper color, and extends `bin/theme-check` so the
 studio catches app ink in a card on any theme, light or dark.
 
 **Issues addressed:** `issues/bugs/2026-10-24-status-and-error-text-ignore-card-material.md`.
@@ -20,13 +20,13 @@ other open item covers this.
 ## Design
 
 No design section: this restores the decided look (card text in the card's
-ink) on themes where it broke. The patch's dark-paper colour is a theme
+ink) on themes where it broke. The patch's dark-paper color is a theme
 styling choice shown in the exhibit.
 
 ## Smallest fix and budget
 
 Smallest fix for the report: wrap the question patch in `MaterialContext`
-and key its colour on `color-scheme` (about 30 lines). That alone leaves the
+and key its color on `color-scheme` (about 30 lines). That alone leaves the
 same bug in every other card view that uses `Text`, `StatusMessage`,
 `ErrorText` or a field on the card's front.
 
@@ -95,7 +95,7 @@ that paints its own app-palette background (non-material `Card`, `Notice`,
 ### Track C — audit
 - Studio: a question card (pending and answered), and on the reading card a
   loading line, an error with three inline actions, a captioned table.
-- `appInk`: text in a themed card whose colour comes from an app palette
+- `appInk`: text in a themed card whose color comes from an app palette
   utility and is not one of the card's inks, unless an app panel lies
   between. Reported as a miss on every theme.
 - Rule coverage includes rules naming no theme in theme sheets, minus

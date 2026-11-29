@@ -8,7 +8,7 @@
  * front door to accept it would promote a file secret into a network
  * credential on every deployment.
  *
- * So this is a deliberate, operator-set key in the mould of
+ * So this is a deliberate, operator-set key in the mold of
  * `BBX_DIAG_API_KEY` (`webapp/auth.ts`) — with one difference: the diag key is
  * whitelisted down to two read-only procedures, while this one is full
  * access, because a browser has to load the whole app.

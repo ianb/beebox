@@ -100,7 +100,7 @@ export function sidecarReducer(state: SidecarState, action: SidecarAction): Side
       if (idx === -1) return state;
       const tabs = state.tabs.filter((_, i) => i !== idx);
       if (state.activePath !== action.path) return { ...state, tabs };
-      // Closing the active tab falls back to its neighbour: the one that slid
+      // Closing the active tab falls back to its neighbor: the one that slid
       // into its place, or the new last tab when it was the last.
       const next = tabs.length === 0 ? null : (tabs[Math.min(idx, tabs.length - 1)]?.target.path ?? null);
       return { tabs, activePath: next };

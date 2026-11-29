@@ -33,7 +33,7 @@ export function useLightboxGestures({
   onClose: () => void;
   /** Move the selection by `step` (`-1` previous, `+1` next), wrapping. */
   onNavigate: (step: -1 | 1) => void;
-  /** Whether there is a neighbour to swipe to at all. */
+  /** Whether there is a neighbor to swipe to at all. */
   canSwipe: boolean;
 }): LightboxGestureRefs {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -77,7 +77,7 @@ export function useLightboxGestures({
 
   // Reset all gesture state for a swapped-in image (the component is reused
   // across navigation). This MUST be a layout effect: a committed swipe leaves
-  // the figure parked off-screen and the peers holding the OLD neighbours, and
+  // the figure parked off-screen and the peers holding the OLD neighbors, and
   // React has already re-rendered both with the new index by the time effects
   // run. A passive useEffect would let the browser paint that intermediate
   // frame first — the new next-image sitting where the current one belongs.

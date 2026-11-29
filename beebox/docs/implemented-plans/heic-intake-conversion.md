@@ -357,7 +357,7 @@ None. The format choice and the keep-or-discard choice are decided under
 | HEIC larger than 16383 px on a side (panorama) | planned (unit, small synthetic via a stub limit) | resized to fit | silent by design (pixel count reduced) |
 | HEIC with no EXIF | planned | WebP without `EXIF` chunk | n/a |
 | HEIC with `irot` and EXIF orientation 8 | planned (rotated EXIF fixture) | pixels upright, orientation tag 1 | n/a |
-| HEIC with ICC only as `nclx` (no `prof`) | none | no `ICCP` chunk; colours read as sRGB | silent; accepted (sharp exposes no nclx) |
+| HEIC with ICC only as `nclx` (no `prof`) | none | no `ICCP` chunk; colors read as sRGB | silent; accepted (sharp exposes no nclx) |
 | Converted name collides (`a.heic` and `a.webp` in one Gmail message, one chat batch, one bulk batch) | planned for Gmail and bulk | existing dedupe/`wx` loop runs on the new name | n/a |
 | Memory: two conversions at once | none (serialization is one line) | promise chain | n/a |
 | Server memory stays at the high-water mark of the largest decode | planned: RSS before/after a 48 MP conversion, measured once and written in the commit | fresh module per conversion | n/a |

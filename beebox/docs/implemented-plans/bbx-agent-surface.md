@@ -231,7 +231,7 @@ audience the issue names (coding agents in this repo) gets *none* of the
 surface, which is a docs fact, not a table value.
 
 **First implementation chunk.** `buildProgram()` extracted from `index.ts` with
-no behaviour change (verified by the existing CLI doctests), then
+no behavior change (verified by the existing CLI doctests), then
 `surface-data.ts` with every entry and `audience` set, then `surface-build.ts`
 registering from it — with the three split families still whole on whichever
 side holds their majority. Splitting is Track B, so this chunk has no open
@@ -658,7 +658,7 @@ the sharpest being the launchd plist, which builds its argv as an array of
 
 ## Implementation order
 
-1. **A-1 — `buildProgram()` extracted** from `index.ts` with no behaviour
+1. **A-1 — `buildProgram()` extracted** from `index.ts` with no behavior
    change, verified by the existing CLI doctests. Nothing else moves.
 
 2. **A-2 + C — the table and the rename, one commit.** `surface-data.ts`,

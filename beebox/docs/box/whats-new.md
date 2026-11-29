@@ -16,14 +16,14 @@ them.
 - 2026-11-24 **Changed**: A figure that uses keys now shows corner brackets and a key hint. Click or tab to it to use its keys; Esc leaves. Until then, space scrolls the page.
 - 2026-11-24 **Agent**: In a Codex chat, work the agent hands to a helper keeps going after its reply, and the chat answers on its own with the result when it finishes.
 - 2026-11-24 **Changed**: When chat says a background task stopped but the notice arrives later, after a restart, it now says when the task stopped, in your own time.
-- 2026-11-23 **Agent**: Interactive figures can now be painted with oil, acrylic or gouache brushes: thick strokes with raised edges that drag colour from the paint beneath. Ask the box for a painting.
+- 2026-11-23 **Agent**: Interactive figures can now be painted with oil, acrylic or gouache brushes: thick strokes with raised edges that drag color from the paint beneath. Ask the box for a painting.
 - 2026-11-23 **Changed**: A piece of writing in a doc has one Copy… button. It lists your copy choices and anything to fix before publishing, then reads Copied when done.
 - 2026-11-22 **Agent**: When you ask in chat for something bigger, such as a new view, the agent builds it in the background and you can keep talking meanwhile.
 - 2026-11-22 **Changed**: iPhone photos (HEIC) sent by chat, capture, sharing, upload or email are now saved as WebP, so previews show and the agent can read them, keeping date and location.
-- 2026-11-22 **Agent**: Interactive figures can now use custom textures and colour effects, such as paper grain or a glow at dusk; ask the box for a painterly look.
+- 2026-11-22 **Agent**: Interactive figures can now use custom textures and color effects, such as paper grain or a glow at dusk; ask the box for a painterly look.
 - 2026-11-22 **Agent**: Interactive figures can now show pictures and photos (PNG, JPEG, WebP or AVIF files) and animate more smoothly; ask the box to put an image in one.
 - 2026-11-19 **Changed**: Interactive figures in cards now fill the card's width (up to the window's height) and stay sharp at any size.
-- 2026-11-19 **Changed**: A text or code file, such as `.txt`, `.py`, or `.ts`, now opens on a card. Code is coloured by language, in a smaller font, with numbered lines.
+- 2026-11-19 **Changed**: A text or code file, such as `.txt`, `.py`, or `.ts`, now opens on a card. Code is colored by language, in a smaller font, with numbered lines.
 - 2026-11-19 **New**: In desktop Chrome, Voice settings → While you speak has "This device": live text made in the browser, no key needed. First use downloads about 220 MB.
 - 2026-11-18 **Changed**: The rows above the message box for other conversations are gone. When another conversation replies with a callout while you are elsewhere, only that callout shows there; × clears it.
 - 2026-11-18 **Changed**: On a recipe, a source that is a scan or another card in your box is now a link that opens it, and its note shows beside it.

@@ -1,10 +1,10 @@
 /**
- * The text of a code file, coloured by language.
+ * The text of a code file, colored by language.
  *
- * The text paints uncoloured at once; the highlighter (`./highlight.ts`, its
- * own chunk) colours it when it arrives. Text over HIGHLIGHT_LIMIT, a file with
+ * The text paints uncolored at once; the highlighter (`./highlight.ts`, its
+ * own chunk) colors it when it arrives. Text over HIGHLIGHT_LIMIT, a file with
  * no grammar, a highlighter chunk that does not load, and a grammar that throws
- * all leave the text uncoloured. Code (a file with a grammar) shows in the
+ * all leave the text uncolored. Code (a file with a grammar) shows in the
  * small size with numbered lines; plain text keeps body size, unnumbered.
  * Code sits on a fixed light or dark panel (`./code.css`), the same in every
  * card theme.
@@ -37,7 +37,7 @@ declare module "react" {
 const LINE_NUMBER_LIMIT = 20_000;
 
 export function shouldHighlight(text: string, grammar: Grammar | null): grammar is Grammar {
-  // HTML parsing drops a NUL character, so text with one stays uncoloured to stay exact.
+  // HTML parsing drops a NUL character, so text with one stays uncolored to stay exact.
   return grammar !== null && text.length > 0 && text.length <= HIGHLIGHT_LIMIT && !text.includes("\0");
 }
 
@@ -79,7 +79,7 @@ export function CodeText({ text, grammar }: { text: string; grammar: Grammar | n
   const current = outcome !== null && outcome.text === text && outcome.grammar === grammar ? outcome : null;
   const html = current?.html ?? null;
   const failure = current?.failure ?? null;
-  const title = failure === null ? undefined : `Syntax colouring unavailable: ${failure}`;
+  const title = failure === null ? undefined : `Syntax coloring unavailable: ${failure}`;
   // Prose in a .txt file reads better at body size and without numbers.
   if (grammar === null) return <Pre className="bbx-code" title={title}>{text}</Pre>;
   const textLines = splitTextLines(text);

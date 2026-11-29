@@ -280,7 +280,7 @@ New agent-facing concept: checking the box's own pages in the box browser (box p
 - Unit tests (`t.check`) for the pure pieces: `pass.ts`, `target.ts`, `format.ts`, `measure.ts` parsing, `app-url.ts`.
 - Gate tests in the existing suites: `server-box-scope` auth tests (pass accepted, actor `agent`, `user` null, pass plus owner session still nobody), hub `core` tests (HTTP, upgrade, `/api/boxes`, stripping), the standalone root `/api/boxes`, dev-router `auth-deps` tests, and refusal tests for each closed route.
 - `run.ts` against a fake sender replaying recorded agent-browser output: no new tier.
-- One e2e in the existing `test/core/browser/host/start.e2e.test.ts` style, skipped only when Chrome is not installed: a static fixture page with a 2,500 px card element (with the panel id the app uses) inside a 600 px `overflow: auto` panel and a distinct coloured block at the card's bottom. It runs `captureCard` through real agent-browser and checks the bottom block's colour is in the image at 390 and 1280 px, and that a 1,500 px cap gives fit `partial`, an image cropped to the painted height, and both heights in the output. The full-app check is the dev walk.
+- One e2e in the existing `test/core/browser/host/start.e2e.test.ts` style, skipped only when Chrome is not installed: a static fixture page with a 2,500 px card element (with the panel id the app uses) inside a 600 px `overflow: auto` panel and a distinct colored block at the card's bottom. It runs `captureCard` through real agent-browser and checks the bottom block's color is in the image at 390 and 1280 px, and that a 1,500 px cap gives fit `partial`, an image cropped to the painted height, and both heights in the output. The full-app check is the dev walk.
 
 ## Implementation order
 

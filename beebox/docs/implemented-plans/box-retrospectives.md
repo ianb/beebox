@@ -96,7 +96,7 @@ Reused (no rebuilds in this plan except one small refactor, noted):
   the body**"*).
 - **Briefing corrections** — `src/schemas/briefing.tsx:52-55`:
   *"`{% correction %}` — an instruction that overrides default agent
-  behaviour, added in response to an observed mistake. Optional `test`
+  behavior, added in response to an observed mistake. Optional `test`
   attribute."*
 - **Procedure engine** — `src/schemas/procedure.ts:35` (`ProcedureAgent`)
   and `:107-109`: *"Each phase can contain `<shell>`, `<agent>`, or

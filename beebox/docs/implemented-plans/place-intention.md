@@ -94,7 +94,7 @@ About 555 source lines, 120 lines of procedure YAML, and 420 test lines, plus ab
 - **Box docs.** `box-docs/landmark-curation.md` ("What goes inside one") and the schema `instructions` in `src/schemas/landmark.ts:192-264`, which generate `card-landmark.md`.
 - **Gated procedure step with a marker.** `templates/procedures/process-retrospective.procedure.card:267-416` (the `openers` step): shell precheck that exits `CHECK_SKIP`, `pass-output: true`, an agent with a narrow edit permission, a validate phase that refuses to record the pass when landmark edits are uncommitted. Its scope rule is prose (`:407-411`), not a mechanical check. Reuse the step shape and the agent brief's tone; Track D's gate and verify are mechanical and per place.
 - **Daily procedure schedules.** `src/core/box/structure/default-schedules.ts:103-119` (`todo-review`: daily, `notBefore: "20h"`, precheck no-ops). Reuse the shape for `refresh-intentions`.
-- **Template install into existing boxes.** `src/core/install-template-file.ts:1-16`: unchanged stock copies are overwritten, customised ones are parked under `_config/_template-updates/`. A new procedure template and schedule card reach existing boxes this way. `default-schedules.ts:128` records that `question-review` was *"installed into existing boxes"*; verify the exact command path during Track D (unverified: whether a new default schedule installs on `bbx init` update alone).
+- **Template install into existing boxes.** `src/core/install-template-file.ts:1-16`: unchanged stock copies are overwritten, customized ones are parked under `_config/_template-updates/`. A new procedure template and schedule card reach existing boxes this way. `default-schedules.ts:128` records that `question-review` was *"installed into existing boxes"*; verify the exact command path during Track D (unverified: whether a new default schedule installs on `bbx init` update alone).
 - **Open todos and questions per place.** `src/core/todo/review-sweep.ts:149` (*"Every open todo the box holds, each carrying its card's summary text and its heading path"*) and `bbx todos`; questions live under `_bookkeeping/questions/`. The procedure's precheck lists them by path prefix with the existing CLI, no new query.
 
 ## Prior art (external)
@@ -243,7 +243,7 @@ No critical gap: every row has either a test or handling, and none fails silentl
 - **Hand-edit drift.** The boxholder writes `intention: Finish the post` (a string, not an object). ADDRESSED in Track A: the schema accepts a bare string as `{ text }` and serializes the object form.
 - **Fabricated free-form value.** The design makes honesty easy: the line may quote a card title or todo text verbatim; the rule requires a present referent. Not mechanically enforced.
 - **Validation error UX.** "an intention must be a single line" reads well in `bbx validate` output and in the Landmarks page problem row.
-- **Partial migration.** No data shape changes; a box without the procedure installed simply has chat-written intentions only. A parked template update (customised `_config/schedules/`) is reported by the existing parked-template health check.
+- **Partial migration.** No data shape changes; a box without the procedure installed simply has chat-written intentions only. A parked template update (customized `_config/schedules/`) is reported by the existing parked-template health check.
 
 ## NOT in scope
 
@@ -291,4 +291,4 @@ Two `knows_directly` entries in `src/dev/knowledge-audits.yaml`, both landed RUN
 
 ## Rollout shape
 
-Tests first per track, named above; done-when is those tests passing plus `pnpm typecheck`, `pnpm lint:changed`, `pnpm layout-check`. Both knowledge audits land run. The card field is additive and optional, so no card migration. The `refresh-intentions` procedure and schedule reach existing boxes through the docs-generation template sync on the next engine version change; the first run reviews every place once, which is the kickoff. A box whose schedule cards are customised sees the parked update in health, as today. Ships as one piece when the boxholder says so.
+Tests first per track, named above; done-when is those tests passing plus `pnpm typecheck`, `pnpm lint:changed`, `pnpm layout-check`. Both knowledge audits land run. The card field is additive and optional, so no card migration. The `refresh-intentions` procedure and schedule reach existing boxes through the docs-generation template sync on the next engine version change; the first run reviews every place once, which is the kickoff. A box whose schedule cards are customized sees the parked update in health, as today. Ships as one piece when the boxholder says so.

@@ -102,7 +102,7 @@ function renderAccount(notes: ReviewOutput["notes"]): string {
  * Resolve who owns the husk title *now*.
  *
  * Re-derived on every pass rather than trusted from state, so a hand edit is
- * honoured however it arrived. The subtle case is the FIRST review: state has
+ * honored however it arrived. The subtle case is the FIRST review: state has
  * no hash yet, but the husk may already carry a title — either the
  * first-message snippet `ensureChatHusk` wrote, or something the boxholder
  * typed. Those must be told apart, or we either never improve auto-titles or

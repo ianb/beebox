@@ -12,7 +12,7 @@
  *
  * **Only a text symbol renders here**, from Twemoji's artwork for that emoji
  * (`lib/twemoji.ts`) — shapes rather than glyphs, so no font on the server and
- * full colour. An image symbol (`symbol: { src }`) deliberately does NOT
+ * full color. An image symbol (`symbol: { src }`) deliberately does NOT
  * render: the box child's auth hook waves through any URL ending in an asset
  * extension, so this is reachable unauthenticated on a standalone server, and
  * a route in that position must not turn box files into bytes it hands out.

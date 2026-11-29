@@ -270,7 +270,7 @@ const seeAlso: Schema = {
 };
 
 /**
- * `item` node override that recognises GFM task-list markers. If the first
+ * `item` node override that recognizes GFM task-list markers. If the first
  * rendered child is a string starting with `[ ] ` / `[x] ` / `[X] `, that
  * prefix is stripped and a `Task` tag is prepended in its place. The task and
  * its inline text are wrapped in a `label` so the checkbox has an accessible

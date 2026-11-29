@@ -38,7 +38,7 @@ export interface LightboxElements {
    * Resolved on every write rather than captured once: the layer is mounted
    * only while the lightbox holds more than one image, so a list that GROWS
    * from one entry to several would otherwise leave this permanently null and
-   * the neighbours frozen while the figure slid.
+   * the neighbors frozen while the figure slid.
    */
   peers: () => HTMLElement | null;
 }
@@ -132,7 +132,7 @@ export class LightboxRenderTarget {
    * The figure carries BOTH offsets — the dismiss drag's `translateY` and the
    * swipe's `translateX` — so they share one writer; writing either axis alone
    * would drop the other. The peer layer takes only the horizontal offset: the
-   * neighbours slide with the swipe but must not follow a dismiss.
+   * neighbors slide with the swipe but must not follow a dismiss.
    */
   private writeFigure(): void {
     const progress = dismissProgress(this.dismissY, this.frame.container.height);
@@ -289,7 +289,7 @@ export class LightboxRenderTarget {
   /**
    * Spring the swipe offset to `to`, carrying release velocity (px/s). `to` is
    * 0 for a snap-back and ±viewport width for a commit — a commit lands with
-   * the figure fully off-screen and the incoming peer exactly centred, so the
+   * the figure fully off-screen and the incoming peer exactly centered, so the
    * index change that follows swaps identical pixels.
    */
   springSwipe({ to, velocity, onDone }: { to: number; velocity: number; onDone: () => void }): void {

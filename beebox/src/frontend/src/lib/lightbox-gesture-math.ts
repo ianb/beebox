@@ -51,8 +51,8 @@ const SWIPE_DISPLACEMENT_RATIO = 0.25;
 /**
  * Gap (px) between adjacent images in the swipe strip. The peers are parked
  * `viewportWidth + SWIPE_GUTTER_PX` away and a committed swipe springs exactly
- * that far, so the incoming image lands dead centre — the two MUST agree, or
- * the new image settles off-centre and jumps when the index swap resets the
+ * that far, so the incoming image lands dead center — the two MUST agree, or
+ * the new image settles off-center and jumps when the index swap resets the
  * transform.
  */
 export const SWIPE_GUTTER_PX = 32;
@@ -225,7 +225,7 @@ export function shouldDismiss({
  * image index: `-1` previous, `+1` next, `0` spring back. Mirrors
  * {@link shouldDismiss} — a fast enough flick OR a far enough drag commits,
  * and the flick only counts when it moves AWAY from rest, so dragging right
- * then flicking sharply back toward centre is a cancel, not a navigation.
+ * then flicking sharply back toward center is a cancel, not a navigation.
  *
  * Sign: dragging RIGHT pulls the previous image in from the left, so a
  * positive displacement is a step of `-1`. A commit-speed flick with no

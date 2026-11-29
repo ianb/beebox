@@ -22,7 +22,7 @@
  *
  * It is a cooperation optimization, not a correctness barrier. When it cannot
  * be acquired within {@link BOX_GIT_LOCK_WAIT_MS}, the caller logs LOUDLY and
- * runs anyway, unserialized — which is exactly the behaviour that predates this
+ * runs anyway, unserialized — which is exactly the behavior that predates this
  * module. Failing hard instead would introduce a failure worse than the one
  * being fixed: a SIGKILLed holder's guard directory is only reclaimable after
  * the `default` profile's 5-minute stale window (`file-lock.ts`
@@ -95,7 +95,7 @@
  *    --pre-commit`, and of those only `validate` touches git, only to read
  *    (`git diff --cached`, `git cat-file`). If this is ever broken the consequence is a 60 s stall and a
  *    loud log, not a deadlock — that is the fail-open backstop earning its keep,
- *    not a licence to break it.
+ *    not a license to break it.
  *
  * ## Scope
  *

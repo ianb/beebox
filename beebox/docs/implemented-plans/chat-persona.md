@@ -14,9 +14,9 @@ A chat reply can label a spoken chunk with `<speech name="…">`, but it cannot 
 
 ### Situations
 
-- When Noor practises Spanish by typing with a fruit seller the box plays, she wants to see which lines are the fruit seller and which are the teacher, so she can stay in the scene and still get corrections.
+- When Noor practices Spanish by typing with a fruit seller the box plays, she wants to see which lines are the fruit seller and which are the teacher, so she can stay in the scene and still get corrections.
 - When Noor does the same practice by voice, she wants the fruit seller to sound different from the teacher and to see the fruit seller's words with their translation as one block, so she can check what she heard.
-- When Juni rehearses a class presentation against a sceptical classmate the box plays, she wants the coaching note to be visibly outside the classmate's words, so she does not take coaching as part of the scene.
+- When Juni rehearses a class presentation against a skeptical classmate the box plays, she wants the coaching note to be visibly outside the classmate's words, so she does not take coaching as part of the scene.
 - When Priya asks what is on the calendar, she wants a plain answer. No label appears, and no role is named. This is the case where a persona is unwanted.
 
 ### Right place, right time
@@ -59,7 +59,7 @@ Shows only. The box takes no action on the person's behalf, so no rung applies.
 
 ### Walkthrough
 
-1. Noor types "Let's practise buying fruit. You be the seller, and correct me as we go."
+1. Noor types "Let's practice buying fruit. You be the seller, and correct me as we go."
 2. The box replies with a `<persona name="Fruit seller">` span holding a Spanish line and its translation, then a `<persona name="Teacher">` span with one note.
 3. Noor sees two blocks in the assistant message: FRUIT SELLER with two lines, TEACHER with one.
 4. Noor answers in Spanish. The next reply has a TEACHER block that corrects one word, then a FRUIT SELLER block that continues the scene.
@@ -124,7 +124,7 @@ No decision depends on an external premise. The tag follows the repo's own reply
 - **Direction.**
   - New `src/shared/persona-tags.ts`:
     - `splitPersonaParts(text): PersonaPart[]`, where `PersonaPart = { type: "plain"; text: string } | { type: "persona"; name: string | undefined; text: string }`. A span runs from `<persona …>` to the next `</persona>`, or to the end of `text` when no close follows. Attributes parse with `shared/parse-attrs.js`. `&quot;` and `&amp;` unescape in `name`, as `parse.ts:30` does.
-    - Hidden text wins over a label. The splitter finds each `{% redacted %}` span (closed, or unclosed to the end of the text). A persona span is honoured only when every hidden span is wholly inside its inner text or wholly outside it. A persona span that sits inside a hidden span, or that a hidden span crosses, is not split: its text stays in the surrounding plain part, so the Markdown renderer sees the hidden span whole, as it does today.
+    - Hidden text wins over a label. The splitter finds each `{% redacted %}` span (closed, or unclosed to the end of the text). A persona span is honored only when every hidden span is wholly inside its inner text or wholly outside it. A persona span that sits inside a hidden span, or that a hidden span crosses, is not split: its text stays in the surrounding plain part, so the Markdown renderer sees the hidden span whole, as it does today.
     - The tag name is matched whole (`<persona` followed by whitespace or `>`), so `<personality>` and `<persona-example>` are not persona tags. `stripPersonaShells(text)` removes open and close shells with the same rule.
     - `flattenPersonaTags(text): string` (used by Track 2).
   - `message-parsing.ts` `stripSpeechTags`: also call `stripPersonaShells`. This covers stray closes, a second open inside a span, shells inside hidden text, and every prose path that reaches `MarkdownContent`.
@@ -195,10 +195,10 @@ None. No sub-question needs its own design step.
 | Persona open inside a span | Planned: `persona-tags` test | Inner shell stripped; outer span continues | Silent: one label where the agent meant two. Guidance says not to nest |
 | Persona span inside hidden (`redacted`) text | Planned: `persona-tags` test with `{% redacted %}<persona name="Teacher">42</persona>{% /redacted %}` | Not split; shell stripped; text stays hidden | Clear: hidden text stays hidden, without a label |
 | Hidden span crosses a persona boundary | Planned: `persona-tags` test with `<persona name="Teacher">{% redacted %}Hint </persona>42{% /redacted %}` | Not split; shells stripped; text stays hidden | Clear: hidden text stays hidden, without a label |
-| `<speech>` inside hidden text | No | None, today and after: the speech split lifts the chunk out (`parse.ts:158`) | Silent, existing behaviour, not changed by this plan. Filed: `issues/bugs/2026-11-27-speech-in-hidden-text-or-callout.md` |
+| `<speech>` inside hidden text | No | None, today and after: the speech split lifts the chunk out (`parse.ts:158`) | Silent, existing behavior, not changed by this plan. Filed: `issues/bugs/2026-11-27-speech-in-hidden-text-or-callout.md` |
 | Callout inside a span | Planned: view-level test | Span cut at the callout, as described in Track 1 | Clear: all content shows; the callout has no label |
 | Block finishes while the turn streams | Planned: `chunkOnParagraphs` test | `</persona>` is a cut point | Clear |
-| `<persona>` text in a code sample the agent shows | Planned: `persona-tags` test records the behaviour | None: the regex does not know about code fences, as with `<speech>` and `<callout>` today | Silent: the sample renders as a block. Accepted, same as existing tags |
+| `<persona>` text in a code sample the agent shows | Planned: `persona-tags` test records the behavior | None: the regex does not know about code fences, as with `<speech>` and `<callout>` today | Silent: the sample renders as a block. Accepted, same as existing tags |
 | A browser tab runs the old frontend | No | Old `stripSpeechTags` leaves the shell for the Markdown HTML policy | UNVERIFIED what shows (dropped tag or literal text). The tab picks up the new code on reload |
 
 No critical gap: each silent row is accepted above with its reason.
@@ -231,7 +231,7 @@ Scenario walk, spoken role-play: steps 1–4 as above; in parallel `speech.ts:11
 - Cleaning reply markup out of chat search excerpts. `<speech>` shells show there today; removing all reply tags from the index is its own change.
 - Persona briefings for a course. They are box content; a course box writes them in its own procedures.
 - A label on a callout written inside a span, and a label on folded activity notes. Considered; rare, and each needs a second lookup path.
-- A per-persona colour or avatar. Considered; `issues/features/2026-08-02-agent-signature-identity.md` is the place for identity marks.
+- A per-persona color or avatar. Considered; `issues/features/2026-08-02-agent-signature-identity.md` is the place for identity marks.
 - A parser that knows about code fences. It would apply to every reply tag and is its own change.
 
 ## Open design questions

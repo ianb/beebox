@@ -113,7 +113,7 @@ It also split transform scoping from compositing (`at` beside `group`).
 - **Byte-identical renders per runtime** (README, "deterministic"). **Reuse**
   as the migration gate. `cli diff` reports differing regions.
 - **`Paint`** (`src/core/paint.ts:269`, "a CSS color string or a gradient
-  handle") stays the colour value. The new bundle is `Style`, which avoids
+  handle") stays the color value. The new bundle is `Style`, which avoids
   the name collision.
 
 ## Prior art (external)
@@ -137,7 +137,7 @@ Nothing is copied, so ACKNOWLEDGEMENTS.md does not change.
   - Points at Paint, Brush and Gesture.
 - **ResolvedStyle** (new, internal to `src/core/painter/`): a Style with every
   default filled in. It replaces `StyleState`, and only the Painter sees it.
-- **Paint** (exists, `paint.ts:269`): a colour string or gradient handle.
+- **Paint** (exists, `paint.ts:269`): a color string or gradient handle.
 - **Brush**, **BrushName**, **BrushOverrides** (exist, `src/core/brush/`).
   `Style.brush` is a `BrushName` or a `Brush`. `v.brushOf(name, overrides)`
   builds a `Brush`.

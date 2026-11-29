@@ -112,7 +112,7 @@ at the box root; optional in directory briefings if the directory
 doesn't need its own purpose statement.
 
 **Corrections** — a \`## Corrections\` section in the body, one bullet
-per instruction that overrides default agent behaviour, added in
+per instruction that overrides default agent behavior, added in
 response to an observed mistake. When there is a way to check that the
 correction is being followed, say so in the same bullet.
 

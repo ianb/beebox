@@ -71,7 +71,7 @@ export interface ControlPointerProps {
 /**
  * What this pointer is right now.
  *
- * `native` is a real third state, not a flavour of `ok`: the control is not in
+ * `native` is a real third state, not a flavor of `ok`: the control is not in
  * this document and only the shell can say whether it exists, so the pointer
  * renders live, defers the question to click time, and becomes `broken` with
  * the shell's own words if the answer is no.

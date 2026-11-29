@@ -31,7 +31,7 @@ export interface LandmarkGroupRowsProps<Link extends { ref: string }> {
 }
 
 /**
- * Row colours: app ink in a menu or white panel, the card's ink when the
+ * Row colors: app ink in a menu or white panel, the card's ink when the
  * rows sit on a material (the place page, on the card itself).
  */
 export function useLandmarkRowInk(): { head: string; ink: string; soft: string; alert: string; hover: string; rule: string } {

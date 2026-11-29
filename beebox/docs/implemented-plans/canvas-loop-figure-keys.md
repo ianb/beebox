@@ -160,7 +160,7 @@ through.
 - Principle 13 (a control shows the state the system is in): the ring and
   chip are set from the controller's state, which follows actual focus.
 - Principle 8 (one way): the documented page-listener forwarding
-  (`facts/embed-html.yaml:94-101`) is retired in favour of `engage: "page"`.
+  (`facts/embed-html.yaml:94-101`) is retired in favor of `engage: "page"`.
 - Memory, "Courseware has no live audience": the courseware box's key-reading
   figures are migrated by hand, without a transition period.
 
@@ -389,7 +389,7 @@ through.
   - `figure.css`: `.cl-canvas[data-cl-keys="wants"]` a 1 px dashed outline
     in `--cl-keys-wants`; `[data-cl-keys="engaged"]` a 2 px solid outline in
     `--cl-keys-ring` with an offset; `[data-cl-keys-all]` uses
-    `--cl-keys-ring-all`. Chip colours: `--cl-keys-chip-ink`,
+    `--cl-keys-ring-all`. Chip colors: `--cl-keys-chip-ink`,
     `--cl-keys-chip-paper`. Outlines do not change the canvas box. The old
     `.cl-canvas:focus` rule and the playground's `.sketch-canvas:focus` rule
     go; the playground canvas gets the `cl-canvas` styles' outline rules.

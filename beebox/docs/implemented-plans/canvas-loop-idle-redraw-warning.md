@@ -55,7 +55,7 @@ signature changes outside the new module.
   `pictures.ts` stays inside the recorder unit (`pnpm layout-check`). Its version rule (`:52`, `if (isVersion(a) ||
   isVersion(b)) return false;` after `a === b`) means a kept picture compares
   equal and a new version does not.
-- Structural keys (`src/scene/hash.ts`): memoised by object identity and
+- Structural keys (`src/scene/hash.ts`): memoized by object identity and
   computed lazily for caches; a fresh scene each frame would be hashed in full,
   so it saves nothing over a direct comparison with an early exit. Not reused.
 - The browser draw-skip: `Engine.#fold` sets `#dirty` only when `next !==

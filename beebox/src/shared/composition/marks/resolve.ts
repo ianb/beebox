@@ -47,7 +47,7 @@ function targets(text: string, request: ResolveRequest): MarkRange[] | "refused"
 
 /**
  * Deletions for whole marks. Each takes its spacing (`wholeMarkRange`), so two
- * neighbouring block marks can claim the same blank line: overlapping ranges
+ * neighboring block marks can claim the same blank line: overlapping ranges
  * merge into one, or applying both would delete text past them.
  */
 function removeChanges(text: string, marks: readonly MarkRange[]): TextChange[] {

@@ -134,14 +134,14 @@ mail, so the second sitting meets a box that has genuinely processed the arrival
 one, that is a legitimate path and worth recording — it tells us the manual route exists and is
 discoverable. But the default is unattended, because that is the normal case.
 
-This generalises past journey E. Anything the box does on its own — a schedule firing, a scheduled
+This generalizes past journey E. Anything the box does on its own — a schedule firing, a scheduled
 review, a question it decides to ask — can be staged the same way, and probably should be. A box
 that only ever acts when watched is a different product from the one described.
 
 ## The simulated user
 
-**What they know.** That this is an AI-powered app for organising their life. That is the whole
-briefing — roughly what a friend's description gives you, and enough to make their behaviour
+**What they know.** That this is an AI-powered app for organizing their life. That is the whole
+briefing — roughly what a friend's description gives you, and enough to make their behavior
 plausible: they will expect to be able to talk to it, and to look around.
 
 **What they do not know.** Any product vocabulary — card, landmark, inbox, capture, schedule,
@@ -198,7 +198,7 @@ says "I saved it" may not have. Everything needed to reconstruct the run is capt
 **Not all elapsed time is slowness.** A gap that spans a deliberate absence — the person left, mail
 arrived overnight, they came back — is the passage of time, not the product being slow. A gap
 *inside* a sitting, where someone sat waiting on the box to answer, is. Marking each sitting's start
-and end is enough for an analyser to tell them apart, given the system events above; nothing needs
+and end is enough for an analyzer to tell them apart, given the system events above; nothing needs
 to be decided while the run is happening.
 
 **Clock time is judged afterwards, not by the walker.** Turn count is the wrong measure — a person
@@ -279,7 +279,7 @@ course is a different test from one that does not.
 - **Whether a journey should span more than one sitting by default.** E needs two because of the
   arrival mechanic. But "I will come back and add the other drawers" is the real shape of B as
   well, and a single sitting cannot show whether the second visit is any good — which is where an
-  organiser either earns its keep or becomes sediment.
+  organizer either earns its keep or becomes sediment.
 - **How much `test1` content should each journey see?** Its existing courses and people are
   realistic, but a chemistry journey landing in a box that already has a chemistry course is a
   different test from one that does not.
