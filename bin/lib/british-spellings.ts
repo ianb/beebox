@@ -131,7 +131,7 @@ export const KEPT_LITERALS: readonly { text: string; reason: string; identifier?
 export const EXEMPT_PATHS: ReadonlySet<string> = new Set([
   "bin/lib/british-spellings.ts",
   "bin/british-spellings.test.ts",
-  "beebox/docs/plans/american-spelling.md",
+  "beebox/docs/implemented-plans/american-spelling.md",
 ]);
 
 export interface SpellingHit {

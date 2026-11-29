@@ -1,6 +1,6 @@
 ---
 title: "American spelling across the monorepo"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

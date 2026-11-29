@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-29T20:28:15Z
+Generated: 2026-11-29T20:30:39Z
 Total documents: 759
 
 ## Issues
@@ -203,6 +203,7 @@ Referenced by:
 - docs/implemented-plans/agent-browsing-owner.md:10 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/agent-changes.md:54 (mention) — 1. **Most box agents have no habit to carry.** Each new session starts from the guide. Stale behavior comes from three p
 - docs/implemented-plans/agent-guide-spec.md:11 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- docs/implemented-plans/american-spelling.md:73 (mention) — - Root `AGENTS.md`, "Implement and verify": do not weaken lint rules. The check
 - docs/implemented-plans/app-wide-csp.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/architectural-review.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/atomic-deploy.md:87 (mention) — - **TypeScript for code** (root `AGENTS.md`): the helper carries decisions
@@ -342,7 +343,6 @@ Referenced by:
 - docs/pi-engine.md:51 (mention) — ## Nested AGENTS.md
 - docs/plans/README.md:24 (mention) — findable without masquerading as current docs. Agent instruction files were named `CLAUDE.md` until 2026-10-09, in this
 - docs/plans/agent-docs.md:377 (mention) — directory's `AGENTS.md` marks the rest as steering docs).
-- docs/plans/american-spelling.md:73 (mention) — - Root `AGENTS.md`, "Implement and verify": do not weaken lint rules. The check
 - docs/plans/asset-offbox-storage.md:365 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
 - docs/plans/box-commentary-surface.md:383 (mention) — (AGENTS.md exempts "per-box config, throwaway replies, and personal memory"),
 - docs/plans/canvas-loop-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
@@ -621,6 +621,7 @@ Referenced by:
 - docs/engineering-principles.md:4 (link) — They sit above the mechanical rules: [`code-style.md`](../code-style.md) says
 - docs/implemented-plans/agent-applied-migrations.md:90 (mention) — - `beebox/code-style.md` — max 2 positional params (named options), no
 - docs/implemented-plans/agent-field-tests.md:43 (mention) — - `beebox/code-style.md` — mechanical rules for all new code.
+- docs/implemented-plans/american-spelling.md:97 (mention) — guidance files (root and `beebox/` `AGENTS.md`, `beebox/code-style.md`,
 - docs/implemented-plans/annex-at-init.md:27 (mention) — >   `invariant()` (per `code-style.md`: *"A seemingly-impossible state (a broken
 - docs/implemented-plans/app-wide-csp.md:37 (mention) — - `beebox/code-style.md:` no `any`, max 2 positional params, custom error
 - docs/implemented-plans/architectural-review.md:70 (mention) — They come from three sources: `beebox/code-style.md`, the monorepo
@@ -710,7 +711,6 @@ Referenced by:
 - docs/implemented-plans/yaml-read-parser.md:58 (mention) — - **Never resilient to the impossible** (`code-style.md`). The fallback to
 - docs/plans/agent-docs.md:398 (mention) — (`beebox/AGENTS.md`, `code-style.md`, `frontend.md`), which are the most
 - docs/plans/agent-points-at-ui.md:66 (mention) — - `beebox/code-style.md` — no default parameters, max two positional
-- docs/plans/american-spelling.md:97 (mention) — guidance files (root and `beebox/` `AGENTS.md`, `beebox/code-style.md`,
 - docs/plans/android-companion-app.md:35 (mention) — - `code-style.md`: the box side of Track 0 (TypeScript) follows the usual
 - docs/plans/asset-annex.md:84 (mention) — - `beebox/code-style.md` — no `any`, max 2 positional params,
 - docs/plans/asset-offbox-storage.md:90 (mention) — - `code-style.md` — no `any`, max 2 positional params, `Result<T,E>`
@@ -1502,6 +1502,7 @@ Referenced by:
 - docs/implemented-plans/activity-triggers.md:209 (mention) — - `beebox/docs/engineering-principles.md` §4 (never silent): a failing trigger
 - docs/implemented-plans/agent-browsing-owner.md:32 (mention) — - `docs/engineering-principles.md` #8 *One way to do each thing* — identity is
 - docs/implemented-plans/agent-field-tests.md:37 (mention) — - `beebox/docs/engineering-principles.md` — traced by number below;
+- docs/implemented-plans/american-spelling.md:76 (mention) — (`beebox/docs/engineering-principles.md:127`).
 - docs/implemented-plans/annex-at-init.md:169 (mention) — **Principle 4 — resilient AND never silent** (`docs/engineering-principles.md:49`):
 - docs/implemented-plans/architectural-review-followups.md:11 (mention) — principles (`../engineering-principles.md`) and the same execution model
 - docs/implemented-plans/architectural-review.md:32 (mention) — >   `docs/engineering-principles.md`, Track N bbx-codehealth checks, Track O
@@ -1610,7 +1611,6 @@ Referenced by:
 - docs/implemented-plans/workstream-routing.md:39 (mention) — (`beebox/docs/engineering-principles.md:49`): *"Degradation is allowed
 - docs/implemented-plans/workstreams.md:61 (mention) — - `docs/engineering-principles.md` §4 (resilient AND never silent — the
 - docs/plans/agent-points-at-ui.md:45 (mention) — - `docs/engineering-principles.md`
-- docs/plans/american-spelling.md:76 (mention) — (`beebox/docs/engineering-principles.md:127`).
 - docs/plans/android-companion-app.md:24 (mention) — - `docs/engineering-principles.md`: **#1 types are structure** (bridge messages,
 - docs/plans/asset-annex.md:76 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent),
 - docs/plans/asset-offbox-storage.md:81 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent —
@@ -4146,6 +4146,19 @@ Referenced by:
 - ../issues/bugs/2026-07-31-browse-list-live-refresh-not-firing.md:51 (mention) — `beebox/docs/implemented-plans/agent-token-browser-auth.md` — that is now the only way
 - ../issues/closed/bugs/2026-07-31-browse-cannot-authenticate-dev-pages.md:16 (mention) — `beebox/docs/implemented-plans/agent-token-browser-auth.md`.
 - ../research/embedded-browser/beebox-today.md:38 (mention) — - `beebox/docs/implemented-plans/agent-token-browser-auth.md` (historical) is about dev: letting `bin/browse` reach a lo
+
+#### docs/implemented-plans/american-spelling.md
+
+Title: "American spelling across the monorepo" | 389 lines | shipped history | implemented
+
+Referenced by:
+- ../bin/docs/commit-guards.md:55 (mention) — whole tree. Plan: `beebox/docs/implemented-plans/american-spelling.md`.
+
+References:
+- → AGENTS.md (mention)
+- → docs/engineering-principles.md (mention)
+- → code-style.md (mention)
+- → src/core/agent-guide/guide.md (mention)
 
 #### docs/implemented-plans/annex-at-init.md
 
@@ -9987,19 +10000,6 @@ References:
 - → docs/testing/tours.md (mention)
 - → docs/plans/android-companion-app.md (mention)
 
-#### docs/plans/american-spelling.md
-
-Title: "American spelling across the monorepo" | 389 lines | proposal | active
-
-Referenced by:
-- ../bin/docs/commit-guards.md:55 (mention) — whole tree. Plan: `beebox/docs/plans/american-spelling.md`.
-
-References:
-- → AGENTS.md (mention)
-- → docs/engineering-principles.md (mention)
-- → code-style.md (mention)
-- → src/core/agent-guide/guide.md (mention)
-
 #### docs/plans/android-companion-app.md
 
 Title: "Native Android companion app" | 763 lines | proposal | partial
@@ -13313,6 +13313,7 @@ Referenced by:
 - docs/glossary.md:20 (mention) — Language" section (SPEAKING in `src/core/agent-guide/guide.md`) defer to these lines;
 - docs/implemented-plans/agent-changes.md:45 (mention) — | `bbx search` finds engine docs by content | `guide.md` **DOCS**, row `docs.where` | Reuse |
 - docs/implemented-plans/agent-guide-spec.md:171 (mention) — - **Document**: `src/core/agent-guide/guide.md`, the hand-written guide,
+- docs/implemented-plans/american-spelling.md:99 (mention) — `beebox/src/core/agent-guide/guide.md`) for `american|british|spelling`: no
 - docs/implemented-plans/bbx-remind.md:60 (mention) — - No channel can reach the person at the chosen loudness: the command refuses and says how to turn a channel on. The age
 - docs/implemented-plans/box-agents-md.md:157 (mention) — - **Agent-facing text naming `CLAUDE.md`** — `agent-guide/guide.md:372`
 - docs/implemented-plans/chat-progress-fold.md:166 (mention) — - The agent guide's line on command descriptions (`guide.md`, SPEAKING) stays.
@@ -13327,7 +13328,6 @@ Referenced by:
 - docs/implemented-plans/remove-telegram.md:152 (mention) — - **Agent-facing text:** `src/core/agent-guide/guide.md:309, 405`,
 - docs/implemented-plans/retire-memo.md:230 (mention) — memo mentions in `agent-guide/guide.md:79,285,406`, `capture-session.tsx:84`,
 - docs/implemented-plans/whats-new.md:155 (mention) — (`src/core/agent-guide/guide.md:136`, next to the `agent-changes.md` line)
-- docs/plans/american-spelling.md:99 (mention) — `beebox/src/core/agent-guide/guide.md`) for `american|british|spelling`: no
 - docs/plans/prompt-surface-cleanup-evaluation.md:655 (mention) — moot (the prose moved into `src/core/agent-guide/guide.md`). The rest of this
 - docs/prompts/review.md:67 (mention) — - **Elevate only the inviolable.** A truly inviolable rule moves into The Laws (the `## THE_LAWS` section of `src/core/a
 - docs/questions.md:331 (mention) — the QUESTIONS section of `src/core/agent-guide/guide.md`, which is always-on
