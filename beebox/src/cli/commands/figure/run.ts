@@ -9,13 +9,12 @@
  *
  * Plan: plan:figure-check.
  */
-import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { existsSync, promises as fs, realpathSync } from "node:fs";
 import * as path from "node:path";
 import { parseFrontmatterObject } from "../../../cards/frontmatter.js";
 import { checkFigureHelpers, checkFigureSketch, FigureCheckUnavailableError, type FigureSketchCheck } from "../../../core/figure-sketch-check.js";
 import { isTrashedCard } from "../../../lib/paths/core.js";
-import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { resolveAttachRef } from "../../../shared/attach-path.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { bundleView } from "../../../webapp/views/compiler/compile.js";
@@ -46,6 +45,8 @@ export interface FigureRunResult {
   imageCount?: number;
   errors: string[];
   warnings: string[];
+  /** Run notes that are neither errors nor sketch warnings, such as "memory guard off: no cgroup limit". */
+  notes?: string[];
   /** Type errors in files the entry imports, by file; `figure run` prints each file's once per run. */
   shared?: SharedTypeErrors;
 }
@@ -161,7 +162,7 @@ export async function checkSharedCode(boxRoot: string): Promise<{ files: number;
   }
 }
 
-/** Prepare the run directory and compiled entry for one card. */
+/** Prepare the run directory and compiled entry for one card (in its own `job-<uuid>` directory, which `runFigureJob` removes). */
 export async function prepareFigureJob(args: {
   boxRoot: string;
   card: string;
@@ -185,14 +186,19 @@ export async function prepareFigureJob(args: {
   await fs.mkdir(runDir, { recursive: true });
   // The directory is cleared below: refuse one that a symlink leads outside the box.
   if (!insideBox(boxRoot, runDir) || (await fs.lstat(runDir)).isSymbolicLink()) throw new FigureRunError({ detail: `${path.relative(boxRoot, runDir)}: links outside this box` });
-  await fs.rm(runDir, { recursive: true, force: true });
-  await fs.mkdir(runDir, { recursive: true });
-  const compiled = path.join(runDir, "entry.mjs");
+  // Clear the last run's output but not another run's job directory (`job-<uuid>`).
+  for (const name of await fs.readdir(runDir)) {
+    if (!name.startsWith("job-")) await fs.rm(path.join(runDir, name), { recursive: true, force: true });
+  }
+  const jobDir = path.join(runDir, `job-${randomUUID()}`);
+  await fs.mkdir(jobDir);
+  const compiled = path.join(jobDir, "entry.mjs");
   let output: string;
   try {
     // Written at `compiled`: the source map's paths are relative to it, so a warning names the entry's own line.
     ({ output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled, images: true }));
   } catch (error) {
+    await fs.rm(jobDir, { recursive: true, force: true });
     throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${error instanceof Error ? error.message : String(error)}` });
   }
   await fs.writeFile(compiled, output);
@@ -210,63 +216,6 @@ export async function prepareFigureJob(args: {
       cardParams: cardParamDecls(frontmatter).map((p) => p.name),
       overrides: args.params,
     },
-  };
-}
-
-/** Lines the transcript logged at warn level (`**[frame N]** warn:`), for the summary. */
-async function transcriptWarnings(transcript: string): Promise<string[]> {
-  const text = await fs.readFile(transcript, "utf8").catch(() => "");
-  const warning = /^\*\*\[frame (\d+)\]\*\* warn: /u;
-  return text.split("\n").flatMap((line) => {
-    const m = warning.exec(line);
-    return m === null ? [] : [`frame ${m[1] ?? "?"}: ${line.slice(m[0].length)}`];
-  });
-}
-
-/** Run one prepared job in a child `bbx figure run-one`, killed after `timeoutMs`. */
-export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number }): Promise<FigureRunResult> {
-  const { boxRoot, cardRel, job, timeoutMs } = args;
-  const jobFile = path.join(path.dirname(job.compiled), "job.json");
-  await fs.writeFile(jobFile, JSON.stringify(job));
-  const child = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve) => {
-    const proc = spawn(path.join(PACKAGE_ROOT, "bin", "bbx"), ["figure", "run-one", jobFile], {
-      cwd: boxRoot,
-      stdio: ["ignore", "pipe", "pipe"],
-      timeout: timeoutMs,
-      killSignal: "SIGKILL",
-    });
-    let stdout = "";
-    let stderr = "";
-    proc.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-    proc.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
-    proc.on("error", (e) => resolve({ code: 1, signal: null, stdout, stderr: `${stderr}${e.message}` }));
-    proc.on("close", (code, signal) => resolve({ code, signal, stdout, stderr }));
-  });
-  if (child.signal === "SIGKILL" && child.code === null) {
-    return { card: cardRel, ok: false, errors: [`stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, a larger --every, or --timeout)`], warnings: [] };
-  }
-  const last = child.stdout.trim().split("\n").at(-1) ?? "";
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(last);
-  } catch (_e) {
-    return { card: cardRel, ok: false, errors: [child.stderr.trim() || `figure run-one exited ${String(child.code)} with no result`], warnings: [] };
-  }
-  if (!isRecord(parsed)) return { card: cardRel, ok: false, errors: ["figure run-one printed no result"], warnings: [] };
-  const errors = Array.isArray(parsed["errors"]) ? parsed["errors"].map(String) : [];
-  if (child.code !== 0) errors.push(`figure run-one exited ${String(child.code ?? child.signal)}${child.stderr.trim() === "" ? "" : `: ${child.stderr.trim()}`}`);
-  const transcript = typeof parsed["transcript"] === "string" ? parsed["transcript"] : undefined;
-  return {
-    card: cardRel,
-    ok: errors.length === 0,
-    ...(transcript === undefined ? {} : { transcript: path.relative(boxRoot, transcript) }),
-    ...(typeof parsed["framesRun"] === "number" ? { framesRun: parsed["framesRun"] } : {}),
-    ...(typeof parsed["imageCount"] === "number" ? { imageCount: parsed["imageCount"] } : {}),
-    errors,
-    warnings: [
-      ...(Array.isArray(parsed["warnings"]) ? parsed["warnings"].map(String) : []),
-      ...(transcript === undefined ? [] : await transcriptWarnings(transcript)),
-    ],
   };
 }
 
@@ -291,3 +240,4 @@ export async function listCanvasLoopFigures(boxRoot: string): Promise<string[]> 
 }
 
 export { FigureRunError };
+export { admissionRefusal, FIGURE_HEAP_MB, JOB_TOKEN_ENV, runFigureJob, type FigureJobFile } from "./run-job.js";

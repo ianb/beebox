@@ -5,7 +5,7 @@
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
-import { checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type SharedTypeErrors } from "./run.js";
+import { admissionRefusal, checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type SharedTypeErrors } from "./run.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
@@ -43,6 +43,7 @@ function report(result: FigureRunResult): void {
   // A type check's error has one line per compiler error: indent them under it.
   for (const error of result.errors) write(`    error: ${error.replaceAll("\n", "\n      ")}\n`);
   for (const warning of result.warnings) write(`    warning: ${warning}\n`);
+  for (const note of result.notes ?? []) write(`    note: ${note}\n`);
 }
 
 /**
@@ -111,6 +112,9 @@ const figureRunCommand = new Command("run")
       const results: FigureRunResult[] = [];
       for (const card of targets) {
         try {
+          // Before preparation: preparing clears the card's last output, which a refused run keeps.
+          const refusal = admissionRefusal();
+          if (refusal !== null) throw new FigureRunError({ detail: refusal });
           const { cardRel, job } = await prepareFigureJob({
             boxRoot,
             card,
