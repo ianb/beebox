@@ -136,6 +136,8 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
   let peak: number | undefined;
   let boxAtStop: BoxMemory | undefined;
   const child = await new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((resolve) => {
+    // The child inherits the parent environment untouched except for the job token and the heap cap; these are
+    // process-handshake variables, not configuration, so they do not go through lib/env.ts.
     const nodeOptions = [process.env["NODE_OPTIONS"], `--max-old-space-size=${String(FIGURE_HEAP_MB)}`].filter((o) => o !== undefined && o !== "").join(" ");
     const proc = spawn(path.join(PACKAGE_ROOT, "bin", "bbx"), ["figure", "run-one", jobFile], {
       cwd: boxRoot,

@@ -72,6 +72,7 @@ export async function runFigureOne(jobFile: string): Promise<void> {
     process.stdout.write(`${JSON.stringify({ errors: ["figure run-one: malformed job file"] })}\n`);
     return;
   }
+  // Handshake variable set only by runFigureJob for its own child; not configuration, so it bypasses lib/env.ts.
   const token = process.env[JOB_TOKEN_ENV];
   if (token === undefined || token === "" || parsed.token !== token) {
     process.stdout.write(`${JSON.stringify({ errors: [INTERNAL_REFUSAL] })}\n`);
