@@ -8,12 +8,12 @@
 .bbx-figure-mount .cl-figure {
   color: var(--bbx-ink, #2e2720);
   /* A figure that takes keys draws its engaged brackets in the theme's focus
-     colour (canvas-loop's figure.css, plan:canvas-loop-figure-keys). The
+     color (canvas-loop's figure.css, plan:canvas-loop-figure-keys). The
      waiting brackets and the hint pill keep canvas-loop's defaults: they sit
-     on the canvas, whose colours the theme does not know. */
+     on the canvas, whose colors the theme does not know. */
   --cl-keys-ring: var(--bbx-focus-ring, #3b82f6);
   /* A figure's popup cards and buttons (canvas-loop's html layer) take the
-     app's field, ink and focus colours. */
+     app's field, ink and focus colors. */
   --cl-card-paper: var(--bbx-field, #ffffff);
   --cl-card-ink: var(--bbx-ink, #2e2720);
   --cl-card-link: var(--bbx-link, var(--bbx-focus-ring, #1d4ed8));

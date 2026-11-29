@@ -363,7 +363,7 @@ the strict variant of the usual `ownerProcedure`. `ctx.isOwner` also passes an
 **open-access** box — one whose boxholder opted out of the auth wall — and for
 every other owner surface that is right, because those surfaces are box-scoped.
 This store is machine-level, so one box served openly must not become a
-management surface for its neighbours' credentials. A real signed-in owner
+management surface for its neighbors' credentials. A real signed-in owner
 identity qualifies; open access does not, and the refusal says so:
 `secrets management requires an authenticated owner session — open-access does
 not qualify`. The consequence to know: on a box you run open (a dev box, a
@@ -496,13 +496,13 @@ shown when there is something to grant; with several boxes it is the ordinary
 case (2026-09-25; it was a closed disclosure at the bottom before). The
 Machine-wide tab's add form stores without granting, for that deliberate case.
 
-The names the engine recognises are offered in the service picker, each with a
+The names the engine recognizes are offered in the service picker, each with a
 **guide** (`core/secrets/guide-registry.ts`): what the credential is, where a
 person gets one, and what it looks like. What it is *used for* is not in the
 guide — it is joined from `uses.ts`, so a new consumer of a key shows up on the
 page without anyone editing prose twice. The registry is server-owned for the
 same reason the probe registry is: it carries a URL the boxholder will click.
-A name typed by hand that normalises to a known one (`OpenRouter`,
+A name typed by hand that normalizes to a known one (`OpenRouter`,
 `openrouter.ai`) gets a suggestion, never a rewrite (`shared/secret-name-suggest.ts`).
 
 ## One key that stands in for several

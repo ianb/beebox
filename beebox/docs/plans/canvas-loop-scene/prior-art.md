@@ -3,7 +3,7 @@
 Stage 0 note for `beebox/docs/implemented-plans/canvas-loop-scene.md`. Researched 2026-11-14 from primary
 sources where possible. A claim marked **unverified** comes from a secondary source or from memory
 and needs a check before a decision depends on it. Each item: what it is, what to borrow, what an
-agent recognises, limits, source.
+agent recognizes, limits, source.
 
 ## 1. View as a value
 
@@ -16,7 +16,7 @@ agent recognises, limits, source.
 - **Borrow.** canvas-loop already has `init`/`update`/`draw` (`canvas-loop/TEA.md`). The scene makes
   `draw` the same as Elm's `view`. `Html.Lazy` is the model for an explicit cache: a subtree
   recomputes only when its inputs change.
-- **Agent recognises.** "TEA", pure view function, keyed lists, lazy.
+- **Agent recognizes.** "TEA", pure view function, keyed lists, lazy.
 - **Limits.** Comparison costs time every frame. Elm makes it cheap with reference equality on
   immutable data; JavaScript sketches mutate freely, so `lazy`-style skipping needs a stated
   equality rule.
@@ -32,7 +32,7 @@ agent recognises, limits, source.
 - **Borrow.** The identity rule: automatic by position, explicit `key` to override (the plan's
   lean). Also: a component is a function that returns a subtree, which is the reuse unit for
   principle 3.
-- **Agent recognises.** JSX, `key`, `memo`, "components". The most familiar model of all items here.
+- **Agent recognizes.** JSX, `key`, `memo`, "components". The most familiar model of all items here.
 - **Limits.** The "missing key" warning exists because agents and people forget keys in lists.
   Positional identity gives wrong identity when an element appears conditionally before others.
   React-three-fiber and react-konva show that a React-shaped renderer for graphics works, but each
@@ -44,12 +44,12 @@ agent recognises, limits, source.
 - **What it is.** `View` structs with a `body` that returns other views. Identity is structural
   (position in the code) or explicit (`.id()`, `ForEach` with `Identifiable`). `Canvas { context,
   size in ... }` is an immediate-mode drawing view inside the retained tree. `GraphicsContext` has
-  `drawLayer`, per-layer `opacity`, `blendMode`, `addFilter` (blur, shadow, colour matrix),
+  `drawLayer`, per-layer `opacity`, `blendMode`, `addFilter` (blur, shadow, color matrix),
   `clip(to:)`. `.drawingGroup()` flattens a subtree into one offscreen Metal-rendered image.
 - **Borrow.** Two ideas. (1) Modifiers that read as a chain on a value (`.opacity(0.5).blur(radius:
   4)`), each one a wrapping group. (2) An immediate island inside a retained tree, which is a
   possible home for per-pixel fields if the scene ever needs one.
-- **Agent recognises.** Modifier chains; `drawingGroup`.
+- **Agent recognizes.** Modifier chains; `drawingGroup`.
 - **Limits.** Modifier order changes the result (`.padding().background()` differs from the
   reverse). Agents get this wrong often (**unverified** general observation). Order rules must be
   explicit.
@@ -67,7 +67,7 @@ agent recognises, limits, source.
 - **Borrow.** The split between description (cheap, rebuilt) and retained render state (expensive,
   kept by identity). Automatic raster caching driven by "unchanged for N frames and costly to draw"
   heuristics. A boundary as a hint, not a requirement.
-- **Agent recognises.** `RepaintBoundary`, `Key`, `CustomPainter` (`paint(Canvas, Size)` plus
+- **Agent recognizes.** `RepaintBoundary`, `Key`, `CustomPainter` (`paint(Canvas, Size)` plus
   `shouldRepaint`).
 - **Limits.** Each boundary costs a texture. A boundary around content that changes every frame
   thrashes the cache. Under Impeller (now the default engine) the raster cache is not used the same
@@ -89,7 +89,7 @@ agent recognises, limits, source.
   map to a picture: record once, replay while its key and inputs stay equal. The `v.*` builder can
   record into scene nodes the same way a recorder records into ops, which answers the plan's
   "returned value or builder" question with "builder that records".
-- **Agent recognises.** The pattern ("display list", `Path2D`), rarely the name.
+- **Agent recognizes.** The pattern ("display list", `Path2D`), rarely the name.
 - **Limits.** A picture is a list of ops, not a tree with identity. It has no partial invalidation.
   Effects that read the backdrop (smear) force a replay order. `@napi-rs/canvas` does not expose
   `SkPicture` to JavaScript (**unverified**; the canvas-loop painter does not use it today).
@@ -105,7 +105,7 @@ agent recognises, limits, source.
 - **Borrow.** Separate the "what to draw" ops from the "how to composite" properties. A scene
   group's transform, clip, opacity, blend and effects are property-tree state; the shapes inside are
   ops. This split makes caching safe: changing a group's opacity does not invalidate its contents.
-- **Agent recognises.** CSS: `opacity`, `filter`, `mix-blend-mode`, `isolation: isolate`,
+- **Agent recognizes.** CSS: `opacity`, `filter`, `mix-blend-mode`, `isolation: isolate`,
   `will-change: transform` (which promotes to a layer). This is the vocabulary agents know best for
   effects on a group.
 - **Limits.** Not a library. The design is large; only the idea transfers.
@@ -136,7 +136,7 @@ agent recognises, limits, source.
   run the filter, composite back". Caching uses the same texture mechanism. So one mechanism serves
   effects and caching, which the plan wants (today three mechanisms). Instanced batching of sprites
   is the model for GPU dabs.
-- **Agent recognises.** Strongly: `new Container()`, `addChild`, `filters`, `mask`,
+- **Agent recognizes.** Strongly: `new Container()`, `addChild`, `filters`, `mask`,
   `cacheAsTexture`. Pixi's API is the most likely shape an agent writes for a "2D scene on the GPU".
 - **Limits.** The v8 guide says filters "may not behave as expected" with `cacheAsTexture`, and
   suggests wrapping in a parent. Textures over about 4096×4096 may fail to cache. Filters with
@@ -198,7 +198,7 @@ agent recognises, limits, source.
   Node, so one WebAssembly Skia could be the reference in both places (WebAssembly arithmetic is
   deterministic apart from NaN bits; GPU surfaces differ). Its API mirrors Canvas2D and Skia
   (`Paint`, `Path`, `ImageFilter`, `Shader`, `RuntimeEffect` for SkSL shaders).
-- **Agent recognises.** Skia types; Canvas2D-like calls.
+- **Agent recognizes.** Skia types; Canvas2D-like calls.
 - **Limits.** ~3 MB download per page with figures (cached after first). Every object needs
   `delete()`: manual memory management in JavaScript. Custom shaders are SkSL, not WGSL or GLSL. No
   compute.
@@ -214,7 +214,7 @@ agent recognises, limits, source.
   `research/` and described as experimental.
 - **Borrow.** Analytic-coverage quality on WebGL2 without compute. The CPU/GPU pair from one code
   base is the same "reference + fast" shape as canvas-loop's plan.
-- **Agent recognises.** Nothing at the JavaScript level.
+- **Agent recognizes.** Nothing at the JavaScript level.
 - **Limits.** No JavaScript bindings; we would compile Rust to WebAssembly ourselves (same CSP
   need). Crates are 0.x; `vello_hybrid` 0.0.6 (2026-01). Brush, filter and blur support
   **unverified**.
@@ -228,7 +228,7 @@ agent recognises, limits, source.
   to an MSAA WebGL2 path. A WebGPU port exists (**unverified** maturity).
 - **Borrow.** The technique (coverage and blend in one pass, no intermediate textures) for the
   blend-heavy, overlapping-dab case.
-- **Agent recognises.** Rive as an animation tool, not as an API.
+- **Agent recognizes.** Rive as an animation tool, not as an API.
 - **Limits.** Built to play `.riv` files; using it as a general renderer means C++ and WebAssembly.
   Best path depends on a draft extension.
 - **Source.** https://rive.app/docs/runtimes/web/canvas-vs-webgl ; https://rive.app/renderer
@@ -247,7 +247,7 @@ agent recognises, limits, source.
 ### Mapbox GL / MapLibre GL
 
 - **Techniques.** CPU tessellation of fills (earcut), extruded line geometry with antialiasing done
-  in the fragment shader from the distance to the line centre, SDF glyph atlases for text, per-tile
+  in the fragment shader from the distance to the line center, SDF glyph atlases for text, per-tile
   vertex buffers kept while the tile is visible, instanced symbols.
 - **Borrow.** Lines as extruded quads with shader antialiasing: a cheap, good-looking way to draw
   ink strokes and hatching on WebGL2 without MSAA. SDF text for labels at any zoom.
@@ -310,7 +310,7 @@ agent recognises, limits, source.
 - **What it is.** A stroke is a sequence of dabs: a textured, rotated, scaled quad placed along the
   path at a spacing, with pressure and jitter. Krita and Procreate (shape plus grain textures, "wet
   edges", "glazed" blending) work this way. On the GPU each dab is one instance: per-instance
-  position, size, angle, colour, opacity, texture index.
+  position, size, angle, color, opacity, texture index.
 - **Borrow.** canvas-loop's stamp presets and soft dabs map one to one onto instanced quads in one
   draw call per brush and blend mode. Grain sampled in paper space (not dab space) keeps texture
   still while the dab moves. The current Skia renderer already moved to "one soft-dab image" (commit
@@ -322,15 +322,15 @@ agent recognises, limits, source.
 - **Source.** https://docs.krita.org/en/reference_manual/brushes/brush_engines.html ;
   https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings
 
-### Watercolour
+### Watercolor
 
 - **Curtis et al. 1997.** Physical simulation: shallow-water fluid layer, pigment deposition and
   lifting, paper height field, edge darkening from flow toward the wet edge, backruns, glazing by
   Kubelka–Munk compositing. Too slow for animation in full, but it names the visual effects.
   https://grail.cs.washington.edu/projects/watercolor/
-- **Bousseau et al. 2006.** Real-time image-space watercolour: from a rendered image, apply (1)
+- **Bousseau et al. 2006.** Real-time image-space watercolor: from a rendered image, apply (1)
   pigment density variation from noise, (2) paper texture modulation, (3) edge darkening from the
-  image gradient, (4) abstraction (morphological smoothing). A colour-modification formula darkens
+  image gradient, (4) abstraction (morphological smoothing). A color-modification formula darkens
   or lightens by a density value. All are full-screen shader passes; it maps directly onto a "wash"
   effect on a group. https://hal.inria.fr/inria-00510245 (Interactive watercolor rendering with
   temporal coherence and abstraction, NPAR 2006)
@@ -377,7 +377,7 @@ agent recognises, limits, source.
 
 ### Normal-mapped sprites
 
-- **What it is.** Each sprite has a colour texture and a normal map. A light at a 2D position plus a
+- **What it is.** Each sprite has a color texture and a normal map. A light at a 2D position plus a
   height gives a 3D light vector; the shader does Lambert (and optional Blinn–Phong specular) per
   pixel.
 - **Sprite Lamp** makes normal maps from 2–5 hand-painted lighting drawings (lit from left, right,
@@ -402,7 +402,7 @@ agent recognises, limits, source.
 
 ### Deferred 2D lighting
 
-- Render colour and normals to textures; each light draws its area and accumulates into a light
+- Render color and normals to textures; each light draws its area and accumulates into a light
   texture; one pass combines. Cost per light follows its screen area, not the sprite count. A lit
   group maps onto this; hatching by tone (section 6) can read the light texture.
 
@@ -410,13 +410,13 @@ agent recognises, limits, source.
 
 - **Godot 4.** Nodes: `PointLight2D` (texture, `energy`, `color`, `height`, `blend_mode`
   add/subtract/mix, `range_item_cull_mask`), `DirectionalLight2D`, `LightOccluder2D` (polygon,
-  `occluder_light_mask`), `CanvasModulate` (ambient colour). Materials: `CanvasTexture` with
-  diffuse, normal and specular (colour, shininess). Shadow filter none/PCF5/PCF13.
+  `occluder_light_mask`), `CanvasModulate` (ambient color). Materials: `CanvasTexture` with
+  diffuse, normal and specular (color, shininess). Shadow filter none/PCF5/PCF13.
   https://docs.godotengine.org/en/stable/tutorials/2d/2d_lights_and_shadows.html
 - **Unity URP 2D.** `Light2D` (Global, Spot, Freeform, Sprite), `ShadowCaster2D`, normal maps as
   sprite secondary textures, "Light Blend Styles".
   https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/Lights-2D-intro.html
-- **Agent recognises.** Lights as nodes in the tree, a cull mask or layer per light, ambient as a
+- **Agent recognizes.** Lights as nodes in the tree, a cull mask or layer per light, ambient as a
   separate setting, materials on sprites. Godot's names are open source and documented; they are the
   safest to rhyme with.
 - **Limits.** Without ambient, lights only brighten (Godot docs say this directly), which surprises

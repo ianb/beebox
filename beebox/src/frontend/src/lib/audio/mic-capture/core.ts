@@ -61,7 +61,7 @@ export class MicCapture {
   private stream: MediaStream | null = null;
   private sourceNode: MediaStreamAudioSourceNode | null = null;
   private workletNode: AudioWorkletNode | null = null;
-  private analyser: AnalyserNode | null = null;
+  private analyzer: AnalyserNode | null = null;
   private levelData: Uint8Array<ArrayBuffer> | null = null;
   /** Mute point upstream of {@link speechTrack}, so a held mic reaches the recognizer as silence. */
   private speechGain: GainNode | null = null;
@@ -101,14 +101,14 @@ export class MicCapture {
   }
 
   /**
-   * Mic input level in [0, 1] off the analyser tap, for the UI volume
+   * Mic input level in [0, 1] off the analyzer tap, for the UI volume
    * indicator. Scale up, then non-linear to emphasize quieter sounds
    * (formula from memory-atlas). 0 when the graph isn't producing audio —
    * which makes a flat indicator an honest dead-mic signal.
    */
   private readLevel(): number {
-    if (!this.analyser || !this.levelData) return 0;
-    this.analyser.getByteFrequencyData(this.levelData);
+    if (!this.analyzer || !this.levelData) return 0;
+    this.analyzer.getByteFrequencyData(this.levelData);
     let sum = 0;
     for (const v of this.levelData) sum += v;
     const average = sum / this.levelData.length;
@@ -143,10 +143,10 @@ export class MicCapture {
     this.workletNode.port.onmessage = (event) => {
       if (event.data.type === "pcm") this.callbacks.onPcm(event.data.samples);
     };
-    this.analyser = this.audioContext.createAnalyser();
-    this.analyser.fftSize = 256;
-    this.sourceNode.connect(this.analyser);
-    this.levelData = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
+    this.analyzer = this.audioContext.createAnalyser();
+    this.analyzer.fftSize = 256;
+    this.sourceNode.connect(this.analyzer);
+    this.levelData = new Uint8Array(new ArrayBuffer(this.analyzer.frequencyBinCount));
     if (this.borrowed !== null) return;
     setMicLevelSource(this.levelSource);
     this.watchTrack(this.stream);
@@ -209,7 +209,7 @@ export class MicCapture {
     this.stream = stream;
     this.sourceNode = this.audioContext.createMediaStreamSource(stream);
     this.sourceNode.connect(this.workletNode);
-    if (this.analyser) this.sourceNode.connect(this.analyser);
+    if (this.analyzer) this.sourceNode.connect(this.analyzer);
     if (this.speechGain) this.sourceNode.connect(this.speechGain);
     // iOS suspends the AudioContext during interruptions; resume alongside
     // the new stream or the worklet stays silent even with a live track.
@@ -281,9 +281,9 @@ export class MicCapture {
       this.workletNode.disconnect();
       this.workletNode = null;
     }
-    if (this.analyser) {
-      this.analyser.disconnect();
-      this.analyser = null;
+    if (this.analyzer) {
+      this.analyzer.disconnect();
+      this.analyzer = null;
       this.levelData = null;
     }
     if (this.speechGain) {

@@ -330,7 +330,7 @@ none
 | Card not yet committed; `history.list` returns none | browser check | "Not committed yet" | clear |
 | Card renamed; history without `--follow` misses older commits | existing: `log.ts:49-50` follows | n/a | clear |
 | Body H1 equals title but has trailing punctuation or emphasis | planned doctest | predicate matches trimmed plain text only; otherwise shown | clear, visible |
-| Embed mode: a card embedded in another shows its title twice | existing behaviour `view.tsx:83` kept | n/a | clear |
+| Embed mode: a card embedded in another shows its title twice | existing behavior `view.tsx:83` kept | n/a | clear |
 | Publication renderer passes `hideEmptyBody` and expects the old filter | planned doctest | uses the new function | clear |
 
 No critical gap.

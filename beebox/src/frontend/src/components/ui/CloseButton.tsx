@@ -23,7 +23,7 @@ export interface CloseButtonProps {
    */
   onDark?: boolean;
   /**
-   * When true, the × takes the surrounding text colour, for a bar each system
+   * When true, the × takes the surrounding text color, for a bar each system
    * theme inks itself (the chat composer). Ignored with `onDark`.
    */
   ink?: boolean;

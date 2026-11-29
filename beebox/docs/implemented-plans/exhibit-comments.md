@@ -244,7 +244,7 @@ with bin/comments at its next pickup." and closes.
 
 **Why.** This is the want. The toggle is the precedent from
 `CommentLayer.tsx:144` and `SourceViewOverlay.tsx`: selection is normal
-reading behaviour and must not open a composer unless asked.
+reading behavior and must not open a composer unless asked.
 
 **Direction.**
 

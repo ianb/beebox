@@ -307,7 +307,7 @@ chunk).
 
 **First implementation chunk:** the enum change, literal lists, and
 `assertNever` switches at the ⚠ sites outside Track 5, with `pi` arms that
-throw. Typecheck and change-selected tests pass. No behaviour change.
+throw. Typecheck and change-selected tests pass. No behavior change.
 
 ### Track 2 — Model policy and readiness
 
@@ -518,7 +518,7 @@ results and thinking as the Codex adapter does. pi sessions live in
 
 **First implementation chunk:** the interface and the Claude and Codex
 stores, with the 14 read sites moved, no pi yet. Existing tests pass
-unchanged. This chunk is a refactor with no behaviour change and lands
+unchanged. This chunk is a refactor with no behavior change and lands
 before the pi store.
 
 ### Track 6 — Chat backend
@@ -645,7 +645,7 @@ No critical gap.
   them, but the coined-id path is Claude-only today; adding pi is a separate
   change to chat-everywhere.
 - Steer (message during a running step) in the chat UI. `send` maps to
-  `followUp`, matching current Claude behaviour.
+  `followUp`, matching current Claude behavior.
 - Other pi providers (direct Anthropic, OpenAI, Groq, local). OpenRouter only.
 - pi's Claude or ChatGPT subscription logins. Rejected in research.
 - RPC-mode isolation.
@@ -683,7 +683,7 @@ an added cheap model (paid, authorized 2026-10-29).
 ## Implementation order
 
 1. Track 1 (vocabulary, guarded off).
-2. Track 5 first chunk (store interface, Claude and Codex, no behaviour change).
+2. Track 5 first chunk (store interface, Claude and Codex, no behavior change).
 3. Track 2 (policy and readiness).
 4. Track 3 (runtime factory).
 5. Track 4 (batch agent; usage; validation).

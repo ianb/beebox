@@ -213,10 +213,10 @@ void test("Same two triggers as dismiss — a fast flick OR a quarter of the vie
   t.check(swipeStep({ velocityX: 0.05, displacementX: -400, viewportWidth: 1280 }), 1);
 });
 
-// A slow, short drag stays put, and so does a flick back toward centre — the
+// A slow, short drag stays put, and so does a flick back toward center — the
 // same away-from-rest guard `shouldDismiss` applies, so a drag that changed its
 // mind is a cancel:
-void test("A slow, short drag stays put, and so does a flick back toward centre — the sa...", async (t) => {
+void test("A slow, short drag stays put, and so does a flick back toward center — the sa...", async (t) => {
   t.check(swipeStep({ velocityX: 0.05, displacementX: -100, viewportWidth: 1280 }), 0);
 
   t.check(swipeStep({ velocityX: -0.9, displacementX: 100, viewportWidth: 1280 }), 0);
@@ -244,7 +244,7 @@ void test("A narrow viewport needs proportionally less travel — the threshold 
 // The strip gutter is shared, not two independent numbers. `ImageLightbox` parks
 // each peer at `calc(100% ± SWIPE_GUTTER_PX)` and the controller springs a
 // committed swipe exactly `viewportWidth + SWIPE_GUTTER_PX`. If those ever
-// diverge the incoming image settles off-centre and visibly jumps when the index
+// diverge the incoming image settles off-center and visibly jumps when the index
 // swap resets the transform, so the constant is exported and asserted here:
 void test("The strip gutter is shared, not two independent numbers.", async (t) => {
   t.check([SWIPE_GUTTER_PX, 390 + SWIPE_GUTTER_PX].join(" "), "32 422");

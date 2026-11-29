@@ -55,7 +55,7 @@ text that flow would show too, but the flow itself is not built.
   the key, what it looks like, what it will be used for)."* The design already
   named these three things; it assigned the writing to an agent at capture
   time. This plan makes the walkthrough for the names the engine itself
-  recognises server-authored and permanent — the same discipline the probe
+  recognizes server-authored and permanent — the same discipline the probe
   registry applies (`probe-registry.ts:6-10`: server-owned because an
   agent-supplied entry would be an exfiltration path; a guide's URL is likewise
   something an agent must not be able to point elsewhere).
@@ -107,7 +107,7 @@ text that flow would show too, but the flow itself is not built.
   (observed on the key used throughout this workstream; OpenRouter's `/key`
   endpoint labels keys `sk-or-v1-…`). Format entry: prefix `sk-or-v1-`, min 40,
   max 200 — loose on purpose, per the registry's warn-never-block rule.
-- **Did-you-mean on identifiers**: normalise-then-compare (case-fold, strip
+- **Did-you-mean on identifiers**: normalize-then-compare (case-fold, strip
   non-alphanumerics) turns `OpenRouter`, `openrouter.ai`, and `open-router`
   into `openrouter`. Edit distance is not needed for the errors actually made
   and would start matching `openai` to `openrouter`, which is worse than no
@@ -137,7 +137,7 @@ mutation calls **`setAndGrantSecret`** (`lifecycle.ts:194-235`), which already
 exists and does both writes under one store lock — *"there is no window in
 which the value exists ungranted"* — rather than `setSecret` then
 `grantSecret`. (An earlier draft of this plan claimed the router's `lifecycle()`
-wrapper serialised the two; it does not — `secrets.ts:53-62` only maps
+wrapper serialized the two; it does not — `secrets.ts:53-62` only maps
 `SecretLifecycleError` to a `TRPCError`. Cross-model review caught it.)
 `setAndGrantSecret` gains the `uses` and `formatHint` fields `setSecret`
 takes, and the router awaits `probeSecret` after it as `setValue` does today
@@ -238,7 +238,7 @@ above the Value field; a near-miss is caught before save.
 - **The registered names are the first thing on the tab**, as a row of
   buttons the box does not yet hold a key for — *OpenRouter*, *OpenAI*,
   *Gemini*, … — plus *Something else*. That is the Telegram section's shape
-  generalised: one affordance per thing you can connect. Choosing one opens
+  generalized: one affordance per thing you can connect. Choosing one opens
   the add form with the name fixed and the guide panel above the Value field:
   title, `what`, "Used for:" (from `uses`), numbered `obtainSteps` with
   `obtainUrl` as a link, and the format hint moved up from the Value field's
@@ -249,9 +249,9 @@ above the Value field; a near-miss is caught before save.
   primary path the name should not be typeable at all.)
 - *Something else* opens the same form with a free-text Name, which is where
   the near-miss check applies.
-- Near-miss: a pure `suggestSecretName(typed, knownNames)` — normalise both
+- Near-miss: a pure `suggestSecretName(typed, knownNames)` — normalize both
   sides (lower-case, strip everything but `[a-z0-9]`), return the registered
-  name on a normalised match that is not an exact match. The form shows
+  name on a normalized match that is not an exact match. The form shows
   *"Did you mean `openrouter`? Nothing reads a secret named `OpenRouter`."*
   with a one-click accept. Warn, never block: `openrouter2` saves as typed.
 - `bbx-admin-secrets-add-name`, `-value`, `-note`, `-uses`, `-access`,
@@ -361,7 +361,7 @@ opens the picker, and sees the same list as before; without 6 a wrong setting
 fails forever in silence. If cut, that issue stays open and says so.
 
 **One over-build avoided:** a semantic "did you mean" (edit distance) would
-match `openai` ↔ `openrouter`; normalisation catches the errors that were
+match `openai` ↔ `openrouter`; normalization catches the errors that were
 actually made and none that were not.
 
 ## Subplans
@@ -484,7 +484,7 @@ eight files, typecheck and lint clean):
   trims (a pasted `" openrouter "` was silently a secret nothing reads).
 - Track 3 — `shared/secret-name-suggest.ts`. The cross-model-derived cases
   `openrouter.ai` / `openrouter-key` needed a short decoration list stripped
-  once from the end; still normalise-then-compare, still never edit distance.
+  once from the end; still normalize-then-compare, still never edit distance.
 - Track 5 — `core/model-capabilities.ts` (truth table mirrors the dispatchers,
   verified by inspection), `voice.capabilities` (`ownerProcedure`), and a
   `warning` on `setHqService` / `setBackend` when the choice is unusable now.
@@ -528,7 +528,7 @@ dispatchers, access-level semantics, registry key agreement.
 box-side and added its own once-per-(service, code) voice-chip notices
 (`lib/audio/hq-failure-notices.ts`, `VoiceNotices.tsx`) with dismissal that
 survives reloads. This plan's browser-side notice (`lib/hq-failure.ts`) and
-the `postAudioForHqTranscription` hook were dropped in the merge in favour of
+the `postAudioForHqTranscription` hook were dropped in the merge in favor of
 main's. The server half stays: `/api/chat/transcribe-audio` still carries
 `permanent` and `code` for its remaining caller (iOS, `mobile-contract.md` H1).
 

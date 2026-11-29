@@ -111,7 +111,7 @@ void test("Large text is not reported: it stays in git", async (t) => {
   });
   const box = await makeTmpBox();
   await fs.mkdir(box.path("scan.attach"), { recursive: true });
-  await fs.writeFile(box.path("scan.attach/text-layer.txt"), "line of recognised text\n".repeat(50_000));
+  await fs.writeFile(box.path("scan.attach/text-layer.txt"), "line of recognized text\n".repeat(50_000));
   await fs.writeFile(box.path("scan.attach/transcript"), "no extension at all\n".repeat(60_000));
   await put({ root: box.root, relPath: "scan.attach/mislabeled.txt", size: BIG });
   t.check(await findUnlistedBinaries(box.root), [{ relPath: "scan.attach/mislabeled.txt", size: BIG, extension: "txt" }]);

@@ -42,7 +42,7 @@ Chosen: four tracks below. Estimate: source and tests ~350 changed lines, author
 ## Prior art (external)
 
 - git's binary heuristic: a NUL byte in the first 8000 bytes (`buffer_is_binary`, `FIRST_FEW_BYTES 8000` in git's `xdiff-interface.c`, https://github.com/git/git/blob/master/xdiff-interface.c). Adopted (copied rule, no code). No ACKNOWLEDGEMENTS entry: a one-line heuristic, not code.
-- git-annex behaviour, measured locally with git-annex 10.20260717 in a scratch repo:
+- git-annex behavior, measured locally with git-annex 10.20260717 in a scratch repo:
   - A file whose raw bytes are already staged stays a raw blob on `git add` and on `git add --renormalize` after `annex.largefiles` and the attributes file are widened to cover it (staged size stayed 2000000).
   - `git rm --cached -- p && git add -- p` produces a pointer (staged size 102).
   - A git-tracked `.xlsx` committed raw becomes an annex pointer on its next modification once `annex.largefiles` matches it (staged size 101).

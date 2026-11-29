@@ -17,7 +17,7 @@ then fix what is out of date.
 - 2026-11-27 (dda0d8ba1): Removed: canvas-loop `mousedown`, `mouseup`, `mousemove`, `mouseleave`, `keydown`, `keyup`. They are `pointer` and `key` with a `phase`. See `canvas-loop-msg-categories.md`.
 - 2026-11-27 (f82d40fb6): New: `<persona name="…">` labels part of a chat reply, text or `<speech>`, as a named role, shown as a named block. `voice` stays on `<speech>`. See `chat-voice.md`.
 - 2026-11-25 (46114008d): A sketch that reads keys must `export const keys` (`use`, `hint`), or none reach it in a page; it gets them once the person clicks or tabs in. See `canvas-loop.md`.
-- 2026-11-23 (aa4f451b4): canvas-loop brushes `oil`, `acrylic` and `gouache` paint thick opaque strokes that drag colour from beneath; `ink` with `opacityByPressure` draws a fading trail. See `canvas-loop-brush-strokes.md`.
+- 2026-11-23 (aa4f451b4): canvas-loop brushes `oil`, `acrylic` and `gouache` paint thick opaque strokes that drag color from beneath; `ink` with `opacityByPressure` draws a fading trail. See `canvas-loop-brush-strokes.md`.
 - 2026-11-22 (85cd52e92): canvas-loop `pointer` messages carry `clicks`, `button`, `shift`, `alt`, `ctrl`, `meta` and `pointerType`; `hitPad` widens a named hit area. See `canvas-loop-input-messages.md`.
 - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is rejected. `bbx trick <name> --help` prints it without running. See `tricks.md`.
 - 2026-11-22 (de51ea288): HEIC photos from chat, capture, upload, share, and email arrive as WebP, so skip `sips`. A `.heic` file means conversion failed.
@@ -28,7 +28,7 @@ then fix what is out of date.
 - 2026-11-13 (057d9030a): `<card-activity>` is gone from the chat snapshot. `<activity entries="N" cards="M"/>` is a count; `bbx chat activity` lists the person's actions. See `views.md`.
 - 2026-11-13 (6e657a83d): canvas-loop `v.circle` and `v.ellipse` take radii, so older figures draw them twice as big. `text` params give a typed box; `u.textBounds` measures in `update`. See `canvas-loop.md`.
 - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, across the person's page. Only when asked. See `conversation-strip.md`.
-- 2026-11-12 (339551c2a): canvas-loop brushes vary colour (`hueJitter`, `lightJitter`); presets `smudge` and `wet` move paint. Figures play sounds: `kind: "sample"` by name, `kind: "note"` by instrument. See `canvas-loop.md`.
+- 2026-11-12 (339551c2a): canvas-loop brushes vary color (`hueJitter`, `lightJitter`); presets `smudge` and `wet` move paint. Figures play sounds: `kind: "sample"` by name, `kind: "note"` by instrument. See `canvas-loop.md`.
 - 2026-11-12 (5af9fc687): `bbx figure run <card>` renders a canvas-loop figure headlessly. Figures and views import shared code as `@/src/lib/…`; a view embeds a figure with `<CardRef cardRef=… embed />`. See `views.md`.
 - 2026-11-10 (f92ece238): `bbx notify --target` takes `chat:new:<place directory>` (a new chat there) and `place:<place directory>` (its latest chat); the place needs its landmark card. See **REACHING_THE_BOXHOLDER**.
 - 2026-11-09 (7e42666b9): `bbx view check` now runs effects and renders each card type, so views it passed before can fail. Views declare `checkStates`; `bbx view states <slug>` lists them. See `views.md`.

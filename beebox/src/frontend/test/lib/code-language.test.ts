@@ -1,5 +1,5 @@
 // A file's language from its extension: the label on the card's back and the
-// grammar that colours it. Unknown extensions are uncoloured text.
+// grammar that colors it. Unknown extensions are uncolored text.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";

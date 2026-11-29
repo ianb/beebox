@@ -21,14 +21,14 @@ group opacity with overlapping children; erase at shape level, inside a group,
 with a blur (a soft hole, R2) and inside a star clip (R4); a single star clip
 and a union of a circle and a tilted bar, each with an erase and a multiply
 inside; a gradient mask and a mask made from a blurred group (R6); group blur,
-glow, drop shadow, all seven colour adjustments, and all of them on one group
+glow, drop shadow, all seven color adjustments, and all of them on one group
 (R5 order); a multiplied shape with a glow (R2); a group's clip option against
 a clip call inside its body; all 17 blend modes, each at shape level and at
-group level, over coloured bars, a see-through gradient bar and a transparent
+group level, over colored bars, a see-through gradient bar and a transparent
 strip; a group with screen blend, opacity, blur and a clip option; a bar and a
 lamp just above the canvas edge that cast a shadow and a glow onto it. A
 second scene has 200 groups, each with opacity 0.7 and a blur of 2, over a
-backdrop (800 × 600). Fills are flat colours and linear gradients.
+backdrop (800 × 600). Fills are flat colors and linear gradients.
 
 The reference is today's renderer. `skia-lower.ts` writes each fixture with
 today's calls (`group`, `clip`, `mask`; a shape's effects as a group around
@@ -51,8 +51,8 @@ A clip is an `r8unorm` coverage mask in the target's space: union by
 a + b − ab, nesting by multiplication; every draw multiplies its coverage by
 it. Normal, add, screen and erase are fixed-function blends. The other 13
 modes copy the backdrop region to a texture and blend in the shader (W3C
-formulas on unpremultiplied colour), then lerp by coverage. Effects run as
-passes over the layer: colour matrix (CSS definitions, clamped after each),
+formulas on unpremultiplied color), then lerp by coverage. Effects run as
+passes over the layer: color matrix (CSS definitions, clamped after each),
 blur, glow, shadow, then one pass that puts the result over the shadow over
 the glow. Three schedulers were measured; all give byte-identical pixels:
 
@@ -89,7 +89,7 @@ After the first frame no texture is created in any mode.
 Compared in premultiplied values. "Flat" is the share of non-edge pixels with
 every channel within 4/255 (pass: 99%). "Edge mean" is the mean coverage
 difference over edge pixels (pass: under 0.15), measured as in the geometry
-probe: pixels whose 3 × 3 neighbourhood in the reference spans more than 24
+probe: pixels whose 3 × 3 neighborhood in the reference spans more than 24
 luminance levels, luminance difference divided by that span. Reference: Skia
 on the grown canvas (draft bounds); WebGPU with draft semantics.
 
@@ -138,7 +138,7 @@ the `cli run` output) every fixture passes, including all-effects (100% flat
 at both ratios) and offcanvas (no difference: nothing reaches the canvas).
 
 The large single differences (up to 66) are antialiased pixels along circle
-and star edges that the edge detector does not catch, because the colours on
+and star edges that the edge detector does not catch, because the colors on
 the two sides have similar luminance (for example a partly erased edge).
 Their coverage differs by up to about 0.1, as in the geometry probe.
 
@@ -213,7 +213,7 @@ blur filters the whole canvas.
 
 - **Skia's blur is not a Gaussian.** `@napi-rs/canvas` blurs with the SVG
   three-box approximation (box width ⌊σ·3·√(2π)/4 + 0.5⌋, two offset boxes
-  and one centred box when the width is even). A true Gaussian failed the
+  and one centered box when the width is even). A true Gaussian failed the
   shadow fixture (92% flat). The three-box kernel matches Skia's profile
   within 0.5 levels at σ 2.5 to 10, and every effect fixture then passed.
 - **Drop-shadow blur is σ = blur, not blur / 2.** `coverage-matrix.md`
@@ -258,7 +258,7 @@ backend. The cost model to build on:
 5. **Clips are coverage masks**, computed only inside the clip's box, and
    multiplied into every draw's coverage. Union and nesting are exact.
 6. **Match Skia's effects by construction:** the three-box blur kernel,
-   σ = blur for shadows, colour adjustments applied one by one with a clamp,
+   σ = blur for shadows, color adjustments applied one by one with a clamp,
    8-bit storage between stages.
 7. **Pixel work:** use the geometry probe's edge-accumulation coverage atlas
    rather than a per-pixel edge loop, and do large blurs as box passes or at

@@ -9,7 +9,7 @@ export interface HeadingProps {
   level: 2 | 3;
   /** Outer-layout classes (margin, padding, flex item, sizing, position). */
   className?: string;
-  /** Take the text colour from the enclosing card's material. Defaults to the nearest Card's. */
+  /** Take the text color from the enclosing card's material. Defaults to the nearest Card's. */
   material?: boolean;
 }
 

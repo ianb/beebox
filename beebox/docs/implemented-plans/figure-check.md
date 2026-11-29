@@ -13,7 +13,7 @@ in that box): it could not render the figure headlessly from the box, nothing
 checked the entry, hit-testing was hand-rolled, the figure could not report
 learner activity, and the factory's arguments were untyped.
 The boxholder added two asks from a screenshot: a canvas-loop figure is
-clipped at phone width, and a centred label should stay centred "until it
+clipped at phone width, and a centered label should stay centered "until it
 hits the edge". This plan answers
 it mostly with tools the box already has: it teaches the box browser, and
 exposes canvas-loop's replay and log through it. It adds figure activity.

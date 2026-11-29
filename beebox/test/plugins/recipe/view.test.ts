@@ -147,7 +147,7 @@ sources:
   - { ref: /_content/recipes/Granny.recipe.card, label: Granny's version }
   - { ref: "https://example.org/soup" }
   - { href: "https://example.org/stock", label: Stock }
-  - { label: A neighbour }
+  - { label: A neighbor }
 ---
 Simmer.
 `);
@@ -158,6 +158,6 @@ Simmer.
     '<span>, <a href="/test/views/_content/recipes/Granny.recipe.card" class="bbx-theme-link">Granny&#x27;s version</a></span>',
     '<span>, <a href="https://example.org/soup" target="_blank" rel="noreferrer" class="underline">https://example.org/soup</a></span>',
     '<span>, <a href="https://example.org/stock" target="_blank" rel="noreferrer" class="underline">Stock</a></span>',
-    "<span>, A neighbour</span>",
+    "<span>, A neighbor</span>",
   ].join(""));
 });

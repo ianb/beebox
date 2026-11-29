@@ -195,7 +195,7 @@ metadata" and "Validation"). A dirty tree at container start is very often dirty
 *because* something is half-written: a card the user was editing in the web UI,
 an agent's partial write interrupted by the restart, an untracked binary the
 annex guard rejects. In all of those the checkpoint commit **fails**, and the
-plan defines no behaviour for that: it happens at step (1), before
+plan defines no behavior for that: it happens at step (1), before
 `snapshotSha` exists at step (2), so there is nothing to revert to and no
 failure record path defined.
 **Why it matters:** The most common reason a tree is dirty at restart is
@@ -223,7 +223,7 @@ restarted by Docker, forever. The refusal text is printed once per restart and
 scrolls; `docker compose ps` shows a flapping container, not a stopped one with
 a message. The same applies to the new `BBX_DEPLOY_SHAPE` exit 1.
 **Why it matters:** Principle 13 (a control shows the state the system is in).
-The plan's most important safety behaviour — the Ghost refusal — presents to the
+The plan's most important safety behavior — the Ghost refusal — presents to the
 user as an unstable container rather than as a stated refusal, which is exactly
 the reading that makes people delete the volume.
 **Suggested action:** Either set `restart: on-failure:N` / drop the restart
@@ -538,7 +538,7 @@ plan also does not say what `bbx-setup` does to an **existing** `BEEBOX_VERSION`
 line: if it rewrites it to the running image's version, then running `bbx-setup`
 from an older image silently downgrades the user's pin; if it does not, the
 failure-table row "a `.env` lacking `BEEBOX_VERSION` → adds the line" is the
-only defined behaviour and the update path depends on `update` editing the line
+only defined behavior and the update path depends on `update` editing the line
 itself (which it does — so the two writers of that line should be named as one
 rule).
 **Why it matters:** `bbx-setup` is run by the user directly (the recovery
@@ -623,7 +623,7 @@ answering, and `revertUpgrade`'s `clean` without `-x` is the relevant detail.)
 **Why it matters:** This is the one command the plan hands a user in their worst
 moment, and it was verified against the wrong subsystem. It also means the
 "LFS content left as pointers" failure row is testing a hypothetical while the
-annex behaviour is untested and unmentioned.
+annex behavior is untested and unmentioned.
 **Suggested action:** Redo the prior-art item against git-annex; verify what
 `reset --hard` + `git clean -d` does to an annexed box (unlocked files,
 `annex.thin=false` per assets.md) and write *that* into the refusal text.

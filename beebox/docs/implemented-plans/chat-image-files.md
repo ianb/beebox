@@ -240,7 +240,7 @@ in the composer at routing time. Nowhere else.
   `composerTokenIn`, and the current form when the body has no token.
   The block is emitted when either list is non-empty.
 - **Every durable copy of an emission carries the path**, or a retry
-  silently regresses to today's behaviour (cross-model finding). Three
+  silently regresses to today's behavior (cross-model finding). Three
   places besides the live store:
   - Draft persistence (`emission-persist.ts`): serializes `ImageItem`
     minus `objectUrl`; `original` rides along. Images are only persisted
@@ -405,7 +405,7 @@ none
 | User types a literal `<attachments>` in the body | Track 1 doctest | only a TRAILING block is skipped; a mid-text one is body text as today | silent, same as today for `[file#N]` lookalikes |
 | Sweep removes the file after 7 days; old message still lists it | none new; same as files today | prompt says `_tmp/` is swept | clear (Read fails with ENOENT) |
 | HEIC pasted on desktop: decode fails, photo dropped | existing toast (`InteractiveChat-attachments.ts:195-197`) | upload is forgotten with the photo | clear |
-| Native emission carries `path` but an old web bundle's parser drops it | Track 4 fixture | optional field, parser tolerates absence; an old bundle simply omits the line | silent, degrades to today's behaviour |
+| Native emission carries `path` but an old web bundle's parser drops it | Track 4 fixture | optional field, parser tolerates absence; an old bundle simply omits the line | silent, degrades to today's behavior |
 | Bus copy strips a token the transcript kept | Track 1 doctest via `accepted-baseline.doctest.md` | shared helper | n/a after fix |
 
 No critical gap: every new codepath has a test named above and a handling

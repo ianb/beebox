@@ -431,7 +431,7 @@ rather than skipped:
 - **Partial migration / transition state** — **ADDRESSED.** There is no data
   transition, and after reordering there is no broken code state either: Track 2
   lands first (the SSR graph goes away while the wrapper stays valid and
-  behaviourally unchanged), then Tracks 1+3 as one commit, then Track 4. **Every
+  behaviorally unchanged), then Tracks 1+3 as one commit, then Track 4. **Every
   commit on the branch typechecks in isolation**, which is what
   `CLAUDE.md`'s clean-commit rule asks for.
 - **Agent reaches for a removed capability** — **ADDRESSED.** An agent wanting

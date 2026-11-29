@@ -11,8 +11,8 @@ import { normalizeSecretName, suggestSecretName } from "../../src/shared/secret-
 
 const known = ["openrouter", "openai-thinking", "mistral", "bucket-token/"];
 
-// ## Case and punctuation typos normalise to the registered name
-void test("Case and punctuation typos normalise to the registered name", async (t) => {
+// ## Case and punctuation typos normalize to the registered name
+void test("Case and punctuation typos normalize to the registered name", async (t) => {
   t.check(suggestSecretName("OpenRouter", known), "openrouter");
 
   t.check(suggestSecretName("open-router", known), "openrouter");

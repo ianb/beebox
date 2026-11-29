@@ -300,7 +300,7 @@ agent reads before canvas-loop work.
 
 ## What will hold this after it ships
 
-`bin/test/with-gpu.test.ts` holds the lock behaviour (wait, bypass, exit
+`bin/test/with-gpu.test.ts` holds the lock behavior (wait, bypass, exit
 code, stale bypass). canvas-loop unit tests hold the pure parts of the page
 build (labels, keys, entry source, URL).
 The package scripts holding the lock are visible in `package.json`; every GPU

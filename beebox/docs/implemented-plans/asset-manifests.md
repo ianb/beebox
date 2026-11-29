@@ -6,7 +6,7 @@ issues: []
 ---
 # Asset Manifests
 
-> **⚠ Historical. Every claim about live behaviour in this document is now false.**
+> **⚠ Historical. Every claim about live behavior in this document is now false.**
 >
 > **The manifest scheme described here no longer exists** (full-embrace-annex,
 > 2026-09-14). Every box is annex-shaped from its first commit; there is no

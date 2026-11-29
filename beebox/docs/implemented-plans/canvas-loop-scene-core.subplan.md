@@ -136,7 +136,7 @@ needs the boxholder's approval at this size.
   new dependency. `webgpu` and `@webgpu/types` are already in
   `canvas-loop/package.json` (lines 50 and 66 of the dependency lists).
   `@napi-rs/canvas` stays: the recorder measures text with it, the glyph atlas
-  rasterises with it, and PNG encoding and `cli zoom` use it
+  rasterizes with it, and PNG encoding and `cli zoom` use it
   (`canvas-loop/src/scene-spike/device.ts:64` *`const { createCanvas } = await
   import("@napi-rs/canvas");`*).
 - **Precedent for migrating the gallery:** retired sketch forms were
@@ -166,7 +166,7 @@ Reused (moved, renamed, kept):
   dabs, ink outlines or bristle runs by canvas-loop's own sampling and kind
   painters (core/brush)"*), through a recording context
   (`brush/record-ctx.ts:1-4` *"A Ctx2D that records what canvas-loop's brush
-  kinds … paint instead of rasterising it"*). Reuse unchanged; subplan (b)
+  kinds … paint instead of rasterizing it"*). Reuse unchanged; subplan (b)
   replaces it.
 - **Browser mount and sleep** (`scene-spike/browser/mount.ts`, `surface.ts`,
   `sleep.ts`, `shared-gpu.ts`) on today's fixed-step runtime
@@ -222,7 +222,7 @@ No design decision here depends on a new external premise. Dawn
 (`webgpu` 0.6.2) was chosen and probed in Stages 3 and 4; its fit is
 recorded in `canvas-loop-scene/stage3/dawn-linux.md` and
 `stage4/checkpoint4.md`. One premise is checked, evaluated only: Node's test
-runner serialises test files with `--test-concurrency=1`
+runner serializes test files with `--test-concurrency=1`
 (https://nodejs.org/api/cli.html#--test-concurrency); this machine runs Node
 24.18.0, where the flag exists. Chunk 2 uses it to keep Dawn processes from
 running in parallel.
@@ -244,7 +244,7 @@ Every noun exists in the spike or today's runtime; this plan adds one value
   over a **GPU handle** (`GpuHandle`, `device.ts`): one device per process
   headless, one per page in the browser.
 - **Testing mode:** a headless run. The recorder audits pictures, parses
-  colours at the call, and gives warnings; the renderer may read back for
+  colors at the call, and gives warnings; the renderer may read back for
   checks (faint marks, flat hatching).
 - **Transcript:** `transcript.md` written by `FrameRecorder`. One format for
   every run.
@@ -278,7 +278,7 @@ then the switch that deletes the old code; then docs.
 ### Track 1: final module layout (chunk 1)
 
 - **What:** move the spike to its final paths and remove "spike" from names.
-  No behaviour change.
+  No behavior change.
 - **Why:** subplan (b) edits brush expansion and lowering; it needs final
   paths before it starts, or both subplans edit moving files.
   `scene-spike/` and `SpikeRun` describe a phase that ends.
@@ -475,11 +475,11 @@ then the switch that deletes the old code; then docs.
 
   | Item | Decision |
   |---|---|
-  | `faint-mark` (row 42) | Today's rule (`faint.ts:6`, 8% peak opacity after group opacities; `gesture({ faint: true })` silences it; at most 8 warnings). The measure is the mark's resolved alpha: coverage × paint alpha × paper grain × brush opacity, as the mark's composite draw computes it. Paint and paper are applied there, apart from coverage (`gpu/records.ts:73-76`), and ink reads the coverage atlas while stamps read the mark atlas (`gpu/marks.ts:59-61`, `records.ts:74` `src` 0 or 3/4), so the maximum is taken in that composite draw, not from either atlas. In testing mode only, a variant of the draw also writes each mark's maximum into a storage buffer (atomic max), read back once per captured frame; the CPU multiplies group opacities. Cases: a translucent pencil line (today's row), a translucent ink line, an ink line under a 5% group, and an opaque marker that must not warn. A test checks the colour output is byte-identical with and without the variant. |
-  | `missing-glyph` (row 43) | Port `text-watch.ts`'s glyph check to the glyph atlas, which already rasterises each glyph on the CPU (`gpu/glyphs.ts:1-4`). Headless only, as today. |
+  | `faint-mark` (row 42) | Today's rule (`faint.ts:6`, 8% peak opacity after group opacities; `gesture({ faint: true })` silences it; at most 8 warnings). The measure is the mark's resolved alpha: coverage × paint alpha × paper grain × brush opacity, as the mark's composite draw computes it. Paint and paper are applied there, apart from coverage (`gpu/records.ts:73-76`), and ink reads the coverage atlas while stamps read the mark atlas (`gpu/marks.ts:59-61`, `records.ts:74` `src` 0 or 3/4), so the maximum is taken in that composite draw, not from either atlas. In testing mode only, a variant of the draw also writes each mark's maximum into a storage buffer (atomic max), read back once per captured frame; the CPU multiplies group opacities. Cases: a translucent pencil line (today's row), a translucent ink line, an ink line under a 5% group, and an opaque marker that must not warn. A test checks the color output is byte-identical with and without the variant. |
+  | `missing-glyph` (row 43) | Port `text-watch.ts`'s glyph check to the glyph atlas, which already rasterizes each glyph on the CPU (`gpu/glyphs.ts:1-4`). Headless only, as today. |
   | Label overlap (missing row) | Port `text-watch.ts`'s overlap check to the recorder: text bounds under their transform, once per pair, at most 10 pairs, as `TEA.md:231-233` says. |
   | Render errors name the node | `lower.ts` keeps the node path while lowering (`group "room" > place "citizen" … > circle #4`, draft section 10) and `GpuRenderError` carries it. |
-  | Browser parses colours at render | The browser recorder gets a colour parser from an `OffscreenCanvas` 2D context made at mount, before the GPU code loads (`browser-device.ts` `browser2d`). |
+  | Browser parses colors at render | The browser recorder gets a color parser from an `OffscreenCanvas` 2D context made at mount, before the GPU code loads (`browser-device.ts` `browser2d`). |
   | Canvas exactly 8192 px wide | The atlas piece for a shape is clamped to the device canvas, so the 4 px padding no longer pushes it past the texture limit. |
   | Off-canvas under a moving camera | A candidate line whose canvas box changed during the run joins one summary warning ("N lines draw only off the canvas while moving, on every frame 0–89: lines …; a camera that has not reached them, or a wrong sign"). A line whose box never moved warns on its own, as now (`recorder/off-canvas.ts:157`). The drawer's room that gave 7 warnings (`checkpoint4.md:41-43`) gives one. |
   | Removed calls | The recorder answers `v.ctx`, `v.cache`, `v.sprite`, `v.image` and `v.paperTexture` with a `RemovedCallError` (a `SketchUsageError`, with `call` and `replacement` fields) that names the replacement and the doc section (`v.picture` and `v.place`; `group({ effects: { paper } })`; `at({ matrix })`, `v.pixels`, `lighting` for `ctx`). These members are not in the `View` type; they exist so an old compiled figure fails with a message instead of `v.cache is not a function`. |
@@ -514,16 +514,16 @@ then the switch that deletes the old code; then docs.
     after the render) name the line through a kept stack (`callSite()` in
     `call-site.ts`), formatted only when a warning is given.
   - Missing glyphs are checked at the `v.text` call, through the glyph
-    atlas's rasteriser, not when the atlas is built: the call gives the line,
+    atlas's rasterizer, not when the atlas is built: the call gives the line,
     and frames that are not captured are checked too.
   - Render errors: `UnsupportedCallError` and `GpuRenderError` raised while
     lowering become a `GpuRenderError` with `path` and the original as
-    `cause`; other errors (a `SketchUsageError` for a colour) pass through.
+    `cause`; other errors (a `SketchUsageError` for a color) pass through.
   - 8192 px: besides the cut's padding, an atlas page also added its 1 px
     gap past a piece at the page's edge (8193 wide); the page is now capped
     at the atlas side. `failedFrames` fails late through a blurred group
     instead, whose mark is wider than the atlas.
-  - Browser colours: `SceneSurfaceDeps.colors`, made at mount from
+  - Browser colors: `SceneSurfaceDeps.colors`, made at mount from
     `browser2d()`; its case is in `test/browser/scene/surface.test.ts`, as
     `cases.ts` runs headless only.
 - **Review fixes (chunk 3).** Each peak slot is one mark item, multiplied by
@@ -905,7 +905,7 @@ then the switch that deletes the old code; then docs.
     renders, all pass.
   - **Accepted differences.** A1: the two particle fountains drew trails by
     a translucent rectangle over the last frame; each scene frame starts
-    clear, so their ground turns light grey once trails are on. A2: the
+    clear, so their ground turns light gray once trails are on. A2: the
     headless control stand-ins draw the param's label (added after the
     Stage 4 drawing round), so a sketch that labels its own control shows
     the label twice (six exercises, two drawers' pendulums). Also seen,
@@ -994,7 +994,7 @@ then the switch that deletes the old code; then docs.
     longer have an importer (checked by grepping each file's path), the
     `./scene-browser` and `./scene-headless` exports, and painter tests
     (`test/headless/tea-view.*.test.ts`, `test/core/painter/`, 1,432 lines).
-    A painter test that asserts behaviour the new API keeps (dashes,
+    A painter test that asserts behavior the new API keeps (dashes,
     `textBounds`, `keepInside`, halo bounds, `debugBox` with `--outline`,
     the timing line, style errors) is ported to the scene runner first; the
     rest are deleted with a one-line reason each in the commit message.
@@ -1077,11 +1077,11 @@ then the switch that deletes the old code; then docs.
     teardown while frame 0 draws), fixed with tests.
   - **For subplan (b)'s chunk 9.** No file imports `core/painter/`. What the
     CPU expansion still uses is `core/brush/render/` (the kind painters,
-    `dab`, `ink`, `colour`, `mark/`), `scene/brush/record-ctx.ts`,
+    `dab`, `ink`, `color`, `mark/`), `scene/brush/record-ctx.ts`,
     `scene/brush/expand.ts`, and the internal `Ctx2D` with `withSaved`,
     `inPaintSpace` and `resolveGradient` in `core/ctx2d.ts`; chunk 9 can
     delete them with the CPU expansion. `@napi-rs/canvas` stays (PNG
-    encoding, diff and zoom views, text measuring, colour parsing).
+    encoding, diff and zoom views, text measuring, color parsing).
 
 ### Track 7: docs (chunk 7)
 
@@ -1111,7 +1111,7 @@ then the switch that deletes the old code; then docs.
     them.
   - `AGENTS.md`: the `*.gpu.test.ts` rule and "one heavy GPU process at a
     time".
-  - `CHANGELOG.md`: version 0.2.0 with every behaviour change of draft
+  - `CHANGELOG.md`: version 0.2.0 with every behavior change of draft
     section 12 and the removed calls.
   - **Doc probe:** one fresh agent draws one brief from
     `stage4/drawing-brief.md` using only `TEA.md` and `BRUSHES.md`, with
@@ -1171,7 +1171,7 @@ then the switch that deletes the old code; then docs.
   `beebox/docs/plans/canvas-loop-scene/stage5/`.
 - **Who reads what (boxholder, 2026-11-15).** Astra's read of the exhibit is
   the review of the frames. The boxholder is shown only differences a person
-  would notice in use: a lost effect, a wrong colour, overlapping text. Brush
+  would notice in use: a lost effect, a wrong color, overlapping text. Brush
   texture changes are not shown to the boxholder.
 - **As built (chunk 8).** Commits 5b847ea49 (the two fixes chunk 7 left for
   (c)) and the hand-off commit after it. Scripts and logs are in
@@ -1309,7 +1309,7 @@ then the switch that deletes the old code; then docs.
   moves, closed on whole-frame measurements or a boxholder decision.
 - **Over-builds avoided:** no scene diff in `cli diff` (the `--scene` outline
   is text and diffs with any diff tool); no GPU lock across processes (the
-  test script serialises; other renders are short); no Web Worker or GPU
+  test script serializes; other renders are short); no Web Worker or GPU
   expansion (subplan b).
 
 ## Subplans
@@ -1323,8 +1323,8 @@ None below this one. This file is subplan (a) of
 
 > **Critical gap (accepted risk):** two Dawn processes at once outside the
 > test runner, for example `gallery:check` in one worktree while an agent
-> renders in another. The test script serialises its own GPU files, but
-> nothing serialises separate commands. The crash in Stage 4 came from heavy
+> renders in another. The test script serializes its own GPU files, but
+> nothing serializes separate commands. The crash in Stage 4 came from heavy
 > parallel GPU load (several agents rendering large scenes). Accepted with
 > documentation (`AGENTS.md`: one heavy GPU process at a time), because a
 > cross-process lock adds stale-lock handling for a load that agents control.
@@ -1350,7 +1350,7 @@ None below this one. This file is subplan (a) of
 | `receivesShadow` set inside a placed picture is lost | chunk 4 test through `place(…, { material })` | third layer composites like the others | clear |
 | A lit group without `receivesShadow` pays for a third layer | chunk 4 test: pass count unchanged | recorder flag per lit group | clear |
 | A render error points at nothing | dev-loop rows 33 and 44 extended (chunk 3) | node path in `GpuRenderError` | clear |
-| A bad colour in the browser fails only at render | browser surface test with a parser (chunk 3) | parser from `OffscreenCanvas` at mount | clear |
+| A bad color in the browser fails only at render | browser surface test with a parser (chunk 3) | parser from `OffscreenCanvas` at mount | clear |
 | Frozen parity references drift from what the painter drew | written once from the painter in chunk 6, before deletion | parity tolerances | clear |
 | Stage 0 baselines missing on the implementer's machine | none | recreate at `570e8ef21` with the script in `canvas-loop-scene/README.md` | clear (the judging script stops) |
 | beebox's figure run test opens Dawn in beebox's parallel suite after chunk 6 | `beebox/test/cli/commands/figure/run.test.ts` | figures there are 60×40, one process at a time within the file | clear |
@@ -1391,7 +1391,7 @@ None below this one. This file is subplan (a) of
   takes brush CPU time, chunk 4b takes recording and non-brush lowering.
 - **Moving recording off the main thread** (workers): a design change, raised
   only if chunk 4b's levers miss the record budget.
-- **beebox's figure card behaviour, starters, server driver, `webgpu` as a
+- **beebox's figure card behavior, starters, server driver, `webgpu` as a
   beebox dependency, box guidance and audits, deployment order:** subplan
   (c). This plan changes beebox only to compile and pass tests.
 - **New diagnostics (follow-ups):** an empty-clip warning (row 37), a
@@ -1413,7 +1413,7 @@ None below this one. This file is subplan (a) of
   (answer 7).
 - **Effects under a rotated non-uniform scale or a skew:** they stay an error
   (`mat.ts:87`); building them waits for a sketch that needs them.
-- **Two-centre radial gradients:** stay an error
+- **Two-center radial gradients:** stay an error
   (`recorder/style.ts:47-49`); no View call makes one, and no gallery sketch
   writes one by hand (searched `src/gallery` and `src/examples` for
   `"radial-gradient"`: none).
@@ -1451,12 +1451,12 @@ chunk 7 tests the drawing docs with a fresh agent, which tells more than a
   references. This is the spike's existing tier (`gpu.test.ts`), split into
   files and run serially; the serial phase is a norm future agents follow,
   stated in `AGENTS.md`.
-- **Pure-function tests without a GPU:** the off-canvas fold, label overlap, removed-call messages, colour parsing.
+- **Pure-function tests without a GPU:** the off-canvas fold, label overlap, removed-call messages, color parsing.
 - **`gallery:check`:** two runs per exercise, byte-identical, lint clean, now
   on Dawn and including the nine drawer exercises.
 - **The gallery-parity table and the scene baselines:** a record for this
   change and the reference for later renderer work. They are evidence, not
-  regression anchors; behaviour that must stay true lives in the tests above.
+  regression anchors; behavior that must stay true lives in the tests above.
 - **The View-members doc test:** keeps `TEA.md` and `BRUSHES.md` complete.
 
 ## Implementation order

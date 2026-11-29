@@ -11,7 +11,7 @@ export interface BadgeProps {
   /** Outer-layout classes (margin, padding, flex item, sizing, position). */
   className?: string;
   title?: string;
-  /** Take the neutral tone from the enclosing card's material (`card-tint` chip, `card-soft` text). Other tones keep their meaning colours. */
+  /** Take the neutral tone from the enclosing card's material (`card-tint` chip, `card-soft` text). Other tones keep their meaning colors. */
   material?: boolean;
 }
 

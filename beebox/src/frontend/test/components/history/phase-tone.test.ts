@@ -1,6 +1,6 @@
 // # One tone per commit phase
 //
-// The commit list, the commit detail and the dashboard activity all colour a
+// The commit list, the commit detail and the dashboard activity all color a
 // commit's `Phase` trailer through this one map, so a phase reads the same
 // everywhere. Phases the map does not know render neutral.
 

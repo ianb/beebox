@@ -45,7 +45,7 @@ implementation diverged from the proposal below:
 - **`beebox/AGENTS.md`** — project conventions; doctests are the primary
   test format (`beebox/AGENTS.md:101`: *"Doctests are the primary test
   format."*).
-- **`beebox/code-style.md`** — style preferences; the centralise-a-cast
+- **`beebox/code-style.md`** — style preferences; the centralize-a-cast
   pattern (`beebox/code-style.md:55`: *"centralize the cast in a single
   well-named typed helper … that does it once and is reused"*) is the same
   instinct that justifies consolidating a genuinely-duplicated helper.
@@ -159,7 +159,7 @@ triage-loop criteria; land the committed `slopo.conf.yaml` at its committed home
 + `.gitignore` entries for `slopo.db` and the report dir. Two things the eval
 left undone that this chunk must actually do, not assume:
 - **Populate `slopo.ignore.txt`.** The eval's ignore file is a bare header with
-  zero dismissed hashes, so the "trivial one-liners stay quiet" behaviour is
+  zero dismissed hashes, so the "trivial one-liners stay quiet" behavior is
   *claimed but unverified*. This chunk runs the triage once and writes the
   trivial-cluster hashes (the localeCompare/comparator clusters, the
   opposite-predicate false positive, the within-file arrows) into
@@ -187,7 +187,7 @@ one and push the change upstream to every caller** — changed signatures, new
 imports, and wide diffs are acceptable and expected here; cleanliness is the
 priority, not minimizing the diff. Where two copies differ only in a default or
 small policy, unify to one helper and move the differing bit to a
-**caller-supplied argument** (a real parameterisation, not a shallow
+**caller-supplied argument** (a real parameterization, not a shallow
 mode-flag). Where consolidation changes on-disk data (filenames, hashes),
 **migrate the existing data** rather than preserve the old drifted shape — the
 migration is real work to plan, not a reason to skip. This posture overrides
@@ -199,7 +199,7 @@ functions that only *look* alike but encode different intent — verify the
 callers before assuming that, don't assume it to save work.
 
 **Why this needs to change.** Several clusters are *drifted* — same-named
-function, diverged behaviour — which means a caller gets subtly different
+function, diverged behavior — which means a caller gets subtly different
 results depending on which copy it reached. That is a latent-bug class, and it
 traces directly to the health frame (`SKILL.md:70-71` names duplicated logic as
 friction).
@@ -235,12 +235,12 @@ friction).
   chat deliberately emits nothing). Per the posture, the resolution is still to
   **unify to one `getPublicUrl(fallback)` helper and push the fallback to each
   caller** (auth passes `"http://localhost:3210"`, chat passes `""`), not to
-  keep two copies — but this is a *parameterisation*, and it must not silently
-  flip either caller's behaviour. Verify the two call sites before landing;
+  keep two copies — but this is a *parameterization*, and it must not silently
+  flip either caller's behavior. Verify the two call sites before landing;
   demoted out of the first chunk because it needs that check.
 - `baseServerUrl` — `webapp/routes/admin.ts:50` vs
   `webapp/trpc/routers/admin.ts:12` (the route copy trims a trailing slash, the
-  tRPC copy doesn't — this is **URL-normalisation drift**, not error handling).
+  tRPC copy doesn't — this is **URL-normalization drift**, not error handling).
   Folds into the systemic item below.
 
 *Clean shared-util candidates (real homes, per the posture):*
@@ -269,10 +269,10 @@ friction).
 - **REST routes ⇄ tRPC routers** — `webapp/routes/*` and
   `webapp/trpc/routers/*` are parallel implementations of the same endpoints
   (status, admin, commands, calendar, debugLog, inbox — ~13 clusters). The
-  concrete evidence in-hand is *behavioural* drift between paired handlers: the
+  concrete evidence in-hand is *behavioral* drift between paired handlers: the
   telegram-disconnect pair (`routes/admin.ts` vs `trpc/routers/admin.ts`, eval
   cluster C35) swallows `ENOENT` differently, and `baseServerUrl` above
-  normalises URLs differently. Whether the drift is broader than these specific
+  normalizes URLs differently. Whether the drift is broader than these specific
   pairs is exactly what the subplan must establish — don't assert
   "drifted in error handling" wholesale without the per-endpoint audit. This is
   a real **seam** question (which side is canonical, per
@@ -294,7 +294,7 @@ decision inside it.
 - **REST/tRPC consolidation** (`slopo-codehealth-adoption.rest-trpc.subplan.md`,
   to be written if Track B reaches it). It has its own decisions: is tRPC the
   survivor and REST the tech-debt layer (or vice-versa), what's the migration
-  order, what behaviour is load-bearing (Hyrum's Law, `SKILL.md:99-101`). This
+  order, what behavior is load-bearing (Hyrum's Law, `SKILL.md:99-101`). This
   does **not** belong inline — it's a genuine architecture decision, and the
   eval only surfaces *that* the duplication exists, not *which* side wins.
   The parent plan links it as a dependency; both ship together only if the
@@ -303,14 +303,14 @@ decision inside it.
 ## Failure modes
 
 **Critical gap:** none. The riskiest codepath is a consolidated helper changing
-behaviour for one of its former callers — addressed below with regression
+behavior for one of its former callers — addressed below with regression
 doctests + the drifted-copy reconciliation being an explicit *decision*, not a
 silent pick-one.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | Consolidating `mimetypeToExtension` silently drops a mapping one caller relied on (e.g. webapp's `pdf`/`json`, or core's `heic`/`video`) | No — add doctest asserting the **union** map | The reconciliation is a deliberate merge of both maps, not pick-one | Would be silent (`?? ".bin"` fallback hides a missing key) — the doctest makes it clear |
-| `getPublicUrl` unification flips a caller's fallback (chat starts building a localhost URL, or auth starts getting `""` and produces a broken OAuth redirect) | No — add doctest per caller's expected fallback | Push the fallback to a caller arg; verify both call sites (`chat-session-pool.ts:179`, auth redirect build) preserve current behaviour | Silent (a broken redirect URI or a spurious `sessionViewBaseUrl` surfaces far downstream) — **caller check before landing** |
+| `getPublicUrl` unification flips a caller's fallback (chat starts building a localhost URL, or auth starts getting `""` and produces a broken OAuth redirect) | No — add doctest per caller's expected fallback | Push the fallback to a caller arg; verify both call sites (`chat-session-pool.ts:179`, auth redirect build) preserve current behavior | Silent (a broken redirect URI or a spurious `sessionViewBaseUrl` surfaces far downstream) — **caller check before landing** |
 | `slugify` unification changes an existing on-disk slug for `feedback` cards → filename churn / broken refs | No — add doctest pinning the new canonical slug on representative inputs | **Migrate** existing feedback-card filenames + refs to the canonical shape (a `scripts/migrate/*.ts` pass), don't preserve the drift | Silent until a ref breaks — the migration is the handling, not a "verify then maybe skip" |
 | slopo run in the skill hits no API key / offline | N/A (skill step) | Skill documents the key prereq and treats absence as "skip the deep-scan," not an error | Clear — the step is optional by design |
 | `slopo.db` (30 MB) accidentally committed | N/A | `.gitignore` entry lands with Track A chunk 1 (does not exist yet) | Clear — git status shows it |
@@ -333,7 +333,7 @@ silent pick-one.
 - **Validation error UX** — **N/A**. No validation path added.
 - **Partial migration / transition state** — **ADDRESSED**: Track B commits are
   independent; a drifted-util reconciliation lands whole (both copies replaced
-  in one commit) so there's no window where callers see two behaviours. The
+  in one commit) so there's no window where callers see two behaviors. The
   REST/tRPC subplan is where a real transition state would live, and it's
   explicitly deferred to its own design.
 
@@ -410,12 +410,12 @@ ships with it only if taken on.
 ## Rollout shape
 
 - **Test posture.** Per `docs/testing.md:11` (tests are not for coverage), the
-  behaviour-changing consolidations get a doctest, and the doctest is the design
+  behavior-changing consolidations get a doctest, and the doctest is the design
   tool: each gets a doctest asserting the *reconciled* contract (the union
   mimetype map; the chosen slug shape for representative inputs; each
   `getPublicUrl` caller's preserved fallback) **before** the merge, so
   "done-when" is a passing assertion, not a vibe. Pure-mechanical consolidations
-  where behaviour is provably identical (`entrySelfNotes`/`getSelfNotes` — byte-
+  where behavior is provably identical (`entrySelfNotes`/`getSelfNotes` — byte-
   identical bodies) get a doctest only if one didn't already cover the path. The
   skill edit (Track A) has no runtime codepath and gets no test.
 - **Knowledge-audit entries.** None (see Knowledge audits).

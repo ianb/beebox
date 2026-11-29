@@ -186,7 +186,7 @@ transcript goes.
 Separately from any of that, a title is a human-readable label rather than a data
 dump — no email addresses, URLs, ids or long numbers. Not because those are
 sensitive, but because they read as noise in a list and crowd out the words that
-help you recognise the conversation. That's a titling-quality rule, and it lives
+help you recognize the conversation. That's a titling-quality rule, and it lives
 in the prompt alongside the length and case guidance.
 
 The leak scan rejects exactly one thing, in any field: a **credential** shape.
@@ -201,9 +201,9 @@ things — and your ability to retitle a husk by hand is the real backstop.
 **A title you set by hand wins permanently.** The pass hashes the title it
 writes; if the husk's title no longer matches, it records the field as `manual`
 and never touches it again. This is re-derived every pass, from the card as it
-is at write time, so an edit made *during* a run is honoured too.
+is at write time, so an edit made *during* a run is honored too.
 
-An edit made before the session was ever reviewed is also honoured — with one
+An edit made before the session was ever reviewed is also honored — with one
 discriminator worth knowing. At first review there is no hash yet, and the husk
 may already carry the first-message snippet that `ensureChatHusk` wrote at
 session start. That snippet is reproducible, so it is recognized and replaced;

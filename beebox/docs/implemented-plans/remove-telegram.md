@@ -344,7 +344,7 @@ No critical gap.
 - **Rewriting history docs**: implemented plans, closed issues, user-story
   reports and catalogues keep their Telegram mentions.
 - **The hub's webhook comment** (`src/hub/server/core.ts:304`) is reworded,
-  not the JSON-POST behaviour it describes.
+  not the JSON-POST behavior it describes.
 - **`bbx finalize` itself** stays: Gmail drafts, Calendar and Drive push
   still flush through it.
 

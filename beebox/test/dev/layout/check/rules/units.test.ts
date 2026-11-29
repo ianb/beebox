@@ -135,7 +135,7 @@ void test("main.ts reaches types-helper.ts only through a type-only import; that
 // ## A set directory is skipped; a member directory's own subdirectory is not, but its entry is fixed
 //
 // `registry.ts` declares `src/setdir` as a set (its `directory`), so
-// `setdir`'s own top level is never analysed here (rule 1 owns it). One
+// `setdir`'s own top level is never analyzed here (rule 1 owns it). One
 // member, `memberA`, is itself a directory; `memberA` is not the set
 // directory, so it is in scope like any other. `entry.ts` is the directory
 // member's source (`<dir>/<name>/<entry>.ts`), so its location is fixed the

@@ -21,7 +21,7 @@ synth, chime: only voice-note and dictation items, none about figures.
 
 No design section: canvas-loop is a developer library. A person meets the
 result only as better sounds in a figure. The boxholder already settled the one
-person-facing behaviour in this area: sound still starts only after a user
+person-facing behavior in this area: sound still starts only after a user
 gesture on the figure (a tap, click, key press or control change, as now) ("maybe for now it's safer to require a tap in that case too").
 
 ## Smallest fix and budget
@@ -193,7 +193,7 @@ Cross-model plan review (gpt-6-sol, 2026-11-12), adjudicated:
 - Failure only in the console: kept. The figure's sound log is the existing
   channel for "sound starts after the first click"; a missing sample is the
   same kind of message.
-- "Tap" versus any gesture: the plan now states the current behaviour; the
+- "Tap" versus any gesture: the plan now states the current behavior; the
   boxholder's words were about autoplay, which stays off.
 - Lint ignore for the generated file: accepted; the generator writes
   lint-clean output.

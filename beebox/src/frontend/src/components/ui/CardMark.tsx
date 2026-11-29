@@ -12,15 +12,15 @@
  *  - **Invent a fallback.** The caller supplies it, because what stands in for a
  *    missing mark differs by surface: 📍 on a landmark tile, the file-type icon
  *    in a listing, the title's initials on a tab.
- *  - **Trust a colour.** Only the six accepted forms reach the DOM
- *    (`shared/css-colour.ts`), and only as `color`/`backgroundColor` — never the
+ *  - **Trust a color.** Only the six accepted forms reach the DOM
+ *    (`shared/css-color.ts`), and only as `color`/`backgroundColor` — never the
  *    `background` shorthand, which would accept a `url()`.
  */
 
 import type { ReactNode } from "react";
 import { apiFileUrl } from "../../lib/view-url";
 import { cn } from "../../lib/cn";
-import { isCssColour } from "@shared/css-colour";
+import { isCssColor } from "@shared/css-color";
 import type { CardSymbolData } from "@shared/card-symbol";
 
 export type CardMarkSize = "xs" | "sm" | "md" | "lg";
@@ -33,9 +33,9 @@ const SIZE_CLASSES: Record<CardMarkSize, string> = {
   lg: "w-14 h-14 text-4xl",
 };
 
-function colour(value: string | undefined): string | undefined {
+function color(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
-  return isCssColour(value) ? value : undefined;
+  return isCssColor(value) ? value : undefined;
 }
 
 export function CardMark({ symbol, size, boxSlug, fallback, className }: {
@@ -61,8 +61,8 @@ export function CardMark({ symbol, size, boxSlug, fallback, className }: {
     return fallback === undefined ? null : <span className={box} aria-hidden>{fallback}</span>;
   }
 
-  const background = colour(symbol?.background);
-  const foreground = colour(symbol?.foreground);
+  const background = color(symbol?.background);
+  const foreground = color(symbol?.foreground);
   return (
     <span
       className={cn(box, background === undefined ? "" : "rounded-full")}

@@ -22,7 +22,7 @@ open items on these sites.
 
 ## Design
 
-No design section: no person-visible behaviour changes. A child gets fewer
+No design section: no person-visible behavior changes. A child gets fewer
 environment variables; every product path must behave as before.
 
 ## Smallest fix and budget
@@ -246,7 +246,7 @@ an outer pnpm script's config leaks into the box install
 Today the spread forwards it, and an operator shell is `unset`, which counts as
 `agent` (`src/lib/spawn-profile.ts:8-11`). Setting `tooling` would widen what a
 `bbx procedure run` may do locally. Dropping it changes nothing for `unset`
-callers. Forwarding keeps today's behaviour for every caller. These children
+callers. Forwarding keeps today's behavior for every caller. These children
 are engine code at the caller's trust level, so the allowlist's reason for
 never inheriting the marker (`allowlist.ts:36-40`, a tooling parent handing it
 to an agent child) does not apply.

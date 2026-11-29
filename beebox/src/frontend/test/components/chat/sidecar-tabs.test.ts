@@ -59,8 +59,8 @@ void test("An open appends and activates.", async (t) => {
   });
 });
 
-// ## Closing falls back to the neighbour
-void test("Closing falls back to the neighbour", async (t) => {
+// ## Closing falls back to the neighbor
+void test("Closing falls back to the neighbor", async (t) => {
   const three = open(open(open(EMPTY_SIDECAR, { path: "a", at: 1 }), { path: "b", at: 2 }), { path: "c", at: 3 });
   t.check(strip(sidecarReducer(three, { type: "close", path: "c" })), "a [b]");
 

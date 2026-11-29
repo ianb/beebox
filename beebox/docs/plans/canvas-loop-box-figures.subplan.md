@@ -466,7 +466,7 @@ the cutover, so courseware figures are regenerated once, against (b)'s ink.
     `docs/server/provisioning.md` (a "Figure renderer (Dawn)" section) and
     `deploying.md`.
   - **Docker base image.** C5 found bookworm's Mesa unusable, so both stages
-    moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavour
+    moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavor
     of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
     follow. The image itself was not built in this chunk.
 
@@ -631,7 +631,7 @@ the cutover, so courseware figures are regenerated once, against (b)'s ink.
     writes `/app/pnpm-workspace.yaml` with `allowBuilds` (esbuild and the
     Workspace CLI true; `@google/genai`, `agent-browser`, `protobufjs`,
     `webgpu` false) in place of the `--allow-build` flags. pnpm 10.26.2 and
-    12.21.0 both honour `allowBuilds` (checked locally: esbuild's postinstall
+    12.21.0 both honor `allowBuilds` (checked locally: esbuild's postinstall
     runs, protobufjs's is skipped, exit 0); pnpm 12.21 ignores
     `ignoredBuiltDependencies`. Docker is not installed on this Mac, so the
     image was not built.

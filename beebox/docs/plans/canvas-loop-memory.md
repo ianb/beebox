@@ -8,7 +8,7 @@ issues:
 ---
 # canvas-loop memory
 
-A large canvas-loop figure (a neighbourhood map) holds 431 MB in the renderer's own counters in the browser (`held`, after a pan-and-zoom session), and its page process is about 1 GB above a blank page's. A headless `bbx figure run` of it peaks at 1.1–1.4 GB. On production, a box agent ran it twice through `run-one` directly; each run, beside the box's other processes, pushed the box past its `MemoryHigh` and stalled every process in it, the first for an hour. This plan cuts the duplicate and oversized memory, makes caches follow the view, and stops a headless run before it can stall its box.
+A large canvas-loop figure (a neighborhood map) holds 431 MB in the renderer's own counters in the browser (`held`, after a pan-and-zoom session), and its page process is about 1 GB above a blank page's. A headless `bbx figure run` of it peaks at 1.1–1.4 GB. On production, a box agent ran it twice through `run-one` directly; each run, beside the box's other processes, pushed the box past its `MemoryHigh` and stalled every process in it, the first for an hour. This plan cuts the duplicate and oversized memory, makes caches follow the view, and stops a headless run before it can stall its box.
 
 **Issues addressed:** `issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md` (the stall), `issues/code-quality/2026-11-28-canvas-loop-tile-lowering-heap-churn.md` (related: per-frame texture churn; that issue's heap churn is in the tile path). Searched the queue for "memory", "budget", "MemoryHigh", "heap", "atlas", "mesh cache": nothing else.
 
@@ -52,7 +52,7 @@ About 860 source and 430 test lines; docs about 60 (canvas-loop `docs/perf.md`, 
 - **Raster tiles:** `canvas-loop/src/gpu/rasters.ts:83-85`, 256 MB budget plus a 32 MB idle budget; least recently placed go first.
 - **Texture pool:** no ceiling; anything not reused in the next frame is destroyed (`canvas-loop/src/gpu/pool.ts:77-88`). Over about 1,040 frames it created 1,239 textures, 2.7 GB in total, because layer sizes vary with the camera.
 - **Coverage atlas:** an `r32float` page, additive signed-area accumulation (`canvas-loop/src/gpu/atlas.ts:1-4`, `:117`). The live page was 2752×5184, 54.4 MB.
-- **Mesh band targets:** one set, `BAND` rows tall (`canvas-loop/src/gpu/mesh-pass.ts:38`), 4× MSAA colour plus depth plus resolve, 36 bytes per pixel (`:44`): 3072×512, 54 MB.
+- **Mesh band targets:** one set, `BAND` rows tall (`canvas-loop/src/gpu/mesh-pass.ts:38`), 4× MSAA color plus depth plus resolve, 36 bytes per pixel (`:44`): 3072×512, 54 MB.
 - **Asset images:** kept until `destroy` (`canvas-loop/src/gpu/images.ts:16-23`). A 1920×3918 photo, 28.9 MB, idle 60+ frames, stayed.
 - **Testing-mode call sites:** `callSite()` (`canvas-loop/src/scene/call-site.ts`) captures a 64-frame stack per recorded node, stored by `canvas-loop/src/scene/recorder/view.ts:163`. Frame 0 of the map captures 65,236; later frames about 670. Testing mode also re-records every kept picture body in frames 1–2 (`AUDIT_FIRST = 2`, `canvas-loop/src/scene/recorder/pictures.ts:141`).
 - **Headless runs:** `runFigureJob` (`beebox/src/cli/commands/figure/run.ts:227`) spawns `bbx figure run-one` with `timeout` and `killSignal: "SIGKILL"`; `bin/bbx` execs node, so the child pid is node's. Box units: `MemoryHigh=2G`, `MemoryMax=2560M`, `MemorySwapMax=512M` (`beebox/deploy/systemd/box-sandbox.conf:42-44`). The box's cgroup files (`memory.current`, `memory.high`, `memory.events`) are readable from inside the unit (checked on production, read-only, 2026-11-28; `ProtectControlGroups` is not set).
@@ -132,7 +132,7 @@ About 860 source and 430 test lines; docs about 60 (canvas-loop `docs/perf.md`, 
 
 - **What:** destroy an asset image's texture after 120 frames undrawn; upload it again from its decoded pixels when drawn.
 - **Why:** a 28.9 MB photo stayed on the GPU while not shown.
-- **Direction:** `images.ts` treats asset versions like other versions with an idle count. Check that the decoded pixels are still held (CPU) so re-upload needs no decode; if they are not, keep the image's current behaviour and record that.
+- **Direction:** `images.ts` treats asset versions like other versions with an idle count. Check that the decoded pixels are still held (CPU) so re-upload needs no decode; if they are not, keep the image's current behavior and record that.
 - **Idle clock:** counted in rendered frames; a still layer reused without sampling the image does not count as a use (`canvas-loop/src/gpu/mesh-still.ts:102`). Headless renders only captured frames (`canvas-loop/src/headless/tea-runtime/runner.ts:208`), so the threshold is also reached after 10 s of wall time without a sample.
 - **Tests:** draw an asset image, then frames where only a reused still layer shows it, then frames without it; assert `held.imageBytes` falls to 0, draw it again and compare pixels.
 

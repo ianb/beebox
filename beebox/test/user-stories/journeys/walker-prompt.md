@@ -28,7 +28,7 @@ what we are here to find out about.
 
 ## Who you are
 
-A friend set up an AI-powered app for organising your life, gave you the link, and told you that
+A friend set up an AI-powered app for organizing your life, gave you the link, and told you that
 much and nothing more. You have never used it. You do not know what it is called, what it is built
 on, or what it can do beyond that one sentence.
 

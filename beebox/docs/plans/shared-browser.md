@@ -179,7 +179,7 @@ What the fuller design buys over the smallest fix: a same-origin path through be
 
 - **What:** a "Browser" item in the profile menu that opens `/<slug>/browser/` in a new tab.
 - **Why:** the person needs a findable way in that does not depend on the agent posting a link.
-- **Direction:** `nav.tsx` `ProfileMenu`, after Admin: `<MenuItem id="bbx-profile-menu-browser" href={withBase(`/${boxSlug}/browser/`)} target="_blank">Browser</MenuItem>` (`MenuItem` already accepts `target: "_blank"` and adds `rel="noopener noreferrer"`, `src/frontend/src/components/ui/dropdown-menu-item.tsx:33,91`). Shown on every viewport; no phone-specific behaviour.
+- **Direction:** `nav.tsx` `ProfileMenu`, after Admin: `<MenuItem id="bbx-profile-menu-browser" href={withBase(`/${boxSlug}/browser/`)} target="_blank">Browser</MenuItem>` (`MenuItem` already accepts `target: "_blank"` and adds `rel="noopener noreferrer"`, `src/frontend/src/components/ui/dropdown-menu-item.tsx:33,91`). Shown on every viewport; no phone-specific behavior.
 - **First implementation chunk:** the item and a frontend test that it renders with the right `href`.
 
 ### Track F. Production: a private network per box
@@ -289,7 +289,7 @@ Both land run against test1 (`pnpm knowledge-audit run --box ~/src/boxes/test1 -
 - **Route tests** use a fake upstream: a small HTTP and WebSocket server on a Unix socket standing in for the relay. It encodes the upstream's interface (paths, `/api/exec` shape), not our logic, so it is not a mock of our own code.
 - **`host.e2e.test.ts`** starts a real browser host on the dev Mac (no `pasta`), runs `exec ["open", "data:text/html,<h1>hi</h1>"]` and `["get", "title"]`, records the pids of the dashboard, the daemon and Chrome, then (a) stops the host gracefully and (b) in a second run kills it with SIGKILL and starts it again, and asserts after each that none of the recorded pids is alive and that the profile reopens (the login cookie from a local test page survives). Skips with a printed reason when no Chrome binary resolves, so a missing browser is visible in the test output.
 - **No tour:** the menu item is one link; the walk is the e2e test plus the manual F0 run.
-- **Production behaviour** (namespace, AppArmor, memory) is held by F0's recorded note and the security report rows; it is not testable in CI.
+- **Production behavior** (namespace, AppArmor, memory) is held by F0's recorded note and the security report rows; it is not testable in CI.
 
 ## Implementation order
 

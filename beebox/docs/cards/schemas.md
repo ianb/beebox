@@ -190,7 +190,7 @@ export const ScheduledScriptSchema: CardSchema = cardSchema("scheduled-script", 
 
 Effect on the sync:
 
-- The owned keys are **stripped before** the customised-or-not comparison, so a
+- The owned keys are **stripped before** the customized-or-not comparison, so a
   box differing from stock *only* in them still reads as unmodified and takes
   the update.
 - The box's own values for those keys are **carried onto** the new version when

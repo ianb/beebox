@@ -39,7 +39,7 @@ self.addEventListener("push", (event) => {
       // to the shared app icon for an older payload or a box with no mark.
       icon: payload.icon || sharedIcon,
       // NOT the box mark: `badge` is the small status-bar representation,
-      // which Android masks to a silhouette. A full-colour emoji through that
+      // which Android masks to a silhouette. A full-color emoji through that
       // mask is a shapeless blob, so the badge stays the app's own.
       badge: sharedIcon,
       // A `quiet` notification shows without sound or vibration.

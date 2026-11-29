@@ -17,7 +17,7 @@ author passes the history of a moving point and gets a fading trail. (3)
 included, computed by the hit test itself.
 
 **Implemented** (merged from `worktree-canvas-brushes`). Differences from
-the text below: the tile grid centres a reach that fits one tile (a larger
+the text below: the tile grid centers a reach that fits one tile (a larger
 one starts 16 device px before its corner), since a blur's lowered raster
 reaches past `versionReach`; `arcBox` returns the whole circle past 2^30
 radians; the hit walk lives in `src/scene/hit/` (`walk.ts`, `areas.ts`,
@@ -129,7 +129,7 @@ about 200 of its 370 source lines.
 - **A version's raster-space extent** — `src/scene/bounds.ts:157`
   `export function versionReach(...[v, lin]: [PictureVersion, Mat]): Box`,
   "Everything a version's body draws or reads under linear part `lin` (its
-  translation ignored)" (`:152-153`), memoised per version and linear part
+  translation ignored)" (`:152-153`), memoized per version and linear part
   (`:144-146`, `REACH_MEMO = 16`). Reuse as is; `gpu/turns.ts:60-63`
   `reachWindow` already uses it for turned layers.
 - **Ink capsules** — `src/gpu/shader-mark.ts:9-12` "Ink capsules … are drawn
@@ -432,7 +432,7 @@ The plan adds no nouns. It uses the code's own:
       brush is ink with `opacityByPressure > 0` and the style gives any of
       the three: "`<call>`: a fading ink stroke has round ends and corners;
       drop `cap`/`join`/`miterLimit`". Existing brushed strokes keep today's
-      behaviour (refusing for every brush is outside this plan, NOT in
+      behavior (refusing for every brush is outside this plan, NOT in
       scope).
     - **Other brushes**: stamp and smear keep their own
       `opacityByPressure`; bristle still refuses it (`presets.ts:149`
@@ -494,16 +494,16 @@ The plan adds no nouns. It uses the code's own:
   first, `thinning` for a thinning tail, round ends, one draw, the hit band,
   and "sampling the history is the sketch's job (keep it in the model,
   capped)". Evidence: the chunk's tests and a headless render. Index:
-  brush-strokes' description in start.md becomes "each brush's look, colour
+  brush-strokes' description in start.md becomes "each brush's look, color
   variation, smudge and wet paint, a fading trail" (same length as today's
-  "each brush and what it looks like, colour variation, smudge and wet
+  "each brush and what it looks like, color variation, smudge and wet
   paint"; the producer writes descriptions, PRODUCE.md step 3). Produce at
   `topic`, facts tests, fidelity pass on both facts.
 
 ### Track 3: `cli run --hits`
 
 - **What.** `cli run --hits` draws over each captured frame every named hit
-  area as a tint in a colour per target path, its edge darker, the pad
+  area as a tint in a color per target path, its edge darker, the pad
   pass's extra area hatched, and one label per target path. The transcript
   gets one line per captured frame:
   `hits: "ball" 2,124 px (+380 by hitPad); "floor" 25,600 px; map 41 ms`.
@@ -537,7 +537,7 @@ The plan adds no nouns. It uses the code's own:
       /** Open points whose canvas position may lie in `box` (a superset is allowed). */
       near(box: Box): Iterable<number>;
       at(i: number): Vec2;
-      /** Narrow to the points `inside` holds (a clip), memoised per point. */
+      /** Narrow to the points `inside` holds (a clip), memoized per point. */
       within(inside: (canvas: Vec2) => boolean): Probe;
       claim(i: number, hit: Hit): void; // first claim wins; closes the point everywhere
     }
@@ -600,10 +600,10 @@ The plan adds no nouns. It uses the code's own:
   - *Overlay* (new `src/headless/scene/hit-overlay.ts`, beside
     `outlines.ts`, imported by `surface.ts`; `layout-check --explain` shows
     `outlines.ts` as such a helper today): from the grid, group pixels by
-    `targets` path; colour by a hash of the path into a fixed 12-colour
+    `targets` path; color by a hash of the path into a fixed 12-color
     palette; write RGBA pixels, one per grid point: tint alpha 0.30 where the
     first pass answered, 0.30 on every fourth diagonal of pad-pass points (a
-    hatch), alpha 0.85 on a point any of whose four neighbours has another
+    hatch), alpha 0.85 on a point any of whose four neighbors has another
     path or none (the edge, on all four sides). Emit them as `v.pixels`
     chunks of at most 2048 × 2048 (`v.pixels` takes 1..4096 a side,
     `pictures.ts:260`, and a canvas may be wider),
@@ -621,7 +621,7 @@ The plan adds no nouns. It uses the code's own:
     placements of one named dot) gets one label; the transcript line gives
     each path's area.
   - *Resolution.* One sample per integer canvas point, the points scripted
-    aim clicks (`aim.ts:61` rounds the centre) and integer event
+    aim clicks (`aim.ts:61` rounds the center) and integer event
     coordinates name. Overlay pixel (x, y) shows what a click at (x, y)
     hits. A click at fractional coordinates (a `mousepath` step,
     `tea-events.ts:223-231`, rounds to 0.01) can differ from its pixel's
@@ -715,7 +715,7 @@ The plan adds no nouns. It uses the code's own:
 ## Could this be simpler?
 
 - **Track 1.** Simplest: document the workaround (done in `828f09e7f`). It
-  fails the docs' own `emit` recipe and every centred sprite. The shifted
+  fails the docs' own `emit` recipe and every centered sprite. The shifted
   grid is already near the smallest code change (one phase argument).
 - **Track 2.** Simplest: a doc recipe for bands. It fails on visible steps
   and on the CPU cost the issue's judge flagged. Adding one existing field to
@@ -790,7 +790,7 @@ None: each track's design fits here.
 3. Lowering expands the stroke (`expand.ts:236-255`; key includes the brush);
    `brush-pack.ts` writes stroke word 13; the `capsules` entry writes each
    capsule's fades; the mark atlas keeps the max of `cov × (1 − fade)`.
-4. One mark record draws the cell with the stroke colour (`records.ts:86-88`).
+4. One mark record draws the cell with the stroke color (`records.ts:86-88`).
 5. Way out: history cleared, no node; the brush cache drops the stroke after a
    frame unused (`expand.ts:230-234`).
 
@@ -825,7 +825,7 @@ None: each track's design fits here.
 ## NOT in scope
 
 - Refusing `cap`, `join` and `miterLimit` on brushed strokes that do not fade (ignored today).
-  A behaviour change for every brush; offer to file an issue.
+  A behavior change for every brush; offer to file an issue.
 - Separate envelopes for width and opacity on one ink mark. One envelope
   drives both; add a second only when a sketch needs it.
 - A `trail` helper that samples history. The issue keeps sampling with the

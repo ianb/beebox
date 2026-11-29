@@ -97,7 +97,7 @@ Chromebook-class check: not done; no such device is on hand.
    throw shadows up into the sky. Add `material.receivesShadow: false` for
    backdrops? Lean: yes, a small draft addition.
 5. **A light across washed groups.** A light lights only its nearest lit
-   group, so a lantern cannot light neighbouring stalls that have their own
+   group, so a lantern cannot light neighboring stalls that have their own
    washes. Lean: document the pattern (one lit group around the washed
    groups) and revisit if box agents hit it.
 6. **Hatching coverage.** Hatching covers a group's whole layer (wall and

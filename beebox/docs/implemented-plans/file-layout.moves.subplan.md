@@ -116,7 +116,7 @@ reader.
 
 ## NOT in scope
 
-- Changing behaviour. Every change is a move, a rename, a registry
+- Changing behavior. Every change is a move, a rename, a registry
   conversion that keeps membership and order, or an `index.ts` split.
 - `bin/` (no `src/`): its restructure is a follow-up once `bin/` has a
   package shape.

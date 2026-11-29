@@ -514,7 +514,7 @@ positioning, a `popover` rewrite of `Dropdown`, `closedby="any"` on
 
 ### Category D — Layout and CSS
 
-**D1. `min-h-screen` on centred pages** (`responsive-design`). **SAMPLE,
+**D1. `min-h-screen` on centered pages** (`responsive-design`). **SAMPLE,
 committed** `f8630e8c3`. 3 pages now use `min-h-dvh`. Lint: **ESLint**, a
 className regex rule banning `\b(min-|max-)?h-screen\b` (deterministic; 1
 dev-harness site would take a disable or a fix). Rec: **adopt**.
@@ -533,7 +533,7 @@ user-chosen themes, not OS dark mode.
 changes** (Heading only; judge `text-pretty` on prose after a visual check).
 
 **D4. `px` font sizes** (`typography`). 66 sites (`text-[11px]`,
-`font-size: 15px`). Converting honours a changed browser font size on desktop;
+`font-size: 15px`). Converting honors a changed browser font size on desktop;
 WKWebView Dynamic Type does not follow `rem` alone. Was **reject**;
 **approved** by the boxholder 2026-11-11. Mechanical: `text-[Npx]` becomes
 `text-[N/16rem]` and CSS `font-size: Npx` becomes `rem`; verify with
@@ -552,7 +552,7 @@ only), scroll-driven animations, `@scope`/`@layer` restructuring.
 
 **E1. Image loading hints** (`optimize-image-priority`).
 - Found: 3 real. Card-body Markdown images load eagerly
-  (`components/Markdown/body.tsx:96`); lightbox swipe neighbours compete with
+  (`components/Markdown/body.tsx:96`); lightbox swipe neighbors compete with
   the visible image (`ImageLightbox.tsx:288`); `box-docs/views.md` shows an
   `<img>` grid without `loading="lazy"`.
 - Ours: agrees (`ui/Image/view.tsx` documents `loading` as opt-in for
@@ -677,7 +677,7 @@ third-party scripts). The iOS bearer token in `localStorage`
   `cl.mountSketch`, all with no `prefers-reduced-motion` check; neither the
   figure harness nor `canvas-loop/src` applies one (`git grep reduced` in
   `components/FigureView` and `canvas-loop/src` is empty), while the app
-  already honours it elsewhere (`lib/reduced-motion.ts`). A box agent copies
+  already honors it elsewhere (`lib/reduced-motion.ts`). A box agent copies
   the starter, so every new figure inherits it. Captions serve as alt text
   (`src/schemas/figure.ts`: *"the caption (alt text) shows beneath the
   figure"*).

@@ -365,7 +365,7 @@ Pull out each DISTINCT defect. Then, for each one:
      observations are explicitly this: two agents shared one browser profile and stomped each
      other's navigation, and \`bin/browse\` authenticates with a key that is NOT the box owner, so
      owner-gated features returned 403. Do not file those as product bugs.
-   - \`not-a-defect\` — expected behaviour, or dev-only surface working as intended.
+   - \`not-a-defect\` — expected behavior, or dev-only surface working as intended.
 
 ## Writing the issues
 

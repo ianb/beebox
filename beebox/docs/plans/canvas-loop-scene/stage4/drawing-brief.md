@@ -38,12 +38,12 @@ controls, `params`. Real drawings, each about 80–250 lines.
 
 1. **`market-tea.ts`, a market stall row.** Three vendors behind their
    stalls, painterly (brushes, washes), at least two vendors sharing one
-   drawing in different colours. One vendor holds a lantern whose flame
+   drawing in different colors. One vendor holds a lantern whose flame
    glows. Vendors move a little (breathing, a wave).
 2. **`night-room-tea.ts`, a room at night.** A room wider than the canvas;
    the camera pans slowly across it. A ceiling lamp that flickers, a glowing
    window, furniture that casts shadows, a person. The whole room should look
-   like a watercolour.
+   like a watercolor.
 3. **`pendulum-tea.ts`, an educational figure.** A pendulum: a slider param
    for length, the period shown as a label in a box sized to its text, a
    faint trail of past positions, tick marks on a scale. Clean and readable

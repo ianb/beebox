@@ -60,7 +60,7 @@ function frontmatterTitle(frontmatter: unknown): string | null {
 
 // Self-contained inline stylesheet: no `url(...)`, no font imports, nothing that
 // would introduce an external reference into the page. Kept intentionally
-// plain and theme-aware (respects the viewer's colour scheme).
+// plain and theme-aware (respects the viewer's color scheme).
 const DOC_CSS = `
 :root { color-scheme: light dark; }
 body { font: 16px/1.65 system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 6rem; color: #1a1a1a; background: #fff; }

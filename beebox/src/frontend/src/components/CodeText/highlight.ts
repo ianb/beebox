@@ -1,6 +1,6 @@
 /**
  * The highlight.js side of `CodeText`, in its own chunk: `CodeText` imports
- * it on the first coloured file a page shows. Each grammar is a further chunk,
+ * it on the first colored file a page shows. Each grammar is a further chunk,
  * loaded and registered once on first use.
  */
 
@@ -32,7 +32,7 @@ const GRAMMARS: Readonly<Record<Grammar, () => GrammarModule>> = {
   yaml: () => import("highlight.js/lib/languages/yaml"),
 };
 
-// HTML colours its <script> and <style> blocks only when these are registered,
+// HTML colors its <script> and <style> blocks only when these are registered,
 // so they load with it and an HTML file looks the same on every open.
 const COMPANIONS: Readonly<Partial<Record<Grammar, readonly Grammar[]>>> = {
   xml: ["css", "javascript"],

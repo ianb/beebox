@@ -30,7 +30,7 @@ Round-1 fixes: 1, 3, 9 adequate; 4, 10 adequate with notes; 2, 5, 6, 7, 8 partia
 | 5 | The chip can hide the entry or exit cue | Accepted | Two parts: ellipsized hint, fixed cue ("Click to use keys", "Enter to start", "Keys on", "Esc to leave") |
 | 6 | Walk sketch also uses `a`/`d`; courseware migrated after the switch; music box unaccounted | Accepted | Declares the four actual keys; courseware exports added before landing (unknown exports are ignored today); music boxes were untracked gallery experiments |
 | 7 | Playground and React bypass `coerceModule`; two box declarations can disagree | Accepted | `attachSketch` validates; the named export is authoritative and a differing literal is an error |
-| 8 | Helper needs the headless entry; `wireInput` behaviour change implicit | Accepted | Re-exported from `exports/headless.ts`; the `wireInput` change is stated and logged in the CHANGELOG |
+| 8 | Helper needs the headless entry; `wireInput` behavior change implicit | Accepted | Re-exported from `exports/headless.ts`; the `wireInput` change is stated and logged in the CHANGELOG |
 
 Stopped at two rounds per the brief. No human decision remains from the review.
 
@@ -72,4 +72,4 @@ Verify-only round on the overlay restyle:
 - Brackets, pill, reduced motion, hint corner, `v.control` stacking, coordinates and the fact's fidelity: met.
 - Alignment could drift in the React figure and the playground when the canvas moves without resizing: the overlay now re-places on window resize as well as canvas resize. Residual: a host reflow that moves the canvas with no resize of either is not seen until the next state change.
 - The waiting pill takes hover over its own small area, not only the press: kept, since the spec lets the pill engage.
-- The box maps only the engaged colour to its focus ring; the waiting brackets and the pill keep canvas-loop's defaults because they sit on the canvas, whose colours the theme does not know: kept.
+- The box maps only the engaged color to its focus ring; the waiting brackets and the pill keep canvas-loop's defaults because they sit on the canvas, whose colors the theme does not know: kept.

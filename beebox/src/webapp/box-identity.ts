@@ -51,7 +51,7 @@ function warnOnce(key: string, message: string): void {
  *
  * The value is read narrowly (`=== "owner"`): `_config/box.json` is disk, so any
  * other value is treated as absent and warned about, naming the box and the
- * value. The loader's own `{}`-on-corrupt behaviour means a broken config
+ * value. The loader's own `{}`-on-corrupt behavior means a broken config
  * disables the rung, never enables it.
  */
 async function boxGrantsBrowseOwner(boxRoot: string): Promise<boolean> {

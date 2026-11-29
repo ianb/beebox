@@ -125,7 +125,7 @@ async function readHistory(args: {
  * indistinguishable from a real answer, and the callers act on it:
  * `chat-schedule-fire` broadcasts this result to every open tab, so a transient
  * EIO used to visibly wipe a live conversation off the screen. Failing loud
- * instead leaves each caller with the right behaviour: the tRPC procedures
+ * instead leaves each caller with the right behavior: the tRPC procedures
  * (`chat.history`, `chat.bootstrap`) surface an error and the tab keeps the
  * state it has, and the broadcast's `.catch` skips the emit entirely.
  *

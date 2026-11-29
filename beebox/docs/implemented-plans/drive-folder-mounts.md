@@ -88,7 +88,7 @@ config."*).
   `<localPath>/<safeName>.<type>.card`, and refuses to overwrite an occupant
   with a different Drive ID. **Reuse**; it becomes "sync one `.gfolder.card`".
 - Tombstones: `google-drive-tracking.ts:90-136` collects `trashedDriveIds`
-  from `store/trash/`; discovery honours them. **Reuse.**
+  from `store/trash/`; discovery honors them. **Reuse.**
 - Two-way file sync, conflict handling, comments sidecar:
   `drive-handler-docs.ts`, `drive-handler-sheets.ts`. **Untouched.**
 - URL parsing: `drive-types.ts:108-131` `extractDriveFileId` accepts

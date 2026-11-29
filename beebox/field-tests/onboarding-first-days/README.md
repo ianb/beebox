@@ -38,14 +38,14 @@ with a checkpoint tag, so any item can be inspected (or re-run from) afterwards.
 ## Assets — a known stand-in
 
 `assets/lemon-chicken.txt` is real prose. The four `.jpg` files are **generated
-placeholders**: a solid colour with a caption naming what the photo is supposed
+placeholders**: a solid color with a caption naming what the photo is supposed
 to be. They are legible to a vision model and they are enough to exercise
 upload, storage and filing — but they are not photographs, and a box agent
 looking at one learns only what the caption says.
 
 **A realistic asset corpus is a wanted upgrade.** Real household photos (a
 handwritten recipe card, a school flyer, a receipt, a scanned form) would make
-`upload-photos` and any future OCR/description behaviour genuinely testable,
+`upload-photos` and any future OCR/description behavior genuinely testable,
 and would probably change what the operator reports. Replacing them requires no
 code change — drop the files in `assets/`, keep the names or update the brief.
 

@@ -373,7 +373,7 @@ settled in review):
   ("transcription", "telegram-sync"). Values never logged; if a value must
   ever appear in diagnostics, HMAC it (Vault's audit-device rule). Surfaced
   in `bbx health` / the admin page as "last used per secret per box" —
-  pairing the log with a reader, so it is not theatre.
+  pairing the log with a reader, so it is not theater.
 - **Access levels on grants** (boxholder direction, 2026-08-17: the level
   lives on the grant, not the secret — the same secret can be server-only
   for one box and agent-resolvable for another, and the decision happens at
@@ -461,7 +461,7 @@ settled in review):
     The agent receives only that status ("saved; probe failed: 401") and
     can re-request; the admin Secrets section shows it, along with a
     "last use failed auth" suspect flag set when a real call 401s. An
-    access log + probe state nobody surfaces is theatre; these land with
+    access log + probe state nobody surfaces is theater; these land with
     the widget/admin chunks, not later.
 - **Lifecycle CLI.** `bbx secrets set <name>` (value via stdin or prompt,
   never argv), `rm`, `list` (names + metadata only), `grant <box> <name>`,

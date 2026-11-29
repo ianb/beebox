@@ -41,7 +41,7 @@ export interface AddFileStreamedParams {
   uploadedAt: string;
   originalName: string;
   mimeType: string;
-  /** Predeclared bulk-registry item id this file fulfils. */
+  /** Predeclared bulk-registry item id this file fulfills. */
   itemId?: string | undefined;
   /** The request body stream — never buffered whole in memory. */
   source: Readable;

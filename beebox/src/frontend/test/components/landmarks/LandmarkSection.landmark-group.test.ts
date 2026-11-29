@@ -113,16 +113,16 @@ void test("an empty group says None yet", async (t) => {
   t.check(text(view.container), "Empty0None yet");
 });
 
-/** The text-colour classes on the open group's header, count, an external member's title and URL line, a missing member's label, and the "+N more" action. */
+/** The text-color classes on the open group's header, count, an external member's title and URL line, a missing member's label, and the "+N more" action. */
 function inkClasses(container: Element) {
-  const colour = (el: Element | null) => (el?.getAttribute("class") ?? "").split(" ").filter((c) => c.startsWith("text-") && !/^text-(xs|sm|left)$/.test(c));
+  const color = (el: Element | null) => (el?.getAttribute("class") ?? "").split(" ").filter((c) => c.startsWith("text-") && !/^text-(xs|sm|left)$/.test(c));
   return {
-    header: colour(container.querySelector("button[aria-expanded]")),
-    count: colour(container.querySelector("button[aria-expanded] span:last-child")),
-    title: colour(container.querySelector('a[target="_blank"] div')),
-    path: colour(container.querySelector('a[target="_blank"] div:last-child')),
-    missing: colour(container.querySelector("s")?.nextElementSibling ?? null),
-    more: colour(byRole(container, { role: "button", name: "+2 more" })),
+    header: color(container.querySelector("button[aria-expanded]")),
+    count: color(container.querySelector("button[aria-expanded] span:last-child")),
+    title: color(container.querySelector('a[target="_blank"] div')),
+    path: color(container.querySelector('a[target="_blank"] div:last-child')),
+    missing: color(container.querySelector("s")?.nextElementSibling ?? null),
+    more: color(byRole(container, { role: "button", name: "+2 more" })),
   };
 }
 

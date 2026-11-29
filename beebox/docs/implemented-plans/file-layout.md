@@ -12,7 +12,7 @@ issues:
 
 Large flat directories in `beebox/src`, `beebox/test`, `bin/`, and
 `workstreams-app/` keep growing because nothing says when a directory is full
-or what a new file's neighbours must be. This plan states the principles a
+or what a new file's neighbors must be. This plan states the principles a
 layout must satisfy, the rules that follow from them, and for each rule what a
 check can verify mechanically. It covers steps 1 and 2 of the anchor issue.
 The check design (step 3) and the moves (step 4) are later work; this plan
@@ -180,7 +180,7 @@ what it costs, so the choice is explicit.
   `src/schemas/registry.ts:399` (moved to `beebox/src/schemas.ts`)), so the directory listing, not a union, is
   the independent source of what exists. Used where a union exists; not a
   substitute for the completeness check.
-- **Module-directory entry names.** Rust `mod.rs` (now discouraged in favour
+- **Module-directory entry names.** Rust `mod.rs` (now discouraged in favor
   of `foo.rs` beside `foo/`), Python `__init__.py`, Node `index.js`. All three
   ecosystems moved toward or recommend naming the entry after its role. Rule 6
   follows that direction.
@@ -489,7 +489,7 @@ How each property is verified:
   is still one list.
 - *Order.* With `ordered: true` the list's order is the semantics
   (`MIGRATIONS`) and the check does nothing further. With `ordered: false`
-  the helper sorts by key, so a reorder in the file is not a behaviour change.
+  the helper sorts by key, so a reorder in the file is not a behavior change.
 
 There is no separate config: the registry file is the declaration. Adding a
 member is: create the file, add one import and one list entry; the check

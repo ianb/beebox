@@ -36,12 +36,12 @@ real drawings, not stubs: each about 80–200 lines.
 
 1. **`market.ts`, a market stall row.** Three vendors behind their stalls,
    painterly (brushes, washes), at least two vendors sharing one drawing in
-   different colours. One vendor holds a lantern whose flame glows. The model
+   different colors. One vendor holds a lantern whose flame glows. The model
    has a frame counter; vendors move a little (breathing, a wave).
 2. **`night-room.ts`, a room at night.** A room wider than the canvas; the
    camera pans with `model.cameraX`. A ceiling lamp that flickers, a glowing
    window, furniture that casts shadows, a person (reuse something from
-   `market.ts` if you like). The whole room should look like a watercolour.
+   `market.ts` if you like). The whole room should look like a watercolor.
 3. **`figure.ts`, an educational figure.** A pendulum: a slider param for
    length (a control over the canvas), the period shown as a label in a box
    sized to its text, a faint trail of past positions, tick marks on a scale.

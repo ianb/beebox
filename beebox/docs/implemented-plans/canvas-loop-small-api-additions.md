@@ -114,7 +114,7 @@ frame is drawn on WebGPU: the browser's, or Dawn headless." A search for
 (`src/browser/scene/image-decode.ts:39`), the diff tool (`src/headless/diff.ts`),
 the capture writer (`src/headless/recorder/capture.ts:18`), the CLI
 (`src/headless/cli/main.ts:104`), checkpoint pages
-(`src/headless/checkpoint/page.ts:55`) and the text measurer and colour
+(`src/headless/checkpoint/page.ts:55`) and the text measurer and color
 parser (`src/device/open.ts:66,71`); the review also found zoom crops and
 headless image decoding. All are tooling, decoding or measuring; none draws
 a scene. So "both renderers" in this plan means the one
@@ -147,14 +147,14 @@ Its callers: `src/scene/recorder/view.ts:252` (the `at` node),
 `const AT_KEYS = ["name", "translate", "rotate", "scale", "skew", "matrix"];`
 and the finite-number check at lines 103-121. Reuse all; add one key.
 
-**Track B (`multiply`).** `src/core/paint.ts:346-347`: "A colour the
-picture's colours move toward, by the colour's alpha … the picture's alpha is
+**Track B (`multiply`).** `src/core/paint.ts:346-347`: "A color the
+picture's colors move toward, by the color's alpha … the picture's alpha is
 kept." The shader applies it at `src/gpu/shader-draw.ts:165-166`:
-`// A placement's tint: the colours move toward it by its alpha, the layer's alpha kept (zero: no tint).`
+`// A placement's tint: the colors move toward it by its alpha, the layer's alpha kept (zero: no tint).`
 `s = vec4f(mix(s.rgb, d.color.rgb * s.a, d.color.a), s.a);`, and again for
 the warped pixels path (`src/gpu/shader-draw.ts:175`). The tint rides in the
-record's colour slot: `src/gpu/records.ts:147-148` "A layer has no paint: its
-colour slot holds the tint." The slot after it, `inv0`
+record's color slot: `src/gpu/records.ts:147-148` "A layer has no paint: its
+color slot holds the tint." The slot after it, `inv0`
 (`src/gpu/shader-draw.ts:71` `box: vec4f, tgt: vec4f, color: vec4f, inv0: vec4f, …`),
 is read only by `paint()` (`src/gpu/shader-draw.ts:137`, a grep for `inv0`
 found no other reader), which layer records (src 1, 2, 6) do not call. Two
@@ -164,8 +164,8 @@ lowering sites set `tint`: `src/gpu/lower.ts:302` and
 the same textures go out as one instanced draw." Per-record data does not
 break a batch; only pipeline or texture changes do. Checks and copies:
 `src/scene/recorder/style.ts:18` `PLACE_KEYS`, `:176-186` `resolvePlace`,
-`src/scene/recorder/checks.ts:171` (colour parse), `src/scene/outline.ts:142`
-(scene outline text). Reuse; add one colour beside `tint`.
+`src/scene/recorder/checks.ts:171` (color parse), `src/scene/outline.ts:142`
+(scene outline text). Reuse; add one color beside `tint`.
 
 **Track C (per-axis blur).** `src/core/compose.ts:111-112`
 `/** Gaussian blur radius. */ readonly blur?: number;`. The plan multiplies it
@@ -266,7 +266,7 @@ helper module to be named in a fact; it does not check helper function names.
   — evaluated-only. Track A uses the CSS `transform-origin` meaning instead
   (the pivot stays where it is), because the survey's stated slip is the
   translate-rotate-translate pair: https://developer.mozilla.org/en-US/docs/Web/CSS/transform-origin.
-- PixiJS `Sprite.tint` multiplies the texture colour by the tint. Source:
+- PixiJS `Sprite.tint` multiplies the texture color by the tint. Source:
   https://github.com/pixijs/pixijs/blob/dev/src/scene/sprite/Sprite.ts —
   evaluated-only; track B adds it beside the existing mix `tint`.
 - PixiJS `BlurFilter` `strengthX` / `strengthY`:
@@ -300,9 +300,9 @@ New nouns, each a key or a function. No existing noun changes meaning.
 - **`pivot`** (new, `AtOptions`): a point `[x, y]` in the scope's own
   coordinates that `rotate`, `skew` and `scale` keep in place. Not PixiJS's
   pivot (which moves to `position`). Points at `AtOptions.translate`.
-- **`multiply`** (new, `PlaceOptions`): a CSS colour; each colour channel of
-  the placed picture is multiplied by it, by the colour's alpha. Not `tint`
-  (`src/core/paint.ts:347`, which mixes toward a colour) and not
+- **`multiply`** (new, `PlaceOptions`): a CSS color; each color channel of
+  the placed picture is multiplied by it, by the color's alpha. Not `tint`
+  (`src/core/paint.ts:347`, which mixes toward a color) and not
   `blend: "multiply"` (which multiplies against what is below).
 - **per-axis `blur`** (widened, `Effects.blur`): `number | [x, y]`, radii
   along the scope's x and y. Same pattern as `AtOptions.scale`
@@ -380,14 +380,14 @@ landed (see *Implementation order*).
 ### Track B. `multiply` on `v.place`
 
 - **What.** `v.place(pic, x, y, { multiply: "#ffb070" })` multiplies the
-  picture's colours by the colour.
-- **Why.** `tint` mixes toward a colour, which flattens contrast. A multiply
-  keeps the picture's darks and recolours the lights: the dusk build's
-  time-of-day colouring (`research/pixijs-features/README.md`, ranked item 5).
+  picture's colors by the color.
+- **Why.** `tint` mixes toward a color, which flattens contrast. A multiply
+  keeps the picture's darks and recolors the lights: the dusk build's
+  time-of-day coloring (`research/pixijs-features/README.md`, ranked item 5).
 - **Direction.** `PlaceOptions.multiply?: string`. Shader, for src 1, 2 and 6:
   `s.rgb = s.rgb * mix(vec3f(1), d.inv0.rgb, d.inv0.a)` before the `tint` mix
-  (so a multiply then a mix toward haze compose as "recolour, then fog").
-  The colour's alpha is the amount, as for `tint`. `rgb·c` stays
+  (so a multiply then a mix toward haze compose as "recolor, then fog").
+  The color's alpha is the amount, as for `tint`. `rgb·c` stays
   premultiplied because alpha does not change. Pack it at `o + 12` for layer
   records only (`records.ts`, in the branch at `:148`). A layer record with no
   `multiply` packs `(1, 1, 1, 0)`, which is no change. Set it at both
@@ -395,10 +395,10 @@ landed (see *Implementation order*).
   takes none (as `lower.ts:301` does for `tint`). Add the key to `PLACE_KEYS`,
   the string check to `resolvePlace`, the parse to `checks.ts:171`, and the
   text to `outline.ts:142`.
-- **Batching.** The colour is per-record storage, read by the same pipeline.
+- **Batching.** The color is per-record storage, read by the same pipeline.
   Consecutive eligible fixed-function draws with the same textures batch
   (`draws.ts:143`); backdrop draws and smears break a run today and still do.
-  So placements of one picture with different `multiply` colours stay in one
+  So placements of one picture with different `multiply` colors stay in one
   run.
 - **Vocabulary lock-ins.** `multiply` as a place option. Rejected: a `tint`
   mode (two meanings in one key) and reusing `blend: "multiply"` (it reads
@@ -413,7 +413,7 @@ landed (see *Implementation order*).
   a half-transparent square keeps its alpha; a gradient-filled shape drawn in
   the same job keeps its gradient (the slot is not shared). Batching: one run
   of 100 placements of one kept picture, alternating three `multiply`
-  colours and no `multiply`, gives the expected pixel in each and the same
+  colors and no `multiply`, gives the expected pixel in each and the same
   draw count (`f.stats.draws`, `draws.ts:139`) as 100 plain placements, and
   that count is at most 2 (so the control is itself one instanced draw). The
   warped path (a picture placed under `rotate: 0.3`) and a `v.pixels`
@@ -575,7 +575,7 @@ landed (see *Implementation order*).
     readonly age: number;     // seconds
     readonly u: number;       // age / life, 0..1
     readonly heading: number; // direction of travel now, radians
-    readonly r: number;       // a fixed random 0..1 for this particle (size, colour pick)
+    readonly r: number;       // a fixed random 0..1 for this particle (size, color pick)
   }
   export function emit(config: Emitter, t: number): Particle[];
   ```
@@ -684,7 +684,7 @@ landed (see *Implementation order*).
     the list path normalizes, so they differ). A quadratic corner differs from
     Canvas2D's circular arc: at radius 10 it crosses the corner diagonal at
     2.5 px from the corner, an arc at about 2.93 px. This is existing
-    behaviour and stays; the parity test keeps radii at or under 12.
+    behavior and stays; the parity test keeps radii at or under 12.
   - Stroke alignment (inside, outside) is not included; see *NOT in scope*.
 - **Renderers.** The GPU and hits share `dashPolys` and `strokeRings`, so one
   change reaches both.
@@ -708,7 +708,7 @@ landed (see *Implementation order*).
   point probes rather than parity, since the curves differ at that size).
   Unit tests: `dashPolys` with `[0, 8]` keeps its dot at the start for offset
   0 and for offset 8; offset equal to the pattern length equals offset 0;
-  a 90° corner at `miterLimit: Math.SQRT2` is mitred and at `1.41` bevelled;
+  a 90° corner at `miterLimit: Math.SQRT2` is mitered and at `1.41` bevelled;
   a sizeless picture with `ellipse(x, y, 100, 0.25, …)` at scale 1, `weight:
   2`, `miterLimit: 20` keeps its tips (tip miter ratio about 12.6; point
   probe past the old 2 px reach); a reversal path at `miterLimit: 1e12` draws
@@ -893,16 +893,16 @@ landed (see *Implementation order*).
   lists all named node kinds (`hit.ts:43-45`). The second pass costs a walk
   only on a miss; `test/scene/hit.timing.test.ts` holds the walk's time.
 - **Tests.** `test/scene/hit.test.ts`: a 6 px circle named `knob` with
-  `hitPad: 14` hits at 18 px from the centre and misses at 21; the pad is in
+  `hitPad: 14` hits at 18 px from the center and misses at 21; the pad is in
   canvas pixels under `at({ scale: 2 })`; a padded `at` scope pads its
-  unnamed children; a point on a neighbour's paint goes to the neighbour even
+  unnamed children; a point on a neighbor's paint goes to the neighbor even
   when a padded drawing is drawn above it (the first pass wins); a dashed
   line with `[4, 40]` and `hitPad: 6` misses at the middle of a gap; a
   `weight: 2` line under `at({ scale: [10, 1] })` with `hitPad: 3` hits at 3.9
-  canvas px from its centreline and misses at 4.1; an open
+  canvas px from its centerline and misses at 4.1; an open
   filled path is padded along its closing edge; an erasing shape takes no
   padded hit. `test/headless/tea-runtime.aim.test.ts`: an events entry that
-  targets the neighbour by name still resolves. The timing guard still
+  targets the neighbor by name still resolves. The timing guard still
   passes.
 - **Docs.** `facts/input-hits.yaml`: the `hits-where-it-paints` core fact
   replaces the transparent-shape sentence with `hitPad` and says it only
@@ -947,7 +947,7 @@ None. Each track's open points are settled above.
 | `pivot` composed in the wrong order (pivot moves instead of staying) | planned, track A | n/a | silent: wrong picture; the pivot test catches it |
 | `pivot: [10]` passes the finite check and `matrixOf` reads `undefined` | planned, track A | tuple check | clear |
 | `multiply` packed into a non-layer record, changing a paint's inverse map | planned, track B (gradient in the same job) | pack only in the layer branch (`records.ts:148`) | silent |
-| A `multiply` placement breaks a batch | planned, track B (alternating colours, draw count) | per-record data | silent: cost only |
+| A `multiply` placement breaks a batch | planned, track B (alternating colors, draw count) | per-record data | silent: cost only |
 | Per-axis blur under a 30° rotation drawn axis-aligned | planned, track C | `UnsupportedCallError` at the call | clear |
 | Per-axis blur in a picture draws on the canonical path and throws on the exact path | planned, track C (both paths) | refused at the call inside a picture | clear |
 | `emit` window off by one: a particle pops in late or out early | planned, track E (brute-force compare, `61 / 7`) | margin, then filter | silent |
@@ -963,7 +963,7 @@ None. Each track's open points are settled above.
 | A transcript test changes because a quick second press prints `×2` | planned, track G (search and update) | deliberate | clear |
 | A right click opens the browser menu over a sketch that uses `button: "right"` | none | none | clear to a person; see open question |
 | `hitPad` on an unnamed drawing with no name around: author expects hits | planned, track H | warning | clear |
-| A padded drawing takes a hit that today lands on a neighbour, or breaks a named aim | planned, track H | two passes | clear |
+| A padded drawing takes a hit that today lands on a neighbor, or breaks a named aim | planned, track H | two passes | clear |
 | A padded dashed line hits in its gaps, or a stretched stroke is padded past `pad` | planned, track H | pad around the drawn rings in canvas space | silent |
 | A reversal corner with a huge `miterLimit` makes `NaN` ring points | planned, track F | bevel below `cosHalf` 1e-9 | silent: a missing stroke |
 | A particle is emitted at the exclusive `stop` time | planned, track E | per-candidate `born < stop` | silent |
@@ -1050,7 +1050,7 @@ returns the same model, so the figure goes idle (start.md, "Performance").
 - **A `click` message** (survey interaction row 8): same `Msg`-variant cost;
   `clicks` on `mousedown`/`mouseup` covers double-click.
 - **Stroke alignment (inside, outside).** Not cheap in the one GPU path:
-  strokes are rings built on the CPU around the centreline (`stroke.ts:126-150`).
+  strokes are rings built on the CPU around the centerline (`stroke.ts:126-150`).
   An inside stroke needs either an offset outline (self-intersections at
   sharp corners) or a clip of the stroke to its own fill, and the hit test
   must match either. M. File with the survey's reason.
@@ -1096,7 +1096,7 @@ Both are decided: the boxholder kept the menu (option 1) and the refusal.
 ## Knowledge audits
 
 No `knows_directly` entry. These are sketch-author options found through the
-canvas-loop docs index (`docs/start.md`), not box-agent behaviour. The facts
+canvas-loop docs index (`docs/start.md`), not box-agent behavior. The facts
 coverage test (`test/docs/facts-coverage.test.ts`) and the fidelity pass in
 `facts/PRODUCE.md` step 7 hold the docs. The one core fact that changes
 (track H, `hits-where-it-paints`) is in `start.md`; a dev knowledge audit is
@@ -1109,7 +1109,7 @@ not needed because start.md is read whole before any sketch
   `test/core/` and `test/scene/`. The decisions that could go wrong are each
   in a pure function: `matrixOf`, `emit`'s index window, `nextClicks`,
   `dashPolys`, the radii rule.
-- GPU behaviour (tracks B, C, F) gets `*.gpu.test.ts` cases in `test/gpu/`.
+- GPU behavior (tracks B, C, F) gets `*.gpu.test.ts` cases in `test/gpu/`.
   Track F's new parity test uses `@napi-rs/canvas` as a live Canvas2D
   reference. This is not a new tier: `test/gpu/` already holds Skia parity,
   only frozen.

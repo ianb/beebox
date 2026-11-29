@@ -182,20 +182,20 @@ Claude reviewed the workspace model, browser storage, route/history adapter,
 card mounting, conversation ownership, and native attention consumers. Five
 material findings were accepted and corrected:
 
-- Two visible cards must publish the last activated card, including a neighbour
+- Two visible cards must publish the last activated card, including a neighbor
   selected after closing the active tab, rather than always the right pane.
 - A failed storage read must install that conversation's cached or empty state,
   never retain the previous conversation's cards under the new identity.
 - Workspace URL projection must wait for confirmed conversation route binding
   and must never write the selected session itself.
-- Mobile restoration must honour the recorded return card's pane.
+- Mobile restoration must honor the recorded return card's pane.
 - Reopening an unchanged foreground card must replace the current history entry;
   changes to the actual target still push.
 
 Browser verification additionally exposed a React Compiler boundary: mutable
 store identity needs its own external-store subscription for the ready gate.
 The reload walkthrough now covers this. A pending Codex start also required the
-route owner to recognise retained startup history after card navigation; the
+route owner to recognize retained startup history after card navigation; the
 regression checks that explicit New still works and changed startup parameters
 still create a new request.
 

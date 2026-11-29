@@ -32,7 +32,7 @@ What a learner sees changes only in that a figure can now show a real text box.
   panel and overlay inputs, headless stand-in, events files, beebox card mapping).
   About 250 source lines and 120 test lines across canvas-loop and beebox.
 - Smallest fix for (2): change `circle`'s third argument to a radius. Chosen:
-  also change `ellipse` and `ellipseGradient` to radii, so every centre-based
+  also change `ellipse` and `ellipseGradient` to radii, so every center-based
   round shape takes radii (`arc` and `radialGradient` already do). About 15
   engine lines plus a scripted rewrite of every call (about 500 call sites in
   sketches, examples, tests and beebox starters; generated, reported separately).
@@ -53,7 +53,7 @@ Total hand-written is about 800 lines; with the generated call-site rewrite abou
   agent-changes entry box agents read, and an offer to the boxholder to rewrite
   box figures.
 - Engineering principle: one convention. Canvas2D (`arc`, `ellipse`), SVG
-  (`r`, `rx`, `ry`) and d3 all use radii for centre-based shapes; only p5 uses
+  (`r`, `rx`, `ry`) and d3 all use radii for center-based shapes; only p5 uses
   diameters, and canvas-loop already mixes both. Radii everywhere is the one
   rule an agent can hold.
 - `update` stays pure: measuring text reads no drawing state and gives the same
@@ -67,7 +67,7 @@ Total hand-written is about 800 lines; with the generated call-site rewrite abou
 - One declaration→control mapping shared by DOM, React and headless: `controlModels` (`src/browser/controls-model.ts`). Extend with a `text` kind.
 - DOM inputs, panel and over-canvas overlay: `src/browser/controls.ts` (`bareInput`, `controlFor`, `ControlOverlay`). Extend.
 - React panel: `src/react/SketchFigure/figure/ParamControls.tsx`. Add a `TextRow`.
-- Headless stand-in drawing: `drawStandIn` in `src/headless/tea-view.ts`. Extend: value, or a grey placeholder.
+- Headless stand-in drawing: `drawStandIn` in `src/headless/tea-view.ts`. Extend: value, or a gray placeholder.
 - Headless declaration parsing `parseParamKind` (`src/headless/tea-load.ts`) and events validation `validateParamValue` (`src/headless/tea-events.ts`). Extend.
 - Keyboard msgs come only from the canvas element (`src/browser/mount.ts:386`, `canvas.addEventListener("keydown", …)`), and overlay inputs are siblings in the stage, so typing in a text input does not reach `update` as key msgs. No change needed.
 - beebox: card `string` maps to module `select` (`beebox/src/frontend/src/lib/figure-canvas-loop.ts:28`, `MODULE_TYPE_FOR`). Change to accept `select` or `text`. `bbx figure run` passes an unknown-type override as its raw string (`beebox/src/cli/commands/figure/run-one.ts`, "else out[name] = raw"), which is what a text param needs.
@@ -100,7 +100,7 @@ Total hand-written is about 800 lines; with the generated call-site rewrite abou
   - `checkParam`: a string; longer than `maxLength` is rejected with a reason (initial override falls back to the default with a warning, as other kinds do).
   - Browser: `<input type="text">`, or `<textarea>` with `multiline`; `placeholder`, `maxlength` attributes; sends on every `input` event (empty included). The overlay's `show` skips a focused input, as now.
   - React `TextRow`.
-  - Headless stand-in: the value, or the placeholder in grey; multiline wraps.
+  - Headless stand-in: the value, or the placeholder in gray; multiline wraps.
   - `tea-load` parses it; `tea-events` validates `{ "type": "param", "name", "value": "…" }`.
   - beebox: card `string` maps to module `select` or `text`; `figure.ts` instructions document it.
 - Vocabulary lock-ins: `type: "text"`, `placeholder`, `multiline`, `maxLength`.

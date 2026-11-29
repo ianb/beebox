@@ -1,4 +1,4 @@
-// # `control-address.ts` — minting an address the tooling can honour
+// # `control-address.ts` — minting an address the tooling can honor
 //
 // A `bbx-` control address is an HTML `id` that three different things have to
 // agree on: `getElementById` in the app, a `#…` CSS selector in `bin/browse`, and

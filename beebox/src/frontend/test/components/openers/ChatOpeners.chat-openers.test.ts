@@ -103,7 +103,7 @@ void test("The send can refuse:", async (t) => {
 // On an empty chat the latch never needs to clear: the list unmounts once the
 // first message lands. A place page keeps its openers beside a started chat, so
 // there one send must not disable them for good (the 2026-10-09 A-lending walk:
-// all three buttons stayed grey after one send). The place page passes
+// all three buttons stayed gray after one send). The place page passes
 // `standing`, and the latch clears each time the chat beside it changes between
 // busy and idle. While the chat is busy with the turn, the buttons stay disabled,
 // which covers the double click.

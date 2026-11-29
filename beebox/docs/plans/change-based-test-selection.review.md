@@ -220,9 +220,9 @@ attribution is strongest.
 # Third pass — pre-implementation review (2026-08-09)
 
 Reviewer: OpenAI Codex (`gpt-5.5`, high effort), read-only, against the
-ledger-centred rewrite at commit `d5f8a1c`. Framed as a build-spec review since
+ledger-centered rewrite at commit `d5f8a1c`. Framed as a build-spec review since
 implementation was about to start. Eight findings; the three High ones are
-defects in the ledger, the new centrepiece.
+defects in the ledger, the new centerpiece.
 
 ## Findings (verbatim, abridged where the citation repeats)
 

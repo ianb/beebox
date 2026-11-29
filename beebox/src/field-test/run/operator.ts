@@ -10,7 +10,7 @@
  * The harness drives it in two moves per checklist item: `sendActivity(brief)`
  * (the operator works, then says in its own words how it went) and
  * `runDebrief(questions)` (the questionnaire, asked only after the work, so the
- * questions cannot prime the behaviour they ask about).
+ * questions cannot prime the behavior they ask about).
  *
  * The per-activity limits and the message bookkeeping live in
  * `operator-turns.ts`; this module is the session's configuration and shape.

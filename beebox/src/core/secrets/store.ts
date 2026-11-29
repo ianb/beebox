@@ -147,7 +147,7 @@ function emptySecretStore(): SecretStoreData {
 /**
  * Where the store lives. `BBX_SECRETS_FILE` overrides (tests and any operator
  * running a second machine profile); the default joins the existing
- * machine-level credential neighbourhood rather than inventing a location class.
+ * machine-level credential neighborhood rather than inventing a location class.
  */
 export function secretsFilePath(): string {
   const override = process.env.BBX_SECRETS_FILE;

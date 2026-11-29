@@ -107,7 +107,7 @@ void test("A large staged text file passes the guard", async (t) => {
   });
   const box = await makeTmpBox({ git: true });
   await fs.mkdir(box.path("scan.attach"), { recursive: true });
-  await fs.writeFile(box.path("scan.attach/text-layer.txt"), "line of recognised text\n".repeat(50_000));
+  await fs.writeFile(box.path("scan.attach/text-layer.txt"), "line of recognized text\n".repeat(50_000));
   await put({ root: box.root, relPath: "scan.attach/mislabeled.txt", size: BIG });
   await put({ root: box.root, relPath: "mail.attach/attachments/photo.bin", size: 3 * BIG });
   execSync("git add -A", { cwd: box.root });

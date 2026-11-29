@@ -92,7 +92,7 @@ void test("A secret merely present on the machine changes nothing for a box.", a
   t.check(await getOpenAiEmbeddingsKey(box.root), null);
 
   // A store that cannot be read at all is a machine fault, and reads as not
-  // configured rather than as licence to use the credentials it superseded.
+  // configured rather than as license to use the credentials it superseded.
   const corruptStore = join(dir, "corrupt-store.json");
   await writeFile(corruptStore, "{ this is not json");
   process.env.BBX_SECRETS_FILE = corruptStore;

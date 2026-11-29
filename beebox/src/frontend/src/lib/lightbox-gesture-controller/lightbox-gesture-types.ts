@@ -66,7 +66,7 @@ export type GestureAction =
   | { type: "demotePinchToPan"; pointerId: number }
   | { type: "settleDismiss" }
   | { type: "settleSwipe" }
-  /** Fly the swipe out to the neighbour and change image: `-1` prev, `+1` next. */
+  /** Fly the swipe out to the neighbor and change image: `-1` prev, `+1` next. */
   | { type: "commitSwipe"; step: -1 | 1 }
   | { type: "settlePan" }
   | { type: "settleToFit" }

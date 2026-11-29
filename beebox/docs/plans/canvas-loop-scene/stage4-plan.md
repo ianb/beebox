@@ -230,7 +230,7 @@ Targets 1 and 3 (`browser-profile.md`), against the walker sheet. Scratch:
   wash look.
 - **Hatching:** one still life under a side light
   (`scene-looks/still-life-tea.ts`); fewer, thinner, longer strokes; light
-  areas bare; single then crossed lines; colour lifted under the lines.
+  areas bare; single then crossed lines; color lifted under the lines.
 - **Lighting:** caster heights and exposure with a tone curve (draft 2.7,
   section 19); a night room with a lamp, a figure and a bookshelf
   (`scene-looks/night-room-tea.ts`).
@@ -271,7 +271,7 @@ Targets 1 and 3 (`browser-profile.md`), against the walker sheet. Scratch:
   frame, the step and the sketch's lines, and the run throws
   `SketchRunError`. Warnings name the sketch's line and are given once per
   run. The recorder checks numbers (NaN, Infinity, negative radii), parses
-  colours at the call (headless), refuses calls after `draw` and Pictures
+  colors at the call (headless), refuses calls after `draw` and Pictures
   from an earlier frame, and checks effects under a skew at the call.
   New warnings: picture keys recorded every frame, stale captures told apart
   from shared keys, lit groups with no light, fonts that are not installed.
@@ -280,7 +280,7 @@ Targets 1 and 3 (`browser-profile.md`), against the walker sheet. Scratch:
 - **Left, for a decision:** clips with no area, frames with nothing on the
   canvas, hatching over a flat tone, faint marks, missing glyphs, and a pass
   budget per frame; render errors do not name the node path, and the
-  browser parses colours at render.
+  browser parses colors at render.
 
 ## Drawing-round fixes (2026-11-15)
 
@@ -301,7 +301,7 @@ recorder test. Findings 4 and 5 wait for the boxholder.
   has not reached part of the world yet, that part warns; the message says
   so.
 - **`--scene first` (14):** the outline of the first captured frame only.
-- **Control stand-ins (9):** the param's label in grey; a `number` param
+- **Control stand-ins (9):** the param's label in gray; a `number` param
   without `control: "field"` draws a track and a thumb at the value.
 - **Canvas-edge rim (2):** a group job records where its drawing can be seen.
   The wash, its blurs and hatching read past that edge as the nearest pixel
@@ -348,7 +348,7 @@ and the Checkpoint 4 visual read of the night room and still life.
 - **Bright flecks on casters' shadowed sides:** an outline pixel was shaded
   wholly at the caster's height, so the floor showing through it was lit.
   Its visibility is now mixed between the caster's height and the floor by
-  each part's share of the pixel's colour.
+  each part's share of the pixel's color.
 - **Hatching outside silhouettes (still life):** not a clip bug. Hatching
   covers the group's whole layer by design, so the dark wall and the cast
   shadows are hatched. Lines also overshoot a light silhouette by a few

@@ -683,7 +683,7 @@ selection-pipeline change is re-scoped as real frontend work, not free reuse);
 (precedent is body-bearing `doc`/`briefing`, not body-less `gdoc`). Declined:
 **#1** ("cut the whole live-wrapper build") — codex independently reinvented the
 cheaper dogfood-with-an-in-box-doc path the boxholder already considered and
-rejected in favour of the live wrapper; recorded, not adopted. **#10** (memory/
+rejected in favor of the live wrapper; recorded, not adopted. **#10** (memory/
 doctest citations "out of bounds") — those are legitimate project artifacts.
 
 ## Open design questions

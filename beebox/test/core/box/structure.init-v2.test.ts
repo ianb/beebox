@@ -55,7 +55,7 @@ async function makeTmpDir() {
 // `bbx init`: the hook would run a full `bbx` process (the box's own engine,
 // via the `node_modules/beebox` link `scaffoldBoxRoot` creates — see
 // `resolveBbxBin` in `install-validation-hooks.ts`), which is the hook's
-// behaviour, not this test's subject. The hook's CONTENT is verified
+// behavior, not this test's subject. The hook's CONTENT is verified
 // statically instead of executing it.
 async function fullInit(targetPath: string) {
   const { mode, boxRoot } = await detectBoxTarget(targetPath);

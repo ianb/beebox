@@ -138,7 +138,7 @@ void test("readSince(afterId) answers \"what have I missed\", which needs a curs
     { id: 4, event: "cards-changed", data: { source: "d" }, createdAt },
   ]);
 
-  // It answers about one type only — a busier neighbouring event stream cannot
+  // It answers about one type only — a busier neighboring event stream cannot
   // crowd out the answer:
 
   t.check(bus2.readRecent({ event: "chat-complete", limit: 10 }), [

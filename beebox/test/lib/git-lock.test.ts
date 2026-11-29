@@ -172,7 +172,7 @@ void test("There is no index to serialize on, and inventing an error here would 
 // holder's guard directory only becomes reclaimable after the 5-minute stale
 // window, so failing hard at the wait budget would turn one crashed process into
 // minutes of failing writers — a worse failure than the one being fixed. Instead
-// the caller warns and proceeds unserialized, which is the behaviour that
+// the caller warns and proceeds unserialized, which is the behavior that
 // predates the lock.
 //
 // Take the lock as another owner would, then contend for it. The wait budget is

@@ -259,7 +259,7 @@ parent plan's.
   rescans and refuses a malformed result, as `acceptChanges` does.
 - **Vocabulary lock-ins:** module path `@shared/composition/marks`; the
   three action names.
-- **First chunk:** the move with no behaviour change; tests pass.
+- **First chunk:** the move with no behavior change; tests pass.
 
 ### Track 2: plain-text forms and blockers
 

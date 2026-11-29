@@ -189,7 +189,7 @@ file, and the start of a file does not say what changed (review finding).
 
 Rendering (`ToolDetail`): the summary line shows the line, then the place
 and "didn’t go through" in muted text after a "·". The excerpt (before struck
-through in a muted colour, after in normal text, "(every place it appeared)"
+through in a muted color, after in normal text, "(every place it appeared)"
 when `everywhere`) sits under the line in an expanded list, inside the
 line's `<summary>` so the opened raw level follows it; for a single-step row
 it sits inside the opened `<details>`. Opening the line shows today's JSON

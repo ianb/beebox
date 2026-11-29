@@ -117,7 +117,7 @@ function samplesOf(image: RawImage, { width, run }: { width: number; run: TextRu
   const out: Rgb[] = [];
   for (const rect of run.rects) {
     // Whole pixels only: a pixel the box only partly covers is blended with
-    // its neighbour, such as the edge of a scroller or the panel above it.
+    // its neighbor, such as the edge of a scroller or the panel above it.
     const inner = (from: number, to: number): [number, number] => {
       const [a, b] = [Math.ceil(from * scale), Math.floor(to * scale)];
       return b > a ? [a, b] : [Math.floor(from * scale), Math.ceil(to * scale)];

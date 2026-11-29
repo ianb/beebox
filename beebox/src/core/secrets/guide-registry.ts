@@ -198,7 +198,7 @@ const guides: Record<string, SecretGuide> = {
     obtainUrl: "https://console.cloud.google.com/apis/credentials",
     obtainSteps: [
       "In Google Cloud Console, open APIs & Services → Credentials",
-      "Create an OAuth client id of type Web application, with this box's callback URL as an authorised redirect",
+      "Create an OAuth client id of type Web application, with this box's callback URL as an authorized redirect",
       "Copy the client id — it ends in .apps.googleusercontent.com — and paste it below; add the client secret as its own entry",
     ],
   },

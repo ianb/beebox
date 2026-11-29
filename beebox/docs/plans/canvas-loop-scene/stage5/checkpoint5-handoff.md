@@ -63,7 +63,7 @@ the Hallway's room is one large picture.
 - **Brush texture.** Brush marks differ in detail from the old renderer.
   Astra (Codex) looked at every gallery drawing, old and new side by side,
   and found no difference a person would notice: no lost effect, no wrong
-  colour, no overlapping text.
+  color, no overlapping text.
 - **The returned form cost about 1 fps on the walker.** Accepted after R5:
   the walker's frame sits on the 16.7 ms edge, so 0.1 ms more drops some
   frames to the next screen refresh.

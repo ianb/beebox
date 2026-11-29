@@ -7,7 +7,7 @@
 // It renders an `<object>` rather than an `<iframe>` on purpose. When a browser
 // can't display a PDF inline — iOS/WKWebView shows a blank rectangle for an
 // embedded PDF — it renders the element's *children* instead, so the fallback
-// below repeats the Open/Download affordances rather than leaving a dead grey box.
+// below repeats the Open/Download affordances rather than leaving a dead gray box.
 // Those children are always in the markup; only the browser decides whether to
 // show them.
 

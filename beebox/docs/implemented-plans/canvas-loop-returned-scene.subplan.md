@@ -166,7 +166,7 @@ nodes. Implementation starts after core chunk 6 and gpu-brushes chunk 9.
   (`recorder/pictures.ts:90-144`), the frame check on handles
   (`pictures.ts:168-171`), the testing-mode re-record and compare
   (`recorder/picture-calls.ts:45-59`). Reused; the paper source changes.
-- **Hash memo by identity** (`scene/hash.ts:6-7` *"Keys are memoised by
+- **Hash memo by identity** (`scene/hash.ts:6-7` *"Keys are memoized by
   object identity, so a picture's nodes, kept across frames, are hashed
   once"*; `:282-284`). Per-frame nodes are fresh objects today; kept picture
   nodes are the ones that hit.
@@ -635,7 +635,7 @@ corpus, then the hand-written sketches, then validation, then speed.
     ranges (`weight ≥ 0`, paper `contrast` 0..1, `wobble ≥ 0`); integers
     (`pixels` sizes, `pictures.ts:179`); cross-field rules (a dashed brushed
     stroke, `style.ts:114`; smudge or wet with effects, blend or erase,
-    `brush-style.ts:42-44`); CSS colour parsing (`checks.ts:133-139`); plain
+    `brush-style.ts:42-44`); CSS color parsing (`checks.ts:133-139`); plain
     `deps` (`pictures.ts:31-37`); the children rules (Track 2).
   - **The contract check.** One function, `checkSketchTypes(files)`, builds
     a TypeScript program over the sketch files and, per sketch, a virtual

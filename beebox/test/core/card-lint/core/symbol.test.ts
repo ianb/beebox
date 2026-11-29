@@ -15,8 +15,8 @@ const warn = (message: string) => ({ type: "validation" as const, severity: "war
 const TOO_LONG = err("symbol.glyph is longer than 8 characters — a symbol is a mark, not a label: an emoji, or a letter or two");
 const NEITHER = warn("symbol has neither glyph nor src, so nothing renders — remove it, or give it one");
 const PATH = warn("symbol.glyph looks like a file path — an image mark goes in symbol.src");
-const colour = (key: string) =>
-  warn(`symbol.${key} is not a colour this box accepts (#rgb, #rrggbb, hsl(), hsla(), rgb(), or rgba()) — it is ignored`);
+const color = (key: string) =>
+  warn(`symbol.${key} is not a color this box accepts (#rgb, #rrggbb, hsl(), hsla(), rgb(), or rgba()) — it is ignored`);
 
 // ## A well-formed symbol says nothing
 void test("A well-formed symbol says nothing", async (t) => {
@@ -69,15 +69,15 @@ void test("A path in `glyph` is the mistake the adjacent keys invite", async (t)
   t.check(issues({ glyph: "/_content/marks/bread.webp" }), [TOO_LONG, PATH]);
 });
 
-// ## A colour outside the accepted forms is ignored, not fatal
-void test("A colour outside the accepted forms is ignored, not fatal", async (t) => {
-  t.check(issues({ glyph: "🍞", background: "rebeccapurple" }), [colour("background")]);
+// ## A color outside the accepted forms is ignored, not fatal
+void test("A color outside the accepted forms is ignored, not fatal", async (t) => {
+  t.check(issues({ glyph: "🍞", background: "rebeccapurple" }), [color("background")]);
 
-  t.check(issues({ glyph: "🍞", foreground: "color-mix(in srgb, red, blue)" }), [colour("foreground")]);
+  t.check(issues({ glyph: "🍞", foreground: "color-mix(in srgb, red, blue)" }), [color("foreground")]);
 
   // Both wrong at once reports both, in key order.
 
-  t.check(issues({ glyph: "🍞", foreground: "red", background: "blue" }), [colour("foreground"), colour("background")]);
+  t.check(issues({ glyph: "🍞", foreground: "red", background: "blue" }), [color("foreground"), color("background")]);
 });
 
 // ## A `symbol` that is not an object is left to Zod

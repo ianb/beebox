@@ -6,7 +6,7 @@
  * meant to change. A control is *addressable* only when it carries a
  * `bbx-`-prefixed DOM id — everything else visible is still listed, with its
  * role, name and container and a null id, so the agent can describe it in words
- * without being handed a link the app cannot honour.
+ * without being handed a link the app cannot honor.
  *
  * The walk covers the whole document by default. A caller that wants chrome
  * only — the `bbx chat ui` dump does — asks for `scope: "chrome"`, and a
@@ -195,7 +195,7 @@ export function scanControls(root: ScanElement, options: ScanOptions): ScanResul
     } else {
       const rect = element.rect();
       // A connected element that measures zero is not on screen in any sense the
-      // user would recognise, so it is neither listed nor counted as unnamed.
+      // user would recognize, so it is neither listed nor counted as unnamed.
       if (rect.width > 0 && rect.height > 0) {
         // A landmark is never named by its contents (see `accessible-name.ts`):
         // `<main>` would otherwise report the whole transcript as its name.

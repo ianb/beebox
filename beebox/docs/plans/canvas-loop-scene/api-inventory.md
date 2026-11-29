@@ -242,11 +242,11 @@ nesting.
 | `fjord-tides/sketch-tea.ts:443` | `fillStyle`, `fillRect` for the distant water | `v.rect` |
 | `intra-lounge/screens-tea.ts:11` | `save`, `transform(a..f)`, `restore` around drawing: a face-on-wall matrix (`faceTransform`) | matrix transform on `at` (`{ matrix: [a,b,c,d,e,f] }`); needed by `intra-lounge-drawn/light-tea.ts` too |
 | `intra-lounge-drawn/light-tea.ts:33` | same: `transform(0.894, 0.447, 0, 1, e, f)`, a skew for a screen | matrix transform on `at` |
-| `intra-lounge/scene-tea.ts:555` | `createImageData(W, H)` and `putImageData`: per-pixel lit room, one colour per pixel from lights and sky, filmic tone map | lighting (lights and a material on the room's shapes); or an image node from pixel data as an interim |
-| `intra-lounge/dabs-tea.ts:108` | `createImageData` and `putImageData`: per-pixel colour from baked dab owner arrays and per-frame light colours | image node from pixel data (a baked texture, with a per-frame tint); lighting for the tint |
+| `intra-lounge/scene-tea.ts:555` | `createImageData(W, H)` and `putImageData`: per-pixel lit room, one color per pixel from lights and sky, filmic tone map | lighting (lights and a material on the room's shapes); or an image node from pixel data as an interim |
+| `intra-lounge/dabs-tea.ts:108` | `createImageData` and `putImageData`: per-pixel color from baked dab owner arrays and per-frame light colors | image node from pixel data (a baked texture, with a per-frame tint); lighting for the tint |
 | `intra-lounge/walker-tea.ts:72` | `createImageData`, `putImageData` inside `v.mask`: a depth mask (alpha 255 where the room is further than the walker) | image node from pixel data used as the `mask` body; or depth from a light/occlusion model |
 | `intra-atrium/room-tea.ts:354` | `getTransform`, `createImageData`, `putImageData`: per-pixel lit room at device resolution, shadow casters | lighting; the per-pixel function is the "lit panning room" the plan targets |
-| `game-world-tiles/field-tea.ts:210` | `getTransform`, `createImageData`, `putImageData`: per-pixel terrain colour field over a map rectangle at device scale | image node from pixel data sized in map units (renderer chooses resolution); or a shader-like per-pixel field node. Open question for Stage 1. |
+| `game-world-tiles/field-tea.ts:210` | `getTransform`, `createImageData`, `putImageData`: per-pixel terrain color field over a map rectangle at device scale | image node from pixel data sized in map units (renderer chooses resolution); or a shader-like per-pixel field node. Open question for Stage 1. |
 
 Counts by kind: plain drawing 3 files (`pelican-bicycle`, `pell-anim`,
 `fjord-tides`); matrix transform 2 (`screens`, `light`); pixel writes 5

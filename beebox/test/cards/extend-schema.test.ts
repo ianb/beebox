@@ -185,8 +185,8 @@ void test("With no base summarize, the delta receives the engine's summary as ba
   });
 });
 
-// A delta without `summarize` keeps the base's behaviour:
-void test("A delta without summarize keeps the base's behaviour:", async (t) => {
+// A delta without `summarize` keeps the base's behavior:
+void test("A delta without summarize keeps the base's behavior:", async (t) => {
   const schema = cardSchema("progress", extendSchema(progressBase, { fields: { mood: z.string().optional() } }));
   t.check(schema.summarize?.({ type: "progress", score: 3, status: "open", body: "" }, sampleBase), {
     title: "T",
