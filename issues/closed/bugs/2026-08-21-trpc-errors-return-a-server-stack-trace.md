@@ -27,7 +27,7 @@ The part that needs checking is what that env var is on a deployed box. Nothing
 in `beebox/deploy/` sets it: the systemd units take their environment from
 `$BBX_HOME/.env` (`deploy/setup-server.sh:212`, `:238`) and the generated `.env`
 template has no `NODE_ENV` line (`deploy/setup-server.sh:171-183`). Three
-behaviours key off the same variable and would all take their dev branch if it
+behaviors key off the same variable and would all take their dev branch if it
 is unset in production:
 
 - tRPC error stacks, above.

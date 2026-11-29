@@ -30,7 +30,7 @@ What a person sees: in a second tab, narration mode or the strip shows the
 state from before the change. With the strip this is more visible than with
 narration, because the agent changes it and the person expects to see it.
 
-This behaviour predates the strip; the strip did not change either path.
+This behavior predates the strip; the strip did not change either path.
 It was not fixed with the strip because the fix touches the shared settings
 path of every conversation.
 

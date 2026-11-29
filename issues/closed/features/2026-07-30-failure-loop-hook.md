@@ -49,7 +49,7 @@ Session-scope ours, and expire the state.
 - Our `.claude/settings.json` currently has one `PostToolUse` lint hook plus
   worktree/session lifecycle hooks. Adding a failure-path hook is new territory —
   check the event exists and behaves as assumed on the Claude Code we run before
-  building (their docs pin several behaviours to specific point releases that
+  building (their docs pin several behaviors to specific point releases that
   aren't verifiable from their checkout).
 - Escalation text must not fight `bbx-debug` when the skill is already loaded. It
   should probably *point at* the skill's Phase 1 rather than restating a recovery

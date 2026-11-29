@@ -17,7 +17,7 @@ symptoms from memory, which is the useful finding: **this needs capture at the
 moment it happens, not recollection afterwards.** `discuss` removed — the
 discussion cannot produce what is missing.
 
-What would move it: one `/scrolldebug` trace taken while the misbehaviour is on
+What would move it: one `/scrolldebug` trace taken while the misbehavior is on
 screen (`field-probe` skill), plus which surface it was — phone web, iOS app
 webview, or desktop. Until then, do not launch a session on this; six patches
 and one rewrite were each declared done against desktop evidence, and a seventh

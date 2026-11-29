@@ -50,7 +50,7 @@ Text tool results that entered each agent's context (bytes ÷ 4; images excluded
 
 1. **A short entry point instead of the whole of `TEA.md`.** A page of about 2–3k tokens: the TEA contract, the ten most used calls with signatures, and a "for X, read section Y" table (text and inputs, sound, creatures, paint, pictures and performance). Tell agents not to read `TEA.md` whole. Test: rerun one build and compare tokens.
 2. **Answer the questions agents went to the source for.** Each source read is a docs gap: tab order (filed), figure CSS and focus ring, how a page drives a figure (filed). Fixing them removes those reads.
-3. **Start from the nearest example.** Agents that copy a close example sketch read less prose. The entry point could map piece types to examples (`answer-box`, `creature`, `pendulum`, watercolour pieces).
+3. **Start from the nearest example.** Agents that copy a close example sketch read less prose. The entry point could map piece types to examples (`answer-box`, `creature`, `pendulum`, watercolor pieces).
 4. **Fewer, cheaper check rounds.** `cli run` could write one contact sheet of the requested snapshots instead of separate frames, and keep its transcript to warnings and handled input by default.
 
 The first is the cheapest test: write the entry point, rerun the worksheet and one painterly piece with fresh agents, and compare against these numbers.

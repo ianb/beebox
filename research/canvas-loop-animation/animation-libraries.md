@@ -24,7 +24,7 @@ Time unit: seconds. The default tween duration is 0.5 s and the default ease is 
 
 **MotionPathPlugin.** Config `path` (SVG path, path string, or points), `align`, `alignOrigin: [0.5, 0.5]`, `autoRotate` (true or a degree offset), `start`/`end` as progress (may exceed 0..1), `curviness` for point arrays, `type: "cubic"` ([MotionPathPlugin](https://gsap.com/docs/v3/Plugins/MotionPathPlugin/)). `align` resolves once at start. The canvas-loop analogue is `pathAt(path, u) -> { point, angle }`, which `track-tea.ts` approximates by differencing `at(track, frame ± 4)`.
 
-**Utils.** `mapRange(inMin, inMax, outMin, outMax, v)`, `normalize(min, max, v)`, `clamp(min, max, v)`, `interpolate(a, b, p)` (numbers, colours, strings), `snap(inc | array, v)`, `wrap(min, max, v)`, `distribute(...)` (spreads a value across an array, linear or grid, with ease), `pipe(...fns)`. Omit the last argument and each returns a reusable function ([Utility methods](https://gsap.com/docs/v3/GSAP/UtilityMethods/)). The docs give examples, not formal signatures.
+**Utils.** `mapRange(inMin, inMax, outMin, outMax, v)`, `normalize(min, max, v)`, `clamp(min, max, v)`, `interpolate(a, b, p)` (numbers, colors, strings), `snap(inc | array, v)`, `wrap(min, max, v)`, `distribute(...)` (spreads a value across an array, linear or grid, with ease), `pipe(...fns)`. Omit the last argument and each returns a reusable function ([Utility methods](https://gsap.com/docs/v3/GSAP/UtilityMethods/)). The docs give examples, not formal signatures.
 
 **quickTo.** `gsap.quickTo(target, "x", { duration: 0.4, ease: "power3" })` returns a setter. Each call restarts a short tween from the value currently held toward the new target ([quickTo](https://gsap.com/docs/v3/GSAP/gsap.quickTo()/)). It carries no velocity, so the redirect has a visible kink. This is state: the current value lives in the tween.
 
@@ -62,7 +62,7 @@ Source (`animation/generators/spring.mjs`, motion-dom 14.14.0): defaults are `bo
 
 **Inertia.** `inertia({ velocity, power = 0.8, timeConstant = 325, min, max, bounceStiffness = 500, bounceDamping = 10, modifyTarget, restDelta = 0.5 })`. The curve is `target - amplitude·e^(-t/τ)` with `amplitude = power · velocity`; past `min`/`max` it hands off to a spring (`generators/inertia.mjs`). Closed form given `(x0, v0)`.
 
-**Keyframes and mix.** `{ x: [0, 100, 0] }` with `times: [0, 0.3, 1]` and per-segment `ease` arrays; default duration 0.8 s when there are more than two keyframes. `mix(a, b)(p)` blends numbers, colours (in linear RGB), strings, arrays and objects ([mix](https://motion.dev/docs/mix)). Ease names: `linear`, `easeIn/Out/InOut`, `circ*`, `back*`, `anticipate`, bezier arrays.
+**Keyframes and mix.** `{ x: [0, 100, 0] }` with `times: [0, 0.3, 1]` and per-segment `ease` arrays; default duration 0.8 s when there are more than two keyframes. `mix(a, b)(p)` blends numbers, colors (in linear RGB), strings, arrays and objects ([mix](https://motion.dev/docs/mix)). Ease names: `linear`, `easeIn/Out/InOut`, `circ*`, `back*`, `anticipate`, bezier arrays.
 
 **Defaults with no tuning.** From `animation/utils/default-transitions.mjs`: a transform value such as `x` or `scale` gets a spring (`stiffness 500, damping 25` for most; critically damped for `scale`), anything else gets a 0.3 s `cubic-bezier(0.25, 0.1, 0.35, 1)`, and multi-keyframe values 0.8 s. Choosing a spring for position and a bezier for opacity is a good default split.
 
@@ -186,7 +186,7 @@ The "interrupted spring" row is the useful trick: an event stores a start time, 
 | `inertia` with bounds | Later | Add when a drag-and-throw sketch exists. |
 | `mapRange`, `wrap`, `snap`, `normalize`, `mix` | Adopt | One-liners authors rewrite (`track-tea.ts` wrap: `((frame % PERIOD) + PERIOD) % PERIOD`). |
 | `distribute`, `pipe` | Reject | `stagger` and ordinary function composition cover them. |
-| MotionPath `pathAt` | Adapt | Return point and angle; replaces `pose()`'s +/-4 frame differencing in `track-tea.ts`. Needs arc-length parametrisation. |
+| MotionPath `pathAt` | Adapt | Return point and angle; replaces `pose()`'s +/-4 frame differencing in `track-tea.ts`. Needs arc-length parametrization. |
 | Keyframes with `times` (Motion) | Reject | `tween` already takes `[time, value, ease?]`, which is the same. |
 | Theatre-style declared value types | Adapt | Via `Track<V>` typing; no Studio. |
 | Frame-delta clamps, lag smoothing | Reject | Irrelevant under a fixed step. |

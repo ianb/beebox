@@ -76,7 +76,7 @@ being rediscovered 3–4 times, wasting ~96K tokens.
   scoped to the diff rather than the whole file. Their competitive analysis
   independently names the same idea from another project as the "Carmack filter":
   a meta-gate against the model's tendency to over-recommend.
-- **`challenge` — prior-findings dedup across runs.** Before analysing, grep
+- **`challenge` — prior-findings dedup across runs.** Before analyzing, grep
   previous review output and classify every prior finding as Fixed→SKIP,
   Still-present→PERSISTENT (one line only), New→NEW (full writeup),
   Reintroduced→REGRESSION; present NEW first. Stops a re-run re-litigating the
@@ -116,7 +116,7 @@ drop priorities, dedupes by matching function names and file paths across files 
 and then runs a **mandatory coverage-validation pass: every input file must
 appear at least once in the output, or it's flagged as a COVERAGE GAP.**
 
-That invariant is the idea. It's what stops a summariser silently dropping a
+That invariant is the idea. It's what stops a summarizer silently dropping a
 worker's entire contribution, which is the characteristic failure of compressing
 N reports into one. The orchestrators then read *only* the consolidated summary,
 consulting individual files only when a gap is flagged.
@@ -149,14 +149,14 @@ issues (step 7b) but never asks whether the plan's stated scope actually landed.
 ### codex-reviewer — cross-model review as a graph node
 
 A deliberately dumb Haiku bridge: preflight the CLI, one `codex exec review`
-call, parse its output bullets, normalise priorities to BLOCKER/WARNING/
+call, parse its output bullets, normalize priorities to BLOCKER/WARNING/
 SUGGESTION, tag `[codex]`, mark findings outside the diff as PRE-EXISTING. Its
 iron law is **"findings pass through verbatim — never editorialize or filter"**,
 because filtering is the orchestrator's job downstream.
 
 Two things ours doesn't do. It's spawned *first* in the review fan-out because
 it's the slowest track, so its 1–5 minutes overlap with the Claude-side reviews
-rather than serialising after them. And findings flagged by **both** codex and a
+rather than serializing after them. And findings flagged by **both** codex and a
 Claude reviewer are marked HIGH CONFIDENCE and explicitly never dropped as
 duplicates — agreement between two different models is treated as signal rather
 than redundancy. Our `codex` skill is a standalone manual pass whose findings are

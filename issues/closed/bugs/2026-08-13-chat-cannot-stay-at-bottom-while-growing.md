@@ -17,7 +17,7 @@ as content grows, and getting back to the bottom is difficult. The follow-the-
 bottom pin is losing the race with growth rather than the user having scrolled
 away.
 
-Distinct from the earlier report of erratic behaviour *while the user is
+Distinct from the earlier report of erratic behavior *while the user is
 mid-scroll*: here the user does nothing and the view drifts on its own.
 
 ## Timing — this is after today's scroll work

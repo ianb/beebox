@@ -96,5 +96,5 @@ titled by whatever snippet it was born with, looking like a real chat.
 - **Commit the backfill marker** so it is per-box rather than per-checkout. Fixes
   the clone path only, not the resume path.
 
-The first option seems right — it makes the documented behaviour true rather
+The first option seems right — it makes the documented behavior true rather
 than adding a check for a state we could avoid producing.

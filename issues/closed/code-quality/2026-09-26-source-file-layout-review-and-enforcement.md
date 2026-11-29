@@ -21,7 +21,7 @@ records that the boxholder is reviewing that in another workstream); see
 downstream dependent.
 
 Many source directories are large and flat. Nothing stops them from growing.
-Agents add files next to their neighbours and do not create subdirectories.
+Agents add files next to their neighbors and do not create subdirectories.
 The developer wants a file layout that has written rules and a check that
 keeps it in shape.
 

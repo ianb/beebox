@@ -25,7 +25,7 @@ Reported with specifics, not vibes:
 - **Opaque quota** since September 2026: compute-based, five-hour refresh, weekly cap, no published numbers.
 - **Product risk.** The July 2026 rename thread on HN (371 points) read it as naming churn or a prelude to shutdown; others said heavy users drift to Codex or Claude once they want automation. A product manager's comment that it was "a localized hit" that did not pull people into Gemini is one opinion among many.
 
-## Compared with the neighbours (3p comparisons, snippets only)
+## Compared with the neighbors (3p comparisons, snippets only)
 
 Reviewers place NotebookLM ahead of ChatGPT Projects and Claude Projects on passage-level citation and on turning a corpus into audio, video and study sets; behind Claude Projects on long-form reasoning and behind ChatGPT on open-web synthesis. Nothing substantive was found on Perplexity Spaces or on Obsidian-plus-model setups.
 

@@ -106,7 +106,7 @@ one-line why). Mark status as you go.
   Our `simplify` skill stays for inline cleanup; bbx-codehealth is the deliberate
   pass.
 - [x] **D3 — addyosmani `api-and-interface-design`. DONE → `fold-in`
-  (bbx-codehealth).** Folded **Hyrum's Law** ("every observable behaviour — error
+  (bbx-codehealth).** Folded **Hyrum's Law** ("every observable behavior — error
   text, ordering, timing — is a de facto contract; tests alone aren't a safety
   guarantee") + "shrink the interface, not the implementation" into the deepening
   principles + a rationalization. Also harvested deprecation-and-migration's

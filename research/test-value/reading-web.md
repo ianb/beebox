@@ -75,7 +75,7 @@ Counts: W2 1, W3 1; R1 2 (one partly R6). Checks are stringified projections (`"
 | GET `/api/files/...` → 200, `no-cache`, body, `typeof last-modified === "string"`; If-None-Match → 304 ""; changed file + stale ETag → 200 new body; `.card` served verbatim | W3 | R2 for `no-cache` (comment: "otherwise agent edits would stay hidden behind stale HTTP cache"); the 304/200 pair is R7-ish — Fastify/etag plumbing, though the "changed file revalidates" case does guard that ETag derives from content, not path. `typeof ... "string"` is a weak type check (R7) | yes for no-cache; partly elsewhere | the `typeof` check passes for any string |
 | `/api/files/AGENTS.md` → 403 | W3 | R6: same fence as the browse 403 and as `routers.namespace-fence-traversal.test.ts` (4 other test files also check `statusCode, 403` on fenced paths) | partly | no |
 | DELETE → 200; `git log -1` subject `"Deleted by user: ..."`; GET → 404 | W3 | R1/R4: delete commits (an edit that deletes without committing breaks it); the commit-subject literal is R8 | partly | no |
-| dirty file preserved in its own commit → two subjects | W2? The comment is about a fixture defect (same-size overwrite invisible to `git status`), citing `issues/bugs/2026-09-14-...`; the behaviour itself is W3 | R1 (the `pathsHaveChanges` branch) | yes, and unusually candid about the fixture workaround | no |
+| dirty file preserved in its own commit → two subjects | W2? The comment is about a fixture defect (same-size overwrite invisible to `git status`), citing `issues/bugs/2026-09-14-...`; the behavior itself is W3 | R1 (the `pathsHaveChanges` branch) | yes, and unusually candid about the fixture workaround | no |
 
 Counts: W2 1, W3 6; R2 3, R3 1, R1 2, R6 1, R7 2, R8 1. Oldest file; many one-field `t.check(res.statusCode, 200)` lines separated by blank lines (doctest conversion residue). `checkText` with `«*»` is used where a whole-object check would be stronger.
 
@@ -88,7 +88,7 @@ Counts: W2 1, W3 6; R2 3, R3 1, R1 2, R6 1, R7 2, R8 1. Oldest file; many one-fi
 | member unpair: `"somebody else's: NOT_FOUND, their own: ok"` | W3 | R3; the comment gives the reason for NOT_FOUND over FORBIDDEN ("a distinct code would confirm the id exists") — a rule a later "be helpful" edit would break | yes | no |
 | browse key → `pairing.createTicket` → `"403 FORBIDDEN"` | W2-ish ("Left alone it could mint a device recorded against nobody ... pair a phone it could never unpair") | R3 | yes | no |
 
-Counts: W2 1, W3 2; R3 3 (one with R6 flavour). Good why-comments. Checks are again formatted strings, and the devices payload goes through a `z.looseObject` parse, so any new field in the response is invisible.
+Counts: W2 1, W3 2; R3 3 (one with R6 flavor). Good why-comments. Checks are again formatted strings, and the devices payload goes through a `z.looseObject` parse, so any new field in the response is invisible.
 
 ### 7. test/webapp/trpc/routers.namespace-fence-traversal.test.ts
 380 lines, added 2026-09-04, 4 tests, 35 checks.
@@ -125,7 +125,7 @@ Counts: W2 1; R1 1. The best-shaped example in the sample: one claim, three obse
 | name only → `[null, [], false, true]` | W3 | R1 (absent fields leave no rows and no empty table) | yes | no |
 | archived with/without role → `"Former landlord \| Archived"`, `"Archived"` | W3 | R8 (wording) / R1 (RoleLine's `role === undefined && !boxholder && !archived` branch) | partly | no |
 | `todos` goes to the shared table; embed shows the name; unknown schema keeps `Email`/`Nickname` labels, no `Name` row | W3 | R1 ×3 (three branches of `splitCardFields`/mode); the `field-label">Email<` substring checks are R8 (class name) | yes | no |
-| `"\|Day job\|Harbour Archive\| (volunteer)\|"` | W3 | R6: the same rule is tested in `MarkdownCardView...test.ts` ("Lender|Idris| (lender)") and the label rule in `readable-fields.test.ts` | partly | no |
+| `"\|Day job\|Harbor Archive\| (volunteer)\|"` | W3 | R6: the same rule is tested in `MarkdownCardView...test.ts` ("Lender|Idris| (lender)") and the label rule in `readable-fields.test.ts` | partly | no |
 | `boxholder:"yes"`, `archived:false` with unknown schema → not drawn, fall through to table | W3 | R1 (strict `=== true`) | yes | no |
 | `telHref` ×4 → `["tel:+15550100100", null, null, null]`; a phone with `x12` yields no link | W2-ish ("Phone numbers with an extension are not dialled") | R1 (`/[a-z]/i` rejects extensions); the rendered-link line is R6 of the pure-function line | partly (what, not why `—` → null) | no |
 
@@ -173,7 +173,7 @@ Counts: W2 1, W3 2; R1 2, R5/R8 1, R6 1. Expected values are joined strings rath
 | `.opens` ×7 → `{path,name}` ×3, null ×4 | W3 | R1 ×4 (finished vs inProgress, Codex `status:"completed"`, read never opens, outside `_content` never opens) | yes | no |
 | edit excerpt: `{kind:"change", before:"Bake at 350°", after:"Bake at 375°", everywhere:false}`; `replace_all` → `everywhere:true`; common-prefix/suffix line drop ×2; indentation kept; no result → all null; delete → `after:""`; whitespace-only → null; missing fields → null; non-string → null; long → `"a\nb\nc…"`, length 201, ends with "…"; error result → `failed:true, excerpt:null, opens:null`; "nothing plain" ×4 → null | W3 (several read as W2: "so an added line reads as an addition", "so the asked-for text does not read as done") | R1 ×~12 — the diff-trimming and failure-detection rules are the branch-dense part of the module. `long.after.length === 201` is a single-field projection (R1 but partial) | yes | no |
 
-Counts: W3 ~20 (3 W2-flavoured); R1 ~30, R8 ~12 (the label literals). The excerpt/place/opens half is branch-guarding; the label half pins prose that a wording review would legitimately change. Twenty-one `test()` blocks for 29 checks; titles are truncated sentences.
+Counts: W3 ~20 (3 W2-flavored); R1 ~30, R8 ~12 (the label literals). The excerpt/place/opens half is branch-guarding; the label half pins prose that a wording review would legitimately change. Twenty-one `test()` blocks for 29 checks; titles are truncated sentences.
 
 ### 13. src/frontend/test/components/MarkdownCardView.markdown-card-view.test.ts
 265 lines, age unknown (pre-2026-10-18 doctest; conversion commit 53a66f57d), 14 tests, 33 checks. Mixed `renderToStaticMarkup` of `FrontmatterFields` and of the full `MarkdownCardView` inside a router + query client.
@@ -250,7 +250,7 @@ Counts: W2 3, W3 9; R3 ~17, R2 4, R6 ~6, R8 1. All 19 checks are in one `test()`
 Counts: W3 4; R1 5, R8 2, R2 1. Every branch of the 60-line source is hit once. Output goes through `console.log` capture with an id-regex scrub — the command returns an exit code but prints via `console`, so the test has to intercept globals.
 
 ### 17. test/cli/entry.surface.test.ts
-128 lines, added 2026-09-16, 7 tests, 13 checks. Not a behaviour test: a consistency gate between `SURFACE` (a data table), `VERB_COMMANDS` (the registry), the built commander program, and generated docs.
+128 lines, added 2026-09-16, 7 tests, 13 checks. Not a behavior test: a consistency gate between `SURFACE` (a data table), `VERB_COMMANDS` (the registry), the built commander program, and generated docs.
 
 | example | W | R | why | weak |
 |---|---|---|---|---|

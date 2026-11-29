@@ -11,11 +11,11 @@ resolution: implemented
 
 The report was never about panning a *zoomed* image. The boxholder clarified:
 swiping left/right **at fit scale** did nothing. Zoomed panning already worked
-and already suppressed swipe, which is the wanted behaviour. The dead end was
+and already suppressed swipe, which is the wanted behavior. The dead end was
 `lightbox-gesture-reducer.ts`'s explicit `// Horizontal at fit: reserved for
 future prev/next nav — release, no action` branch. Fixed by implementing that
 slot: a `swiping` mode, a `swipeStep` release decision mirroring
-`shouldDismiss`, and a peer layer in `ImageLightbox` holding the neighbouring
+`shouldDismiss`, and a peer layer in `ImageLightbox` holding the neighboring
 images one viewport to either side so the drag reveals a real image.
 
 The zoom-pan analysis below is still *correct*, just about a different and much

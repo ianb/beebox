@@ -9,7 +9,7 @@ priority: backlog
 
 When we fan out subagents, each returns a full report straight into the parent's
 context. This review itself ran six agents and consumed roughly 130k tokens of
-subagent output in the main thread — most of which was synthesised down to a few
+subagent output in the main thread — most of which was synthesized down to a few
 paragraphs.
 
 The reviewed project puts a cheap compressor in between: a Haiku agent, low
@@ -23,7 +23,7 @@ read only the consolidated summary. See
 
 Not the compression — the **coverage invariant**: every input file must appear at
 least once in the output, or it's flagged as a COVERAGE GAP, and the orchestrator
-reads the raw file only for flagged gaps. That's what stops a summariser silently
+reads the raw file only for flagged gaps. That's what stops a summarizer silently
 dropping a worker's entire contribution, which is the characteristic failure of
 collapsing N reports into one and is invisible from the summary alone.
 

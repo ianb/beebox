@@ -77,8 +77,8 @@ path goes in the path and the options go in the query:
   85), `format`/`f` (`auto`, `avif`, `webp`, `jpeg`), `dpr` (up to 2).
 - `format=auto` picks from the request's `Accept` header, as Cloudflare does.
 - Unknown or out-of-range options are a 400 naming the option, not a silent
-  original. Cloudflare documents that behaviour too.
-- The cache key is the normalised option set plus the source path and its
+  original. Cloudflare documents that behavior too.
+- The cache key is the normalized option set plus the source path and its
   version token, so `w=480` and `width=480` are one entry.
 - The plain file route stays the original; nothing about `/api/files/*`
   changes. A surface that wants a thumbnail switches route, which also makes

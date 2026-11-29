@@ -17,7 +17,7 @@ turn, then enabled.
 
 In the A-lending walk the person had a Loans chat open beside the Loans place
 page. They sent "What should I chase this week?" from one of the page's three
-"Start something" buttons. Later all three buttons were greyed out. The walker
+"Start something" buttons. Later all three buttons were grayed out. The walker
 wrote that the buttons "only work on a fresh chat", and that "I just lent
 something" did nothing. The walker's explanation is wrong. A fresh mount shows
 the buttons enabled again (reproduced in a second browser session).

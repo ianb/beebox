@@ -107,5 +107,5 @@ The guide-by-guide evidence is in
 
 **2026-11-11:** The plan's adoption work landed on `main` (see the "Implementation
 status" section of the plan). Still open: whether to install the skill for dev
-agents, the modal-toast behaviour (B11), an HSTS check at the edge, and Trusted
+agents, the modal-toast behavior (B11), an HSTS check at the edge, and Trusted
 Types (F4, held).

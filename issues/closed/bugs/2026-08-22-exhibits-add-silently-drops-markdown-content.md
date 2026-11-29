@@ -27,13 +27,13 @@ Markdoc").
 `figures: 0` is the tell, but it reads as normal for a document-only exhibit
 rather than as "your content went nowhere".
 
-Two candidate behaviours, either better than the current silence:
+Two candidate behaviors, either better than the current silence:
 
 - a single markdown argument lands as `doc.md`
 - a non-image argument that the manifest cannot reference is refused, naming
   `doc.md` as the destination for prose
 
-The second generalises better: the same silent drop presumably applies to any
+The second generalizes better: the same silent drop presumably applies to any
 file type that is neither an image nor a page.
 
 ## Resolution

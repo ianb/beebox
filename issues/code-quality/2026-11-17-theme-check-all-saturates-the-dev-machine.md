@@ -116,7 +116,7 @@ the developer marked both worth pursuing.
   `--pin-tab` binds a session to its tab). So workers cannot share one session.
   Untested route: one Chrome with a remote-debugging port, N sessions attached
   with `--cdp`, each on its own `tab new` with `--pin-tab`. Check that emulation
-  (viewport, colour scheme) stays per tab, since theme-check sets the viewport.
+  (viewport, color scheme) stays per tab, since theme-check sets the viewport.
 - **One call per step, not one process per command.** Browse gives non-OpenCode
   clients an `execute` tool that runs a script of many actions inside the relay.
   The agent-browser analogue is `batch` (JSON on stdin, `--bail`, `--json`
