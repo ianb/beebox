@@ -1,6 +1,6 @@
 ---
 title: "Offer browser Web Speech as a live-transcription option, and as the no-key fallback"
-workstream: browser-live-text-option
+workstream: live-text-default
 area: beebox
 labels: [voice, transcription]
 filed-by: agent
@@ -134,6 +134,14 @@ The settings choice shipped: Voice settings → While you speak → "This device
 (Chrome, on-device)", per device
 ([plan](../../beebox/docs/implemented-plans/browser-live-text-option.md)). The silent-failure
 guard is now its own item,
-[on-device live text silent stall](../bugs/2026-11-19-on-device-live-text-silent-stall.md).
+[on-device live text silent stall](../closed/bugs/2026-11-19-on-device-live-text-silent-stall.md).
 Still open here: a real-voice, real-microphone check, and `liveService`
 provenance.
+
+## Update (2026-11-28)
+
+On-device live text is now the default in Chrome when the language pack is
+installed, unless the device chose a box service; without the pack, a
+one-time banner offers the download
+([plan](../../beebox/docs/implemented-plans/live-text-default.md)). Still open here: a
+real-voice, real-microphone check, and `liveService` provenance.

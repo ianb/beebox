@@ -146,7 +146,7 @@ void test("A result of null is a result", async (t) => {
 // `RequestId` may be a string; the answer echoes it unchanged.
 void test("A server request with a string id is answered with that id", async (t) => {
   const { transport, notifications } = await withFake(t, { mode: "script", script: {
-    probe: [{ result: {}, then: [{ method: "item/permissions/requestApproval", params: {}, id: "approval-1" }] }],
+    probe: [{ result: {}, followUps: [{ method: "item/permissions/requestApproval", params: {}, id: "approval-1" }] }],
   } });
   await transport.initialize(hello);
   await transport.request({ operation: "probe", params: {}, timeoutMs: 5_000 });
@@ -161,7 +161,7 @@ void test("A server request with a string id is answered with that id", async (t
 // be slow, skips it and keeps the server.
 void test("A late answer to a timed-out request is loss only where the owner asks for it", async (t) => {
   // The late answer is followed by a marker notification, so the test knows it arrived.
-  const script: FakeScript = { probe: [{ delayMs: 300, result: { late: true }, then: [{ method: "fake/late-answer-sent", params: {} }] }, { result: { prompt: true } }] };
+  const script: FakeScript = { probe: [{ delayMs: 300, result: { late: true }, followUps: [{ method: "fake/late-answer-sent", params: {} }] }, { result: { prompt: true } }] };
   const strict = await withFake(t, { mode: "script", script, lateAnswerIsLoss: true });
   const lenient = await withFake(t, { mode: "script", script });
   const outcome = async (fake: typeof strict): Promise<string> => {

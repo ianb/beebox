@@ -12,6 +12,7 @@ import { isRecord } from "@shared/is-record";
 import { deepgramKeyManager } from "../../lib/audio/deepgram-key";
 import { openaiRealtimeKeyManager } from "../../lib/audio/openai-realtime-key";
 import type { FinalWord } from "../transcription-events";
+import type { TranscriptionService } from "@shared/transcription-services.js";
 
 export interface ConnectionHandle {
   ws: WebSocket;
@@ -114,7 +115,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
-export function startVoxtralConnection(callbacks: ServiceCallbacks): ConnectionHandle {
+function startVoxtralConnection(callbacks: ServiceCallbacks): ConnectionHandle {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const wsUrl = `${protocol}//${window.location.host}${getApiBase()}/chat/transcribe-ws`;
   const ws = new WebSocket(wsUrl);
@@ -162,7 +163,7 @@ export function startVoxtralConnection(callbacks: ServiceCallbacks): ConnectionH
   };
 }
 
-export async function startDeepgramConnection(callbacks: ServiceCallbacks): Promise<ConnectionHandle> {
+async function startDeepgramConnection(callbacks: ServiceCallbacks): Promise<ConnectionHandle> {
   const tempKey = await deepgramKeyManager.getKey();
   const params = new URLSearchParams({
     model: "nova-3",
@@ -271,7 +272,7 @@ function upsamplePcm16To24(buf: ArrayBuffer): ArrayBuffer {
   return out.buffer;
 }
 
-export async function startOpenAIRealtimeConnection(callbacks: ServiceCallbacks): Promise<ConnectionHandle> {
+async function startOpenAIRealtimeConnection(callbacks: ServiceCallbacks): Promise<ConnectionHandle> {
   const tempKey = await openaiRealtimeKeyManager.getKey();
   // Browsers can't set an Authorization header on WebSocket, so OpenAI
   // accepts the ephemeral client secret via subprotocol.
@@ -363,4 +364,12 @@ export function discardSocket(handle: ConnectionHandle | null): void {
   if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
     ws.close();
   }
+}
+
+/** Open a socket to the box's streaming service. */
+export function startServiceConnection(service: TranscriptionService, callbacks: ServiceCallbacks): Promise<ConnectionHandle> {
+  if (service === "deepgram") return startDeepgramConnection(callbacks);
+  if (service === "openai-realtime") return startOpenAIRealtimeConnection(callbacks);
+  // Default: voxtral (whisper has no realtime path; treat like voxtral)
+  return Promise.resolve(startVoxtralConnection(callbacks));
 }

@@ -1,15 +1,23 @@
 /**
  * The per-device choice of live transcription engine
- * (research/browser-live-stt/). Voice settings → While you speak writes it:
- * "This device" stores `localStorage["bbx:live-engine"] = "browser"`, and
- * picking a box service clears it. With no value, dictation uses the box's
- * streaming service. The box's own setting is box-wide; this one is not.
+ * (research/browser-live-stt/, plan:live-text-default). Voice settings →
+ * While you speak writes it: "This device" stores
+ * `localStorage["bbx:live-engine"] = "browser"`, and a box service row stores
+ * `"service"`. With no value, a Chrome with the on-device language pack uses
+ * it, and any other browser uses the box's streaming service. The box's own
+ * setting is box-wide; this one is not.
  */
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { z } from "zod";
 
 const STORAGE_KEY = "bbx:live-engine";
+
+const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
 
 /** The recognizer options the browser engine always uses: on-device, never the vendor's server. */
 function localOptions(lang: string): { langs: string[]; processLocally: true } {
@@ -66,42 +74,102 @@ export function browserSpeechLang(): string {
   return navigator.language || "en-US";
 }
 
+/**
+ * This page's last availability answer, for the settings check mark and the
+ * on-device offer. Every check (including each segment's) updates it.
+ */
+let availabilityCache: BrowserSpeechAvailability | null = null;
+let availabilityRequested = false;
+/** A default on-device start failed on this page: the default is the service until reload. */
+let onDeviceFailed = false;
+
 export async function browserSpeechAvailability(lang: string): Promise<BrowserSpeechAvailability> {
+  availabilityRequested = true;
   const ctor = localRecognizer();
-  if (ctor === null) return "unavailable";
-  return availabilitySchema.parse(await ctor.available(localOptions(lang)));
+  const availability = ctor === null ? "unavailable" : availabilitySchema.parse(await ctor.available(localOptions(lang)));
+  setAvailabilityCache(availability);
+  return availability;
+}
+
+function setAvailabilityCache(availability: BrowserSpeechAvailability): void {
+  if (availabilityCache === availability) return;
+  availabilityCache = availability;
+  notify();
 }
 
 /** Download the language pack (about 220 MB on first use). Needs a user gesture. */
 export async function installBrowserSpeech(lang: string): Promise<boolean> {
   const ctor = localRecognizer();
   if (ctor === null) return false;
-  return ctor.install(localOptions(lang));
-}
-
-export type LiveEngine = "browser" | "service";
-
-export function liveEngine(): LiveEngine {
+  const before = availabilityCache;
+  setAvailabilityCache("downloading");
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === "browser" ? "browser" : "service";
-  } catch (e) {
-    console.warn("[realtime-transcription] Cannot read the live engine flag:", e);
-    return "service";
+    return await ctor.install(localOptions(lang));
+  } finally {
+    await browserSpeechAvailability(lang).catch((e: unknown) => {
+      console.warn("[realtime-transcription] Cannot recheck on-device speech after the download:", e);
+      // Not stuck on "downloading": the row can offer the download again.
+      setAvailabilityCache(before === null || before === "downloading" ? "downloadable" : before);
+    });
   }
 }
 
-const listeners = new Set<() => void>();
+/** The engine a segment uses on this device. */
+export type LiveEngine = "browser" | "service";
+/** This device's explicit choice; `null` means it never chose, so the default applies. */
+export type StoredLiveEngine = LiveEngine | null;
+
+export type LiveEngineDecision =
+  | { engine: "browser"; chosen: boolean }
+  | { engine: "service"; offer: boolean };
+
+/**
+ * The engine for this device (plan:live-text-default). An explicit choice
+ * wins. With none, an installed language pack means on-device; a pack that
+ * could be downloaded means the box's service plus a one-time offer.
+ */
+export function resolveLiveEngine(opts: {
+  stored: StoredLiveEngine;
+  availability: BrowserSpeechAvailability | null;
+  onDeviceFailed: boolean;
+}): LiveEngineDecision {
+  if (opts.stored === "browser") return { engine: "browser", chosen: true };
+  if (opts.stored === "service") return { engine: "service", offer: false };
+  if (opts.onDeviceFailed) return { engine: "service", offer: false };
+  if (opts.availability === "available") return { engine: "browser", chosen: false };
+  return { engine: "service", offer: opts.availability === "downloadable" };
+}
+
+export function storedLiveEngine(): StoredLiveEngine {
+  try {
+    const value = window.localStorage.getItem(STORAGE_KEY);
+    return value === "browser" || value === "service" ? value : null;
+  } catch (e) {
+    console.warn("[realtime-transcription] Cannot read the live engine choice:", e);
+    return null;
+  }
+}
+
+export function onDeviceFailedOnThisPage(): boolean {
+  return onDeviceFailed;
+}
+
+/** The default on-device engine could not start; use the service for the rest of this page. */
+export function markOnDeviceFailed(): void {
+  if (onDeviceFailed) return;
+  onDeviceFailed = true;
+  notify();
+}
 
 /** Save this device's choice. False when the browser refuses storage. */
 export function setLiveEngine(engine: LiveEngine): boolean {
   try {
-    if (engine === "browser") window.localStorage.setItem(STORAGE_KEY, "browser");
-    else window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.setItem(STORAGE_KEY, engine);
   } catch (e) {
     console.warn("[realtime-transcription] Cannot save the live engine choice:", e);
     return false;
   }
-  for (const listener of listeners) listener();
+  notify();
   return true;
 }
 
@@ -118,6 +186,25 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** This page's availability answer; asks the browser once if nothing has yet. */
+export function useBrowserSpeechAvailability(): BrowserSpeechAvailability | null {
+  const availability = useSyncExternalStore(subscribe, () => availabilityCache);
+  useEffect(() => {
+    if (availabilityRequested) return;
+    void browserSpeechAvailability(browserSpeechLang()).catch((e: unknown) => {
+      console.warn("[realtime-transcription] Cannot check on-device speech:", e);
+      setAvailabilityCache("unavailable");
+    });
+  }, []);
+  return availability;
+}
+
+export function useStoredLiveEngine(): StoredLiveEngine {
+  return useSyncExternalStore(subscribe, storedLiveEngine);
+}
+
+/** The engine this device uses now: its choice, or the default. */
 export function useLiveEngine(): LiveEngine {
-  return useSyncExternalStore(subscribe, liveEngine);
+  useBrowserSpeechAvailability();
+  return useSyncExternalStore(subscribe, () => resolveLiveEngine({ stored: storedLiveEngine(), availability: availabilityCache, onDeviceFailed }).engine);
 }
