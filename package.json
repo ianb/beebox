@@ -6,6 +6,7 @@
   "description": "Monorepo root. Holds shared dev infrastructure and husky hooks. Individual packages live in beebox/, workstreams-app/, personal-vibe-check/, tap-check/, beebox-clerk/, browse/.",
   "type": "module",
   "scripts": {
+    "american-spelling": "node --import tsx bin/american-spelling.ts",
     "bbx": "pnpm --dir beebox bbx",
     "comments": "node --import tsx bin/comments.ts",
     "commit-blocklist-check": "node --import tsx bin/commit-blocklist-check.ts",
