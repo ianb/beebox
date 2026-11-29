@@ -49,11 +49,22 @@ function readCount(file: string): number | undefined {
   return Number(text);
 }
 
-/** `high N` from a `memory.events` file; 0 when the line is absent. */
-function highCount(file: string): number {
-  const line = readText(file)?.split("\n").find((l) => l.startsWith("high "));
-  const n = line === undefined ? 0 : Number(line.slice(5));
-  return Number.isFinite(n) ? n : 0;
+/**
+ * The `high` count of one cgroup. `memory.events.local` counts the cgroup's
+ * own events; `memory.events` also counts its descendants', so a sibling box
+ * crossing its own limit would raise the shared slice's count. The file
+ * without `.local` is the fallback where `.local` is absent (an old kernel).
+ * An error text when neither file can be read.
+ */
+function highCount(dir: string): number | { unreadable: string } {
+  for (const name of ["memory.events.local", "memory.events"]) {
+    const text = readText(path.join(dir, name));
+    if (text === undefined) continue;
+    const line = text.split("\n").find((l) => l.startsWith("high "));
+    const n = line === undefined ? 0 : Number(line.slice(5));
+    return Number.isFinite(n) ? n : { unreadable: `${path.join(dir, name)} has no readable high count` };
+  }
+  return { unreadable: `${path.join(dir, "memory.events")} cannot be read` };
 }
 
 /** Path of the process's cgroup (`0::<path>`), or undefined without cgroup v2. */
@@ -62,26 +73,38 @@ function ownCgroup(procCgroupFile: string): string | undefined {
   return line === undefined ? undefined : line.slice(3);
 }
 
-/** The box's memory state, or "unguarded" when no cgroup limit applies (no `/proc/self/cgroup`, or no numeric `memory.high` on any ancestor). */
-export function readBoxMemory(options?: BoxMemoryOptions): BoxMemory | "unguarded" {
+/** A cgroup with a numeric `memory.high` whose use or events could not be read: the guard cannot tell how close the box is. */
+export interface BoxMemoryUnreadable {
+  unreadable: string;
+}
+
+/**
+ * The box's memory state. "unguarded" means no limit applies: no
+ * `/proc/self/cgroup`, or every ancestor lacks `memory.high` (no controller)
+ * or has `max`. A numeric `memory.high` whose `memory.current` or events
+ * cannot be read is `{ unreadable }`, not unguarded.
+ */
+export function readBoxMemory(options?: BoxMemoryOptions): BoxMemory | BoxMemoryUnreadable | "unguarded" {
   const root = options?.cgroupRoot ?? "/sys/fs/cgroup";
   const own = ownCgroup(options?.procCgroupFile ?? "/proc/self/cgroup");
   if (own === undefined) return "unguarded";
   let tightest: BoxMemory | undefined;
   let events = 0;
-  let guarded = false;
   for (let rel = path.posix.normalize(`/${own}`); ; rel = path.posix.dirname(rel)) {
     const dir = path.join(root, rel);
-    const high = readCount(path.join(dir, "memory.high"));
-    const current = readCount(path.join(dir, "memory.current"));
-    if (high !== undefined && current !== undefined) {
-      guarded = true;
-      events += highCount(path.join(dir, "memory.events"));
-      const here: BoxMemory = { current, high, highEvents: 0, limitName: path.posix.basename(rel) };
+    const highText = readText(path.join(dir, "memory.high"));
+    if (highText !== undefined && highText !== "max") {
+      if (!/^\d+$/u.test(highText)) return { unreadable: `${path.join(dir, "memory.high")} holds ${JSON.stringify(highText)}` };
+      const current = readCount(path.join(dir, "memory.current"));
+      if (current === undefined) return { unreadable: `${path.join(dir, "memory.current")} cannot be read` };
+      const count = highCount(dir);
+      if (typeof count !== "number") return count;
+      events += count;
+      const here: BoxMemory = { current, high: Number(highText), highEvents: 0, limitName: path.posix.basename(rel) };
       if (tightest === undefined || headroom(here) < headroom(tightest)) tightest = here;
     }
     if (rel === "/") break;
   }
-  if (!guarded || tightest === undefined) return "unguarded";
+  if (tightest === undefined) return "unguarded";
   return { ...tightest, highEvents: events };
 }

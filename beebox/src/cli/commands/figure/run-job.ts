@@ -6,7 +6,7 @@
  */
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { promises as fs, readFileSync } from "node:fs";
+import { existsSync, promises as fs, readFileSync } from "node:fs";
 import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { isRecord } from "../../../shared/is-record.js";
@@ -29,7 +29,9 @@ export const JOB_TOKEN_ENV = "BBX_FIGURE_JOB_TOKEN";
 /** `figure run` refuses to start when the box has little room below its memory limit; null when it may start. */
 export function admissionRefusal(options?: BoxMemoryOptions): string | null {
   const memory = readBoxMemory(options);
-  if (memory === "unguarded" || headroom(memory) >= ADMIT_HEADROOM) return null;
+  if (memory === "unguarded") return null;
+  if ("unreadable" in memory) return `not started: could not read the box's memory use: ${memory.unreadable}`;
+  if (headroom(memory) >= ADMIT_HEADROOM) return null;
   return `not started: the box was near its memory limit (box at ${gb(memory.current)} of ${gb(memory.high)} GB). Close other chats, or try again later.`;
 }
 
@@ -56,33 +58,73 @@ async function transcriptWarnings(transcript: string): Promise<string[]> {
   });
 }
 
-type StopReason = "timeout" | "memory";
+type StopReason = "timeout" | "memory" | "unreadable" | NodeJS.Signals;
 
-/** Run one prepared job in a child `bbx figure run-one`, killed after `timeoutMs` or when the box nears its memory limit. */
+/** Signals `figure run` forwards to its child: the child alone would otherwise outlive a stopped supervisor, with no deadline or memory watch. */
+const FORWARDED_SIGNALS = ["SIGTERM", "SIGINT", "SIGHUP"] as const;
+
+/** V8's fatal heap diagnostic, as printed before it aborts the process. */
+const V8_HEAP_FATAL = /FATAL ERROR:[^\n]*(?:heap out of memory|Reached heap limit)/u;
+
+/**
+ * Run one prepared job in a child `bbx figure run-one`, killed after `timeoutMs` or when the box nears its memory limit.
+ * The child writes into `<job dir>/out`; once it has run (whatever its outcome), that directory replaces the card's
+ * stable `job.outDir` by rename. A refused run leaves the previous output alone.
+ */
 export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions }): Promise<FigureRunResult> {
   const { cardRel, job } = args;
   const jobDir = path.dirname(job.compiled);
+  const staging = path.join(jobDir, "out");
   try {
     const refusal = admissionRefusal(args.memory);
     if (refusal !== null) return { card: cardRel, ok: false, errors: [refusal], warnings: [] };
-    const result = await spawnJob(args);
-    return readBoxMemory(args.memory) === "unguarded" ? { ...result, notes: ["memory guard off: no cgroup limit"] } : result;
+    const { result, ran, guardOff } = await spawnJob({ ...args, staging });
+    if (ran) await publishOutput(staging, job.outDir);
+    const published = result.transcript === undefined ? {} : { transcript: path.relative(args.boxRoot, path.join(job.outDir, path.relative(staging, path.resolve(args.boxRoot, result.transcript)))) };
+    return { ...result, ...published, ...(guardOff ? { notes: ["memory guard off: no cgroup limit"] } : {}) };
   } finally {
     await fs.rm(jobDir, { recursive: true, force: true });
   }
 }
 
-async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions }): Promise<FigureRunResult> {
-  const { boxRoot, cardRel, job, timeoutMs } = args;
+/** Replace `stable` with `staging` (remove, then rename: the last run to finish owns the path). A run that wrote nothing leaves `stable` as it was. */
+async function publishOutput(staging: string, stable: string): Promise<void> {
+  if (!existsSync(staging)) return;
+  for (let attempt = 0; ; attempt++) {
+    await fs.rm(stable, { recursive: true, force: true });
+    try {
+      await fs.rename(staging, stable);
+      return;
+    } catch (error) {
+      // Another run published between the remove and the rename.
+      const code = isRecord(error) ? error["code"] : undefined;
+      if (attempt >= 3 || (code !== "ENOTEMPTY" && code !== "EEXIST")) throw error;
+    }
+  }
+}
+
+interface SpawnOutcome {
+  result: FigureRunResult;
+  /** The child was started, so `staging` may hold output. */
+  ran: boolean;
+  /** No cgroup limit applied at the start or at any poll. */
+  guardOff: boolean;
+}
+
+async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions; staging: string }): Promise<SpawnOutcome> {
+  const { boxRoot, cardRel, job, timeoutMs, staging } = args;
+  const refused = (errors: string[]): SpawnOutcome => ({ result: { card: cardRel, ok: false, errors, warnings: [] }, ran: false, guardOff: false });
   const jobFile = path.join(path.dirname(job.compiled), "job.json");
   const token = randomUUID();
-  const file: FigureJobFile = { ...job, token };
+  const file: FigureJobFile = { ...job, outDir: staging, token };
   await fs.writeFile(jobFile, JSON.stringify(file));
   const startMemory = readBoxMemory(args.memory);
-  const startEvents = startMemory === "unguarded" ? 0 : startMemory.highEvents;
+  const startEvents = typeof startMemory === "object" && "highEvents" in startMemory ? startMemory.highEvents : 0;
   // The last check before the spawn: preparation can take a while.
   const refusal = admissionRefusal(args.memory);
-  if (refusal !== null) return { card: cardRel, ok: false, errors: [refusal], warnings: [] };
+  if (refusal !== null) return refused([refusal]);
+  let guardOff = startMemory === "unguarded";
+  let unreadable: string | undefined;
   let reason: StopReason | undefined;
   let peak: number | undefined;
   let boxAtStop: BoxMemory | undefined;
@@ -102,15 +144,32 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
     const poll = setInterval(() => {
       if (proc.pid !== undefined) peak = peakBytes(proc.pid) ?? peak;
       const memory = readBoxMemory(args.memory);
-      if (memory === "unguarded") return;
+      if (memory === "unguarded") {
+        guardOff = true;
+        return;
+      }
+      if ("unreadable" in memory) {
+        unreadable = memory.unreadable;
+        stop("unreadable");
+        return;
+      }
       if (headroom(memory) < KILL_HEADROOM || memory.highEvents > startEvents) {
         boxAtStop = memory;
         stop("memory");
       }
     }, POLL_MS);
+    const forwarders = FORWARDED_SIGNALS.map((signal) => {
+      const forward = (): void => {
+        stop(signal);
+        proc.kill(signal);
+      };
+      process.on(signal, forward);
+      return { signal, forward };
+    });
     const done = (): void => {
       clearTimeout(deadline);
       clearInterval(poll);
+      for (const { signal, forward } of forwarders) process.off(signal, forward);
     };
     let stdout = "";
     let stderr = "";
@@ -125,25 +184,42 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
       resolve({ code, signal, stdout, stderr });
     });
   });
+  const finish = (errors: string[]): SpawnOutcome => ({ result: { card: cardRel, ok: false, errors, warnings: [] }, ran: true, guardOff });
+  if (reason === "unreadable") return finish([`stopped: could not read the box's memory use: ${unreadable ?? "unknown"}`]);
+  if (reason === "SIGTERM" || reason === "SIGINT" || reason === "SIGHUP") return finish([`stopped: figure run received ${reason}`]);
   if (reason === "memory") {
     const peakText = peak === undefined ? "" : `render peaked at ${gb(peak)} GB; `;
     const boxText = boxAtStop === undefined ? "" : `box at ${gb(boxAtStop.current)} of ${gb(boxAtStop.high)} GB`;
-    return { card: cardRel, ok: false, errors: [`stopped: the box was near its memory limit (${peakText}${boxText}). Close other chats, or try again later.`], warnings: [] };
+    return finish([`stopped: the box was near its memory limit (${peakText}${boxText}). Close other chats, or try again later.`]);
   }
   if (reason === "timeout") {
-    return { card: cardRel, ok: false, errors: [`stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, a larger --every, or --timeout)`], warnings: [] };
+    return finish([`stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, a larger --every, or --timeout)`]);
   }
-  if (child.stderr.includes("JavaScript heap out of memory") || child.code === 134 || child.signal === "SIGABRT") {
-    return { card: cardRel, ok: false, errors: [`stopped: the figure needs more than ${String(FIGURE_HEAP_MB)} MB of JavaScript memory`], warnings: [] };
+  if ((child.code !== 0 || child.signal !== null) && V8_HEAP_FATAL.test(child.stderr)) {
+    return finish([`stopped: the figure needs more than ${String(FIGURE_HEAP_MB)} MB of JavaScript memory`]);
   }
+  return { result: await childResult({ boxRoot, cardRel, child }), ran: true, guardOff };
+}
+
+interface ChildExit {
+  code: number | null;
+  signal: NodeJS.Signals | null;
+  stdout: string;
+  stderr: string;
+}
+
+/** The result a child that ended on its own printed, with its exit status and stderr kept in any error. */
+async function childResult(args: { boxRoot: string; cardRel: string; child: ChildExit }): Promise<FigureRunResult> {
+  const { boxRoot, cardRel, child } = args;
+  const fail = (error: string): FigureRunResult => ({ card: cardRel, ok: false, errors: [error], warnings: [] });
   const last = child.stdout.trim().split("\n").at(-1) ?? "";
   let parsed: unknown;
   try {
     parsed = JSON.parse(last);
   } catch (_e) {
-    return { card: cardRel, ok: false, errors: [child.stderr.trim() || `figure run-one exited ${String(child.code)} with no result`], warnings: [] };
+    return fail(`figure run-one exited ${String(child.code ?? child.signal)} with no result${child.stderr.trim() === "" ? "" : `: ${child.stderr.trim()}`}`);
   }
-  if (!isRecord(parsed)) return { card: cardRel, ok: false, errors: ["figure run-one printed no result"], warnings: [] };
+  if (!isRecord(parsed)) return fail("figure run-one printed no result");
   const errors = Array.isArray(parsed["errors"]) ? parsed["errors"].map(String) : [];
   if (child.code !== 0) errors.push(`figure run-one exited ${String(child.code ?? child.signal)}${child.stderr.trim() === "" ? "" : `: ${child.stderr.trim()}`}`);
   const transcript = typeof parsed["transcript"] === "string" ? parsed["transcript"] : undefined;
@@ -160,4 +236,3 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
     ],
   };
 }
-

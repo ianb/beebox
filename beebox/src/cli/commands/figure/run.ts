@@ -23,6 +23,7 @@ import { bundleView } from "../../../webapp/views/compiler/compile.js";
 export interface FigureJob {
   compiled: string;
   sketchPath: string;
+  /** The card's stable output directory; `runFigureJob` points the child at a private one and renames it here. */
   outDir: string;
   events: string | undefined;
   frames: number | undefined;
@@ -184,24 +185,23 @@ export async function prepareFigureJob(args: {
   const outName = rel.replace(/\.figure\.card$/u, "").split(path.sep).map((segment) => segment.replace(/^_+/u, ""));
   const runDir = path.join(boxRoot, RUN_DIR, ...outName);
   await fs.mkdir(runDir, { recursive: true });
-  // The directory is cleared below: refuse one that a symlink leads outside the box.
+  // A run replaces `out` here: refuse a directory that a symlink leads outside the box.
   if (!insideBox(boxRoot, runDir) || (await fs.lstat(runDir)).isSymbolicLink()) throw new FigureRunError({ detail: `${path.relative(boxRoot, runDir)}: links outside this box` });
-  // Clear the last run's output but not another run's job directory (`job-<uuid>`).
-  for (const name of await fs.readdir(runDir)) {
-    if (!name.startsWith("job-")) await fs.rm(path.join(runDir, name), { recursive: true, force: true });
-  }
+  // Nothing under runDir is cleared here: a card's run directory can hold other cards' run directories
+  // (`map/` and `map/detail/`), and the last output stays until a run replaces it (`runFigureJob`).
   const jobDir = path.join(runDir, `job-${randomUUID()}`);
   await fs.mkdir(jobDir);
   const compiled = path.join(jobDir, "entry.mjs");
-  let output: string;
   try {
     // Written at `compiled`: the source map's paths are relative to it, so a warning names the entry's own line.
-    ({ output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled, images: true }));
+    const { output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled, images: true }).catch((error: unknown) => {
+      throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${error instanceof Error ? error.message : String(error)}` });
+    });
+    await fs.writeFile(compiled, output);
   } catch (error) {
     await fs.rm(jobDir, { recursive: true, force: true });
-    throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${error instanceof Error ? error.message : String(error)}` });
+    throw error;
   }
-  await fs.writeFile(compiled, output);
   return {
     cardRel: rel,
     job: {
