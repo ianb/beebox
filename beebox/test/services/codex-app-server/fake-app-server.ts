@@ -43,7 +43,7 @@ export interface FakeReply {
   result?: unknown;
   error?: { code: number; message: string };
   /** Frames written after the answer, each `{ method, params }`; one with an `id` is a server request. */
-  then?: { method: string; params: unknown; id?: number | string }[];
+  followUps?: { method: string; params: unknown; id?: number | string }[];
   exit?: number;
 }
 
@@ -88,7 +88,7 @@ function answer(reply: FakeReply | undefined, { id, method }: { id: unknown; met
   }
   if (reply.answer !== undefined) send({ id, ...reply.answer });
   else send(reply.error === undefined ? { id, result: reply.result ?? {} } : { id, error: reply.error });
-  for (const frame of reply.then ?? []) send(frame);
+  for (const frame of reply.followUps ?? []) send(frame);
   if (reply.exit !== undefined) process.exit(reply.exit);
 }
 

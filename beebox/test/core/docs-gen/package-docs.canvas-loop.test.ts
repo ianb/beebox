@@ -79,7 +79,7 @@ void test("in the box docs, every link lands on a box doc and heading that exist
     // A link into the checkout (README.md, src/) becomes plain text by design; any other lost link is a bug.
     // The box's canvas-loop.md leaves out the dev-only embed-html index line and its one link.
     const sourceText = read(`docs/${source}.md`).split("\n").filter((l) => !l.startsWith("- **embed-html**: ")).join("\n");
-    const kept = linked(sourceText, LINK).filter((l) => !l.startsWith("../") || /^\.\.\/src\/examples\//u.test(l) || l === "../README.md#events-file");
+    const kept = linked(sourceText, LINK).filter((l) => !l.startsWith("../") || l.startsWith("../src/examples/") || l === "../README.md#events-file");
     if (kept.length !== linked(content, LINK).length) dropped.push(file);
   }
   t.check({ broken, dropped }, { broken: [], dropped: [] });
