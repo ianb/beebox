@@ -78,7 +78,7 @@ export function selectTests(input: {
   /**
    * Careful-tier files, which run in the batched exclusive run instead
    * (mechanism C). A changed test still runs: the exclusion is about not
-   * paying for a flaky neighbour, not about skipping the test you just edited.
+   * paying for a flaky neighbor, not about skipping the test you just edited.
    */
   exclude?: Iterable<string>;
 }): Selection {
@@ -208,7 +208,7 @@ const BIN_PATH = /(?<![\w.-])(?<!beebox\/)(?<!(?:^|[\s!])\/)(?<!\/usr\/)(?<!\/lo
 
 /**
  * Directories under `bin/` whose code scripts `source` or import, so a change
- * there can alter any script's behaviour. Selects every `bin/` spawner.
+ * there can alter any script's behavior. Selects every `bin/` spawner.
  * `assets/`, `docs/` and `test/` are data, prose and tests, not sourced code.
  */
 export const BIN_SHARED_UNITS: ReadonlySet<string> = new Set(["lib"]);

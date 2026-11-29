@@ -24,9 +24,9 @@ richer look than plain markdown, such as a chart, a table, or a form
   own card type. Its drawing and animation run in your browser on the graphics
   chip through WebGPU, and the agent can run one without a screen and look at
   the frames before it hands the figure over. A figure can show your pictures
-  and photos (PNG, JPEG, WebP, or AVIF files), use custom textures and colour
+  and photos (PNG, JPEG, WebP, or AVIF files), use custom textures and color
   effects such as paper grain, and paint with oil, acrylic, or gouache brushes:
-  thick strokes with raised edges that drag colour from the paint beneath. A
+  thick strokes with raised edges that drag color from the paint beneath. A
   figure fills its card's width, up to the window's height, and stays sharp at
   any size. A figure that uses the keyboard shows corner brackets and a hint;
   click or tab to it to use its keys, and Esc leaves, so until then space

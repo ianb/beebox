@@ -240,7 +240,7 @@ export function storedToGraph(stored: StoredGraph): TestGraph {
   };
 }
 
-/** Write the graph and its key. Failure is silent — the cache is an optimisation. */
+/** Write the graph and its key. Failure is silent — the cache is an optimization. */
 export function writeCachedGraph(input: { path: string; key: string; graph: TestGraph }): void {
   const stored: StoredGraph = {
     key: input.key,

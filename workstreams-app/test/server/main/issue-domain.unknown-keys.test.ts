@@ -6,7 +6,7 @@
 // tool for two months: not a filter, not a facet, not `--json`. Nobody was told,
 // because nothing said anything.
 //
-// So the parser now reports what it did not recognise, and callers decide how loudly.
+// So the parser now reports what it did not recognize, and callers decide how loudly.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -47,7 +47,7 @@ void test("Several are sorted, so the report is stable", async (t) => {
   );
 });
 
-// ## Every documented field is recognised
+// ## Every documented field is recognized
 //
 // If this list and `issues/AGENTS.md` drift apart, a legitimate field starts being
 // reported as unknown on every issue that uses it — which is the failure this whole

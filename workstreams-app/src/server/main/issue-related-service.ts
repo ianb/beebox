@@ -185,7 +185,7 @@ export function createIssueRelatedService(options: IssueRelatedServiceOptions): 
       // rank a half-embedded corpus, because a person who typed
       // `--mode semantic` asserted BM25 would not do and can re-run. A reader
       // who opened an issue asserted nothing, and blanking the section over
-      // one just-filed neighbour would be worse than ranking the rest — so
+      // one just-filed neighbor would be worse than ranking the rest — so
       // the partial ranking is served WITH its `unembedded` count, which the
       // browser renders. Partial is shown as partial, never as complete.
       const hits = await runSearch({

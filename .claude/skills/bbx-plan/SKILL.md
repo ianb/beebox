@@ -57,7 +57,7 @@ These are what make a plan checkable rather than a story. They apply when
 writing and when reviewing.
 
 - **Cite, and prove the whole claim.** Any claim about existing code or
-  behaviour quotes `file:line` plus verbatim text. The quote proves that the
+  behavior quotes `file:line` plus verbatim text. The quote proves that the
   text exists. It does not prove "every", "none", "the same as", "reusable
   as-is", what the code does when it runs, or that a value reaches its
   consumer; the template's *Depends on* bullet names the evidence each of

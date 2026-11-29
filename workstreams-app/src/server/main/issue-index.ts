@@ -99,7 +99,7 @@ function placeholderVector(): number[] {
 
 /**
  * Which corpus a cache holds. `public` exists so `--visibility public` can be
- * honoured by never LOADING private issues rather than by filtering them out of
+ * honored by never LOADING private issues rather than by filtering them out of
  * results: a post-filter would still have sent their text to OpenAI. Two
  * directories rather than one, so alternating between the scopes does not make
  * each run look like the other's entries vanished and re-appeared — which would

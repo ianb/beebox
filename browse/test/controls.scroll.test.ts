@@ -58,7 +58,7 @@ class StubElement extends StubNode {
   }
   checkVisibility(): boolean { return this.shown; }
   scrollIntoView(): void {
-    // Centre the element in its parent strip, as the browser does.
+    // Center the element in its parent strip, as the browser does.
     const parent = this.parentElement;
     if (parent === null) return;
     this.box = { ...this.box, x: parent.box.x + (parent.box.width - this.box.width) / 2 };

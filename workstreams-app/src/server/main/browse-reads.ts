@@ -1,7 +1,7 @@
 // The browser's read methods, split out of documents-service.ts.
 //
 // They belong together and apart: together because all four answer questions
-// about ONE address space (a document, its neighbours, and the two directions
+// about ONE address space (a document, its neighbors, and the two directions
 // of the workstream lens), and apart because documents-service owns the issue
 // transaction and had grown past its line ceiling carrying both.
 //

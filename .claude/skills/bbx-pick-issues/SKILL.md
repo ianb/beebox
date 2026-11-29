@@ -72,7 +72,7 @@ Signals, roughly in order of how well they have predicted a real body of work:
   together, are usually one piece of work.
 - `bin/issues groups --by date` — a session's design thinking lands on one day
   and cross-references itself.
-- `bin/issues similar <path> --all [--docs]` — semantic neighbours across
+- `bin/issues similar <path> --all [--docs]` — semantic neighbors across
   categories and dates; the only signal that finds design clusters with no
   shared tag (`--docs` pulls in plans and design docs as prior art). Scores
   are relative: for issue-as-query, ≳0.65 has been reliably related and

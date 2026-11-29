@@ -90,7 +90,7 @@ test("formatBriefing: evidence and provenance, with no verdict of its own", () =
   assert.match(briefing, /cold-start/);
   assert.match(briefing, /deadbeef/);
   assert.match(briefing, /The menu dies/);
-  // The script must not characterise its own findings — that is the session's
+  // The script must not characterize its own findings — that is the session's
   // job, and a script that starts ranking is one that will be wrong unattended.
   assert.doesNotMatch(briefing, /consider|recommend|should be trimmed|unproductive/i);
 });

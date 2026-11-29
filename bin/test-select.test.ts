@@ -161,7 +161,7 @@ test("an unresolved entrypoint is always selected — a missing edge fails open"
 
 test("an excluded (careful-tier) test is dropped unless it is what changed", () => {
   // The seam for mechanism C. The exclusion is about not paying for a flaky
-  // neighbour, not about skipping the test you just edited.
+  // neighbor, not about skipping the test you just edited.
   const graph = graphOf({
     tests: {
       [`${BOX}test/lib/git-lock.test.ts`]: [`${BOX}src/lib/git.ts`],

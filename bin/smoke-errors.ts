@@ -116,7 +116,7 @@ export class PlaceMenuNoLandmarksError extends SmokeFailureError {
  * The click on a landmark row changed nothing about the URL.
  *
  * Asserts the consequence, never the click: `bin/browse click` dispatches a
- * mouse event at the element's box centre and reports success whether or not
+ * mouse event at the element's box center and reports success whether or not
  * anything happened (issues/closed/bugs/2026-08-21-browse-click-on-a-ref-does-not-dispatch.md).
  */
 export class PlaceSwitchDidNotNavigateError extends SmokeFailureError {

@@ -101,7 +101,7 @@ export function groupOf(path: string, workspacePackages: Set<string>): PathGroup
   if (APPLE_DIRS.has(head)) return { kind: "apple" };
   if (NONE_DIRS.has(head)) return { kind: "none" };
   // Fail toward more verification, and say so: an unclassified directory is a
-  // gap in this map, not a licence to skip checks.
+  // gap in this map, not a license to skip checks.
   return { kind: "unknown", name: head };
 }
 
@@ -284,13 +284,13 @@ export function verificationCommands(input: CommandInput): VerificationCommand[]
       : undefined;
 
   const add = (command: VerificationCommand): void => {
-    // Tests and the smoke walk answer for behaviour, so only a docs-only diff
+    // Tests and the smoke walk answer for behavior, so only a docs-only diff
     // excuses them; typecheck and lint additionally skip on the
     // nothing-changed-since-verified rule.
-    const behavioural =
+    const behavioral =
       command.kind === "tests" || command.kind === "smoke" || command.kind === "apple" || command.kind === "theme";
     const skip = docsOnly ? "docs-only diff" : undefined;
-    const reason = behavioural ? skip : skipTypeLint;
+    const reason = behavioral ? skip : skipTypeLint;
     commands.push(reason === undefined ? command : { ...command, skip: reason });
   };
 
