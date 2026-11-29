@@ -239,3 +239,17 @@ From the page-process and pool census (private-copy experiments, `scratch/memory
 - **Track 14, bind group reuse and a `deepFreeze` fast path.** About 690 `createBindGroup` calls per frame (`mesh-pass.ts:208,209,276`, `draws.ts:49,141`); cache by the identity of the resources bound (invalidated when a buffer, texture or arena page is destroyed). `browser/runtime/freeze.ts:22` uses `getOwnPropertyDescriptor` for every property (109 MB per script); skip already-frozen objects and plain arrays of primitives. Test: a warm frame creates no bind groups; pixels unchanged.
 
 Acceptance: the census pan script, page renderer and GPU process footprint after GC and before GC, `held`, JS bytes allocated per script, frame p50/p95, and a pixel comparison against the current head.
+
+### Follow-up outcome
+
+Tracks 11-14 are implemented in 4bc6ec7c9 (12), fcd7ec3f5 (11), f5b93d996 (14), 328016bb6 (13) and review fixes 14992c63c. The map's headless frames are byte-identical to the commit before Track 11. Measured on the pan script (single runs, about ±15 MB noise):
+
+| Measure | Before | After |
+|---|---|---|
+| Page renderer after GC | 367 MB | 334 MB |
+| GPU process after GC | 917 MB | 807 MB |
+| `held` | 277 MB | 227 MB |
+| JS allocated per pan script | 4,558 MB | 3,410 MB |
+| `present.render` p50 / p95 | 12.5 / 19.1 ms | 10.9 / 17.2 ms |
+
+Deviation: Track 14's `deepFreeze` does not skip already-frozen objects or primitive arrays, because the check costs as much as the work it skips. Not tested: the bind-group cache against an actual device loss. Review accepted one difference: with `r16float` coverage, a fractional-edge rectangle's alpha differs from the atlas by one level (the analytic value is more accurate); `issues/bugs/2026-11-29-canvas-loop-r16float-coverage-overlap-error.md` covers that format.
