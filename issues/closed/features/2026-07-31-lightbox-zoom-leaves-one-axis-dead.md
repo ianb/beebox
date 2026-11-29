@@ -74,7 +74,7 @@ exactly `rubberBand(180, 1280)` — pure resistance, zero real travel.
 1. **Zoom to fill rather than by a constant.** Pick
    `max(containerW/fitW, containerH/fitH)`, floored at `ZOOM_SCALE` and capped
    at `MAX_SCALE`, so every axis has travel at every aspect ratio. One change,
-   in `LightboxRenderTarget.toggleZoom`. It changes double-tap behaviour for
+   in `LightboxRenderTarget.toggleZoom`. It changes double-tap behavior for
    every image, so it wants a design pass, not a patch.
 2. **Don't rubber-band a zero-bound axis.** Cheap and independent: when
    `bound === 0` the axis is pinned, so `rubberBandPan` should return 0 rather
@@ -89,6 +89,6 @@ A committed swipe's spring target is captured once at release
 (`lightbox-gesture-controller.ts`, `commitSwipe`). `measure()` retargets only
 the transform settle spring, not the swipe spring, so a rotation or width
 change during the ~300ms commit flight leaves the figure partly on-screen and
-the incoming peer off-centre. Found by a Codex review; left alone deliberately
+the incoming peer off-center. Found by a Codex review; left alone deliberately
 — it needs a rotation inside a third of a second, and the next gesture or index
 change resets it.

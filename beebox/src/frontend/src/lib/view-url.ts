@@ -246,7 +246,7 @@ export interface ControlHref {
   description: string | null;
   /**
    * The `action` value that was not understood, when one was given and the
-   * pointer degraded to `point`; null when the action was honoured. A typo
+   * pointer degraded to `point`; null when the action was honored. A typo
    * degrades the pointer rather than killing the whole link, and the renderer
    * says so in the tooltip — degraded, but never silently.
    */

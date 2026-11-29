@@ -4,7 +4,7 @@
   why: "inventory unknown unknowns: CSS color-mix and oklch in strings (diagnostics-inventory.md:114)."
   source: TEA.md#styles
   text: |
-    `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colours with `oklch()` and `color-mix()`
+    `Style` keys `fill`, `stroke`, `weight`, `dash`, `blend`, `brush`, `effects`, `material`; CSS colors with `oklch()` and `color-mix()`
 
 - id: styles-style
   kind: feature
@@ -72,9 +72,9 @@
     `rgba()`, `hsl()`, and the perceptual `oklch()`, `oklab()` and
     `color-mix()` (`none` reads as 0). Build a palette in OKLCH: lightness 0..1, chroma 0..about
     0.37, hue in degrees, so equal steps look equal and a hue keeps its
-    lightness. Mix two colours with `color-mix(in oklab, a, b 30%)` (also `in
-    oklch`, the short way round the hue circle, and `in srgb`); the colours
-    are mixed as given, then fitted. Every colour draws in sRGB: one outside it
+    lightness. Mix two colors with `color-mix(in oklab, a, b 30%)` (also `in
+    oklch`, the short way round the hue circle, and `in srgb`); the colors
+    are mixed as given, then fitted. Every color draws in sRGB: one outside it
     keeps its lightness and hue and loses chroma until it fits.
 
 - id: styles-leaf-example
@@ -107,16 +107,16 @@
     ellipse with radii `rx` and `ry` (like `ellipse`), for flat pools of light and
     oval glows. `radialGradient` is always circular.
 
-- id: colour-tips-wash
+- id: color-tips-wash
   kind: feature
   tier: topic
   source: BRUSHES.md#colour-tips
   text: |
-    - A translucent colour mixes with what is under it: pink at 50% over green
-      turns brownish grey. For a clean tint, paint an opaque core and soften its
+    - A translucent color mixes with what is under it: pink at 50% over green
+      turns brownish gray. For a clean tint, paint an opaque core and soften its
       edge with `wash` or `airbrush`.
-    - `blend: "screen"` lightens toward white; it does not add colour. For
-      coloured light, use `"normal"` at a lower opacity, or `"overlay"`.
+    - `blend: "screen"` lightens toward white; it does not add color. For
+      colored light, use `"normal"` at a lower opacity, or `"overlay"`.
 
 - id: transforms-at
   kind: feature

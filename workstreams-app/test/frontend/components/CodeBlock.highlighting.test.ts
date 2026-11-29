@@ -56,9 +56,9 @@ void test("Highlighting escapes what it wraps, so the only markup that reaches t
   t.check(highlightedHtml("const x = \"<script>\";", "typescript"), "<span class=\"hljs-keyword\">const</span> x = <span class=\"hljs-string\">&quot;&lt;script&gt;&quot;</span>;");
 });
 
-// An unknown grammar costs colour, never content: the source still renders, as
+// An unknown grammar costs color, never content: the source still renders, as
 // text.
-void test("An unknown grammar costs colour, never content:", async (t) => {
+void test("An unknown grammar costs color, never content:", async (t) => {
   t.check(render(createElement(CodeBlock, { source: "a < b && c", language: null })), "<pre class=\"code-view hljs\"><code>a &lt; b &amp;&amp; c</code></pre>");
 });
 

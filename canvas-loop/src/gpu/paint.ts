@@ -1,6 +1,6 @@
-// Paints as GPU records: a solid colour (premultiplied), or a gradient read in
+// Paints as GPU records: a solid color (premultiplied), or a gradient read in
 // the shape's own coordinates through the inverse of its device transform.
-// Colour stops interpolate unpremultiplied, as the Stage 3 probes matched Skia.
+// Color stops interpolate unpremultiplied, as the Stage 3 probes matched Skia.
 import type { Paint } from "../core/paint.js";
 import type { ColorParser, Rgba } from "../scene/colors.js";
 import { invert } from "../scene/mat.js";
@@ -9,7 +9,7 @@ import type { Mat, PixelsVersion } from "../scene/nodes.js";
 export interface PaintRec {
   /** 0 solid, 1 linear gradient, 2 radial gradient, 3 a `pixels` image (bilinear, in local coordinates). */
   readonly kind: 0 | 1 | 2 | 3;
-  /** Solid colour, premultiplied. */
+  /** Solid color, premultiplied. */
   readonly color: Rgba;
   /** Linear: x1, y1, x2, y2. Radial: cx, cy, r1, r2. Local coordinates. */
   readonly grad: readonly [number, number, number, number];

@@ -200,7 +200,7 @@ void test("When the second identical send was created after the first durable UU
 //
 // Comparing the two verbatim fails: the server's text carries characters the
 // client's never had. The pending entry is then never retired and the user sees
-// their own message twice — once with their photos, once with grey placeholders.
+// their own message twice — once with their photos, once with gray placeholders.
 // A journey walker hit exactly that on 2026-08-24 and reported the app as
 // duplicating their message.
 void test("The client's optimistic entry keeps the user's photos as image blocks, which...", async (t) => {

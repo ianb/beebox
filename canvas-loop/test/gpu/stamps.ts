@@ -1,6 +1,6 @@
 // Stamp strokes for the GPU `dabs` entry (canvas-loop-gpu-brushes.subplan.md,
-// chunk 3): hue and light jitter on every tip and on colours where the HSL
-// conversion has edge cases (grey, a hue near 0°/360°, near white and black),
+// chunk 3): hue and light jitter on every tip and on colors where the HSL
+// conversion has edge cases (gray, a hue near 0°/360°, near white and black),
 // under a rotation and a non-uniform scale; dabs the stamp rule skips (alpha 0 at
 // zero pressure, radii falling through 0.05); and the extremes of scatter,
 // sizeJitter and wobble, for the mark's box.
@@ -10,8 +10,8 @@ export const STAMPS_SIZE = { width: 320, height: 240 };
 
 export function drawJitter(v: View): Drawing {
   const out: Drawing[] = [];
-  const colours = ["#c0392b", "#808080", "#ff0010", "#f2f0ff", "#0a0a14", "#2f6b3a"];
-  for (const [i, stroke] of colours.entries()) {
+  const colors = ["#c0392b", "#808080", "#ff0010", "#f2f0ff", "#0a0a14", "#2f6b3a"];
+  for (const [i, stroke] of colors.entries()) {
     const y = 20 + i * 18;
     out.push(v.curve([[20, y], [70, y - 8], [130, y + 6]], false, { stroke, weight: 10, brush: { preset: "chalk", hueJitter: 40, lightJitter: 0.25 } }));
     out.push(v.curve([[150, y], [200, y + 6], [240, y - 4]], false, { stroke, weight: 3, brush: { preset: "pencil", hueJitter: 180, lightJitter: 1 } }));

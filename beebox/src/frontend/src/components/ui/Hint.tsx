@@ -6,7 +6,7 @@ export interface HintProps {
   children: ReactNode;
   /** Outer-layout classes (margin, padding, flex item, sizing, position). */
   className?: string;
-  /** Take the colour from the enclosing card's material. Defaults to the nearest Card's. */
+  /** Take the color from the enclosing card's material. Defaults to the nearest Card's. */
   material?: boolean;
 }
 

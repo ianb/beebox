@@ -32,7 +32,7 @@ tag to accept extra child types that another schema doesn't. The tag's
 attributes and rendering stay identical; only the child-type allow-list
 may widen.
 
-Why: shared vocabulary means an agent that learns a tag once recognises
+Why: shared vocabulary means an agent that learns a tag once recognizes
 it everywhere. Same-name-different-shape is a constant source of
 confusion and validation failure, and it forecloses cross-schema reuse.
 
@@ -66,7 +66,7 @@ one ingredient list per section.
 
 ### Why this needs to change
 
-Real recipes don't fit that mould. The forced reshapes:
+Real recipes don't fit that mold. The forced reshapes:
 
 - A pasta recipe with its own sauce → two `<section>` blocks pretending
   to be parallel when they're nested.
@@ -397,7 +397,7 @@ plan ships as a whole.
 
 3. **Renderer cost for `{% source %}` in dense documents.** A doc with
    30 sourced spans could be visually noisy. Worth dogfooding before
-   optimising the renderer; the answer might be "fewer source tags per
+   optimizing the renderer; the answer might be "fewer source tags per
    doc" rather than "smaller chips."
 
 4. **Markdoc round-trip reliability — RESOLVED, do not use `format()`

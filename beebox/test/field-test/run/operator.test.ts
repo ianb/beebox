@@ -145,7 +145,7 @@ void test("The session pins the scenario's operator model and hands the SDK the 
   });
 
   // The debrief comes *after* the work, never before — the questions must not prime
-  // the behaviour they ask about. Each question is asked on its own turn, so a
+  // the behavior they ask about. Each question is asked on its own turn, so a
   // skipped one is identifiable; answers are stored verbatim.
 
   const questions = debriefQuestions(["Did the recipe look right when you found it again?"]);

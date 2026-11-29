@@ -146,7 +146,7 @@ async function probeTextLayer(
   if (!sample.ok) {
     console.warn(`[scan] ${sample.error} on ${path.basename(pdfPath)}; assuming a text layer`);
     // Unmeasured, so claim nothing about quality: `good` keeps the existing
-    // no-poppler behaviour of trusting the layer rather than paying for OCR.
+    // no-poppler behavior of trusting the layer rather than paying for OCR.
     return { hasTextLayer: true, textLayerSource: "assumed", textLayerQuality: "good" };
   }
   const characters = sample.value.replaceAll(/\s/gu, "").length;

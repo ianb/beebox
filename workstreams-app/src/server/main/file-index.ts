@@ -84,7 +84,7 @@ export async function listBrowsablePaths(root: string): Promise<IndexedPath[]> {
 }
 
 /**
- * Subsequence match with a bias toward the basename — the behaviour every
+ * Subsequence match with a bias toward the basename — the behavior every
  * quick-open has, and the reason typing `comstore` finds
  * `bin/lib/comments-store.ts`.
  *

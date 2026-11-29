@@ -246,12 +246,12 @@ No critical gap: the one silent row is a deliberate human act on their own box.
 - Stale ref — n/a.
 - Two agents touching the same card — n/a.
 - Hand-edit drift — ADDRESSED: `"owner"` only; the loader's existing
-  `{}`-on-corrupt behaviour means a broken `box.json` disables the rung, never
+  `{}`-on-corrupt behavior means a broken `box.json` disables the rung, never
   enables it.
 - Fabricated value — n/a.
 - Validation error UX — ADDRESSED: the warn names the box and the field.
 - Partial migration — ADDRESSED: no data migration; a box without the field is
-  today's behaviour; Track 2 lands as one piece so no caller is half-switched.
+  today's behavior; Track 2 lands as one piece so no caller is half-switched.
 
 ## NOT in scope
 

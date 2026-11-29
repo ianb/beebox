@@ -47,8 +47,8 @@ export function displayFromRef(ref: string): string {
     ? noLead.slice(noLead.lastIndexOf("/") + 1)
     : noLead;
   const stripped = basename.replace(/\.[^.]+\.card$/, "");
-  const humanised = stripped.replace(/[_-]+/g, " ").trim();
-  return humanised === "" ? ref : humanised;
+  const humanized = stripped.replace(/[_-]+/g, " ").trim();
+  return humanized === "" ? ref : humanized;
 }
 
 /** Read a string attribute, defaulting to "". */

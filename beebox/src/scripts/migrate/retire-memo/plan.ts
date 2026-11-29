@@ -10,7 +10,7 @@
  * Per memo:
  * - Title: `title:`; else a leading `# Heading` (removed from the body); else
  *   the first non-empty line of the body or transcription, markdown markers
- *   stripped, cut at 80 characters; else the humanised filename.
+ *   stripped, cut at 80 characters; else the humanized filename.
  * - `status`, `type` and `created` go. A recording keeps `created` as its audio
  *   card's `via.at`.
  * - `source` becomes `via: {channel}`. `context.url` (with `title` as `label`)

@@ -47,7 +47,7 @@ Leaning:
 - canvas-loop ships its own Markdown renderer pinned to a written spec (CommonMark plus tables, strikethrough, task lists), so a popup renders the same in a box card, an exhibit, or the dev page. Sketches cannot import npm packages, so it must be native. Load it only when a sketch opens a popup (a small CommonMark parser is roughly 30–50 KB minified).
 - Sanitized: raw HTML shows as text; links must be http(s) and open in a new tab; images only from declared images or https.
 - `#msg:<name>` links arrive in `update` as messages, so cards can link to other things in the figure.
-- Theming only through named CSS custom properties (`--cl-popup-*`), as the key-focus colours are; the popup sits in its own style scope.
+- Theming only through named CSS custom properties (`--cl-popup-*`), as the key-focus colors are; the popup sits in its own style scope.
 - Headless: the same parser feeds canvas-loop's text drawing (bold, italic, underlined links, simple tables).
 - Purity is a convention, not enforced: meaningful state belongs in the model, or it is lost in replays and comments.
 

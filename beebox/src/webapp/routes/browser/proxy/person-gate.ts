@@ -15,7 +15,7 @@
  * `Host` (the hub and the dev router both use `changeOrigin`), so the
  * request's `Host` often is not the origin the browser used. Three answers
  * count as same-origin: `Origin` equals the request's own origin
- * (`request.protocol` and `request.host`, which honour `X-Forwarded-*`),
+ * (`request.protocol` and `request.host`, which honor `X-Forwarded-*`),
  * `Origin` equals the box's configured public URL, or the browser itself says
  * `Sec-Fetch-Site: same-origin`.
  */

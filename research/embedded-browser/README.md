@@ -1,6 +1,6 @@
 # Embedded shared browser (2026-10-29)
 
-The boxholder's ask: a browser inside beebox that the box agent and the person both work in. The person sees and drives it in a card or panel on desktop and phone. The agent drives the same live session (navigate, read the page, click, fill). Either side hands off to the other: the agent stops at a login or captcha, the person takes over, then hands back. Strong preference for open source. Anchor issue: [agent browser scoped to box](../../issues/features/2026-06-12-agent-browser-scoped-to-box.md); neighbours: [agent cannot see its own visual work](../../issues/closed/features/2026-10-29-box-agent-cannot-see-its-own-visual-work.md), [interface screenshots](../../issues/features/2026-10-05-box-agent-interface-screenshots.md).
+The boxholder's ask: a browser inside beebox that the box agent and the person both work in. The person sees and drives it in a card or panel on desktop and phone. The agent drives the same live session (navigate, read the page, click, fill). Either side hands off to the other: the agent stops at a login or captcha, the person takes over, then hands back. Strong preference for open source. Anchor issue: [agent browser scoped to box](../../issues/features/2026-06-12-agent-browser-scoped-to-box.md); neighbors: [agent cannot see its own visual work](../../issues/closed/features/2026-10-29-box-agent-cannot-see-its-own-visual-work.md), [interface screenshots](../../issues/features/2026-10-05-box-agent-interface-screenshots.md).
 
 | Document | Contents |
 |---|---|
@@ -51,7 +51,7 @@ Integration work, none of it a viewer:
 |---|---|---|
 | agent-browser for the agent (`bbx browser`) and its dashboard for the person, desktop only | **adopt** | Boxholder direction 2026-10-29; dashboard input verified in code ([agent-browser-dashboard.md](agent-browser-dashboard.md)); already wrapped by `bin/browse`; box agents take tools as `bbx` commands (`skipMcpDiscovery: true`) |
 | Paste patch upstream in agent-browser | **adapt** | Logins with a password manager; small change in `viewport.tsx` |
-| Agent self-pause at logins, captchas, payments and account creation | **adopt** | Box guidance only; copies ChatGPT agent and Gemini behaviour ([hosted-and-agent-interfaces.md](hosted-and-agent-interfaces.md)) |
+| Agent self-pause at logins, captchas, payments and account creation | **adopt** | Box guidance only; copies ChatGPT agent and Gemini behavior ([hosted-and-agent-interfaces.md](hosted-and-agent-interfaces.md)) |
 | Profile per box outside git and `_tmp/` | **adopt** | [beebox-today.md](beebox-today.md) §6; Chrome 136 requires a non-default profile for CDP |
 | Beebox-built viewer, agent CDP proxy and control state | **reject** | Boxholder direction 2026-10-29; first recommendation of this survey |
 | Phone support (touch, soft keyboard; Kernel images' client code) | **later** | Desktop only by decision; the dashboard sends no touch and raises no keyboard |

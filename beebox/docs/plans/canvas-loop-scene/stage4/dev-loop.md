@@ -31,7 +31,7 @@ Row 38 was fixed after the drawing round (finding 6).
 **Chunk 3 of the scene core plan** (`beebox/docs/implemented-plans/canvas-loop-scene-core.subplan.md`,
 Track 3): rows 42 and 43 fixed, rows 47–56 added and passing (label overlap,
 removed calls, the off-canvas fold, node paths in render errors, a canvas at
-the texture limit, browser colours, three more faint-mark rows and one that
+the texture limit, browser colors, three more faint-mark rows and one that
 must not warn). Now 56 rows: **20 pass** (the 18, and rows 54 and 55, which
 must stay quiet), **33 gaps fixed**, **3 gaps left** (rows 37, 41, 45), which are follow-ups: see "Follow-ups"
 below. Since chunk 2 a transcript warning reads `**[frame N]** warn: …`; an
@@ -73,8 +73,8 @@ end-of-run warning carries the last frame's number.
 | 11 | Unknown blend (`unknown-blend`) | error: the blend name and the list | pass | — |
 | 12 | Unknown effect (`unknown-effect`) | error: the effect name and the list | pass | — |
 | 13 | Misspelt style key (`unknown-style-key`) | error: the call, the key, the valid keys | pass | — |
-| 14 | Colour that does not parse (`bad-colour`) | error: the call, the field, the colour, the line | gap fixed | Failed at render, after `draw`, as `"#ggg" is not a CSS colour` with no call or line. The runner's recorder now parses colours at the call. |
-| 15 | Effect colour that does not parse (`bad-effect-colour`) | error: `effects.glow.color`, the colour, the line | gap fixed | As row 14. |
+| 14 | Color that does not parse (`bad-color`) | error: the call, the field, the color, the line | gap fixed | Failed at render, after `draw`, as `"#ggg" is not a CSS color` with no call or line. The runner's recorder now parses colors at the call. |
+| 15 | Effect color that does not parse (`bad-effect-color`) | error: `effects.glow.color`, the color, the line | gap fixed | As row 14. |
 | 16 | `v.*` after `draw` returned (`view-after-draw`) | error: the call, "outside draw" | gap fixed | Silently added to the previous frame's scene. |
 | 17 | `place` of a Picture kept from an earlier frame (`old-picture`) | error: `place`, the picture, "earlier frame", what to do | gap fixed | Was accepted, bypassing deps. |
 | 18 | A group body throws (`throw-in-group`) | error: the frame, the step, the message, the line | gap fixed | No transcript; see "Fixes that apply to every row". |
@@ -102,7 +102,7 @@ end-of-run warning carries the last frame's number.
 | 40 | Hatching without `amount` (`hatching-no-amount`) | error: `effects.hatching.amount`, the range | pass | — |
 | 41 | Hatching over one flat tone (`flat-hatching`) | warning: hatching, tone | gap left | Proposal below. |
 | 42 | A brushed mark too faint to see (`faint-mark`) | warning: faint, the percentage, `gesture({ faint: true })`, the line | gap fixed | Chunk 3: in testing mode a variant of each mark's composite draw keeps its peak alpha in a storage buffer, read back per captured frame; group opacities multiply on the CPU. Today's rule: under 8%, at most 8 warnings. |
-| 43 | A character the font has no glyph for (`missing-glyph`) | warning: glyph, the code point, the line | gap fixed | Chunk 3: checked at the `v.text` call by the glyph atlas's rasteriser. Headless only, as today. |
+| 43 | A character the font has no glyph for (`missing-glyph`) | warning: glyph, the code point, the line | gap fixed | Chunk 3: checked at the `v.text` call by the glyph atlas's rasterizer. Headless only, as today. |
 | 44 | Blur under a skew (`skewed-effects`) | error: skew, group, "not supported", the line | gap fixed | Failed at render with no line. Now checked at the call too; a picture placed under a skew still fails at render. |
 | 45 | Effect groups nested 30 deep (`deep-nesting`) | warning: passes, cost | gap left | Proposal below. |
 | 46 | Group opacity 50 for 50% (`opacity-out-of-range`) | error: opacity, 0..1, 50 | pass | — |
@@ -115,7 +115,7 @@ end-of-run warning carries the last frame's number.
 | 53 | An opaque ink line in a group at 5% (`faint-in-group`) | warning: faint, 5%, the line | gap fixed | Chunk 3: group opacity multiplies the peak. 2026-11-16: no longer warns; group and placement opacity are left out so fades stay quiet. |
 | 54 | An opaque marker (`opaque-marker`) | none | pass | Must not warn: it peaks at 70%, the marker preset's opacity. |
 | 55 | A translucent pencil line with `gesture({ faint: true })` (`faint-on-purpose`) | none | pass | The gesture marks it as intended. |
-| 56 | A bad colour in the browser (browser colours) | error at the call: the call, the field, the colour | gap fixed | Chunk 3: the browser recorder parses colours at the call with a parser made at mount. The case is in `canvas-loop/test/browser/scene/surface.test.ts`; `cases.ts` runs headless only. |
+| 56 | A bad color in the browser (browser colors) | error at the call: the call, the field, the color | gap fixed | Chunk 3: the browser recorder parses colors at the call with a parser made at mount. The case is in `canvas-loop/test/browser/scene/surface.test.ts`; `cases.ts` runs headless only. |
 
 ## Gaps left, with proposals
 
@@ -151,8 +151,8 @@ All three were fixed in chunk 3 (rows 50, 51 and 56).
   at render (an effect under a placed picture's skew, a layer over the
   texture limit) name only the picture or nothing. Proposal: the renderer
   keeps the path while lowering and adds it to `GpuRenderError`.
-- **The browser parses colours at render.** The browser mount's recorder is
-  made before the GPU code loads, so it has no colour parser; a bad colour
+- **The browser parses colors at render.** The browser mount's recorder is
+  made before the GPU code loads, so it has no color parser; a bad color
   there fails at render, without the call. Proposal: give it a parser from
   the page's 2D canvas.
 - **A canvas exactly as wide as the largest texture (8192) fails** for a shape
@@ -247,21 +247,21 @@ frame 0: error in draw: SketchUsageError: Sketch API misuse: group effects: unkn
 **unknown-style-key**
 
 ```
-frame 0: error in draw: SketchUsageError: Sketch API misuse: rect: unknown style key "colour" (fill, stroke, weight, brush, gesture, blend, erase, dash, cap, join, material, effects)
+frame 0: error in draw: SketchUsageError: Sketch API misuse: rect: unknown style key "color" (fill, stroke, weight, brush, gesture, blend, erase, dash, cap, join, material, effects)
   at test/scene-spike/dev-loop/cases.ts:143:20
 ```
 
-**bad-colour**
+**bad-color**
 
 ```
-frame 0: error in draw: SketchUsageError: Sketch API misuse: rect fill "#ggg" is not a CSS colour (for example "#2a9d8f", "rgba(42,157,143,0.5)" or "teal")
+frame 0: error in draw: SketchUsageError: Sketch API misuse: rect fill "#ggg" is not a CSS color (for example "#2a9d8f", "rgba(42,157,143,0.5)" or "teal")
   at test/scene-spike/dev-loop/cases.ts:150:20
 ```
 
-**bad-effect-colour**
+**bad-effect-color**
 
 ```
-frame 0: error in draw: SketchUsageError: Sketch API misuse: group effects.glow.color "warm yellow" is not a CSS colour (for example "#2a9d8f", "rgba(42,157,143,0.5)" or "teal")
+frame 0: error in draw: SketchUsageError: Sketch API misuse: group effects.glow.color "warm yellow" is not a CSS color (for example "#2a9d8f", "rgba(42,157,143,0.5)" or "teal")
   at test/scene-spike/dev-loop/cases.ts:157:20
 ```
 

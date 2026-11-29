@@ -1,6 +1,6 @@
 // Draw a mesh batch (mesh-place.ts) straight onto the layer that holds it,
 // in its place among that layer's items (draws.ts): band by band (at most
-// BAND rows each), each band one render pass with 4× multisampled colour and
+// BAND rows each), each band one render pass with 4× multisampled color and
 // depth-stencil, cleared, resolved, then composited over the layer (normal
 // blend: a batch is opaque, normal and unclipped). So a batch keeps no layer
 // of its own, and the multisampled targets are one band tall. Ops run in
@@ -8,7 +8,7 @@
 // skipped): shape draws compare the stencil equal to their clip level and
 // depth `less` (shader-mesh.ts); entering a clip at level k increments where
 // the stencil is k − 1 (so the members of a union count once), leaving
-// decrements where it is k; neither writes colour or depth.
+// decrements where it is k; neither writes color or depth.
 import type { Slice } from "./arena.js";
 import type { Frame } from "./frame.js";
 import { beginPass, timed } from "./frame.js";
@@ -41,7 +41,7 @@ const BAND = 512;
 const BUCKET = 512;
 /** Frames a target is kept unused (two seconds at 60 frames/s). */
 const KEEP_FRAMES = 120;
-/** Bytes per target px: 4 samples of colour and of depth-stencil, and the resolve. */
+/** Bytes per target px: 4 samples of color and of depth-stencil, and the resolve. */
 const PX_BYTES = SAMPLES * 8 + 4;
 const UNIFORM_STRIDE = 256;
 

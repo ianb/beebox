@@ -86,7 +86,7 @@ export const issueSchema = z.object({
 });
 
 /**
- * One "Related" row under an open issue: a nearest neighbour by embedding,
+ * One "Related" row under an open issue: a nearest neighbor by embedding,
  * ranked exactly as `bin/issues similar <path> --all --docs` ranks it (same
  * index, same cache, same scores) — the browser is a second caller of that
  * ranking, never a second implementation of it.

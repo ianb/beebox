@@ -16,7 +16,7 @@ Nav buttons raised to `z-20`, and the close/counter cluster to `z-30`. The
 second half matters: the cluster lives *inside* the figure at `z-10`, so raising
 only the arrows would have made a `z-20` arrow paint over the **close button**
 for a short wide image (the cluster is positioned against the figure's top-right
-while an arrow is against the viewport's vertical centre — those converge as the
+while an arrow is against the viewport's vertical center — those converge as the
 figure gets shorter). Trading a hidden back arrow for an unclickable close button
 would have been a worse bug. Explicit stack is now backdrop `0` < figure `10` <
 arrows `20` < controls `30`.

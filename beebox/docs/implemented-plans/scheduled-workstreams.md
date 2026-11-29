@@ -201,7 +201,7 @@ script that checks box health) but not a substrate.
   `issues/AGENTS.md` `priority:`; `fyi` means "something new, nothing to do".
 - **Overdue** — derived: `now - lastRunAt > cadence + grace`. Never stored.
   A never-run schedule is *due* but not overdue (no `lastRunAt` to measure
-  from; calling a fresh enrolment overdue on day one would cry wolf).
+  from; calling a fresh enrollment overdue on day one would cry wolf).
 - **Tick** — the one launchd job: `bin/schedules tick`, every 15 minutes.
 
 ## Tracks / scope
@@ -651,7 +651,7 @@ decision noted in Track E and NOT in scope.
   file and the Zod path. ADDRESSED (Track E).
 - **Transition state** — during Track F, an old plist and the new tick both
   run the SDK job. ADDRESSED: `bin/schedules install` boots out the two old
-  labels; Track F deletes the scripts in the same chunk as enrolment.
+  labels; Track F deletes the scripts in the same chunk as enrollment.
 
 ## NOT in scope
 

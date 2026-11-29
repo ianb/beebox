@@ -169,7 +169,7 @@ export type RouterAuthDecision =
 function pathnameOf(url: string): string {
   const q = url.indexOf("?");
   const noQuery = q === -1 ? url : url.slice(0, q);
-  // Defence in depth only: `classifyRouterRoute` rejects a `#`-bearing target
+  // Defense in depth only: `classifyRouterRoute` rejects a `#`-bearing target
   // outright, so this branch is unreachable from there. Kept so the helper is
   // still correct for any other caller.
   const h = noQuery.indexOf("#");

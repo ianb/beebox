@@ -63,7 +63,7 @@ against.
 Defense in depth, explicitly. **"On the tailnet" must never silently become
 "authenticated as someone"** — and that matters most in the exact case driving
 this, since several family members share the tailnet and identity between them
-is the thing that would be lost. Relevant neighbours:
+is the thing that would be lost. Relevant neighbors:
 
 - [local password auth](2026-07-16-local-password-auth-default-on.md)
   (shipped) changed what `isAuthEnabled()` means.

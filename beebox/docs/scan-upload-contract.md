@@ -185,11 +185,11 @@ Do **not** bump for:
 | Change | Why it is not |
 |---|---|
 | A new optional request header, or a new response field an older client ignores | Additive in both directions; `contractVersion` itself shipped this way. |
-| Anything server-internal the client cannot observe — quarantine layout, promote debounce or GC timing, question-card wording, the upload ledger's shape | The client's behaviour is unchanged, and a bump here trains people to ignore bumps. |
+| Anything server-internal the client cannot observe — quarantine layout, promote debounce or GC timing, question-card wording, the upload ledger's shape | The client's behavior is unchanged, and a bump here trains people to ignore bumps. |
 | Error-message or `reason` text | The client reports `reason` verbatim and never branches on it. |
 | Box-side surfaces — health checks, tRPC procedures, UI | Not on this wire. |
 | A fix that makes the server match what this document already said | The contract did not change; the implementation caught up. |
-| Relaxing a requirement, or dropping a response detail the client already copes with — making `X-Upload-Filename` optional, or omitting `Retry-After` on a `429` | The old client's behaviour is already correct. Check the client before deciding: `parseRetryAfter` (`mac-app/Sources/BeeBoxMacCore/Scan/ScanWire.swift`) already defaults when the header is absent, so that one is a non-event. |
+| Relaxing a requirement, or dropping a response detail the client already copes with — making `X-Upload-Filename` optional, or omitting `Retry-After` on a `429` | The old client's behavior is already correct. Check the client before deciding: `parseRetryAfter` (`mac-app/Sources/BeeBoxMacCore/Scan/ScanWire.swift`) already defaults when the header is absent, so that one is a non-event. |
 
 The row above is the one to read carefully, because it is where a plausible
 reading goes wrong: the question is never "does this touch a limit or a header

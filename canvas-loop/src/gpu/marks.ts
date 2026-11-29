@@ -53,7 +53,7 @@ function growth(set: GpuSet): number {
  * included) grown, for a stamp, by the largest dab, `width / 2 × (1 +
  * sizeJitter / 2)`, and the largest scatter, `scatter × width / 2`; for ink,
  * by the largest capsule radius, `width / 2` (pressure 1); for bristle, by the
- * outermost bristle and its whole thickness, since a strip's mitre reaches up
+ * outermost bristle and its whole thickness, since a strip's miter reaches up
  * to twice its half width plus one pixel; mapped by `e`, plus the edge of a
  * dab's or capsule's quad, one pixel, or a strip's, two. Undefined when the
  * stroke has no samples.
@@ -98,7 +98,7 @@ function smear(set: SmearSet, a: { e: Mat; ratio: number; visible: R; paper: Pap
   return { k: "smear", smear: { prepared: p, lin: [e[0], e[1], e[2], e[3]], tx: e[4], ty: e[5], ratio: a.ratio, reach, size, brush: set.brush, paint: straight, paper: a.paper }, box };
 }
 
-/** The draw for brushed stroke `n` under device transform `matrix` (with its pickup `under` colour, chosen by lowering), or undefined when nothing can be seen. */
+/** The draw for brushed stroke `n` under device transform `matrix` (with its pickup `under` color, chosen by lowering), or undefined when nothing can be seen. */
 export function brushDraw(n: ShapeNode, a: { frame: BrushFrame; matrix: Mat; visible: R; under?: number | undefined }): BrushDraw | undefined {
   const stroke = n.style.brush;
   const paint = n.style.stroke;

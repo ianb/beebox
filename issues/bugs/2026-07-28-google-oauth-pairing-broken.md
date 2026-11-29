@@ -26,7 +26,7 @@ diagnosis so far and the one artifact needed to pin it.
 ## Actual OAuth app state (from the console) + the real options
 
 The app is **External · In production · Unverified**, 7/100 OAuth user cap,
-"Make internal" greyed out (personal `@gmail.com`, no Workspace org). So:
+"Make internal" grayed out (personal `@gmail.com`, no Workspace org). So:
 
 - It is **already in production** — the Testing-mode **7-day refresh-token
   expiry does not apply** (an earlier theory here; corrected). The "unverified

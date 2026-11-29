@@ -12,7 +12,7 @@ Closed 2026-10-20: the boxholder cares about deliberate printable forms, not pri
 
 The card's Print control prints that card alone. The browser's own print
 (Cmd-P) does not go through it. In a check with a chat workspace open, Cmd-P
-printed the workspace tab strip and the card on the grey desk color, followed by
+printed the workspace tab strip and the card on the gray desk color, followed by
 three blank pages: six pages for a three-page card. The blank pages come from
 the workspace's screen-height flex and grid boxes; the Print control's scoped
 rules make those ancestors plain blocks.

@@ -17,7 +17,7 @@ resolution: implemented
 > build a conversation start target and only one carried the model:
 > `everywhere/resolve-conversation.ts` included it, while the fallback in
 > `conversation/use-conversation-machine.ts` set `engine` and dropped `model`.
-> That is precisely the reported behaviour — the engine switches, the model
+> That is precisely the reported behavior — the engine switches, the model
 > resets to that engine's default. The builder is now an exported pure
 > function with its own regression test
 > (`test/frontend/chat/conversation-start-target.doctest.md`); the two tested

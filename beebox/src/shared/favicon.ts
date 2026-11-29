@@ -30,7 +30,7 @@ function escapeXml(text: string): string {
 /**
  * An `href` for `<link rel="icon">` that renders `emoji`.
  *
- * The viewBox is square and the glyph is centred with a baseline that suits a
+ * The viewBox is square and the glyph is centered with a baseline that suits a
  * full-height emoji; `font-size` slightly under the box leaves room for the
  * taller glyphs to avoid clipping.
  */

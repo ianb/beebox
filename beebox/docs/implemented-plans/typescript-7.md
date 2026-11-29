@@ -88,7 +88,7 @@ separately. Not a BIG CHANGE.
 - `beebox/src/core/box/package.ts:13` (in `versions`) *"typescript:
   engine.dependencies?.typescript ?? \"^5.7.0\""* and `:100` *"typescript:
   versions.typescript"* — the box gets the engine's own range.
-- Tests that already pin the behaviour: `beebox/test/core/views/markdown-check.doctest.md`,
+- Tests that already pin the behavior: `beebox/test/core/views/markdown-check.doctest.md`,
   `beebox/test/cli/commands/view/typecheck.doctest.md`,
   `beebox/test/dev/layout/move/ts-edit.doctest.md`, the `scan/` and `move/`
   doctests, and `pnpm smoke` (`beebox/src/scripts/smoke-external-box.ts:269`
@@ -249,7 +249,7 @@ Adopted item is configuration only, so no ACKNOWLEDGEMENTS.md entry.
 ### D. Box scaffold and base tsconfig
 
 - **What:** new boxes get `typescript: ^7.0.2`; the base tsconfig keeps
-  today's types behaviour under 7.0.
+  today's types behavior under 7.0.
 - **Why:** `package.ts:13` reads `engine.dependencies.typescript`, which no
   longer exists after Track B; it would fall back to `^5.7.0`. And
   `beebox/tsconfig.base.json` has no `types`, so under 7.0 a box schema that
@@ -288,7 +288,7 @@ none
 | A 7.0 tree differs from 5.9's for a construct our walkers use | Existing doctests | — | Clear: doctests fail |
 | `.bin/tsc` links to the wrong package | No | — | Clear: chunk B verifies `tsc --version`; add the check to `bin/doctor.ts` |
 | typescript-eslint loads 7.0 by accident (hoisting picks the alias) | No | — | Clear: `pnpm lint` crashes. Verified in chunk B. |
-| A box created before this keeps `typescript ^5.7.0` and the new base config's `types: ["node"]` | `pnpm smoke` scaffolds new boxes only | 5.x accepts `types` | Clear: same behaviour as today |
+| A box created before this keeps `typescript ^5.7.0` and the new base config's `types: ["node"]` | `pnpm smoke` scaffolds new boxes only | 5.x accepts `types` | Clear: same behavior as today |
 | Declaration emit order differs (7.0 sorts union members differently; probe: 2,744 changed lines across 1,175 `.d.ts`, no member changes) | No | — | Silent but harmless: no consumer compares `.d.ts` text (searched `bin/` and `beebox/src/scripts/`) |
 
 ## Agent-flow / user-flow edge cases

@@ -1,5 +1,5 @@
 ---
-title: "`pnpm test <path>` runs the whole suite when it does not recognise the path"
+title: "`pnpm test <path>` runs the whole suite when it does not recognize the path"
 workstream: doctest-usability
 area: dev-tooling
 labels: [testing]

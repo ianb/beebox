@@ -111,7 +111,7 @@ void test("Five processes commit five different files into one box at the same i
   // Attribution is intact. Each commit names exactly the file its own writer wrote,
   // and carries its own trailer — this is the part a per-operation retry could never
   // give, because staging and committing were two separately-raced operations and a
-  // neighbour's staged file could ride along:
+  // neighbor's staged file could ride along:
 
   await t.checkText(await describeLog(box.root, 5), `commit from alpha / by=alpha / files=alpha.md
 commit from bravo / by=bravo / files=bravo.md

@@ -90,7 +90,7 @@ test("clips cut hit areas: a clip scope and a group's clip option", () => {
 });
 
 test("a rotated at: the point is tested in the shape's own coordinates", () => {
-  // A 100 × 10 bar about its centre, turned a quarter: it now runs down from y 50 to 150.
+  // A 100 × 10 bar about its center, turned a quarter: it now runs down from y 50 to 150.
   const s = scene((v) => v.at({ translate: [100, 100], rotate: Math.PI / 2 }, v.rect(-50, -5, 100, 10, { ...FILL, name: "bar" })));
   assert.deepEqual(targetsAt(s, [[100, 140], [140, 100]]), [["bar"], []]);
 });

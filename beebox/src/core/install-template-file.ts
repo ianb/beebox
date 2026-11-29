@@ -5,10 +5,10 @@
  * (procedures, guides, schedules, the personality seed, the root
  * landmark, the briefing). When a template changes upstream, we want to
  * push the new version into boxes — but only if the local copy hasn't
- * been customised. If it has, the new version goes into
+ * been customized. If it has, the new version goes into
  * `_config/_template-updates/<path>` for the boxholder to review.
  *
- * "Has it been customised" is tracked via `_config/template-versions.json`:
+ * "Has it been customized" is tracked via `_config/template-versions.json`:
  * a hash of every template we have ever written cleanly. If the local
  * file's hash matches the last recorded hash, the user hasn't touched
  * it since we installed it — so it's safe to overwrite with the new
@@ -22,7 +22,7 @@
  *
  * For card templates with fields the box owns as per-box STATE rather than
  * definition (a schedule's `enabled` toggle), pass `boxOwnedFields`. Those keys
- * are stripped before the customised-or-not comparison — so a box that only
+ * are stripped before the customized-or-not comparison — so a box that only
  * flipped `enabled` still reads as unmodified stock and takes definition
  * updates — and the box's own values for them are carried onto the written
  * template. See `TemplateMergePolicy` in `src/cards/schema.ts`, which is how a
@@ -158,7 +158,7 @@ export interface InstallTemplateOptions {
    * user-edited and parked.
    *
    * These hashes are of the CANONICAL form — normalized and with any
-   * {@link boxOwnedFields} stripped — so they still recognise a box that has
+   * {@link boxOwnedFields} stripped — so they still recognize a box that has
    * only toggled a box-owned field.
    */
   priorStockHashes?: string[];
@@ -287,7 +287,7 @@ async function removeOneParkedMirror(boxRoot: string, relPath: string): Promise<
  *
  * Lets a caller scope a `priorStockHashes` allowlist to the bootstrap case it
  * was written for — a box whose copy predates tracking. The guide templates
- * deliberately want the broader behaviour (a tracked box carrying a superseded
+ * deliberately want the broader behavior (a tracked box carrying a superseded
  * guide should still take the update), so this is a per-caller choice rather
  * than a change to {@link installTemplateFile}.
  */

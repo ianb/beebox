@@ -17,7 +17,7 @@ function headerOnly(width: number, height: number): Uint8Array {
   return bytes;
 }
 
-/** A decoder that gives `width × height` of one colour, and counts its calls. */
+/** A decoder that gives `width × height` of one color, and counts its calls. */
 function solid(calls: { n: number }): ImageDecoder {
   return async (_bytes, { header }): Promise<DecodedPixels> => {
     calls.n++;

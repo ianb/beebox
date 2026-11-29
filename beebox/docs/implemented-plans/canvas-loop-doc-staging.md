@@ -224,7 +224,7 @@ No adopted item copies code, so no ACKNOWLEDGEMENTS.md entry.
     |---|---|---|
     | `contract.md` | TEA intro, Contract, Frame-N guarantee, Events file, The discipline, Worked example | 7.2k |
     | `draw-basics.md` | Drawing, Mistakes and what you see, Other `View` members | 5.8k |
-    | `draw-styles.md` | Styles; BRUSHES Gradients, Colour tips, Transforms | 4.0k |
+    | `draw-styles.md` | Styles; BRUSHES Gradients, Color tips, Transforms | 4.0k |
     | `draw-shapes.md` | Shapes; BRUSHES Shapes, Shape helpers | 3.3k |
     | `draw-text.md` | Text | 4.5k |
     | `draw-layout.md` | Scopes, Layout | 4.3k |
@@ -239,7 +239,7 @@ No adopted item copies code, so no ACKNOWLEDGEMENTS.md entry.
     | `sound-samples.md` | Recorded sounds, The rules of voices | 4.4k |
     | `embed-html.md` | Dual-export entries | 2.4k |
     | `perf.md` | Performance; BRUSHES Seeing what you made, Cost warnings, Faint marks | 7.4k |
-    | `brush-strokes.md` | BRUSHES intro, Brushes, Colour variation, Smudge and wet paint | 6.2k |
+    | `brush-strokes.md` | BRUSHES intro, Brushes, Color variation, Smudge and wet paint | 6.2k |
     | `brush-gestures.md` | Gestures, Paper, Determinism | 2.6k |
     | `effects.md` | Groups, blend, erase; Effects | 4.7k |
     | `effect-shader.md` | Your own shader | 1.8k |
@@ -261,9 +261,9 @@ No adopted item copies code, so no ACKNOWLEDGEMENTS.md entry.
 - **What.** Stage D's docs on a checkout with the diagnostics plan's runtime commits applied as a pinned diff. No doc change.
 - **Why.** Tests whether advisory warnings cut check rounds and doc reads after D, and which core rules a warning can teach instead.
 - **Direction.** Apply the diagnostics plan's runtime commits only; leave out its doc, example and lint changes. Warnings are advisory: they print to the terminal and `transcript.md`, and `cli run` exits 0. Record for each build: the warnings each run printed, whether the agent changed the sketch after a warning, and the warnings left at its last run. A warning left in place is recorded, not counted as a failed build. Run 2 builds per brief.
-  - E is the diagnostics package as one increment: changed thresholds and reporting of the same-drawing warnings, plus the voice-drop warning. D's docs stay fixed, so where D's text states the old behaviour (for example the 60-redraw window, `TEA.md:1074`: "A run warns after 60 redraws for new models or params", carried into `perf.md`), the mismatch is listed in E's report as part of the comparison.
+  - E is the diagnostics package as one increment: changed thresholds and reporting of the same-drawing warnings, plus the voice-drop warning. D's docs stay fixed, so where D's text states the old behavior (for example the 60-redraw window, `TEA.md:1074`: "A run warns after 60 redraws for new models or params", carried into `perf.md`), the mismatch is listed in E's report as part of the comparison.
   - E preflight on the pinned delta over D: one warning-only run (exit 0, warning printed) and one error run (exit 1). Every doc citation in an emitted message must name a topic file that exists on D; a message that cites TEA.md (the sibling plan's voice-drop text may) is rewritten in the pinned delta and noted.
-- **Depends on.** The revised diagnostics plan's track list and its exit-code behaviour: being revised now; UNVERIFIED until it lands. Whether its runtime commits apply cleanly without its doc commits: UNVERIFIED.
+- **Depends on.** The revised diagnostics plan's track list and its exit-code behavior: being revised now; UNVERIFIED until it lands. Whether its runtime commits apply cleanly without its doc commits: UNVERIFIED.
 - **First implementation chunk.** None until the diagnostics plan lands.
 
 ### Track 5: rollout
@@ -394,7 +394,7 @@ New agent-facing concepts: the start file, topic files, the stated need. Entries
 2. The music-box brief and its interaction script. (Harness only.)
 3. Stage A: a stage checkout at the current commit, 2 builds × 2 briefs.
 4. Track 2: first-chunk facts, `PRODUCE.md`, `facts.test.ts`; stage-C production on a branch `doc-stage-c`; checkout; 4 builds.
-5. Analyse A and C; evidence commit. Report to the boxholder with the BIG CHANGE estimate and the run budget for B, D and E.
+5. Analyze A and C; evidence commit. Report to the boxholder with the BIG CHANGE estimate and the run budget for B, D and E.
 6. If approved: stage B (the C snapshot without its index) only if C's effect needs attributing between core and index; track 3 seeding and stage D; 4 builds each. Then the tier follow-up.
 7. Analysis and decision (R0–R5); removal runs if R3 triggers; record results in this plan.
 8. Stage E after the diagnostics plan lands; 4 builds.
@@ -581,9 +581,9 @@ The existing head-to-head runs stay as a reference column, not a stage. Results 
 **Run cost.** From the recomputed figures (excluding physics run 1): 1.8–3.3M tokens processed per canvas-loop build, 90–98% cache reads. A and C: about 15–26M processed. All 24: about 45–80M. Judging: a cross-model judge only for a large gap, about 1–2 calls per stage. Dollar cost is not computed; the script reports the cache split so it can be priced.
 
 **Scorecard per build** (fixed before stage A runs).
-- *Required behaviour*: each brief checklist item, met / partly / not met. Audio from the harness's audio-start count. Motion and timing from the acceptance script's latency and the video pass.
-- *Discovered capabilities*, one column each, never summed: music box: `u.scaleNote`, an instrument, an own shader, `v.picture` for the cabinet, `/random`, `/motion`, HTML-driven params; worksheet: `v.picture` for static art, `mountSketch` host params (marked "template-provided": `briefs/common.md:63` and the template already show it, so its use is weak evidence of discovery). Read from the sketch source. A hand-written alternative meets the required behaviour and counts as not discovered.
-- *Music box notes*: the note sequence and one sound per gesture, checked from the events file's audio-start count plus a code read of the note choice. An instrument playing hard-coded pitches meets the behaviour and does not get the `u.scaleNote` column.
+- *Required behavior*: each brief checklist item, met / partly / not met. Audio from the harness's audio-start count. Motion and timing from the acceptance script's latency and the video pass.
+- *Discovered capabilities*, one column each, never summed: music box: `u.scaleNote`, an instrument, an own shader, `v.picture` for the cabinet, `/random`, `/motion`, HTML-driven params; worksheet: `v.picture` for static art, `mountSketch` host params (marked "template-provided": `briefs/common.md:63` and the template already show it, so its use is weak evidence of discovery). Read from the sketch source. A hand-written alternative meets the required behavior and counts as not discovered.
+- *Music box notes*: the note sequence and one sound per gesture, checked from the events file's audio-start count plus a code read of the note choice. An instrument playing hard-coded pitches meets the behavior and does not get the `u.scaleNote` column.
 - *Stage E only*: warnings printed, warnings acted on, warnings left at the last run.
 
 **Measurement per build.** From `tools/doc-use.ts`: requests, tool calls, images, the four token figures, doc bytes by file or section, stated needs, source reads by topic, bypass reads, doc failures, unused reads. From the harness: acceptance pass or fail. Completeness: the driving session checks each checklist item against the stills and `REPORT.md`. Quality: no judge unless a build misses a checklist item every stage-A build met, or the stills show an obvious drop.
@@ -597,6 +597,6 @@ The existing head-to-head runs stay as a reference column, not a stage. Results 
 - **R5 (what ships).** The multi-file shape ships (boxholder). If D passes the gate and is not worse than C beyond the A-vs-A difference, ship it after the tier follow-up. If D fails the gate or costs clearly more, see *Open design questions* 1.
 - **E.** If a core rule's warning fired and the agent fixed the sketch in every E build that broke it, the fact gets `diagnostic:` evidence and becomes a candidate to move to `topic`; that move is tested in a later batch, not in E.
 
-**Done when.** Stages A, C and D are run and analysed (B if run), the decision is recorded in this plan with the per-stage table, every block of TEA.md and BRUSHES.md reconciles to a fact, the rollout chunks pass their unit tests, and the twelve `dev-cl-*` audits answer right. Stage E is recorded when the diagnostics plan lands.
+**Done when.** Stages A, C and D are run and analyzed (B if run), the decision is recorded in this plan with the per-stage table, every block of TEA.md and BRUSHES.md reconciles to a fact, the rollout chunks pass their unit tests, and the twelve `dev-cl-*` audits answer right. Stage E is recorded when the diagnostics plan lands.
 
 **No data migration.** Docs and code only.

@@ -217,7 +217,7 @@ void test("A name past the boundary's limit is shortened to fit.", async (t) => 
 //
 // The scan reports an `id` only when it is a well-formed address
 // (`shared/control-address.ts`), because that is the only kind `bin/browse` can
-// interpolate into a selector and the app can honour as a `control:` link. This is
+// interpolate into a selector and the app can honor as a `control:` link. This is
 // what the app used to put on a workspace tab and a card's properties button: an
 // `encodeURIComponent`'d card path and a React `useId` value, both outside the
 // grammar, both reported here with no address at all while the control itself was
@@ -384,7 +384,7 @@ void test("ARIA does not let a region take its name from what is inside it, and 
   );
 });
 
-// ## An unrecognised explicit role is counted too
+// ## An unrecognized explicit role is counted too
 //
 // Every omission gets a number. An element carrying an explicit `role` the scan
 // does not report — a `dialog`, a `list`, or an author's typo, which look identical
@@ -413,7 +413,7 @@ void test("Every omission gets a number.", async (t) => {
   );
 
   // A zero-sized element with an unknown role is not on screen in any sense the user
-  // would recognise, so it is not counted either:
+  // would recognize, so it is not counted either:
 
   t.check(scan("<div role=\"dialog\" data-test-rect=\"0,0,0,0\">…</div>"), {
     entries: [],
@@ -487,7 +487,7 @@ void test("DesktopComposerRow (hidden sm:flex) and the mobile row (sm:hidden) re
 
 // Resolution cannot see it — `getElementById` returns the first in document order
 // — which is why uniqueness is enforced upstream by axe in the tours and reported
-// here as a second line of defence.
+// here as a second line of defense.
 //
 // ## The entry cap
 //

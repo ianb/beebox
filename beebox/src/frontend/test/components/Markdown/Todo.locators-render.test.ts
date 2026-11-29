@@ -42,7 +42,7 @@ const body = [
   "{% todo %}Order lumber{% /todo %} and {% todo due=\"2026-09-15\" %}book the inspector{% /todo %}",
   "",
   "{% todo %}",
-  "Pick a stain colour",
+  "Pick a stain color",
   "{% /todo %}",
 ].join("\n");
 
@@ -105,7 +105,7 @@ void test("A tick sends the todo's words for the server to compare with what the
     "{% todo %}Call the [roofer](https://example.com) back{% /todo %}",
     "",
     "{% todo %}",
-    "Pick a stain {% see-also ref=\"Stains.doc.card\" %}options{% /see-also %} colour",
+    "Pick a stain {% see-also ref=\"Stains.doc.card\" %}options{% /see-also %} color",
     "{% /todo %}",
   ].join("\n");
   const linkedAst = parse(linked);
@@ -115,11 +115,11 @@ void test("A tick sends the todo's words for the server to compare with what the
   t.check([rendered, extracted.ok ? extracted.items.map((item) => item.text) : extracted.message], [
     [
       "Call the roofer back",
-      "Pick a stain colour",
+      "Pick a stain color",
     ],
     [
       "Call the roofer back",
-      "Pick a stain colour",
+      "Pick a stain color",
     ],
   ]);
 

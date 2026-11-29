@@ -110,12 +110,12 @@ canvas keeps its aspect ratio and pointer input stays accurate.
   ([html-layer.md](html-layer.md)). Ctrl and Meta combinations stay with the
   browser.
 - `use: "all"` engages only by a press or Enter (the pill says "Enter to
-  start" when tabbed to), draws its brackets in its own colour, and Esc
+  start" when tabbed to), draws its brackets in its own color, and Esc
   stops it while keeping focus.
 - `mountSketch(mount, { engage: "page" })` engages once at start, for a
   figure that is the whole page (`cli page` does this); anything the
   person does first cancels it.
-- Theme the states with CSS variables: colours `--cl-keys-wants`,
+- Theme the states with CSS variables: colors `--cl-keys-wants`,
   `--cl-keys-ring`, `--cl-keys-ring-all`, `--cl-keys-pill-ink`,
   `--cl-keys-pill-paper`; sizes `--cl-keys-bracket`,
   `--cl-keys-bracket-engaged`, `--cl-keys-bracket-width`,

@@ -44,7 +44,7 @@ State afterwards — the two records DISAGREE, which is the diagnostic signature
 Verified the running box child had the latest fix (`fcbc67dc`, `coinedEngineFor`
 present in `dist/cli.mjs`, child started 06:06 local). So the resolver fix holds
 and yet the run started on codex. The three prior fixes, for the record:
-`5fed638d` (resolveStartEngine honours requested), `2fd3b175` (registry passes
+`5fed638d` (resolveStartEngine honors requested), `2fd3b175` (registry passes
 reservation.engine into session options), `fcbc67dc` (module-level coined-id →
 engine map consulted by both resolvers). The registry-level doctest
 (`test/core/chat-session-registry.doctest.md` (moved to `beebox/test/core/chat/session/registry.doctest.md`), "a coined reservation's engine

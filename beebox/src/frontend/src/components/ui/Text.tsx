@@ -31,7 +31,7 @@ export interface TextProps {
   /** Outer-layout classes (margin, padding, flex item, sizing, position). */
   className?: string;
   title?: string;
-  /** Take the colour from the enclosing card's material (`card-ink`/`card-soft`) instead of the app palette. Defaults to the nearest Card's. */
+  /** Take the color from the enclosing card's material (`card-ink`/`card-soft`) instead of the app palette. Defaults to the nearest Card's. */
   material?: boolean;
 }
 

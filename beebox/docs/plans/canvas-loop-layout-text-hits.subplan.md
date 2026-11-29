@@ -57,7 +57,7 @@ sent.
 - Measure: `v.bounds(drawing)` alone, no flow layout. It removes the second
   measure function; it does not remove the cursor.
 - Text runs: no code. Unicode has subscript and superscript digits (`H₂O`,
-  `10⁻³`). Rejected as the answer, by a probe of the headless rasteriser
+  `10⁻³`). Rejected as the answer, by a probe of the headless rasterizer
   (`scratch/layout-text-hits-plan/glyph-probe.ts`, output beside it):
   in `sans-serif` and `serif`, `₂`, `₃`, `⁻` and `⁴` measure exactly as the
   missing-glyph mark U+10FFFD (width 18.00, ascent 15.00 at 24 px), so they
@@ -313,7 +313,7 @@ Existing names kept: `Drawing`, `DrawingNode`, `SceneNode`, `Scene`,
   picture bodies. `msg.target === msg.targets[0]`. Empty when nothing named
   is under the pointer.
 - **Scripted aim** (new): an events-file mouse entry with `"target":
-  "pan-left"` and no `x`/`y`. The runtime aims at the centre of the layout
+  "pan-left"` and no `x`/`y`. The runtime aims at the center of the layout
   box of the topmost hit area named so in the hit scene.
 - **Text run** (new, Track C; type `TextRun`): `string | { text, sub?, sup?,
   style? }`. Text content becomes `string | readonly TextRun[]`. A run
@@ -351,7 +351,7 @@ Existing names kept: `Drawing`, `DrawingNode`, `SceneNode`, `Scene`,
     others and says what `y` is: `"top"` (default) tops at `y`; `"middle"`
     middles at `y`; `"bottom"` bottoms at `y`; `"baseline"` baselines at `y`,
     a child with no baseline by its bottom (CSS 2.1). `align` places the
-    whole row about `x`: left edge, centre or right edge.
+    whole row about `x`: left edge, center or right edge.
   - `column`: children top to bottom. `align` aligns each child to the
     others and says what `x` is; `valign` places the whole column about `y`.
     The column's baseline is its first child's.
@@ -504,13 +504,13 @@ Existing names kept: `Drawing`, `DrawingNode`, `SceneNode`, `Scene`,
   4. **Scripted aim.** `TeaScriptEvent`'s mouse entry gains `target?:
      string`. An entry with `target` and with `x` or `y` is an
      `EventScriptError`. The runner finds the topmost node named so in the
-     hit scene (any depth, inside placements too), takes the centre of its
+     hit scene (any depth, inside placements too), takes the center of its
      layout box in canvas coordinates (rounded to whole pixels, as the
      browser rounds, `canvas-dom.ts:105`), and hit-tests that point. When
      the name is not in the hit scene, or the point's `targets` do not
-     include it (a ring's centre, or another named node on top), the run
-     stops with an error naming the frame, the name and what the centre hit
-     ("frame 30: mousedown target "pan-left": its centre (210,182) lands on
+     include it (a ring's center, or another named node on top), the run
+     stops with an error naming the frame, the name and what the center hit
+     ("frame 30: mousedown target "pan-left": its center (210,182) lands on
      "weight-2"; aim with x and y"). The browser's recorded log keeps `x`
      and `y` only.
   5. **What the transcript and the host see.** `describeInput`
@@ -614,10 +614,10 @@ Existing names kept: `Drawing`, `DrawingNode`, `SceneNode`, `Scene`,
     }[] | undefined` over line 0's glyph indices. The text lowering keeps one
     paint per line.
   - **Glyphs of a runs text are placed on the alphabetic baseline.** Plain
-    text rasterises each glyph against the node's Canvas2D `textBaseline`
+    text rasterizes each glyph against the node's Canvas2D `textBaseline`
     (`top` for unboxed text, `scene/recorder/text.ts:53-57`; `gpu/text.ts:44`;
     `glyphs.ts:75-80`), and the distance from `top` to the alphabetic baseline
-    depends on the font size. So a smaller glyph rasterised against `top` and
+    depends on the font size. So a smaller glyph rasterized against `top` and
     moved by `dy` would sit `gap(small) − gap(base)` off. A runs node
     therefore stores `baseline: "alphabetic"` and each line's `y` as its
     alphabetic baseline, converted once with A1's `baselineGap` for the
@@ -738,7 +738,7 @@ none
 | A sketch keeps checking `msg.target === "pan-left"` but a nested name is innermost | No | TEA.md: use `targets.includes` | Silent → documented, and the transcript shows `on weight-2 in pan-left` |
 | A `name` key on a style const shared by many shapes gives them one name | No | allowed (duplicates are legal) | Clear in transcript |
 | Run glyphs in a size the atlas has not seen | Planned C2 | the atlas keys by font string (`glyphs.ts:66`) | Clear |
-| A sub run rasterised against `top` sits off its baseline | Planned C2 (`valign` top, middle, baseline, box, `fit`) | runs nodes draw on the alphabetic baseline | Clear in frames |
+| A sub run rasterized against `top` sits off its baseline | Planned C2 (`valign` top, middle, baseline, box, `fit`) | runs nodes draw on the alphabetic baseline | Clear in frames |
 | `keepInside` re-layout turns runs into plain text | Planned C2 | `TextFacts.keep` keeps the runs | Clear (test) |
 | A still browser figure never redraws, so the first click finds no hit scene | Planned B2 (a still figure, first click at frame 100) | the kept record counts when its `(model, params)` matches | Clear (test) |
 | A stroke hit outside a butt cap, or in a dash gap | Planned B1 | plain strokes hit-test the renderer's own stroke rings | Clear (test) |
@@ -943,13 +943,13 @@ run them on the worktree's test1 with `--filter figure`:
      (`give "target" or "x" and "y", not both`). `headless/tea-runtime/aim.ts`
      (`aimAt`) finds the topmost node with the name (drawn last first; a
      named node before the nodes inside it; through `at`, group, clip, mask
-     body and placed picture bodies), takes the centre of `layoutBox([node])`
+     body and placed picture bodies), takes the center of `layoutBox([node])`
      through the matrices around it, rounds it, and hit-tests it. The runner
      uses that point and hit, and keeps it as the mouse position for later
      entries without `x`/`y`. Errors are `EventScriptError`s that end the run
      with the frame and step: frame 0 (`nothing is drawn before frame 0's
      events`), no drawing with the name and a layout box (`… in the scene
-     drawn at frame 29`), and a centre that misses (`its centre (150,50)
+     drawn at frame 29`), and a center that misses (`its center (150,50)
      lands on "weight-2"; aim with x and y`, or `lands on no named
      drawing`). The browser's intent type omits `target`, so its log keeps
      `x` and `y` only. README "Events file" documents the form; TEA.md's
@@ -1100,7 +1100,7 @@ migration: sketches are code, and no stored shape changes.
 - Frame 30's events: `{ "frame": 30, "type": "mousedown", "target":
   "pan-left" }`. The runner (B3) finds the `at` named `pan-left` in frame
   29's scene, its layout box (arc box grown by 1.5 plus the placed weights'
-  boxes) in canvas coordinates, its centre (180, 216), and hit-tests it: the
+  boxes) in canvas coordinates, its center (180, 216), and hit-tests it: the
   walk goes topmost first, passes the unnamed label (not a candidate), enters
   `pan-left`'s `at`, tests the weights (miss), tests the arc's chord-closed
   fill (`"transparent"` counts): hit. `targets = ["pan-left"]`.

@@ -67,7 +67,7 @@ So:
 ```
 
 The last line is worth pausing on. Because fields are arbitrary and operators
-are a fixed vocabulary, an unrecognised operator name is silently reinterpreted
+are a fixed vocabulary, an unrecognized operator name is silently reinterpreted
 as a field lookup. This is what makes short filters read well, and it is also
 why a typo in an operator name produces an empty result rather than an error.
 
@@ -188,7 +188,7 @@ variable. It reads like an unclosed tag and is neither a tag nor unclosed.
 
 Curly and angle brackets are what make a filter a *live* query rather than a
 frozen one: the parameter is read at evaluation time from wiki state. A saved
-filter tiddler plus a parameter tiddler is a parameterised saved query, with no
+filter tiddler plus a parameter tiddler is a parameterized saved query, with no
 "saved query" feature having been built.
 
 ### 1.5 The operator surface
@@ -443,7 +443,7 @@ The View Template Body Cascade, in the documentation's own words:
 > 5. Otherwise, use the default template `$:/core/ui/ViewTemplate/body/default`
 
 Seven cascades exist in the core: story tiddler template, tiddler icon, tiddler
-colour, view template title, view template body, edit template body, field
+color, view template title, view template body, edit template body, field
 editor.
 
 Three properties are worth naming separately, because they are separable and we
@@ -454,7 +454,7 @@ would not necessarily want all three:
    Type is one predicate among many, not the dispatch key.
 2. **Ordering is data, not numbers.** Insertion position comes from Order of
    Tagged Tiddlers: the tag tiddler's `list` field first, then per-rule
-   `list-before` / `list-after` fields naming a *neighbour*, then alphabetical.
+   `list-before` / `list-after` fields naming a *neighbor*, then alphabetical.
    A new rule says "just before the default one" instead of guessing a priority
    number.
 3. **The whole cascade is inspectable at runtime** — Control Panel → Info →
@@ -552,7 +552,7 @@ filter language, plus a pragma layer (`\define`, `\function`, `\procedure`,
   rule is a tiddler with a tag. Every abstraction is created by making a record,
   never by editing a registry.
 - **Degrading.** Empty list → `emptyMessage`; no template → a link; missing
-  target → `ts-missing`. Every layer has a defined behaviour for "nothing here".
+  target → `ts-missing`. Every layer has a defined behavior for "nothing here".
 
 **Expensive:**
 
@@ -610,7 +610,7 @@ already the per-item half; a collection view should call into it rather than
 duplicate typing. Traces to `src/frontend/src/file-type-registry.ts`,
 `src/frontend/src/renderers/builtins.tsx`.
 
-**A3. A defined behaviour for "nothing" at every layer.** `emptyMessage` →
+**A3. A defined behavior for "nothing" at every layer.** `emptyMessage` →
 `ts-missing` → default link template → the low-priority source renderer. Our
 issue asks "does an empty result hide the view or show an empty state?" — the
 TiddlyWiki answer is that the *caller* supplies the empty rendering, and there
@@ -620,7 +620,7 @@ the view instance, not a global policy.
 ### Adapt
 
 **B1. Cascade-style rendering rules, taking the ordering idea and not the filter
-idea.** Our numeric `priority: 50` should become neighbour-relative ordering
+idea.** Our numeric `priority: 50` should become neighbor-relative ordering
 (`before`/`after` naming another rule) the next time the chain is touched — that
 is the part of Order of Tagged Tiddlers that solves a problem we actually have
 (what number do I pick?) without adopting a stringly-typed condition language.
@@ -637,7 +637,7 @@ That is a smaller and better-defined first feature than a general query
 language, and it produces the label as a by-product.
 
 **B3. Late-binding query parameters.** `[tag{Preference}]` — a parameter read
-from box state at evaluation time — is how TiddlyWiki gets parameterised saved
+from box state at evaluation time — is how TiddlyWiki gets parameterized saved
 queries without a saved-query feature. If a collection view ships its own
 queries (the issue's cheapest version), one parameter slot read from the card it
 hangs off gets most of the way to reified queries at a fraction of the cost.

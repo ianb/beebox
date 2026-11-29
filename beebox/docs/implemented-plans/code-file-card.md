@@ -6,17 +6,17 @@ issues: []
 ---
 # Text and code files on the card surface, with syntax highlighting
 
-A text file that is not a card or Markdown (`.ts`, `.py`, `.txt`, `.yaml`, …) renders as bare monospace on the page background. This plan puts those files on the same themed card surface that `.md` files use, and colours code by language with a small, lazily loaded highlighter.
+A text file that is not a card or Markdown (`.ts`, `.py`, `.txt`, `.yaml`, …) renders as bare monospace on the page background. This plan puts those files on the same themed card surface that `.md` files use, and colors code by language with a small, lazily loaded highlighter.
 
 **Issues addressed:** none. Searched `issues/` for "syntax highlight", "highlight.js", "plaintext": no hits.
 
 ## Design
 
-No full bbx-design pass: this changes the frame and colouring of an existing view, with no new behaviour, record, or interaction.
+No full bbx-design pass: this changes the frame and coloring of an existing view, with no new behavior, record, or interaction.
 
-- **What a person sees.** Opening `src/foo.ts` shows the same card a `.md` file shows: the box's card theme, the title (the file name), the properties corner, and the "open in panel"/chat actions. The body is the file's text in monospace, with keywords, strings, comments, numbers, and names coloured. A `.txt` or `.log` file gets the card with uncoloured text.
-- **Themes.** Token colours derive from the theme's own ink and pen, so they read on every card theme, light or dark.
-- **Large files.** Above 64 Ki characters (`text.length`) the highlighter does not run; the file shows uncoloured on the card. The text is never hidden behind the highlighter: it shows uncoloured first and gains colour when the highlighter chunk arrives.
+- **What a person sees.** Opening `src/foo.ts` shows the same card a `.md` file shows: the box's card theme, the title (the file name), the properties corner, and the "open in panel"/chat actions. The body is the file's text in monospace, with keywords, strings, comments, numbers, and names colored. A `.txt` or `.log` file gets the card with uncolored text.
+- **Themes.** Token colors derive from the theme's own ink and pen, so they read on every card theme, light or dark.
+- **Large files.** Above 64 Ki characters (`text.length`) the highlighter does not run; the file shows uncolored on the card. The text is never hidden behind the highlighter: it shows uncolored first and gains color when the highlighter chunk arrives.
 - **Properties face.** The back of the card names the file type ("TypeScript", "Text"), not "Markdown" as it does today for every non-card file (`PropertiesFace.tsx:52`), and the appearance hint says "Files take the box's appearance".
 - **Chat.** In chat a plaintext file loses the old header's Chat/Trash menu (`FileView/view.tsx:113`), as `.md` files already do on the themed card. Accepted for parity; the sidebar and browse links remain.
 - **Embeds.** A text file embedded in another card (`![](view:…)`) stays frameless, as today. It is highlighted.
@@ -32,7 +32,7 @@ Chosen design adds a highlighter component and a token stylesheet. Estimate: sou
 - Handoff (paraphrase of the developer): "a basic card container for it, and ideally syntax highlighting"; "If the highlighter adds a heavy dependency (more than ~100 KB gzipped on first load), stop and ask before landing."
 - Handoff: "Do this through the existing card surface/primitive, not a one-off frame." The plan reuses `ThemedFileCard` and `CardThemeContent`.
 - Root AGENTS.md dependency rule: edit `package.json`, `pnpm install --lockfile-only`, check the lockfile diff, `pnpm install`.
-- Memory "Minimize invented concepts": token colours come from existing `--bbx-ink`/`--bbx-pen`/`--bbx-ink-soft`, no per-theme syntax palette.
+- Memory "Minimize invented concepts": token colors come from existing `--bbx-ink`/`--bbx-pen`/`--bbx-ink-soft`, no per-theme syntax palette.
 
 ## What already exists
 
@@ -42,7 +42,7 @@ Chosen design adds a highlighter component and a token stylesheet. Estimate: sou
 - `renderers/markdown.tsx:15` — `if (mode !== "embed") return <CardThemeContent>{content}</CardThemeContent>;`. Precedent for the renderer side: `CardThemeContent` gives `.bbx-card-content` padding and max width (`themes/card-themes.css:179-182`).
 - `renderers/plaintext.tsx:14-23` — current body: `<div className="p-4"><Pre>{data.content}</Pre></div>`. Its selector (`:26-37`) matches: has an extension, not `.card`, not `.json`, not binary. It also matches `Name.attach` directories, which the Directory renderer outranks; the new `isPlaintextPath` excludes them via `isDirectoryPath` (`file-view-data.ts:37`).
 - `components/Markdown/Math.tsx:19-30` — precedent for a lazily imported renderer chunk (`loading ??= import("./math-render")…`) with source shown until it loads. Copy the pattern.
-- `Pre` (`components/ui/Pre.tsx`) — monospace, `whitespace-pre-wrap`, ink from the material. Reuse for the uncoloured body and as the highlighted body's element.
+- `Pre` (`components/ui/Pre.tsx`) — monospace, `whitespace-pre-wrap`, ink from the material. Reuse for the uncolored body and as the highlighted body's element.
 - Data loading: `components/file-view-data.ts` `useFileData` fetches the full text for every non-card, non-dir, non-binary, non-JSON path, with no size gate. Plaintext has no size gate today.
 - No highlighter in the frontend: `src/frontend/package.json` has only `@codemirror/commands|state|view` (no language packages). Searched for `highlight|prism|shiki|lowlight|lezer`.
 
@@ -50,7 +50,7 @@ Chosen design adds a highlighter component and a token stylesheet. Estimate: sou
 
 - highlight.js 11.12.0 (published 2026-08-12). `highlight.js/lib/core` plus per-language modules `highlight.js/lib/languages/<name>`, each a separate import, so each can be a lazy chunk. `hljs.highlight(code, { language })` returns HTML with `<span class="hljs-…">` and escapes the source text. Adopted (dependency, not copied code): no ACKNOWLEDGEMENTS entry needed for a normal dependency. UNVERIFIED until build: size. Gate: compare production builds before and after; sum added gzipped assets for (a) ordinary startup and (b) a cold open of a `.ts` file, shared chunks and CSS included. Over ~100 KB on either: stop and ask the developer.
 - Shiki: TextMate grammars plus a WASM regex engine; first-load cost well over 100 KB. Evaluated only, rejected on size.
-- CSS relative colour syntax `oklch(from var(--x) l c h)`: Chrome 119, Safari 18, Firefox 128. Adopted for token colours. An unsupporting browser drops the declaration and the token inherits ink (uncoloured, still readable).
+- CSS relative color syntax `oklch(from var(--x) l c h)`: Chrome 119, Safari 18, Firefox 128. Adopted for token colors. An unsupporting browser drops the declaration and the token inherits ink (uncolored, still readable).
 
 ## Ontology
 
@@ -91,22 +91,22 @@ none
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| Highlighter chunk fails to load, or `highlight()` throws | no (as Math; the failure path is one `catch`) | text stays uncoloured | clear: text readable |
-| A 64 Ki-character `.ts` file blocks the main thread | timed in browser on `big.ts` at the boundary; limit lowered if slow | size limit | clear: uncoloured text |
+| Highlighter chunk fails to load, or `highlight()` throws | no (as Math; the failure path is one `catch`) | text stays uncolored | clear: text readable |
+| A 64 Ki-character `.ts` file blocks the main thread | timed in browser on `big.ts` at the boundary; limit lowered if slow | size limit | clear: uncolored text |
 | Highlight result from older text shown after a file change | planned | result keyed on text+language | — |
-| Token colour unreadable on a theme | browser contrast check, light and dark themes | inherits ink when relative colour unsupported | visible |
+| Token color unreadable on a theme | browser contrast check, light and dark themes | inherits ink when relative color unsupported | visible |
 | Source contains `<script>` and is injected as HTML | planned | hljs escaping | — |
-| Theme without relative-colour support | no | declaration dropped → ink | clear |
+| Theme without relative-color support | no | declaration dropped → ink | clear |
 | Embedded text file gains a card frame inside another card | planned (embed stays frameless) | frameless return precedes surface | — |
 
 No critical gap.
 
 ## Agent-flow / user-flow edge cases
 
-Walk, way in: person opens `/src/foo.ts` → FileView `useFileData` fetches text (`file-view-data.ts`, `fetchText` true) → `getRenderers` picks Plaintext → not frameless → `usesThemeSurface` true → `ThemedFileCard` with title `foo.ts` → `PlaintextRenderer` wraps `CodeText` in `CardThemeContent` → uncoloured text paints → chunk loads → coloured. Way out: navigation unmounts; the module cache keeps loaded languages for the page's life. File changes on disk → `useLiveRefresh` refetches → `CodeText` re-highlights the new text.
+Walk, way in: person opens `/src/foo.ts` → FileView `useFileData` fetches text (`file-view-data.ts`, `fetchText` true) → `getRenderers` picks Plaintext → not frameless → `usesThemeSurface` true → `ThemedFileCard` with title `foo.ts` → `PlaintextRenderer` wraps `CodeText` in `CardThemeContent` → uncolored text paints → chunk loads → colored. Way out: navigation unmounts; the module cache keeps loaded languages for the page's life. File changes on disk → `useLiveRefresh` refetches → `CodeText` re-highlights the new text.
 
 - Wrong tag / wrong field: no agent-written vocabulary. ADDRESSED (n/a by design).
-- Stale ref: unchanged FileView behaviour. ADDRESSED.
+- Stale ref: unchanged FileView behavior. ADDRESSED.
 - Two agents / hand-edit drift / fabricated value / validation UX / partial migration: no stored state or agent input. ADDRESSED.
 - Stored state that never clears: module-level loaded-language cache only; cleared on reload. ADDRESSED.
 
@@ -114,7 +114,7 @@ Walk, way in: person opens `/src/foo.ts` → FileView `useFileData` fetches text
 
 - Markdown code fences: highlighting them is a separate change (fences sit on dark code paper, and many fences in chat carry drafted prose). Filed as an issue.
 - JSON files on the card surface: JSON has its own size-gated renderer and the `.comments.json` renderer; left as is, filed with the fences issue.
-- Size gate for plaintext fetching: today's behaviour, unchanged.
+- Size gate for plaintext fetching: today's behavior, unchanged.
 - Extensionless files (`Makefile`, `Dockerfile`): routed to the directory renderer today; unchanged.
 
 - Deferring the highlight swap while a selection is active: the swap happens once, milliseconds after first paint; not worth the code.
@@ -140,7 +140,7 @@ Unit tests (`.test.ts`, `t.check`) for `languageForPath` and the size limit (pur
 
 ## Rollout shape
 
-Done when: the tests above pass, `pnpm typecheck` and `pnpm layout-check` pass, and the browser check shows the card and colours in two themes. No data migration.
+Done when: the tests above pass, `pnpm typecheck` and `pnpm layout-check` pass, and the browser check shows the card and colors in two themes. No data migration.
 
 ## Review log
 

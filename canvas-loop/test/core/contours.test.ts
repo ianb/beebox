@@ -48,7 +48,7 @@ test("path contours split at each move and mark closed subpaths", () => {
   );
 });
 
-test("an open curve leaves each end toward its neighbour (mirrored end points)", () => {
+test("an open curve leaves each end toward its neighbor (mirrored end points)", () => {
   const [, first] = curveCommands(
     [
       [0, 0],

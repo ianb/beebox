@@ -61,7 +61,7 @@ the turn** (the agent redoes the work, and a duplicate `chat-user-message` lands
 same duplication risk as the server-side send path,
 [intermittent-spawn-ebadf-sdk-chat-run](2026-08-03-intermittent-spawn-ebadf-sdk-chat-run.md)).
 When the turn is visibly complete the correct action is Discard, but the UI offers and
-even emphasises Retry — the app can't tell the difference because it never checks
+even emphasizes Retry — the app can't tell the difference because it never checks
 history.
 
 ## Fix direction

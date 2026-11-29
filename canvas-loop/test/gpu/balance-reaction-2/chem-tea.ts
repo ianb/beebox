@@ -104,7 +104,7 @@ export const REACTIONS: Readonly<Record<ReactionLabel, Reaction>> = {
   },
   "Ammonia: N₂ + H₂ → NH₃": {
     label: "Ammonia",
-    story: "Nitrogen and hydrogen join to make ammonia, used in fertiliser.",
+    story: "Nitrogen and hydrogen join to make ammonia, used in fertilizer.",
     left: ["N2", "H2"],
     right: ["NH3"],
   },
@@ -158,7 +158,7 @@ function countIn(slots: readonly Slot[], el: El): number {
   return total;
 }
 
-export function analyse(label: ReactionLabel, coefficients: readonly number[]): Analysis {
+export function analyze(label: ReactionLabel, coefficients: readonly number[]): Analysis {
   const reaction = REACTIONS[label];
   const slot = (id: MoleculeId, index: number): Slot => ({
     index,

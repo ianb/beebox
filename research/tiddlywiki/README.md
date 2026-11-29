@@ -36,7 +36,7 @@ is stuck.
 
 2. **Per-item type dispatch belongs below the collection, not inside it.** The
    list widget knows nothing about item types; a cascade — a filter-conditioned,
-   neighbour-ordered, runtime-inspectable rule chain — decides what renders a
+   neighbor-ordered, runtime-inspectable rule chain — decides what renders a
    given item. Our `file-type-registry` priority chain is the same mechanism
    with a narrower condition and a magic-number ordering. A collection view that
    accepts everything and degrades per item falls out of this rather than being
@@ -65,7 +65,7 @@ because TiddlyWiki never had the invariant.
 
 - `issues/features/2026-08-19-collection-views-are-badly-defined.md` — prior-art
   section updated to point here; the group-by-derived-collection and
-  neighbour-ordering findings recorded.
+  neighbor-ordering findings recorded.
 - `issues/exploration/2026-08-19-plugins-and-the-medium-content-line.md` — the
   two-tier extension surface and the overlay-not-fork finding recorded against
   "what a plugin can extend" and "the extraction path".

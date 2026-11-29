@@ -122,7 +122,7 @@ export class LightboxGestureController {
    * A COMMITTED swipe is the deliberate exception: it ends parked a full
    * viewport off-screen on purpose, waiting for the index change to swap the
    * image under it. Without the `navigating` guard this fires the instant the
-   * commit spring reports done, springing the OLD image back to centre — a
+   * commit spring reports done, springing the OLD image back to center — a
    * visible bounce-back of the image you just swiped away. `reset()` clears
    * the flag when the new image arrives.
    */
@@ -204,7 +204,7 @@ export class LightboxGestureController {
       case "commitSwipe": {
         // Fly the figure out the way the finger went (step +1 = next = the
         // image leaves to the LEFT) and only then change image: at that point
-        // the incoming peer already sits dead centre, so the React swap that
+        // the incoming peer already sits dead center, so the React swap that
         // follows exchanges identical pixels rather than flashing. The travel
         // is one viewport PLUS the strip gutter — the distance the peers are
         // actually parked at; one viewport alone lands them a gutter off.

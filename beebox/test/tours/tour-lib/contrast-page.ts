@@ -111,7 +111,7 @@ export interface Selection {
  * - Opacity below a text's first painted background fades only the text;
  *   opacity at or above it fades text and background together (`group`).
  * - Line boxes are clipped to the viewport and to clipping ancestors, and a
- *   box whose centre hits another element (a menu, a sticky bar) is dropped.
+ *   box whose center hits another element (a menu, a sticky bar) is dropped.
  * - WCAG exempts inactive controls; visually hidden text is clipped to a
  *   pixel. Inputs are measured over their content box.
  * - Each text element keeps one run id across audits of the page

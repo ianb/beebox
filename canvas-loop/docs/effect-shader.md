@@ -5,7 +5,7 @@ This file covers `effects: { shader }`: your own WGSL per pixel.
 
 ## The shader effect
 
-`effects.shader` recolours each pixel the group drew with a WGSL function you
+`effects.shader` recolors each pixel the group drew with a WGSL function you
 write. `code` defines `fn shade(px: Pixel) -> vec3f` and may define helper
 functions, structs and constants:
 
@@ -21,10 +21,10 @@ v.group({ effects: { shader: { code: DUSK, inputs: { dusk: model.dusk, tint: [0.
 
 ## Pixels, inputs and limits
 
-- `px.color` is the pixel's colour (straight, alpha above 0), `px.pos` its
-  centre in the group's coordinates, `px.size` the group's units per device
+- `px.color` is the pixel's color (straight, alpha above 0), `px.pos` its
+  center in the group's coordinates, `px.size` the group's units per device
   pixel. Return straight RGB; it is clamped to 0..1.
-- `inputs` are named numbers, or 2–4 numbers for `vec2f`–`vec4f` (a colour
+- `inputs` are named numbers, or 2–4 numbers for `vec2f`–`vec4f` (a color
   as `[r, g, b]`), at most 16. Read them as `inputs.<name>`.
 - Changing values go in `inputs`, never into `code`: each new text compiles
   a pipeline and stalls a frame, and a run warns when the text keeps

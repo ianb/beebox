@@ -17,4 +17,4 @@ This pattern (an instruction in a person's words, applied as data or code, possi
 
 Questions:
 - Should `bbx validate` and `bbx mv` treat `ref` keys inside `.json` (and `.jsonl`) attachments as refs, by the same convention as frontmatter?
-- Is a `// Note: <path>` comment in code worth recognising, or is a grep enough?
+- Is a `// Note: <path>` comment in code worth recognizing, or is a grep enough?

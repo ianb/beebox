@@ -93,7 +93,7 @@ Worth deciding before picking A, B or C — the answer probably selects one.
 
 ## Research (incomplete)
 
-The Claude Code issue and its pre-regression behaviour are summarized above.
+The Claude Code issue and its pre-regression behavior are summarized above.
 Not yet examined: how the image actually reaches a chat message today (the
 upload path, and whether the bytes ever touch the server), what the iOS/native
 composer does with attachments, and whether the `url` source variant is used

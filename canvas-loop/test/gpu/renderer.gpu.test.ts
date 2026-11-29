@@ -200,7 +200,7 @@ onGpu("a brushed picture moved by whole pixels moves its texture with it", brush
 onGpu("paper is scoped to its group; a picture keeps the paper where it was recorded", paperScopes);
 onGpu("placing a picture replays it under the placement transform (R7)", placementReplays);
 onGpu("placement opacity, erase and blend apply to the picture's layer", placeOptions);
-onGpu("placement multiply scales the picture's colours by a colour and keeps the batch", placeMultiply);
+onGpu("placement multiply scales the picture's colors by a color and keeps the batch", placeMultiply);
 onGpu("background inside a picture fills the picture's box, not the canvas", pictureBackground);
 onGpu("a picture's size never clips its drawing; a self-sizing box holds every painted pixel", pictureSpill);
 onGpu("pixels images are sampled bilinearly at their own resolution", pixelImages);
@@ -223,7 +223,7 @@ onGpu("R8: a nested lit group is lit only by its own lights, and not lit again",
 onGpu("R8: a light in a placed picture lights the room wherever it is placed", lightsInPictures);
 onGpu("R8: a placement supplies a material; materials are ignored outside a lit group", materialScopes);
 onGpu("R8: shading takes material per unit of coverage, so a translucent emissive shape is not dimmed twice", translucentMaterial);
-onGpu("R8: a feathered mask and a blurred nested lit group cut colour and material alike", featheredCoverage);
+onGpu("R8: a feathered mask and a blurred nested lit group cut color and material alike", featheredCoverage);
 onGpu("R8: a spot with a full-angle cone lights as a point light", fullCone);
 onGpu("R8: caster and light heights set a shadow's length", casterHeights);
 onGpu("R8: a pixel on a caster is shadowed only by taller casters", casterOnCaster);
@@ -295,7 +295,7 @@ onGpu("mask artwork and a multiply blend through turned pictures", turnedMaskAnd
 onGpu("a thin line in a nested picture snaps in the turned layer's space, within 1.5 device px", nestedThinFeature);
 onGpu("a blurred picture under a mild skew draws (its effect unskewed in the layer)", mildSkewDraws);
 
-onGpu("testing mode's faint-mark readback leaves the colour output byte-identical", peakVariantSameBytes);
+onGpu("testing mode's faint-mark readback leaves the color output byte-identical", peakVariantSameBytes);
 onGpu("a mark's measured peak is its resolved alpha, before its groups' opacities; erasing marks are not measured", peaksMeasured);
 onGpu("a picture tile reused from an earlier frame keeps its marks' peaks, whatever opacity it is placed at now", keptPictureFaint);
 onGpu("a tile drawn on a measured frame keeps its marks' peaks for the capture that reuses it", measuredTileFaint);

@@ -11,11 +11,11 @@ priority: important
 **Closed:** resolved by the front-door branch (merge commit on `main`; see `beebox/docs/implemented-plans/front-door.md`). The root place page now carries a summary and counts, and the empty root chat asks the box's first question, rather than adding only a welcome text.
 
 A person opening a box for the first time, told only that this is an AI-powered
-app for organising their life, recorded:
+app for organizing their life, recorded:
 
 > **What I wanted and could not find.** Any sentence anywhere telling me what
 > this app is or what I could do with it. No welcome, no examples, no "try
-> asking me about…". For something sold to me as "AI for organising your life",
+> asking me about…". For something sold to me as "AI for organizing your life",
 > the front door is an empty text box.
 
 They got everything they eventually understood by *asking the assistant* — what
@@ -117,7 +117,7 @@ is tracked separately from this broader orientation design question.
 
 ## Re-encounter 2026-10-08 (journey walks)
 
-More evidence from five walks. [B2](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md) (rows 1, 41): only "Start a conversation." on the first screen, and "Open /" lists Bookkeeping, Config, Content, Publish and Tmp, none in the person's words. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08.md) (rows 10, 61): "the box" is unexplained; Browse shows the same folder names. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 1) and [F](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-08.md) (rows 2, 7, 31, 87): no welcome; the first pitch was vague; Browse shows many empty template folders; the box menu offers "Find a landmark", and "landmark" means nothing to the walker. [D](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-08.md) (row 12): the seed folders (recipes, people, places) read as a life organiser with nothing about study. [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-08.md) (row 2): the folder `/` control looks like a file browser. The missing openers (see the fresh-chat reservation issue) contribute to the blank first view.
+More evidence from five walks. [B2](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08-2.md) (rows 1, 41): only "Start a conversation." on the first screen, and "Open /" lists Bookkeeping, Config, Content, Publish and Tmp, none in the person's words. [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08.md) (rows 10, 61): "the box" is unexplained; Browse shows the same folder names. [C](../../../beebox/test/user-stories/journeys/C-reconnecting/reports/2026-10-08.md) (row 1) and [F](../../../beebox/test/user-stories/journeys/F-newcomer/reports/2026-10-08.md) (rows 2, 7, 31, 87): no welcome; the first pitch was vague; Browse shows many empty template folders; the box menu offers "Find a landmark", and "landmark" means nothing to the walker. [D](../../../beebox/test/plugins/courseware/journeys/D-chemistry/reports/2026-10-08.md) (row 12): the seed folders (recipes, people, places) read as a life organizer with nothing about study. [A](../../../beebox/test/user-stories/journeys/A-lending/reports/2026-10-08.md) (row 2): the folder `/` control looks like a file browser. The missing openers (see the fresh-chat reservation issue) contribute to the blank first view.
 
 ## Re-encounter 2026-10-09 (journey walks)
 

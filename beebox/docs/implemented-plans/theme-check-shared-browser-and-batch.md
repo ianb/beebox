@@ -194,7 +194,7 @@ theme-check passes it).
   marker from it, not from the shared `next` after awaits (review round 1: two
   workers could build the same marker).
 - **Depends on:** `theme-check.ts:192-235` (`runJobs`), `tour-lib/browse.ts:43`
-  (`spawnArgs`). theme-check sets no colour scheme or other per-browser emulation;
+  (`spawnArgs`). theme-check sets no color scheme or other per-browser emulation;
   it sets the viewport per worker (`:205`), which the spike showed stays per tab.
 - **First chunk:** the change; one default run with the sampler: Chrome processes
   and CPU, report unchanged apart from run ids.

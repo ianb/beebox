@@ -83,7 +83,7 @@ per file, and source. It records how a drawing was developed, one look at a
 time.
 
 `cli diff <before.png> <after.png> [--out dir]` (experimental) writes views of
-what changed between two frames: `highlight.png` (the after frame greyed,
+what changed between two frames: `highlight.png` (the after frame grayed,
 magenta where pixels got darker, green where they got lighter),
 `change-N.png` (each separate changed region cropped and enlarged, before and
 after), `side-by-side.png`, and `stats.txt` (pixel counts and where each
@@ -147,11 +147,11 @@ events see the folds before them), and hit-testing a moving target is a calculat
   between its first and last do not make their frames captured ones (see
   [Capture policy](#capture-policy)).
 - A mouse entry can aim by name instead of by position: `"target": "pan-left"`
-  clicks the centre (in whole pixels) of the topmost drawing with that `name`
+  clicks the center (in whole pixels) of the topmost drawing with that `name`
   in the frame drawn before the event, at any depth and inside placed
   pictures. Give `target` or `x`/`y`, not both. When no drawing has the name,
-  or its centre lands on another named drawing or on nothing named (a ring's
-  hole), the run stops with an error that says what the centre hit; aim with
+  or its center lands on another named drawing or on nothing named (a ring's
+  hole), the run stops with an error that says what the center hit; aim with
   `x` and `y` then. A frame-0 event cannot aim: nothing is drawn yet. A
   browser's recorded events keep `x` and `y`, and the details below that
   differ from their defaults.
@@ -236,9 +236,9 @@ after changing an example with `pnpm --dir canvas-loop run build:playground`.
 | [`pendulum`](./src/examples/pendulum-tea.ts) | physics stepped in `update` at a fixed time step; a slider on the canvas |
 | [`paint`](./src/examples/paint-tea.ts) | strokes from the pointer kept as data, drawn through a chain of pictures |
 | [`brushes`](./src/examples/brushes-tea.ts) | every brush preset under every pressure |
-| [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | colour jitter, smudge, wet paint and paper |
+| [`paint-mixing`](./src/examples/paint-mixing-tea.ts) | color jitter, smudge, wet paint and paper |
 | [`looks`](./src/examples/looks-tea.ts) | wash and hatching on one scene |
-| [`effects`](./src/examples/effects-tea.ts) | blur, glow, shadow, mask fade, tween, colour adjustment |
+| [`effects`](./src/examples/effects-tea.ts) | blur, glow, shadow, mask fade, tween, color adjustment |
 | [`night-room`](./src/examples/night-room-tea.ts) | a lit room: lights, materials, caster heights, tone curve, a flickering lamp |
 
 ## React figure (`./react`)

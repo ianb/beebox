@@ -117,7 +117,7 @@ instead of piling up (A, D).
   raise an alert. `sdk-update` has 10 open alerts, one per day ("Pin at
   0.3.273 …"). No change needed: an `fyi` alert becomes the routine report, and
   it no longer pops up.
-- **The priority's only reader is the pill colour.**
+- **The priority's only reader is the pill color.**
   `workstreams-app/src/frontend/components/ScheduleAlerts.tsx:8`
   `priorityTones`. Nothing sorts, delivers, or closes by it.
 - **Per-schedule alert list only.** `ScheduledWorkstreams.tsx:77` renders
@@ -251,7 +251,7 @@ legacy fixture test. No open questions.
 
 ### Track B — daily digest, fyi auto-close, 7-day filing
 
-**What.** Once a day the tick sends one popup summarising all schedules, closes
+**What.** Once a day the tick sends one popup summarizing all schedules, closes
 old fyi alerts, and files persistent conditions.
 
 **Why.** The boxholder: *"I don't want to continuously deal with it, more like
@@ -422,7 +422,7 @@ None. The one data-shape change is a single idempotent rewrite (Track A).
 |---|---|---|---|
 | A reader on old code (another worktree's `bin/schedules list`) meets a new-shape record | Existing: `readJson` throws | `InvalidStoreRecordError` (`schedules-store.ts:101`) | Clear; that worktree merges main |
 | New code meets a legacy record before migration ran (web app reads between merge and first tick) | New test | Error message names `bin/schedules migrate-alerts`; tick migrates within 15 min | Clear |
-| Two runs update the same conditioned alert at once | New test | Per-schedule run lock already serialises a schedule's runs (`schedules-runner.ts:219` `acquireLock`); conditions are per schedule | Clear |
+| Two runs update the same conditioned alert at once | New test | Per-schedule run lock already serializes a schedule's runs (`schedules-runner.ts:219` `acquireLock`); conditions are per schedule | Clear |
 | A condition key includes changing details, so stale keys age into filed issues | New test per converted schedule | Keys name the stable condition (Track D rule); `resolve --except` closes keys not reported this run | Clear |
 | The digest runs before schedules, so it misses findings from that tick | — | They appear in the next digest; `important` ones pop up immediately anyway | Clear |
 | A condition key changes format between versions of a schedule | — | The old record stops updating, is not resolved by `--condition`, is resolved by bare `resolve` on the next clean run, or is filed after 7 days | Clear (visible in digest) |
@@ -431,7 +431,7 @@ None. The one data-shape change is a single idempotent rewrite (Track A).
 | An `fyi` closes before the boxholder reads it | New test | Closed fyi remains on the page for 14 days (`ACK_FADE_MS`) | Clear |
 | Filing writes private box paths to the public queue | New test | Filing writes only under `private-issues/`; unmounted → no filing | Clear |
 | private-issues missing or commit fails | New test | `filingFailedSince` + `filingError`; daily retry for 7 days, then `could not file since <date>: <error>` in the digest | Clear |
-| `alert-filing` run itself fails (crash, timeout) | Existing runner behaviour | Runner raises its own `important` alert, as for any schedule | Clear |
+| `alert-filing` run itself fails (crash, timeout) | Existing runner behavior | Runner raises its own `important` alert, as for any schedule | Clear |
 | `migrate-alerts` meets a legacy record through the new strict reader | New test (legacy fixture) | Migration uses `legacyAlertSchema` | Clear |
 | `resolve --except a --except b` keeps only `b` | New test | Multi-value flag parsing | Clear |
 | Laptop asleep for several days | New test | One digest at the first tick after 09:00 covers everything since the last digest | Clear |

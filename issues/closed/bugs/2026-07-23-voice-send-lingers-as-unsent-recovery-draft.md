@@ -30,7 +30,7 @@ resolution: implemented
    reload the tab, and the draft is offered back.
 
 > **Checked 2026-08-14 — not a duplicate.** Tagged `duplicate`; removed, and
-> the issue stays open. The nearest neighbour,
+> the issue stays open. The nearest neighbor,
 > [chat send receipts fail often](2026-08-04-chat-send-receipts-fail-often-message-actually-sent.md),
 > already cross-links this one as a *sibling* rather than the same bug, and the
 > root causes differ: that one is the live-send receipt model (WS drop,

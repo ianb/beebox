@@ -280,7 +280,7 @@ async function checkLocator(locator: Locator): Promise<CheckResult> {
 /**
  * The check for a target only upstream can resolve (a `@eN` ref with no id,
  * XPath, `text=`): upstream reports the box, and the in-page check finds the
- * element with that box at its centre and refuses `covered` when something
+ * element with that box at its center and refuses `covered` when something
  * else is on top (see `POINT_TARGET_SCRIPT`).
  */
 async function checkAtBox(selector: string, expectName: string | null): Promise<CheckResult> {
@@ -310,7 +310,7 @@ async function checkAtBox(selector: string, expectName: string | null): Promise<
  * - `@eN`: refused when a page-changing command ran since the latest snapshot;
  *   a warning when the number changed hands between the last two snapshots
  *   (what it was, what it is now); if the element carries a `bbx-`
- *   id the action proceeds by id, otherwise it is checked at its box's centre
+ *   id the action proceeds by id, otherwise it is checked at its box's center
  *   (geometry, then what is on top there).
  * - anything else: upstream, untouched.
  */

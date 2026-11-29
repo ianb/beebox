@@ -541,7 +541,7 @@ one optional field, and the server-side doctest asserts the real route's
 response independently — so the client's fake cannot encode a wrong belief about
 what the box sends.
 
-**No new test tier**, and no tour: the behaviour that must stay true (the four
+**No new test tier**, and no tour: the behavior that must stay true (the four
 verdicts, the additive tolerance) is in doctests.
 
 ## Implementation order

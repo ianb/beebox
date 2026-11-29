@@ -34,7 +34,7 @@ now steer authors to "bundles": content packs with no runtime code.
   hard-broke every plugin importing internals.
 - **People write prose, not code.** ClawHub: about 13.7k skills against 2.4k
   plugins; 22 of the 25 most-downloaded plugins are first-party.
-- **A registry becomes a scanning programme.** ClawHavoc: 341 of 2,857
+- **A registry becomes a scanning program.** ClawHavoc: 341 of 2,857
   audited skills were malicious. Hermes kept its catalog as YAML in the repo.
 - **Agents author data.** Neither has an agent-authored plugin path.
 - **npm has no plugin discovery.** Hosts either list plugins in config

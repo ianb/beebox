@@ -2,7 +2,7 @@
 // lowers the scene to jobs, accumulates every shape's coverage in the atlas,
 // lays brushed marks in the mark atlas and glyphs on glyph pages, encodes jobs
 // children first (one texture each), and submits once. Brush expansions,
-// rasterised glyphs and `pixels` images are kept between frames while used.
+// rasterized glyphs and `pixels` images are kept between frames while used.
 import { BrushExpander } from "../scene/brush/expand.js";
 import type { Prepared } from "../scene/brush/expand.js";
 import type { GpuHandle } from "../device/open.js";
@@ -85,7 +85,7 @@ export class GpuRenderer {
   readonly #timer: PassTimer | undefined;
   readonly #measurePeaks: boolean;
   readonly #fullBlur: boolean;
-  /** Headless testing mode: whether a font has no glyph for a character, asked of the glyph atlas's rasteriser. */
+  /** Headless testing mode: whether a font has no glyph for a character, asked of the glyph atlas's rasterizer. */
   readonly glyphMissing: GlyphWatch["missing"];
   /** Testing mode (`peaks`): each brushed mark's strength in the last frame `render` drew. */
   peaks: readonly MarkPeak[] = [];
@@ -102,7 +102,7 @@ export class GpuRenderer {
    * expansions, coverage geometry, picture rasters): cache-equivalence checks
    * compare its frames with a caching renderer's. `peaks` (testing mode)
    * measures each brushed mark's peak alpha in every frame `render` draws, for
-   * the faint-mark check; its colour output is the same. `brushLimit` (tests)
+   * the faint-mark check; its color output is the same. `brushLimit` (tests)
    * forces the brush pass's buffer limit below the device's, in bytes, so its
    * inputs and batches split; the pixels are the same. `fullBlur` (tests)
    * draws every glow, shadow and blur at full resolution (fx.ts `blurFx`).
@@ -234,7 +234,7 @@ export class GpuRenderer {
 
   /**
    * Render `scene` at `ratio` device pixels per logical pixel and read the
-   * canvas back. Whether the frame succeeds or throws (a bad colour, a GPU
+   * canvas back. Whether the frame succeeds or throws (a bad color, a GPU
    * error), its error scopes are popped and its buffers and textures freed.
    */
   async render(scene: Scene, ratio: number): Promise<Pixels> {

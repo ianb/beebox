@@ -2,7 +2,7 @@
 // section 2, as the Stage 3 probes computed them (scratch/stage3/compositing/cmp.ts):
 // in premultiplied values, "flat" is the share of non-edge pixels with every
 // channel within 4/255 (pass: 99%); an edge pixel is one whose 3×3
-// neighbourhood in the reference spans more than 24 luminance levels, and its
+// neighborhood in the reference spans more than 24 luminance levels, and its
 // coverage difference is the luminance difference over that span (pass: mean under 0.15).
 
 export interface Parity {

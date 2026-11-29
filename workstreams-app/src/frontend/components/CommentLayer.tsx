@@ -15,7 +15,7 @@ import type { Comment } from "../types.js";
  * maintains them — no threads, no resolution state, no re-anchoring.
  *
  * The affordance is a TOGGLE rather than an always-on handler. Selecting text
- * never conflicts with a page's own behaviour, but a comment layer that reacts
+ * never conflicts with a page's own behavior, but a comment layer that reacts
  * to every selection would fight ordinary reading and copying. Off is the
  * default; on, a selection opens the composer.
  */

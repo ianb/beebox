@@ -33,7 +33,7 @@ only need a `{name: description}` map and section headings. What is 100%
 Elixir-specific is the *payload*: a 46-word domain-keyword list, a
 dangerous-pattern list (`String.to_atom`, `raw/1`, `MIX_ENV=prod`), per-skill
 classification rules naming their own 51 skills, and an agent-roster set. All of
-those are already parameterisable via check options, so replacing them is
+those are already parameterizable via check options, so replacing them is
 config, not code.
 
 Two mechanically interesting checks worth stealing independent of everything
@@ -77,12 +77,12 @@ is a routine, not a tooling problem** — see disposition A2.
 ## The description tournament (`lab/tournament/`)
 
 Targets skills that pass structural eval but sit under 75% trigger accuracy. It
-optimises the frontmatter `description` **only** — not the body.
+optimizes the frontmatter `description` **only** — not the body.
 
 Per pass: a critic (finds routing weaknesses, forbidden from proposing fixes) →
 an author (rewrites under constraints: ≤250 chars, starts with a verb, contains
-"Use when…") → a synthesiser (given both as neutral randomised X/Y, merges) →
-a 3-judge panel ranking a randomised proposal set → Borda count, ties breaking
+"Use when…") → a synthesizer (given both as neutral randomized X/Y, merges) →
+a 3-judge panel ranking a randomized proposal set → Borda count, ties breaking
 toward the incumbent. Converges when the incumbent wins twice consecutively;
 hard ceiling 20 passes. **The winner is re-validated against the structural
 checks and reverted if it fails** — a real safety net against the tournament

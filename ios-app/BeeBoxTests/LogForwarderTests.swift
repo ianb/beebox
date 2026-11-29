@@ -435,7 +435,7 @@ final class LogForwarderTests: XCTestCase {
 
     // MARK: - Redaction and box map
 
-    /// Last line of defence: a token that reached a message anyway does not
+    /// Last line of defense: a token that reached a message anyway does not
     /// leave the device.
     func testDeviceTokensAreRedactedBeforeSending() async {
         let transport = StubLogTransport()

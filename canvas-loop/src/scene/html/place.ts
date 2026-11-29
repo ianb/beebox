@@ -2,7 +2,7 @@
 // unit for all its inputs (CSS pixels in a browser, canvas pixels headless).
 // A popup opens on its side of the anchor, `gap` away; if it does not fit
 // there it flips to the other side, and if it fits on neither it takes the
-// roomier one. Across, it centres on the anchor. Then it shifts to stay inside
+// roomier one. Across, it centers on the anchor. Then it shifts to stay inside
 // the stage. A button group puts its corner on the anchor, then shifts inside.
 import type { KeysCorner, PopupSide } from "../../core/tea.js";
 

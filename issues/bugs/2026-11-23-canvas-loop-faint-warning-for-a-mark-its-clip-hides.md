@@ -9,9 +9,9 @@ discovered-in: worktree-canvas-brushes — faint-mark position fix, Thimble Quay
 
 The Thimble Quay repaint (`scratch/oil-scene/paint/`, gitignored in the canvas-brushes worktree) warns on frame 0:
 
-`faint mark (line in picture "hills", centred at (900,246) in the picture's coordinates): its paint, brush and paper grain reach only 0% opacity …` at `town-tea.ts:121`.
+`faint mark (line in picture "hills", centered at (900,246) in the picture's coordinates): its paint, brush and paper grain reach only 0% opacity …` at `town-tea.ts:121`.
 
-The mark is one acrylic dab of the windmill tower. `painted()` in `town-tea.ts` keeps a dab when its centre, or a point 2 courses away from it, is inside the face, and then draws all dabs in `v.clip(outline, …)`. This dab is just outside the tower's right edge, so the clip hides all of it. With the clip removed, the warning does not appear. The paint brushes are not at fault: the peak readback (`canvas-loop/src/gpu/peaks.ts`) includes the clip's coverage, and nothing of the dab shows.
+The mark is one acrylic dab of the windmill tower. `painted()` in `town-tea.ts` keeps a dab when its center, or a point 2 courses away from it, is inside the face, and then draws all dabs in `v.clip(outline, …)`. This dab is just outside the tower's right edge, so the clip hides all of it. With the clip removed, the warning does not appear. The paint brushes are not at fault: the peak readback (`canvas-loop/src/gpu/peaks.ts`) includes the clip's coverage, and nothing of the dab shows.
 
 The measurement is correct. The message is not useful: it tells the agent to raise the paint's alpha or the brush's opacity, but the cause is the sketch's clip. A sketch that clips loose dabs to a face (the method that `canvas-loop/docs/brush-strokes.md` now recommends for buildings) will often have a few such dabs.
 

@@ -7,9 +7,9 @@ Covers `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surf
 
 ```ts
 // Drawn around the middle of its floor; it sizes itself.
-const STALL = (v: View, colour: string): Picture =>
-  v.picture({ key: "stall", deps: [colour] }, () => [
-    v.rect(-60, -60, 120, 60, { fill: colour }),
+const STALL = (v: View, color: string): Picture =>
+  v.picture({ key: "stall", deps: [color] }, () => [
+    v.rect(-60, -60, 120, 60, { fill: color }),
     v.polygon([[-60, -60], [0, -90], [60, -60]], { fill: "#7c2d12" }),
   ]);
 
@@ -33,14 +33,14 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   `v.background` and `keepInside` text are errors there. Give a size when the
   body needs one (a background, a full-canvas layer) or the picture should
   take a fixed room in a layout: the box is then 0..width × 0..height.
-  Either way the size clips nothing: drawing outside the box is kept. `tint` is a colour the picture's colours move toward, by
-  the colour's alpha: `tint: "oklch(0.85 0.04 240 / 0.4)"` takes a far tree
+  Either way the size clips nothing: drawing outside the box is kept. `tint` is a color the picture's colors move toward, by
+  the color's alpha: `tint: "oklch(0.85 0.04 240 / 0.4)"` takes a far tree
   40% of the way to haze. It is applied as the kept image is laid down, so
   it makes no new version.
-- **Tint or multiply.** `multiply` on `v.place` multiplies each colour
-  channel of the picture by a colour, by the colour's alpha: darks stay
-  dark and lights take the colour (`multiply: "#ffb070"` at dusk). `tint`
-  moves every colour toward a colour, which flattens contrast: haze, fog.
+- **Tint or multiply.** `multiply` on `v.place` multiplies each color
+  channel of the picture by a color, by the color's alpha: darks stay
+  dark and lights take the color (`multiply: "#ffb070"` at dusk). `tint`
+  moves every color toward a color, which flattens contrast: haze, fog.
   With both, `multiply` applies first. Neither makes a new version. A group
   with `blend: "multiply"` is another thing: it multiplies by what is drawn
   below it.
@@ -111,8 +111,8 @@ each frame:
   kept level to the next with `place(…, { opacity })`.
 - Each drawing call costs CPU time of its own, even a three-pixel leaf: it
   is recorded, lowered and encoded on its own. A crown
-  of a thousand leaves in a few colours is cheaper as one `v.path` per
-  colour, each leaf a closed subpath (`move`, `line`s, `close`): in a
+  of a thousand leaves in a few colors is cheaper as one `v.path` per
+  color, each leaf a closed subpath (`move`, `line`s, `close`): in a
   55-tree scene that took a frame's draws from 103,000 to 6,000 and its new
   leaf versions from about 100 ms to 8 ms each to record.
 - To see which pictures cost: `--timing` lists, per captured frame, the new
@@ -145,7 +145,7 @@ Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of pictures, one s
   One picture serves every depth.
 - **Time of day.** Place the scene's pictures with a `multiply` toward the
   hour's light (`"#ffb070"` at dusk) and a `tint` toward haze on the far
-  ones: the multiply recolours, then the tint fogs.
+  ones: the multiply recolors, then the tint fogs.
 - **Light under a night shade.** Darken the page with a multiply rect, then
   draw lit windows and lamps after it with `blend: "screen"` in their style,
   or as a picture placed with `{ blend: "screen" }`. For real light and

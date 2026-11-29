@@ -2,7 +2,7 @@
  * Archiving a dead chat — filing away the card of a conversation that can no
  * longer be resumed (`plan:chat-session-identity`, Track 3).
  *
- * Deliberately *not* delete's sibling in behaviour: nothing is removed, and
+ * Deliberately *not* delete's sibling in behavior: nothing is removed, and
  * nothing about the chat's local state is touched, because there is no local
  * state left to touch. The card moves from `_content/chat/web/` to
  * `_content/chat/archive/`, and since `listChatHusks` reads `web/` only, that

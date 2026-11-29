@@ -10,11 +10,11 @@ resolution: implemented
 
 Fixed on worktree-journey-walks-oct: `FileEntry` takes `hidePath`, and The Plate's `CardRow` sets it, so a card row shows its title and summary with no path. Other `FileEntry` lists (recent files, tool-use expansions) keep the path. `CardRow` has no other consumer. Checked in a browser on the C-reconnecting box: the "Getting back in touch" row shows no path.
 
-Each card row on The Plate shows the card's file path in grey under its
+Each card row on The Plate shows the card's file path in gray under its
 summary, for example `_content/friends/Reconnecting.doc.card`.
 
 - C-reconnecting: the path shows under the summary of the doc card.
-- F-newcomer: a grey path `_content/todos/Things_To_Do.doc.card` under the card
+- F-newcomer: a gray path `_content/todos/Things_To_Do.doc.card` under the card
   title on The Plate. The "/" menu's Recent files list shows a path under each
   entry too (a related surface, not covered here).
 

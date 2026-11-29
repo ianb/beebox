@@ -14,7 +14,7 @@ import { BACK_FOOT_Y, m } from "./sizes-tea.js";
 
 const WIDTH = 20;
 const NAMES = ["Doug", "Marta", "Frida", "June", "Lana", "Harold", "Greg", "Milton", "Gloria", "Lily", "Henry", "Yours"] as const;
-/** Each quarters door: x along the hall, metres. */
+/** Each quarters door: x along the hall, meters. */
 const doorX = (i: number): number => 1.9 + i * 1.45;
 
 const DOORS: Exit[] = NAMES.map((name, i): Exit => ({ to: `Quarters: ${name}`, kind: "door", x: doorX(i), style: "closed", label: name, glow: name === "Yours" ? "#40ff70" : "#ff3a2a" }));
@@ -34,7 +34,7 @@ function dressing(v: View, name: (typeof NAMES)[number], x: number): Drawing {
       break;
     case "Marta":
       // Polished: a gleam, and a mat squared to the door.
-      drawn.push(stroke(v, [[cx - 20, top + 40], [cx - 4, top + 24]], { seed: 1210, weight: 4, colour: "rgba(255,255,255,0.6)" }));
+      drawn.push(stroke(v, [[cx - 20, top + 40], [cx - 4, top + 24]], { seed: 1210, weight: 4, color: "rgba(255,255,255,0.6)" }));
       drawn.push(blob(v, roundRectPts(cx - 36, foot - 6, 72, 8, 2), { fill: "#5a6a8a", seed: 1211, line: 1.2 }));
       break;
     case "Frida":
@@ -118,7 +118,7 @@ function endDoor(v: View): Drawing {
   return out;
 }
 
-/** Overhead lights hanging under the sky panels, every few metres. */
+/** Overhead lights hanging under the sky panels, every few meters. */
 const LIGHTS = [2.4, 6.4, 10.4, 14.4, 18.4];
 function lights(v: View): Drawing {
   const out: Drawing[] = [];
@@ -140,9 +140,9 @@ export const HALLWAY: RoomSpec = {
   sky: "calm-static",
   dead: [4],
   floor: "lino",
-  floorColour: "#7a8a7a",
+  floorColor: "#7a8a7a",
   ambient: "#a8b0b8",
-  freshPaint: { from: 13.2, to: 16.1, colour: "#5ae8b0" },
+  freshPaint: { from: 13.2, to: 16.1, color: "#5ae8b0" },
   exits: [{ to: "Hollow Atrium", kind: "edge-left", label: "Hollow Atrium", glow: "#f97316" }, ...DOORS],
   paintWall: (v) => {
     return [
@@ -164,9 +164,9 @@ export const HALLWAY: RoomSpec = {
       if (flicker) continue;
       const [cx, cy] = at(x, 2.75, 1.2);
       drawn.push(v.rect(cx - 44, cy - 2, 88, 4, { fill: "#f8f8e8" }));
-      drawn.push(glow(v, cx, cy + 160, { rx: 230, ry: 230, colour: "#e8fff0", alpha: 0.22 }));
+      drawn.push(glow(v, cx, cy + 160, { rx: 230, ry: 230, color: "#e8fff0", alpha: 0.22 }));
     }
-    drawn.push(glow(v, at(WIDTH, 0, 0)[0] - 20, BACK_FOOT_Y - m(2.5), { rx: 20, colour: "#ff3020", alpha: 0.8 * (0.6 + 0.4 * Math.sin(t * 0.1)) }));
+    drawn.push(glow(v, at(WIDTH, 0, 0)[0] - 20, BACK_FOOT_Y - m(2.5), { rx: 20, color: "#ff3020", alpha: 0.8 * (0.6 + 0.4 * Math.sin(t * 0.1)) }));
     drawn.push(amaEye(v, 9.9, 2.65, t));
     const w = walkerAt(t);
     drawn.push(citizen(v, { x: w.x, facing: w.facing, pose: "walk", suit: "#4a7a6a", collar: "#34d399", number: "112" }, t));

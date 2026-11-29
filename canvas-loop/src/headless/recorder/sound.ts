@@ -1,6 +1,6 @@
 // A run's sound as files: the mixed WAV, and a waveform strip an agent can
 // read like a frame (one column per slice of time, a red mark at each voice
-// start, a grey tick each second).
+// start, a gray tick each second).
 import { SAMPLE_RATE, encodeWav, mix } from "../../core/sound/synth.js";
 import { bundledLibrary } from "../../core/sound/library/bundled.generated.js";
 import type { Voice } from "../../core/sound/voice.js";

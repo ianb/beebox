@@ -1,19 +1,19 @@
 // Pieces shared by the Yellow Room, Solitude Cubes, Waiting Room, Static Garden,
-// Ill-Fitting Lounge and Feedback Booth: moulded chairs, placards, speech bubbles.
+// Ill-Fitting Lounge and Feedback Booth: molded chairs, placards, speech bubbles.
 import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
 import { at, blob, ellipsePts, mixHex, roundRectPts, stroke } from "./kit-tea.js";
 import { m } from "./sizes-tea.js";
 
-/** A moulded 70s plastic chair seen from the side, on splayed tube legs. `seat` is the
+/** A molded 70s plastic chair seen from the side, on splayed tube legs. `seat` is the
  * seat height and `size` scales the shell (the Ill-Fitting Lounge shrinks both). */
-export function mouldedChair(v: View, x: number, depth: number, a: { colour?: string; facing?: 1 | -1; seat?: number; size?: number; seed?: number; tilt?: number } = {}): Drawing {
+export function moldedChair(v: View, x: number, depth: number, a: { color?: string; facing?: 1 | -1; seat?: number; size?: number; seed?: number; tilt?: number } = {}): Drawing {
   const out: Drawing[] = [];
-  const c = a.colour ?? "#e8783a", f = a.facing ?? 1, seed = a.seed ?? Math.round(x * 31);
+  const c = a.color ?? "#e8783a", f = a.facing ?? 1, seed = a.seed ?? Math.round(x * 31);
   const s = a.size ?? 1, seatH = m(a.seat ?? 0.45);
   const [px, py] = at(x, 0, depth);
   const half = m(0.23) * s;
   // Legs: two visible tubes, splayed.
-  for (const dx of [-1, 1]) out.push(stroke(v, [[px + dx * half * 0.7, py - seatH + 4], [px + dx * half * 1.05, py - 2]], { seed: seed + dx, weight: 3, colour: "#a8a8b0", amp: 0.3 }));
+  for (const dx of [-1, 1]) out.push(stroke(v, [[px + dx * half * 0.7, py - seatH + 4], [px + dx * half * 1.05, py - 2]], { seed: seed + dx, weight: 3, color: "#a8a8b0", amp: 0.3 }));
   out.push(v.at({ translate: [px, py - seatH], rotate: a.tilt ?? 0 }, ((): Drawing => {
     const backH = m(0.42) * s;
     const shell: Vec2[] = [[f * half, 0], [f * half + f * 4, -m(0.05) * s], [-f * half * 0.7, -m(0.06) * s], [-f * half * 1.05, -backH], [-f * half * 1.35, -backH + 4], [-f * half * 1.1, -m(0.02)], [-f * half * 0.8, 6]];

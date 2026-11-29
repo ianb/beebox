@@ -305,7 +305,7 @@ are this app's own UI and logic.
   `readLevel`'s curve). `abandonLive` also sets `this.browserSpeech = null`.
   A stall after the cap calls `giveUp`, so the person gets the existing
   notice instead of silence. A stall restart logs one `console.warn` so a real-mic check can see it.
-- **Depends on:** `held` mutes the recognizer's track but not the analyser
+- **Depends on:** `held` mutes the recognizer's track but not the analyzer
   (`mic-capture/core.ts:169-171` sets the speech gain only), so `heard` must
   exclude held time. The rapid-restart cap counts restarts within 1 s
   (`transcription-browser-speech.ts:32-33`), so it does not bound 4 s

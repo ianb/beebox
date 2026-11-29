@@ -28,7 +28,7 @@ export class SmearPass {
     return buf;
   }
 
-  /** The texels the stroke can read or write, inside the layer `rect`, holding every pick-up patch: around the box that holds every dab centre (`reach`), clamped to the layer. */
+  /** The texels the stroke can read or write, inside the layer `rect`, holding every pick-up patch: around the box that holds every dab center (`reach`), clamped to the layer. */
   static region(s: SmearRec, rect: R): R {
     const ext = { x: widthOf(rect), y: heightOf(rect) };
     const side = (span: readonly [number, number], n: number): [number, number] => {

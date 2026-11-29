@@ -50,15 +50,15 @@ function omniFrame(v: View): Drawing {
   // Base rail, an A-frame, a cross beam with a spring and a dangling handle.
   out.push(blob(v, roundRectPts(px - m(0.75), foot - 14, m(1.5), 14, 4), { fill: "#4a4a50", seed: 4100, line: 2 }));
   for (const [a, b] of [[[-0.6, 0], [-0.3, 1.9]], [[0.0, 0], [-0.3, 1.9]], [[0.6, 0], [0.45, 1.5]]] as const) {
-    out.push(stroke(v, [[px + m(a[0]), foot - 10], [px + m(b[0]), foot - m(b[1])]], { seed: 4101 + a[0] * 10, weight: 7, colour: steel }));
+    out.push(stroke(v, [[px + m(a[0]), foot - 10], [px + m(b[0]), foot - m(b[1])]], { seed: 4101 + a[0] * 10, weight: 7, color: steel }));
   }
-  out.push(stroke(v, [[px - m(0.3), foot - m(1.9)], [px + m(0.45), foot - m(1.5)]], { seed: 4105, weight: 7, colour: steel }));
+  out.push(stroke(v, [[px - m(0.3), foot - m(1.9)], [px + m(0.45), foot - m(1.5)]], { seed: 4105, weight: 7, color: steel }));
   for (let i = 0; i < 9; i++) out.push(v.ellipse(px + m(0.2), foot - m(1.55) + i * 7, 7, 3, { stroke: "#5a5a5e", weight: 1.6 }));
   out.push(stroke(v, [[px + m(0.2), foot - m(1.55) + 64], [px + m(0.2), foot - m(1.0)]], { seed: 4106, weight: 1.4 }));
   out.push(blob(v, roundRectPts(px + m(0.2) - 16, foot - m(1.0), 32, 8, 3), { fill: "#3a3a3e", seed: 4107, line: 1.4 }));
   // A saddle facing the wall, a pedal, a crank arm, a padded thing for the chin.
   out.push(blob(v, [[px - m(0.6), foot - m(0.7)], [px - m(0.25), foot - m(0.72)], [px - m(0.22), foot - m(0.64)], [px - m(0.58), foot - m(0.6)]], { fill: "#c83a2a", light: "#e86a5a", seed: 4110, line: 2 }));
-  out.push(stroke(v, [[px - m(0.42), foot - m(0.62)], [px - m(0.45), foot - 12]], { seed: 4111, weight: 5, colour: steel }));
+  out.push(stroke(v, [[px - m(0.42), foot - m(0.62)], [px - m(0.45), foot - 12]], { seed: 4111, weight: 5, color: steel }));
   out.push(blob(v, ellipsePts(px - m(0.3), foot - m(1.45), 16, 10), { fill: "#c83a2a", light: "#e86a5a", seed: 4112, line: 1.8 }));
   // The gauge plate.
   out.push(blob(v, roundRectPts(px + m(0.28), foot - m(0.95), m(0.36), m(0.3), 5), { fill: "#e8e0c8", seed: 4113, line: 1.8 }));
@@ -68,7 +68,7 @@ function omniFrame(v: View): Drawing {
   const [cx, cy] = at(OMNI.x + 0.95, 1.55, 0);
   out.push(blob(v, [[cx - 24, cy - 30], [cx + 24, cy - 30], [cx + 24, cy + 30], [cx - 24, cy + 30]], { fill: "#f0ece0", seed: 4121, line: 1.4 }));
   out.push(v.text("HOW TO USE:", { x: cx, y: cy - 20 }, { size: 6, fill: INK, align: "center", valign: "middle", style: "bold" }));
-  for (let i = 0; i < 4; i++) out.push(stroke(v, [[cx - 18, cy - 8 + i * 9], [cx + 18, cy - 8 + i * 9]], { seed: 4122 + i, weight: 1, colour: "rgba(60,50,40,0.15)", amp: 0.3 }));
+  for (let i = 0; i < 4; i++) out.push(stroke(v, [[cx - 18, cy - 8 + i * 9], [cx + 18, cy - 8 + i * 9]], { seed: 4122 + i, weight: 1, color: "rgba(60,50,40,0.15)", amp: 0.3 }));
   out.push(v.text("?", { x: cx, y: cy + 10 }, { size: 18, fill: "#8a1a1a", align: "center", valign: "middle", style: "bold" }));
   return out;
 }
@@ -98,13 +98,13 @@ function bike(v: View): Drawing {
   const steel = "#e8e0d0";
   return [
     blob(v, roundRectPts(px - m(0.5), foot - 12, m(1.0), 12, 4), { fill: "#3a3a3e", seed: 4200, line: 1.8 }),
-    stroke(v, [[px - m(0.3), foot - 10], [px - m(0.15), foot - m(0.9)]], { seed: 4201, weight: 6, colour: steel }),
-    stroke(v, [[px - m(0.15), foot - m(0.5)], [px + m(0.3), foot - m(0.5)], [px + m(0.35), foot - m(1.05)]], { seed: 4202, weight: 6, colour: steel }),
-    stroke(v, [[px - m(0.3), foot - 10], [px + m(0.3), foot - m(0.5)]], { seed: 4203, weight: 6, colour: steel }),
+    stroke(v, [[px - m(0.3), foot - 10], [px - m(0.15), foot - m(0.9)]], { seed: 4201, weight: 6, color: steel }),
+    stroke(v, [[px - m(0.15), foot - m(0.5)], [px + m(0.3), foot - m(0.5)], [px + m(0.35), foot - m(1.05)]], { seed: 4202, weight: 6, color: steel }),
+    stroke(v, [[px - m(0.3), foot - 10], [px + m(0.3), foot - m(0.5)]], { seed: 4203, weight: 6, color: steel }),
     blob(v, [[px - m(0.28), foot - m(0.95)], [px - m(0.02), foot - m(0.94)], [px - m(0.04), foot - m(0.88)], [px - m(0.26), foot - m(0.88)]], { fill: "#2a2a2e", seed: 4204, line: 1.8 }),
-    stroke(v, [[px + m(0.28), foot - m(1.05)], [px + m(0.44), foot - m(1.1)], [px + m(0.48), foot - m(1.0)]], { seed: 4205, weight: 4, colour: "#2a2a2e" }),
+    stroke(v, [[px + m(0.28), foot - m(1.05)], [px + m(0.44), foot - m(1.1)], [px + m(0.48), foot - m(1.0)]], { seed: 4205, weight: 4, color: "#2a2a2e" }),
     // Where the wheel was: an empty fork, the wheel leaning on the wall behind.
-    stroke(v, [[px + m(0.3), foot - m(0.5)], [px + m(0.32), foot - m(0.2)]], { seed: 4206, weight: 4, colour: steel }),
+    stroke(v, [[px + m(0.3), foot - m(0.5)], [px + m(0.32), foot - m(0.2)]], { seed: 4206, weight: 4, color: steel }),
     blob(v, ellipsePts(px - m(0.15), foot - m(0.5), 16, 16), { fill: "#5a5a60", seed: 4207, line: 1.6 }),
     v.at({ translate: [px + 22, foot - m(1.2)], rotate: -0.2 }, [
       v.rect(-16, -9, 32, 18, { fill: "#f8f048", stroke: INK, weight: 1 }),
@@ -148,13 +148,13 @@ function mats(v: View): Drawing {
   const posts = [5.0, 6.3, 7.7].map((x): Vec2 => at(x, 0, 2.45));
   for (const [i, [x, y]] of posts.entries()) {
     out.push(blob(v, ellipsePts(x, y - 3, 12, 4), { fill: "#a8a8ac", seed: 4320 + i, line: 1.4 }));
-    out.push(stroke(v, [[x, y - 4], [x, y - m(0.9)]], { seed: 4325 + i, weight: 4, colour: "#d8d8dc" }));
+    out.push(stroke(v, [[x, y - 4], [x, y - m(0.9)]], { seed: 4325 + i, weight: 4, color: "#d8d8dc" }));
     out.push(v.circle(x, y - m(0.9), 6, { fill: "#e8d070", stroke: INK, weight: 1.4 }));
   }
   for (let i = 0; i < posts.length - 1; i++) {
     const [ax, ay] = posts[i] ?? [0, 0], [bx] = posts[i + 1] ?? [0, 0];
     const rope: Vec2[] = Array.from({ length: 9 }, (_, k): Vec2 => [ax + (bx - ax) * (k / 8), ay - m(0.86) + Math.sin((k / 8) * Math.PI) * 26]);
-    out.push(stroke(v, rope, { seed: 4330 + i, weight: 5, colour: "#8a1a2a" }));
+    out.push(stroke(v, rope, { seed: 4330 + i, weight: 5, color: "#8a1a2a" }));
   }
   const [qx, qy] = posts[1] ?? [0, 0];
   out.push(v.at({ translate: [qx, qy - m(0.6)], rotate: 0.05 }, [
@@ -178,7 +178,7 @@ function napper(v: View, x: number, depth: number, suit: string, num: string, ma
   const top = y - 36 - breathe;
   const blanket: Vec2[] = [[px + 12, y + 2], [px + m(1.62), y + 2], [px + m(1.6), y - 18], [px + m(1.15), y - 22], [px + m(0.7), top - 4], [px + m(0.35), top], [px + 18, y - 24]];
   drawn.push(blob(v, blanket, { fill: suit, light: mixHex(suit, "#ffffff", 0.3), dark: mixHex(suit, "#000000", 0.35), seed: 4603 + x, line: 2.2, shadeSide: "bottom" }));
-  drawn.push(stroke(v, [[px + 20, y - 18], [px + m(0.35), top + 8]], { seed: 4604 + x, weight: 3, colour: "#06b6d4", amp: 0.5 }));
+  drawn.push(stroke(v, [[px + 20, y - 18], [px + m(0.35), top + 8]], { seed: 4604 + x, weight: 3, color: "#06b6d4", amp: 0.5 }));
   // Socked feet poking out.
   for (const dy of [-14, -6]) drawn.push(blob(v, ellipsePts(px + m(1.66), y + dy, 7, 5, 10), { fill: "#e8e0d0", seed: 4605 + x + dy, line: 1.2 }));
   // Their competitor number on a little flag stuck in the mat.
@@ -225,7 +225,7 @@ function furniture(v: View): Drawing {
   out.push(mats(v));
   // A dumbbell missing one end.
   const [dx, dy] = at(2.2, 0, 2.2);
-  out.push(stroke(v, [[dx - 20, dy - 8], [dx + 20, dy - 8]], { seed: 4500, weight: 4, colour: "#8a8a8e" }));
+  out.push(stroke(v, [[dx - 20, dy - 8], [dx + 20, dy - 8]], { seed: 4500, weight: 4, color: "#8a8a8e" }));
   out.push(blob(v, roundRectPts(dx - 30, dy - 18, 12, 20, 3), { fill: "#2a2a2e", seed: 4501, line: 1.4 }));
   return out;
 }
@@ -254,9 +254,9 @@ function live(v: View, t: number): Drawing {
     const hh = Math.floor(s / 3600), mm = Math.floor(s / 60) % 60, ss = s % 60;
     const txt = [hh, mm, ss].map((n) => n.toString().padStart(2, "0")).join(":");
     out.push(v.text(txt, { x: cx + w / 2 - 66, y: cy + 4 + i * 26 }, { size: 14, fill: "#ff9a30", align: "center", valign: "middle", style: "bold", font: "Courier, monospace" }));
-    out.push(glow(v, cx + w / 2 - 66, cy + 4 + i * 26, { rx: 60, ry: 14, colour: "#ff9a30", alpha: 0.25 }));
+    out.push(glow(v, cx + w / 2 - 66, cy + 4 + i * 26, { rx: 60, ry: 14, color: "#ff9a30", alpha: 0.25 }));
   }
-  out.push(glow(v, cx, cy, { rx: 160, ry: 80, colour: "#9af0c0", alpha: 0.08 }));
+  out.push(glow(v, cx, cy, { rx: 160, ry: 80, color: "#9af0c0", alpha: 0.08 }));
   out.push(amaEye(v, 3.85, 2.35, t));
   // A citizen does laps of the room, slowly; another, standing, watches the nappers.
   const w1 = pacing(t, 0.7, 4.6, 0.014);
@@ -277,9 +277,9 @@ export const ACTIVITY_HUB: RoomSpec = {
   trim: "#1a4a5a",
   sky: "birds",
   floor: "rubber",
-  floorColour: "#3a4a50",
+  floorColor: "#3a4a50",
   ambient: "#a8b4bc",
-  freshPaint: { from: 0.4, to: 3.3, colour: "#3ae0f0" },
+  freshPaint: { from: 0.4, to: 3.3, color: "#3ae0f0" },
   exits: [
     { to: "Hollow Atrium", kind: "edge-left", label: "Hollow Atrium", glow: "#f97316" },
     { to: "Joyous Cafe", kind: "edge-right", label: "Joyous Cafe", glow: "#eab308" },

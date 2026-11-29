@@ -3089,7 +3089,7 @@ fixes the encoder should check whether the same fresh-session fallback already
 masks this one in the schedule-fire path, because if it does, the bug can be
 live in production without ever surfacing a failure. The fix is presumably to stop collapsing `_` and `.` — but the exact
 upstream rule should be derived from observed directory names rather than
-guessed, and 2.1.239 may have just changed the disambiguation behaviour on top
+guessed, and 2.1.239 may have just changed the disambiguation behavior on top
 of it, so whoever picks this up should re-derive the encoding against a current
 CLI before editing.
 
@@ -3239,7 +3239,7 @@ Moving the run ~3h later, or treating the window as 45h, would close it.
   `pnpm update-agent-sdk` at ~70h as the newest settled version. Verified:
   typecheck clean, `pnpm -C beebox test` 7529/7529 pass, and
   `scripts/sdk-steering-probe.ts` (moved to `beebox/src/scripts/sdk-steering-probe.ts`) holds all four steering behaviors. The
-  hook-callbacks-after-re-`initialize` fix analysed above is therefore now live
+  hook-callbacks-after-re-`initialize` fix analyzed above is therefore now live
   at the pin — no behavior change was observed, consistent with the conclusion
   that beebox never performs that re-initialize.
 - **Sources:** [Agent SDK changelog](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03238), [Claude Code 2.1.238](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21238)

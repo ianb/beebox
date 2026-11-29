@@ -35,7 +35,7 @@ Options, unsettled:
   a page.
 
 Not fixed inline while designing chat review because changing the default would
-alter retro's behaviour on long transcripts without a test covering it, and the
+alter retro's behavior on long transcripts without a test covering it, and the
 render split that surfaced this was deliberately kept byte-identical for its
 existing caller.
 

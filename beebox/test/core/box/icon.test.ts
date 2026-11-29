@@ -16,27 +16,27 @@ import { makeTmpBox, type TmpBox } from "../../helpers/test-helpers.js";
 
 const render = (box: TmpBox, size?: number) => renderBoxIcon({ boxRoot: box.root, slug: "kitchen", size: size ?? 192 });
 
-/** Colour, so we know it drew artwork rather than a monochrome text glyph. */
+/** Color, so we know it drew artwork rather than a monochrome text glyph. */
 async function describe(png: Buffer) {
   const sharp = (await import("sharp")).default;
   const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
-  let coloured = 0;
+  let colored = 0;
   for (let i = 0; i < data.length; i += info.channels) {
-    if (data[i] !== data[i + 1] || data[i + 1] !== data[i + 2]) coloured++;
+    if (data[i] !== data[i + 1] || data[i + 1] !== data[i + 2]) colored++;
   }
-  return { width: info.width, height: info.height, colour: coloured > 0 };
+  return { width: info.width, height: info.height, color: colored > 0 };
 }
 
-// ## An emoji symbol renders, in colour, at the size asked for
+// ## An emoji symbol renders, in color, at the size asked for
 //
-// Colour is the point: rendering the emoji as SVG *text* produced monochrome line
+// Color is the point: rendering the emoji as SVG *text* produced monochrome line
 // art, and nothing at all on a server with no emoji font.
-void test("Colour is the point:", async (t) => {
+void test("Color is the point:", async (t) => {
   const box = await makeTmpBox();
   await box.write("_content/Box.landmark.card", "---\nsymbol:\n  glyph: 🍳\nnavigation:\n  label: Kitchen\n---\n");
   const icon = await render(box);
   assert.ok(icon);
-  t.check(await describe(icon.png), { width: 192, height: 192, colour: true });
+  t.check(await describe(icon.png), { width: 192, height: 192, color: true });
 
   // The ETag covers the source and the size, so two sizes are not the same entity
   // and a card edit changes it.

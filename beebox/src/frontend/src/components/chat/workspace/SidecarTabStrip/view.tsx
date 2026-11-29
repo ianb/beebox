@@ -1,7 +1,7 @@
 /**
  * The sidecar's tab strip: the row of open documents beside chat.
  *
- * Its own module because it owns behaviour the pane around it does not — the
+ * Its own module because it owns behavior the pane around it does not — the
  * element refs that let the active tab scroll itself into view, the pinned
  * group's separate scroller, and the mark/abbreviation rules for a pinned tab
  * (`tab-identity.ts`).

@@ -1,4 +1,4 @@
-// The structural 2D-context subset the colour parsers and the text measurer
+// The structural 2D-context subset the color parsers and the text measurer
 // use a real context through. Internal: no sketch sees a context.
 
 /** Horizontal text alignment — mirrors the (unexported) `CanvasTextAlign`. */

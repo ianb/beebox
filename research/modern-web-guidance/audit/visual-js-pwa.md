@@ -28,13 +28,13 @@
 - Fix size: none unless a content site is found.
 - Lint-able: baselined scan (needs judgment on chrome vs content)
 - Browser: Baseline widely available for the properties used.
-- Lean: n/a — nothing to change; the colour-scheme point is covered under dark-mode.
+- Lean: n/a — nothing to change; the color-scheme point is covered under dark-mode.
 
 ### color
-- Asks: never mark state by colour alone; use icon or text (WCAG 1.4.1). Also covers contrast and `forced-colors`.
+- Asks: never mark state by color alone; use icon or text (WCAG 1.4.1). Also covers contrast and `forced-colors`.
 - Applies here: partly — `ErrorText.tsx` exists as the error primitive; `prefers-contrast` and `forced-colors` appear nowhere in `frontend/src`.
-- Findings: 0 verified real. Colour-only state sites cannot be found by grep; needs a visual pass.
-- Our guidance: agrees — `beebox/frontend.md` and the jsx-a11y preset cover naming, not colour-only state.
+- Findings: 0 verified real. Color-only state sites cannot be found by grep; needs a visual pass.
+- Our guidance: agrees — `beebox/frontend.md` and the jsx-a11y preset cover naming, not color-only state.
 - Fix size: n/a
 - Lint-able: no (no static footprint)
 - Browser: n/a
@@ -47,12 +47,12 @@
 
 ### contrast-color
 - Asks: use `contrast-color(var(--bg))` for text on variable backgrounds.
-- Applies here: partly — card `symbol:` takes author `background:`/`foreground:` colours (`beebox/docs/box/card-themes.md`), so text on a variable background exists. The guide's function applies only if foreground is omitted.
+- Applies here: partly — card `symbol:` takes author `background:`/`foreground:` colors (`beebox/docs/box/card-themes.md`), so text on a variable background exists. The guide's function applies only if foreground is omitted.
 - Findings: 1 candidate (symbol rendering with author background and no foreground); not traced to code.
 - Our guidance: silent
 - Fix size: one component plus CSS; low risk; verify with `bin/theme-check` and `browse`.
 - Lint-able: no
-- Browser: Baseline newly available (2026-04-10); Chrome 147, Firefox 146, Safari 26. Not in Safari 17.0; the fallback is the current explicit colour.
+- Browser: Baseline newly available (2026-04-10); Chrome 147, Firefox 146, Safari 26. Not in Safari 17.0; the fallback is the current explicit color.
 - Lean: reject — the iOS floor lacks it, and symbols already carry a foreground default.
 
 ### custom-text-decorations
@@ -150,7 +150,7 @@
 - Fix size: mechanical conversion `text-[11px]` -> `text-[0.6875rem]` across ~66 sites; low risk but many files; verify with `browse` and the iOS app (Dynamic Type is not applied in WKWebView by `rem` alone, so benefit is on desktop browsers with a changed default size).
 - Lint-able: eslint (a Tailwind-class rule flagging `text-\[\d+(\.\d+)?px\]`) plus stylelint for CSS `font-size: Npx`.
 - Browser: Baseline widely available.
-- Lean: adopt with changes — only if the boxholder wants browser font-size honoured; the app is internal and `frontend.md` says not to optimize without measurement. Fix the `Avatar` fixed height if it ever clips.
+- Lean: adopt with changes — only if the boxholder wants browser font-size honored; the app is internal and `frontend.md` says not to optimize without measurement. Fix the `Avatar` fixed height if it ever clips.
 
 ### visual-effects
 - Asks: layered shadows, `drop-shadow()` for non-rectangular shapes, blend modes with `isolation: isolate`.
@@ -182,12 +182,12 @@
 ### calculate-event-differentials
 - Asks: use `Temporal.ZonedDateTime.since/until`, `Temporal.Duration`, and `Intl.DurationFormat` for elapsed/remaining time.
 - Applies here: partly — hand-rolled helpers exist: `formatAgoMs`, `formatAgo`, `formatDuration` in `beebox/src/shared/relative-time.ts` ("3m ago", "2h ago", "1h 5m"), used by `lib/relative-time.ts` and `chat/everywhere/InteractiveChat/dispatch.ts:64`.
-- Findings: 4 sites; 0 real. The helpers are English, compact, whole-unit, and shared with the CLI and health checks (Node). Switching changes output text; `Intl.DurationFormat` and Temporal change locale behaviour. Also `InteractiveChat-controls.tsx:25` `new Date(schedule.firesAt).getTime() - boxNow()` is a plain ms difference, correct.
+- Findings: 4 sites; 0 real. The helpers are English, compact, whole-unit, and shared with the CLI and health checks (Node). Switching changes output text; `Intl.DurationFormat` and Temporal change locale behavior. Also `InteractiveChat-controls.tsx:25` `new Date(schedule.firesAt).getTime() - boxNow()` is a plain ms difference, correct.
 - Our guidance: agrees — `relative-time.ts` header says one style for web, CLI, and health checks.
 - Fix size: n/a
 - Lint-able: no
 - Browser: Temporal limited availability — Chrome 144, Firefox 139, no Safari. `Intl.DurationFormat` is not in Safari 17.0 either. Needs a ~15 KB polyfill.
-- Lean: reject — fixed-length units need no zone logic, and a polyfill adds weight for no behaviour change.
+- Lean: reject — fixed-length units need no zone logic, and a polyfill adds weight for no behavior change.
 
 ### capture-location-agnostic-data
 - Asks: use `Temporal.PlainDate`/`PlainTime` for dates that do not depend on a zone (due dates, birthdays).
@@ -225,7 +225,7 @@
 
 ### support-global-calendar-systems
 - Asks: use Temporal calendars (`withCalendar`, `monthCode`) for Hebrew/Islamic/Chinese calendar UI.
-- Applies here: no — no non-Gregorian calendar UI; `toLocale*String(undefined, ...)` already honours the browser locale's calendar.
+- Applies here: no — no non-Gregorian calendar UI; `toLocale*String(undefined, ...)` already honors the browser locale's calendar.
 - Lean: n/a
 
 ### install-web-app

@@ -37,7 +37,7 @@ export interface TabBarProps<V extends string> {
    * `aria-pressed` buttons, all in the tab order.
    */
   mode?: "tabs" | "buttons";
-  /** Take colours from the enclosing card's material (`card-pen` active, `card-soft` idle). */
+  /** Take colors from the enclosing card's material (`card-pen` active, `card-soft` idle). */
   material?: boolean;
 }
 

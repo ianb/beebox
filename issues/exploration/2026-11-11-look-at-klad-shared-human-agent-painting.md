@@ -13,7 +13,7 @@ built for a person and a coding agent to share. The person paints in an
 editor with a pen. The agent paints through a `klad` CLI (`klad stroke`,
 `klad set`, `klad fill`) with the same brushes, and its strokes show in the
 editor about a second later. There is no image model: every stroke, shape and
-fill is stored as editable data (path, pressure, brush, colour). Drawings are
+fill is stored as editable data (path, pressure, brush, color). Drawings are
 folders of plain files with a documented format (`docs/format.md`). `klad
 skill` prints the agent's instructions. It is written in Rust with Skia, made
 on macOS first, early (first public version, no installers). The app is
@@ -48,14 +48,14 @@ worth comparing:
 - Which of these choices would change something in the box, and which are
   specific to painting?
 - Is klad useful to box agents as a tool (a box drawing or sprite), or only
-  as a design reference? The licence allows personal use.
+  as a design reference? The license allows personal use.
 - What does its live sync between CLI and editor use, and how does it handle
   a conflict between a pen stroke and an agent edit?
 
 ## How would it reach a box? (2026-11-11)
 
 The app is source-available, not open source, so the box image probably
-cannot ship it; check whether the PolyForm Internal Use licence allows that
+cannot ship it; check whether the PolyForm Internal Use license allows that
 redistribution. There is no per-box tool installer today: production boxes
 run as separate users without root, and host tools are installed by the
 operator (as `beebox/deploy/install-restic.sh` does for restic). Routes to
@@ -68,11 +68,11 @@ compare:
   editor first). A dev or desktop agent runs the CLI there, and the drawing
   folder syncs to the box as ordinary files.
 - **Operator installs on the host.** Like restic, opt-in for a host whose
-  boxholders each fall within the licence. The CLI works without the editor:
+  boxholders each fall within the license. The CLI works without the editor:
   the README's agent flow makes `scene.klad` first and opens the editor
   afterward to watch.
 - **Box builds it from source.** A Rust and Skia build in each box's home:
-  heavy, and the same licence question applies to each boxholder.
+  heavy, and the same license question applies to each boxholder.
 
 Install procedure, from the README (checked 2026-11-11): build from source
 only. Install Rust with rustup and `just`; on Linux also the system packages

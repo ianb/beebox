@@ -119,7 +119,7 @@ function nameFrom(element: ScanElement, options: NameOptions): string {
 
 /**
  * The element's accessible name, or `""` when it has none the agent could use
- * in prose and the user could recognise.
+ * in prose and the user could recognize.
  */
 export function computeAccessibleName(element: ScanElement, lookup: NameLookup): string {
   return nameFrom(element, { byId: lookup.byId, fromContent: lookup.fromContent, followLabelledby: true });

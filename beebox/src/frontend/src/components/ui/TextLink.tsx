@@ -19,7 +19,7 @@ export interface TextLinkProps {
   title?: string;
   /** Outer-layout classes (margin, padding, flex item, sizing, position). */
   className?: string;
-  /** Take the colours from the enclosing card's material. */
+  /** Take the colors from the enclosing card's material. */
   material?: boolean;
 }
 

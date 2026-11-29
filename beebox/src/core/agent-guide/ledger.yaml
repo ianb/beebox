@@ -343,12 +343,12 @@ rows:
     bin: core
     reason: The failure is the reflex to add one to every card an agent creates, which makes the mark worthless; the two shapes stay because they are shorter than a pointer.
     audits: [card-symbol-restraint, card-symbol-image-key]
-  - id: about-cards.symbol-colours
+  - id: about-cards.symbol-colors
     rule: A symbol's `foreground:`/`background:` take `#rgb`, `#rrggbb`, `hsl()`, `hsla()`, `rgb()`, or `rgba()` and nothing else.
     handle: ABOUT_CARDS
     bin: indirect
-    reason: Needed only when colouring a symbol, and the validator names the six forms when one is wrong. Moved to the visual-treatment doc; nothing else documented symbols.
-    audits: [card-symbol-colours]
+    reason: Needed only when coloring a symbol, and the validator names the six forms when one is wrong. Moved to the visual-treatment doc; nothing else documented symbols.
+    audits: [card-symbol-colors]
     mechanics: box-docs/card-themes.md
   - id: about-cards.prominence
     rule: Leave `prominence:` absent on most cards; when a piece of work is done, mark its one result `primary` and your own working material `background`, never every output `primary`.

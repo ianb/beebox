@@ -163,7 +163,7 @@ export type CardCategory = "authored" | "synced" | "system";
 /**
  * Policy for reconciling a box's edited copy of a *template* card (a
  * procedure/guide/schedule/etc. that beebox ships and updates) with a
- * newer upstream version. The default behaviour, with no policy, is strict:
+ * newer upstream version. The default behavior, with no policy, is strict:
  * ANY divergence between the box's copy and the last-shipped stock parks the
  * update in `config/_template-updates/` for the boxholder to review, so an
  * edit is never silently overwritten.
@@ -455,7 +455,7 @@ interface GlobalCardFieldValues {
  * The validated shape of a parsed card's `fields` object, built from the same
  * pieces `cardSchema()` assembles: the injected `type` literal, the
  * author-declared fields (body unwrapped, `.optional()`/`.default()`
- * optionality honoured), and the global fields the schema didn't declare
+ * optionality honored), and the global fields the schema didn't declare
  * itself.
  *
  * Stated over the two type parameters rather than over a `CardSchema` because

@@ -107,7 +107,7 @@ Their dependency-audit skill ships a CI-grade harness, and this is the single
 most structurally interesting artifact in the repo for us:
 
 - `fixtures.d/<NN_name>/{setup.sh,expected.txt}` — one directory per case, 16 of
-  them. `setup.sh` materialises a minimal source tree exercising exactly one
+  them. `setup.sh` materializes a minimal source tree exercising exactly one
   detection rule (the bidi case writes a literal U+202E override byte sequence,
   reproducing Trojan Source). `expected.txt` is a three-token assertion DSL:
   `rule:1 op:>= count:1`.
@@ -155,7 +155,7 @@ adversarial-review patterns, and it's an argument for cross-model review (our
 `codex` skill) over same-model self-critique.
 
 The document also carries an explicit **anti-recommendations** list — don't build
-dynamic model routing (not enough volume to amortise), don't add provenance to
+dynamic model routing (not enough volume to amortize), don't add provenance to
 every output type (only where trust beats speed), don't implement verification
 via hooks (fragile), don't over-structure the scratchpad. A roadmap that names
 what it has decided *not* to build is a practice worth copying into our own

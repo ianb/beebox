@@ -32,7 +32,7 @@ export const CardSymbol = z.object({
   glyph: z.string().optional(),
   /** A box ref to an image, for marks text cannot carry. */
   src: z.string().optional(),
-  /** Colours: `#rgb`, `#rrggbb`, `hsl()`, `hsla()`, `rgb()`, `rgba()`. */
+  /** Colors: `#rgb`, `#rrggbb`, `hsl()`, `hsla()`, `rgb()`, `rgba()`. */
   foreground: z.string().optional(),
   background: z.string().optional(),
 });

@@ -79,7 +79,7 @@ test("a root test that imports a changed bin file is selected", () => {
   assert.deepEqual(selectTests({ graph: importing, changed: ["bin/lib/x.ts"] }).selected, ["bin/test/lib/x.test.ts"]);
 });
 
-test("src and dist behaviour is unchanged by bin edges", () => {
+test("src and dist behavior is unchanged by bin edges", () => {
   assert.deepEqual(spawnedSourceRefs(SPAWNS_ONLY_SRC), ["src/cli/child.ts"]);
   assert.deepEqual(select("beebox/src/cli/child.ts"), ["beebox/test/child.test.ts"]);
   assert.deepEqual(select("beebox/src/other.ts"), []);

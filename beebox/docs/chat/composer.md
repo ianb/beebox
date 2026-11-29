@@ -220,7 +220,7 @@ glance — the open-vs-closed padlock outline alone was illegible at that size:
 These are the states the machine work was really about. They normally need a
 live mic / TTS, so the shots below are from the dev gallery
 (`/dev/composer-states`, dev-only) which renders the real presentational
-composer with fabricated props. Behaviour is documented from the code.
+composer with fabricated props. Behavior is documented from the code.
 
 #### Recording (`isTranscribing`)
 

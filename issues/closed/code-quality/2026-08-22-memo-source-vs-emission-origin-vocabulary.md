@@ -55,4 +55,4 @@ word, before being aligned to the emission model.
   emission counterpart.
 
 Filed rather than fixed: this is a vocabulary decision for the boxholder, and no
-current behaviour is broken by it.
+current behavior is broken by it.

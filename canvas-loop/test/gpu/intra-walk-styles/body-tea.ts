@@ -19,7 +19,7 @@ export interface BodySpec {
   chest?: number;
 }
 
-/** Metres, all from the side unless named a width (seen from the front). */
+/** Meters, all from the side unless named a width (seen from the front). */
 export interface Build {
   id: string;
   height: number;

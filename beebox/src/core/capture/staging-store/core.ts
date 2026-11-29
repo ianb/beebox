@@ -297,7 +297,7 @@ export interface AddFileParams {
   uploadedAt: string;
   originalName: string;
   mimeType: string;
-  /** Predeclared bulk-registry item id this file fulfils (bulk sessions only). */
+  /** Predeclared bulk-registry item id this file fulfills (bulk sessions only). */
   itemId?: string | undefined;
   buffer: Buffer;
 }

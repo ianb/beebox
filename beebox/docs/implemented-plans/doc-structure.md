@@ -227,7 +227,7 @@ cluster (2026-09-24):
      *Reading results* or *Failure modes*. A doc uses the aspects it needs in
      this order and adds no other top-level headings. The article's
      Background/Behaviour/Output is this axis; "What it is" is background,
-     the middle three are behaviour, and results are output.
+     the middle three are behavior, and results are output.
 6. **Names are the search path.** A node's name says what it contains, in the
    reader's words, distinguishing it from its siblings without reading either.
    Headings are noun phrases naming the scope, not sentences making a claim

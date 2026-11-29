@@ -159,7 +159,7 @@ only part of the cluster with no workaround today.
   owner-only mutations in `health-box-growth.ts:8,13`. Extend with one action.
 - **Box timezone.** `src/core/box/config.ts:155` `loadBoxTimezone`. Reuse for
   the day boundary. Test time comes from `getBoxTime` (`src/lib/time.ts`),
-  which honours stubs.
+  which honors stubs.
 - **Draft errors dropped.** `src/connectors/gmail.ts:249-251` (moved to `beebox/src/connectors/gmail/connector.ts`): *"const drafts
   = await uploadPendingDrafts(…); if (drafts.updated.length === 0) return;"*.
   `drafts.errors` is filled at `gmail-drafts.ts:64-69` and never read.

@@ -51,7 +51,7 @@ figure scope is `issues/closed/features/2026-07-20-lightbox-mobile-gestures.md`
 
 ### Situations
 
-- When I read a courseware article with a neighbourhood map figure half way
+- When I read a courseware article with a neighborhood map figure half way
   down, I want my wheel and my thumb to scroll the article past the map, so I
   can read on without the map taking my scroll.
 - When I stop at the map and want to look around, I want to click it and then
@@ -471,7 +471,7 @@ Uses of changed types and signatures (`grep -rn` in `canvas-loop/src`,
   open its tab overview on an inward pinch
   (https://bugs.webkit.org/show_bug.cgi?id=233141). Adopted: ctrl-wheel is
   the one pinch source on desktop, and the gesture events are left alone.
-  Safari behaviour is a browser check in track C.
+  Safari behavior is a browser check in track C.
 - d3-zoom's `defaultWheelDelta`:
   `-event.deltaY * (event.deltaMode === 1 ? 0.05 : event.deltaMode ? 1 : 0.002) * (event.ctrlKey ? 10 : 1)`
   as a log2 zoom (https://github.com/d3/d3-zoom/blob/main/src/zoom.js).
@@ -1110,7 +1110,7 @@ Tests first per chunk, as listed. Revised: a breaking change to `Msg`.
 Every sketch in this repo migrates in the change; box figures and scratch
 sketches migrate lazily, when their type check fails with the hint (the box
 card shows its "being updated" notice meanwhile). Events files and
-recordings do not change. Other behaviour changes for existing figures: the
+recordings do not change. Other behavior changes for existing figures: the
 touch rule's page pinch and `cancelled` on a cancelled `mouseup`. Built pages in
 `dev/canvas-loop-pages/` bundle their own canvas-loop and are unaffected until
 rebuilt.

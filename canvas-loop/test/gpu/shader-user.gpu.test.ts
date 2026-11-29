@@ -49,7 +49,7 @@ test("(a) an identity shade gives the same bytes as no shader, translucent edges
   assert.deepEqual(same.px.data, plain.px.data);
 });
 
-test("(b) px.pos is the pixel centre in the group's coordinates, at ratio 1 and 2", async (t) => {
+test("(b) px.pos is the pixel center in the group's coordinates, at ratio 1 and 2", async (t) => {
   const handle = needGpu(t);
   if (handle === undefined) return;
   const scene = (v: View): Drawing => v.group({ effects: { shader: STRIPES } }, v.rect(103, 10, 40, 20, { fill: "#ffffff" }));
@@ -122,7 +122,7 @@ test("(e) a shader in a nested lit group leaves the outer group's materials as t
   const plain = await draw(handle, { size, draw: scene({}) });
   const shaded = await draw(handle, { size, draw: scene({ shader: shader("  return vec3f(0.0, 0.0, 1.0);") }) });
   for (const at of [[76, 40], [80, 55], [100, 70]] as const) assert.deepEqual(rgbaAt(shaded.px, at), rgbaAt(plain.px, at), `the floor at ${at.join(",")}`);
-  assert.deepEqual(rgbaAt(shaded.px, [60, 40]), [0, 0, 255, 255], "the nested group's colour is the shader's");
+  assert.deepEqual(rgbaAt(shaded.px, [60, 40]), [0, 0, 255, 255], "the nested group's color is the shader's");
 });
 
 test("(f) inputs inside a picture follow its deps", async (t) => {

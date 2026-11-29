@@ -6,7 +6,7 @@
 // strand ridges, grain and a loaded start, every term sized as a share of the stroke's width. It
 // is lit by a fixed light from the upper left, with a highlight on the crests only, averaged over
 // four rotated-grid subsamples. The medium sets the relief, the rims' sharpness and the sheen.
-// The colour first takes a faint tone field and, with a pickup colour, the colour under the start,
+// The color first takes a faint tone field and, with a pickup color, the color under the start,
 // dragged along the bristle lanes. Our own model, after IMPaSTo's displaced paint (Baxter, Wendt,
 // Lin, NPAR 2004); no code is copied from aibrush.
 
@@ -53,7 +53,7 @@ fn strokeH(q: Where, sd: u32) -> HS {
   // The pressed trough, falling off at the edge.
   let hc = 0.035 * W;
   r.h = hc * (1.0 - smoothstep(0.9, 1.1, ao)); r.ho = -hc * sg * dsmooth(0.9, 1.1, ao);
-  // A bead along each edge: a wandering centre near |o| 0.87, an amplitude that swells and thins along the
+  // A bead along each edge: a wandering center near |o| 0.87, an amplitude that swells and thins along the
   // stroke, a steep outer face and a long inner slope; about 8% of the half width, never under about a pixel.
   let side = select(0.0, 5.0, o >= 0.0);
   let nc = vn2d(vec2f(side, t / 0.8), sd + 11u);
@@ -113,7 +113,7 @@ fn strokeH(q: Where, sd: u32) -> HS {
   r.h += Ag * gn.x; r.ho += Ag * gn.y * 6.0; r.ht += Ag * gn.z * 2.0;
   return r;
 }
-// Paint colour base lit with height gradient g (per page px), crest and cavity, for medium m (relief, rim, highlight).
+// Paint color base lit with height gradient g (per page px), crest and cavity, for medium m (relief, rim, highlight).
 fn shadePaint(base: vec3f, hs: HS, g: vec2f, m: vec3f) -> vec3f {
   let N = normalize(vec3f(-g * m.x, 1.0));
   let L = normalize(vec3f(-0.5, -0.6, 0.62));
@@ -122,7 +122,7 @@ fn shadePaint(base: vec3f, hs: HS, g: vec2f, m: vec3f) -> vec3f {
   let occ = 1.0 - 0.12 * hs.cav * m.x;
   return clamp(base * max(0.15, mix(1.0, dot(N, L) / L.z, 0.7)) * occ + vec3f(spec), vec3f(0.0), vec3f(1.0));
 }
-// How much of the picked-up colour shows at (o, t), 0..1: strong at the start, dragged out in streaks along
+// How much of the picked-up color shows at (o, t), 0..1: strong at the start, dragged out in streaks along
 // the bristle lanes (each lane its own length, 0.45-2.15 widths), a little more at the edges.
 fn pickupMask(o: f32, t: f32, F: f32, sd: u32) -> f32 {
   let x = (o + 1.0) * 0.5 * max(3.0, F / 2.5);

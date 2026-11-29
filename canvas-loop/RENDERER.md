@@ -44,7 +44,7 @@ lands on. The scene starts with one target, the canvas.
 the style's blend. A brushed stroke's blend is the style's `blend` when the
 style sets one, `"normal"` included; otherwise the brush preset's (`marker`
 multiplies). `erase` removes target alpha by the shape's coverage times its
-paint's alpha. `weight: 0` draws no stroke. A colour the runtime cannot parse
+paint's alpha. `weight: 0` draws no stroke. A color the runtime cannot parse
 is an error at the call. `smudge` and `wet` read the target as it is when the
 stroke starts (and, for `smudge`, as it changes along the stroke). Near an
 edge of the target, the pickup patch moves inside the target. `smudge` and
@@ -66,7 +66,7 @@ smudges inside act on the target within the clip.
 
 **R5, group.** The children draw into a new transparent layer. Then, in order:
 1. lighting, if the group is lit (R8);
-2. effects, in their fixed order: colour adjustments, blur, wash, hatching,
+2. effects, in their fixed order: color adjustments, blur, wash, hatching,
    paper, shader (alpha kept; dropped from material layers); glow and shadow are drawn beneath the result, made from the layer
    as it was before these effects;
 3. the group's `clip` option;
@@ -104,22 +104,22 @@ placement's final device transform is rounded to whole device pixels, cached
 or not.
 
 **R8, lit group.**
-- **Materials are a second layer.** Alongside colour, the children draw a
+- **Materials are a second layer.** Alongside color, the children draw a
   material layer: per pixel, surface direction (from `bevel` and `relief`),
   `shine`, `emissive`, caster height and `receivesShadow`, with coverage.
   Shapes without a material draw flat matte. Material composites by coverage
   with normal blend, whatever the shape's blend; `erase`, `clip`, `mask` and
-  `opacity` cut it as they cut colour. Material values used for shading are
+  `opacity` cut it as they cut color. Material values used for shading are
   per unit of coverage; the casting amount stays coverage-weighted.
-- **Effects change colour only.** Pixels a glow adds are emissive; pixels a
-  shadow adds are flat matte. A smudge moves colour only.
+- **Effects change color only.** Pixels a glow adds are emissive; pixels a
+  shadow adds are flat matte. A smudge moves color only.
 - **Lights.** Every `light` in the children, at any depth and inside placed
   pictures, lights the group, transformed by its placement. A light in mask
   art does nothing and warns.
-- **Shading.** colour × ((1 − e)(ambient + the lights' sum, each blocked by
+- **Shading.** color × ((1 − e)(ambient + the lights' sum, each blocked by
   casters between it and the pixel) + e), where e is the pixel's emissive
-  amount. Light and ambient colours are sRGB values applied to linear surface
-  colour. `exposure` (stops) and `toneCurve` (an S-curve in linear light,
+  amount. Light and ambient colors are sRGB values applied to linear surface
+  color. `exposure` (stops) and `toneCurve` (an S-curve in linear light,
   monotonic at every strength) apply to the lit part; emission keeps its value.
 - **Casters.** `castsShadow: true` stands 32 logical pixels high; a number is
   the height (0..1024; 0 casts nothing). A shadow ends where the ray from the
@@ -130,7 +130,7 @@ or not.
   visibility at both heights by each part's share. `receivesShadow: false`
   takes no shadow and is still lit.
 - **Nesting.** A lit group inside a lit group is lit only by its own lights;
-  to the outer group its finished colour alpha counts as emissive.
+  to the outer group its finished color alpha counts as emissive.
 - **Outside a lit group,** `material` is ignored silently, and a `light`
   warns in testing mode. `place(…, { material })` supplies a material to the
   picture's shapes that have none.
@@ -211,7 +211,7 @@ The renderer decides what to keep; the sketch has no say. It may keep:
   caps apply and blur resolution is chosen there, and a wash, hatching or
   smear reads the whole fixed region; nested placements snap in `C`'s raster;
   a skew within 2:1 that `L` would refuse draws;
-- inside a lit group, the colour and material layers of a still subtree, but
+- inside a lit group, the color and material layers of a still subtree, but
   never the lit result while a light in the group changes;
 - triangulated geometry for runs of a picture's drawing at a flattening step
   (the octave at or above the transform's scale, at least 8 device px per

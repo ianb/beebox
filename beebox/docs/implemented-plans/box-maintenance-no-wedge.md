@@ -85,7 +85,7 @@ that property, because each new maintenance caller adds a new path.
   (`:292-295`), `acquireBoxStartup` (`:344`), and the server's one-second poll
   that pauses chat (`src/webapp/server.ts:415` (moved to `beebox/src/webapp/server/app.ts`)). None asks whether the owner is
   alive. Change each to the new rule.
-- **Supervisor recognises the refusal.** `src/hub/supervisor.ts:467-471` (moved to `beebox/src/hub/supervisor/core.ts`) sets
+- **Supervisor recognizes the refusal.** `src/hub/supervisor.ts:467-471` (moved to `beebox/src/hub/supervisor/core.ts`) sets
   `box.lastError` and returns with the comment *"Admission closure is not a
   crashing generation."* The hub then answers
   `404 … "No running box for …"` (`src/hub/hub-server.ts:520` (moved to `beebox/src/hub/server/core.ts`)). The WebSocket
@@ -116,8 +116,8 @@ Closure paths verified in source, all removed by Track 1:
 ## Prior art (external)
 
 No design decision depends on an external premise. The liveness mechanism is
-proper-lockfile's mtime refresh, already characterised in
-`src/lib/file-lock.ts:89-103`, including its behaviour across system sleep.
+proper-lockfile's mtime refresh, already characterized in
+`src/lib/file-lock.ts:89-103`, including its behavior across system sleep.
 One detail matters for the rule: `inspectLock` (`file-lock.ts:496`) uses
 `.check()`, which reads mtime age and never steals, so a stale-looking owner is
 not evicted and its `onCompromised` handler does not fire.
@@ -261,7 +261,7 @@ None.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | Sweep hard-fails after writing partial output; box reopens; an ordinary card write commits some of that output | Planned sweep doctest asserts the box admits work and the record and recovery ref remain | Recovery ref holds the before-image; migration stays pending with its question | Health and schedule report unfinished maintenance |
-| Owner killed mid-script; box refuses for up to 5 minutes until the lock goes stale | Planned doctest with a released-without-complete owner (staleness itself is `file-lock`'s tested behaviour) | Hub 503 names the owner and reason | Clear |
+| Owner killed mid-script; box refuses for up to 5 minutes until the lock goes stale | Planned doctest with a released-without-complete owner (staleness itself is `file-lock`'s tested behavior) | Hub 503 names the owner and reason | Clear |
 | Laptop sleeps longer than 5 minutes mid-migration; on wake a reader sees the lock stale and admits work before the owner's next refresh, so a chat write overlaps the resuming script | Planned sweep doctest: an owner whose lock was reclaimed gets `commit-failed` | `inspectLock` only checks; it does not steal, so `onCompromised` does not fire. The pre-commit ownership check in Track 1 refuses the commit; output stays under the recovery ref; the pending migration and question report it | Reported by the sweep result and health. The overlap window (seconds after wake) is accepted: local laptops only, and the exposure equals an external editor's (`migration-reliability.md:595`) |
 | Deploy controller dies while a joined child sweep is mid-script; the box opens while the child still writes | Same planned doctest, joined variant | The joined child's ordinary work lease excludes nothing; the pre-commit check against the parent permit refuses its commit | Reported by the child's result; deploy already prints the failure |
 | Deploy fails midway; boxes reopen on a half-activated engine | Existing supervisor crash-loop doctests | Supervisor marks the box unhealthy; Track 2 reports `box_unavailable` with `lastError` | Clear |

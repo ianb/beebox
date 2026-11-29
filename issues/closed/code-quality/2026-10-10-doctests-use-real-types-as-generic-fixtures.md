@@ -14,7 +14,7 @@ resolution: wontfix
 
 > **Naming note (2026-10-18):** doctests (`*.doctest.md`) are now `.test.ts` files with `t.check`, in the same directory under the same base name, and `agent-doctest` is now `tap-check/` (`@ianbicking/tap-check`). See `beebox/docs/implemented-plans/retire-doctest.md`.
 
-Some tests (doctests when filed; `.test.ts` files since 2026-10-18) pick a real built-in name for behaviour that does not depend on
+Some tests (doctests when filed; `.test.ts` files since 2026-10-18) pick a real built-in name for behavior that does not depend on
 it. Moving `recipe` into a plugin broke two unrelated doctests with
 `.recipe.card` fixtures (plugins-planning/20261010T192138Z-implemented.md);
 removing the `hq-dictation` feature broke persistence and registry doctests
@@ -42,7 +42,7 @@ one, so a test that needs "any feature" must name a real one. Three files use
 `test/core/chat/session/reserve.test.ts` (around line 163). Removing
 `narration` would break them as removing `hq-dictation` did. Separately, about
 five files embed the full serialized `<chat-app narration="off" prose="on" ...>`
-tag in fixtures for behaviour that is not about features (for example
+tag in fixtures for behavior that is not about features (for example
 `test/core/chat/session/run.maintenance.test.ts`,
 `test/core/chat/session/run.with-spawner.test.ts`); any change to the feature
 list breaks those, and a fixture feature would not help them.

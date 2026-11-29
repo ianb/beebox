@@ -326,7 +326,7 @@ none
 ## Knowledge audits
 
 Skip: purely infrastructural. The AGENTS.md text changes describe hook
-behaviour; agents need no new procedure.
+behavior; agents need no new procedure.
 
 ## What will hold this after it ships
 

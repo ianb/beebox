@@ -4,13 +4,13 @@
  *
  * `scrolls(e)` is true for an element that clips its content (overflow auto,
  * scroll, hidden or clip on either axis). `clippedBy(b)` returns the nearest
- * such ancestor of `el` whose box excludes the centre of `b`, or null: a tab
+ * such ancestor of `el` whose box excludes the center of `b`, or null: a tab
  * pushed out of a horizontally scrolled strip lies inside the viewport, so the
  * viewport test alone never scrolled it and the strip was topmost at its point.
  */
 export const CLIPPED_BY_SCRIPT = `
   const scrolls = (e) => { const s = getComputedStyle(e); return /auto|scroll|hidden|clip/.test(String(s.overflowX) + ' ' + String(s.overflowY)); };
-  // The scroll container, if any, whose clip box excludes the element's centre: a tab pushed out of a
+  // The scroll container, if any, whose clip box excludes the element's center: a tab pushed out of a
   // horizontally scrolled strip is inside the viewport yet cannot be clicked, so the viewport test alone
   // never scrolled it.
   const clippedBy = (b) => {

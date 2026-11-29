@@ -30,9 +30,9 @@ reader hears.
   padding and no native modal focus trap.
 - **Phase badges.** `HistoryViewCard/CommitTimeline.tsx:45` PhaseBadge uses
   `ui/Badge`; `CommitDetail-commit.tsx:24` PhaseBadge is hand-rolled with another
-  size and colour map, so one phase looks different in the timeline and the
+  size and color map, so one phase looks different in the timeline and the
   detail pane. `RecentActivity.tsx:58`, `CommitTimeline.tsx:110` FileStatBadges and
-  `SourceViewOverlay.tsx:248` add more pills with raw palette colours.
+  `SourceViewOverlay.tsx:248` add more pills with raw palette colors.
 - **Collapsible landmark groups.** `AppNav/PlacePill-here.tsx` HereGroupRows and
   `InteractiveChat/LandmarkLinksPanel.tsx` MenuGroup differ only in padding
   (`py-2` vs `py-3.5`) and the child row; `landmarks/LandmarkSection.tsx:186`

@@ -214,8 +214,8 @@ From the first `bin/theme-check --all` (131 misses over 26 cases × 2 widths):
   paper): darken that theme's token.
 - The layered quote's shared sheet (`themes/quote-sheets.css:10-28`) paints a
   white highlight gradient and a white top edge that assume light paper; on
-  Deck it greys the slip. Derive both from the material so dark papers get a
-  dark highlight. This is the boxholder's grey-slab example; it passes the
+  Deck it grays the slip. Derive both from the material so dark papers get a
+  dark highlight. This is the boxholder's gray-slab example; it passes the
   contrast measures, so it is fixed at the shared source rather than detected.
 
 Reserved for the boxholder (exhibit with before/after, cost, lean):
@@ -234,10 +234,10 @@ Reserved for the boxholder (exhibit with before/after, cost, lean):
 Accepted and done in the prototype: group opacity is solved for the backdrop
 when the faded group's background is a solid color, and reported as
 unmeasured over an image (finding 5); boxes are clipped to clipping ancestors
-and dropped when another element covers their centre (6); the capture's
+and dropped when another element covers their center (6); the capture's
 aspect is checked against the viewport and the result is called an estimate
 (7); every system stock is enumerated and text below the capture is counted
-(8); single-theme mode never fails (1, see below); the grey-slab token
+(8); single-theme mode never fails (1, see below); the gray-slab token
 diagnosis was wrong and is now a shared-sheet fix (3); the surface-break rule
 answers "contrast alone does not establish material use" (10).
 

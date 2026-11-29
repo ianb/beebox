@@ -40,7 +40,7 @@ case "pointer": {
   grows by its drawing's pad, or by the largest pad on a scope around it,
   measured on the canvas, so a dash gap wider than twice the pad stays a gap.
   A point on a drawing's paint goes to that drawing first, so a pad never takes
-  a hit from a neighbour. A pad draws nothing, and one with no name on, around
+  a hit from a neighbor. A pad draws nothing, and one with no name on, around
   or inside its drawing does nothing; a warning says so.
 - Build names from the model's ids (`weight-${w.id}`), and in `update` look
   the id up again: an item `update` has removed since the frame was drawn is
@@ -63,7 +63,7 @@ case "pointer": {
 
 - `run --hits` draws over each captured frame where a click at each integer
   point lands, computed by the same walk a click takes. Each named path has
-  a colour (one of 12, so two paths can share one): a tint where it is hit,
+  a color (one of 12, so two paths can share one): a tint where it is hit,
   a hatch on every fourth diagonal where only `hitPad` catches the point, a
   darker edge, and one label (`"weight-3" in "pan-right"`). A label that
   finds no free place is left out and marked `(label hidden)`.

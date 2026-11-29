@@ -96,7 +96,7 @@ Only 3 of the 14 subjects read `agent-doctest/docs/syntax.md`. The doctest skill
 was loaded in 3 of 7 Sonnet runs and 0 of 7 Haiku runs. Subjects learned the
 format by copying a nearby doctest; Haiku picked the same exemplar in 3 runs.
 Guidance that lives only in documents therefore reaches a minority of writers.
-The error message and the neighbouring file are what teach.
+The error message and the neighboring file are what teach.
 
 The skill says the opposite of this evidence. `.claude/skills/doctest/SKILL.md:20`:
 *"the traps are in assertion semantics (see the syntax reference's
@@ -230,7 +230,7 @@ What moved and what did not:
     where to run.
   - Haiku ran `pnpm test <path>`, which ran the whole suite (filed).
   - Haiku imported from the wrong relative path.
-- **Guidance reaches Sonnet and not Haiku.** Haiku copies neighbouring
+- **Guidance reaches Sonnet and not Haiku.** Haiku copies neighboring
   files, including another subject's file when one is visible. Good examples
   in the tree matter more for the lighter models than any document.
 - **Scope was the most common conceptual miss.** In 4 Sonnet runs across
@@ -347,7 +347,7 @@ Existing doctests are not bulk-rewritten here. Track B makes the
 
 - **Fix the code, not the instructions.** The review issue asks "whether the
   syntax or its error messages should change instead of the instructions". The
-  subjects' behaviour (3 of 14 read the syntax doc) supports changing messages.
+  subjects' behavior (3 of 14 read the syntax doc) supports changing messages.
 - **Bias toward strict** (memory `feedback_bias_toward_strict`). Unknown
   directives, indented fences, and zero-example files become errors (A2). The
   trade-off is that some files may fail at first; A2 lists the known cases.
@@ -663,7 +663,7 @@ reports.
     `2>&1 | grep -E '^\s*not ok|DoctestSyntaxError|^\s+(diff|at):|# \{'`,
     with the full output as the fallback. Adjust it after A and B change the
     output.
-- Exemplars. Subjects copy neighbours, so name two exemplar files in the skill
+- Exemplars. Subjects copy neighbors, so name two exemplar files in the skill
   and in `syntax.md`: `beebox/test/core/pdf/probe.text-layer-quality.doctest.md`
   (narrative) and `beebox/test/core/bulk-upload/worker/deliver.doctest.md`
   (multi-line output).
@@ -739,7 +739,7 @@ replaces it and never touches an example whose split compiles today.
   (harmless): it still passes; Track E stops teaching it.
 - **Validation error UX**: ADDRESSED by A1 and A4 (one located message with a
   fix).
-- **Partial rollout**: a file relying on the silent `ts teardown` behaviour.
+- **Partial rollout**: a file relying on the silent `ts teardown` behavior.
   ADDRESSED in A2's commit (the two files are fixed there).
 - **Hand-edit drift**: a human writes a fence with `typescript` or an info
   attribute. ADDRESSED by the language list in A2.
@@ -812,7 +812,7 @@ the same briefings, and compare the failure counts.
 5. A3 (esbuild-oracle fallback).
 6. B1, then B3's hints.
 7. D1, D3, D2.
-8. E (guidance), written against the finished behaviour.
+8. E (guidance), written against the finished behavior.
 9. F (issue note).
 10. Usability re-run.
 
@@ -829,7 +829,7 @@ the same briefings, and compare the failure counts.
     and 4 had parse errors. Outside the planted repair task, 25 runs did not
     pass. Reading each one, about 15 failed on doctest format (object
     literals, scope, the `try`/`catch` split) and about 10 on wrong guesses
-    about the code's behaviour.
+    about the code's behavior.
 - **Migration.** None for data. Existing doctests stay valid except the two
   `ts teardown` files and any zero-example or indented-fence files the
   full-suite run finds; those are fixed in the A2 commit.

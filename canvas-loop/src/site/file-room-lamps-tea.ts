@@ -1,6 +1,6 @@
 // The lamps: a banker's lamp with a green glass shade and an enamel pendant on
 // a cord. Their ink outlines are cached pictures. Each frame draws only the
-// flat colours that change with the lamp's level: the bulb first, then the
+// flat colors that change with the lamp's level: the bulb first, then the
 // shade over it, so only the part of the bulb below the rim shows.
 import type { Drawing, Picture, Vec2, View } from "@ianbicking/canvas-loop";
 import { INK, penLine } from "./file-room-ink-tea.js";
@@ -8,7 +8,7 @@ import { K, cabAt, clamp01, lampLightAt, lampRim } from "./file-room-layout-tea.
 
 const WARM = "#ffcf8e";
 
-/** `blend(a, b)(t)`: colour a at t = 0 toward colour b at t = 1. */
+/** `blend(a, b)(t)`: color a at t = 0 toward color b at t = 1. */
 const blend =
   (a: string, b: string) =>
   (t: number): string =>
@@ -34,7 +34,7 @@ export interface LampSpec {
   level: number;
 }
 
-/** One lamp: bulb behind, the shade's colour over it, then the shade's ink outline. */
+/** One lamp: bulb behind, the shade's color over it, then the shade's ink outline. */
 export function lampShade(v: View, spec: LampSpec): Drawing {
   const { cab, level } = spec;
   const kind = cabAt(cab).lamp;

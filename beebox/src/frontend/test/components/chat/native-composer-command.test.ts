@@ -100,7 +100,7 @@ void test("line 45", async (t) => {
   // decode refuses it — that refusal is what turns a newer web bundle talking to an
   // older app into a visible rejection instead of a wrong action. An unknown
   // *action* is refused for a sharper reason: the classifier already degrades an
-  // unrecognised `action=` to `point` before a command is ever built, so a fourth
+  // unrecognized `action=` to `point` before a command is ever built, so a fourth
   // value here is a bundle skew, and acting on the interface on a guess is the one
   // thing a pointer must not do.
 

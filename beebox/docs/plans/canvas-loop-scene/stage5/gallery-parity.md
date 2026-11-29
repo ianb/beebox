@@ -59,7 +59,7 @@ Also seen, from accepted draft decisions not on that list:
   translucent rectangle instead of a background, to leave motion trails over
   the last frame, draws over an empty canvas on the scene renderer. Each scene
   frame starts clear; the painter's canvas kept the last frame. The ground
-  showed light grey where it was dark. Kept: a scene describes the whole frame
+  showed light gray where it was dark. Kept: a scene describes the whole frame
   (draft section 8), and caches, sleep and cache equivalence depend on it. The
   two particle fountains now keep their recent positions in the model and
   draw them fading, over the dark ground, and pass. TEA.md should say each

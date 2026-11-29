@@ -49,7 +49,7 @@ void test("A label wins over the file name and the host", async (t) => {
 
 // A web source reads as its host. An `href` that is not an http(s) URL
 // cannot be linked: it shows as text, and the entries around it still work.
-void test("A bad href becomes text and leaves its neighbours alone", async (t) => {
+void test("A bad href becomes text and leaves its neighbors alone", async (t) => {
   t.check(sourceChips([
     { href: "https://www.example.org/a/b?c=1" },
     { href: "not a url" },

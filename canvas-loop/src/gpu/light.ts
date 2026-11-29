@@ -1,5 +1,5 @@
 // Lit groups (R8) on the GPU: the lights a group gathered while lowering, in
-// device pixels, and the passes that shade its colour layer from its
+// device pixels, and the passes that shade its color layer from its
 // material layers (shader-light.ts) and give a bevelled shape its normals.
 import type { ColorParser, Rgba } from "../scene/colors.js";
 import { apply, applyLinear, det } from "../scene/mat.js";
@@ -113,7 +113,7 @@ export class LightPass {
   }
 
   /**
-   * Shade lit group `job`'s colour layer `tex` from its material layers; frees them and `tex`.
+   * Shade lit group `job`'s color layer `tex` from its material layers; frees them and `tex`.
    * Soft shadows march through layer 1 blurred a little, so a shadow's sides soften and its
    * samples do not show as grain; hard shadows read it as drawn.
    */

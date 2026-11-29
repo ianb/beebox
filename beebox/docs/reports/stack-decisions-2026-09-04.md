@@ -787,7 +787,7 @@ Mocking is built into the code through explicit dependency injection, not bolted
 - **JSDoc `@example` extraction** — Mode 1 (inline doctests in source files) is not built. All tests are Mode 2 (markdown files).
 - **Self-describing services with scenarios** — Services don't export test scenarios yet.
 - **Property testing via fast-check** — Not adopted.
-- **~~Snapshot as interactive agent tool~~** — **Built, then removed (2026-08-01).** `bbx render` was a CGI-style renderer taking a route + state and producing HTML, with `--scenario`/`--machine`/`--mock`/`--selector`/`--list-states`. `renderToString` cannot await Suspense, so once the app became React-Query driven it emitted an empty `<body>`; fixing it meant streaming SSR. Removed in favour of `bin/browse`, which drives the real running app.
+- **~~Snapshot as interactive agent tool~~** — **Built, then removed (2026-08-01).** `bbx render` was a CGI-style renderer taking a route + state and producing HTML, with `--scenario`/`--machine`/`--mock`/`--selector`/`--list-states`. `renderToString` cannot await Suspense, so once the app became React-Query driven it emitted an empty `<body>`; fixing it meant streaming SSR. Removed in favor of `bin/browse`, which drives the real running app.
 - **Source document tracing** (`data-source` attributes) — Not built.
 - **~~HTML simplification for agent consumption~~** — **Gone with `bbx render` (2026-08-01).** It stripped scripts/styles and supported `--selector` extraction. `bin/browse` snapshots the a11y tree instead, which serves the same "what does this page say" need.
 - **Knowledge audits** — Framework exists (`src/dev/knowledge-audit.ts`) but not expanded to task completion audits.

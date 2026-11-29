@@ -96,7 +96,7 @@ void test("The same path is never duplicated.", async (t) => {
 // ## Two card panes respect origin, move, focus, and the focus ladder
 //
 // With no visible chat, a new card uses the originating pane. Moving acts on the
-// active tab, reveals the destination, and leaves a neighbour selected. Leaving
+// active tab, reveals the destination, and leaves a neighbor selected. Leaving
 // focus returns to split rather than jumping to conversation.
 void test("With no visible chat, a new card uses the originating pane.", async (t) => {
   let state = open(createEmptyWorkspaceState(), { path: "left-a", at: 1 });
@@ -253,7 +253,7 @@ void test("Closing repairs selections, mobile return, and focused empty panes", 
 });
 
 // Closing the active foreground tab in the left pane keeps attention on its left
-// neighbour even while a second card remains visible on the right.
+// neighbor even while a second card remains visible on the right.
 void test("Closing the active foreground tab in the left pane keeps attention on its lef...", async (t) => {
   let state = open(createEmptyWorkspaceState(), { path: "left-a", at: 1 });
   state = open(state, { path: "left-b", at: 2 });

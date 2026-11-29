@@ -23,7 +23,7 @@ miter, round and bevel joins; a sharp join past the miter limit; a see-through
 stroke that crosses itself; a hairline grid on and between pixels; linear and
 radial gradient fills and a gradient stroke; shapes under rotation and
 non-uniform scale. The stress frame has 2000 seeded random shapes (circles,
-rects, rounded rects, polygons, rotated ellipses; see-through colours; a
+rects, rounded rects, polygons, rotated ellipses; see-through colors; a
 quarter of them stroked). The reference is a canvas-loop sketch that draws the
 same data through its Skia context (`v.ctx`) and renders with `cli run`. Ratio
 2 renders at 2560 × 1520 with a scale of 2. Each browser page rebuilds the
@@ -41,7 +41,7 @@ float "coverage atlas". Pass 1 draws one instanced quad per polygon edge,
 from the edge to the slot's right side; the fragment shader adds the signed
 area of the pixel to the right of the edge, in closed form. The sum per pixel
 is the exact covered area with nonzero winding. Pass 2 draws one instanced
-quad per shape: coverage is min(|area|, 1), times a solid colour or a gradient
+quad per shape: coverage is min(|area|, 1), times a solid color or a gradient
 evaluated per pixel, composited source-over in draw order. A frame is two
 draw calls per atlas page. Why this approach: Skia's raster backend uses
 analytic (exact-area) antialiasing, so exact area is the shortest path to
@@ -83,7 +83,7 @@ another raster path).
 
 "Flat" is the share of non-edge pixels within 4/255 (pass: 99%). "Edge" is the
 mean coverage difference across antialiased edges (pass: under 0.15): for each
-pixel whose 3 × 3 neighbourhood in the reference spans more than 24 levels,
+pixel whose 3 × 3 neighborhood in the reference spans more than 24 levels,
 the luminance difference divided by that span. p99 and the share over 0.25
 show the worst edges.
 

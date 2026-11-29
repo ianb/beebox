@@ -1,8 +1,8 @@
-// The room kit: a room is a spec (size, colours, sky, floor, exits, props), and
+// The room kit: a room is a spec (size, colors, sky, floor, exits, props), and
 // this draws its shell and exits in the shared language. Rooms add their own
 // pieces through `paint` (still) and `live` (per frame).
 //
-// Coordinates: metres. x from the room's left edge; h up from the floor; depth out
+// Coordinates: meters. x from the room's left edge; h up from the floor; depth out
 // from the back wall (see sizes-tea.ts). `at(x, h, depth)` gives the screen point
 // in the room's own pixels (before the camera pans).
 import type { Drawing, Vec2, View } from "@ianbicking/canvas-loop";
@@ -20,7 +20,7 @@ export type ExitKind = "edge-left" | "edge-right" | "door" | "stairs-up" | "stai
 export interface Exit {
   to: string;
   kind: ExitKind;
-  /** Metres from the left, for exits in the back wall. */
+  /** Meters from the left, for exits in the back wall. */
   x?: number;
   style?: "arch" | "slide" | "hatch" | "plain" | "bulkhead" | "open" | "closed";
   /** The light from the room beyond. */
@@ -31,22 +31,22 @@ export interface Exit {
 export interface RoomSpec {
   id: string;
   name: string;
-  /** Metres. */
+  /** Meters. */
   width: number;
   ceiling?: number;
-  /** The room's colour (intra-game's), and a trim colour. */
+  /** The room's color (intra-game's), and a trim color. */
   wall: string;
   trim?: string;
   sky: SkyKind;
   /** Panels (by index) that are dead. */
   dead?: readonly number[];
   floor: FloorKind;
-  floorColour?: string;
+  floorColor?: string;
   exits: readonly Exit[];
-  /** Ambient: the colour the room dims toward. */
+  /** Ambient: the color the room dims toward. */
   ambient?: string;
   /** A stripe of fresh paint someone started and did not finish. */
-  freshPaint?: { from: number; to: number; colour: string };
+  freshPaint?: { from: number; to: number; color: string };
   /** Room-specific still drawing: on the wall, then furniture. */
   paintWall?: (v: View) => Drawing;
   paintFurniture?: (v: View) => Drawing;
@@ -62,7 +62,7 @@ export function ceilingOf(r: RoomSpec): number {
   return r.ceiling ?? 3;
 }
 
-// --- Colour helpers ---------------------------------------------------------------------
+// --- Color helpers ---------------------------------------------------------------------
 
 export function mixHex(a: string, b: string, t: number): string {
   const pa = Number.parseInt(a.slice(1), 16), pb = Number.parseInt(b.slice(1), 16);
@@ -70,7 +70,7 @@ export function mixHex(a: string, b: string, t: number): string {
   const c = [16, 8, 0].map((s) => Math.round(ch(pa, s) + (ch(pb, s) - ch(pa, s)) * t));
   return `#${c.map((n) => n.toString(16).padStart(2, "0")).join("")}`;
 }
-/** A room colour as worn paint: muted toward grey and a little dark. */
+/** A room color as worn paint: muted toward gray and a little dark. */
 export function faded(c: string): string {
   return mixHex(mixHex(c, "#6a6a66", 0.55), "#2a2a30", 0.15);
 }
@@ -84,7 +84,7 @@ function bedrock(v: View, r: RoomSpec): Drawing {
   out.push(v.rect(-300, -20, w + 600, VIEW_H + 40, { fill: "#141118" }));
   for (let i = 0; i < 40; i++) {
     const x = -280 + hash(i, 0, 3) * (w + 560), y = hash(i, 1, 4) * VIEW_H;
-    out.push(stroke(v, [[x, y], [x + 40 + hash(i, 2, 5) * 80, y + (hash(i, 3, 6) - 0.5) * 20]], { seed: 10 + i, weight: 1.2, colour: "#24202a", amp: 2 }));
+    out.push(stroke(v, [[x, y], [x + 40 + hash(i, 2, 5) * 80, y + (hash(i, 3, 6) - 0.5) * 20]], { seed: 10 + i, weight: 1.2, color: "#24202a", amp: 2 }));
   }
   return out;
 }
@@ -97,7 +97,7 @@ function wall(v: View, r: RoomSpec): Drawing {
   // Stains from the ceiling, cracks, a patch of filler.
   for (let i = 0; i < Math.ceil(r.width * 1.2); i++) {
     const x = 40 + hash(i, 0, 21) * (w - 80);
-    out.push(stroke(v, [[x, top + 4], [x + 3, top + 50 + hash(i, 1, 22) * 140]], { seed: 30 + i, weight: 8, colour: "rgba(40,40,40,0.22)", amp: 2.5 }));
+    out.push(stroke(v, [[x, top + 4], [x + 3, top + 50 + hash(i, 1, 22) * 140]], { seed: 30 + i, weight: 8, color: "rgba(40,40,40,0.22)", amp: 2.5 }));
   }
   for (let i = 0; i < Math.ceil(r.width / 2.5); i++) {
     const x = 80 + hash(i, 2, 23) * (w - 160), y = top + 80 + hash(i, 3, 24) * 180;
@@ -107,15 +107,15 @@ function wall(v: View, r: RoomSpec): Drawing {
       out.push(v.at({ translate: [x + 10, y + 30], rotate: 0.5 }, v.rect(-14, -4, 28, 8, { fill: "rgba(230,220,180,0.75)" })));
     }
   }
-  // A dado rail in the trim colour.
+  // A dado rail in the trim color.
   const trim = r.trim ?? mixHex(r.wall, "#3a2a20", 0.5);
   out.push(blob(v, [[0, BACK_FOOT_Y - m(1.02)], [w, BACK_FOOT_Y - m(1.02)], [w, BACK_FOOT_Y - m(1.08)], [0, BACK_FOOT_Y - m(1.08)]], { fill: trim, seed: 60, line: 1.6, amp: 0.8 }));
   if (r.freshPaint) {
     // Someone started making it fresh: a bright band, ending in drips and a roller mark.
-    const { from, to, colour } = r.freshPaint;
+    const { from, to, color } = r.freshPaint;
     const y0 = BACK_FOOT_Y - m(1.6), y1 = BACK_FOOT_Y - m(1.2);
-    out.push(blob(v, [[m(from), y1], [m(to), y1], [m(to) + 6, (y0 + y1) / 2], [m(to) - 4, y0], [m(from), y0]], { fill: colour, seed: 61, line: 0.6, amp: 2 }));
-    for (let i = 0; i < 4; i++) out.push(stroke(v, [[m(to) - 10 - i * 14, y1], [m(to) - 10 - i * 14, y1 + 10 + hash(i, 0, 62) * 20]], { seed: 63 + i, weight: 3, colour, amp: 0.5 }));
+    out.push(blob(v, [[m(from), y1], [m(to), y1], [m(to) + 6, (y0 + y1) / 2], [m(to) - 4, y0], [m(from), y0]], { fill: color, seed: 61, line: 0.6, amp: 2 }));
+    for (let i = 0; i < 4; i++) out.push(stroke(v, [[m(to) - 10 - i * 14, y1], [m(to) - 10 - i * 14, y1 + 10 + hash(i, 0, 62) * 20]], { seed: 63 + i, weight: 3, color, amp: 0.5 }));
   }
   // Riveted plates along the bottom.
   const plate = mixHex("#6a5446", r.wall, 0.15);
@@ -126,7 +126,7 @@ function wall(v: View, r: RoomSpec): Drawing {
       out.push(rivet(v, rx, BACK_FOOT_Y - m(0.5) + 7));
       out.push(rivet(v, rx, BACK_FOOT_Y - 7));
     }
-    out.push(stroke(v, [[x + 22, BACK_FOOT_Y - m(0.5) + 8], [x + 24, BACK_FOOT_Y - m(0.5) + 34]], { seed: 80 + x, weight: 4, colour: "rgba(122,58,30,0.45)", amp: 0.6 }));
+    out.push(stroke(v, [[x + 22, BACK_FOOT_Y - m(0.5) + 8], [x + 24, BACK_FOOT_Y - m(0.5) + 34]], { seed: 80 + x, weight: 4, color: "rgba(122,58,30,0.45)", amp: 0.6 }));
   }
   return out;
 }
@@ -153,8 +153,8 @@ function ceiling(v: View, r: RoomSpec): Drawing {
     out.push(blob(v, [[a - 6, y0 - 8], [b + 6, y0 - 8], [b + 6, y1 + 8], [(a + b) / 2, y1 + 8 + sag], [a - 6, y1 + 8]], { fill: "#3a363e", seed: 91 + i, line: 2.4, amp: 1.2 }));
     out.push(blob(v, [[a, y0], [b, y0], [b, y1], [(a + b) / 2, y1 + sag], [a, y1]], { fill: "#0e1018", seed: 100 + i, line: 1.6, amp: 0.8 }));
     if (r.dead?.includes(i) === true) {
-      out.push(stroke(v, [[a + 40, y0 + 4], [a + 90, y0 + 30], [a + 76, y0 + 48], [a + 130, y1 - 2]], { seed: 110 + i, weight: 1.6, colour: "#6a7080" }));
-      out.push(stroke(v, [[a + 90, y0 + 30], [a + 150, y0 + 18], [b - 30, y0 + 40]], { seed: 120 + i, weight: 1.2, colour: "#6a7080" }));
+      out.push(stroke(v, [[a + 40, y0 + 4], [a + 90, y0 + 30], [a + 76, y0 + 48], [a + 130, y1 - 2]], { seed: 110 + i, weight: 1.6, color: "#6a7080" }));
+      out.push(stroke(v, [[a + 90, y0 + 30], [a + 150, y0 + 18], [b - 30, y0 + 40]], { seed: 120 + i, weight: 1.2, color: "#6a7080" }));
     }
   }
   return out;
@@ -180,13 +180,13 @@ function terrazzo(v: View, r: RoomSpec, y0: number, y1: number, lines: readonly 
     const x = hash(i, 0, 170) * w, y = y0 + 3 + hash(i, 1, 171) * (y1 - y0 - 6);
     out.push(v.ellipse(x, y, 1 + hash(i, 2, 172) * 2, 0.6 + hash(i, 3, 173), { fill: ["#c8b090", "#5a5450", "#e8e0d0", "#8a6a50"][i % 4] ?? "#fff" }));
   }
-  for (const y of lines.slice(1, 3)) out.push(stroke(v, [[0, y], [w, y]], { seed: 174 + y, weight: 1, colour: dark, amp: 0.6 }));
+  for (const y of lines.slice(1, 3)) out.push(stroke(v, [[0, y], [w, y]], { seed: 174 + y, weight: 1, color: dark, amp: 0.6 }));
   return out;
 }
 
 function floor(v: View, r: RoomSpec): Drawing {
   const w = m(r.width), y0 = BACK_FOOT_Y - 2, y1 = footY(PLANES.front) + 8;
-  const base = r.floorColour ?? FLOORS[r.floor];
+  const base = r.floorColor ?? FLOORS[r.floor];
   return [
     blob(v, [[-4, y0], [w + 4, y0], [w + 4, y1], [-4, y1]], { fill: base, light: mixHex(base, "#ffffff", 0.15), dark: mixHex(base, "#000000", 0.3), seed: 130, amp: 1.5 }),
     v.clip([[0, y0], [w, y0], [w, y1], [0, y1]], floorPattern(v, r, base, y0, y1)),
@@ -202,10 +202,10 @@ function floorPattern(v: View, r: RoomSpec, base: string, y0: number, y1: number
   switch (r.floor) {
     case "planks":
     case "lino":
-      for (const [i, y] of lines.entries()) out.push(stroke(v, [[0, y], [w / 2, y + (hash(i, 0, 131) - 0.5) * 4], [w, y]], { seed: 132 + i, weight: 1.2, colour: dark, amp: 1.2 }));
+      for (const [i, y] of lines.entries()) out.push(stroke(v, [[0, y], [w / 2, y + (hash(i, 0, 131) - 0.5) * 4], [w, y]], { seed: 132 + i, weight: 1.2, color: dark, amp: 1.2 }));
       for (let i = 0; i < r.width * 2; i++) {
         const x = hash(i, 0, 133) * w, row = Math.floor(hash(i, 1, 134) * 4);
-        out.push(stroke(v, [[x, lines[row] ?? y0], [x + 2, lines[row + 1] ?? y1]], { seed: 140 + i, weight: 1, colour: dark, amp: 0.3 }));
+        out.push(stroke(v, [[x, lines[row] ?? y0], [x + 2, lines[row + 1] ?? y1]], { seed: 140 + i, weight: 1, color: dark, amp: 0.3 }));
       }
       break;
     case "tiles":
@@ -214,7 +214,7 @@ function floorPattern(v: View, r: RoomSpec, base: string, y0: number, y1: number
         const tw = 34 + row * 8;
         for (let x = (row % 2) * tw; x < w; x += tw * 2) out.push(v.polygon([[x, ya], [x + tw, ya], [x + tw + 2, yb], [x + 2, yb]], { fill: mixHex(base, "#e8c890", 0.35) }));
       }
-      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 150 + y, weight: 1, colour: dark, amp: 0.8 }));
+      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 150 + y, weight: 1, color: dark, amp: 0.8 }));
       break;
     case "carpet": out.push(shag(v, r, base, y0, y1)); break;
     case "terrazzo": out.push(terrazzo(v, r, y0, y1, lines, dark)); break;
@@ -222,8 +222,8 @@ function floorPattern(v: View, r: RoomSpec, base: string, y0: number, y1: number
       for (let i = 0; i < r.width * 30; i++) out.push(v.circle(hash(i, 0, 180) * w, y0 + 4 + hash(i, 1, 181) * (y1 - y0 - 8), 1.6, { fill: dark }));
       break;
     case "grate":
-      for (let x = 0; x < w; x += 14) out.push(stroke(v, [[x, y0], [x + 6, y1]], { seed: 190 + x, weight: 1.4, colour: dark, amp: 0.3 }));
-      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 195 + y, weight: 1.6, colour: dark, amp: 0.3 }));
+      for (let x = 0; x < w; x += 14) out.push(stroke(v, [[x, y0], [x + 6, y1]], { seed: 190 + x, weight: 1.4, color: dark, amp: 0.3 }));
+      for (const y of lines) out.push(stroke(v, [[0, y], [w, y]], { seed: 195 + y, weight: 1.6, color: dark, amp: 0.3 }));
       break;
   }
   return out;
@@ -329,10 +329,10 @@ function stairs(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
     const lx = x + n * run, ly = BACK_FOOT_Y - n * rise;
     pts.push([lx + m(1.0), ly], [lx + m(1.0), BACK_FOOT_Y]);
     drawn.push(blob(v, pts, { fill: "#6a5a4a", light: "#8a7660", dark: "#3a2e24", seed, line: 2.4 }));
-    for (let i = 0; i < n; i++) drawn.push(stroke(v, [[x + i * run, BACK_FOOT_Y - (i + 1) * rise], [x + (i + 1) * run, BACK_FOOT_Y - (i + 1) * rise]], { seed: seed + i, weight: 3, colour: "#c9a46a", amp: 0.3 }));
+    for (let i = 0; i < n; i++) drawn.push(stroke(v, [[x + i * run, BACK_FOOT_Y - (i + 1) * rise], [x + (i + 1) * run, BACK_FOOT_Y - (i + 1) * rise]], { seed: seed + i, weight: 3, color: "#c9a46a", amp: 0.3 }));
     // Railing, then the door on the landing.
-    drawn.push(stroke(v, [[x + 8, BACK_FOOT_Y - m(0.9)], [lx + 4, ly - m(0.9)], [lx + m(0.9), ly - m(0.9)]], { seed: seed + 20, weight: 3, colour: "#9a9a9e" }));
-    for (let i = 0; i <= n; i += 2) drawn.push(stroke(v, [[x + i * run + 8, BACK_FOOT_Y - i * rise - rise], [x + i * run + 8, BACK_FOOT_Y - i * rise - m(0.9)]], { seed: seed + 30 + i, weight: 1.8, colour: "#9a9a9e" }));
+    drawn.push(stroke(v, [[x + 8, BACK_FOOT_Y - m(0.9)], [lx + 4, ly - m(0.9)], [lx + m(0.9), ly - m(0.9)]], { seed: seed + 20, weight: 3, color: "#9a9a9e" }));
+    for (let i = 0; i <= n; i += 2) drawn.push(stroke(v, [[x + i * run + 8, BACK_FOOT_Y - i * rise - rise], [x + i * run + 8, BACK_FOOT_Y - i * rise - m(0.9)]], { seed: seed + 30 + i, weight: 1.8, color: "#9a9a9e" }));
     drawn.push(backDoor(v, { to: e.to, kind: "door", x: (lx + m(0.5)) / m(1), style: e.style ?? "slide" }, seed + 40, ly));
     // The landing's sign hangs beside its door, clear of the ceiling.
     if (e.label !== undefined) drawn.push(sign(v, lx + m(1.4), ly - m(1.7), e.label, seed + 50));
@@ -346,11 +346,11 @@ function stairs(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
       const sx = x + wide - 30 - i * 34, sy = a + 6 + i * 7;
       drawn.push(blob(v, [[sx - 34, sy], [sx, sy], [sx, b - 2], [sx - 34, b - 2]], { fill: i === 0 ? "#5a4a40" : "#3a3030", dark: "#1a1418", seed: seed + 1 + i, line: 1.6 }));
     }
-    const rail = (pts: Vec2[]): Drawing => stroke(v, pts, { seed: seed + 20 + pts.length, weight: 4, colour: "#a8a8ae" });
+    const rail = (pts: Vec2[]): Drawing => stroke(v, pts, { seed: seed + 20 + pts.length, weight: 4, color: "#a8a8ae" });
     drawn.push(rail([[x - 4, a - m(0.9)], [x + wide + 4, a - m(0.9)]]));
     drawn.push(rail([[x + wide + 4, a - m(0.9)], [x + wide + 4, b - m(0.9)]]));
-    for (const px of [x - 4, x + wide / 2, x + wide + 4]) drawn.push(stroke(v, [[px, a], [px, a - m(0.9)]], { seed: seed + 30 + px, weight: 3, colour: "#a8a8ae" }));
-    drawn.push(stroke(v, [[x + wide + 4, b], [x + wide + 4, b - m(0.9)]], { seed: seed + 40, weight: 3, colour: "#a8a8ae" }));
+    for (const px of [x - 4, x + wide / 2, x + wide + 4]) drawn.push(stroke(v, [[px, a], [px, a - m(0.9)]], { seed: seed + 30 + px, weight: 3, color: "#a8a8ae" }));
+    drawn.push(stroke(v, [[x + wide + 4, b], [x + wide + 4, b - m(0.9)]], { seed: seed + 40, weight: 3, color: "#a8a8ae" }));
     if (e.label !== undefined) drawn.push(sign(v, x + wide / 2, a - m(1.15), `v ${e.label}`, seed + 50));
   }
   return drawn;
@@ -359,8 +359,8 @@ function stairs(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
 function ladder(v: View, r: RoomSpec, e: Exit, seed: number): Drawing {
   const out: Drawing[] = [];
   const x = m(e.x ?? 1), top = BACK_FOOT_Y - m(ceilingOf(r));
-  for (const dx of [-16, 16]) out.push(stroke(v, [[x + dx, BACK_FOOT_Y + 4], [x + dx, top - 30]], { seed: seed + dx, weight: 3.5, colour: "#8a8a90" }));
-  for (let y = BACK_FOOT_Y - 20; y > top - 20; y -= 34) out.push(stroke(v, [[x - 16, y], [x + 16, y]], { seed: seed + y, weight: 2.6, colour: "#8a8a90", amp: 0.3 }));
+  for (const dx of [-16, 16]) out.push(stroke(v, [[x + dx, BACK_FOOT_Y + 4], [x + dx, top - 30]], { seed: seed + dx, weight: 3.5, color: "#8a8a90" }));
+  for (let y = BACK_FOOT_Y - 20; y > top - 20; y -= 34) out.push(stroke(v, [[x - 16, y], [x + 16, y]], { seed: seed + y, weight: 2.6, color: "#8a8a90", amp: 0.3 }));
   out.push(blob(v, ellipsePts(x, top - 34, 34, 10), { fill: "#2a2228", seed: seed + 3, line: 2.2 }));
   if (e.label !== undefined) out.push(sign(v, x + 100, top + 60, `^ ${e.label}`, seed + 50));
   return out;
@@ -373,8 +373,8 @@ function tube(v: View, room: RoomSpec, e: Exit, seed: number): Drawing {
     blob(v, roundRectPts(x - r - 10, BACK_FOOT_Y - 14, r * 2 + 20, 14, 5), { fill: "#9a9ea4", light: "#c8ccd0", seed, line: 2 }),
     blob(v, roundRectPts(x - r - 10, BACK_FOOT_Y - h - 6, r * 2 + 20, 16, 5), { fill: "#9a9ea4", light: "#c8ccd0", seed: seed + 1, line: 2 }),
     blob(v, [[x - r, BACK_FOOT_Y - 14], [x + r, BACK_FOOT_Y - 14], [x + r, BACK_FOOT_Y - h + 10], [x - r, BACK_FOOT_Y - h + 10]], { fill: "rgba(170,220,230,0.25)", seed: seed + 2, line: 2.2 }),
-    stroke(v, [[x - r + 10, BACK_FOOT_Y - h + 20], [x - r + 14, BACK_FOOT_Y - 30]], { seed: seed + 3, weight: 3, colour: "rgba(255,255,255,0.5)" }),
-    stroke(v, [[x, BACK_FOOT_Y - h - 6], [x, BACK_FOOT_Y - m(ceilingOf(room))]], { seed: seed + 4, weight: m(0.3), colour: "#6a6e72" }),
+    stroke(v, [[x - r + 10, BACK_FOOT_Y - h + 20], [x - r + 14, BACK_FOOT_Y - 30]], { seed: seed + 3, weight: 3, color: "rgba(255,255,255,0.5)" }),
+    stroke(v, [[x, BACK_FOOT_Y - h - 6], [x, BACK_FOOT_Y - m(ceilingOf(room))]], { seed: seed + 4, weight: m(0.3), color: "#6a6e72" }),
     sign(v, x, BACK_FOOT_Y - h - 40, e.label ?? "Transit", seed + 10),
     v.text("KEEP LIMBS INSIDE", { x, y: BACK_FOOT_Y - m(1.4) }, { size: 8, fill: "#e8e0d0", align: "center", valign: "middle" }),
   ];
@@ -434,9 +434,9 @@ export function hexRgb(h: string): [number, number, number] {
 }
 
 /** A soft pool of light. */
-export function glow(v: View, x: number, y: number, a: { rx: number; ry?: number; colour: string; alpha: number }): Drawing {
+export function glow(v: View, x: number, y: number, a: { rx: number; ry?: number; color: string; alpha: number }): Drawing {
   const ry = a.ry ?? a.rx;
-  const c = hexRgb(a.colour);
+  const c = hexRgb(a.color);
   return v.ellipse(x, y, a.rx, ry, { fill: v.ellipseGradient(x, y, a.rx, ry, [[0, rgba(c, a.alpha)], [1, rgba(c, 0)]]), blend: "screen" });
 }
 
@@ -447,26 +447,26 @@ export function exitGlows(v: View, r: RoomSpec, t: number): Drawing {
     if (e.glow === undefined) continue;
     const flick = 0.9 + 0.1 * Math.sin(t * 0.05 + i);
     switch (e.kind) {
-      case "edge-left": out.push(glow(v, 30, BACK_FOOT_Y - m(1.0), { rx: 70, ry: 170, colour: e.glow, alpha: 0.45 * flick })); break;
-      case "edge-right": out.push(glow(v, m(r.width) - 30, BACK_FOOT_Y - m(1.0), { rx: 70, ry: 170, colour: e.glow, alpha: 0.45 * flick })); break;
+      case "edge-left": out.push(glow(v, 30, BACK_FOOT_Y - m(1.0), { rx: 70, ry: 170, color: e.glow, alpha: 0.45 * flick })); break;
+      case "edge-right": out.push(glow(v, m(r.width) - 30, BACK_FOOT_Y - m(1.0), { rx: 70, ry: 170, color: e.glow, alpha: 0.45 * flick })); break;
       case "door":
         if (e.style === "closed") {
           // Only the keypad light: red, locked to anyone but the resident.
           const kx = m(e.x ?? 1) + m(0.45) + 24, ky = BACK_FOOT_Y - m(1.3) + 6;
           out.push(v.circle(kx, ky, 2.4, { fill: e.glow }));
-          out.push(glow(v, kx, ky, { rx: 10, colour: e.glow, alpha: 0.6 * flick }));
-        } else out.push(glow(v, m(e.x ?? 1), BACK_FOOT_Y - m(0.9), { rx: 60, ry: 140, colour: e.glow, alpha: 0.5 * flick }));
+          out.push(glow(v, kx, ky, { rx: 10, color: e.glow, alpha: 0.6 * flick }));
+        } else out.push(glow(v, m(e.x ?? 1), BACK_FOOT_Y - m(0.9), { rx: 60, ry: 140, color: e.glow, alpha: 0.5 * flick }));
         break;
-      case "stairs-up": out.push(glow(v, m(e.x ?? 1) + m(1.6), BACK_FOOT_Y - m(1.7), { rx: 60, ry: 130, colour: e.glow, alpha: 0.45 * flick })); break;
-      case "stairs-down": out.push(glow(v, m(e.x ?? 1) + m(0.8), footY(0.95), { rx: m(0.9), ry: 26, colour: e.glow, alpha: 0.6 * flick })); break;
-      case "ladder": out.push(glow(v, m(e.x ?? 1), BACK_FOOT_Y - m(ceilingOf(r)) - 30, { rx: 50, ry: 30, colour: e.glow, alpha: 0.6 * flick })); break;
-      case "tube": out.push(glow(v, m(e.x ?? 1), BACK_FOOT_Y - m(1.2), { rx: 50, ry: 180, colour: e.glow, alpha: 0.3 + 0.2 * Math.max(0, Math.sin(t * 0.08)) })); break;
+      case "stairs-up": out.push(glow(v, m(e.x ?? 1) + m(1.6), BACK_FOOT_Y - m(1.7), { rx: 60, ry: 130, color: e.glow, alpha: 0.45 * flick })); break;
+      case "stairs-down": out.push(glow(v, m(e.x ?? 1) + m(0.8), footY(0.95), { rx: m(0.9), ry: 26, color: e.glow, alpha: 0.6 * flick })); break;
+      case "ladder": out.push(glow(v, m(e.x ?? 1), BACK_FOOT_Y - m(ceilingOf(r)) - 30, { rx: 50, ry: 30, color: e.glow, alpha: 0.6 * flick })); break;
+      case "tube": out.push(glow(v, m(e.x ?? 1), BACK_FOOT_Y - m(1.2), { rx: 50, ry: 180, color: e.glow, alpha: 0.3 + 0.2 * Math.max(0, Math.sin(t * 0.08)) })); break;
     }
   }
   return out;
 }
 
-/** Dim the room toward its ambient colour. */
+/** Dim the room toward its ambient color. */
 export function dim(v: View, r: RoomSpec): Drawing {
   return v.rect(-300, 0, m(r.width) + 600, VIEW_H, { fill: r.ambient ?? "#9aa0b8", blend: "multiply" });
 }

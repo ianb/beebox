@@ -82,7 +82,7 @@ export interface SecretValueFormIds {
 /**
  * The free-text Name field ("Something else"), with the near-miss suggestion
  * inline underneath — advisory, never blocking (`suggestSecretName`, warn on
- * a normalised match rather than rewriting or refusing the typed name).
+ * a normalized match rather than rewriting or refusing the typed name).
  */
 function NameFieldWithSuggestion({
   id,

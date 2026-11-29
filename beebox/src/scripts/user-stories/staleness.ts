@@ -11,7 +11,7 @@
  *  - `files` is the handful of paths a reader cited, not the complete implementation. A story can
  *    break from a change to a file it never named, and this will not see it.
  *  - It over-reports. A comment edit, a rename, or a formatting pass touches a file without
- *    changing behaviour.
+ *    changing behavior.
  *  - It cannot see capability that was ADDED. Nothing is stale about a story that does not exist
  *    yet; only a full regeneration finds those.
  *  - `git log --name-only` without `-m` does not list files for merge commits, and a cited file

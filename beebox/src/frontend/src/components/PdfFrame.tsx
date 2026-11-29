@@ -6,7 +6,7 @@
  * when the browser can't render a PDF inline (iOS/WKWebView, which shows a
  * blank rectangle for an embedded PDF) it renders the element's *children*
  * instead, so the fallback below repeats the Open/Download affordances rather
- * than leaving a dead grey box.
+ * than leaving a dead gray box.
  *
  * Used by the `.pdf` file renderer and by the "Original" view of an extracted
  * document card.

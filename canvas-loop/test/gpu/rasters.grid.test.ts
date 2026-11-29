@@ -1,4 +1,4 @@
-// The kept-raster tile grid (rasters.ts) centres a picture's reach in a tile when it fits: its phase stays in
+// The kept-raster tile grid (rasters.ts) centers a picture's reach in a tile when it fits: its phase stays in
 // [0, TILE) whatever the coordinates, a small picture drawn across its origin is one tile, and tile enumeration ends
 // however far out the view is.
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ test("a picture drawing at x0 = -1e20 has a phase in [0, 2048): a 100 px view is
   assert.deepEqual(tilesOver({ x0: 0, y0: 0, x1: 100, y1: 100 }, phase), [{ x0: phase[0], y0: phase[1], x1: phase[0] + TILE, y1: phase[1] + TILE }]);
 });
 
-test("a reach that fits one tile is centred in it: [-3, 3) gets phase 1024; a 2,040 px reach from x = 1 keeps 4 px each side", () => {
+test("a reach that fits one tile is centered in it: [-3, 3) gets phase 1024; a 2,040 px reach from x = 1 keeps 4 px each side", () => {
   const phase = gridPhase({ x0: -3, y0: -3, x1: 3, y1: 3 });
   assert.deepEqual(phase, [1024, 1024]);
   assert.deepEqual(tilesOver({ x0: -3, y0: -3, x1: 3, y1: 3 }, phase), [{ x0: -1024, y0: -1024, x1: 1024, y1: 1024 }]);

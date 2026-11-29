@@ -251,8 +251,8 @@ const stubRenderer = (present?: () => Promise<void>) => (): SurfaceRenderer => (
 const text = await openTextMeasurer();
 
 /**
- * A figure's device, text and colours as stand-ins: `lease` opens a fake lease
- * (pass a pending promise to hold the figure before `ready`). Colours parse as
+ * A figure's device, text and colors as stand-ins: `lease` opens a fake lease
+ * (pass a pending promise to hold the figure before `ready`). Colors parse as
  * opaque black.
  */
 export function fakeGpu(lease?: () => Promise<GpuLease>, present?: () => Promise<void>): FigureGpu {

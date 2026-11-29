@@ -178,7 +178,7 @@ export function strideLength(g: Gait, b: Build = REFERENCE): number {
   return table(g, b).stride;
 }
 
-/** Metres walked after `sec` seconds, and the stride phase there. */
+/** Meters walked after `sec` seconds, and the stride phase there. */
 export function progress(g: Gait, sec: number, b: Build = REFERENCE): { x: number; phase: number } {
   const strides = sec * cadence(g, b);
   const c = Math.floor(strides), p = strides - c;

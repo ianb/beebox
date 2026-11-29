@@ -44,7 +44,7 @@ roughly 450 MB/year), 15 MB on the dev machine. Not urgent at the current disk
 margin, but it is monotonic, and the server has hit 100% of this volume before
 (see the disk-pressure history in `closed/`).
 
-For comparison, the neighbours that do bound themselves: `scheduler.jsonl`
+For comparison, the neighbors that do bound themselves: `scheduler.jsonl`
 rotates at 1 MB and keeps the back half
 (`core/schedule/scheduler.ts:87`), and the event bus is pruned to 24 hours —
 though only at server start (`webapp/server.ts:260`), so a long-lived process

@@ -13,11 +13,11 @@ be committed.
 All three wrote the unchanged calls (shapes, styles, brushes, `at`, text,
 `textBounds`, `control`) without looking anything up. All three found
 `picture` + `place` with value `deps` easier than `sprite` + `image` with key
-strings, and shared one drawing in several colours on the first try. `style.effects`
+strings, and shared one drawing in several colors on the first try. `style.effects`
 on one shape, a `light` call next to the lamp's drawing, and `effects: { wash,
 paper }` on a group were each described as the most direct way they knew to
 write that thing. Against Canvas2D, p5 and SVG, all three named the same
-gains: no `save`/`restore`, reuse by data, lighting and watercolour on any
+gains: no `save`/`restore`, reuse by data, lighting and watercolor on any
 group.
 
 ## What they stumbled on, and the change for draft 2.2

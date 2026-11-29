@@ -1,6 +1,6 @@
 // The mesh path's chunk builder (mesh-compile.ts): vertices (an anchor, a
 // stroke offset, a paint and a shape id), indices, a paint table (solid
-// colour, gradients with their stops, images) and commands in paint order.
+// color, gradients with their stops, images) and commands in paint order.
 // Consecutive shapes share a triangle command of up to GROUP shapes, the
 // unit culling tests.
 import type { Paint } from "../core/paint.js";
@@ -30,7 +30,7 @@ export function half(x: number): number {
   const r = sign | (exp << 10) | (mant >> 13);
   return mant & 0x1000 ? r + 1 : r;
 }
-/** Floats per paint record: colour; inverse a, b, c, d; e, f, scaleY, half-width; gradient; kind, stop start, stop count (u32), opacity. */
+/** Floats per paint record: color; inverse a, b, c, d; e, f, scaleY, half-width; gradient; kind, stop start, stop count (u32), opacity. */
 export const PAINT_FLOATS = 20;
 /** Shapes per drawn range: the unit culling tests. */
 export const GROUP = 64;

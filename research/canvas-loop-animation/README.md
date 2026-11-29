@@ -7,17 +7,17 @@ Dated snapshot, 2026-11-21. Four notes on the helpers that other animation tools
 | Note | Subject | Basis | Status |
 |---|---|---|---|
 | [remotion-helpers.md](remotion-helpers.md) | `Sequence`, `Series`, `Loop`, `Freeze`, `interpolate`, `spring`, `Easing`, `@remotion/paths`, noise, transition timings | Source, commit `970849fc` | Complete |
-| [motion-canvas-helpers.md](motion-canvas-helpers.md) | Timing functions, `tween`, `deepLerp`, colour lerp, spring, flow combinators, curve trimming and arc length, `Random`; Revideo additions (none) | Source clones of both | Complete |
+| [motion-canvas-helpers.md](motion-canvas-helpers.md) | Timing functions, `tween`, `deepLerp`, color lerp, spring, flow combinators, curve trimming and arc length, `Random`; Revideo additions (none) | Source clones of both | Complete |
 | [animation-libraries.md](animation-libraries.md) | GSAP, anime.js v4, Motion, Popmotion, react-spring, Theatre.js: composition, easing, springs, time units, defaults | Shipped source for anime.js 4.5.0, Motion 14.14.0, Popmotion, react-spring; docs for the rest | Complete |
 | [character-animation.md](character-animation.md) | Procedural animation of people and creatures: gait, idle, secondary motion, chains, IK, reactions; critique of the Busy Town characters | Web sources for the spring, smoothing, blink and walk-pose claims; remaining items marked unverified | Complete |
 
-Earlier, shallower surveys of Elm Playground and elm-canvas are summarised in the session that produced this corpus. They contributed only the periodic helpers (`wave`, `zigzag`, `spin`), which are folded into the helper set below.
+Earlier, shallower surveys of Elm Playground and elm-canvas are summarized in the session that produced this corpus. They contributed only the periodic helpers (`wave`, `zigzag`, `spin`), which are folded into the helper set below.
 
 ## What the notes agree on
 
 1. **Author in seconds.** canvas-loop's runtime already steps at a fixed 60 Hz, so playback does not depend on the display. Sketches still count frames (`walk at 4 px/frame`, `PERIOD = 2400`). Convert once at the engine edge: give `draw` a time in seconds, and keep the fixed step underneath for determinism. Remotion and Motion Canvas both show what frame units cost: Motion Canvas's `every` rounds to whole frames and so depends on fps.
 2. **Time composes as values.** Remotion's `Sequence`/`Series` and Motion Canvas's `chain`/`all`/`any`/`delay`/`loop` all reduce to durations known ahead of time: `chain` sums, `all` takes the max, `any` the min, stagger offsets starts, and a child sees local time. That makes a timeline a plain value with a duration and an `at(t)`. It needs no generator, signal or player object.
-3. **Reference times through typed variables.** Every tool that names points in time uses strings (GSAP labels, Motion Canvas `waitUntil`, Theatre markers). Reject that: a span is a value, so `day.supper.start` is checked by the compiler and scoped like any variable (boxholder decision, 2026-11-21).
+3. **Reference times through typed variables.** Every tool that names points in time uses strings (GSAP labels, Motion Canvas `waitUntil`, Theater markers). Reject that: a span is a value, so `day.supper.start` is checked by the compiler and scoped like any variable (boxholder decision, 2026-11-21).
 4. **Springs in closed form.** Remotion and Motion Canvas step their springs frame by frame; react-spring integrates in 1 ms steps. Motion, Popmotion and anime.js solve them in closed form. canvas-loop's `draw` is a pure function of time, so the closed form wins: it seeks exactly and needs no cache. A spring that must retarget mid-flight keeps `{x, v}` in the model and steps in `update`; that case stays deterministic because `update` runs on the fixed step.
 5. **Paths need arc length.** Points and headings along a path, durations from length, and draw-on strokes all need an arc-length table. Build the table once per path. Remotion rebuilds it per query; Motion Canvas measures Béziers with a DOM call, which headless runs cannot match.
 6. **Characters need more than sine.** Feet skate because legs cycle with time rather than distance. Poses snap because there is no spring between them. Blinks are periodic. The character note proposes a small creature helper set and critiques `folk-tea.ts`, `quill-tea.ts` and `house-tea.ts` line by line.
@@ -36,8 +36,8 @@ Signatures are sketches for a plan, not a design. Every duration is in seconds.
 
 **Easing and interpolation** (pure)
 - The full easing families (sine, quad to quint, expo, circ, back, elastic, bounce), plus `cubicBezier` and `steps`, as function values alongside today's `EaseName` strings.
-- `tween` gains end behaviour (`clamp`, `extend`, `wrap`); `wrap` removes the hand wrapping in `track-tea.ts`.
-- Compound values: points, records, and colours in OKLCH to match the sketches' `ok(...)` palette.
+- `tween` gains end behavior (`clamp`, `extend`, `wrap`); `wrap` removes the hand wrapping in `track-tea.ts`.
+- Compound values: points, records, and colors in OKLCH to match the sketches' `ok(...)` palette.
 - One-liners authors keep rewriting: `mapRange`, `wrap`, `snap`, `mix`.
 - `stagger({each, from, ease})` returning offsets in seconds.
 
@@ -71,8 +71,8 @@ Signatures are sketches for a plan, not a design. Every duration is in seconds.
 | String labels and time events | Reject | Boxholder decision 2026-11-21: typed variables with scope |
 | Generators and signals as the runtime | Reject | Breaks pure `draw` and exact seek; seeking means replaying from the start |
 | Closed-form springs; stepped springs only in `update` | Adopt | `ease.ts` `out-back` stands in for a spring today |
-| Full easing set, `cubicBezier`, `steps`, `tween` end behaviour | Adopt | `canvas-loop/src/core/ease.ts` |
-| Colour interpolation in OKLCH | Adapt | Sketches already pick colours in OKLCH |
+| Full easing set, `cubicBezier`, `steps`, `tween` end behavior | Adopt | `canvas-loop/src/core/ease.ts` |
+| Color interpolation in OKLCH | Adapt | Sketches already pick colors in OKLCH |
 | Arc-length path tables, `pointAt`, `cut`, corner radius | Adopt, after a spike | `track-tea.ts` `pose()` differences ±4 frames for heading |
 | Creature helpers: gait, blink, breath, trail, strike, reactions | Adopt | `folk-tea.ts`, `quill-tea.ts`, `house-tea.ts` |
 | Step-triggered feet, verlet chains | Later | Need model state; no current sketch needs them |

@@ -1,5 +1,5 @@
 // Archive Console. From intra-game: "Archive Console: brightly lit, almost too
-// bright, walls a bizarre pink and teal. In the centre the Archive Console with
+// bright, walls a bizarre pink and teal. In the center the Archive Console with
 // cheerful animated icons that blink and dance; it hums an upbeat tune. The
 // Archivist AI waits cheerfully to assist."
 // Exits (1): Archive Lounge (stairs-down).
@@ -43,7 +43,7 @@ function supergraphic(v: View): Drawing {
 /** The card catalogue: the archive itself, a wall of small drawers. */
 function catalogue(v: View): Drawing {
   const out: Drawing[] = [];
-  const r = cabinet(v, 1.4, 1.5, 1.55, { colour: "#c89a5a", seed: 7010, depth: 0.3 });
+  const r = cabinet(v, 1.4, 1.5, 1.55, { color: "#c89a5a", seed: 7010, depth: 0.3 });
   out.push(r.drawing);
   const cols = 6, rows = 6, cw = (r.w - 20) / cols, rh = (r.h - 60) / rows;
   for (let c = 0; c < cols; c++) for (let rr = 0; rr < rows; rr++) {
@@ -64,7 +64,7 @@ function console_(v: View): Drawing {
   const [cx, foot] = at(CONSOLE.x, 0, CONSOLE.depth);
   // Two tape towers either side.
   for (const [i, x] of TOWERS.entries()) {
-    const r = cabinet(v, x, 0.52, 1.95, { colour: "#f0e4c8", seed: 7100 + i * 10, depth: CONSOLE.depth });
+    const r = cabinet(v, x, 0.52, 1.95, { color: "#f0e4c8", seed: 7100 + i * 10, depth: CONSOLE.depth });
     out.push(r.drawing);
     out.push(blob(v, roundRectPts(r.x + 6, r.y + 18, r.w - 12, 60, 8), { fill: "#2a2430", seed: 7105 + i * 10, line: 1.4 }));
     for (let k = 0; k < 3; k++) out.push(blob(v, roundRectPts(r.x + 10, r.y + 92 + k * 26, r.w - 20, 18, 4), { fill: [TEAL, "#f86aa8", "#f8c840"][k] ?? TEAL, seed: 7106 + i * 10 + k, line: 1.2 }));
@@ -94,7 +94,7 @@ function console_(v: View): Drawing {
   // Antennae, because it is the future.
   for (const dx of [-0.3, 0.3]) {
     const bx = s.x + s.w / 2 + m(dx) * 0.6, by = s.y - 20;
-    out.push(stroke(v, [[bx, by], [bx + m(dx) * 0.4, by - 40]], { seed: 7140 + dx * 10, weight: 2, colour: "#a8a8ac" }));
+    out.push(stroke(v, [[bx, by], [bx + m(dx) * 0.4, by - 40]], { seed: 7140 + dx * 10, weight: 2, color: "#a8a8ac" }));
     out.push(v.circle(bx + m(dx) * 0.4, by - 42, 5, { fill: "#f86aa8", stroke: INK, weight: 1.4 }));
   }
   return out;
@@ -131,7 +131,7 @@ function wallPieces(v: View): Drawing {
 function furniture(v: View): Drawing {
   return [
     console_(v),
-    shellChair(v, 3.45, 1.35, { colour: TEAL, facing: 1, seed: 7300 }),
+    shellChair(v, 3.45, 1.35, { color: TEAL, facing: 1, seed: 7300 }),
     plant(v, 5.55, 0.6, { h: 1.0, leaf: "#f86aa8", pot: "#2ab8b0" }),
   ];
 }
@@ -189,7 +189,7 @@ function screenLive(v: View, t: number): Drawing {
   const cursor = Math.floor(t / 12) % 2 === 0 ? "_" : " ";
   out.push(v.text(`> HOW MAY I HELP? :)${cursor}`, { x: s.x + 10, y: s.y + s.h - 10 }, { size: 8, fill: "#9affe0", align: "left", valign: "middle", style: "bold", font: "Courier, monospace" }));
   for (let y = s.y + 2; y < s.y + s.h - 2; y += 3) out.push(v.line(s.x + 2, y, s.x + s.w - 2, y, { stroke: "rgba(0,0,0,0.15)", weight: 1 }));
-  out.push(glow(v, fx, fy, { rx: s.w * 0.9, ry: s.h * 0.9, colour: "#9affe0", alpha: 0.28 }));
+  out.push(glow(v, fx, fy, { rx: s.w * 0.9, ry: s.h * 0.9, color: "#9affe0", alpha: 0.28 }));
   return out;
 }
 
@@ -197,20 +197,20 @@ function live(v: View, t: number): Drawing {
   const out: Drawing[] = [];
   // Almost too bright: a white wash over everything, and the tubes blazing.
   out.push(v.rect(0, BACK_FOOT_Y - m(3), m(WIDTH), m(3) + footY(3.4) - BACK_FOOT_Y + 8, { fill: "rgba(255,240,250,0.16)", blend: "screen" }));
-  out.push(tubeGlow(v, 1.3, 2.55, t, { w: 1.4, colour: "#fff0f8" }));
-  out.push(tubeGlow(v, 5.0, 2.3, t, { w: 0.9, colour: "#f0fff8" }));
+  out.push(tubeGlow(v, 1.3, 2.55, t, { w: 1.4, color: "#fff0f8" }));
+  out.push(tubeGlow(v, 5.0, 2.3, t, { w: 0.9, color: "#f0fff8" }));
   out.push(screenLive(v, t));
   for (const [i, x] of TOWERS.entries()) {
     const [a, b] = towerReels(x);
     out.push(reel(v, a[0], a[1], 15, t * (0.1 + i * 0.03), 0.6));
     out.push(reel(v, b[0], b[1], 15, -t * (0.12 - i * 0.02), 0.4));
     const [px, py] = at(x, 1.95, CONSOLE.depth);
-    out.push(lamps(v, px - 18, py + 92 + 85, 5, t, { seed: 7410 + i, gap: 9, colours: ["#f86aa8", TEAL, "#f8e040"], rate: 6 }));
+    out.push(lamps(v, px - 18, py + 92 + 85, 5, t, { seed: 7410 + i, gap: 9, colors: ["#f86aa8", TEAL, "#f8e040"], rate: 6 }));
   }
   // It hums: notes from the grille, swaying.
   const s = screenRect();
-  out.push(notes(v, s.x + s.w + 30, s.y + s.h, t, { colour: "#d82a6a", seed: 7420, n: 4, rise: 120 }));
-  out.push(notes(v, s.x - 30, s.y + s.h, t + 40, { colour: "#1a8a84", seed: 7421, n: 3, rise: 100 }));
+  out.push(notes(v, s.x + s.w + 30, s.y + s.h, t, { color: "#d82a6a", seed: 7420, n: 4, rise: 120 }));
+  out.push(notes(v, s.x - 30, s.y + s.h, t + 40, { color: "#1a8a84", seed: 7421, n: 3, rise: 100 }));
   out.push(amaEye(v, 5.6, 1.85, t));
   // A citizen in front of the console, waiting their turn to ask.
   out.push(citizen(v, { x: 2.6, facing: 1, pose: "stand", suit: "#6a5aa8", collar: "#ec4899", hair: "#2a1a10", skin: "#c58a62" }, t));
@@ -225,7 +225,7 @@ export const ARCHIVE_CONSOLE: RoomSpec = {
   trim: TEAL,
   sky: "cheerful",
   floor: "carpet",
-  floorColour: "#2a9a94",
+  floorColor: "#2a9a94",
   ambient: "#f4ecf0",
   exits: [
     { to: "Archive Lounge", kind: "stairs-down", x: 0.6, label: "Archive Lounge", glow: "#3b82f6" },
@@ -233,5 +233,5 @@ export const ARCHIVE_CONSOLE: RoomSpec = {
   paintWall: wallPieces,
   paintFurniture: furniture,
   live,
-  rim: { x: m(CONSOLE.x), y: 330, colour: "#c8fff0", reach: 420 },
+  rim: { x: m(CONSOLE.x), y: 330, color: "#c8fff0", reach: 420 },
 };

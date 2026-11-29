@@ -76,7 +76,7 @@ function lookAt(m: Model, id: PlaceId): Model {
   return clamp({ ...m, x: p.x + p.w / 2 - canvas.width / m.zoom / 2, y: p.y + p.h / 2 - canvas.height / m.zoom / 2 });
 }
 
-/** Zoom by `k` about the canvas's centre. */
+/** Zoom by `k` about the canvas's center. */
 function zoomBy(m: Model, k: number): Model {
   const zoom = Math.min(ZOOM.max, Math.max(ZOOM.min, m.zoom * k));
   const cx = m.x + canvas.width / m.zoom / 2;

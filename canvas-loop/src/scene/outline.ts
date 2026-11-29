@@ -33,7 +33,7 @@ function toSrgb(x: number): number {
   return c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
 }
 
-/** The light's peak added term on a flat floor, per unit of its colour. */
+/** The light's peak added term on a flat floor, per unit of its color. */
 function peakOf(l: LightRec): number {
   if (l.kind === "directional") {
     const slope = l.height / 100;
@@ -106,7 +106,7 @@ function shapeLine(n: ShapeNode): string {
   return `${n.call} ${geomText(n.geom)} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${extra}`;
 }
 
-/** What a light line needs to say how bright the light is: the colour parser and the lit group around it, if known. */
+/** What a light line needs to say how bright the light is: the color parser and the lit group around it, if known. */
 interface LightContext {
   readonly colors: ColorParser | undefined;
   readonly lighting: LightingRec | undefined;

@@ -30,8 +30,8 @@ void test("the plain variant is a gray round button named Close", async (t) => {
   t.check(button.classes, containing(["w-9", "bg-transparent"]));
 });
 
-// On the composer the × follows the theme's ink instead of the app grey.
-void test("ink takes the surrounding text colour", async (t) => {
+// On the composer the × follows the theme's ink instead of the app gray.
+void test("ink takes the surrounding text color", async (t) => {
   const button = await buttonOf({ ink: true });
   t.check(button.classes, containing(["text-current", "bg-transparent"]));
   t.check(button.classes.filter((name) => name.startsWith("text-warm") || name.startsWith("hover:bg-warm")), []);

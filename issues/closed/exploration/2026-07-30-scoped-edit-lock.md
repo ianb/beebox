@@ -38,10 +38,10 @@ It's **self-bypassable by design**. The skill that toggles the sentinel does so
 via Bash rather than Edit/Write, specifically so the gate can't block the skill
 from lifting its own lock — and that same escape hatch means an agent can just
 delete the file. Their dependency gate has the same property via an env-var
-override with no distinction between "the human authorised this" and "the agent
+override with no distinction between "the human authorized this" and "the agent
 routed around a block it disliked."
 
-So: a guardrail against drift, not a boundary against misbehaviour. Worth having
+So: a guardrail against drift, not a boundary against misbehavior. Worth having
 on those terms; not worth describing as enforcement.
 
 ## Open questions

@@ -67,13 +67,13 @@ anything worth reading:
   ([`docs/knowledge-audits.md`](../../beebox/docs/testing/knowledge-audits.md)) when the
   thing to hold is agent recall rather than syntax. Choosing among them is part
   of the finding, and "no rule, just fix it" must stay a legal outcome.
-- **The research licence.** The boxholder explicitly wants this to research
+- **The research license.** The boxholder explicitly wants this to research
   freely — the answer may be *adopt this library* or *this is a known pattern
   with a name*. That is unusual for a sweep and should be stated in whatever
   runs it, or it will default to local tinkering.
 - **Cadence and ownership.** The repo's sweeps are weekly schedules with an
   alert surface (`knip-sweep`, `supplemental-lint`, `tour-check`,
-  `smoke-review`). This may fit that mould — or may be too judgment-heavy to run
+  `smoke-review`). This may fit that mold — or may be too judgment-heavy to run
   unattended, in which case it is a skill the boxholder invokes. Compare
   `bbx-codehealth`, which was the invoked-deliberately shape.
   (2026-10-07: `bbx-codehealth` was retired; no skill holds this role now.)

@@ -128,7 +128,7 @@ export const PAGE_CSS = `
     margin-bottom: 6px;
   }
   .ring-label h3 { margin: 0 0 6px; font-size: 19px; font-weight: 600; font-style: italic; }
-  .ring-flavour { margin: 0 0 6px; color: var(--ink); font-size: 14px; }
+  .ring-flavor { margin: 0 0 6px; color: var(--ink); font-size: 14px; }
   .ring-trigger { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-style: italic; }
   .ring-count {
     display: inline-block; padding: 3px 10px;

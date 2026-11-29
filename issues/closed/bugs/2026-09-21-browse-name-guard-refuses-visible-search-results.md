@@ -36,7 +36,7 @@ spacing and occlusion were browser-verified, not covered by that doctest.
 The journey walker clicked the visible first search result twice, including a
 fresh snapshot and scroll-into-view retry. `bin/browse` refused it as `covered`.
 The independent replay produced the same refusal, while `elementFromPoint` at
-the result centre returned the result button itself (`centerHitsOwnResult: true`).
+the result center returned the result button itself (`centerHitsOwnResult: true`).
 This is a harness defect, not evidence of an app overlay blocking search.
 
 ## Re-encounter and repair (2026-09-21)

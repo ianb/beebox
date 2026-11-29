@@ -3,7 +3,7 @@
  * Track 3).
  *
  * After the operator finishes an activity — never before, so the questions
- * cannot prime the behaviour they ask about — the harness asks a fixed set of
+ * cannot prime the behavior they ask about — the harness asks a fixed set of
  * questions plus whatever the scenario item added. Answers are free markdown,
  * stored verbatim. Exactly one question is constrained (`smooth | friction |
  * blocked`) because the report table needs a column; its answer is parsed

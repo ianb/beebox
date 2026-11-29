@@ -128,7 +128,7 @@ void test("The lookup exists because the obvious implementation is the bug:", as
     turnLine({ uuid: "u-3", text: "third", images: [inlineImage({ mediaType: "image/png", data: photo("c") })] }),
   ].join("\n"));
 
-  // The whole line comes back, and only that one: not a neighbour.
+  // The whole line comes back, and only that one: not a neighbor.
   t.check(await findTranscriptLineByUuid({ logPath, uuid: "u-2" }), { found: true, line: second });
 
   // A `parentUuid` naming the same entry cannot be mistaken for the entry itself —

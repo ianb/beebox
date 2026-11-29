@@ -86,7 +86,7 @@ No design section: developer tooling and renderer internals for a sandbox and bo
 | Spring tiles | 17.8 / 54.5 / 63.8 → 1.8 / 1.9 / 2.0 | 45 → 60 | the earlier one (one glow layer) |
 | Gallery detail | 51.9 / 64.2 / 71.6 → 6.4 / 9.6 / 14.8 | 7 → 60 | resting cards' and thumbs' shadows each one blurred layer |
 | Card stack | 26.9 / 52.1 / 72.1 → 7.7 / 9.6 / 17.2 | 14 → 59 | cards below the top square to the page; their shadows one layer; a turned card drawn as a group |
-| Watercolour diorama | 82.1 / 101 / 118 → 4.7 / 9.9 / 66.7 | 8 → 60 | finished reveal strokes kept in a picture; the torn edge a kept mask, not a clip |
+| Watercolor diorama | 82.1 / 101 / 118 → 4.7 / 9.9 / 66.7 | 8 → 60 | finished reveal strokes kept in a picture; the torn edge a kept mask, not a clip |
 
 The diorama's steady cost was its torn-paper clip (a self-crossing outline of about a thousand edges, tested at every pixel), so a sixth counter, clip edge tests, joined the warning. The card stack, the remaining exception here, left the list with [canvas-loop-picture-turns](canvas-loop-picture-turns.md) (2026-11-22): a turned picture now draws once per scale step, and the pinned drag and fling at ratio 2 stays under both budgets (later-frame effect reads 209 M → 83 M, tile pixels 2.4 M → 0.70 M; GPU p50 8.1 → 3.7 ms), with Chrome at 60 frames/s. The fixed diorama still warns on the frames that first paint its large pictures (one-off, not every frame).
 

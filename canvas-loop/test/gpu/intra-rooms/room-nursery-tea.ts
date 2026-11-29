@@ -1,4 +1,4 @@
-// Nursery. From intra-game: "Nursery: brightly decorated, neatly arranged toys, cribs and colourful murals, everything in perfect condition as if waiting for use (there are no children in Intra). Ceiling: balloons and confetti, a perpetual birthday."
+// Nursery. From intra-game: "Nursery: brightly decorated, neatly arranged toys, cribs and colorful murals, everything in perfect condition as if waiting for use (there are no children in Intra). Ceiling: balloons and confetti, a perpetual birthday."
 // Exits (1): Quiet Plaza (edge-left).
 //
 // A fresh mural of four smiling, eyeless children holding hands; two made cribs
@@ -48,7 +48,7 @@ function mural(v: View): Drawing {
     out.push(blob(v, ellipsePts(kx, ky - 92, 17, 18), { fill: "#f8d8b0", seed: 3020 + i, line: 2 }));
     out.push(v.arc(kx, ky - 90, 9, 0.25, Math.PI - 0.25, { stroke: "#3a2010", weight: 2 }));
     out.push(v.text(`00${i + 1}`, { x: kx, y: ky - 56 }, { size: 9, fill: "#ffffff", align: "center", valign: "middle", style: "bold" }));
-    if (i < 3) out.push(stroke(v, [[kx + 14, ky - 66], [kx + 46, ky - 56], [kx + 78, ky - 66]], { seed: 3030 + i, weight: 3, colour: "#f8d8b0", amp: 0.4 }));
+    if (i < 3) out.push(stroke(v, [[kx + 14, ky - 66], [kx + 46, ky - 56], [kx + 78, ky - 66]], { seed: 3030 + i, weight: 3, color: "#f8d8b0", amp: 0.4 }));
   }
   return out;
 }
@@ -103,8 +103,8 @@ function rockingRocket(v: View, rock: number): Drawing {
   return v.at({ translate: [px, py], rotate: rock }, ((): Drawing => {
     const drawn: Drawing[] = [];
     const rk: Vec2[] = Array.from({ length: 9 }, (_, i): Vec2 => [-64 + i * 16, -Math.cos(((i - 4) / 4) * 1.1) * 10 + 4]);
-    drawn.push(stroke(v, rk, { seed: 3200, weight: 6, colour: "#e84a4a" }));
-    for (const lx of [-34, 30]) drawn.push(stroke(v, [[lx, -6], [lx + (lx < 0 ? 8 : -8), -48]], { seed: 3201 + lx, weight: 4, colour: "#c8ccd0" }));
+    drawn.push(stroke(v, rk, { seed: 3200, weight: 6, color: "#e84a4a" }));
+    for (const lx of [-34, 30]) drawn.push(stroke(v, [[lx, -6], [lx + (lx < 0 ? 8 : -8), -48]], { seed: 3201 + lx, weight: 4, color: "#c8ccd0" }));
     drawn.push(blob(v, [[-60, -50], [40, -50], [62, -62], [40, -76], [-60, -76], [-70, -63]], { fill: "#f0f0f0", light: "#ffffff", dark: "#b0b0b8", seed: 3203, line: 2.2 }));
     drawn.push(blob(v, [[-60, -76], [-78, -96], [-70, -63]], { fill: "#e84a4a", seed: 3204, line: 1.6 }));
     drawn.push(blob(v, ellipsePts(30, -63, 8, 8), { fill: "#4a8ae8", seed: 3205, line: 1.4 }));
@@ -150,7 +150,7 @@ function wallPieces(v: View): Drawing {
   out.push(v.text("THIS NURSERY HAS", { x: cx, y: cy - 28 }, { size: 8, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }));
   out.push(v.text("BEEN READY FOR", { x: cx, y: cy - 18 }, { size: 8, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }));
   out.push(v.text("DAYS", { x: cx, y: cy + 28 }, { size: 8, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }));
-  out.push(frame(v, { x: 6.55, h: 1.6, w: 0.42, hh: 0.32, seed: 3410, colour: "#c8a040" }, (w, h) => {
+  out.push(frame(v, { x: 6.55, h: 1.6, w: 0.42, hh: 0.32, seed: 3410, color: "#c8a040" }, (w, h) => {
     return [
       v.text("BABY'S FIRST", { x: 0, y: -h * 0.32 }, { size: 7, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }),
       v.text("CLEARANCE", { x: 0, y: -h * 0.12 }, { size: 7, fill: "#3a2a40", align: "center", valign: "middle", style: "bold" }),
@@ -164,7 +164,7 @@ function wallPieces(v: View): Drawing {
   out.push(v.circle(jx, jy - 40, 3, { fill: "#8a8a8e" }));
   out.push(blob(v, [[jx - 16, jy - 36], [jx + 16, jy - 36], [jx + 20, jy - 20], [jx + 12, jy - 20], [jx + 12, jy + 20], [jx + 2, jy + 20], [jx, jy], [jx - 2, jy + 20], [jx - 12, jy + 20], [jx - 12, jy - 20], [jx - 20, jy - 20]], { fill: "#4a8ac8", light: "#7ab0e8", seed: 3420, line: 1.6 }));
   out.push(blob(v, [[jx - 7, jy - 36], [jx + 7, jy - 36], [jx + 4, jy - 31], [jx - 4, jy - 31]], { fill: "#a855f7", seed: 3421, line: 1 }));
-  out.push(stencil(v, "000", { x: jx, y: jy - 22 }, { size: 7, colour: "#ffffff" }));
+  out.push(stencil(v, "000", { x: jx, y: jy - 22 }, { size: 7, color: "#ffffff" }));
   out.push(amaSpeaker(v, 6.8, 2.6));
   // A shelf of soft toys, all facing the door.
   const [sx0, sy] = at(0.45, 1.85, 0);
@@ -200,7 +200,7 @@ function furniture(v: View): Drawing {
   }
   out.push(blob(v, [[cx - 44, cy - 34], [cx + 40, cy - 34], [cx + 34, cy - 70], [cx - 40, cy - 70]], { fill: "#a855f7", light: "#c88aff", seed: 3720, line: 2 }));
   out.push(blob(v, [[cx + 10, cy - 70], [cx + 40, cy - 70], [cx + 44, cy - 104], [cx + 14, cy - 96]], { fill: "#8a3ad8", seed: 3721, line: 2 }));
-  out.push(stroke(v, [[cx - 40, cy - 66], [cx - 64, cy - 92]], { seed: 3722, weight: 3, colour: "#c8ccd0" }));
+  out.push(stroke(v, [[cx - 40, cy - 66], [cx - 64, cy - 92]], { seed: 3722, weight: 3, color: "#c8ccd0" }));
   return out;
 }
 
@@ -212,7 +212,7 @@ export const NURSERY: RoomSpec = {
   trim: "#f8c83a",
   sky: "balloons",
   floor: "carpet",
-  floorColour: "#c88ab8",
+  floorColor: "#c88ab8",
   ambient: "#c0b0d0",
   exits: [
     { to: "Quiet Plaza", kind: "edge-left", label: "Quiet Plaza", glow: "#a855f7" },
@@ -223,7 +223,7 @@ export const NURSERY: RoomSpec = {
     const out: Drawing[] = [];
     // Warm night-light by the cribs.
     const [gx, gy] = at(2.9, 0.8, 0.7);
-    out.push(glow(v, gx, gy, { rx: 260, ry: 160, colour: "#ffd8a0", alpha: 0.22 + 0.04 * Math.sin(t * 0.05) }));
+    out.push(glow(v, gx, gy, { rx: 260, ry: 160, color: "#ffd8a0", alpha: 0.22 + 0.04 * Math.sin(t * 0.05) }));
     out.push(mobile(v, t));
     out.push(rockingRocket(v, Math.sin(t * 0.07) * 0.12));
     const [cx, cy] = at(5.55, 1.95, 0);

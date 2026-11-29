@@ -18,7 +18,7 @@ const noAdapters = { requestAdapter: (): Promise<null> => Promise.resolve(null) 
 test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it; no frame is written", async () => {
   const module = toTeaModule({ canvas: { width: 40, height: 30 }, init: () => ({}), update: (m: object) => m, draw: () => null });
   const outDir = tmpDir();
-  const unusedColors = (): never => assert.fail("colours are not parsed without an adapter");
+  const unusedColors = (): never => assert.fail("colors are not parsed without an adapter");
   const unusedRaster = (): never => assert.fail("glyphs are not drawn without an adapter");
   // eslint-disable-next-line no-restricted-syntax -- test stand-in: openOn calls only requestAdapter before it finds none
   const openGpu = () => openOn(noAdapters as unknown as GPU, { colors: unusedColors, raster: unusedRaster, timestamps: false });

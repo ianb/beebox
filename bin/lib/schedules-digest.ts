@@ -1,5 +1,5 @@
 /**
- * The daily digest: once a day, one popup that summarises every schedule's
+ * The daily digest: once a day, one popup that summarizes every schedule's
  * alerts, so nothing but `important` interrupts in between.
  *
  * The digest is a view over the alert records plus one timestamp

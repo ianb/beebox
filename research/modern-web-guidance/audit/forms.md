@@ -112,11 +112,11 @@
   - `shell.tsx:10` `focus:outline-none focus:ring-2 focus:ring-accent focus:border-warm-900` — not real (replacement indicator present; guide allows)
   - `Toggle.tsx:31` button with no focus style — not real (relies on the global button focus-visible style; not measured)
   - `beebox/src/frontend/src/themes/card-themes.css:274` `.bbx-card-theme input[type="checkbox"] { accent-color: var(--bbx-pen); }` — not real (themed cards already do it)
-- Our guidance: silent on checkbox colour. `beebox/src/frontend/src/components/ui/fields/shell.tsx:5-9` comment documents the field/ink/border contrast choice.
+- Our guidance: silent on checkbox color. `beebox/src/frontend/src/components/ui/fields/shell.tsx:5-9` comment documents the field/ink/border contrast choice.
 - Fix size: see brand-consistent-forms; add `focus-within:ring-2 focus-within:ring-accent` to the `RadioCards` label (1 line).
 - Lint-able: baselined scan.
-- Browser: `accent-color` Safari 15.4; the guide's table lists 26.2 for full support (WebKit bug on checkmark contrast). Safari 17.0 ok for the colour tint; check contrast of the checkmark in Safari.
-- Lean: adopt with changes — focus-within on radio cards; accent colour via brand-consistent-forms.
+- Browser: `accent-color` Safari 15.4; the guide's table lists 26.2 for full support (WebKit bug on checkmark contrast). Safari 17.0 ok for the color tint; check contrast of the checkmark in Safari.
+- Lean: adopt with changes — focus-within on radio cards; accent color via brand-consistent-forms.
 
 ### forms/js-ajax
 - Asks: `isComposing` on Enter, `preventDefault` on AJAX submit, status via `role="status"`, `aria-expanded`/`aria-controls` on reveals.
@@ -274,13 +274,13 @@
 ## Validation guides
 
 ### required-field-feedback
-- Asks: Style required-empty fields only after interaction (`:user-invalid`), keep `aria-invalid` in sync from JS, give non-colour error cues.
-- Applies here: partly — we use `required` natively and show errors through the `error` prop with `role="alert"` text (a non-colour cue), driven from React state.
+- Asks: Style required-empty fields only after interaction (`:user-invalid`), keep `aria-invalid` in sync from JS, give non-color error cues.
+- Applies here: partly — we use `required` natively and show errors through the `error` prop with `role="alert"` text (a non-color cue), driven from React state.
 - Findings: 4 candidate sites; 0 real.
   - `shell.tsx:42` `required ? <span ... aria-hidden="true">*</span>` — not real
   - `field.tsx:60` `aria-invalid={hasError ? true : undefined}` — not real (React state sets it with the error)
   - Native bubbles fire before our custom errors (no `noValidate` on any of the 14 forms) — not real (the browser's tooltip then the custom message; acceptable)
-  - `INPUT_BASE` has `border-danger` on error — not real (error text beside it supplies the non-colour cue)
+  - `INPUT_BASE` has `border-danger` on error — not real (error text beside it supplies the non-color cue)
 - Our guidance: silent.
 - Fix size: none.
 - Lint-able: no.
@@ -303,7 +303,7 @@
 - Asks: `accent-color` on native checkbox, radio, range, progress; pair with `color-scheme`; keep 3:1 contrast against the background.
 - Applies here: yes.
 - Findings: 6 candidate sites; 3 real.
-  - `beebox/src/frontend/src/components/ui/fields/field.tsx:225` checkbox `className="rounded border-warm-400 text-primary focus:ring-accent ..."` — real (those are `@tailwindcss/forms` classes with no plugin installed; colour stays browser default). Add `accent-primary`.
+  - `beebox/src/frontend/src/components/ui/fields/field.tsx:225` checkbox `className="rounded border-warm-400 text-primary focus:ring-accent ..."` — real (those are `@tailwindcss/forms` classes with no plugin installed; color stays browser default). Add `accent-primary`.
   - `radio.tsx:112` `className="text-primary focus:ring-accent"` — real (same)
   - `radio.tsx:144` `RadioCards` uses `sr-only` radio and paints `border-primary bg-info-50` on the card — not real (card draws its own selected state)
   - `HistoryFilterBar.tsx:224` `className="accent-primary"`, `TodoItem.tsx:104` `accent-warm-500`, `Markdown/body.tsx:270` `accent-warm-500` — not real (already tinted)

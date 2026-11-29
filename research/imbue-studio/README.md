@@ -38,15 +38,15 @@ Blueprint is part of it.
 
 The launch post says "all of the base code for a studio is open source" and
 the product page tags Studio "Open source". The repositories say otherwise
-(checked 2026-10-08, see [sources.md](sources.md), "Licences"):
+(checked 2026-10-08, see [sources.md](sources.md), "Licenses"):
 
 - The desktop app (`mngr/apps/minds/LICENSE`) and the workspace shell
   (`default-workspace-template/system/apps/system_interface/LICENSE`) are
-  under the Fair Core License 1.0 with an MIT future licence: source
+  under the Fair Core License 1.0 with an MIT future license: source
   available, no "Competing Use", MIT two years after each release.
-- The workspace template repository as a whole has no licence file; GitHub
+- The workspace template repository as a whole has no license file; GitHub
   reports none. The chat app, the skills, the hooks, and every
-  `*-mind-template` starter carry no licence either. By default that is all
+  `*-mind-template` starter carry no license either. By default that is all
   rights reserved.
 - The building blocks are open source: the mngr library, latchkey, detent,
   and datalib are MIT; Vet and Cloud in a Bottle are AGPL-3.0.
@@ -54,7 +54,7 @@ the product page tags Studio "Open source". The repositories say otherwise
 For this corpus that changes nothing about reading the code, and the
 dispositions adapt designs, not code. It does mean no Studio code can be
 copied into Bee Box, and an acknowledgement entry, if one ever lands, names
-the FCL or the missing licence as its terms.
+the FCL or the missing license as its terms.
 
 Three claims land differently in the code than in the launch copy:
 
@@ -71,7 +71,7 @@ Three claims land differently in the code than in the launch copy:
   "not private from the operator", and the research-preview terms license
   user content for model training.
 - **"All of the base code for a studio is open source."** The shell and the
-  desktop app are Fair Core licensed and the template repo has no licence at
+  desktop app are Fair Core licensed and the template repo has no license at
   all. The parts that are open source are the developer tools underneath.
 
 ## Where Studio is ahead of Bee Box
@@ -102,7 +102,7 @@ Three claims land differently in the code than in the launch copy:
   drifted from the base (stale 36 KB `CLAUDE.md`, six missing skills).
 - **Honesty of the claims.** Bee Box's security overview and release-honesty
   decision say what a grant covers; Studio's launch wording outruns its audit,
-  its terms, and its licence files.
+  its terms, and its license files.
 - **Export.** A box is the repo. Studio needs a backup service and a key to
   move what the user made.
 

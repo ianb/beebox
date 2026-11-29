@@ -8,12 +8,12 @@
 // Measured in both runtimes (HeadlessChrome 150 `createImageBitmap` and
 // @napi-rs/canvas 1.1.0, 2026-11-21) on the same files, which shaped what is
 // refused here:
-// - Alike, so accepted: baseline and progressive Huffman coding; grey and
+// - Alike, so accepted: baseline and progressive Huffman coding; gray and
 //   YCbCr (or Adobe RGB) files; EXIF orientations 1–8 from an EXIF segment
 //   anywhere before SOS, in either byte order (exif.ts reads it); ICC profiles (sRGB,
 //   Display P3, Adobe RGB, a broken one ignored); entropy data that is wrong
 //   but whole (both draw the same wrong pixels); a cut file whose EOI was put
-//   back (both draw the missing rows grey).
+//   back (both draw the missing rows gray).
 // - Different, so refused: arithmetic coding (headless decodes it, Chrome does
 //   not); 12-bit samples (headless draws transparent pixels, Chrome fails);
 //   a file cut before its EOI (headless draws the missing rows transparent,
@@ -112,7 +112,7 @@ function readFrame(...[bytes, s, frame]: [Uint8Array, Segment, Frame]): string |
   if (precision !== 8) return `has ${precision}-bit samples, which a browser does not decode: save it with 8-bit samples`;
   if (height === 0) return "defers its height (0 in the frame header, given later by DNL), so its size cannot be checked before decoding";
   if (components === 4) return "is CMYK (four components), which the browser and headless runs draw differently: save it as RGB";
-  if (components !== 1 && components !== 3) return `has ${components} components; a JPEG drawn here is grey (1) or colour (3)`;
+  if (components !== 1 && components !== 3) return `has ${components} components; a JPEG drawn here is gray (1) or color (3)`;
   if (width === 0) return `gives a size of 0×${height}`;
   frame.marker = s.marker;
   frame.width = width;

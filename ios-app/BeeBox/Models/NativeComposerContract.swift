@@ -110,7 +110,7 @@ struct NativeComposerCommand: Codable, Equatable, Identifiable {
     ///
     /// The `id` here is the control's shared `bbx-` address, not the command id —
     /// the envelope carries that separately. `action` is a closed enum decoded
-    /// strictly: the web degrades an unrecognised `action=` in a `control:` href
+    /// strictly: the web degrades an unrecognized `action=` in a `control:` href
     /// to `point` before it ever builds a command, so a fourth value arriving
     /// here means a bundle skew, and acting on the interface on a guess is
     /// exactly what this feature must not do.

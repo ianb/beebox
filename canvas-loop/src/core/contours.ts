@@ -31,7 +31,7 @@ export function curveCommands(points: readonly Vec2[], closed: boolean): PathCom
     if (p === undefined) throw new SketchUsageError({ detail: `curve() point ${index} is missing` });
     return p;
   };
-  // An open curve's phantom end points mirror the neighbouring point, so the
+  // An open curve's phantom end points mirror the neighboring point, so the
   // ends leave in the direction of the next point (no pinch on short curves).
   const at = (i: number): Vec2 => {
     if (closed) return get((i + n) % n);

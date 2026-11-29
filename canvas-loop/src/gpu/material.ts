@@ -1,7 +1,7 @@
 // A lit group's material layers (R8), drawn by lowering its body again for
-// each, with each draw's colour replaced by its material and the paint's alpha
+// each, with each draw's color replaced by its material and the paint's alpha
 // kept, so materials composite by coverage, erase, clip, mask and fade exactly
-// as colour does. Premultiplied, with 0.5 as a flat normal:
+// as color does. Premultiplied, with 0.5 as a flat normal:
 // - layer 0: surface normal x, y (as 0.5 + n/2), shine, coverage;
 // - layer 1: emissive, shadow-casting amount, caster height (as
 //   √(height ÷ 1024), so low casters keep precision), coverage;
@@ -47,7 +47,7 @@ export function materialOf(own: Material | undefined, mode: MatMode): Material |
 }
 
 /**
- * The straight colour standing for `m` in layer `a.layer` (bevel normals come
+ * The straight color standing for `m` in layer `a.layer` (bevel normals come
  * from their own pass). `a.height` is the caster's height in the lit group's
  * units, already scaled from the shape's own coordinates (default: as given),
  * encoded against `a.encodeMax` (default 1024). A height of 0 casts nothing.
@@ -78,8 +78,8 @@ export function bevelOf(m: Material | undefined, scale: Sigma): BevelPlan | unde
 }
 
 /**
- * A group's effects as they act on a material layer: colour adjustments,
- * blur, the painterly effects and a shader change colour only, so they go; a glow adds
+ * A group's effects as they act on a material layer: color adjustments,
+ * blur, the painterly effects and a shader change color only, so they go; a glow adds
  * emissive pixels and a shadow adds flat matte ones (R8).
  */
 export function materialPlan(plan: FxPlan | undefined, layer: MaterialLayer): FxPlan | undefined {

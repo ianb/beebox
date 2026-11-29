@@ -1,8 +1,8 @@
-// CSS colours as numbers, parsed the way the runtime's 2D canvas parses them:
-// set `fillStyle` and read back the normalised `#rrggbb` or `rgba(…)` (both
-// runtimes normalise). `oklch()`, `oklab()` and `color-mix()` are parsed here
+// CSS colors as numbers, parsed the way the runtime's 2D canvas parses them:
+// set `fillStyle` and read back the normalized `#rrggbb` or `rgba(…)` (both
+// runtimes normalize). `oklch()`, `oklab()` and `color-mix()` are parsed here
 // instead, so both runtimes read them alike: a 2D context in one runtime reads
-// them back as `oklch(…)` and in another refuses them. Colours outside sRGB
+// them back as `oklch(…)` and in another refuses them. Colors outside sRGB
 // keep their lightness and hue and lose chroma until they fit (CSS Color 4's
 // gamut mapping, without its tolerance).
 import type { Ctx2D } from "../core/ctx2d.js";
@@ -11,10 +11,10 @@ import { SketchUsageError } from "../core/errors.js";
 /** Red, green, blue, alpha in 0..1, unpremultiplied. */
 export type Rgba = readonly [number, number, number, number];
 
-/** Parses a CSS colour string; throws for one the runtime does not know. */
+/** Parses a CSS color string; throws for one the runtime does not know. */
 export type ColorParser = (css: string) => Rgba;
 
-// ── Perceptual colours ──
+// ── Perceptual colors ──
 
 type Lab = readonly [number, number, number];
 
@@ -101,7 +101,7 @@ function lchToLab([L, C, h]: readonly [number, number, number]): Lab {
   return [L, Math.max(0, C) * Math.cos(r), Math.max(0, C) * Math.sin(r)];
 }
 
-/** A colour as OKLab and alpha, before it is fitted to sRGB: mixing works on these, and fits once at the end. */
+/** A color as OKLab and alpha, before it is fitted to sRGB: mixing works on these, and fits once at the end. */
 interface Ok {
   readonly lab: Lab;
   readonly alpha: number;
@@ -141,12 +141,12 @@ function topLevel(body: string): string[] {
 }
 
 interface Parsers {
-  /** The runtime's parser, for every colour canvas-loop does not parse itself. */
+  /** The runtime's parser, for every color canvas-loop does not parse itself. */
   readonly parse: (css: string) => Rgba;
   readonly bad: () => Error;
 }
 
-/** A `color-mix` operand: a colour, unfitted when canvas-loop parses it, and its optional percentage, at either end. */
+/** A `color-mix` operand: a color, unfitted when canvas-loop parses it, and its optional percentage, at either end. */
 function operand(text: string, a: Parsers): { color: Ok; share: number | undefined } {
   const m = /^(.*?)\s+([\d.]+%)$/.exec(text) ?? /^([\d.]+%)\s+(.*)$/.exec(text);
   const [colorText, share] = m === null ? [text, undefined] : (m[2] ?? "").endsWith("%") ? [m[1] ?? "", m[2]] : [m[2] ?? "", m[1]];
@@ -157,19 +157,19 @@ function operand(text: string, a: Parsers): { color: Ok; share: number | undefin
 
 const SPACES = ["oklab", "oklch", "srgb"] as const;
 
-/** The mix of two colours in `space` at `t` of the way to `b`, alpha premultiplied as CSS mixes; not yet fitted. */
+/** The mix of two colors in `space` at `t` of the way to `b`, alpha premultiplied as CSS mixes; not yet fitted. */
 function mixIn(space: (typeof SPACES)[number], at: { a: Ok; b: Ok; t: number }): Ok {
   const { a, b, t } = at;
   const alpha = a.alpha + (b.alpha - a.alpha) * t;
   const lerp = (x: number, y: number): number => (alpha === 0 ? x + (y - x) * t : (x * a.alpha + (y * b.alpha - x * a.alpha) * t) / alpha);
   if (space === "srgb") {
-    // Unclipped sRGB, so a colour outside it is mixed as given and fitted once at the end.
+    // Unclipped sRGB, so a color outside it is mixed as given and fitted once at the end.
     const [ra, rb] = [labToRgb(a.lab), labToRgb(b.lab)];
     return { lab: rgbToLab([lerp(ra[0], rb[0]), lerp(ra[1], rb[1]), lerp(ra[2], rb[2])]), alpha };
   }
   const [la, lb] = [a.lab, b.lab];
   if (space === "oklab") return { lab: [lerp(la[0], lb[0]), lerp(la[1], lb[1]), lerp(la[2], lb[2])], alpha };
-  // OKLCH: the shorter way round the hue circle; a grey takes the other colour's hue.
+  // OKLCH: the shorter way round the hue circle; a gray takes the other color's hue.
   const polar = (l: Lab): [number, number, number] => [l[0], Math.hypot(l[1], l[2]), (Math.atan2(l[2], l[1]) * 180) / Math.PI];
   const [pa, pb] = [polar(la), polar(lb)];
   const ha = pa[1] < 1e-4 ? pb[2] : pa[2];
@@ -194,7 +194,7 @@ function parseMix(body: string, a: Parsers): Ok | undefined {
   return sum < 1 ? { lab: mixed.lab, alpha: mixed.alpha * sum } : mixed;
 }
 
-/** A colour canvas-loop parses itself, unfitted; undefined when `css` is not one; throws `bad` when it is one but malformed. */
+/** A color canvas-loop parses itself, unfitted; undefined when `css` is not one; throws `bad` when it is one but malformed. */
 function perceived(css: string, a: Parsers): Ok | undefined {
   const m = /^\s*(oklch|oklab|color-mix)\(\s*(.*)\)\s*$/is.exec(css);
   if (m === null) return undefined;
@@ -206,7 +206,7 @@ function perceived(css: string, a: Parsers): Ok | undefined {
 }
 
 /**
- * A colour in the syntax canvas-loop parses itself, or undefined when `css`
+ * A color in the syntax canvas-loop parses itself, or undefined when `css`
  * is not one (the 2D context parses the rest). Throws `bad` for a malformed
  * one, so a typo is named rather than handed on.
  */
@@ -217,11 +217,11 @@ export function parsePerceptual(css: string, a: Parsers): Rgba | undefined {
 
 // ── The runtime's 2D context ──
 
-// Two sentinels: a colour the context rejects leaves `fillStyle` at whichever was set before.
+// Two sentinels: a color the context rejects leaves `fillStyle` at whichever was set before.
 const SENTINELS = ["#010203", "#040506"] as const;
 
 function parseWith(ctx: Ctx2D, css: string): Rgba {
-  const own = parsePerceptual(css, { parse: (inner) => parseWith(ctx, inner), bad: () => new SketchUsageError({ detail: `"${css}" is not a CSS colour` }) });
+  const own = parsePerceptual(css, { parse: (inner) => parseWith(ctx, inner), bad: () => new SketchUsageError({ detail: `"${css}" is not a CSS color` }) });
   if (own !== undefined) return own;
   const seen = SENTINELS.map((s) => {
     ctx.fillStyle = s;
@@ -233,10 +233,10 @@ function parseWith(ctx: Ctx2D, css: string): Rgba {
   if (hex !== null) return [parseInt(hex[1] ?? "0", 16) / 255, parseInt(hex[2] ?? "0", 16) / 255, parseInt(hex[3] ?? "0", 16) / 255, 1];
   const rgba = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/.exec(text);
   if (rgba !== null) return [Number(rgba[1]) / 255, Number(rgba[2]) / 255, Number(rgba[3]) / 255, rgba[4] === undefined ? 1 : Number(rgba[4])];
-  throw new SketchUsageError({ detail: `"${css}" is not a CSS colour` });
+  throw new SketchUsageError({ detail: `"${css}" is not a CSS color` });
 }
 
-/** A parser over `ctx` that remembers each answer: sketches repeat a few colours many times. */
+/** A parser over `ctx` that remembers each answer: sketches repeat a few colors many times. */
 export function colorsFrom(ctx: Ctx2D): ColorParser {
   const seen = new Map<string, Rgba>();
   return (css) => {

@@ -24,7 +24,7 @@ export interface Sigma {
 }
 
 export interface FxPlan {
-  /** Colour adjustments in CSS filter order: [index into ADJUSTMENTS, value]. */
+  /** Color adjustments in CSS filter order: [index into ADJUSTMENTS, value]. */
   readonly adjust: readonly (readonly [number, number])[];
   readonly blur: Sigma;
   /** `strength` builds the halo as `1 − (1 − blurred alpha)^strength`; any value 1..6, not only whole ones. */
@@ -132,7 +132,7 @@ function convolve(a: Map<number, number>, b: Map<number, number>): Map<number, n
   return m;
 }
 
-/** A sampled Gaussian kernel (weights from the centre outward, summing to 1 over both sides). */
+/** A sampled Gaussian kernel (weights from the center outward, summing to 1 over both sides). */
 export function gaussKernel(sigma: number): number[] {
   if (sigma <= 0) return [1];
   const r = Math.ceil(3 * sigma);
@@ -158,8 +158,8 @@ export function blurVariance(sigma: number): number {
 /**
  * Skia's blur kernel (what @napi-rs/canvas draws for CSS `blur`): the SVG
  * three-box approximation, box width ⌊σ·3·√(2π)/4 + 0.5⌋, two offset boxes and
- * a centred one when the width is even; a Gaussian below σ 2. Returns weights
- * from the centre outward.
+ * a centered one when the width is even; a Gaussian below σ 2. Returns weights
+ * from the center outward.
  */
 export function blurKernel(sigma: number): number[] {
   if (sigma <= 0) return [1];

@@ -22,7 +22,7 @@ The agent sees the same reversed order, so "the first photo" is ambiguous when
 a person says it.
 
 The cause is not traced. Start where the composer builds its attachment list
-and where the `<attachments>` block is serialised. Check whether the list is
+and where the `<attachments>` block is serialized. Check whether the list is
 prepended instead of appended, or sorted by an unstable key.
 
 Reports: [B](../../../beebox/test/user-stories/journeys/B-inventory/reports/2026-10-08.md) (row 13),

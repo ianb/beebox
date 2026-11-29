@@ -72,7 +72,7 @@ skip them:
   migrator and was left in XML; landmark variants with fields outside
   `<navigation>` slipped through. Every one was a silently-unmapped field.)
 - **Be idempotent and resumable.** Skip the post-migration shape ("already migrated
-  N"), and recognise every partial state an interrupted run leaves (a move renamed
+  N"), and recognize every partial state an interrupted run leaves (a move renamed
   but its links or annex pointers not yet repaired); `bbx engine migrate` re-runs it.
 - **Register append-only.** Add `{ name, script }` at the **end** of `MIGRATIONS`
   in `src/core/migrations.ts`. **Never reorder/rename/remove** existing entries —

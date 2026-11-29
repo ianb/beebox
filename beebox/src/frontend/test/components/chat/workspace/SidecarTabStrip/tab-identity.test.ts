@@ -2,7 +2,7 @@
 //
 // A pinned tab is compact, so it shows one thing: its mark when that mark says
 // which card it is, an abbreviation when it doesn't. The rule the boxholder asked
-// for is browser-pinned-tab behaviour plus a discriminator — and the discriminator
+// for is browser-pinned-tab behavior plus a discriminator — and the discriminator
 // is why ambiguity has to be defined carefully.
 
 import { test } from "tap";

@@ -1,7 +1,7 @@
 /**
  * A schedule's last few runs as a row of dots, oldest to newest: the rhythm at
  * a glance. Filled green ran, red failed, amber waited or was inconclusive,
- * a small grey dot found nothing to do; a ring marks a run whose summary asked
+ * a small gray dot found nothing to do; a ring marks a run whose summary asked
  * for attention. Each dot's tooltip says when and how; the panel has the rest.
  */
 

@@ -13,7 +13,7 @@ Deep-dive on one product: [Proof (Every)](proof-every.md).
 ## 1. Summary
 
 - **Every's product is Proof** (proofeditor.ai, launched 2026-03-11). It is the same "ProofEditor" that the [questions-as-annotations issue](../../issues/exploration/2026-08-01-questions-as-inline-annotations.md) used as its model. Its draft provenance spec separates *origin* (whose idea), *basis* (why the AI wrote it), *review* (who checked it), and *typed_by* (who typed it). That last field is a name for "the agent typed the person's words". Proof is built for people who read AI-written documents, which is the reverse of the boxholder's case. See [proof-every.md](proof-every.md).
-- **Few shipped products make "conservative in the artifact" the default.** Granola (your text black, AI text grey), iA Writer Authorship (AI text colored until you rewrite it), and Sudowrite Feedback (margin notes; text changes only on accept) come closest. Most products put AI text into the document with no lasting mark.
+- **Few shipped products make "conservative in the artifact" the default.** Granola (your text black, AI text gray), iA Writer Authorship (AI text colored until you rewrite it), and Sudowrite Feedback (margin notes; text changes only on accept) come closest. Most products put AI text into the document with no lasting mark.
 - **The feedback-only design is well studied in prototypes and rare in products.** Textfocals, AnchoredAI, and Writor never write into the document. Marlowe (Authors.ai) is the only commercial product found that refuses to write in every feature.
 - **Voice tools mostly rewrite by default.** The conservative designs are Letterly (the transcript stays as version zero), Cleft ("Clean Transcript" style), and Granola's per-line source link. The most useful reception signal in the voice cluster is a heavy Wispr Flow user who asked for "a slider from literal transcription to AI enhancement".
 - **Visible and editable AI text does not by itself keep the person's position.** Reactive Writers (CHI 2026) found that writers accept suggestions that agree with their stance, keep the AI's framing, and still feel in control.
@@ -42,7 +42,7 @@ Full write-up: [proof-every.md](proof-every.md). In brief:
 
 **UI** [observed: [See What AI Wrote](https://ia.net/topics/see-what-ai-wrote)]:
 
-- The person's own text is in normal color. AI text first showed in dim grey. iA called that "too subtle to notice" and moved AI text to a colorful gradient. Other human authors each get a color. A "Reference" author dims boilerplate.
+- The person's own text is in normal color. AI text first showed in dim gray. iA called that "too subtle to notice" and moved AI text to a colorful gradient. Other human authors each get a color. A "Reference" author dims boilerplate.
 - Authorship is a view mode beside Syntax Highlight in the Focus menu (Shift-Cmd-A). The suggested use is Syntax Highlight while writing and Authorship while reviewing.
 - **Edit Authorship** shows a character count per author.
 - **How AI text becomes yours:** a hands-on review found that the mark clears word by word as the person retypes words. AI words left unchanged stay marked [reported: [Cassinelli](https://matthewcassinelli.com/ia-writer-ai-authorship-markdown-annotations)].
@@ -62,7 +62,7 @@ Full write-up: [proof-every.md](proof-every.md). In brief:
 
 **UI:**
 
-- **Color by author.** "Everything from you is in black, everything else is in gray" [observed: launch post]. The current help page mentions only the black. A search summary says editing a grey line turns it black; we could not confirm that [unverified].
+- **Color by author.** "Everything from you is in black, everything else is in gray" [observed: launch post]. The current help page mentions only the black. A search summary says editing a gray line turns it black; we could not confirm that [unverified].
 - **Source tracing.** A magnifying glass beside each AI line shows "where in the transcript or raw notes the note came from". The launch post calls it "Zoom In": it shows the quotes a note rests on [observed].
 - A toggle returns to the raw notes. Chat opens with Cmd-J and can request changes to the notes [observed].
 
@@ -132,7 +132,7 @@ Three research systems where the model never edits the document.
 3. Keywords are highlighted automatically (RAKE, not an LLM). The person taps words to add or remove keywords, then regenerates summaries that use their keywords.
 4. A **Semantic Zoom** slider shows every Ramble at full length or as a 50%, 25%, or 10% summary.
 5. Restructure by whole Rambles: drag to reorder, drag onto another to merge, Return to split. LLM versions: Semantic Merge, Semantic Split (scissors icon), and Magic Custom Prompt (wand icon, with an "include keywords as context" option).
-6. **Re-speaking** reopens the mic on a Ramble. The old text stays above in grey. New speech gets append, replace, and discard buttons.
+6. **Re-speaking** reopens the mic on a Ramble. The old text stays above in gray. New speech gets append, replace, and discard buttons.
 
 **Findings.** Lab study, N=12, against dictation plus ChatGPT: 10 of 12 preferred Rambler, and 10 of 12 said it gave more control. Keyword highlighting and Semantic Zoom were used most. Participants distrusted the LLM merge and split and fell back to manual splitting. Diary study, N=12: two strategies appeared, "outline first" (dictate key points, expand each by prompt) and "free-speaking" (one long ramble, then split). Participants asked to keep the original audio linked to the transcript.
 
@@ -228,7 +228,7 @@ Brief entries. "Writes into doc?" means the AI can put text into the document. "
 | Turnitin Clarity, Brisk Inspect Writing, GPTZero Replay, Draftback | Replay of writing history; flags pastes | No | Inferred after the fact | Teacher-facing. r/Teachers: a browser extension can type AI text with pauses and typos to defeat replay [reported] |
 | AudioPen, Letterly, Cleft | See 2.9 | Rewrite is a new version | Original kept | |
 | Wispr Flow, Monologue, Superwhisper, Aqua Voice | Dictation cleaned or rewritten in place; per-app modes | Yes | No | Superwhisper's "Voice to Text" mode is transcription only [observed: [docs](https://superwhisper.com/docs/modes/super)] |
-| Descript | Edit audio by editing transcript; **Correct** mode changes text without changing media (dotted grey underline while it realigns); Overdub synthesizes your voice | Yes | Correct: briefly | Separates "change the record" from "change the words about it" [observed: [help](https://help.descript.com/script-editing/correct-your-transcript.md)] |
+| Descript | Edit audio by editing transcript; **Correct** mode changes text without changing media (dotted gray underline while it realigns); Overdub synthesizes your voice | Yes | Correct: briefly | Separates "change the record" from "change the words about it" [observed: [help](https://help.descript.com/script-editing/correct-your-transcript.md)] |
 | Otter | Click a word to play audio from there; summary and chat panes | n/a | n/a | Word-level text-to-audio link [reported] |
 | Tana meeting agent | Summary, tasks, entities "with links to relevant parts of the transcript" | Yes | No | [observed: [Tana](https://outliner.tana.inc/learn/features/tana-meeting-notetaker)] |
 | Voicenotes | Audio kept; Create menu turns a note into email, post, list | New note | Original kept | Chat answers cite notes [reported: [review](https://nerdymomocat.github.io/posts/voicenotes-hitting-half-of-the-right-notes)] |
@@ -244,7 +244,7 @@ Brief entries. "Writes into doc?" means the AI can put text into the document. "
 | Script&Shift (CHI 2025) | Layers on a zoomable canvas; seven named helper personas; AI text colored by persona; the compiled document links back to its layers | [arXiv 2502.10638](https://arxiv.org/abs/2502.10638) [observed] |
 | InkSync / Beyond the Chat | Inline executable edits (green insert, red strike) with Accept/Dismiss; **Warn** on edits that add "new unverified information"; Verify step; Audit view highlights system text | [arXiv 2309.15337](https://arxiv.org/abs/2309.15337) [observed] |
 | CoAuthor (Lee 2022) | Tab opens five suggestions; replay of every keystroke; 72% acceptance | [arXiv 2201.06796](https://arxiv.org/abs/2201.06796) [observed] |
-| Reactive Writers (CHI 2026) | Grey inline opinionated suggestions; writers shift from producing to evaluating; seeing a topic raises odds of writing about it 3.97× | [arXiv 2603.10374](https://arxiv.org/abs/2603.10374) [observed] |
+| Reactive Writers (CHI 2026) | Gray inline opinionated suggestions; writers shift from producing to evaluating; seeing a topic raises odds of writing about it 3.97× | [arXiv 2603.10374](https://arxiv.org/abs/2603.10374) [observed] |
 | DiaryMate (CHI 2024) | Five candidate sentences per request; one participant put quotation marks around AI sentences herself because taking one "feels like copying" | [paper](https://lyumanshanye.github.io/lyuye.github.io/publication/chi2024_diarymate_paper) [observed] |
 | Wordcraft, Dramatron, Sparks | Generation controls (continue, elaborate, rewrite) and hierarchical generation; writers found output bland and trope-bound | [Ippolito et al.](https://arxiv.org/abs/2211.05030) [observed]; others [reported] |
 | ABScribe (CHI 2024) | Variations kept in place in "variation fields" for side-by-side choice | [arXiv 2310.00117](https://arxiv.org/abs/2310.00117) [reported] |
@@ -295,7 +295,7 @@ Each pattern names exemplars, the trade-off, and its relation to the governing r
 
 | Pattern | Exemplars | Trade-off | Rule |
 |---|---|---|---|
-| **Color by author, recorded at write time** | Granola (black/grey), iA Writer (gradient), Proof (rail), HaLLMark (orange) | Readable at a glance. Each product picks a different rule for when AI text becomes the person's: on any edit (HaLLMark), word by word (iA), per line (Granola, unverified), or unspecified (Proof) | Supports; the conversion rule needs a decision |
+| **Color by author, recorded at write time** | Granola (black/gray), iA Writer (gradient), Proof (rail), HaLLMark (orange) | Readable at a glance. Each product picks a different rule for when AI text becomes the person's: on any edit (HaLLMark), word by word (iA), per line (Granola, unverified), or unspecified (Proof) | Supports; the conversion rule needs a decision |
 | **Origin separate from review** | Proof spec | Says both "who wrote this" and "did the person check it" | Supports |
 | **Scribe attribution** | Proof `typed_by` | Names the case where the agent types the person's words | Supports |
 | **Source tracing to the quote** | Granola "Zoom In", Tana transcript links, Otter and Descript word-to-audio | Lets the person check that a line rests on what was said | Supports |

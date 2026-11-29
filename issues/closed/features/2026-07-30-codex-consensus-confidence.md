@@ -30,14 +30,14 @@ existing at all — and if independence is the point, agreement across the
 independence boundary is the strongest signal we get.
 
 Their implementation detail worth copying: the codex bridge passes findings
-through **verbatim**, normalising only priority and format, never editorializing
+through **verbatim**, normalizing only priority and format, never editorializing
 or filtering — filtering is a later, separate step. Also, they spawn the codex
 track *first* in a review fan-out because it's the slowest, so its minutes
-overlap the Claude-side work instead of serialising after it.
+overlap the Claude-side work instead of serializing after it.
 
 ## 2. Prior-findings dedup
 
-Before analysing, read previous review output and classify each prior finding:
+Before analyzing, read previous review output and classify each prior finding:
 Fixed → SKIP, Still-present → PERSISTENT (one line only), New → NEW (full
 writeup), Reintroduced → REGRESSION. Present NEW first.
 

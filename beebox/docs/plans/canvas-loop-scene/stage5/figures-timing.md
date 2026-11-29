@@ -49,7 +49,7 @@ no change beyond `mesa-vulkan-drivers`.
 
 Not verified here: building the image itself, and the rest of the runtime
 package list on trixie (pandoc, ImageMagick, git-annex and the others).
-`bbx-host-apt.smoke.sh`'s Debian flavour now uses `debian:trixie-slim` to
+`bbx-host-apt.smoke.sh`'s Debian flavor now uses `debian:trixie-slim` to
 match; it was not re-run. C5's second half builds the image.
 
 ## Other findings

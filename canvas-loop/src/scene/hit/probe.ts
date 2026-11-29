@@ -22,7 +22,7 @@ export interface Probe {
   /** Open points whose canvas position may lie in `area.box()` (a superset is allowed); the box is built only when needed. */
   near(area: Area): Iterable<number>;
   at(i: number): Vec2;
-  /** Narrow to the points `inside` holds (a clip), memoised per point. */
+  /** Narrow to the points `inside` holds (a clip), memoized per point. */
   within(inside: (canvas: Vec2) => boolean): Probe;
   /** The first claim of a point wins and closes it everywhere. */
   claim(i: number, hit: Hit): void;

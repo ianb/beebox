@@ -24,7 +24,7 @@ because each needs different evidence:
 2. **Hedges the unlikely** — handling that is *possible* but not worth its cost.
    This is a judgment call about likelihood and blast radius, not a rule
    violation, and it is the one most likely to be got wrong in both directions.
-3. **Longer than it needs to be** — the same behaviour expressible in less.
+3. **Longer than it needs to be** — the same behavior expressible in less.
 4. **Serves a goal we don't have** — a capability nobody asked for or that cuts
    against what the system is for. Not a code-quality question at all; a product
    one.
@@ -34,10 +34,10 @@ because each needs different evidence:
 - **knip** finds *unreferenced* code. Everything above is referenced and
   reachable — knip cannot see any of it.
 - **`bbx-codehealth`** hunts shallow modules, cruft and hard-to-test seams
-  against a depth aim. Closest neighbour, and category 3 overlaps it, but it is
-  not looking for over-defence or off-goal features.
+  against a depth aim. Closest neighbor, and category 3 overlaps it, but it is
+  not looking for over-defense or off-goal features.
 - **`code-style.md`'s defensiveness rules** and principle 6 already say what
-  over-defence *is*, and there is even a stated calibration — *"this calibrates
+  over-defense *is*, and there is even a stated calibration — *"this calibrates
   against the known AI failure mode of over-guarding already-typed values"*.
   What is missing is anything that goes looking. A rule that only fires when
   someone happens to be reading the line is a rule about new code, not existing
@@ -59,7 +59,7 @@ distributed — it will cluster wherever an agent was uncertain.
   rounds, accept and document a near-nil-reachability failure rather than
   gold-plating it, while still fixing anything reachable by ordinary
   contention.* Turning that into a removal criterion is real design.
-- **What protects against removing the load-bearing hedge?** Several defences
+- **What protects against removing the load-bearing hedge?** Several defenses
   in this codebase look paranoid and are not — the process-supervision code
   carries the biggest defensive budget on purpose, and `code-style.md` says so,
   requiring each catch to name the race it absorbs. A sweep that cannot tell

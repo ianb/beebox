@@ -28,9 +28,9 @@ const ZOOMS = [0.5, Math.SQRT1_2, 1, Math.SQRT2, 2, 2 * Math.SQRT2, 4];
 const rnd = (i: number, k: number): number => hash(i, k, 7);
 interface House { x: number; y: number; w: number; h: number; c: string }
 interface Tree { x: number; y: number; r: number; c: string }
-const COLOURS = ["#e7b98a", "#d9a6a0", "#c9c2a0", "#b7c7d9", "#e2d1a8"];
+const COLORS = ["#e7b98a", "#d9a6a0", "#c9c2a0", "#b7c7d9", "#e2d1a8"];
 const GREENS = ["#5d8a4a", "#6f9a55", "#4f7a43", "#7ba862"];
-const HOUSES: House[] = Array.from({ length: 8000 }, (_, i) => ({ x: rnd(i, 0) * WORLD.w, y: rnd(i, 1) * WORLD.h, w: 8 + rnd(i, 2) * 14, h: 8 + rnd(i, 3) * 12, c: COLOURS[Math.floor(rnd(i, 4) * COLOURS.length)] ?? "#ccc" }));
+const HOUSES: House[] = Array.from({ length: 8000 }, (_, i) => ({ x: rnd(i, 0) * WORLD.w, y: rnd(i, 1) * WORLD.h, w: 8 + rnd(i, 2) * 14, h: 8 + rnd(i, 3) * 12, c: COLORS[Math.floor(rnd(i, 4) * COLORS.length)] ?? "#ccc" }));
 const TREES: Tree[] = Array.from({ length: 20_000 }, (_, i) => ({ x: rnd(i, 10) * WORLD.w, y: rnd(i, 11) * WORLD.h, r: 2 + rnd(i, 12) * 4, c: GREENS[Math.floor(rnd(i, 13) * GREENS.length)] ?? "#585" }));
 const LABELS = Array.from({ length: 300 }, (_, i) => ({ x: rnd(i, 20) * WORLD.w, y: rnd(i, 21) * WORLD.h, t: `Street ${String(i + 1)}` }));
 const BLOCKS = Array.from({ length: 1200 }, (_, i) => {

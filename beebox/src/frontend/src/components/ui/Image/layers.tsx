@@ -30,7 +30,7 @@ export interface NaturalSize {
  * (`issues/closed/bugs/2026-08-21-rotated-image-cards-overflow-and-misplace-bbox.md`).
  * Instead the outer box takes the rotated shape (width/height swapped from the
  * photo's natural size, capped by `ROTATED_BOUNDS`), and a frame with the
- * unrotated shape is centred in it and rotated as one piece with the overlay,
+ * unrotated shape is centered in it and rotated as one piece with the overlay,
  * so overlay percentages stay in the photo's own coordinates. Until the photo
  * loads its shape is unknown and the box is square.
  */

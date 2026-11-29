@@ -119,7 +119,7 @@ None resolved outright. Related, and worth reading before designing:
   <https://developer.mozilla.org/en-US/docs/Web/URI/Fragment/Text_fragments>
 - **No prior art found** for "one browser over a monorepo's docs, code, and
   agent-produced artifacts with a shared provenance-tagging spine." The closest
-  neighbours are documentation site generators (Docusaurus, MkDocs), which build
+  neighbors are documentation site generators (Docusaurus, MkDocs), which build
   a static site from a curated subset — the opposite of this browser's premise
   that everything in the tree is browsable live, including untracked files.
 

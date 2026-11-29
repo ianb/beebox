@@ -49,11 +49,11 @@ export interface Shadow {
   readonly color: string;
 }
 
-/** Watercolour wash over what the group drew (Bousseau et al. 2006). */
+/** Watercolor wash over what the group drew (Bousseau et al. 2006). */
 export interface Wash {
   /** Pigment settling faintly into the paper's tooth, 0..1 (default 0.5). */
   readonly granulate?: number;
-  /** Pigment gathering at edges, 0..1 (default 0.5): a dark drying line where a colour meets paper or another colour, heavier near a region's edges and bottom, lighter in its middle. */
+  /** Pigment gathering at edges, 0..1 (default 0.5): a dark drying line where a color meets paper or another color, heavier near a region's edges and bottom, lighter in its middle. */
   readonly edges?: number;
   /** Uneven pigment, 0..1 (default 0.4): pooling in patches about a shape's size and, above about 0.2, occasional blooms (lighter backruns with a hard dark rim). */
   readonly blotch?: number;
@@ -64,7 +64,7 @@ export interface Wash {
 /**
  * Pencil hatching revealed by darkness (Praun et al. 2001), by tone relative
  * to the group's own range: the lightest part bare, half tones single lines,
- * shadows crossed lines. Under the lines the colour lifts toward paper, so the
+ * shadows crossed lines. Under the lines the color lifts toward paper, so the
  * lines carry the tone.
  */
 export interface Hatching {
@@ -79,7 +79,7 @@ export interface Hatching {
 
 /**
  * An author-written WGSL effect (docs/effect-shader.md): `code` defines
- * `fn shade(px: Pixel) -> vec3f`, which recolours each pixel the group drew;
+ * `fn shade(px: Pixel) -> vec3f`, which recolors each pixel the group drew;
  * `inputs` are named numbers (or 2–4 of them) it reads as `inputs.<name>`.
  */
 export interface ShaderEffect {
@@ -88,7 +88,7 @@ export interface ShaderEffect {
 }
 
 /**
- * Effects on a group, applied in this fixed order: colour adjustments, blur,
+ * Effects on a group, applied in this fixed order: color adjustments, blur,
  * wash, hatching, paper, shader; then glow and shadow are drawn beneath the result.
  * Lengths are in the coordinates where the group is called. For another
  * order, nest groups.
@@ -96,13 +96,13 @@ export interface ShaderEffect {
 export interface Effects {
   /** Rotate hues, in degrees. */
   readonly hue?: number;
-  /** 1 unchanged, 0 grey, above 1 more vivid. */
+  /** 1 unchanged, 0 gray, above 1 more vivid. */
   readonly saturation?: number;
   /** 1 unchanged, 0 black. */
   readonly brightness?: number;
-  /** 1 unchanged, 0 flat grey. */
+  /** 1 unchanged, 0 flat gray. */
   readonly contrast?: number;
-  /** 0..1 toward grey. */
+  /** 0..1 toward gray. */
   readonly grayscale?: number;
   /** 0..1 toward sepia. */
   readonly sepia?: number;
@@ -111,7 +111,7 @@ export interface Effects {
   /** Gaussian blur radius; `[x, y]` blurs along the scope's x and y by each (under axis-aligned transforms and quarter turns only, and not in a picture body unless the two are equal). */
   readonly blur?: number | readonly [number, number];
   /**
-   * A coloured halo under what the group drew: its silhouette blurred by
+   * A colored halo under what the group drew: its silhouette blurred by
    * `blur`, tinted, and layered `strength` times (default 2, 1..6).
    */
   readonly glow?: { readonly blur: number; readonly color: string; readonly strength?: number };

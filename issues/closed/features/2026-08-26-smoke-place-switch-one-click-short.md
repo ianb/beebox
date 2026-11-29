@@ -47,7 +47,7 @@ a reservation with no committed history row. A walk of `test1` would hit the
 switch, not necessarily that state, so this is not a claim the proposed step
 would have gone red on that commit. The argument is narrower: the walk already
 pays ~3.6s (p50) to open this menu, and the assertion boundary sits one click
-before the behaviour the surface is for.
+before the behavior the surface is for.
 
 ## What the step would do
 
@@ -55,7 +55,7 @@ Extend `place-menu`, or add a `place-switch` step after it: select a listed
 landmark by ref and assert the consequence — the chat page is now bound to that
 landmark's directory and the place pill names it. Assert on the resulting state,
 never on the click's exit status; `bin/browse click` dispatches a mouse event
-at the box centre and reports success either way (see
+at the box center and reports success either way (see
 [browse click does not dispatch](../bugs/2026-08-21-browse-click-on-a-ref-does-not-dispatch.md)).
 
 Costs to weigh against the 120s budget: a navigation plus a snapshot, on the

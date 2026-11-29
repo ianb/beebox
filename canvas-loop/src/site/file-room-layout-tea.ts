@@ -108,7 +108,7 @@ export const STOPS: readonly Stop[] = [
 ];
 const FIRST_STOP: Stop = { cab: 0, row: 3, act: "take", side: -1 };
 export const stopAt = (i: number): Stop => STOPS[i] ?? FIRST_STOP;
-/** How far from the cabinet's centre the clerk stands: at its edge, an arm's reach from the pull. */
+/** How far from the cabinet's center the clerk stands: at its edge, an arm's reach from the pull. */
 export const STAND = 52;
 /** Scale of the clerk: about 84 px from feet to antenna tips. */
 export const S = 0.62;

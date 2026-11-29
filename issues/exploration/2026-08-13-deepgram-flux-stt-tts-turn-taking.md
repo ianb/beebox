@@ -95,7 +95,7 @@ events on an ordinary streaming STT connection that the app reacts to — or are
 they only coherent inside Deepgram's agent stack? If it's the latter, 1 and 2
 aren't actually available separately and the answer collapses to 3.
 
-Also verify behaviour on **the dictation patterns this boxholder actually
+Also verify behavior on **the dictation patterns this boxholder actually
 produces**: thinking aloud, mid-sentence corrections, long pauses while
 composing. A model tuned for phone-call cadence may cut him off constantly,
 which would be worse than the button it replaced.

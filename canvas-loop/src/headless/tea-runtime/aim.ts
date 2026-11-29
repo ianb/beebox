@@ -1,8 +1,8 @@
 // Scripted aim (plan:canvas-loop-layout-text-hits.subplan, Track B item 4): a
-// mouse entry with `"target": "pan-left"` and no x or y clicks the centre of
+// mouse entry with `"target": "pan-left"` and no x or y clicks the center of
 // the layout box of the topmost drawing named so in the hit scene (any depth,
 // inside placed pictures too), in canvas pixels rounded as the browser
-// rounds pointer positions. The centre is then hit-tested like any click; if
+// rounds pointer positions. The center is then hit-tested like any click; if
 // it does not land on the name (a ring's hole, another named drawing on top),
 // the run stops rather than click something else.
 import type { Vec2 } from "../../core/paint.js";
@@ -51,8 +51,8 @@ function findInside(n: SceneNode, a: { name: string; m: Mat }): Found | undefine
   }
 }
 
-/** The centre of the found node's layout box on the canvas, rounded; undefined when it has none (it draws nothing). */
-function centre(f: Found): Vec2 | undefined {
+/** The center of the found node's layout box on the canvas, rounded; undefined when it has none (it draws nothing). */
+function center(f: Found): Vec2 | undefined {
   const b = layoutBox([f.node]);
   if (b === null) return undefined;
   const corners = [apply(f.m, [b.x, b.y]), apply(f.m, [b.x + b.w, b.y]), apply(f.m, [b.x, b.y + b.h]), apply(f.m, [b.x + b.w, b.y + b.h])];
@@ -64,19 +64,19 @@ function centre(f: Found): Vec2 | undefined {
 /**
  * Where a mouse entry with a `target` clicks, and what is there. Throws
  * `EventScriptError` naming the frame, the type and the name when there is no
- * scene (frame 0), no drawing named so with a layout box, or when the centre
+ * scene (frame 0), no drawing named so with a layout box, or when the center
  * lands on something else.
  */
 export function aimAt(scene: Scene | undefined, e: { frame: number; type: string; target: string }): { point: Vec2; hit: Hit } {
   const where = `frame ${e.frame}: ${e.type} target ${JSON.stringify(e.target)}`;
   if (scene === undefined) throw new EventScriptError({ detail: `${where}: nothing is drawn before frame 0's events, so there is nothing to aim at; aim with x and y, or from frame 1` });
   const found = find(scene.children, { name: e.target, m: IDENTITY });
-  const point = found === undefined ? undefined : centre(found);
+  const point = found === undefined ? undefined : center(found);
   if (point === undefined) throw new EventScriptError({ detail: `${where}: no drawing named so, with a size, in the scene drawn at frame ${e.frame - 1}` });
   const hit = hitTest(scene, point);
   if (!hit.targets.includes(e.target)) {
     const landed = hit.targets.length === 0 ? "no named drawing" : hit.targets.map((t) => JSON.stringify(t)).join(" in ");
-    throw new EventScriptError({ detail: `${where}: its centre (${point[0]},${point[1]}) lands on ${landed}; aim with x and y` });
+    throw new EventScriptError({ detail: `${where}: its center (${point[0]},${point[1]}) lands on ${landed}; aim with x and y` });
   }
   return { point, hit };
 }

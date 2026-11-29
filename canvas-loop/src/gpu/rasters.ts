@@ -48,7 +48,7 @@ const PHASE_MARGIN = 16;
 
 /**
  * The tile grid's phase for a picture drawing over `reach` (raster space), modulo TILE; [0, 0] when it draws nothing.
- * A reach that fits one tile is centred in it, so the lowered raster, which reaches past `versionReach` by effects'
+ * A reach that fits one tile is centered in it, so the lowered raster, which reaches past `versionReach` by effects'
  * rounding, a blur's widest axis and glyph overshoot, keeps the most room either side; a larger one starts
  * `PHASE_MARGIN` before its corner.
  */

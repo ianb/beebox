@@ -26,7 +26,7 @@ interface Planet {
   /** Radians per frame at speed-scale 1. */
   speed: number;
   size: number;
-  colour: string;
+  color: string;
 }
 
 type Mode = { type: "idle" } | { type: "selected"; name: string };
@@ -43,9 +43,9 @@ const HUD: TextOptions = { size: 13, fill: "#cbd5e1" };
 export function init(): Model {
   return {
     planets: [
-      { name: "Mercury", orbit: 60, angle: 0, speed: 0.03, size: 6, colour: "#d6a46a" },
-      { name: "Venus", orbit: 100, angle: 2.1, speed: -0.018, size: 9, colour: "#e8d6a8" },
-      { name: "Earth", orbit: 150, angle: 4.2, speed: 0.01, size: 10, colour: "#4f8fd8" },
+      { name: "Mercury", orbit: 60, angle: 0, speed: 0.03, size: 6, color: "#d6a46a" },
+      { name: "Venus", orbit: 100, angle: 2.1, speed: -0.018, size: 9, color: "#e8d6a8" },
+      { name: "Earth", orbit: 150, angle: 4.2, speed: 0.01, size: 10, color: "#4f8fd8" },
     ],
     mode: { type: "idle" },
   };
@@ -101,12 +101,12 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util<typeof para
 
 function drawPlanet(v: View, a: { planet: DeepReadonly<Planet>; at: [number, number]; selected: boolean }): Drawing {
   const [x, y] = a.at;
-  const { size, colour, name } = a.planet;
+  const { size, color, name } = a.planet;
   return [
     a.selected && v.circle(x, y, size + 7, { stroke: "#f8fafc", weight: 1.5 }),
     // A larger transparent disc under the same name gives a fingertip room.
     v.circle(x, y, Math.max(size + 6, 20), { fill: "transparent", name: `planet-${name}` }),
-    v.circle(x, y, size, { fill: v.radialGradient(x - size * 0.4, y - size * 0.4, size * 1.6, [[0, "#ffffff"], [0.25, colour], [1, "#0b1020"]]), name: `planet-${name}` }),
+    v.circle(x, y, size, { fill: v.radialGradient(x - size * 0.4, y - size * 0.4, size * 1.6, [[0, "#ffffff"], [0.25, color], [1, "#0b1020"]]), name: `planet-${name}` }),
   ];
 }
 

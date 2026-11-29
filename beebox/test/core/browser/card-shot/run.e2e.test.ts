@@ -67,7 +67,7 @@ article{background:#eee}.body{height:${String(cardHeight - 220)}px}
 setTimeout(()=>document.getElementById('loading').remove(),300)</script></body></html>`;
 }
 
-/** The colour of the image's pixel at (x, y from the bottom). */
+/** The color of the image's pixel at (x, y from the bottom). */
 async function pixelFromBottom(imagePath: string, fromBottom: number): Promise<{ width: number; height: number; rgb: number[] }> {
   const { default: Sharp } = await import("sharp");
   const { data, info } = await Sharp(imagePath).raw().toBuffer({ resolveWithObject: true });

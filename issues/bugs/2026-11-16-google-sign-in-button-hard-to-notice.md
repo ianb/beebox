@@ -8,7 +8,7 @@ discovered-by: Ian
 discovered-in: main session — developer signing in, 2026-11-16
 ---
 
-On the login page, the Google option is a plain white button with grey text and a thin border. It sits below the email and password form and a small "or". It is easy to miss.
+On the login page, the Google option is a plain white button with gray text and a thin border. It sits below the email and password form and a small "or". It is easy to miss.
 
 The button is `beebox/src/frontend/src/pages/login/components/GoogleSignInButton.tsx`, and `LoginPage.tsx` places it.
 

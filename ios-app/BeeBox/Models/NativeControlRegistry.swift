@@ -106,7 +106,7 @@ final class NativeControlRegistry: ObservableObject {
     /// actions at all**, so the dump prints it `(not pointable)` rather than
     /// handing the agent a `control:` link that `perform` would then refuse.
     /// Listing the control is still right — it is on screen and the agent should
-    /// know it exists — but promising a pointer we would not honour is the
+    /// know it exists — but promising a pointer we would not honor is the
     /// short-list-presented-as-complete failure in miniature.
     var entries: [NativeControlEntry] {
         var latest: [String: NativeControlEntry] = [:]
@@ -232,7 +232,7 @@ extension View {
     ///   - label: the control's accessible label — pass the same string the view's
     ///     `accessibilityLabel` uses, and read it live so a state-dependent
     ///     control reports what it means right now.
-    ///   - does: the author-written "what it does", for controls whose behaviour a
+    ///   - does: the author-written "what it does", for controls whose behavior a
     ///     label cannot convey (a disclosure trigger, or the mic's tap-versus-hold).
     ///   - container: the native surface this control sits in; the dump groups by it.
     ///   - disabled: on screen but not operable. Passed explicitly because

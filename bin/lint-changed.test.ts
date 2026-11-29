@@ -1,7 +1,7 @@
 // The pure half of bin/lint-changed.ts: which changed paths each eslint config
 // owns, and which packages the root fan-out has anything to do for.
 //
-// A node:test file rather than a t.check test, matching its neighbours (test-select,
+// A node:test file rather than a t.check test, matching its neighbors (test-select,
 // finish-preflight) and because root `pnpm test` is what runs bin/ tooling
 // tests. See bin/AGENTS.md's note on t.check tests.
 import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ test("paths no lint script covers are dropped rather than handed to eslint", () 
   assert.deepEqual(split, { backend: [], frontend: [] });
 });
 
-test("the workspace list expands globs, honours `!`, and skips scriptless packages", () => {
+test("the workspace list expands globs, honors `!`, and skips scriptless packages", () => {
   const root = mkdtempSync(join(tmpdir(), "workspace-packages-"));
   const write = (dir: string, json: unknown): void => {
     mkdirSync(join(root, dir), { recursive: true });

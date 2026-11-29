@@ -136,9 +136,9 @@ export class MeshPlacer {
   /** Composite `job`, the placement's own layer, onto its target with the placement's options and enclosing clip. */
   #composite(...[n, a]: [PlaceNode, { here: MeshTarget; job: Job }]): void {
     if (isEmpty(a.job.rect)) return;
-    const colour = (css: string | undefined): readonly [number, number, number, number] | undefined => (css === undefined ? undefined : this.#colors(css));
+    const color = (css: string | undefined): readonly [number, number, number, number] | undefined => (css === undefined ? undefined : this.#colors(css));
     const box = clipBox(a.here.clip, a.job.rect);
-    if (!isEmpty(box)) a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, box, clip: a.here.clip, tint: colour(n.tint), multiply: colour(n.multiply) });
+    if (!isEmpty(box)) a.here.job.items.push({ k: "layer", job: a.job, mask: undefined, opacity: n.opacity, mode: modeOf(n.blend), erase: n.erase, box, clip: a.here.clip, tint: color(n.tint), multiply: color(n.multiply) });
   }
 
   /** Whether every chunk's clips (nested pictures' included) are simple rings at the chunk's step under `m`. */

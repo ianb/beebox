@@ -103,7 +103,7 @@ Supply and ethics:
 
 ## 6. Stealth projects
 
-| Project | What it is | Playwright/CDP compatibility | Status and licence |
+| Project | What it is | Playwright/CDP compatibility | Status and license |
 |---|---|---|---|
 | Patchright | Playwright fork for Chromium; avoids `Runtime.enable` by running scripts in isolated worlds; disables Console API | Drop-in Playwright API over CDP; console messages do not work | Apache-2.0; Chromium only; README gives no version/date ([repo](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright), [doc]) |
 | rebrowser-patches | Source patches for Puppeteer and Playwright with several `Runtime.enable` workaround modes | Keeps Playwright over CDP; Chrome only | In Paterson's test its block set equalled vanilla Playwright's ([test]) |
@@ -119,7 +119,7 @@ Fit with beebox:
 
 - The agent and the person share one Chromium. The agent attaches over CDP. Patchright-style patches change how the client talks to that browser (isolated worlds instead of `Runtime.enable`), so they apply only if beebox's own agent client uses them. A Claude Code or Codex integration that uses stock Playwright or DevTools MCP will not.
 - A different browser engine (Camoufox) means a second code path and no CDP for the agent tools in use.
-- Stealth patches are a maintenance and licence burden (AGPL for nodriver) with a gain of a few targets in the one test. A present person plus a residential egress changes more than the client library does.
+- Stealth patches are a maintenance and license burden (AGPL for nodriver) with a gain of a few targets in the one test. A present person plus a residential egress changes more than the client library does.
 - Chrome 136 changed `--remote-debugging-port` and `--remote-debugging-pipe` so they are ignored for the default user data directory; a custom `--user-data-dir` is required. Google gives cookie theft as the reason and recommends Chrome for Testing for automation ([Chrome for Developers](https://developer.chrome.com/blog/remote-debugging-port), [doc]). Chromium itself is not named in the post. beebox uses a dedicated profile directory per box, which satisfies the rule.
 
 ## 7. Google sign-in and banks

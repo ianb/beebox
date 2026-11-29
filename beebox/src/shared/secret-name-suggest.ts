@@ -17,7 +17,7 @@ export function normalizeSecretName(name: string): string {
 }
 
 /**
- * The known name `typed` normalises to, when it is not already exactly that
+ * The known name `typed` normalizes to, when it is not already exactly that
  * name; otherwise null. Family prefixes (a name ending in `/`) are skipped — they are
  * not names a person types.
  */

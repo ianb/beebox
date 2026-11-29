@@ -8,10 +8,10 @@
 type Rgb = readonly [number, number, number];
 type Corner = "tl" | "tr" | "bl" | "br";
 
-/** The orientation fixture's corner colours: red and green on top, blue and yellow below, grey between. */
+/** The orientation fixture's corner colors: red and green on top, blue and yellow below, gray between. */
 export const QUAD_CORNERS: { readonly [corner in Corner]: Rgb } = { tl: [220, 30, 30], tr: [30, 180, 60], bl: [30, 60, 220], br: [230, 200, 40] };
 
-/** The orientation fixture's pixels, 24×16: six 8×8 blocks (so a JPEG keeps each colour), the corner colours with grey between. */
+/** The orientation fixture's pixels, 24×16: six 8×8 blocks (so a JPEG keeps each color), the corner colors with gray between. */
 export const QUAD = {
   width: 24,
   height: 16,

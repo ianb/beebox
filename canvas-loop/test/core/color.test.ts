@@ -12,7 +12,7 @@ test("mix runs straight through OKLab: ends are exact, and a mix of complements 
   const teal = [0.62, 0.17, 205] as const;
   assert.deepEqual(mix(red, teal, 0)[0], red[0]);
   const mid = mix(red, teal, 0.5);
-  assert.ok(mid[1] < 1e-9, "opposite hues meet at grey, not at a third hue");
+  assert.ok(mid[1] < 1e-9, "opposite hues meet at gray, not at a third hue");
   const end = mix(red, teal, 1);
   assert.ok(Math.abs(end[2] - 205) < 1e-9 && Math.abs(end[1] - 0.17) < 1e-9);
 });

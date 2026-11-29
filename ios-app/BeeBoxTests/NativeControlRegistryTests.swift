@@ -377,7 +377,7 @@ final class NativePointAtControlCommandTests: XCTestCase {
         XCTAssertEqual(command.kind, .pointAtControl)
     }
 
-    /// The web degrades an unrecognised `action=` to `point` before it builds a
+    /// The web degrades an unrecognized `action=` to `point` before it builds a
     /// command, so a fourth value here is a bundle skew — and acting on the
     /// interface on a guess is the one thing this feature must not do.
     func testUnknownActionIsRefusedRatherThanGuessed() throws {

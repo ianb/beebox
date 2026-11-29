@@ -156,7 +156,7 @@ first or the call will not find it.** The workflows are written and typechecked 
 `src/scripts/user-stories/build-workflows.ts` transpiles each one to a `.mjs` in `beebox/dist/workflows/`. Only the TypeScript is
 committed. (The runnable form has to be plain JavaScript: the tool parses the script itself, and
 gives it no filesystem and no imports — which is also why each workflow is one self-contained
-file rather than sharing code with its neighbours.)
+file rather than sharing code with its neighbors.)
 
 1. `Workflow({scriptPath: "beebox/dist/workflows/discover.workflow.mjs", args: {root: ROOT}})`
 2. `pnpm exec tsx beebox/src/scripts/user-stories/validate-discovery.ts` — **exits non-zero on a
@@ -199,7 +199,7 @@ The catalog header reports the same count, so a dated document cannot quietly re
 
 It is a prioritizer, not an oracle: `files` is the handful of paths a reader cited rather than the
 whole implementation, so a story can break from a file it never named; and a touched file often
-means a rename or a comment, not a behaviour change. Treat it as "re-read these first".
+means a rename or a comment, not a behavior change. Treat it as "re-read these first".
 
 An issue's `stories: [<id>]` link is the *sharper* signal for one specific fix — it names the claim
 that fix invalidates — but it depends on someone having written it down. The git signal does not.

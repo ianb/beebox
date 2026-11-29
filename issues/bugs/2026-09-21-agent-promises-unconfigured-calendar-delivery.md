@@ -8,7 +8,7 @@ discovered-in: worktree-journey-walk — journey F newcomer walk
 priority: backlog
 ---
 
-A newcomer asked what help was possible with a future neighbour meal. The
+A newcomer asked what help was possible with a future neighbor meal. The
 assistant offered to “Put it on your calendar” and remind them before shopping.
 The person had already seen that Calendar was disabled and Google OAuth was
 unconfigured, so they challenged the promise. The assistant then checked and

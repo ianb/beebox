@@ -1,4 +1,4 @@
-// How far a brushed stroke's marks reach past its centreline, in the units of
+// How far a brushed stroke's marks reach past its centerline, in the units of
 // its width: the GPU's mark boxes (gpu/marks.ts) and the scene's conservative
 // boxes (bounds.ts) both use it, so a picture that sizes itself from its
 // drawing holds every mark the GPU lays.
@@ -18,7 +18,7 @@ export function paintBristles(brush: BristleBrush, width: number): number {
 }
 
 /**
- * How far past the centreline a bristle mark can reach: the outermost
+ * How far past the centerline a bristle mark can reach: the outermost
  * bristle's offset (with spread and drift) plus half its thickest line. A
  * paint body (shader-bristle.ts) spreads by 0.25 of a spacing, drifts up to
  * 0.145 of the half width, swells 12% at its start and draws strips up to
@@ -33,11 +33,11 @@ export function bristleReach(width: number, brush: BristleBrush): number {
 }
 
 /**
- * How far past its centreline (wobble not included) a stroke of `width` with
+ * How far past its centerline (wobble not included) a stroke of `width` with
  * `brush` can lay paint: for a stamp the largest dab, `width / 2 × (1 +
  * sizeJitter / 2)`, plus the largest scatter, `scatter × width / 2`; for ink
  * the largest capsule radius, `width / 2`; for bristle the outermost bristle
- * and the other half of its thickness again for a strip's mitre; for a smear
+ * and the other half of its thickness again for a strip's miter; for a smear
  * one pick-up patch, `width`.
  */
 export function brushGrowth(brush: Brush, width: number): number {

@@ -374,7 +374,7 @@ actor LogForwarder {
         return String(decoding: units[0..<end], as: UTF16.self)
     }
 
-    /// Last line of defence before a message leaves the device: no paired box's
+    /// Last line of defense before a message leaves the device: no paired box's
     /// device token may appear in it, however it got there.
     private func redacted(_ message: String) -> String {
         var result = message

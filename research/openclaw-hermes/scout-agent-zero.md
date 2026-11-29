@@ -26,7 +26,7 @@ Maturity/community: real and active — Discord, Skool community, YouTube channe
 ### Prompt-as-OS
 
 Prompt assembly is explicitly file-based and layered, per the agent's own self-knowledge doc (`knowledge/main/about/architecture.md:14`): "Main prompts come from `prompts/`, profile overrides from `agents/<profile>/prompts/`, and plugin prompts from `plugins/<plugin>/prompts/`." The top-level `prompts/` dir alone has 73 files, roughly in four families:
-- `agent.system.*` — the actual system prompt, composed of includable fragments: role (`agent.system.main.role.md`), environment, communication style, solving procedure (`agent.system.main.solving.md`), tool docs (one `agent.system.tool.*.md` per tool), behavior (`agent.system.behaviour.md` + a mergeable `agent.system.behaviour_default.md`), skills, secrets, MCP tool docs, vision tools, projects.
+- `agent.system.*` — the actual system prompt, composed of includable fragments: role (`agent.system.main.role.md`), environment, communication style, solving procedure (`agent.system.main.solving.md`), tool docs (one `agent.system.tool.*.md` per tool), behavior (`agent.system.behaviour.md` + a mergeable `agent.system.behavior_default.md`), skills, secrets, MCP tool docs, vision tools, projects.
 - `fw.*` — framework-injected messages the *system* sends the agent mid-loop (errors, timeouts, nudges, tool-not-found, subordinate messages, truncation notices) — i.e. even internal plumbing messages are editable markdown, not hardcoded strings.
 - `behaviour.*` — the self-modification machinery (see below).
 - `memory.*` — prompts for the utility-LLM calls that do memory recall/consolidation (referenced from `plugins/_memory/prompts/`, not shown above).

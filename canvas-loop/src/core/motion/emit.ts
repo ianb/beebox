@@ -45,7 +45,7 @@ export interface Particle {
   readonly u: number;
   /** The direction it is moving now, radians. */
   readonly heading: number;
-  /** A fixed random 0..1 for this particle: its size, its colour pick. */
+  /** A fixed random 0..1 for this particle: its size, its color pick. */
   readonly r: number;
 }
 
