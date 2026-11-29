@@ -3,6 +3,7 @@
 // leaves, and that a second pass changes nothing.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { decodeGitPath, newAgainstEveryParent, parseAddedLines } from "./lib/added-lines.js";
 import { americanize, BRITISH_TO_AMERICAN, findBritish } from "./lib/british-spellings.js";
 
 const rewrite = (line: string): string => americanize(line).text;
@@ -54,4 +55,52 @@ test("no American form is itself a British form", () => {
 test("encoded runs stay", () => {
   const line = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPjPGreyAAAAAElFTkSuQmCC";
   assert.equal(rewrite(line), line);
+});
+
+test("offence and offences are listed", () => {
+  assert.equal(rewrite("a disciplinary offence; two offences"), "a disciplinary offense; two offenses");
+});
+
+test("a URL ends at the syntax around it", () => {
+  assert.equal(rewrite("[center](https://example.test/page),colour"), "[center](https://example.test/page),color");
+  assert.equal(rewrite("<https://example.test/colour> colour"), "<https://example.test/colour> color");
+  assert.equal(rewrite('"https://example.test/colour" colour'), '"https://example.test/colour" color');
+});
+
+test("Web Audio names are kept only as whole identifiers", () => {
+  assert.equal(rewrite("ctx.createAnalyser()"), "ctx.createAnalyser()");
+  assert.equal(rewrite("createAnalyserForSnapshot"), "createAnalyzerForSnapshot");
+  assert.equal(rewrite("AnalyserNodeish"), "AnalyzerNodeish");
+});
+
+const patch = (lines: string[]): string => lines.join("\n");
+
+test("added lines: a line starting with ++ inside a hunk is content, not a header", () => {
+  const p = patch(["diff --git a/x.md b/x.md", "--- a/x.md", "+++ b/x.md", "@@ -0,0 +1,2 @@", "+++ colour", "+plain"]);
+  assert.deepEqual(parseAddedLines(p), [{ path: "x.md", line: 1, text: "++ colour" }, { path: "x.md", line: 2, text: "plain" }]);
+});
+
+test("added lines: hunk counts separate files; deletions and no-newline markers are skipped", () => {
+  const p = patch([
+    "diff --git a/a.md b/a.md", "--- a/a.md", "+++ b/a.md", "@@ -3,2 +3 @@", "-old", "--- not a header", "+new", "\\ No newline at end of file",
+    "diff --git a/b.md b/b.md", "--- a/b.md", "+++ b/b.md", "@@ -10,0 +11,1 @@", "+later",
+  ]);
+  assert.deepEqual(parseAddedLines(p), [{ path: "a.md", line: 3, text: "new" }, { path: "b.md", line: 11, text: "later" }]);
+});
+
+test("added lines: quoted paths decode; deleted files and symlinks add nothing", () => {
+  assert.equal(decodeGitPath('"b/sp\\303\\251c \\"q\\".md"'), 'b/sp\u00E9c "q".md');
+  const p = patch([
+    'diff --git "a/sp\\303\\251c.md" "b/sp\\303\\251c.md"', '--- "a/sp\\303\\251c.md"', '+++ "b/sp\\303\\251c.md"', "@@ -0,0 +1 @@", "+colour",
+    "diff --git a/gone.md b/gone.md", "deleted file mode 100644", "--- a/gone.md", "+++ /dev/null", "@@ -1 +0,0 @@", "-colour",
+    "diff --git a/link b/link", "new mode 120000", "--- a/link", "+++ b/link", "@@ -1 +1 @@", "-target", "+colour-target",
+  ]);
+  assert.deepEqual(parseAddedLines(p), [{ path: "sp\u00E9c.md", line: 1, text: "colour" }]);
+});
+
+test("in a merge, only lines new against every parent count", () => {
+  const head = [{ path: "a.md", line: 1, text: "inherited colour" }, { path: "a.md", line: 2, text: "resolution colour" }];
+  const theirs = [{ path: "a.md", line: 2, text: "resolution colour" }];
+  assert.deepEqual(newAgainstEveryParent(head, [theirs]), [{ path: "a.md", line: 2, text: "resolution colour" }]);
+  assert.deepEqual(newAgainstEveryParent(head, []), head);
 });

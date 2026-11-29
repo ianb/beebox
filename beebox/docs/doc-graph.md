@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-29T20:17:57Z
+Generated: 2026-11-29T20:28:15Z
 Total documents: 759
 
 ## Issues
@@ -103,7 +103,6 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
-- **docs/plans/american-spelling.md** — "American spelling across the monorepo" (381 lines) · proposal · active
 - **docs/plans/canvas-loop-examples.review.md** — "Plan review — canvas-loop examples" (40 lines) · plan review
 - **docs/plans/canvas-loop-layout-text-hits.review.md** — "Cross-model review — canvas-loop layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/canvas-loop-scene/README.md** — "canvas-loop scene: Stage 0 notes" (79 lines) · proposal
@@ -5664,7 +5663,7 @@ References:
 Title: "Commit provenance trailers: Workstream / Plan / Issue" | 364 lines | shipped history | implemented
 
 Referenced by:
-- ../bin/docs/commit-guards.md:69 (mention) — Background: `beebox/docs/implemented-plans/commit-provenance-trailers.md`.
+- ../bin/docs/commit-guards.md:80 (mention) — Background: `beebox/docs/implemented-plans/commit-provenance-trailers.md`.
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:219 (mention) — - **Lives in:** `bin/commit-provenance.ts`, `bin/commit-provenance.test.ts`, `.husky/prepare-commit-msg`, `.husky/commit
 - ../issues/closed/features/2026-08-20-no-way-to-know-what-a-workstream-covers.md:19 (mention) — `beebox/docs/implemented-plans/commit-provenance-trailers.md`).
 
@@ -9988,9 +9987,12 @@ References:
 - → docs/testing/tours.md (mention)
 - → docs/plans/android-companion-app.md (mention)
 
-#### docs/plans/american-spelling.md **[ORPHAN]**
+#### docs/plans/american-spelling.md
 
-Title: "American spelling across the monorepo" | 381 lines | proposal | active
+Title: "American spelling across the monorepo" | 389 lines | proposal | active
+
+Referenced by:
+- ../bin/docs/commit-guards.md:55 (mention) — whole tree. Plan: `beebox/docs/plans/american-spelling.md`.
 
 References:
 - → AGENTS.md (mention)

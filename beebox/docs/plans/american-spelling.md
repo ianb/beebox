@@ -240,7 +240,15 @@ under 20 together. The Apple apps have comments only.
 - **Direction.** The check reads `git diff --cached -U0` in the snapshot and
   prints `path:line: colour → color` per hit in an added line, then exits 1.
   It ignores lines a commit keeps or removes, so an old worktree is not
-  blocked by text it did not add.
+  blocked by text it did not add. In a conflicted merge (MERGE_HEAD present) it checks only lines
+  new against every parent, so text inherited from either side does not block
+  a resolution; a clean `git merge` runs no pre-commit hook and checks
+  nothing, as the other staged-content guards (`bin/docs/commit-guards.md`).
+  A branch that predates the purge can therefore bring British text in when it
+  lands; `pnpm american-spelling inventory` finds it. The diff runs with fixed
+  prefixes, `-c core.quotePath=false`, `-M` and `--diff-filter=ACMRT`, and its
+  file headers are read only between hunks, so user diff settings and a
+  content line starting `++` do not change what is checked.
 - **Depends on.** The sweep landed in the same branch first; `pnpm
   american-spelling inventory` reports zero hits.
 - **First implementation chunk.** The hook line and the guidance line, last

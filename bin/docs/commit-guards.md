@@ -43,6 +43,17 @@ Diagnostics give `file:line` and rule number, never the matched value. The hook
 covers additions only and `--no-verify` bypasses it; server-side protection is
 needed for enforcement.
 
+## American spelling
+
+`pnpm american-spelling check` refuses British forms (the word map in
+`bin/lib/british-spellings.ts`) in the lines a commit adds, outside its kept
+literals and exempt paths, and prints `path:line` with the American form. In a
+conflicted merge it checks only lines new against every parent; a clean
+`git merge` runs no pre-commit hook and checks nothing, as with the other
+staged-content guards. So a branch that predates the purge can bring British
+text in when it lands; `pnpm american-spelling inventory` finds it in the
+whole tree. Plan: `beebox/docs/plans/american-spelling.md`.
+
 ## Provenance and landing
 
 `.husky/prepare-commit-msg` adds/replaces `Workstream` on worktree branches and
