@@ -10,7 +10,7 @@ import { promises as fs, realpathSync } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult } from "../../../../src/cli/commands/figure/run.js";
-import { sharedTypeErrors } from "../../../../src/cli/commands/figure/command.js";
+import { runCardsUntilSignal, sharedTypeErrors } from "../../../../src/cli/commands/figure/command.js";
 import { any } from "@ianbicking/tap-check/check";
 import { findReservedNestedSegment } from "../../../../src/lib/box-reserved-segments.js";
 import { figureStarterSketch } from "../../../../src/templates/builtins/starters.js";
@@ -416,4 +416,51 @@ void test("Without a cgroup limit the run says its memory guard is off", async (
   const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
   const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: { cgroupRoot: root, procCgroupFile: path.join(root, "absent") } });
   t.check({ ok: result.ok, notes: result.notes }, { ok: true, notes: ["memory guard off: no cgroup limit"] });
+});
+
+void test("A child stopped after writing a frame but before the transcript leaves the previous transcript in place", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write(
+    "_content/figs/Dot.attach/dot-tea.ts",
+    ENTRY.replace("if (msg.type === \"pointer\"", "if (msg.type === \"tick\" && msg.frame >= 2) { let i = 0; while (i >= 0) i++; }\n  if (msg.type === \"pointer\""),
+  );
+  const outDir = path.join(box.root, "_tmp", "figure-run", "content", "figs", "Dot", "out");
+  await fs.mkdir(outDir, { recursive: true });
+  await fs.writeFile(path.join(outDir, "transcript.md"), "previous");
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 5, every: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 5000 });
+  t.check(result.errors, [any(String).includes("stopped after 5 s")]);
+  t.check(result.notes, ["memory guard off: no cgroup limit", any(String).includes("partial output discarded")]);
+  t.check(await fs.readFile(path.join(outDir, "transcript.md"), "utf8"), "previous");
+  t.check((await fs.readdir(outDir)).toSorted(), ["transcript.md"]);
+});
+
+void test("A baseline cgroup read that fails refuses to start, not a baseline of zero events", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 900 * MB, high: 2048 * MB }, 7);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  await fs.rm(path.join(cg.dir, "memory.events"));
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check({ ok: result.ok, notes: result.notes }, { ok: false, notes: undefined });
+  t.check(result.errors, [any(String).includes("not started: could not read the box's memory use: ").includes("memory.events")]);
+});
+
+void test("A signal cancels the whole command: the next card does not start", async (t) => {
+  const before = process.listenerCount("SIGTERM");
+  const started: string[] = [];
+  const { results, signal } = await runCardsUntilSignal(["a", "b"], async (name) => {
+    started.push(name);
+    for (const fn of process.listeners("SIGTERM").slice(before)) fn("SIGTERM");
+    return { card: name, ok: false, errors: ["stopped: figure run received SIGTERM"], warnings: [] };
+  });
+  t.check(started, ["a"]);
+  t.check(results.map((r) => r.card), ["a"]);
+  t.check(signal, "SIGTERM");
+  t.check(process.listenerCount("SIGTERM"), before);
 });

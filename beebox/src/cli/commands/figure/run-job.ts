@@ -27,8 +27,8 @@ const gb = (bytes: number): string => (bytes / GB).toFixed(2);
 export const JOB_TOKEN_ENV = "BBX_FIGURE_JOB_TOKEN";
 
 /** `figure run` refuses to start when the box has little room below its memory limit; null when it may start. */
-export function admissionRefusal(options?: BoxMemoryOptions): string | null {
-  const memory = readBoxMemory(options);
+export function admissionRefusal(options?: BoxMemoryOptions, read?: ReturnType<typeof readBoxMemory>): string | null {
+  const memory = read ?? readBoxMemory(options);
   if (memory === "unguarded") return null;
   if ("unreadable" in memory) return `not started: could not read the box's memory use: ${memory.unreadable}`;
   if (headroom(memory) >= ADMIT_HEADROOM) return null;
@@ -69,7 +69,7 @@ const V8_HEAP_FATAL = /FATAL ERROR:[^\n]*(?:heap out of memory|Reached heap limi
 /**
  * Run one prepared job in a child `bbx figure run-one`, killed after `timeoutMs` or when the box nears its memory limit.
  * The child writes into `<job dir>/out`; once it has run (whatever its outcome), that directory replaces the card's
- * stable `job.outDir` by rename. A refused run leaves the previous output alone.
+ * stable `job.outDir` by rename, if it wrote a transcript. A refused run, or one stopped before its transcript, leaves the previous output alone.
  */
 export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions }): Promise<FigureRunResult> {
   const { cardRel, job } = args;
@@ -79,9 +79,14 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
     const refusal = admissionRefusal(args.memory);
     if (refusal !== null) return { card: cardRel, ok: false, errors: [refusal], warnings: [] };
     const { result, ran, guardOff } = await spawnJob({ ...args, staging });
-    if (ran) await publishOutput(staging, job.outDir);
+    const notes: string[] = guardOff ? ["memory guard off: no cgroup limit"] : [];
+    if (ran) {
+      // A run stopped before it wrote its transcript must not replace a complete previous output: its partial staging is discarded with the job directory.
+      if (existsSync(path.join(staging, "transcript.md"))) await publishOutput(staging, job.outDir);
+      else if (existsSync(staging)) notes.push("partial output discarded: the run wrote no transcript, so the previous output is unchanged");
+    }
     const published = result.transcript === undefined ? {} : { transcript: path.relative(args.boxRoot, path.join(job.outDir, path.relative(staging, path.resolve(args.boxRoot, result.transcript)))) };
-    return { ...result, ...published, ...(guardOff ? { notes: ["memory guard off: no cgroup limit"] } : {}) };
+    return { ...result, ...published, ...(notes.length > 0 ? { notes } : {}) };
   } finally {
     await fs.rm(jobDir, { recursive: true, force: true });
   }
@@ -118,11 +123,11 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
   const token = randomUUID();
   const file: FigureJobFile = { ...job, outDir: staging, token };
   await fs.writeFile(jobFile, JSON.stringify(file));
+  // The last check before the spawn (preparation can take a while); its read is also the baseline for the `high` event count.
   const startMemory = readBoxMemory(args.memory);
-  const startEvents = typeof startMemory === "object" && "highEvents" in startMemory ? startMemory.highEvents : 0;
-  // The last check before the spawn: preparation can take a while.
-  const refusal = admissionRefusal(args.memory);
+  const refusal = admissionRefusal(args.memory, startMemory);
   if (refusal !== null) return refused([refusal]);
+  const startEvents = typeof startMemory === "object" && "highEvents" in startMemory ? startMemory.highEvents : 0;
   let guardOff = startMemory === "unguarded";
   let unreadable: string | undefined;
   let reason: StopReason | undefined;
