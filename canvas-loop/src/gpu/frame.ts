@@ -1,6 +1,7 @@
 // What encoding one frame shares: the command encoder, the texture pool, the
 // pipelines, the atlas pages (coverage, marks, glyphs), images, the smear
 // pass, buffers to free after submit, and counts.
+import type { BufferArena } from "./arena.js";
 import type { PixelsVersion } from "../scene/nodes.js";
 import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
@@ -78,6 +79,8 @@ export interface Frame {
   readonly shaderFlags: { readonly slots: ReadonlyMap<Job, number>; readonly group: GPUBindGroup } | undefined;
   /** Buffers made for this frame, destroyed once it is submitted. */
   readonly temp: GPUBuffer[];
+  /** The frame's small buffers, as slices of kept pages (arena.ts). */
+  readonly arena: BufferArena;
   readonly stats: FrameStats;
   /** Texture bind groups made this frame, by their textures. */
   readonly bindGroups: Map<string, GPUBindGroup>;
@@ -97,12 +100,9 @@ export function emptyStats(): FrameStats {
   return { jobs: 0, pieces: 0, atlasPages: 0, passes: 0, effectPasses: 0, copies: 0, draws: 0, strokes: 0, expanded: 0, cacheHits: 0, markPages: 0, brushBatches: 0, brushScratch: 0, smears: 0, glyphs: 0, keptHits: 0, keptMisses: 0, tileHits: 0, tilesDrawn: 0, cpu: { lower: 0, atlas: 0, encode: 0, submit: 0, brush: 0 }, pictures: [], work: emptyWork(), downBlurs: { f2: 0, f4: 0 }, turns: { drawn: 0, reused: 0, pixels: 0, refused: 0, fixed: 0, tilesRefused: 0 }, meshes: { placements: 0, still: 0, compiled: 0, uploaded: 0 } };
 }
 
-/** A read-only storage buffer holding `data`, freed after the frame. */
-export function storage(f: Frame, data: ArrayBuffer): GPUBuffer {
-  const buf = f.device.createBuffer({ size: Math.max(16, data.byteLength), usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });
-  f.device.queue.writeBuffer(buf, 0, data);
-  f.temp.push(buf);
-  return buf;
+/** A read-only storage binding holding `data`: a slice of the frame's arena (arena.ts). */
+export function storage(f: Frame, data: ArrayBuffer): GPUBufferBinding {
+  return f.arena.write(data);
 }
 
 /** Timestamp writes for a pass of `kind`, as a pass descriptor's spread; empty when not timing. */

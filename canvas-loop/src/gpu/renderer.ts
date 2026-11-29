@@ -22,6 +22,7 @@ import { MarkAtlas } from "./mark-atlas.js";
 import type { Pipelines } from "./pipelines.js";
 import { makePipelines } from "./pipelines.js";
 import { TexturePool } from "./pool.js";
+import { BufferArena } from "./arena.js";
 import { SmearPass } from "./smear.js";
 import { readBrushPass } from "./brush-pass.js";
 import type { BrushJob, BrushOutputs, InstanceOutputs, StripOutputs } from "./brush-pass.js";
@@ -65,6 +66,7 @@ interface NewTile {
 export class GpuRenderer {
   readonly #gpu: GpuHandle;
   readonly #pool: TexturePool;
+  readonly #arena: BufferArena;
   readonly #pipes: Pipelines;
   readonly #atlas: CoverageAtlas;
   readonly #marks: MarkAtlas;
@@ -117,6 +119,7 @@ export class GpuRenderer {
     this.#timer = options?.timing === true && gpu.timestamps ? new PassTimer(gpu.device) : undefined;
     this.#gpu = gpu;
     this.#pool = new TexturePool(gpu.device);
+    this.#arena = new BufferArena(gpu.device);
     this.#pipes = makePipelines(gpu.device);
     this.#atlas = new CoverageAtlas(gpu.device, gpu.atlasFormat);
     this.#marks = new MarkAtlas(gpu.device, { brushLimit: options?.brushLimit });
@@ -131,10 +134,11 @@ export class GpuRenderer {
     this.#mesh = new Meshes(gpu.device, { on: options?.meshes ?? true, caches });
   }
 
-  /** Textures the renderer holds between frames, and their size. */
-  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number } & Meshes["held"] {
+  /** What the renderer holds between frames: textures and their size, kept rasters and meshes, and the buffer arena's pages on the GPU (`arenaBytes`) and their CPU copies (`arenaCpu`). */
+  get held(): { textures: number; bytes: number; inUse: number; images: number; imageBytes: number; strokes: number; geometry: number; tiles: number; tileBytes: number; arenaBytes: number; arenaCpu: number } & Meshes["held"] {
     const r = this.#rasters.held;
-    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, ...this.#mesh.held };
+    const arena = this.#arena.bytes;
+    return { textures: this.#pool.count, bytes: this.#pool.bytes, inUse: this.#pool.inUse, images: this.#images.count, imageBytes: this.#images.bytes, strokes: this.#expander.size, geometry: this.#kept.size, tiles: r.tiles, tileBytes: r.bytes, arenaBytes: arena.gpu, arenaCpu: arena.cpu, ...this.#mesh.held };
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
@@ -144,9 +148,10 @@ export class GpuRenderer {
     this.#timer?.begin();
     this.#expander.beginFrame();
     this.#kept.beginFrame();
-    this.#rasters.beginFrame();
+    this.#rasters.beginFrame(this.#pool.view);
+    this.#arena.beginFrame();
     const work = new WorkTally();
-    const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors, this.#glyphs, { rasters: this.#rasters, images: this.#images }), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
+    const lowering = new Lowering({ defer: a.target !== undefined && a.complete !== true, meshes: this.#mesh.beginFrame(this.#gpu.colors, this.#glyphs, { rasters: this.#rasters, images: this.#images, view: this.#pool.view }), colors: this.#gpu.colors, width: scene.width, height: scene.height, ratio: a.ratio, expander: this.#expander, glyphs: this.#glyphs, kept: this.#kept, rasters: this.#rasters, brushLimit: this.#marks.brushes.limit, work, shaderOk: (source) => this.#shaders.usable(source) });
     const root = lowering.lower(scene);
     const jobs = postOrder(root, []);
     chargeDrawn(jobs, work);
@@ -157,9 +162,10 @@ export class GpuRenderer {
     const stats = { ...emptyStats(), strokes: this.#expander.stats.strokes, expanded: this.#expander.stats.expanded, cacheHits: this.#expander.stats.hits, glyphs: allCells.length };
     const t1 = performance.now();
     const timer = this.#timer;
-    const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, temp: a.temp, minWidth: widthOf(root.rect), timer });
+    const arena = this.#arena;
+    const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, arena, minWidth: widthOf(root.rect), timer });
     stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
-    const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, timer, stats });
+    const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, arena, timer, stats });
     const glyphPages = this.#glyphs.build(allCells, { device, pool: this.#pool });
     stats.pieces = pieces.length;
     stats.atlasPages = atlas.length;
@@ -167,7 +173,7 @@ export class GpuRenderer {
     const plan = this.#measurePeaks ? planPeaks(jobs, { tilesOnly: a.read === false }) : undefined;
     const peaks = plan === undefined || plan.slots.size === 0 ? undefined : bindPeaks(plan, { device, pipes: this.#pipes.peak(), temp: a.temp });
     const flags = this.#shaders.flagsFor(jobs, { temp: a.temp });
-    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur, mesh: (j, into) => this.#mesh.inline(j, { f, ...into }) };
+    const f: Frame = { device, enc, pool: this.#pool, pipes: this.#pipes, atlas, markPages, glyphPages, image: (v) => this.#images.get(v), smear: this.#smear, painterly: this.#painterly, light: this.#light, shaders: this.#shaders, shaderFlags: flags?.frame, temp: a.temp, arena, stats, timer, bindGroups: new Map(), peaks: peaks?.binding, work, fullBlur: this.#fullBlur, mesh: (j, into) => this.#mesh.inline(j, { f, ...into }) };
     buildClipPages(clips, f);
     work.clipPages = new Set(clips.map((c) => c.page)).size;
     const t2 = performance.now();
@@ -197,13 +203,13 @@ export class GpuRenderer {
     const peakRead = plan === undefined ? undefined : { read: peaks === undefined ? undefined : copyPeaks(peaks.buffer, { enc, device, temp: a.temp }), plan };
     const limits = flags === undefined ? undefined : { read: copyPeaks(flags.buffer, { enc, device, temp: a.temp }), where: flags.where };
     const submit = (): void => {
+      this.#arena.flush();
       device.queue.submit([enc.finish()]);
       stats.cpu.submit = performance.now() - t3;
     };
     const out = root.tex;
     if (out === undefined) throw new GpuRenderError({ detail: "the canvas job produced no layer" });
-    const width = widthOf(root.rect);
-    const height = heightOf(root.rect);
+    const [width, height] = [widthOf(root.rect), heightOf(root.rect)];
     const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
     if (a.target !== undefined) {
       // A WebGPU canvas must be configured with format rgba8unorm and COPY_DST usage to receive the frame.
@@ -284,10 +290,12 @@ export class GpuRenderer {
    * pages): a figure going to sleep (draft section 8). Pipelines and the
    * device stay; the next frame is drawn cold, with the same pixels. With
    * `keepCpu`, brush expansions, coverage geometry and glyph bitmaps (CPU
-   * memory) are kept, and only GPU textures are freed.
+   * memory) are kept, and only GPU textures are freed; uploaded mesh chunks,
+   * whose arrays went with the upload, are compiled again.
    */
   release(options?: { keepCpu?: boolean }): void {
     this.#pool.destroy();
+    this.#arena.destroy();
     this.#images.destroy();
     this.#rasters.destroy();
     this.#mesh.release(options);
@@ -302,8 +310,8 @@ export class GpuRenderer {
     const most = device.limits.maxTextureDimension2D;
     const [w, h] = [Math.ceil(scene.width * a.ratio), Math.ceil(scene.height * a.ratio)];
     if (w > most || h > most) throw new GpuRenderError({ detail: `the canvas ${scene.width}×${scene.height} at pixel ratio ${a.ratio} is ${w}×${h} device px, larger than this GPU's largest texture (${most} px a side)` });
-    const temp: GPUBuffer[] = [];
-    const tiles: NewTile[] = [];
+    this.#pool.view = { w, h };
+    const [temp, tiles]: [GPUBuffer[], NewTile[]] = [[], []];
     let kept = false;
     const scopes = new ErrorScopes(device);
     try {
@@ -311,7 +319,11 @@ export class GpuRenderer {
       const out = this.#encode(scene, { ...a, temp, tiles });
       // Popped in the same synchronous step as the pushes and the encode, so no other figure on the device can take this frame's scopes.
       const errors = await scopes.popAll();
-      if (errors.length > 0) throw new GpuRenderError({ detail: errors.map((e) => e.message).join("; ") });
+      if (errors.length > 0) {
+        // A page that failed to allocate reports its size all the same: drop every page so the next frame makes its own.
+        this.#arena.destroy();
+        throw new GpuRenderError({ detail: errors.map((e) => e.message).join("; ") });
+      }
       for (const t of tiles) this.#rasters.store(t.version, t);
       kept = true;
       const result = await finish(out);
@@ -323,9 +335,14 @@ export class GpuRenderer {
       if (error instanceof Error && error.name === "AbortError") throw new GpuRenderError({ detail: `the GPU stopped during a ${w}×${h} device px frame (its device was lost or ran out of memory), with ${Math.round(this.held.bytes / 1048576) + Math.round(this.held.tileBytes / 1048576)} MB of pooled textures and kept rasters held`, cause: error });
       throw error;
     } finally {
-      await scopes.popAll();
+      // Encoding that threw leaves its scopes open: an allocation error they report (a page that failed to allocate) still poisons the arena.
+      if ((await scopes.popAll()).length > 0) {
+        this.#arena.destroy();
+        kept = false;
+      }
       for (const b of temp) b.destroy();
       if (!kept) for (const t of tiles) this.#rasters.discard(t.tex);
+      this.#mesh.endFrame(kept);
       this.#rasters.endFrame();
       // Nothing in the pool outlives a frame: every texture goes back to it, and unused ones are freed.
       this.#pool.releaseAll();
@@ -364,28 +381,8 @@ export class GpuRenderer {
   }
 
   /** Verification: draw capsule instances (the `capsules` entry's layout, slots on one page of `size`) in their order with the mark atlas's capsule pipeline, and read the page's alpha back, row by row. */
-  async capsulePage(capsules: Float32Array<ArrayBuffer>, size: { width: number; height: number }): Promise<Uint8Array> {
-    const device = this.#gpu.device;
-    const temp: GPUBuffer[] = [];
-    const tex = device.createTexture({ size: [size.width, size.height], format: "rgba8unorm", usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
-    try {
-      const enc = device.createCommandEncoder();
-      this.#marks.drawCapsules(capsules, { enc, tex, temp });
-      const bytesPerRow = Math.ceil((size.width * 4) / 256) * 256;
-      const read = device.createBuffer({ size: bytesPerRow * size.height, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
-      temp.push(read);
-      enc.copyTextureToBuffer({ texture: tex }, { buffer: read, bytesPerRow }, [size.width, size.height]);
-      device.queue.submit([enc.finish()]);
-      await read.mapAsync(GPUMapMode.READ);
-      const src = new Uint8Array(read.getMappedRange());
-      const alpha = new Uint8Array(size.width * size.height);
-      for (let y = 0; y < size.height; y++) for (let x = 0; x < size.width; x++) alpha[y * size.width + x] = src[y * bytesPerRow + x * 4 + 3] ?? 0;
-      read.unmap();
-      return alpha;
-    } finally {
-      for (const b of temp) b.destroy();
-      tex.destroy();
-    }
+  capsulePage(capsules: Float32Array<ArrayBuffer>, size: { width: number; height: number }): Promise<Uint8Array> {
+    return this.#marks.capsulePage(capsules, size);
   }
 
   /** Free every texture the renderer made. The device stays open. */

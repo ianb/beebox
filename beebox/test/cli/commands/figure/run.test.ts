@@ -7,9 +7,10 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { promises as fs, realpathSync } from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult } from "../../../../src/cli/commands/figure/run.js";
-import { sharedTypeErrors } from "../../../../src/cli/commands/figure/command.js";
+import { runCardsUntilSignal, sharedTypeErrors } from "../../../../src/cli/commands/figure/command.js";
 import { any } from "@ianbicking/tap-check/check";
 import { findReservedNestedSegment } from "../../../../src/lib/box-reserved-segments.js";
 import { figureStarterSketch } from "../../../../src/templates/builtins/starters.js";
@@ -238,4 +239,239 @@ void test("With no Vulkan driver the run gives the possible causes and a transcr
     },
   );
   t.check(await fs.readFile(path.join(box.root, result.transcript ?? ""), "utf8"), any(String).includes("NoGpuAdapterError"));
+});
+
+const MB = 1024 * 1024;
+
+/** A fake cgroup tree for one box: its memory.current/high and events. */
+async function fakeCgroup(limits: { current: number; high: number }, events: number): Promise<{ options: { cgroupRoot: string; procCgroupFile: string }; dir: string; cleanup: () => Promise<void> }> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "bbx-cgroup-"));
+  const dir = path.join(root, "box.service");
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, "memory.current"), String(limits.current));
+  await fs.writeFile(path.join(dir, "memory.high"), String(limits.high));
+  await fs.writeFile(path.join(dir, "memory.events"), `high ${String(events)}\n`);
+  const procCgroupFile = path.join(root, "self-cgroup");
+  await fs.writeFile(procCgroupFile, "0::/box.service\n");
+  return { options: { cgroupRoot: root, procCgroupFile }, dir, cleanup: () => fs.rm(root, { recursive: true, force: true }) };
+}
+
+void test("A box with less than 512 MB below its memory limit refuses to start, and the previous output stays", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 1800 * MB, high: 2048 * MB }, 0);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check(result, { card: CARD, ok: false, errors: ["not started: the box was near its memory limit (box at 1.76 of 2.00 GB). Close other chats, or try again later."], warnings: [] });
+  // The job directory is removed after the run.
+  const runDir = path.join(box.root, "_tmp", "figure-run", "content", "figs", "Dot");
+  t.check((await fs.readdir(runDir)).filter((n) => n.startsWith("job-")), []);
+});
+
+void test("A refused run, and a later preparation, leave the previous transcript in place", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 1800 * MB, high: 2048 * MB }, 0);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const transcript = path.join(box.root, "_tmp", "figure-run", "content", "figs", "Dot", "out", "transcript.md");
+  await fs.mkdir(path.dirname(transcript), { recursive: true });
+  await fs.writeFile(transcript, "previous");
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  t.check(await fs.readFile(transcript, "utf8"), "previous");
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check(result.ok, false);
+  t.check(await fs.readFile(transcript, "utf8"), "previous");
+});
+
+void test("Preparing a card leaves the run directories of cards nested under it alone", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_content/map.figure.card", card("").replace("attach/dot-tea.ts", "attach/dot-tea.ts"));
+  await box.write("_content/map.attach/dot-tea.ts", ENTRY);
+  const inner = path.join(box.root, "_tmp", "figure-run", "content", "map", "detail", "out", "transcript.md");
+  await fs.mkdir(path.dirname(inner), { recursive: true });
+  await fs.writeFile(inner, "detail output");
+  const liveJob = path.join(box.root, "_tmp", "figure-run", "content", "map", "detail", "job-live", "entry.mjs");
+  await fs.mkdir(path.dirname(liveJob), { recursive: true });
+  await fs.writeFile(liveJob, "live");
+  await prepareFigureJob({ boxRoot: box.root, card: "_content/map.figure.card", frames: 1, params: {} });
+  t.check(await fs.readFile(inner, "utf8"), "detail output");
+  t.check(await fs.readFile(liveJob, "utf8"), "live");
+});
+
+void test("A failed write of the compiled entry removes the job directory", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const runDir = path.join(box.root, "_tmp", "figure-run", "content", "figs", "Dot");
+  // A directory where entry.mjs belongs makes the write fail.
+  const realMkdir = fs.mkdir.bind(fs);
+  t.intercept(fs, "mkdir", {
+    value: async (dir: Parameters<typeof fs.mkdir>[0], options?: Parameters<typeof fs.mkdir>[1]) => {
+      const made = await realMkdir(dir, options);
+      if (path.basename(String(dir)).startsWith("job-")) await realMkdir(path.join(String(dir), "entry.mjs"));
+      return made;
+    },
+  });
+  t.check(await prepareError(box.root), any(String).includes("EISDIR"));
+  t.check((await fs.readdir(runDir)).filter((n) => n.startsWith("job-")), []);
+});
+
+void test("A rising high-event count stops the run for memory, with the peak and the box's state", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 900 * MB, high: 2048 * MB }, 0);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("return { n: 0, speed: u.params.speed };", "let i = 0; while (i >= 0) i++; return { n: 0, speed: u.params.speed };"));
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const bump = setTimeout(() => void fs.writeFile(path.join(cg.dir, "memory.events"), "high 1\n"), 4000);
+  t.teardown(() => clearTimeout(bump));
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check(result.ok, false);
+  const peakPhrase = process.platform === "linux" ? "render peaked at " : "";
+  t.check(result.errors, [any(String).includes(`stopped: the box was near its memory limit (${peakPhrase}`).includes("box at 0.88 of 2.00 GB). Close other chats, or try again later.")]);
+});
+
+void test("An unreadable memory.current under a numeric limit refuses to start", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 100 * MB, high: 2048 * MB }, 0);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await fs.rm(path.join(cg.dir, "memory.current"));
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check({ ok: result.ok, notes: result.notes }, { ok: false, notes: undefined });
+  t.check(result.errors, [any(String).includes("not started: could not read the box's memory use: ").includes("memory.current")]);
+});
+
+void test("A memory.current that becomes unreadable mid-run stops the run", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 900 * MB, high: 2048 * MB }, 0);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("return { n: 0, speed: u.params.speed };", "let i = 0; while (i >= 0) i++; return { n: 0, speed: u.params.speed };"));
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const drop = setTimeout(() => void fs.rm(path.join(cg.dir, "memory.current")), 4000);
+  t.teardown(() => clearTimeout(drop));
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check({ ok: result.ok, notes: result.notes }, { ok: false, notes: undefined });
+  t.check(result.errors, [any(String).includes("stopped: could not read the box's memory use: ").includes("memory.current")]);
+});
+
+void test("SIGTERM to the supervisor stops the child and the handlers are removed", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("return { n: 0, speed: u.params.speed };", "let i = 0; while (i >= 0) i++; return { n: 0, speed: u.params.speed };"));
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const before = process.listenerCount("SIGTERM");
+  const send = setTimeout(() => {
+    // Only the supervisor's own listeners: tap's handlers are not called.
+    for (const fn of process.listeners("SIGTERM").slice(before)) fn("SIGTERM");
+  }, 4000);
+  t.teardown(() => clearTimeout(send));
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
+  t.check(result.errors, ["stopped: figure run received SIGTERM"]);
+  t.check(process.listenerCount("SIGTERM"), before);
+});
+
+void test("A child that aborts natively reports its signal, not JavaScript heap exhaustion", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("return { n: 0, speed: u.params.speed };", "\n// @ts-expect-error the sketch contract has no Node types\nprocess.abort();\nreturn { n: 0, speed: u.params.speed };"));
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
+  t.check(result.ok, false);
+  t.check(result.errors, [any(String).includes("figure run-one exited SIGABRT").includes("Native stack trace")]);
+});
+
+void test("A figure that needs more JavaScript memory than the cap stops with that message", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("return { n: 0, speed: u.params.speed };", "const keep: number[][] = []; for (;;) keep.push(new Array<number>(1_000_000).fill(1)); return { n: 0, speed: u.params.speed };"));
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
+  t.check(result.errors, ["stopped: the figure needs more than 384 MB of JavaScript memory"]);
+});
+
+void test("Without a cgroup limit the run says its memory guard is off", async (t) => {
+  const box = await makeTmpBox();
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "bbx-cgroup-"));
+  t.teardown(() => box.cleanup());
+  t.teardown(() => fs.rm(root, { recursive: true, force: true }));
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: { cgroupRoot: root, procCgroupFile: path.join(root, "absent") } });
+  t.check({ ok: result.ok, notes: result.notes }, { ok: true, notes: ["memory guard off: no cgroup limit"] });
+});
+
+void test("A child stopped after writing a frame but before the transcript leaves the previous transcript in place", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write(
+    "_content/figs/Dot.attach/dot-tea.ts",
+    ENTRY.replace("if (msg.type === \"pointer\"", "if (msg.type === \"tick\" && msg.frame >= 2) { let i = 0; while (i >= 0) i++; }\n  if (msg.type === \"pointer\""),
+  );
+  const outDir = path.join(box.root, "_tmp", "figure-run", "content", "figs", "Dot", "out");
+  await fs.mkdir(outDir, { recursive: true });
+  await fs.writeFile(path.join(outDir, "transcript.md"), "previous");
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 5, every: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 5000 });
+  t.check(result.errors, [any(String).includes("stopped after 5 s")]);
+  t.check(result.notes, ["memory guard off: no cgroup limit", any(String).includes("partial output discarded")]);
+  t.check(await fs.readFile(path.join(outDir, "transcript.md"), "utf8"), "previous");
+  t.check((await fs.readdir(outDir)).toSorted(), ["transcript.md"]);
+});
+
+void test("A baseline cgroup read that fails refuses to start, not a baseline of zero events", async (t) => {
+  const box = await makeTmpBox();
+  const cg = await fakeCgroup({ current: 900 * MB, high: 2048 * MB }, 7);
+  t.teardown(() => box.cleanup());
+  t.teardown(() => cg.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  await fs.rm(path.join(cg.dir, "memory.events"));
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, memory: cg.options });
+  t.check({ ok: result.ok, notes: result.notes }, { ok: false, notes: undefined });
+  t.check(result.errors, [any(String).includes("not started: could not read the box's memory use: ").includes("memory.events")]);
+});
+
+void test("A signal cancels the whole command: the next card does not start", async (t) => {
+  const before = process.listenerCount("SIGTERM");
+  const started: string[] = [];
+  const { results, signal } = await runCardsUntilSignal(["a", "b"], async (name) => {
+    started.push(name);
+    for (const fn of process.listeners("SIGTERM").slice(before)) fn("SIGTERM");
+    return { card: name, ok: false, errors: ["stopped: figure run received SIGTERM"], warnings: [] };
+  });
+  t.check(started, ["a"]);
+  t.check(results.map((r) => r.card), ["a"]);
+  t.check(signal, "SIGTERM");
+  t.check(process.listenerCount("SIGTERM"), before);
+});
+
+void test("A stop requested while a card is preparing starts no render for it", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
+  const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
+  const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000, cancelled: () => true });
+  t.check(result.ok, false);
+  t.check(result.errors, ["not started: figure run was asked to stop"]);
 });

@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-11-29 **Agent**: When the box agent test-renders a large figure, such as a map, it stops if the box is short of memory, so the box and your chats stay responsive.
 - 2026-11-28 **Changed**: In Chrome on a computer, dictation live text is made on your computer when Chrome has its speech download; otherwise the box offers it once. Switch back in Voice settings.
 - 2026-11-28 **Changed**: Interactive figures such as maps zoom smoothly when you pinch or scroll, without pausing to redraw.
 - 2026-11-28 **Agent**: Interactive figures such as maps can show cards with links and buttons over the picture. A card stays on its spot as you pan or zoom; Esc closes it.

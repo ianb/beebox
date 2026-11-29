@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { encodePng, frameFileName, hashPixels } from "./capture.js";
 import type { Pixels } from "./capture.js";
@@ -28,6 +28,8 @@ export interface RunResult {
 
 /** What the recorder needs from the runner driving it. */
 export interface RecorderDeps {
+  /** Where the run's files go: emptied before the first one, each frame image written as it is captured. */
+  outDir: string;
   frames: number;
   every: number;
   /** Regions to write as enlarged crops beside every captured frame, in canvas pixels. */
@@ -43,16 +45,18 @@ interface ZoomImage {
 
 /**
  * Accumulates the transcript across a frame loop: log lines, param changes,
- * captured/deduped frames, and errors — then writes out/. tea-runtime/runner.ts drives
- * it: it asks `shouldCapture`, renders, and hands the pixels to `capture`.
- * Capture policy, dedup, and the on-disk format are defined here.
+ * captured/deduped frames, and errors — then writes the transcript to out/.
+ * tea-runtime/runner.ts drives it: it asks `shouldCapture`, renders, and hands
+ * the pixels to `capture`. Each new frame image (and its zooms) is encoded and
+ * written when captured, so no pixels are held past their frame. Capture
+ * policy, dedup, and the on-disk format are defined here.
  */
 export class FrameRecorder implements SketchHost {
   #deps: RecorderDeps;
   #entries: TranscriptEntry[] = [];
-  #toEncode = new Map<string, Pixels>();
+  #imageCount = 0;
+  #outReady = false;
   #files = new Map<string, Uint8Array>();
-  #zoomsToEncode = new Map<string, { pixels: Pixels; zoom: Zoom }>();
   #lastZooms: readonly ZoomImage[] = [];
   #currentFrame = 0;
   #framesAttempted = 0;
@@ -167,10 +171,11 @@ export class FrameRecorder implements SketchHost {
       return;
     }
     const file = frameFileName(frame);
-    this.#toEncode.set(file, pixels);
+    this.#write(file, encodePng(pixels));
+    this.#imageCount += 1;
     const zooms = (this.#deps.zooms ?? []).map((zoom, index) => {
       const zoomFile = zoomFileName(frame, index);
-      this.#zoomsToEncode.set(zoomFile, { pixels, zoom });
+      this.#write(zoomFile, encodeZoomPng(pixels, { zoom, ratio: this.#deps.ratio ?? 1 }));
       return { file: zoomFile, label: zoomLabel(zoom) };
     });
     this.#lastZooms = zooms;
@@ -192,23 +197,29 @@ export class FrameRecorder implements SketchHost {
     this.#files.set(file, bytes);
   }
 
-  writeOutput(outDir: string, meta: RunMeta): RunResult {
-    rmSync(outDir, { recursive: true, force: true });
-    mkdirSync(outDir, { recursive: true });
-    for (const [file, pixels] of this.#toEncode) {
-      writeFileSync(join(outDir, file), encodePng(pixels));
+  /** `bytes` as `file` in out/, which is emptied before the run's first file. */
+  #write(file: string, bytes: Uint8Array | string): void {
+    const { outDir } = this.#deps;
+    if (!this.#outReady) {
+      rmSync(outDir, { recursive: true, force: true });
+      mkdirSync(outDir, { recursive: true });
+      this.#outReady = true;
     }
-    for (const [file, { pixels, zoom }] of this.#zoomsToEncode) {
-      writeFileSync(join(outDir, file), encodeZoomPng(pixels, { zoom, ratio: this.#deps.ratio ?? 1 }));
-    }
-    for (const [file, bytes] of this.#files) writeFileSync(join(outDir, file), bytes);
-    const transcriptPath = join(outDir, "transcript.md");
-    writeFileSync(transcriptPath, renderTranscript(meta, this.#entries));
+    writeFileSync(join(outDir, file), bytes);
+  }
+
+  /** Write the files added with `addFile` and the transcript, which names the frame images already written. */
+  writeOutput(meta: RunMeta): RunResult {
+    for (const [file, bytes] of this.#files) this.#write(file, bytes);
+    // Written beside, then renamed: a run killed mid-write leaves no partial transcript.md.
+    this.#write("transcript.md.partial", renderTranscript(meta, this.#entries));
+    const transcriptPath = join(this.#deps.outDir, "transcript.md");
+    renameSync(join(this.#deps.outDir, "transcript.md.partial"), transcriptPath);
     const lines = (level: LogLevel): string[] => this.#entries.flatMap((e) => (e.kind === "log" && e.level === level ? [`frame ${e.frame}: ${e.message}`] : []));
     return {
       transcriptPath,
       framesRun: this.#framesAttempted,
-      imageCount: this.#toEncode.size,
+      imageCount: this.#imageCount,
       errors: [...this.#errors],
       warnings: [...this.#costWarnings],
       warnLines: lines("warn"),

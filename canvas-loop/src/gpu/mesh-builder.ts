@@ -52,16 +52,24 @@ export type Cmd =
   /** A nested meshable picture drawn in place under `m` (list coordinates; its translation snaps on the device). */
   | { readonly k: "place"; readonly version: PictureVersion; readonly m: Mat; readonly left: readonly SceneNode[] };
 
-export interface Chunk {
+/** A chunk's arrays, read only to upload it. */
+export interface ChunkArrays {
   /** `VERTEX_BYTES` per vertex: anchor x, y (f32), offset x, y (f16), paint and shape id (u32). */
   readonly vertices: ArrayBuffer;
   /** 16-bit while the chunk has at most 65,535 vertices. */
   readonly indices: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
   readonly paints: Float32Array<ArrayBuffer>;
   readonly stops: Float32Array<ArrayBuffer>;
+}
+
+export interface Chunk {
+  /** Its arrays until its upload's frame has validated (mesh-cache.ts), then undefined. */
+  cpu: ChunkArrays | undefined;
+  readonly indexCount: number;
   /** Shape ids the chunk uses: 0 … shapes − 1. */
   readonly shapes: number;
   readonly cmds: readonly Cmd[];
+  /** The arrays' bytes. */
   readonly bytes: number;
 }
 
@@ -210,7 +218,7 @@ export class Builder {
     const indices = n <= 0xffff ? Uint16Array.from(this.#i) : Uint32Array.from(this.#i);
     const stops = new Float32Array(Math.max(4, this.#s.length));
     stops.set(this.#s);
-    return { vertices, indices, paints, stops, shapes: this.#shapes, cmds: this.cmds, bytes: vertices.byteLength + indices.byteLength + paints.byteLength + stops.byteLength };
+    return { cpu: { vertices, indices, paints, stops }, indexCount: indices.length, shapes: this.#shapes, cmds: this.cmds, bytes: vertices.byteLength + indices.byteLength + paints.byteLength + stops.byteLength };
   }
 }
 
