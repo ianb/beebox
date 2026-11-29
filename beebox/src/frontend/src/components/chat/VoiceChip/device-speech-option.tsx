@@ -1,18 +1,20 @@
 /**
  * "This device" in Voice settings → While you speak: live text from the
  * browser's on-device recognizer (`lib/audio/live-engine.ts`), chosen per
- * device. Offered only where the browser can run it. Choosing it starts the
- * language pack download on that click, since the browser requires a click.
+ * device. Offered only where the browser can run it, and checked when this
+ * device uses it, by choice or by default (plan:live-text-default). Choosing
+ * it starts the language pack download on that click, since the browser
+ * requires a click.
  */
 
-import { useEffect, useState } from "react";
 import { MenuItem } from "../../ui/menu-item";
 import { toastError } from "../../ui/toast-store";
 import {
-  browserSpeechAvailability,
   browserSpeechLang,
   installBrowserSpeech,
   setLiveEngine,
+  storedLiveEngine,
+  useBrowserSpeechAvailability,
   type BrowserSpeechAvailability,
 } from "../../../lib/audio/live-engine";
 
@@ -34,34 +36,25 @@ function optionNote(availability: BrowserSpeechAvailability, chosen: boolean): s
 }
 
 export function DeviceSpeechOption({ chosen }: { chosen: boolean }) {
-  const [availability, setAvailability] = useState<BrowserSpeechAvailability | null>(null);
-  const lang = browserSpeechLang();
-
-  useEffect(() => {
-    void browserSpeechAvailability(lang).then(setAvailability).catch((e: unknown) => {
-      toastError("Could not check on-device speech", { cause: e });
-    });
-  }, [lang]);
+  const availability = useBrowserSpeechAvailability();
 
   // Still checking, or this browser cannot run it: offer nothing. A device
   // that already chose it keeps the row, so the check and the reason show.
   if (!chosen && (availability === null || availability === "unavailable")) return null;
 
   const download = () => {
-    setAvailability("downloading");
-    void installBrowserSpeech(lang)
+    void installBrowserSpeech(browserSpeechLang())
       .then((installed) => {
         if (!installed) toastError("The on-device speech download did not finish");
-        return browserSpeechAvailability(lang);
       })
-      .then(setAvailability)
       .catch((e: unknown) => {
         toastError("The on-device speech download failed", { cause: e });
-        setAvailability("downloadable");
       });
   };
+  // Store the choice even when the default already checks this row: an
+  // explicit choice keeps on-device live text if the pack goes away.
   const choose = () => {
-    if (!chosen && !setLiveEngine("browser")) {
+    if (storedLiveEngine() !== "browser" && !setLiveEngine("browser")) {
       toastError("This browser would not save the choice");
       return;
     }

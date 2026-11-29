@@ -17,11 +17,18 @@
 import {
   browserSpeechAvailability,
   browserSpeechLang,
-  liveEngine,
+  markOnDeviceFailed,
+  onDeviceFailedOnThisPage,
+  resolveLiveEngine,
   speechRecognitionCtor,
+  storedLiveEngine,
+  type BrowserSpeechAvailability,
   type SpeechRecognitionCtor,
   type SpeechRecognitionLike,
+  type StoredLiveEngine,
 } from "../../lib/audio/live-engine";
+import { getMicLevel } from "../../lib/audio/mic-level";
+import { noteOnDeviceOfferEligible } from "../../lib/audio/on-device-offer";
 import type { ServiceCallbacks } from "./transcription-connections";
 
 /** How long a word must stay unchanged before it counts as final. */
@@ -30,6 +37,20 @@ const STABILITY_TICK_MS = 200;
 /** Restarts closer together than this count toward {@link MAX_RAPID_RESTARTS}. */
 const RAPID_RESTART_MS = 1000;
 const MAX_RAPID_RESTARTS = 5;
+/**
+ * Stall guard (plan:live-text-default, Track 3): the recognizer can stop
+ * returning results with no error and no `end`. Time the mic hears speech
+ * with no result adds up; at this much, the recognizer is replaced.
+ */
+export const STALL_MS = 4000;
+/** Stall restarts per segment before giving up; noise that never yields words must not restart forever. */
+export const MAX_STALL_RESTARTS = 3;
+/**
+ * Mic level that counts as hearing speech: about 15/255 average frequency
+ * magnitude through `MicCapture.readLevel`'s curve. Not yet calibrated
+ * against a real microphone's noise floor.
+ */
+const SPEECH_LEVEL = 0.5;
 /** Errors a restart would only repeat. */
 const FATAL_ERRORS: ReadonlySet<string> = new Set(["not-allowed", "service-not-allowed", "language-not-supported", "audio-capture"]);
 
@@ -57,6 +78,11 @@ class StablePrefix {
   }
 }
 
+function repeatEvery(tick: () => void, ms: number): () => void {
+  const id = setInterval(tick, ms);
+  return () => clearInterval(id);
+}
+
 function splitWords(text: string): string[] {
   return text.split(/\s+/).filter((word) => word !== "");
 }
@@ -67,8 +93,10 @@ export class BrowserSpeechLink {
   private readonly listen: (recognizer: SpeechRecognitionLike) => void;
   private readonly callbacks: ServiceCallbacks;
   private readonly now: () => number;
+  private readonly heard: () => boolean;
   private recognizer: SpeechRecognitionLike | null = null;
-  private tick: ReturnType<typeof setInterval> | null = null;
+  private readonly repeat: (tick: () => void, ms: number) => () => void;
+  private stopTicking: (() => void) | null = null;
   private wanted = true;
   private fatal = false;
   /** Text from recognizer instances that have ended. */
@@ -79,18 +107,33 @@ export class BrowserSpeechLink {
   private lastStartAt = Number.NEGATIVE_INFINITY;
   private rapidRestarts = 0;
   private lastEmitted = "";
+  /** Speech the mic heard since the last result or new recognizer. */
+  private unansweredMs = 0;
+  private stallRestarts = 0;
 
-  constructor(opts: { ctor: SpeechRecognitionCtor; lang: string; listen: (recognizer: SpeechRecognitionLike) => void; callbacks: ServiceCallbacks; now?: () => number }) {
+  constructor(opts: {
+    ctor: SpeechRecognitionCtor;
+    lang: string;
+    listen: (recognizer: SpeechRecognitionLike) => void;
+    callbacks: ServiceCallbacks;
+    /** Whether the mic hears speech now (not held, level above the floor). */
+    heard: () => boolean;
+    now?: () => number;
+    /** Repeats `tick` every `ms`; returns a stop. Defaults to `setInterval`. */
+    repeat?: (tick: () => void, ms: number) => () => void;
+  }) {
     this.ctor = opts.ctor;
     this.lang = opts.lang;
     this.listen = opts.listen;
     this.callbacks = opts.callbacks;
     this.now = opts.now ?? (() => performance.now());
+    this.heard = opts.heard;
+    this.repeat = opts.repeat ?? repeatEvery;
   }
 
   start(): void {
     this.spawn();
-    this.tick = setInterval(() => this.emit(), STABILITY_TICK_MS);
+    this.stopTicking = this.repeat(() => this.onTick(), STABILITY_TICK_MS);
   }
 
   private spawn(): void {
@@ -101,6 +144,7 @@ export class BrowserSpeechLink {
       this.giveUp("The browser's speech recognizer keeps stopping");
       return;
     }
+    this.unansweredMs = 0;
     const recognizer = new this.ctor();
     recognizer.lang = this.lang;
     recognizer.continuous = true;
@@ -127,6 +171,7 @@ export class BrowserSpeechLink {
       const words = splitWords(result[0]?.transcript ?? "");
       (result.isFinal ? final : interim).push(...words);
     }
+    this.unansweredMs = 0;
     this.instanceFinal = final;
     this.instanceInterim = interim;
     this.stable.update(interim, this.now());
@@ -142,6 +187,32 @@ export class BrowserSpeechLink {
       this.spawn();
     } catch (e) {
       console.error("[realtime-transcription] browser speech restart failed:", e);
+      this.giveUp("The browser's speech recognizer could not restart");
+    }
+  }
+
+  private onTick(): void {
+    if (this.recognizer !== null && this.heard()) {
+      this.unansweredMs += STABILITY_TICK_MS;
+      if (this.unansweredMs >= STALL_MS) this.onStall();
+    }
+    this.emit();
+  }
+
+  /** The recognizer went quiet while the mic heard speech: replace it, keeping its text. */
+  private onStall(): void {
+    this.stallRestarts++;
+    if (this.stallRestarts > MAX_STALL_RESTARTS) {
+      this.giveUp("On-device live text stopped responding");
+      return;
+    }
+    console.warn(`[realtime-transcription] browser speech returned nothing for ${String(STALL_MS)} ms of speech; restarting (${String(this.stallRestarts)}/${String(MAX_STALL_RESTARTS)})`);
+    this.dropRecognizer();
+    this.foldInstance();
+    try {
+      this.spawn();
+    } catch (e) {
+      console.error("[realtime-transcription] browser speech restart after a stall failed:", e);
       this.giveUp("The browser's speech recognizer could not restart");
     }
   }
@@ -181,10 +252,14 @@ export class BrowserSpeechLink {
   /** Stop without touching text (the segment is being discarded). */
   detach(): void {
     this.wanted = false;
-    if (this.tick !== null) {
-      clearInterval(this.tick);
-      this.tick = null;
+    if (this.stopTicking !== null) {
+      this.stopTicking();
+      this.stopTicking = null;
     }
+    this.dropRecognizer();
+  }
+
+  private dropRecognizer(): void {
     const recognizer = this.recognizer;
     this.recognizer = null;
     if (recognizer === null) return;
@@ -195,40 +270,95 @@ export class BrowserSpeechLink {
   }
 }
 
+/** What {@link startBrowserSpeech} reads from the page; a test passes its own. */
+export interface BrowserSpeechEnv {
+  stored: StoredLiveEngine;
+  ctor: SpeechRecognitionCtor | null;
+  lang: string;
+  availability: () => Promise<BrowserSpeechAvailability>;
+  onDeviceFailed: boolean;
+  /** A default on-device start failed. */
+  markFailed: () => void;
+  /** The segment used the service only because the pack is missing. */
+  noteOffer: () => void;
+}
+
+function pageEnv(): BrowserSpeechEnv {
+  const lang = browserSpeechLang();
+  return {
+    stored: storedLiveEngine(),
+    ctor: speechRecognitionCtor(),
+    lang,
+    availability: () => browserSpeechAvailability(lang),
+    onDeviceFailed: onDeviceFailedOnThisPage(),
+    markFailed: markOnDeviceFailed,
+    noteOffer: noteOnDeviceOfferEligible,
+  };
+}
+
+export type BrowserSpeechStart = BrowserSpeechLink | "use-service" | { unavailable: true; notice: string };
+
 /**
- * The on-device engine for a segment. `"not-opted-in"` means this device uses
- * the box's service as usual. `unavailable` means it opted in but the engine
- * cannot run: the segment records with no live text rather than sending live
- * audio to a provider the person chose not to use, and `notice` tells them.
+ * The live engine for a segment (plan:live-text-default). `"use-service"`
+ * means the box's streaming service: the device chose it, or has no choice
+ * and no usable on-device pack, or the default on-device engine failed to
+ * start. `unavailable` means the device chose on-device but it cannot run:
+ * the segment records with no live text rather than sending live audio to a
+ * provider the person chose not to use, and `notice` tells them.
  */
 export async function startBrowserSpeech(opts: {
   track: () => MediaStreamTrack | null;
+  held: () => boolean;
   callbacks: ServiceCallbacks;
   stillWanted: () => boolean;
-}): Promise<BrowserSpeechLink | "not-opted-in" | { unavailable: true; notice: string }> {
-  if (liveEngine() !== "browser") return "not-opted-in";
-  const ctor = speechRecognitionCtor();
-  const lang = browserSpeechLang();
-  const availability = await browserSpeechAvailability(lang).catch((e: unknown) => {
+  env?: BrowserSpeechEnv;
+}): Promise<BrowserSpeechStart> {
+  const env = opts.env ?? pageEnv();
+  // No choice and no on-device recognizer (Safari, Firefox): nothing to ask.
+  if (env.stored === "service" || (env.stored === null && env.ctor === null)) return "use-service";
+  const availability = await env.availability().catch((e: unknown) => {
     console.warn("[realtime-transcription] browser speech availability check failed:", e);
     return "unavailable" as const;
   });
+  const decision = resolveLiveEngine({ stored: env.stored, availability, onDeviceFailed: env.onDeviceFailed });
+  if (decision.engine === "service") {
+    if (decision.offer) env.noteOffer();
+    return "use-service";
+  }
   const notice = availability === "downloadable" || availability === "downloading"
     ? "No live text: on-device speech isn't downloaded. Get it in Voice settings. Still recording."
     : "No live text: on-device speech isn't available here. Still recording.";
-  if (!opts.stillWanted()) return { unavailable: true, notice };
-  const track = availability === "available" ? opts.track() : null;
-  if (ctor === null || track === null) {
-    console.warn(`[realtime-transcription] browser speech not ready (${availability}, ${lang}); recording without live text`);
-    return { unavailable: true, notice };
+  const failed = (message: string): BrowserSpeechStart => {
+    if (decision.chosen) return { unavailable: true, notice: message };
+    env.markFailed();
+    return "use-service";
+  };
+  // Stopped while the check ran: the actor opens nothing either way.
+  if (!opts.stillWanted()) return decision.chosen ? { unavailable: true, notice } : "use-service";
+  if (env.ctor === null || availability !== "available") {
+    console.warn(`[realtime-transcription] browser speech not ready (${availability}, ${env.lang}); recording without live text`);
+    return failed(notice);
   }
-  const link = new BrowserSpeechLink({ ctor, lang, listen: (recognizer) => recognizer.start(track), callbacks: opts.callbacks });
+  const ctor = env.ctor;
+  let link: BrowserSpeechLink | null = null;
   try {
+    const track = opts.track();
+    if (track === null) {
+      console.warn(`[realtime-transcription] browser speech has no mic track (${env.lang})`);
+      return failed(notice);
+    }
+    link = new BrowserSpeechLink({
+      ctor,
+      lang: env.lang,
+      listen: (recognizer) => recognizer.start(track),
+      callbacks: opts.callbacks,
+      heard: () => !opts.held() && getMicLevel() >= SPEECH_LEVEL,
+    });
     link.start();
   } catch (e) {
-    console.error("[realtime-transcription] browser speech failed to start; recording without live text:", e);
-    link.detach();
-    return { unavailable: true, notice: "No live text: on-device speech failed to start. Still recording." };
+    console.error("[realtime-transcription] browser speech failed to start:", e);
+    link?.detach();
+    return failed("No live text: on-device speech failed to start. Still recording.");
   }
   return link;
 }
