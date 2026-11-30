@@ -24,7 +24,7 @@ const CANVAS_LOOP_DIR = join(PACKAGE_ROOT, "..", "canvas-loop");
 /** canvas-loop's topic files (`docs/<topic>.md`), in its start file's index order. A test checks this against `docs/`. */
 export const CANVAS_LOOP_TOPICS = [
   "contract", "input-messages", "input-hits", "input-params", "embed-html", "html-layer",
-  "draw-basics", "draw-styles", "draw-shapes", "draw-text", "draw-layout", "draw-pictures", "draw-images",
+  "draw-basics", "draw-styles", "draw-shapes", "draw-text", "draw-layout", "draw-pictures", "draw-images", "stills",
   "motion", "helpers", "sound-voices", "sound-samples", "perf",
   "brush-strokes", "brush-gestures", "effects", "effect-shader", "effect-glow", "light",
 ] as const;
