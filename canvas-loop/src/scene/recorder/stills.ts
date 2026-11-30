@@ -87,7 +87,12 @@ export class StillTable {
   /** Refuse `call` inside a still's `draw`. */
   refuse(call: string): void {
     if (this.#body === 0) return;
-    const why = call === "text" ? "the image is drawn with other fonts than the viewer's; draw labels on the canvas, outside the still" : "a still holds only drawing";
+    const why =
+      call === "text"
+        ? "the image is drawn with other fonts than the viewer's; draw labels on the canvas, outside the still"
+        : call === "textWidth" || call === "textBounds"
+          ? "a build measures with other fonts than the viewer's; keep layout that follows text on the canvas"
+          : "a still holds only drawing";
     throw new SketchUsageError({ detail: `v.${call} inside a still's draw: ${why}` });
   }
 

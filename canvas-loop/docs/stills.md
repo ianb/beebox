@@ -127,9 +127,15 @@ or drop `under` to draw the still on the canvas
   passes behind. On a map: the ground, water and roads.
 - **On the canvas, in the group:** anything that moves, and a fixed thing
   that a moving thing passes behind. The under plane is beneath
-  everything, so nothing passes behind a part of it. On a map: buildings
-  and trees stay on the canvas if cars pass behind them. A fixed part on
-  the canvas goes in a `v.picture` with no `deps`.
+  everything, so nothing passes behind a part of it. A fixed part on the
+  canvas goes in a `v.picture` with no `deps`.
+- **Buildings and trees: a choice.** On the canvas, cars pass behind
+  them. In the still, cars draw over them, and the figure uses much less
+  memory: on one illustrated map, page and GPU memory fell about 300 MB at
+  `scale` 4 with them in the still, and did not fall with only the ground
+  there. Hit shapes for them stay on the canvas. A look that fades or
+  masks them (a highlight) drops `under` while it shows, so the still
+  draws live for that time.
 - A still may place the sketch's image files with `v.image`: a build
   decodes them as a run does.
 - Paint every pixel of the still's rectangle: start its drawing with a
@@ -147,8 +153,9 @@ export const stills = { "ground-summer": ground("summer"), "ground-winter": grou
 ## What a still's draw may read
 
 - A still's `draw` gets a `StillView`: no model, no params and no `u`. It
-  may not call `v.text`, `v.control`, `v.popup`, `v.buttons`, `v.log`,
-  `v.snapshot`, `v.cursor` or `v.still`, nor give a drawing a `name`;
+  may not call `v.text`, `v.textWidth`, `v.textBounds`, `v.control`,
+  `v.popup`, `v.buttons`, `v.log`, `v.snapshot`, `v.cursor` or
+  `v.still`, nor give a drawing a `name`;
   `v.noise` uses seed 0, and `v.width` and `v.height` are the still's
   size. Read only what the declaration closes over and never reassigns:
   a palette variable set from params at mount gives the still the value
@@ -156,10 +163,9 @@ export const stills = { "ground-summer": ground("summer"), "ground-winter": grou
 - Text is refused because a built image is drawn with other fonts than
   the viewer's. A name is refused because an image takes no pointer.
   Draw labels and hit shapes on the canvas.
-- Do not call `v.textWidth` or `v.textBounds` in a still's `draw`. The
-  runtime does not refuse them, and their results depend on the fonts,
-  so the image and the live drawing can differ. Layout that follows
-  text stays on the canvas.
+- Text measuring is refused for the same reason: a build measures with
+  other fonts. Layout that follows text (a sign board sized to its
+  label) stays on the canvas.
 - The runtime refuses text, names and those calls. It cannot see a read
   of outside state, and raises no error for this:
 
