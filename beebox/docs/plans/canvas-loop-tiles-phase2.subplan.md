@@ -1,11 +1,13 @@
 ---
 title: "canvas-loop stills Phase 2: tiled levels"
-status: draft
+status: partial
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md
 ---
 # canvas-loop stills Phase 2: tiled levels
+
+**Where it stands (2026-11-30):** Built and tested headless and in headless Chrome: tiled levels in the stills build, the tile layer in FigureView (coarse tile first, finer tiles by distance from the view center), and the Bee Box host. Night multiply under a placement also shipped. Still open, all manual: a phone check, a windowed desktop Chrome check, and the drift-grid registration check (acceptance item 5) with tiles.
 
 Phase 1 of [canvas-loop stills](canvas-loop-tiles.md) builds each still as one WebP image and shows it under the canvas. This subplan replaces the one image with a pyramid of 512-texel tiles, and the browser layer shows only the tiles in view at the level the zoom needs.
 

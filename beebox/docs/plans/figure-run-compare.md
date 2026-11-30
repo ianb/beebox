@@ -6,7 +6,7 @@ issues: []
 ---
 # Figure runs: snapshot-only captures, kept output, and version comparison
 
-**Where it stands:** Phase 1 shipped in full: snapshot-only captures, `--out`, `--input-frames`/`--every`, elapsed time and child peak memory. Phase 2 (`--at <rev>`, `bbx figure diff`) is not built.
+**Where it stands:** Phase 1 shipped in full: snapshot-only captures, `--out`, `--input-frames`/`--every`, elapsed time and child peak memory. Phase 2a (`bbx figure diff`) shipped; `--at <rev>` is not built (the pilot gave no case for it).
 
 
 `bbx figure run` writes many frame images that agents never open, and each run overwrites the last one's output. Phase 1 of this plan makes `bbx figure run` capture only its snapshots, print each snapshot label with its image path, keep a run's output in a new folder the agent names, and print the render's peak memory and the run's elapsed time. The figure guidance gains a before/after recipe. Phase 2 (rendering a past git revision, and a label-matched diff) is sketched here with its requirements. It is re-planned after a real before/after pilot on a large figure.
