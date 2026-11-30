@@ -5,7 +5,7 @@
 // coarsest level's tiles are all attached, beneath; the level nearest the
 // frame's zoom has the tiles in view plus one tile of margin attached, and
 // every other level none. A tile is an `<img>` at its texel offset and size
-// (overlap included), hidden until it has decoded. Loads go through
+// (overlap included), hidden until it has loaded. Loads go through
 // `TileLoads`: at most 6 at a time, the coarsest level first and then the
 // tiles nearest the view's center. A tile that fails stays out and the
 // coarser level shows there; the console warns once per still.
@@ -37,8 +37,32 @@ export function css(el: HTMLElement, a: { property: string; value: string }): vo
 const transformOf = (t: UnderImageTransform): string => `translate(${String(t.translate[0])}px, ${String(t.translate[1])}px) scale(${String(t.scale[0])}, ${String(t.scale[1])})`;
 
 /**
+ * Load `url` into `img`: resolves on its `load` event, rejects on `error`.
+ * Not `img.decode()`: on the map, tiles loaded with `decode()` left about
+ * 180 MB of decoded images in the page after a pan and pinch, against about
+ * 100 MB with load events.
+ */
+function loaded(img: HTMLImageElement, url: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    img.addEventListener("load", () => resolve(), { once: true });
+    img.addEventListener("error", (event) => reject(new TileLoadError({ url, event })), { once: true });
+    img.src = url;
+  });
+}
+
+/** A tile image that did not load (a 404 after a sweep, the network). */
+class TileLoadError extends Error {
+  name = "TileLoadError";
+  readonly event: unknown;
+  constructor(options: { url: string; event: unknown }) {
+    super(`canvas-loop: tile ${options.url} did not load`);
+    this.event = options.event;
+  }
+}
+
+/**
  * The tile loads of one under layer: a queue that each frame replaces, at
- * most `TILE_LOADS` in flight. A tile shows once its `decode()` resolves;
+ * most `TILE_LOADS` in flight. A tile shows once it has loaded;
  * a load that settles after its tile was dropped, or after teardown, is
  * ignored.
  */
@@ -66,8 +90,7 @@ export class TileLoads {
       if (tile.state !== "queued") continue;
       tile.state = "loading";
       this.#inFlight++;
-      tile.img.src = tile.url;
-      tile.img.decode().then(
+      loaded(tile.img, tile.url).then(
         () => this.#settled(tile, undefined),
         (error: unknown) => this.#settled(tile, { error }),
       );
