@@ -1,5 +1,5 @@
 /**
- * `bbx figure stills <card> [--check]`: build the images of a canvas-loop
+ * `bbx figure stills <card> [--check]`: build the tiles of a canvas-loop
  * figure's stills into the box's cache, `_tmp/figure-stills/<fingerprint>/`
  * (`core/figure-stills-cache.ts`). The entry is type-checked and compiled
  * as `bbx figure run` does; the fingerprint is of the bytes that compile
@@ -12,7 +12,7 @@
  */
 import { Command } from "commander";
 import { randomUUID } from "node:crypto";
-import { readStillManifest, STILL_MANIFEST } from "@ianbicking/canvas-loop";
+import { readStillManifest, STILL_MANIFEST, stillTileFiles, type BuiltStill } from "@ianbicking/canvas-loop";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
 import { publishStills, STILLS_CACHE, StillsCacheError, readPublishedStills, stillsFingerprint, stillsSetPath } from "../../../core/figure-stills-cache.js";
@@ -104,19 +104,29 @@ async function runChild(a: { boxRoot: string; jobDir: string; job: Omit<StillsJo
   return { result: childResult(exit), notes };
 }
 
-/** One line per declared still for `--check`: built (its file checked), live only, or not built. */
+const plural = (n: number, noun: string): string => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
+
+/** The `--check` line for one built still: its levels and tiles, or the first tile file missing. */
+function builtLine(a: { boxRoot: string; set: string; name: string; still: Extract<BuiltStill, { built: true }> }): { line: string; whole: boolean } {
+  const dir = `${a.set}/${a.still.dir}`;
+  const files = stillTileFiles(a.still);
+  const missing = files.find((file) => !existsSync(path.join(a.boxRoot, dir, file)));
+  if (missing !== undefined) return { line: `${a.name}: missing ${dir}/${missing}; remove ${a.set}/ and build again`, whole: false };
+  return { line: `${a.name}: built, ${String(a.still.width)}×${String(a.still.height)} texels in ${plural(a.still.levels, "level")}, ${plural(files.length, "tile")} (${dir}/)`, whole: true };
+}
+
+/** One line per declared still for `--check`: built (every tile file checked), live only, or not built. */
 async function checkLines(a: { boxRoot: string; fingerprint: string; declared: readonly string[] | undefined }): Promise<{ lines: string[]; whole: boolean }> {
   const manifest = await readPublishedStills(a.boxRoot, { fingerprint: a.fingerprint });
-  const dir = stillsSetPath(a.fingerprint);
-  if (manifest === null && existsSync(path.join(a.boxRoot, dir))) return { lines: [`${dir}/ has no ${STILL_MANIFEST}; remove it and build again`], whole: false };
+  const set = stillsSetPath(a.fingerprint);
+  if (manifest === null && existsSync(path.join(a.boxRoot, set))) return { lines: [`${set}/ has no ${STILL_MANIFEST}; remove it and build again`], whole: false };
   if (manifest === null) return { lines: (a.declared ?? []).map((name) => `${name}: not built`), whole: false };
   let whole = true;
   const lines = Object.entries(manifest.stills).map(([name, still]) => {
     if (!still.built) return `${name}: live only: ${still.why}`;
-    const file = `${dir}/${still.file}`;
-    if (existsSync(path.join(a.boxRoot, file))) return `${name}: built, ${String(still.width)}×${String(still.height)} texels (${file})`;
-    whole = false;
-    return `${name}: missing ${file}; remove ${dir}/ and build again`;
+    const checked = builtLine({ boxRoot: a.boxRoot, set, name, still });
+    whole &&= checked.whole;
+    return checked.line;
   });
   return { lines, whole };
 }
@@ -176,7 +186,7 @@ export function reportStills(result: FigureStillsResult): void {
 const DEFAULT_TIMEOUT_MS = 300_000;
 
 export const figureStillsCommand = new Command("stills")
-  .description("Build the images of a canvas-loop figure's stills (its `stills` export) into _tmp/figure-stills/<fingerprint>/, keyed by the exact code and image bytes; the browser shows them under the canvas until the code changes. --check builds nothing and reports each still")
+  .description("Build the tiled images of a canvas-loop figure's stills (its `stills` export) into _tmp/figure-stills/<fingerprint>/, keyed by the exact code and image bytes; the browser shows them under the canvas until the code changes. --check builds nothing and reports each still")
   .argument("<card>", "Figure card path (box-relative)")
   .option("--check", "Print the fingerprint and, for each declared still, built, live only (with why) or not built; exit non-zero unless the set is built and whole")
   .option("--timeout <ms>", "Stop the build after this long", String(DEFAULT_TIMEOUT_MS))

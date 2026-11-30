@@ -7,7 +7,10 @@ import type { StillDecl, StillsDecl } from "../../core/tea.js";
 export const DEFAULT_STILL_SCALE = 2;
 
 /** The longest side, in texels, of a still's image: each side × scale at most this. */
-export const STILL_MAX_TEXELS = 8192;
+export const STILL_MAX_TEXELS = 16384;
+
+/** A built still's tiles are this many texels across (edge tiles smaller), plus one texel of overlap toward each right or bottom neighbor. */
+export const TILE = 512;
 
 /** A still's name: lowercase letters, digits and dashes, starting with a letter (it names a file). */
 export const STILL_NAME = /^[a-z][a-z0-9-]*$/u;
@@ -23,6 +26,49 @@ const isPlainObject = (raw: unknown): raw is Record<string, unknown> => {
 /** A still's image size in texels: each side × scale, up to a whole texel. */
 export function stillTexels(decl: { width: number; height: number; scale: number }): { width: number; height: number } {
   return { width: Math.ceil(decl.width * decl.scale), height: Math.ceil(decl.height * decl.scale) };
+}
+
+/**
+ * One level of a still's tiles (plan:canvas-loop-tiles-phase2.subplan): the still
+ * drawn at `scale` texels per unit, `scale / 2^k` of the declaration's, into
+ * a `width` × `height` raster cut into `cols` × `rows` tiles. `k = 0` is the
+ * finest.
+ */
+export interface StillLevel {
+  readonly k: number;
+  readonly scale: number;
+  readonly width: number;
+  readonly height: number;
+  readonly cols: number;
+  readonly rows: number;
+}
+
+/**
+ * A still's levels, finest first: each halves the one before, its raster
+ * whole texels up from the declared size, down to the first that fits one
+ * tile. The level-0 raster is the still's image size (`stillTexels`); a
+ * level's raster is also level 0's halved and rounded up, so a manifest's
+ * texel size gives the same levels.
+ */
+export function stillLevels(decl: { width: number; height: number; scale: number }): StillLevel[] {
+  const texels = stillTexels(decl);
+  const out: StillLevel[] = [];
+  for (let k = 0; ; k++) {
+    const div = 2 ** k;
+    const width = Math.ceil(texels.width / div);
+    const height = Math.ceil(texels.height / div);
+    out.push({ k, scale: decl.scale / div, width, height, cols: Math.ceil(width / TILE), rows: Math.ceil(height / TILE) });
+    if (width <= TILE && height <= TILE) return out;
+  }
+}
+
+/** Tile (`col`, `row`) of `level` in its raster's texels: 512 across, cut short at the edge, one texel more where a neighbor follows. */
+export function tileRect(level: StillLevel, at: { col: number; row: number }): { x: number; y: number; width: number; height: number } {
+  const x = at.col * TILE;
+  const y = at.row * TILE;
+  const overlapX = at.col < level.cols - 1 ? 1 : 0;
+  const overlapY = at.row < level.rows - 1 ? 1 : 0;
+  return { x, y, width: Math.min(TILE, level.width - x) + overlapX, height: Math.min(TILE, level.height - y) + overlapY };
 }
 
 /** Why one declaration is refused, or the declaration with its scale filled in. */
