@@ -187,7 +187,8 @@ function cropPair(a: Frame, args: { b: Frame; region: Region }): Buffer {
 /** One line of numbers about the change. */
 export function statsLine(stats: DiffStats): string {
   const pct = ((100 * stats.changed) / stats.total).toFixed(1);
-  const where = stats.bounds === undefined ? "nothing changed" : `changed area x=${stats.bounds.x} y=${stats.bounds.y} ${stats.bounds.w}×${stats.bounds.h}`;
+  // Under the threshold is not the same as equal: a faint change still says so.
+  const where = stats.bounds !== undefined ? `changed area x=${stats.bounds.x} y=${stats.bounds.y} ${stats.bounds.w}×${stats.bounds.h}` : stats.identical ? "nothing changed" : "no pixel above the threshold, but not pixel-identical";
   return `${stats.changed} px changed (${pct}%), ${where}, mean channel delta ${stats.meanDelta.toFixed(2)}`;
 }
 

@@ -25,6 +25,8 @@ void test("outPathProblem accepts a new folder below _tmp/ and names what is wro
   t.check(outPathProblem("_tmp/figure-run/content/figs/Dot/out/before"), "--out _tmp/figure-run/content/figs/Dot/out/before: _tmp/figure-run/ holds the default runs, which replace their folders; name a folder elsewhere under _tmp/");
   t.check(outPathProblem("_tmp/cmp/.figure-staging-0a1b2c3d/x"), "--out _tmp/cmp/.figure-staging-0a1b2c3d/x: .figure-staging-… folders are other runs' staging; name another folder");
   t.check(outPathProblem("_tmp/FIGURE-RUN/x"), any(String).includes("_tmp/figure-run/ holds the default runs"));
+  // bbx figure diff replaces _tmp/figure-diff/ whole, so a kept run there would be deleted by the next diff.
+  t.check(outPathProblem("_tmp/Figure-Diff/baseline"), "--out _tmp/Figure-Diff/baseline: _tmp/figure-diff/ holds bbx figure diff's views, which each diff replaces; name a folder elsewhere under _tmp/");
   t.check(outPathProblem("_tmp/cmp/.FIGURE-STAGING-0A1B2C3D/x"), any(String).includes("folders are other runs' staging"));
   t.check(outPathProblem("_tmp/a/_config/b"), '--out _tmp/a/_config/b: "_config" is a reserved box-area name; drop it from the path');
 });

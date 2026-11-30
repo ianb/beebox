@@ -21,6 +21,9 @@ void test("labelFiles maps each label to its one image; a label on two images, u
     { frame: 4, labels: ["start"], file: "frame-0004.png", fallback: false },
     // An unchanged frame reuses the earlier PNG: two labels on one image both match.
     { frame: 6, labels: ["still start"], file: "frame-0004.png", fallback: false },
+    // One label on two frames is ambiguous even when the second frame reused the first one's PNG.
+    { frame: 7, labels: ["again"], file: "frame-0007.png", fallback: false },
+    { frame: 7, labels: ["again"], file: "frame-0007.png", fallback: false },
     { frame: 8, labels: ["twice"], file: "frame-0008.png", fallback: false },
     { frame: 9, labels: ["twice"], file: "frame-0009.png", fallback: false },
     { frame: 10, labels: [], file: "frame-0010.png", fallback: false },
@@ -28,7 +31,7 @@ void test("labelFiles maps each label to its one image; a label on two images, u
   ]);
   const { files, ambiguous } = labelFiles(record);
   t.check(Object.fromEntries(files), { start: "frame-0004.png", "still start": "frame-0004.png" });
-  t.check(ambiguous, ["twice"]);
+  t.check(ambiguous, ["again", "twice"]);
 });
 
 /** A 4×2 PNG filled with `color`, one pixel optionally set to `dot`. */
@@ -50,6 +53,7 @@ async function folder(box: string, a: { rel: string; record: RunRecord; images: 
   const dir = path.join(box, a.rel);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(path.join(dir, RUN_RECORD), JSON.stringify(record));
+  await fs.writeFile(path.join(dir, "transcript.md"), "");
   for (const [file, [color, dot]] of Object.entries(images)) await png(path.join(dir, file), { color, dot });
 }
 
@@ -75,12 +79,14 @@ void test("figureDiff: identical pairs, changed pairs with their views, and what
       { label: "legend", kind: "identical" },
       { label: "zoomed", kind: "changed", line: "1 px changed (12.5%), changed area x=1 y=1 1×1, mean channel delta 25.50", views: "_tmp/figure-diff/zoomed", aboveThreshold: 1 },
       // A change of 3 in one channel is under the diff's threshold of 8, and still not "identical".
-      { label: "faint", kind: "changed", line: "0 px above the threshold, but not pixel-identical (mean channel delta 0.38)", views: "_tmp/figure-diff/faint", aboveThreshold: 0 },
+      { label: "faint", kind: "changed", line: "0 px changed (0.0%), no pixel above the threshold, but not pixel-identical, mean channel delta 0.38", views: "_tmp/figure-diff/faint", aboveThreshold: 0 },
     ],
     unmatched: ['"gone": only in _tmp/cmp/before', '"new": only in _tmp/cmp/after'],
   });
   t.check(existsSync(path.join(box, DIFF_DIR, "zoomed", "side-by-side.png")), true);
   t.check(existsSync(path.join(box, DIFF_DIR, "legend")), false);
+  // The views were staged and published whole: no staging folder is left in _tmp/.
+  t.check((await fs.readdir(path.join(box, "_tmp"))).toSorted(), [".gitkeep", "cmp", "figure-diff"]);
 });
 
 void test("figureDiff refuses a failed run, a folder with no run.json, and a folder inside _tmp/figure-diff/", async (t) => {
@@ -90,9 +96,12 @@ void test("figureDiff refuses a failed run, a folder with no run.json, and a fol
   await folder(box, { rel: "_tmp/cmp/ok", record: run([]), images: {} });
   await folder(box, { rel: "_tmp/cmp/failed", record: run([], { failed: true }), images: {} });
   await fs.mkdir(path.join(box, "_tmp/cmp/plain"), { recursive: true });
+  await folder(box, { rel: "_tmp/cmp/partial", record: run([{ frame: 4, labels: ["legend"], file: "frame-0004.png", fallback: false }]), images: {} });
   await t.checkThrows(() => figureDiff({ boxRoot: box, before: "_tmp/cmp/failed", after: "_tmp/cmp/ok" }), "FigureRunError: _tmp/cmp/failed: that run failed; compare two runs that finished without errors");
   await t.checkThrows(() => figureDiff({ boxRoot: box, before: "_tmp/cmp/ok", after: "_tmp/cmp/plain" }), "FigureRunError: _tmp/cmp/plain: no run.json: not the output of a finished bbx figure run (or one from before run.json); run it again with --out");
   await t.checkThrows(() => figureDiff({ boxRoot: box, before: "_tmp/figure-diff/x", after: "_tmp/cmp/ok" }), "FigureRunError: _tmp/figure-diff/x: inside _tmp/figure-diff/, which each diff replaces; compare two bbx figure run --out folders");
+  // A record whose image is gone is a partial run, refused before anything is replaced.
+  await t.checkThrows(() => figureDiff({ boxRoot: box, before: "_tmp/cmp/partial", after: "_tmp/cmp/ok" }), "FigureRunError: _tmp/cmp/partial: incomplete, missing frame-0004.png; run it again with --out");
   await t.checkThrows(() => figureDiff({ boxRoot: box, before: "../elsewhere", after: "_tmp/cmp/ok" }), "FigureRunError: ../elsewhere: not a folder inside the box");
   // Two runs with no label in common: nothing compared, which the command reports as incomplete.
   t.check(await figureDiff({ boxRoot: box, before: "_tmp/cmp/ok", after: "_tmp/cmp/ok" }), { pairs: [], unmatched: [] });
