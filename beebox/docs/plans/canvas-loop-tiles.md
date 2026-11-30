@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop stills: a host-built image under the canvas"
-status: draft
+status: partial
 workstream: canvas-brushes
 issues:
   - ../../../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md
@@ -8,6 +8,8 @@ issues:
 # canvas-loop stills: a host-built image under the canvas
 
 A canvas-loop sketch declares a part of its scene that never moves as a **still**. A build step draws each still once into an image in a disposable cache. The browser shows an opaque bottom still as an `<img>` under a transparent canvas. The motivating figure is a large illustrated neighborhood map whose still layers cost about 1.1 GB of browser memory and drop frames.
+
+**Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the under layer in FigureView). Phase 2 is still future. The boxholder decided that an edit to any imported file invalidating the image stays a browser console warning; fingerprint narrowing is not planned now.
 
 The plan has two phases. **Phase 1** is one vertical slice, built next: one image per still, one resolution, an explicit build, the DOM layer, and the agent document, tried first on the real map with its occlusion kept correct. It assumes images load reliably. **Phase 2** is everything else, sketched only. It is planned again after Phase 1's measurements.
 
