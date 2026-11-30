@@ -48,7 +48,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   return [
     v.background("#a7c98b"),                                            // 1. a plain color
     v.at(camera, v.place(v.still("meadow"), 0, 0, { under: true })),    // 2. the still, alone in its v.at
-    v.group({}, v.at(camera, [boat(v, model), bridge(v)])),             // 3. one plain group: everything else
+    v.group({}, v.at(camera, [boat(v, boatX(model.t)), bridge(v)])),    // 3. one plain group: everything else
   ];
 }
 ```
@@ -67,6 +67,10 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   `v.pixels` with such a key is refused:
   `picture key "still:meadow": keys starting "still:" belong to v.still; give the picture another key`.
 
+- A Bee Box figure keeps its default-exported mount factory beneath
+  these exports. The example has none: do not drop yours when you copy
+  from it.
+
 Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under a boat and a bridge, panned by a drag.
 
 ## The frame shape
@@ -78,7 +82,8 @@ Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under 
   The `v.at` scopes around the placement only translate and scale the
   same on both axes; neither they nor the placement have a `name`, and
   the placement has no `opacity`, `blend`, `erase`, `tint`, `multiply` or
-  `material`. `v.popup` and `v.buttons` may sit anywhere. Everything else
+  `material`. `v.popup` and `v.buttons` go at the root of the frame or
+  in the group, not in the `v.at` around the placement. Everything else
   goes in the one group, so a blend, erase or smudge there never reads
   the still. Another placement of the same still (a minimap) draws as a
   picture does. Every headless run draws stills live.
@@ -86,7 +91,8 @@ Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under 
   canvas can read it. A `v.group` is one layer of its own: a `blend`, an
   `erase` or a smudge inside it reads only that layer. With everything
   else in the group, the browser with the image, the browser without it
-  and a headless run draw the same pixels.
+  and a headless run show the same picture, within the error of the
+  image's WebP encoding at quality 90.
 - A `multiply` shade in the group does not darken the still. A look that
   must read the backdrop drops `under`: the still then draws on the
   canvas as a picture, and no host shows it as an image.
@@ -146,6 +152,10 @@ export const stills = { "ground-summer": ground("summer"), "ground-winter": grou
 - Text is refused because a built image is drawn with other fonts than
   the viewer's. A name is refused because an image takes no pointer.
   Draw labels and hit shapes on the canvas.
+- Do not call `v.textWidth` or `v.textBounds` in a still's `draw`. The
+  runtime does not refuse them, and their results depend on the fonts,
+  so the image and the live drawing can differ. Layout that follows
+  text stays on the canvas.
 - The runtime refuses text, names and those calls. It cannot see a read
   of outside state, and raises no error for this:
 
@@ -196,18 +206,20 @@ figure:
 - `bbx figure stills <card> --check` builds nothing. It prints
   `fingerprint <fingerprint>` and one line per declared still:
   `<name>: built, <w>×<h> texels (<file>)`, `<name>: live only: <why>`
-  or `<name>: not built`. It exits non-zero when the set is not built or
-  a built file is missing.
+  or `<name>: not built`. A built still whose file is gone reads
+  `<name>: missing <file>; remove <dir>/ and build again`. It exits
+  non-zero when the set is not built or a built file is missing.
 - The fingerprint is a hash of the exact bytes of the entry and of every
   code, data and image file it imports. An edit to any of them gives a
   new fingerprint, and the old images are not used: the figure draws
   live, and the browser console says
-  `stills not built for this code: run bbx figure stills <card>`. Build
+  `figure <card>: stills not built for this code: run bbx figure stills <card>`. Build
   again after each edit. The sketch never writes a fingerprint, a hash
   or an image path.
-- Reload the page after an edit to a file the sketch imports. A page
-  that has not reloaded keeps its old module with the images that match
-  it.
+- An open figure does not notice a new build or a swept cache: reload
+  the page. Reload it too after an edit to a file the sketch imports. A
+  page that has not reloaded keeps its old module with the images that
+  match it.
 - `_tmp/figure-stills/` is a cache. It is not committed. Housekeeping
   removes a set a week after its build or its last use by a page. The
   figure then draws live until the next build, and `--check` says
@@ -229,7 +241,11 @@ figure:
 3. Run `bbx figure stills <card>` and read each still's texels and bytes
    and the build's peak. An image takes about width × height × 4 bytes
    of page memory once decoded: 1920×1280 texels is about 10 MB, and
-   8192×8192 about 268 MB. Then run `--check`.
-4. A headless run draws live, so its time and memory do not change when
-   an image is built. The gain is in the browser: open the card, see
-   that the console has no `stills not built` warning, and drag.
+   8192×8192 about 268 MB.
+4. Run `bbx figure stills <card> --check` and see `<name>: built` for
+   each still.
+5. `bbx figure run` draws live, so its time and memory do not change
+   after a build. The gain is in the browser. Reload the card, see that
+   the console does not say
+   `figure <card>: stills not built for this code: run bbx figure stills <card>`,
+   and make the same pan as before the build.
