@@ -195,14 +195,15 @@ export class SceneSurface implements DrawSurface {
   /** Draw and show `model` with `params`; `sounded` when a fold since the last draw started a sound (such a redraw is not idle). */
   draw(...[model, params, sounded]: [unknown, ParamValues<ParamsDecl>, boolean?]): Drawn {
     const rec = timed("draw.record", () => this.#record(model, params));
-    probe?.drew(rec.scene, rec.pictures);
+    // The scene the canvas presents (a built frame's foreground), so the probe ties its present to this draw; hits use `rec.scene`.
+    const shown = this.#under.shown(rec);
+    probe?.drew(shown, rec.pictures);
     this.records++;
     this.#costs.recorded(rec.pictures);
     for (const line of rec.logs) this.#log([line]);
     for (const w of rec.warnings) this.#log([`warning: ${w}`]);
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    const shown = this.#under.shown(rec);
     this.#htmlFor.set(shown, rec.html);
     this.#keptFrame = this.#frameNow();
     const frame = this.#keptFrame;
@@ -275,7 +276,8 @@ export class SceneSurface implements DrawSurface {
     try {
       // New shader effects compile before the canvas texture is taken: it is valid only until this task yields.
       const prepared = await renderer.prepare(scene);
-      if (this.#renderer !== renderer) return;
+      // Failed, torn down or asleep while preparing: no frame is submitted, so nothing shows the under layer again.
+      if (this.#renderer !== renderer || this.#state !== "awake") return;
       for (const w of this.#watch === undefined ? [] : prepared) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       const complete = this.#retries.takeComplete();
       const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture, complete, submitted: this.#under.submitted });

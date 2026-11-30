@@ -34,11 +34,12 @@ interface Camera {
   readonly x: number;
   readonly y: number;
   readonly s: number;
+  readonly bg?: string;
 }
 
 /** The under shape: background, the still under a camera, one group with a mark; at scale 0, the mark alone. */
 const framed = (v: View, cam: Camera): unknown => cam.s === 0 ? [v.rect(10, 10, 5, 5, { fill: "#ff0000" })] : [
-  v.background("#dfe8d8"),
+  v.background(cam.bg ?? "#dfe8d8"),
   v.at({ translate: [cam.x, cam.y], scale: cam.s }, v.place(v.still("ground"), 3, 2, { under: true })),
   v.group({}, [v.rect(10, 10, 5, 5, { fill: "#ff0000" })]),
 ];
@@ -98,9 +99,12 @@ test("foregroundOf: the group's children, with no background and no still placem
 });
 
 /** A renderer stand-in that hands each present's submitted frame on, after `gate`, unless the scene is marked to throw. */
-function standIn(a: { gate: () => Promise<void>; throws: () => boolean; presented: Scene[] }): () => SurfaceRenderer {
+function standIn(a: { gate: () => Promise<void>; throws: () => boolean; presented: Scene[]; prepared?: () => Promise<void> }): () => SurfaceRenderer {
   return () => ({
-    prepare: async () => [],
+    prepare: async () => {
+      await a.prepared?.();
+      return [];
+    },
     present: async (scene, o) => {
       await a.gate();
       if (a.throws()) throw new RangeError("encode failed before submit");
@@ -115,7 +119,7 @@ function standIn(a: { gate: () => Promise<void>; throws: () => boolean; presente
   });
 }
 
-function surface(a: { gate?: () => Promise<void>; throws?: () => boolean }): { s: SceneSurface; unders: (SubmittedUnder | undefined)[]; errors: unknown[]; presented: Scene[] } {
+function surface(a: { gate?: () => Promise<void>; throws?: () => boolean; prepared?: () => Promise<void> }): { s: SceneSurface; unders: (SubmittedUnder | undefined)[]; errors: unknown[]; presented: Scene[] } {
   const canvas = { width: SIZE.width, height: SIZE.height, style: {}, getContext: () => ({ configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({ width: canvas.width, height: canvas.height }) }) };
   const unders: (SubmittedUnder | undefined)[] = [];
   const errors: unknown[] = [];
@@ -136,7 +140,7 @@ function surface(a: { gate?: () => Promise<void>; throws?: () => boolean }): { s
     stills: STILLS,
     stillImages: new Set(["ground"]),
     onUnder: (u) => unders.push(u),
-    makeRenderer: standIn({ gate: a.gate ?? (async () => {}), throws: a.throws ?? (() => false), presented }),
+    makeRenderer: standIn({ gate: a.gate ?? (async () => {}), throws: a.throws ?? (() => false), presented, ...(a.prepared === undefined ? {} : { prepared: a.prepared }) }),
   });
   return { s, unders, errors, presented };
 }
@@ -187,7 +191,7 @@ test("a frame that throws before submit moves nothing; a frame with no under sti
 });
 
 /** A figure attached to a canvas inside a stage, its renderer handing submitted frames on; `fail` makes presents throw. */
-async function attached(a: { lease: FakeLease; fail: { now: boolean } }): Promise<{ stage: FakeElement; figure: AttachedSketch; errors: unknown[] }> {
+async function attached(a: { lease: FakeLease; fail: { now: boolean }; bg?: string }): Promise<{ stage: FakeElement; figure: AttachedSketch; errors: unknown[] }> {
   const stage = new FakeElement("div");
   stage.className = "cl-stage";
   const canvas = new FakeElement("canvas");
@@ -195,7 +199,7 @@ async function attached(a: { lease: FakeLease; fail: { now: boolean } }): Promis
   stage.append(canvas);
   canvas.getContext = () => ({ configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({ width: canvas.width, height: canvas.height }) });
   const errors: unknown[] = [];
-  const module = asPlaygroundModule({ canvas: SIZE, stills: STILLS, init: () => ({ x: 0, y: 0, s: 0.5 }), update: (m: Camera) => m, draw: (v: View, m: Camera) => framed(v, m) });
+  const module = asPlaygroundModule({ canvas: SIZE, stills: STILLS, init: () => ({ x: 0, y: 0, s: 0.5, ...(a.bg === undefined ? {} : { bg: a.bg }) }), update: (m: Camera) => m, draw: (v: View, m: Camera) => framed(v, m) });
   const figure = attachSketch(asHTMLCanvas(canvas), {
     module,
     seed: 1,
@@ -226,7 +230,7 @@ test("the layer: the stage's first child, one image at its natural size, moved p
   assert.deepEqual(stage.children.map((c) => c.tagName), ["div", "canvas"]);
   assert.ok(stage.classList.contains("cl-stage-under"), "the canvas is transparent while the layer shows");
   assert.equal(Reflect.get(layer, "hidden"), false);
-  assert.deepEqual([layer.style["left"], layer.style["top"], layer.style["width"], layer.style["height"], layer.style["backgroundColor"]], ["0px", "0px", "120px", "80px", "#dfe8d8"]);
+  assert.deepEqual([layer.style["left"], layer.style["top"], layer.style["width"], layer.style["height"], layer.style["backgroundColor"], layer.style["backgroundImage"]], ["0px", "0px", "120px", "80px", undefined, "linear-gradient(#dfe8d8, #dfe8d8)"]);
   const [img, ...others] = layer.children;
   assert.ok(img !== undefined && others.length === 0);
   assert.deepEqual([img.tagName, Reflect.get(img, "src"), img.style["width"], img.style["height"]], ["img", "/stills/ground.webp", "400px", "200px"]);
@@ -249,4 +253,30 @@ test("the layer: the stage's first child, one image at its natural size, moved p
   assert.equal(Reflect.get(failing.stage.children[0] ?? {}, "hidden"), true);
   assert.ok(!failing.stage.classList.contains("cl-stage-under"));
   failing.figure.teardown();
+});
+
+test("a transparent frame background keeps the canvas's own backing color beneath the image, as drawing live does", async () => {
+  const warn = console.warn;
+  console.warn = () => {};
+  const { stage, figure } = await attached({ lease: fakeLease(), fail: { now: false }, bg: "transparent" });
+  console.warn = warn;
+  const layer = stage.children[0];
+  assert.ok(layer !== undefined && stage.classList.contains("cl-stage-under"));
+  // The frame's color is painted over the layer's CSS backing (#05070d), never in its place.
+  assert.deepEqual([layer.style["backgroundColor"], layer.style["backgroundImage"]], [undefined, "linear-gradient(transparent, transparent)"]);
+  figure.teardown();
+});
+
+test("a frame still preparing when the figure fails is not presented and does not show the layer again", async () => {
+  let open: () => void = () => {};
+  let held = true;
+  const prepared = (): Promise<void> => (held ? new Promise((r) => (open = r)) : Promise.resolve());
+  const { s, unders, presented } = surface({ prepared });
+  s.draw({ x: 0, y: 0, s: 1 }, {});
+  await settle();
+  void s.fail();
+  held = false;
+  open();
+  await s.settled();
+  assert.deepEqual([unders.length, presented.length], [0, 0]);
 });
