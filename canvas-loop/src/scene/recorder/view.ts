@@ -210,6 +210,7 @@ export class SceneRecorder extends PureHelpers implements View {
 
   // ── text (section 7) ──
   #measurer(call: string): TextMeasurer {
+    this.#stills.refuse(call);
     if (this.#text === undefined) throw new UnsupportedCallError({ call: `v.${call}`, detail: "this recorder was made without the runtime's text measurer" });
     return this.#text;
   }
@@ -217,7 +218,7 @@ export class SceneRecorder extends PureHelpers implements View {
   #layText(content: string | readonly TextRun[], at: { box: TextBox; options: TextOptions | undefined; call: string }): ReturnType<typeof recordText> {
     checkContent(content, at);
     const canvas = at.options?.keepInside === true ? sizeToRead(this.#size, { call: `${at.call} with keepInside`, picture: this.#picture }) : (this.#size ?? this.#canvas);
-    return recordText(content, { box: at.box, options: at.options ?? {}, measurer: this.#measurer("text"), matrix: IDENTITY, canvas });
+    return recordText(content, { box: at.box, options: at.options ?? {}, measurer: this.#measurer(at.call.slice(2)), matrix: IDENTITY, canvas });
   }
   /** Text laid out where no transform moves it; a `keepInside` node is laid out again by the walk under its transform. */
   text(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): DrawingNode {
