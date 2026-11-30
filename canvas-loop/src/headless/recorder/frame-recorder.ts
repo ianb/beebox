@@ -24,6 +24,16 @@ export interface RunResult {
   warnLines: string[];
   /** Every `error` log line of the transcript (the sketch's `console.error`), in order, as `frame N: message`. */
   errorLines: string[];
+  /** One per captured frame, in order: its snapshot labels and its image file in `outDir`, `unchanged` when it reuses an earlier frame's file. */
+  captures: CapturedFrame[];
+}
+
+/** A captured frame as `RunResult.captures` lists it: the transcript's image entry without its zooms. */
+export interface CapturedFrame {
+  frame: number;
+  labels: string[];
+  file: string;
+  unchanged: boolean;
 }
 
 /** What the recorder needs from the runner driving it. */
@@ -36,6 +46,8 @@ export interface RecorderDeps {
   zooms?: readonly Zoom[];
   /** Device pixels per canvas pixel in the captured frames (the scene renderer's `--ratio`); default 1. */
   ratio?: number;
+  /** Capture only frames with a snapshot and every `every`-th frame, plus the last frame when the run had no snapshot (`bbx figure run`). */
+  snapshotsOnly?: boolean;
 }
 
 interface ZoomImage {
@@ -63,6 +75,7 @@ export class FrameRecorder implements SketchHost {
   #frameHadLog = false;
   #frameHadEvent = false;
   #frameHadSnapshot = false;
+  #sawSnapshot = false;
   #frameLabels: string[] = [];
   #lastHash: string | undefined;
   #lastFile: string | undefined;
@@ -82,6 +95,7 @@ export class FrameRecorder implements SketchHost {
 
   requestSnapshot(label: string | undefined): void {
     this.#frameHadSnapshot = true;
+    this.#sawSnapshot = true;
     if (label !== undefined) this.#frameLabels.push(label);
   }
 
@@ -141,13 +155,18 @@ export class FrameRecorder implements SketchHost {
     this.#costWarnings.push(...messages);
   }
 
-  /** Whether frame N is captured: the first, the last, every Nth, and frames with a log, an event or a snapshot. */
+  /**
+   * Whether frame N is captured: the first, the last, every Nth, and frames with a log, an event or a snapshot.
+   * With `snapshotsOnly`: snapshot frames, every Nth, and the last frame only when no snapshot came before it.
+   */
   shouldCapture(frame: number): boolean {
     const { frames, every } = this.#deps;
+    const nth = every > 0 && frame % every === 0;
+    if (this.#deps.snapshotsOnly === true) return this.#frameHadSnapshot || nth || (frame === frames - 1 && !this.#sawSnapshot);
     return (
       frame === 0 ||
       frame === frames - 1 ||
-      (every > 0 && frame % every === 0) ||
+      nth ||
       this.#frameHadLog ||
       this.#frameHadEvent ||
       this.#frameHadSnapshot
@@ -224,6 +243,7 @@ export class FrameRecorder implements SketchHost {
       warnings: [...this.#costWarnings],
       warnLines: lines("warn"),
       errorLines: lines("error"),
+      captures: this.#entries.flatMap((e) => (e.kind === "image" ? [{ frame: e.frame, labels: [...e.labels], file: e.file, unchanged: e.unchanged }] : [])),
     };
   }
 }

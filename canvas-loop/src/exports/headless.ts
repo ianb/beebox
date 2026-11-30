@@ -7,7 +7,7 @@
 // tests, tooling).
 // The dependency-light authoring/drawing surface is the package root (".").
 
-export type { RunResult } from "../headless/recorder/frame-recorder.js";
+export type { CapturedFrame, RunResult } from "../headless/recorder/frame-recorder.js";
 export type { RunMeta, TranscriptEntry } from "../headless/transcript.js";
 export { renderTranscript } from "../headless/transcript.js";
 
