@@ -70,6 +70,12 @@ export class TileLoads {
   #queue: Tile[] = [];
   #inFlight = 0;
   #torn = false;
+  readonly #shown: () => void;
+
+  /** `shown` is called after each tile shows. */
+  constructor(a: { shown: () => void }) {
+    this.#shown = a.shown;
+  }
 
   /** Load `queue` in order: queued work not in it is dropped. */
   replace(queue: Tile[]): void {
@@ -104,6 +110,7 @@ export class TileLoads {
       if (failure === undefined) {
         tile.state = "shown";
         tile.img.hidden = false;
+        this.#shown();
       } else {
         tile.state = "dropped";
         tile.img.remove();
@@ -178,6 +185,24 @@ export class StillTiles {
     }
     const top = transformOf(underTransform({ matrix: under.matrix, backing: under, box: a.box, still: { scale: this.#decl.scale } }));
     return { queue, top: { transform: top, width: this.#decl.width * this.#decl.scale, height: this.#decl.height * this.#decl.scale } };
+  }
+
+  /** Whether the coarsest level's tiles have loaded (those that failed left out): until then the still's rectangle shows the frame's background. */
+  get coarseShown(): boolean {
+    const coarse = this.#boxes[0];
+    return coarse !== undefined && coarse.tiles.size > 0 && [...coarse.tiles.values()].every((tile) => tile.state === "shown");
+  }
+
+  /** Remove every tile not yet shown, so a load still in flight can neither show it nor mark it failed; shown tiles stay. A later frame asks for them again. */
+  dropUnfinished(): void {
+    for (const box of this.#boxes) {
+      for (const [key, tile] of box.tiles) {
+        if (tile.state === "shown") continue;
+        tile.state = "dropped";
+        tile.img.remove();
+        box.tiles.delete(key);
+      }
+    }
   }
 
   /** The still is not shown: only its coarsest level's tiles stay attached. */

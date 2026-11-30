@@ -50,6 +50,8 @@ export interface RenderedStill {
   readonly levels: readonly StillLevel[];
   /** How many of the checked texels of level `k` are less than opaque; undefined when none are. */
   readonly transparent: { readonly k: number; readonly count: number; readonly of: number } | undefined;
+  /** No texel of the finest level lies wholly inside the declared rectangle: nothing could be checked, and nothing was drawn. */
+  readonly noInterior: boolean;
   /** The recorder's warnings, once each. */
   readonly warnings: readonly string[];
 }
@@ -93,6 +95,11 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
   const recorder = new SceneRecorder({ width: size + 1, height: size + 1 }, { stills: a.stills, colors: a.gpu.colors, ...(a.images === undefined ? {} : { images: a.images }) });
   const renderer = new GpuRenderer(a.gpu);
   const warnings = new Set<string>();
+  // A still under one texel across has no texel the opacity check can trust: it stays live.
+  if (Math.floor(decl.width * scale) === 0 || Math.floor(decl.height * scale) === 0) {
+    renderer.destroy();
+    return { scale, levels, transparent: undefined, noInterior: true, warnings: [] };
+  }
   try {
     for (const level of levels) {
       // Only texels wholly inside the declared rectangle must be opaque; a fractional edge's last texel is cut by it.
@@ -103,8 +110,9 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
         for (const w of rec.warnings) warnings.add(w);
         const px = await renderer.render({ ...rec.scene, width: c.width, height: c.height }, 1);
         renderer.release();
-        for (let y = 0; y < Math.min(c.height, inside.height - c.y); y++) {
-          for (let x = 0, row = y * px.width * 4; x < Math.min(c.width, inside.width - c.x); x++) if ((px.data[row + x * 4 + 3] ?? 0) < 255) count++;
+        // The chunk's own stride only: its overlap texel is the next chunk's, and is counted there.
+        for (let y = 0; y < Math.min(c.height, size, inside.height - c.y); y++) {
+          for (let x = 0, row = y * px.width * 4; x < Math.min(c.width, size, inside.width - c.x); x++) if ((px.data[row + x * 4 + 3] ?? 0) < 255) count++;
         }
         if (count > 0) continue;
         for (const at of tilesIn(level, { chunk: c, size })) {
@@ -112,16 +120,23 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
           await a.onTile({ k: level.k, ...at, width: rect.width, height: rect.height, data: cutTile(px, { chunk: c, rect }) });
         }
       }
-      if (count > 0) return { scale, levels, transparent: { k: level.k, count, of: inside.width * inside.height }, warnings: [...warnings] };
+      if (count > 0) return { scale, levels, transparent: { k: level.k, count, of: inside.width * inside.height }, noInterior: false, warnings: [...warnings] };
     }
   } finally {
     renderer.destroy();
   }
-  return { scale, levels, transparent: undefined, warnings: [...warnings] };
+  return { scale, levels, transparent: undefined, noInterior: false, warnings: [...warnings] };
 }
 
 const plural = (n: number, noun: string): string => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 const percent = (part: number, whole: number): string => `${((100 * part) / whole).toFixed(1)}%`;
+
+/** Why a drawn still stays live: its transparent texels, or no texel wholly inside its rectangle. */
+function whyLive(drawn: RenderedStill, a: { scale: number }): string {
+  if (drawn.transparent === undefined) return `no texel lies wholly inside its rectangle at scale ${String(a.scale)}; raise scale or widen the still to build an image`;
+  const { k, count, of } = drawn.transparent;
+  return `${percent(count, of)} of pixels are transparent (${String(count)} of ${String(of)}${k === 0 ? "" : `, at 1/${String(2 ** k)} size`}); paint every pixel (a background rect) to build an image`;
+}
 
 /** Encode one tile as an opaque WebP. */
 async function encodeTile(tile: StillTile): Promise<Buffer> {
@@ -154,11 +169,10 @@ async function buildOne(a: { gpu: GpuHandle; stills: StillsDecl; images: Decoded
   const top = drawn.levels[0];
   if (top === undefined) throw new CliError({ detail: `still "${a.name}" has no levels` });
   const texels = `${String(top.width)}×${String(top.height)} texels`;
-  if (drawn.transparent !== undefined) {
+  if (drawn.transparent !== undefined || drawn.noInterior) {
     // A live-only still publishes nothing: its tiles written so far go.
     await rm(stillDir, { recursive: true, force: true });
-    const { k, count, of } = drawn.transparent;
-    const why = `${percent(count, of)} of pixels are transparent (${String(count)} of ${String(of)}${k === 0 ? "" : `, at 1/${String(2 ** k)} size`}); paint every pixel (a background rect) to build an image`;
+    const why = whyLive(drawn, { scale: drawn.scale });
     a.progress(`${a.name}: live only, ${texels}, ${String(Math.round(performance.now() - t0))} ms: ${why}`);
     return { built: false, why };
   }

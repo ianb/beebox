@@ -170,6 +170,17 @@ test("a fractional edge builds: only texels wholly inside the declared rectangle
   assert.ok(Math.abs((r ?? 0) - 0x20) < 12 && Math.abs((g ?? 0) - 0x50) < 12 && Math.abs((b ?? 0) - 0xc0) < 12, `the cut texel is the fill, got ${String([r, g, b])}`);
 });
 
+test("a still with no texel wholly inside its rectangle stays live; transparent texels are counted once across chunk overlaps", async (t) => {
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter on this machine");
+  const dir = join(await mkdtemp(join(tmpdir(), "stills-narrow-")), "set");
+  const manifest = await buildStills({ module: module({ narrow: { width: 0.5, height: 100, scale: 1, draw: () => null }, wide: { width: 1025, height: 1, scale: 1, draw: () => null } }), dir });
+  assert.deepEqual(manifest.stills["narrow"], { built: false, why: "no texel lies wholly inside its rectangle at scale 1; raise scale or widen the still to build an image" });
+  const wide = manifest.stills["wide"];
+  assert.ok(wide?.built === false);
+  assert.match(wide.why, /^100\.0% of pixels are transparent \(1025 of 1025\)/u);
+  assert.deepEqual(await readdir(dir), ["manifest.json"]);
+});
+
 test("a still's draw runs under the run's guards", async (t) => {
   if (gpu === undefined) return t.skip("Dawn found no GPU adapter on this machine");
   const stills = module({ noisy: { width: 10, height: 10, draw: (v) => v.rect(0, 0, 10, 10, { fill: `hsl(${Math.random() * 360}, 50%, 50%)` }) } }).stills ?? {};

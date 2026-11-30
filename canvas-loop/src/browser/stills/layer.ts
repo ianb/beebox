@@ -27,7 +27,8 @@ export class UnderLayer {
   readonly #stills: StillsDecl;
   readonly #images: Readonly<Record<string, StillImage>>;
   readonly #shown = new Map<string, StillTiles>();
-  readonly #loads = new TileLoads();
+  /** A tile that shows may complete the coarsest level, which the multiply color waits for. */
+  readonly #loads = new TileLoads({ shown: () => this.#reshow() });
   /** The placement's `multiply`: a color over the still's rectangle with `mix-blend-mode: multiply`, made the first time a frame sets one. */
   #multiply: HTMLElement | undefined;
   /** The last frame shown, placed again when the canvas's box changes size. */
@@ -113,10 +114,12 @@ export class UnderLayer {
       if (name === under.still || other.element.hidden) continue;
       other.element.hidden = true;
       other.park();
+      other.dropUnfinished();
     }
     if (tiles.element.hidden) tiles.element.hidden = false;
     this.#loads.replace(placed.queue);
-    this.#multiplyOver(under.multiply, placed.top);
+    // Over a still whose coarsest level has not loaded, the color would tint the bare background.
+    this.#multiplyOver(tiles.coarseShown ? under.multiply : undefined, placed.top);
     if (this.element.hidden) this.element.hidden = false;
     if (!stage.classList.contains(SHOWN)) stage.classList.add(SHOWN);
   }
@@ -154,10 +157,11 @@ export class UnderLayer {
     return tiles;
   }
 
-  /** Hide the layer and give the canvas its background back (a lost device, a failed figure, a frame with no under still); queued tile loads are dropped. The next frame with one shows it again. */
+  /** Hide the layer and give the canvas its background back (a lost device, a failed figure, a frame with no under still); tiles not yet loaded are dropped. The next frame with one shows it again. */
   hide(): void {
     this.#last = undefined;
     this.#loads.replace([]);
+    for (const tiles of this.#shown.values()) tiles.dropUnfinished();
     if (!this.element.hidden) this.element.hidden = true;
     this.#canvas.parentElement?.classList.remove(SHOWN);
   }
