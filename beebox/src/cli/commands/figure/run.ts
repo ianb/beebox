@@ -31,6 +31,8 @@ export interface FigureJob {
   /** `--date` for `u.today`; without it, the events file's `today` line or canvas-loop's default. */
   date: string | undefined;
   every: number;
+  /** Capture snapshot frames only (and every `every`-th), or the last frame when the script has no snapshot; false with `--input-frames`. */
+  snapshotsOnly: boolean;
   /** Write scene outlines into the transcript: every captured frame (true), the first ("first"), or none (false). */
   scene: boolean | "first";
   /** Card `params:` defaults (typed) and `--params` values (strings, typed by the child against the module). */
@@ -47,12 +49,27 @@ export interface FigureRunResult {
   transcript?: string;
   framesRun?: number;
   imageCount?: number;
+  /** Each captured frame with its snapshot labels and box-relative image path, in order. */
+  snapshots?: FigureSnapshot[];
+  /** The render child's peak resident memory: its own `maxRSS` when it exited, or the parent's Linux `VmHWM` sample when the parent stopped it. */
+  peak?: { bytes: number; source: "child" | "sampled" };
+  /** Seconds from the start of the card's preparation to the end of publishing. */
+  elapsedSeconds?: number;
   errors: string[];
   warnings: string[];
   /** Run notes that are neither errors nor sketch warnings, such as "memory guard off: no cgroup limit". */
   notes?: string[];
   /** Type errors in files the entry imports, by file; `figure run` prints each file's once per run. */
   shared?: SharedTypeErrors;
+}
+
+/** One captured frame in a run's list. `unchanged`: the image is an earlier frame's file; `fallback`: the last frame, captured because the script ran no snapshot. */
+export interface FigureSnapshot {
+  frame: number;
+  labels: string[];
+  file: string;
+  unchanged: boolean;
+  fallback?: boolean;
 }
 
 /** Type errors in files other than a figure's entry, by box-relative file. */
@@ -175,6 +192,8 @@ export async function prepareFigureJob(args: {
   /** `--date`, `YYYY-MM-DD`. */
   date?: string;
   every?: number;
+  /** `--input-frames`: today's capture of frame 0, the last frame and each frame with input, a param or a log line. */
+  inputFrames?: boolean;
   scene?: boolean | "first";
   params: Record<string, string>;
 }): Promise<{ cardRel: string; job: FigureJob }> {
@@ -217,7 +236,8 @@ export async function prepareFigureJob(args: {
       events,
       frames: args.frames,
       date: args.date,
-      every: args.every ?? 30,
+      every: args.every ?? 0,
+      snapshotsOnly: args.inputFrames !== true,
       scene: args.scene ?? false,
       cardDefaults: cardDefaults(frontmatter),
       cardParams: cardParamDecls(frontmatter).map((p) => p.name),
