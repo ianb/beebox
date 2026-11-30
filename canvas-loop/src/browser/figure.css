@@ -85,7 +85,8 @@ textarea.cl-text { min-height: 3.5em; resize: vertical; }
    The image is placed by stills/layer.ts at its natural size; the max-width reset beats a page's `img` rules. */
 .cl-under { position: absolute; z-index: -1; overflow: hidden; pointer-events: none; border-radius: 6px; background-color: #05070d; }
 .cl-under > img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; will-change: transform; user-select: none; }
-.cl-under[hidden], .cl-under > img[hidden] { display: none; }
+.cl-under > .cl-under-multiply { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; mix-blend-mode: multiply; }
+.cl-under[hidden], .cl-under > img[hidden], .cl-under > .cl-under-multiply[hidden] { display: none; }
 .cl-stage-under > .cl-canvas { background: transparent; }
 .cl-overlay-input { font: 14px ui-sans-serif, system-ui, sans-serif; }
 .cl-overlay-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }

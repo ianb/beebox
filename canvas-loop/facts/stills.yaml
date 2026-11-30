@@ -102,7 +102,7 @@
       `[v.background(color)?, v.at(…, v.place(v.still(name), x, y, { under: true })), v.group({}, [everything else])]`.
       The `v.at` scopes around the placement only translate and scale the
       same on both axes; neither they nor the placement have a `name`, and
-      the placement has no `opacity`, `blend`, `erase`, `tint`, `multiply` or
+      the placement has no `opacity`, `blend`, `erase`, `tint` or
       `material`. `v.popup` and `v.buttons` go at the root of the frame or
       in the group, not in the `v.at` around the placement. Everything else
       goes in the one group, so a blend, erase or smudge there never reads
@@ -120,9 +120,13 @@
       else in the group, the browser with the image, the browser without it
       and a headless run show the same picture, within the error of the
       image's WebP encoding at quality 90.
-    - A `multiply` shade in the group does not darken the still. A look that
-      must read the backdrop drops `under`: the still then draws on the
-      canvas as a picture, and no host shows it as an image.
+    - The under placement may take a `multiply` (night, dusk): the host shows
+      that color multiplied over the image, as the canvas multiplies the
+      still's colors. Give the canvas's pictures the same `multiply` in the
+      group. A shade drawn in the group (a `blend: "multiply"` rect) does not
+      darken the still. A look that must read the backdrop drops `under`: the
+      still then draws on the canvas as a picture, and no host shows it as an
+      image.
     - The leading `v.background` is a plain color, not a gradient. It shows
       wherever the still does not cover the view, and under the foreground
       until the image arrives.

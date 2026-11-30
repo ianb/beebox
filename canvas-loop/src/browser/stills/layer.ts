@@ -25,6 +25,8 @@ export class UnderLayer {
   readonly #stills: StillsDecl;
   readonly #urls: Readonly<Record<string, string>>;
   readonly #images = new Map<string, HTMLImageElement>();
+  /** The placement's `multiply`: a color over the shown image with `mix-blend-mode: multiply`, made the first time a frame sets one. */
+  #multiply: HTMLElement | undefined;
   /** The last frame shown, placed again when the canvas's box changes size. */
   #last: SubmittedUnder | undefined;
   /**
@@ -106,8 +108,28 @@ export class UnderLayer {
     const t = underTransform({ matrix: under.matrix, backing: under, box: { width: c.clientWidth, height: c.clientHeight }, still: { scale } });
     css(img, { property: "transform", value: `translate(${String(t.translate[0])}px, ${String(t.translate[1])}px) scale(${String(t.scale[0])}, ${String(t.scale[1])})` });
     for (const [name, other] of this.#images) if (other.hidden !== (name !== under.still)) other.hidden = name !== under.still;
+    this.#multiplyOver(under.multiply, { size: img.style, transform: img.style.getPropertyValue("transform") });
     if (this.element.hidden) this.element.hidden = false;
     if (!stage.classList.contains(SHOWN)) stage.classList.add(SHOWN);
+  }
+
+  /** The multiply color over the image's rectangle only, as the canvas multiplies the still's colors and not the background. */
+  #multiplyOver(color: string | undefined, a: { size: CSSStyleDeclaration; transform: string }): void {
+    if (color === undefined) {
+      if (this.#multiply !== undefined && !this.#multiply.hidden) this.#multiply.hidden = true;
+      return;
+    }
+    if (this.#multiply === undefined) {
+      this.#multiply = document.createElement("div");
+      this.#multiply.className = "cl-under-multiply";
+      this.element.append(this.#multiply);
+    }
+    const m = this.#multiply;
+    css(m, { property: "width", value: a.size.getPropertyValue("width") });
+    css(m, { property: "height", value: a.size.getPropertyValue("height") });
+    css(m, { property: "transform", value: a.transform });
+    css(m, { property: "background-color", value: color });
+    if (m.hidden) m.hidden = false;
   }
 
   /** The still's `<img>`, made the first time it is placed, at its natural size in texels. */
@@ -122,7 +144,8 @@ export class UnderLayer {
     img.style.setProperty("height", `${String(a.texels.height)}px`);
     img.src = a.url;
     this.#images.set(name, img);
-    this.element.append(img);
+    // Before the multiply color, which goes over whichever image shows.
+    this.element.prepend(img);
     return img;
   }
 

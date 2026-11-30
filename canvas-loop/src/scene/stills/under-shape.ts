@@ -10,10 +10,11 @@ import { SketchUsageError } from "../../core/errors.js";
 import { IDENTITY, mul } from "../mat.js";
 import type { GroupNode, Mat, PlaceNode, SceneNode } from "../nodes.js";
 
-/** A frame's under placement: the still, its matrix to canvas coordinates (the `v.at` scopes, then its x and y), and the leading background's color. */
+/** A frame's under placement: the still, its matrix to canvas coordinates (the `v.at` scopes, then its x and y), its `multiply` color, and the leading background's color. */
 export interface UnderPlacement {
   readonly still: string;
   readonly matrix: Mat;
+  readonly multiply: string | undefined;
   readonly background: string | undefined;
 }
 
@@ -115,14 +116,15 @@ function underChain(n: SceneNode, look: UnderShapeLookup): UnderPlacement {
   const still = node.kind === "place" ? look.under(node) : undefined;
   if (node.kind !== "place" || still === undefined) return refuse(`found ${described(node)} where the under placement goes (first, or after the background)${before(node)}`);
   if (node.name !== undefined || node.hitPad !== 0) refuse(`the placement of still "${still}" has ${node.name === undefined ? "a hitPad" : `the name "${node.name}"`}; a still takes no pointer`);
-  const plain = node.opacity === 1 && node.blend === "normal" && !node.erase && node.tint === undefined && node.multiply === undefined && node.material === undefined;
+  // `multiply` is the one look an image shows as the canvas draws it (a CSS multiply over the image).
+  const plain = node.opacity === 1 && node.blend === "normal" && !node.erase && node.tint === undefined && node.material === undefined;
   if (!plain) {
-    const set = Object.entries({ opacity: node.opacity !== 1, blend: node.blend !== "normal", erase: node.erase, tint: node.tint !== undefined, multiply: node.multiply !== undefined, material: node.material !== undefined }).filter(([, on]) => on).map(([k]) => k);
-    refuse(`the placement of still "${still}" sets ${set.join(", ")}; an under placement takes none of opacity, blend, erase, tint, multiply or material`);
+    const set = Object.entries({ opacity: node.opacity !== 1, blend: node.blend !== "normal", erase: node.erase, tint: node.tint !== undefined, material: node.material !== undefined }).filter(([, on]) => on).map(([k]) => k);
+    refuse(`the placement of still "${still}" sets ${set.join(", ")}; an under placement takes none of opacity, blend, erase, tint or material (multiply it may)`);
   }
   const placed = mul(matrix, [1, 0, 0, 1, node.x, node.y]);
   if (!translatesAndScales(placed)) refuse(`the v.at around still "${still}" ${misdeed(placed)}; it may only translate and scale the same on both axes`);
-  return { still, matrix: placed, background: undefined };
+  return { still, matrix: placed, multiply: node.multiply, background: undefined };
 }
 
 const plainGroup = (n: GroupNode): boolean =>
