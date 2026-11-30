@@ -112,7 +112,8 @@ None. This is a subplan of `canvas-loop-tiles.md`.
 
 ## Failure modes
 
-- **A tile fails to load (404 after a sweep, network).** The coarse level shows there; the console warns once per still. Covered by the layer test with a failing tile.
+- **A tile fails to load (404 after a sweep, network).** The coarse level shows there; the console warns once per still. A later frame asks for it again after 3 s, then 30 s, then never (added 2026-11-30 after one tile on the production map stayed blurry until a reload). Covered by the layer test with a failing tile.
+- **Panning or zooming back.** Shown tiles outside the view stay, up to 48 per still, the least recently in view removed first, so returning shows them at once (added 2026-11-30).
 - **A sweep removes a set while a page shows it.** As Phase 1: tiles not yet loaded fail and show the coarse level; already shown tiles stay. A reload draws live.
 - **Seams at fractional zoom.** The overlap covers a gap of under one texel; a test checks tile sizes and offsets; acceptance step 3 checks pixels.
 - **Level thrash at a boundary during a pinch.** Hysteresis; acceptance step 4.
