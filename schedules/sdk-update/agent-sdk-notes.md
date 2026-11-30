@@ -38,11 +38,11 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.332` (SDK), `2.1.332` (Claude Code), `0.172.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.333` (SDK), `2.1.333` (Claude Code), `0.172.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
-  to `0.3.332` / `0.172.0` on 2026-11-26. Nothing newer is published. Codex memory v2
+  to `0.3.332` / `0.172.0` on 2026-11-26. Next: `0.3.333` (settles 2026-12-02T19:07Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -77,6 +77,27 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### 0.3.333 / Claude Code 2.1.333 — pending (published 2026-11-30T19:07Z)
+
+- **SDK, breaking for some hosts:** `mcpServersDelivery` now defaults to
+  `'initialize'`; apps that start their own Claude Code older than 2.1.326 with
+  stdio/HTTP/SSE `mcpServers` must update it or set `'argv'`. beebox runs the
+  bundled binary of the same SDK release (`resolveClaudeCodeBinary()`) and
+  passes no MCP servers, so nothing to set. Also: `getSessionMessages` no
+  longer hangs on transcripts over 2 GiB; `getSubagentMessages()` keeps
+  parallel tool calls; `tool_progress` heartbeats carry a `description`.
+- **RUNTIME:** first prompts, subagents and `-p` no longer wait up to 10
+  minutes on a stalled `git status` (30 s now); large reads and MCP results no
+  longer hang 10+ minutes when a token count gets no answer; HTTP MCP calls no
+  longer hang 5 minutes after a closed stream; SDK model switches retry an
+  "overloaded" check for 2.5 s; Linux memory/CPU runaway while a build churns
+  files in the repo fixed.
+- **HARNESS:** an `asyncRewake` hook exiting 2 in a loop now stops after 8
+  wakes; Claude can stop one agent of a workflow; `/code-review` follows the
+  default branch's REVIEW.md.
+- **Action:** Settled path; takeable 2026-12-02T19:07Z.
+- **Sources:** [SDK 0.3.333](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03333), [Claude Code 2.1.333](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21333)
 
 ### Codex 0.172.0 — APPLIED 2026-11-26 (published 2026-11-24T00:03Z)
 
