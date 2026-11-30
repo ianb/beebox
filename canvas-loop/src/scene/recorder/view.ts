@@ -49,6 +49,9 @@ import { Children } from "./children.js";
 import { layoutBox } from "../layout-box.js";
 import { flowChildren } from "./flow.js";
 import { checkHitPad, checkName } from "./options.js";
+import { StillTable } from "./stills.js";
+import { underShape } from "../stills/under-shape.js";
+import type { StillsDecl } from "../../core/tea.js";
 
 /** Deep equality of recorded nodes, picture versions by identity: what the same-drawing watch compares frames with. */
 export { sameData } from "./pictures.js";
@@ -73,6 +76,8 @@ export class SceneRecorder extends PureHelpers implements View {
   /** HTML nodes (`popup`, `buttons`): their specs, and the frame's gathered list (html.ts). */
   readonly #html = new HtmlCollector();
   readonly #children: Children;
+  /** `v.still`: the sketch's stills, and the placements under the canvas (stills.ts). */
+  readonly #stills: StillTable;
   /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map per frame (`#frameSites`), none in a re-record. */
   #sites: WeakMap<SceneNode, CallSite> | undefined;
   #frameSites: WeakMap<SceneNode, CallSite> | undefined;
@@ -91,8 +96,10 @@ export class SceneRecorder extends PureHelpers implements View {
    * With `colors`, colors are parsed at the call (an unparsable one is an error there); with `fontKnown`, text in a
    * font family the runtime does not have warns; with `glyphMissing`, a character the font has no glyph for warns. With `onNote`, each log, warning and hint is also given to it as it
    * happens, including in a `draw` that then throws. `images` are what `image` draws (preloaded, scene/images/preload.ts).
+   * `stills` are what `still` draws; a still named in `stillImages` (read at each placement) is shown by the host as an
+   * image, so its under placement takes an empty version.
    */
-  constructor(size: { width: number; height: number }, options?: { text?: TextMeasurer; audit?: boolean; seed?: number; params?: ControlParams; colors?: ColorParser; fontKnown?: (family: string) => boolean; glyphMissing?: GlyphMissing; onNote?: NoteSink; images?: DecodedImages }) {
+  constructor(size: { width: number; height: number }, options?: { text?: TextMeasurer; audit?: boolean; seed?: number; params?: ControlParams; colors?: ColorParser; fontKnown?: (family: string) => boolean; glyphMissing?: GlyphMissing; onNote?: NoteSink; images?: DecodedImages; stills?: StillsDecl; stillImages?: ReadonlySet<string> }) {
     super();
     this.#notes = new RecorderNotes(options?.onNote);
     this.#canvas = size;
@@ -104,6 +111,7 @@ export class SceneRecorder extends PureHelpers implements View {
     this.#colors = options?.colors;
     this.#images = options?.images ?? new Map();
     this.#children = new Children({ frame: () => this.#notes.frame, taken: (node) => this.#made?.delete(node) });
+    this.#stills = new StillTable({ decl: options?.stills, images: options?.stillImages, scope: () => this.#scope("still"), view: this, look: (d) => this.#children.look("still", d) });
     this.#resolver = new Resolver({ notes: this.#notes, audit: this.#audit, text: this.#text, texts: this.#texts, papers: this.#papers, sites: () => this.#sites, html: this.#html });
   }
 
@@ -138,11 +146,14 @@ export class SceneRecorder extends PureHelpers implements View {
     let root: readonly SceneNode[];
     let standIns: readonly SceneNode[];
     let notes: { warnings: string[]; hints: string[] };
+    let under: ReturnType<typeof underShape>;
     const top: ResolveContext = { matrix: IDENTITY, size: this.#canvas, picture: undefined, lit: 0, inMask: false, paper: DEFAULT_PAPER };
     try {
       const drawn = draw(this);
       if (drawn === undefined) throw new RemovedCallError(STATEMENT_DRAW);
-      root = this.#resolver.resolve(this.#children.list("draw", drawn), top);
+      const list = this.#children.list("draw", drawn);
+      under = underShape(list, { under: this.#stills.under, html: (n) => this.#html.has(n) });
+      root = this.#resolver.resolve(list, top);
       this.#notes.warnUnreturned(this.#made, this.#sites);
       this.#audit?.end();
       // Stand-ins are painted only where text can be measured (headless); the placements are kept either way.
@@ -152,7 +163,7 @@ export class SceneRecorder extends PureHelpers implements View {
       this.#sites = this.#frameSites = undefined;
       this.#made = undefined;
     }
-    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes };
+    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes, ...(under === undefined ? {} : { under }) };
   }
 
   /** `node`, stamped with this frame, its colors checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
@@ -181,31 +192,17 @@ export class SceneRecorder extends PureHelpers implements View {
     sizeToRead(this.#size, { call: "v.background (it fills the picture's box)", picture: this.#picture });
     return this.#stamp({ kind: "background", paint: copyPaint(paint, "background") }, "background");
   }
-  rect(...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode {
-    return this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
-  }
+  readonly rect = (...[x, y, w, h, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("rect", { geom: { kind: "rect", x, y, w, h }, style });
   roundRect(...[x, y, w, h, radius, style]: [number, number, number, number, number | readonly number[], Style]): DrawingNode {
     return this.#shape("roundRect", { geom: { kind: "path", commands: roundRectCommands({ x, y, w, h }, radius) }, style });
   }
   readonly circle = (...[x, y, radius, style]: [number, number, number, Style]): DrawingNode => this.#shape("circle", { geom: { kind: "ellipse", x, y, rx: radius, ry: radius }, style });
-  ellipse(...[x, y, rx, ry, style]: [number, number, number, number, Style]): DrawingNode {
-    return this.#shape("ellipse", { geom: { kind: "ellipse", x, y, rx, ry }, style });
-  }
-  line(...[x1, y1, x2, y2, style]: [number, number, number, number, Style]): DrawingNode {
-    return this.#shape("line", { geom: { kind: "poly", points: [[x1, y1], [x2, y2]], closed: false }, style });
-  }
-  triangle(...[x1, y1, x2, y2, x3, y3, style]: [number, number, number, number, number, number, Style]): DrawingNode {
-    return this.#shape("triangle", { geom: { kind: "poly", points: [[x1, y1], [x2, y2], [x3, y3]], closed: true }, style });
-  }
-  arc(...[x, y, r, start, end, style]: [number, number, number, number, number, Style]): DrawingNode {
-    return this.#shape("arc", { geom: { kind: "arc", x, y, r, start, end }, style });
-  }
-  polygon(points: readonly Vec2[], style: Style): DrawingNode {
-    return this.#shape("polygon", { geom: { kind: "poly", points: copyPoints(points), closed: true }, style });
-  }
-  path(commands: readonly PathCommand[], style: Style): DrawingNode {
-    return this.#shape("path", { geom: { kind: "path", commands: copyCommands(commands) }, style });
-  }
+  readonly ellipse = (...[x, y, rx, ry, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("ellipse", { geom: { kind: "ellipse", x, y, rx, ry }, style });
+  readonly line = (...[x1, y1, x2, y2, style]: [number, number, number, number, Style]): DrawingNode => this.#shape("line", { geom: { kind: "poly", points: [[x1, y1], [x2, y2]], closed: false }, style });
+  readonly triangle = (...[x1, y1, x2, y2, x3, y3, style]: [number, number, number, number, number, number, Style]): DrawingNode => this.#shape("triangle", { geom: { kind: "poly", points: [[x1, y1], [x2, y2], [x3, y3]], closed: true }, style });
+  readonly arc = (...[x, y, r, start, end, style]: [number, number, number, number, number, Style]): DrawingNode => this.#shape("arc", { geom: { kind: "arc", x, y, r, start, end }, style });
+  readonly polygon = (points: readonly Vec2[], style: Style): DrawingNode => this.#shape("polygon", { geom: { kind: "poly", points: copyPoints(points), closed: true }, style });
+  readonly path = (commands: readonly PathCommand[], style: Style): DrawingNode => this.#shape("path", { geom: { kind: "path", commands: copyCommands(commands) }, style });
   curve(...[points, closed, style]: [readonly Vec2[], boolean, Style]): DrawingNode {
     checkPoints("curve", points);
     return this.#shape("curve", { geom: { kind: "path", commands: curveCommands(points, closed) }, style });
@@ -225,6 +222,7 @@ export class SceneRecorder extends PureHelpers implements View {
   /** Text laid out where no transform moves it; a `keepInside` node is laid out again by the walk under its transform. */
   text(...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]): DrawingNode {
     this.#notes.live("text");
+    this.#stills.refuse("text");
     const { node, bounds } = this.#layText(content, { box, options, call: "v.text" });
     const made = this.#stamp(node, "text");
     const keepInside = options?.keepInside === true;
@@ -314,11 +312,15 @@ export class SceneRecorder extends PureHelpers implements View {
   image(name: string): Picture {
     return recordImage(this.#images, { name, frame: this.#scope("image").frame });
   }
+  still(name: string): Picture {
+    this.#notes.live("still");
+    return this.#stills.handle(name, this.#notes.frame);
+  }
   place(...[picture, x, y, options]: [Picture, number, number, PlaceOptions?]): DrawingNode {
     this.#notes.live("place");
-    const v = placedVersion(picture, this.#notes.frame);
+    const v = this.#stills.version(picture, { options, frame: this.#notes.frame, picture: this.#picture }) ?? placedVersion(picture, this.#notes.frame);
     if (!(Number.isFinite(x) && Number.isFinite(y))) checkNumbers("place", { values: { x, y } });
-    return this.#stamp({ kind: "place", picture: v, x, y, ...resolvePlace(options) }, "place");
+    return this.#stills.placed(this.#stamp({ kind: "place", picture: v, x, y, ...resolvePlace(options) }, "place"), { picture, options });
   }
 
   // ── outputs that are not drawing ──
@@ -346,7 +348,7 @@ export class SceneRecorder extends PureHelpers implements View {
     return this.#stamp({ kind: "light", light: resolveLight(light) }, "light");
   }
   noise(...[x, y, z]: [number, number?, number?]): number {
-    return valueNoise(this.#seed, { x, y: y ?? 0, z: z ?? 0 });
+    return valueNoise(this.#stills.inBody ? 0 : this.#seed, { x, y: y ?? 0, z: z ?? 0 });
   }
 
   // ── HTML over the canvas (html.ts): an empty `at` node the resolve walk gathers with its canvas anchor ──

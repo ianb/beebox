@@ -6,7 +6,7 @@
 // GPU device per process, opened on first use and kept. The runner loads this
 // module on its first run, so importing `./headless` does not load Dawn.
 import type { TextMeasurer } from "../../core/text/measure.js";
-import type { ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues, StillsDecl } from "../../core/tea.js";
 import type { SketchHost } from "../../core/types.js";
 import { openGpu, openTextMeasurer } from "../../device/open.js";
 import type { GpuHandle } from "../../device/open.js";
@@ -71,6 +71,8 @@ export interface SceneSurfaceOptions {
   readonly images: DecodedImages;
   /** The names the sketch's `images` export declares: what a popup's Markdown may show. */
   readonly imageNames: readonly string[];
+  /** The sketch's stills, which `v.still` draws (always live headless). */
+  readonly stills?: StillsDecl;
   /** Device pixels per canvas pixel. */
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
@@ -146,7 +148,7 @@ export class SceneSurface implements FrameSurface {
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
     const onNote = (note: { kind: "log" | "warn" | "hint"; message: string }): void => o.host.recordLog({ level: note.kind, message: note.message });
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true, meshes: !o.tiles });
-    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images });
+    this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images, ...(o.stills === undefined ? {} : { stills: o.stills }) });
     this.#overlay = new SceneRecorder(size, { text: a.text });
     this.#html = new HtmlBoxes({ images: new Set(o.imageNames), width: o.width, height: o.height });
     this.#text = a.text;

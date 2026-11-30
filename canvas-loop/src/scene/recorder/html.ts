@@ -107,6 +107,11 @@ export class HtmlCollector {
     this.#specs.set(node, made);
   }
 
+  /** Whether `node` is an HTML node (`v.popup`, `v.buttons`). */
+  has(node: SceneNode): boolean {
+    return this.#specs.has(node);
+  }
+
   /** Start a frame. */
   begin(): void {
     this.#placed = [];

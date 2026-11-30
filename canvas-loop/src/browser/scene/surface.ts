@@ -5,7 +5,7 @@
 // missing. Every GPU step (a frame, sleep's release, waking) runs in one
 // queue, so a release never lands inside a frame; frames that arrive while
 // one is drawing collapse to the newest.
-import type { ParamsDecl, ParamValues } from "../../core/tea.js";
+import type { ParamsDecl, ParamValues, StillsDecl } from "../../core/tea.js";
 import type { TextBox, TextOptions, TextRun } from "../../core/paint.js";
 import type { PlaygroundModule } from "../sketch-types.js";
 import { SketchMountError } from "../../scene/errors.js";
@@ -52,6 +52,8 @@ export interface SceneSurfaceDeps {
   readonly colors: ColorParser;
   /** The sketch's decoded images, which `v.image` draws. */
   readonly images?: DecodedImages;
+  /** The sketch's stills, which `v.still` draws. */
+  readonly stills?: StillsDecl;
   readonly lease: GpuLease;
   /** A frame failed to draw on the GPU: the figure stops and reports it. */
   readonly onError: (error: unknown) => void;
@@ -138,7 +140,7 @@ export class SceneSurface implements DrawSurface {
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }) });
+    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }), ...(d.stills === undefined ? {} : { stills: d.stills }) });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,

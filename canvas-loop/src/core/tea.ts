@@ -390,6 +390,8 @@ export interface View {
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
   /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
   image(name: string): Picture;
+  /** The still the sketch declared as `name` in `export const stills`: a sized Picture (no deps) clipped to its rectangle. Place it with `place`; `{ under: true }` puts it beneath everything the canvas draws (docs/draw-pictures.md). */
+  still(name: string): Picture;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
   /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */
