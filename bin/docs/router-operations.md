@@ -22,7 +22,9 @@ One router on port 3210 fronts every checkout. Each worktree gets Vite plus
 
 A worktree whose start fails is parked as `failed` and serves 502 to every box
 under it; `POST /__router/retry/<name>` clears the record and starts a fresh
-generation, and it works over the UDS without an owner session:
+generation. From a browser it needs the boxholder's owner session; a browse-key
+session sees the page but its Retry is refused. It works over the UDS without
+an owner session, and `bin/workstreams down <name>` also clears the record:
 
 ```
 curl -X POST --unix-socket ~/.cache/beebox/router.sock http://localhost/__router/retry/main
@@ -37,6 +39,19 @@ good. Every other phase parks on the first failure, because a child that died
 written says something about the worktree that restarting will not change.
 Requests arriving before a scheduled retry is due get the 502 immediately rather
 than queueing behind it.
+
+A child that exits because its port was taken is handled inside the start
+itself (`workstreams-app/src/router/core/port-collision.ts`). Vite reports
+`Port <p> is already in use` (it runs with `--strictPort`); the hub reports
+`EADDRINUSE` with `:<p>`. When `<p>` is that child's own port, the router kills
+the attempt, allocates fresh ports, and starts again, up to two times, and the
+waiting request gets the result. A third collision parks as `childExit`. The
+router log shows `port <p> was taken during startup; re-allocating`.
+
+Child ports come from 20000–32767 (`server/port-alloc.ts`), below the macOS
+(49152+) and Linux (32768+) ephemeral ranges. Processes that bind port 0 and
+outgoing connections take ports from those ranges, and every observed theft was
+one of them.
 
 An explicit retry resets that budget: the boxholder asking is a fresh start, not
 the fourth of three. A worktree that reaches `ready` forgets its history, so an
