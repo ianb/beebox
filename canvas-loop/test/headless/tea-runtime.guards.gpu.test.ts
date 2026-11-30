@@ -38,13 +38,14 @@ test("Math.random() inside a sketch is a determinism error pointing at u.random(
   assert.ok(transcript.includes("frame 0: error in draw: DeterminismError"), "transcript records the error");
 });
 
-test("Date.now() inside a sketch is a determinism error pointing at the tick msg", async () => {
+test("Date.now() inside a sketch is a determinism error pointing at u.today and the tick msg", async () => {
   const dir = tmpDir();
   const result = await teaRun(teaRunOptions(guardModule(() => void Date.now()), { outDir: dir, frames: 3 }));
   assert.equal(result.errors.length, 1);
   const [message] = result.errors;
   assert.ok(message !== undefined && message.includes("Date.now"), "names Date.now");
   assert.ok(message.includes("tick msg"), "points at the tick msg");
+  assert.ok(message.includes("u.today for the date"), "points at u.today");
 });
 
 test("nondeterministic globals are restored after a run", async () => {

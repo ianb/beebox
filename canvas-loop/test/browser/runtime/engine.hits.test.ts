@@ -147,7 +147,7 @@ test("a recorded shift double-click replays headless to the same messages, click
   }
   runtime.stop();
   const log: unknown = JSON.parse(runtime.eventsJSON());
-  assert.deepEqual(Array.isArray(log) ? log.map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
+  assert.deepEqual(Array.isArray(log) ? log.slice(1).map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
   const pointer = new ScriptedPointer();
   const replayed = parseTeaEvents(log, {}).flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
@@ -163,7 +163,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   const seen: Msg[] = [];
   const recording: PlaygroundModule = { ...module, gestures: { use: ["wheel", "pinch"] }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
   const fake = fakeSurface();
-  const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {} });
+  const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, today: "2026-11-29", onFrame: () => {}, onLog: () => {} });
   runtime.start();
   step();
   // A whole message passed as the argument: its target and frame must not reach the log.
@@ -178,6 +178,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   runtime.stop();
   const log: unknown = JSON.parse(runtime.eventsJSON());
   assert.deepEqual(log, [
+    { type: "today", date: "2026-11-29" },
     { frame: 0, type: "wheel", x: 3, y: 4, dx: 0, dy: 33.333333 },
     { frame: 0, type: "wheel", x: 3, y: 4, dx: 12.5, dy: -12.5 },
     { frame: 0, type: "pinch", x: 6, y: 2, scale: 1.0123 },

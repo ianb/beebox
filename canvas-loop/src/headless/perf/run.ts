@@ -37,6 +37,8 @@ export interface PerfOptions {
   readonly dev: boolean;
   readonly panel: boolean;
   readonly headed: boolean;
+  /** `u.today` (`--date`). */
+  readonly today: string;
 }
 
 export interface PerfResult {
@@ -101,7 +103,7 @@ function isRun(v: unknown): v is PerfRun {
 export async function perfCommand(options: PerfOptions): Promise<PerfResult> {
   const out = resolve(options.out);
   mkdirSync(out, { recursive: true });
-  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace });
+  const html = await perfPageHtml({ sketch: options.sketch, costWarnings: options.dev, panel: options.panel, marks: options.trace, today: options.today });
   const server = await serve(html);
   const browser = await launchChrome({ headed: options.headed }).catch(async (error: unknown) => {
     await server.close();

@@ -1,4 +1,6 @@
 // Argument shapes `parseArgs` cannot read on its own.
+import { todayProblem } from "../../core/today.js";
+import { CliError } from "../errors.js";
 
 /**
  * `--scene` takes an optional value: alone it outlines every captured frame,
@@ -12,4 +14,12 @@ export function sceneArgs(argv: readonly string[]): string[] {
     out.push(arg !== "--scene" ? arg : argv[i + 1] === "first" ? "--scene=first" : "--scene=all");
   }
   return out;
+}
+
+/** `--date YYYY-MM-DD` (`u.today`), or undefined when not given; anything else is an error. */
+export function dateOption(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  const problem = todayProblem(value);
+  if (problem !== undefined) throw new CliError({ detail: `--date: ${problem}` });
+  return value;
 }

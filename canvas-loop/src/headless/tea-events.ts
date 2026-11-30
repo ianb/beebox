@@ -301,6 +301,8 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (!isRecord(raw)) {
     throw new EventScriptError({ detail: `${where} must be an object` });
   }
+  // The file's date, not an event (events-file.ts reads it).
+  if (raw["type"] === "today") return [];
   const frame = readFrame(raw, where);
   const type = raw["type"];
   if (typeof type !== "string") {
@@ -316,11 +318,11 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (type === "wheel" || type === "pinch") return parseGestureEvent({ record: raw, frame, type, where });
   if (type === "html") return parseHtmlEvent({ record: raw, frame, where });
   throw new EventScriptError({
-    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|trigger|snapshot`,
+    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|trigger|snapshot|today`,
   });
 }
 
-/** Validate and normalize a TEA events JSON array against the sketch's param declaration; a `mousepath` becomes its moves, in its place in file order. */
+/** Validate and normalize a TEA events JSON array against the sketch's param declaration; a `mousepath` becomes its moves, in its place in file order. A `today` line is skipped (`parseTeaScript` reads it). */
 export function parseTeaEvents(raw: unknown, decl: ParamsDecl): TeaScriptEvent[] {
   if (!Array.isArray(raw)) {
     throw new EventScriptError({ detail: "top level must be a JSON array of events" });

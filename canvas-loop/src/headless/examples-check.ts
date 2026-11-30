@@ -13,7 +13,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CliError } from "./errors.js";
 import type { RunResult } from "./recorder/frame-recorder.js";
-import { parseTeaEvents } from "./tea-events.js";
+import { parseTeaScript, runToday } from "./events-file.js";
 import { undeclaredKeyEvents } from "./keys-decl.js";
 import type { TeaScriptEvent } from "./tea-events.js";
 import { checkSketchTypes, formatSketchTypeError } from "./sketch-types.js";
@@ -74,6 +74,8 @@ function runFrames(events: readonly TeaScriptEvent[]): number {
 interface Prepared {
   module: ReturnType<typeof toTeaModule>;
   events: TeaScriptEvent[];
+  /** The events file's `today` line, if it has one. */
+  today: string | undefined;
   frames: number;
 }
 
@@ -84,17 +86,18 @@ async function prepare(examplesDir: URL, name: string): Promise<Prepared> {
   const imported: Record<string, unknown> = await import(sketchUrl(examplesDir, name).href);
   const module = toTeaModule(imported);
   const raw: unknown = JSON.parse(readFileSync(eventsUrl, "utf8"));
-  const events = parseTeaEvents(raw, module.params);
+  const { events, today } = parseTeaScript(raw, module.params);
   // An example teaches: one whose keys would not reach it in a page fails the check.
   const [undeclared] = undeclaredKeyEvents(events, module.keys);
   if (undeclared !== undefined) throw new CliError({ detail: `${name}: ${undeclared}` });
-  return { module, events, frames: runFrames(events) };
+  return { module, events, today, frames: runFrames(events) };
 }
 
 function runOnce(prepared: Prepared, at: { name: string; outDir: string }): Promise<RunResult> {
   return teaRun({
     module: prepared.module,
     events: prepared.events,
+    today: runToday({ date: undefined, recorded: prepared.today }),
     frames: prepared.frames,
     sketchPath: `${at.name}${SKETCH_SUFFIX}`,
     eventsPath: `${at.name}${EVENTS_SUFFIX}`,

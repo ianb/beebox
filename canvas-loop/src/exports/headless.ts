@@ -17,6 +17,8 @@ export type { TeaRunOptions } from "../headless/tea-runtime/runner.js";
 export { toTeaModule } from "../headless/tea-load.js";
 export type { LoadedTeaModule } from "../headless/tea-load.js";
 export { parseTeaEvents, bucketTeaByFrame } from "../headless/tea-events.js";
+export { parseTeaScript, runToday } from "../headless/events-file.js";
+export type { TeaScript } from "../headless/events-file.js";
 export { undeclaredKeyEvents } from "../headless/keys-decl.js";
 export type { TeaScriptEvent } from "../headless/tea-events.js";
 export { TeaUtil } from "../headless/tea-util.js";

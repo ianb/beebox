@@ -64,6 +64,8 @@ export interface AttachSketchOptions {
    * default; an out-of-range number is clamped.
    */
   initialParams?: ParamOverrides;
+  /** `u.today`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
+  today?: string;
   onFrame: (frame: number) => void;
   /** Streams each recorded input entry as it is dispatched. */
   onEvent?: (entry: EmittedEvent) => void;
@@ -231,6 +233,8 @@ export interface MountSketchOptions {
   module: unknown;
   /** PRNG seed. Default 42. */
   seed?: number;
+  /** `u.today`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
+  today?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
   /** Development: log cost warnings (`AttachSketchOptions.costWarnings`). Default off. */
@@ -328,6 +332,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     seed: opts.seed ?? DEFAULT_SEED,
     paused: !(opts.autoplay ?? true),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
+    ...(opts.today === undefined ? {} : { today: opts.today }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),

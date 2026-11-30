@@ -18,14 +18,14 @@ html, body { margin: 0; background: #fff; }
 `;
 
 /** The page's HTML: `sketch` mounted by perf-page.ts with these options. */
-export async function perfPageHtml(a: { sketch: string; costWarnings: boolean; panel: boolean; marks: boolean }): Promise<string> {
+export async function perfPageHtml(a: { sketch: string; costWarnings: boolean; panel: boolean; marks: boolean; today: string }): Promise<string> {
   const sketch = resolve(a.sketch);
   const errors = await checkSketchTypes([sketch], { dom: true });
   if (errors.length > 0) throw new CliError({ detail: `the sketch does not type-check:\n${errors.map((e) => formatSketchTypeError(e, process.cwd())).join("\n")}` });
   const temp = mkdtempSync(join(tmpdir(), "canvas-loop-perf-page-"));
   try {
     const entry = join(temp, "entry.ts");
-    const options = JSON.stringify({ costWarnings: a.costWarnings, panel: a.panel });
+    const options = JSON.stringify({ costWarnings: a.costWarnings, panel: a.panel, today: a.today });
     writeFileSync(entry, [`import { perfPage } from ${JSON.stringify(join(BROWSER, "perf-page.ts"))};`, `import * as sketch from ${JSON.stringify(sketch)};`, `perfPage(sketch, ${options});`, ""].join("\n"));
     // The probe reads its config as the bundle starts (perf-probe.ts): it goes first.
     const config = `globalThis.__canvasLoopPerf = ${JSON.stringify({ marks: a.marks })};\n`;

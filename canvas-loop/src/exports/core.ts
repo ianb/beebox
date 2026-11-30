@@ -8,5 +8,6 @@
 export * from "../core/tea.js";
 export { isPathShape } from "../core/paint.js";
 export { SeededRandom } from "../core/prng.js";
+export { DEFAULT_TODAY, todayProblem } from "../core/today.js";
 export { formatArgs, formatValue } from "../core/format.js";
 export type { LogLevel, SketchHost } from "../core/types.js";

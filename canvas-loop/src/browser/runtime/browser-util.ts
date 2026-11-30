@@ -1,6 +1,7 @@
 // The capability handed to `init`/`update` in the browser: seeded randomness
 // (the same mulberry32 stream the CLI uses, so a recorded session replays
-// byte-for-byte headless), a live view of the resolved param values, and `log`.
+// byte-for-byte headless), a live view of the resolved param values, the
+// figure's date (`u.today`), and `log`.
 // No drawing surface — `update` cannot paint, exactly as in the headless runtime.
 import { scaleNote } from "../../core/sound/notes.js";
 import type { ScaleName } from "../../core/sound/notes.js";
@@ -18,16 +19,19 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
   #log: (args: readonly unknown[]) => void;
   #onHandled: (name: string) => void;
   #text: () => TextMeasure;
+  readonly today: string;
 
   constructor(deps: {
     random: SeededRandom;
     getParams: () => ParamValues<D>;
+    today: string;
     log: (args: readonly unknown[]) => void;
     onHandled: (name: string) => void;
     /** The view's text measuring (the view is made after this Util). */
     text: () => TextMeasure;
   }) {
     this.#text = deps.text;
+    this.today = deps.today;
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#log = deps.log;

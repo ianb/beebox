@@ -54,7 +54,7 @@ function longFrame(e: PerformanceEntry): PerfLongFrame {
 }
 
 /** Mount `module` for measuring; `costWarnings` as a live page has them (`cli perf --dev`). */
-export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: boolean }): void {
+export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: boolean; today: string }): void {
   const h = harness();
   const coerced = coerceModule(module);
   const size = coerced.canvas ?? DEFAULT_CANVAS;
@@ -73,6 +73,7 @@ export function perfPage(module: unknown, opts: { costWarnings: boolean; panel: 
     module,
     panel: opts.panel,
     costWarnings: opts.costWarnings,
+    today: opts.today,
     engage: "page",
     onError: (e) => h.errors.push(`figure failed: ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`),
     inspect: (f) => {

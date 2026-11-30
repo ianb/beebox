@@ -1,7 +1,7 @@
 // The `Util` a headless run hands to `init` and `update`: the run's seeded
-// random stream, a live view of the params, `log`, engagement names
-// (`u.handled`), and text measured as the run's `draw` lays it out. No drawing
-// surface and no GPU object: `update` cannot paint.
+// random stream, a live view of the params, the run's date (`u.today`), `log`,
+// engagement names (`u.handled`), and text measured as the run's `draw` lays it
+// out. No drawing surface and no GPU object: `update` cannot paint.
 import type { TextBounds, TextBox, TextOptions, TextRun } from "../core/paint.js";
 import { checkContent } from "../core/text/measure.js";
 import type { SeededRandom } from "../core/prng.js";
@@ -23,8 +23,10 @@ export class TeaUtil<D extends ParamsDecl> implements Util<D> {
   readonly #onHandled: (name: string) => void;
   readonly #log: (message: readonly unknown[]) => void;
   readonly #text: UtilText;
+  readonly today: string;
 
-  constructor(deps: { random: SeededRandom; getParams: () => ParamValues<D>; onHandled: (name: string) => void; log: (args: readonly unknown[]) => void; text: UtilText }) {
+  constructor(deps: { random: SeededRandom; getParams: () => ParamValues<D>; today: string; onHandled: (name: string) => void; log: (args: readonly unknown[]) => void; text: UtilText }) {
+    this.today = deps.today;
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#onHandled = deps.onHandled;
