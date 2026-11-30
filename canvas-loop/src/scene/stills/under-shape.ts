@@ -23,14 +23,53 @@ export interface UnderShapeLookup {
   readonly html: (n: SceneNode) => boolean;
 }
 
-const SHAPE =
-  "a frame with an under placement has exactly this shape: [v.background(color)?, v.at(…, v.place(v.still(name), x, y, { under: true })), v.group({}, [everything else])]; " +
-  "the v.at scopes around the placement only translate and scale the same on both axes (by more than 0), " +
-  "neither they nor the placement have a name, and the placement has no opacity, blend, erase, tint, multiply or material; " +
-  "v.popup and v.buttons may sit anywhere; or drop `under` to draw the still on the canvas";
+const SHAPE = [
+  "A frame with an under placement returns, in order (v.popup and v.buttons may sit anywhere):",
+  "  1. v.background(color) (optional; a plain color)",
+  "  2. v.at({ translate, scale }, v.place(v.still(name), x, y, { under: true })) (the v.at is optional)",
+  "  3. v.group({}, [everything else])",
+  "or drop `under` to draw the still on the canvas",
+].join("\n");
 
 function refuse(why: string): never {
-  throw new SketchUsageError({ detail: `v.place(…, { under: true }): ${why}; ${SHAPE}` });
+  throw new SketchUsageError({ detail: `v.place(…, { under: true }): ${why}.\n${SHAPE}` });
+}
+
+/** `n` in plain words, as the call that made it. */
+function described(n: SceneNode): string {
+  switch (n.kind) {
+    case "shape":
+      return `a v.${n.call}`;
+    case "place":
+      return `a v.place of ${n.picture.kind} "${n.picture.key}"`;
+    case "at":
+      return "a v.at";
+    case "background":
+      return "a second v.background";
+    case "debug":
+      return "a v.debugBox";
+    case "group":
+    case "clip":
+    case "mask":
+    case "text":
+    case "light":
+      return `a v.${n.kind}`;
+  }
+}
+
+/** The obvious fix for `n` found before the under placement, if there is one. */
+function before(n: SceneNode): string {
+  const fill = n.kind === "shape" && n.geom.kind === "rect" ? n.style.fill : undefined;
+  if (typeof fill === "string") return `; a rect that fills the canvas is v.background(${JSON.stringify(fill)}), which may come first`;
+  return "; draw it inside the group after the under placement";
+}
+
+/** What a matrix that is not a translation and a positive uniform scale does to the still. */
+function misdeed(m: Mat): string {
+  const [a, b, c, d] = m;
+  if (Math.abs(b) > 1e-9 * Math.abs(a) || Math.abs(c) > 1e-9 * Math.abs(a)) return "rotates or skews it";
+  if (a <= 0 || d <= 0) return "flips it (or scales it by 0)";
+  return `stretches it (x × ${Number(a.toFixed(6))}, y × ${Number(d.toFixed(6))})`;
 }
 
 /** Whether the tree holds an under placement (picture bodies hold none: `place` refuses one there). */
@@ -67,19 +106,22 @@ function underChain(n: SceneNode, look: UnderShapeLookup): UnderPlacement {
   let node = n;
   let matrix: Mat = IDENTITY;
   while (node.kind === "at") {
-    if (node.name !== undefined || node.hitPad !== 0) refuse(`a v.at around the placement has a name or hitPad ("${node.name ?? ""}")`);
+    if (node.name !== undefined || node.hitPad !== 0) refuse(`the v.at around the placement has ${node.name === undefined ? "a hitPad" : `the name "${node.name}"`}; name nothing there`);
     const [only, ...more] = node.children;
-    if (only === undefined || more.length > 0) refuse(`the v.at around the placement holds ${node.children.length} drawings; it holds the placement alone`);
+    if (only === undefined || more.length > 0) refuse(`the v.at around the placement holds ${node.children.length} drawings; it holds the placement alone, and the rest goes in the group`);
     matrix = mul(matrix, node.matrix);
     node = only;
   }
   const still = node.kind === "place" ? look.under(node) : undefined;
-  if (node.kind !== "place" || still === undefined) return refuse(`the under placement (in its v.at scopes) comes first, after an optional background; found a ${node.kind}`);
-  if (node.name !== undefined || node.hitPad !== 0) refuse(`the placement of still "${still}" has a name or hitPad`);
+  if (node.kind !== "place" || still === undefined) return refuse(`found ${described(node)} where the under placement goes (first, or after the background)${before(node)}`);
+  if (node.name !== undefined || node.hitPad !== 0) refuse(`the placement of still "${still}" has ${node.name === undefined ? "a hitPad" : `the name "${node.name}"`}; a still takes no pointer`);
   const plain = node.opacity === 1 && node.blend === "normal" && !node.erase && node.tint === undefined && node.multiply === undefined && node.material === undefined;
-  if (!plain) refuse(`the placement of still "${still}" has opacity, blend, erase, tint, multiply or material`);
+  if (!plain) {
+    const set = Object.entries({ opacity: node.opacity !== 1, blend: node.blend !== "normal", erase: node.erase, tint: node.tint !== undefined, multiply: node.multiply !== undefined, material: node.material !== undefined }).filter(([, on]) => on).map(([k]) => k);
+    refuse(`the placement of still "${still}" sets ${set.join(", ")}; an under placement takes none of opacity, blend, erase, tint, multiply or material`);
+  }
   const placed = mul(matrix, [1, 0, 0, 1, node.x, node.y]);
-  if (!translatesAndScales(placed)) refuse(`the v.at scopes around still "${still}" turn, skew, flip or stretch it (matrix [${placed.map((x) => Number(x.toFixed(6))).join(", ")}])`);
+  if (!translatesAndScales(placed)) refuse(`the v.at around still "${still}" ${misdeed(placed)}; it may only translate and scale the same on both axes`);
   return { still, matrix: placed, background: undefined };
 }
 
@@ -108,10 +150,10 @@ export function underShape(nodes: readonly SceneNode[], look: UnderShapeLookup):
   i++;
   const group = rest[i];
   if (group !== undefined) {
-    if (group.kind !== "group" || !plainGroup(group)) refuse(`after the under placement comes one v.group({}, …) with no options, not ${group.kind === "group" ? "a group with options" : `a ${group.kind}`}`);
+    if (group.kind !== "group" || !plainGroup(group)) refuse(group.kind === "group" ? "the group after the under placement has options; it is v.group({}, …), with none" : `found ${described(group)} after the under placement; put it inside one v.group({}, […])`);
     if (holdsUnder(group.children, look)) refuse("the group holds another under placement; a frame has one");
     i++;
   }
-  if (i < rest.length) refuse(`after the group come ${rest.length - i} more drawings; everything else goes inside the group`);
+  if (i < rest.length) refuse(`found ${rest.slice(i).map((n) => described(n)).join(", ")} after the group; everything else goes inside the group`);
   return placed;
 }
