@@ -151,6 +151,23 @@ No new agent-facing concept: the agent's steps (`bbx figure stills`, `--check`) 
 3. Acceptance on the map.
 4. Cross-model review of the diff; land on the boxholder's yes.
 
+## Experiment results (step 0, 2026-11-30)
+
+The real map, flattened selectively (cars, buses and the dino pass behind 485 of 3,471 buildings and 345 of 1,433 trees, which stay on the canvas; the rest is one still per season at scale 4, 3840×7836 texels). Map's own full screen, 1440×900 CSS px at DPR 2, the 15 s pan and pinch script, two runs each, headless Chrome for Testing on Metal. The tiles: the built image cut into a 512-texel halving pyramid (5 levels, 171 tiles) and shown by an uncommitted prototype layer (coarsest level always, current level's tiles in view plus one tile).
+
+| | Original | One image | Tiles, nearest level | Tiles, cover level |
+|---|---|---|---|---|
+| Page + GPU after GC (MB) | 1634 / 1629 | 1480 / 1491 | 1348 / 1332 | 1367 / 1348 |
+| Image memory: page `cc/image_memory` + GPU `skia/gpu_resources` (MB) | — | 115 + 153 | 35 + 34 | 38 + 35 |
+| GPU finish p50 (ms) | 75 / 72 | 32 / 30 | 36 / 30 | 30 / 31 |
+| Frames over 33 ms | 49 / 51 | 22 / 36 | 33 / 34 | 22 / 31 |
+| Tiles created / attached at the end | — | — | 207–215 / 57 | 283 / 57 |
+
+- Tiles cut the image's memory from about 270 MB to about 70 MB; frame times do not change.
+- "Nearest level in log2" and "finest level with at least 1 texel per device px" cost the same memory; nearest loads about a quarter fewer tiles. Chosen: nearest.
+- No seam visible at rest at fractional zoom (final screenshot); no visible gap during the script. Previous-level retention is not needed: the coarse level shows during a switch.
+- The canvas's own GPU memory (`ioaccelerator`, 700–880 MB) is now the largest part and varies run to run; that is the front buildings and trees and the moving layers.
+
 ## Review adjudication (codex gpt-6.2-astra, plan round 1)
 
 - **1, experiment first:** accepted; step 0.
