@@ -320,3 +320,26 @@ test("a resize places the shown frame again for the new box, as the canvas stret
   assert.equal(Reflect.get(shown, "hidden"), true);
   layer.remove();
 });
+
+test("a multiply on the under placement is a multiply-blended color over the image's rectangle only, hidden when a frame sets none", () => {
+  const stage = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
+  stage.append(canvas);
+  const layer = UnderLayer.of(asHTMLCanvas(canvas), { stills: STILLS, urls: { ground: "/stills/ground.webp" } });
+  assert.ok(layer !== undefined);
+  const under = new SceneRecorder(SIZE, { stills: STILLS, stillImages: new Set(["ground"]), seed: 1 }).record((v) => [v.background("#dfe8d8"), v.at({ scale: 0.5 }, v.place(v.still("ground"), 3, 2, { under: true, multiply: "#404e96" })), v.group({}, [])]).under;
+  assert.ok(under !== undefined);
+  layer.submitted({ ...under, width: 120, height: 80, ratio: 1 });
+  const shown = stage.children[0];
+  const [img, over, ...more] = shown?.children ?? [];
+  assert.ok(img !== undefined && over !== undefined && more.length === 0);
+  assert.deepEqual([img.tagName, over.className], ["img", "cl-under-multiply"], "the color goes over the image");
+  assert.deepEqual([over.style["width"], over.style["height"], over.style["transform"], over.style["backgroundColor"]], [img.style["width"], img.style["height"], img.style["transform"], "#404e96"]);
+  // The frame's background color stays on the layer, not multiplied, as the canvas draws it.
+  assert.equal(shown?.style["backgroundImage"], "linear-gradient(#dfe8d8, #dfe8d8)");
+  assert.notEqual(Reflect.get(over, "hidden"), true);
+  layer.submitted({ ...under, multiply: undefined, width: 120, height: 80, ratio: 1 });
+  assert.equal(Reflect.get(over, "hidden"), true);
+  layer.remove();
+});
