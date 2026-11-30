@@ -348,7 +348,7 @@ Each item names the Phase 1 result that decides its shape.
 
 ## Subplans
 
-None.
+- [Phase 2: tiled levels](canvas-loop-tiles-phase2.subplan.md).
 
 ## Failure modes
 
