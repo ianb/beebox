@@ -12,7 +12,7 @@ import { test } from "node:test";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
 import type { Msg, View } from "../../src/core/tea.js";
-import { parseTeaEvents } from "../../src/headless/tea-events.js";
+import { parseTeaScript, runToday } from "../../src/headless/events-file.js";
 import * as scaleTea from "../../src/examples/scale-tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
@@ -80,10 +80,11 @@ test("a target entry clicks the named drawing's center; a later move keeps the p
 
 test("the scale example adds weights by pan name and removes a nested weight", async () => {
   const module = toTeaModule(scaleTea);
-  const own = parseTeaEvents(JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/scale-tea-events.json", import.meta.url)), "utf8")), module.params);
-  const events = [...own, { frame: 75, type: "mousedown" as const, x: 240, y: 20 }];
+  const own = parseTeaScript(JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/scale-tea-events.json", import.meta.url)), "utf8")), module.params);
+  const today = runToday({ date: undefined, recorded: own.today });
+  const events = [...own.events, { frame: 75, type: "mousedown" as const, x: 240, y: 20 }];
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 90, events }));
+  const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 90, events, today }));
   assert.deepEqual(result.errors, []);
   const lines = readTranscript(dir).split("\n").filter((l) => l.includes("pointer down")).map((l) => l.replace(/\(\d+,\d+\) /u, ""));
   assert.deepEqual(lines, [

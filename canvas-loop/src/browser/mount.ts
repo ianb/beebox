@@ -31,6 +31,7 @@ import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
+import { localToday } from "../core/today.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -117,6 +118,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
   const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
+  // The date the figure opens on, read now: the device can take a while, past midnight.
+  const today = opts.today ?? localToday();
   // A page start waits for the device; anything the person does meanwhile cancels it.
   const acted = engages && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
@@ -162,7 +165,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       keysNotice(message);
     };
     const started = await startFigure(canvas, {
-      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
+      opts: { ...opts, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
