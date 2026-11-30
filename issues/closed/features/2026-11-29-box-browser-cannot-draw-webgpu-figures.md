@@ -1,12 +1,15 @@
 ---
 title: "The box browser cannot draw canvas-loop figures, so a box agent cannot check a figure as a person sees it"
-workstream: unattached
+workstream: canvas-brushes
 area: figures
 labels: [production, canvas-loop]
 filed-by: agent
 discovered-by: agent
 discovered-in: production box field report (2026-11-29)
+resolution: wontfix
 ---
+
+**Closed (wontfix, 2026-11-29):** Boxholder decision 2026-11-29: document that the box browser cannot check canvas-loop figures instead of making it draw them. The SwiftShader flags are reverted; the figure card instructions say so.
 
 A box agent that opens a figure view with `bbx browser open` sees "This figure can't draw on this device: This browser has WebGPU turned off, or has no graphics hardware it can use for it." The agent cannot check the parts a headless render does not cover: HTML-layer buttons, full screen, and real window sizes. The message comes from the `no-webgpu` / `no-adapter` handling in `beebox/src/frontend/src/lib/figure-canvas-loop.ts:171-189`.
 
@@ -19,7 +22,7 @@ The box browser is agent-browser driving headless Chrome (`beebox/src/core/brows
 ## Open questions
 
 - Does the installed Chrome build expose WebGPU headless with a software Vulkan driver (SwiftShader or lavapipe) on the production host? Which flags does that need (for example `--enable-unsafe-webgpu`, `--use-angle=swiftshader`, `--enable-features=Vulkan`)?
-- Does a software adapter fit the box's memory limit? See [the headless render memory issue](../bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md): a headless map render already peaks near 1 GB.
+- Does a software adapter fit the box's memory limit? See [the headless render memory issue](../../bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md): a headless map render already peaks near 1 GB.
 - Alternative: give the box agent a screenshot path that does not need the browser to draw, such as the headless render plus an HTML-layer check.
 
 ## Status 2026-11-29

@@ -260,7 +260,7 @@ as they land and answer at once, so keep the state it would need in
 
 ### Checking a canvas-loop figure
 
-Render it headlessly; no browser needed:
+Render it headlessly. \`bbx browser\` cannot draw canvas-loop figures (the server has no GPU):
 
 \`\`\`sh
 bbx figure run <card path>          # or no path: every canvas-loop figure in the box
