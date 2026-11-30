@@ -11,7 +11,7 @@ import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { headroom, readBoxMemory, type BoxMemory, type BoxMemoryOptions } from "./box-memory.js";
-import type { FigureJob, FigureRunResult } from "./run.js";
+import type { FigureJob, FigureRunResult, FigureSnapshot } from "./run.js";
 
 /** V8 old-space cap for the child, in MB (plan:canvas-loop-memory, Track 3). */
 export const FIGURE_HEAP_MB = 384;
@@ -88,8 +88,11 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
       if (existsSync(path.join(staging, "transcript.md"))) await publishOutput(staging, job.outDir);
       else if (existsSync(staging)) notes.push("partial output discarded: the run wrote no transcript, so the previous output is unchanged");
     }
-    const published = result.transcript === undefined ? {} : { transcript: path.relative(args.boxRoot, path.join(job.outDir, path.relative(staging, path.resolve(args.boxRoot, result.transcript)))) };
-    return { ...result, ...published, ...(notes.length > 0 ? { notes } : {}) };
+    const publishedPath = (file: string): string => path.relative(args.boxRoot, path.join(job.outDir, file));
+    const published = result.transcript === undefined ? {} : { transcript: publishedPath(path.relative(staging, path.resolve(args.boxRoot, result.transcript))) };
+    // The child names each image by its file in staging: list it where it was published.
+    const snapshots = result.snapshots === undefined ? {} : { snapshots: result.snapshots.map((s) => ({ ...s, file: publishedPath(s.file) })) };
+    return { ...result, ...published, ...snapshots, ...(notes.length > 0 ? { notes } : {}) };
   } finally {
     await fs.rm(jobDir, { recursive: true, force: true });
   }
@@ -195,7 +198,9 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
       resolve({ code, signal, stdout, stderr });
     });
   });
-  const finish = (errors: string[]): SpawnOutcome => ({ result: { card: cardRel, ok: false, errors, warnings: [] }, ran: true, guardOff });
+  // Stopped by the parent: the child printed no peak, so the last Linux sample stands in.
+  const sampled = peak === undefined ? {} : { peak: { bytes: peak, source: "sampled" as const } };
+  const finish = (errors: string[]): SpawnOutcome => ({ result: { card: cardRel, ok: false, errors, warnings: [], ...sampled }, ran: true, guardOff });
   if (reason === "unreadable") return finish([`stopped: could not read the box's memory use: ${unreadable ?? "unknown"}`]);
   if (reason === "SIGTERM" || reason === "SIGINT" || reason === "SIGHUP") return finish([`stopped: figure run received ${reason}`]);
   if (reason === "memory") {
@@ -204,12 +209,13 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
     return finish([`stopped: the box was near its memory limit (${peakText}${boxText}). Close other chats, or try again later.`]);
   }
   if (reason === "timeout") {
-    return finish([`stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, a larger --every, or --timeout)`]);
+    return finish([`stopped after ${String(timeoutMs / 1000)} s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, fewer snapshots, or --timeout)`]);
   }
   if ((child.code !== 0 || child.signal !== null) && V8_HEAP_FATAL.test(child.stderr)) {
     return finish([`stopped: the figure needs more than ${String(FIGURE_HEAP_MB)} MB of JavaScript memory`]);
   }
-  return { result: await childResult({ boxRoot, cardRel, child }), ran: true, guardOff };
+  const result = await childResult({ boxRoot, cardRel, child });
+  return { result: result.peak === undefined ? { ...result, ...sampled } : result, ran: true, guardOff };
 }
 
 interface ChildExit {
@@ -240,10 +246,20 @@ async function childResult(args: { boxRoot: string; cardRel: string; child: Chil
     ...(transcript === undefined ? {} : { transcript: path.relative(boxRoot, transcript) }),
     ...(typeof parsed["framesRun"] === "number" ? { framesRun: parsed["framesRun"] } : {}),
     ...(typeof parsed["imageCount"] === "number" ? { imageCount: parsed["imageCount"] } : {}),
+    ...(Array.isArray(parsed["captures"]) ? { snapshots: parsed["captures"].flatMap(toSnapshot) } : {}),
+    ...(typeof parsed["peakBytes"] === "number" ? { peak: { bytes: parsed["peakBytes"], source: "child" as const } } : {}),
     errors,
     warnings: [
       ...(Array.isArray(parsed["warnings"]) ? parsed["warnings"].map(String) : []),
       ...(transcript === undefined ? [] : await transcriptWarnings(transcript)),
     ],
   };
+}
+
+/** One of the child's `captures`, its `file` still relative to staging; a malformed one is dropped. */
+function toSnapshot(value: unknown): FigureSnapshot[] {
+  if (!isRecord(value)) return [];
+  const { frame, labels, file, unchanged, fallback } = value;
+  if (typeof frame !== "number" || typeof file !== "string" || typeof unchanged !== "boolean" || !Array.isArray(labels)) return [];
+  return [{ frame, labels: labels.map(String), file, unchanged, ...(fallback === true ? { fallback } : {}) }];
 }
