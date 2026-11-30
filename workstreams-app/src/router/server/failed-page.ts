@@ -92,6 +92,7 @@ ${retrySection}
   </form>
   <a href="/">← back to router index</a>
 </div>
+<p class="meta">Retry needs the boxholder's login. From a terminal instead: <code>bin/workstreams down ${escapeHtml(name)}</code>, then reload.</p>
 
 ${viteSection}
 ${fastifySection}
