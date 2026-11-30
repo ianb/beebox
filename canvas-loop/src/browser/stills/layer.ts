@@ -25,6 +25,15 @@ export class UnderLayer {
   readonly #stills: StillsDecl;
   readonly #urls: Readonly<Record<string, string>>;
   readonly #images = new Map<string, HTMLImageElement>();
+  /** The last frame shown, placed again when the canvas's box changes size. */
+  #last: SubmittedUnder | undefined;
+  /**
+   * Watches the canvas's box. A resize stretches the canvas's last frame to
+   * the new box at once, and the frame drawn at the new size comes later.
+   * Placing the shown frame again for the new box, in the same rendering
+   * update, keeps the image registered with that stretched frame.
+   */
+  readonly #resized: ResizeObserver | undefined;
   #torn = false;
 
   /**
@@ -50,6 +59,8 @@ export class UnderLayer {
     this.element = document.createElement("div");
     this.element.className = "cl-under";
     this.element.hidden = true;
+    this.#resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => this.#reshow());
+    this.#resized?.observe(canvas);
   }
 
   /** The stills the layer can show: what the scene surface reads as `stillImages`. */
@@ -61,10 +72,19 @@ export class UnderLayer {
   submitted(under: SubmittedUnder | undefined): void {
     // Called inside the renderer's submit: a fault here must not fail the frame.
     try {
+      this.#last = under;
       if (under === undefined) this.hide();
       else this.#show(under);
     } catch (error) {
       console.error("canvas-loop: the under layer failed to place a frame's still", error);
+    }
+  }
+
+  #reshow(): void {
+    try {
+      if (this.#last !== undefined && !this.element.hidden) this.#show(this.#last);
+    } catch (error) {
+      console.error("canvas-loop: the under layer failed to follow a resize", error);
     }
   }
 
@@ -108,6 +128,7 @@ export class UnderLayer {
 
   /** Hide the layer and give the canvas its background back (a lost device, a failed figure, a frame with no under still). The next frame with one shows it again. */
   hide(): void {
+    this.#last = undefined;
     if (!this.element.hidden) this.element.hidden = true;
     this.#canvas.parentElement?.classList.remove(SHOWN);
   }
@@ -115,6 +136,7 @@ export class UnderLayer {
   /** Teardown: remove the layer and its images. Idempotent. */
   remove(): void {
     this.#torn = true;
+    this.#resized?.disconnect();
     this.hide();
     this.element.remove();
     this.#images.clear();
