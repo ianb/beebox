@@ -109,7 +109,7 @@ Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under 
   For a drawing put beside the placement in its `v.at`:
 
 ```
-v.place(…, { under: true }): the v.at around the placement holds 2 drawings; it holds the placement alone, and the rest goes in the group.
+Sketch API misuse: v.place(…, { under: true }): the v.at around the placement holds 2 drawings; it holds the placement alone, and the rest goes in the group.
 A frame with an under placement returns, in order (v.popup and v.buttons go at the top level or in the group):
   1. v.background(color) (optional; a plain color)
   2. v.at({ translate, scale }, v.place(v.still(name), x, y, { under: true })) (the v.at is optional)
@@ -232,8 +232,8 @@ figure:
 1. Before the change, run the figure with an events file that pans and
    zooms: `bbx figure run <card> --events <file> --out _tmp/cmp/<topic>-before`.
    Read its warnings, and the summary line: frames, seconds elapsed and
-   `render child peak RSS`. That is what the backdrop costs drawn live,
-   as a browser draws it when no image exists.
+   `render child peak RSS`. They cover the whole headless run (only
+   captured frames are rendered), not the backdrop alone.
 2. Move the backdrop into a still and return the frame shape. Run again
    with the same events file and `--out _tmp/cmp/<topic>-after`. Compare
    the labeled snapshots of the two runs. The picture is the same,
