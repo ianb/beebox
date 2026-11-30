@@ -6,7 +6,12 @@
 // chunk is a window on the same recorded picture, so a mark or shadow that
 // crosses a chunk edge is cut by the renderer's own culling. Each chunk is
 // cut into its tiles as soon as it is read back, and the renderer's caches
-// are released after it; no canvas of a level's full size exists. A still
+// are released after it; no canvas of a level's full size exists. The still's
+// one placement is drawn inline, its body straight into the chunk, so its
+// meshable pictures draw from meshes and only the rest are rastered; those
+// are rastered in 512-texel tiles, not the live renderer's 2048, so a chunk
+// draws and holds a fraction of the pixels (on a GPU-less server, where
+// textures are host memory, 2048-texel tiles took a map's build past 2.5 GB). A still
 // with a texel less than opaque inside its declared rectangle is recorded as
 // live only, and its tiles are removed. Each recording runs under the run's
 // synchronous guards, with the sketch's images decoded once for the build.
@@ -22,6 +27,8 @@ import { SceneRecorder } from "../../scene/recorder/view.js";
 import { DEFAULT_STILL_SCALE, TILE, stillLevels, tileRect } from "../../scene/stills/decl.js";
 import type { StillLevel } from "../../scene/stills/decl.js";
 import type { LoadedTeaModule } from "../tea-load.js";
+import type { Scene, SceneNode } from "../../scene/nodes.js";
+import { IDENTITY } from "../../scene/mat.js";
 import { sharedGpu } from "../scene/surface.js";
 import { decodeHeadless, withGuards } from "../tea-runtime/runner.js";
 import { preloadImages } from "../../scene/images/preload.js";
@@ -33,6 +40,28 @@ import type { BuiltStill, StillManifest } from "../../scene/stills/manifest.js";
 
 /** WebP quality of a built tile. */
 const QUALITY = 90;
+
+/** The side of a kept picture raster while building, in device px: one tile, as a still's chunk is two. */
+const BUILD_RASTER_TILE = 512;
+
+/**
+ * The chunk's scene with the still's placement drawn inline: a plain
+ * placement at the origin (opacity 1, normal blend, no erase, tint,
+ * multiply or material) of a sized still picture composites as its children
+ * drawn in its place would (the paper a stroke or group bites into is
+ * recorded on that node, not read from the picture). Any other node is kept.
+ */
+export function inlineStill(scene: Scene): Scene {
+  const open = (n: SceneNode): SceneNode => {
+    if (n.kind === "at") return { ...n, children: n.children.map(open) };
+    if (n.kind !== "place" || n.picture.kind !== "picture") return n;
+    const p = n.picture;
+    const plain = n.x === 0 && n.y === 0 && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && n.material === undefined;
+    if (!plain || !p.sized || p.x !== 0 || p.y !== 0 || !p.key.startsWith("still:")) return n;
+    return { kind: "at", name: n.name, hitPad: n.hitPad, matrix: IDENTITY, children: p.children };
+  };
+  return { ...scene, children: scene.children.map(open) };
+}
 
 /** One tile cut from a chunk: straight RGBA, every texel opaque. */
 export interface StillTile {
@@ -93,7 +122,7 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
   const size = a.chunk ?? STILL_CHUNK;
   const levels = stillLevels({ ...decl, scale });
   const recorder = new SceneRecorder({ width: size + 1, height: size + 1 }, { stills: a.stills, colors: a.gpu.colors, ...(a.images === undefined ? {} : { images: a.images }) });
-  const renderer = new GpuRenderer(a.gpu);
+  const renderer = new GpuRenderer(a.gpu, { rasterTile: BUILD_RASTER_TILE });
   const warnings = new Set<string>();
   // A still under one texel across has no texel the opacity check can trust: it stays live.
   if (Math.floor(decl.width * scale) === 0 || Math.floor(decl.height * scale) === 0) {
@@ -108,7 +137,7 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
       for (const c of chunksOf(level, size)) {
         const rec = withGuards(() => recorder.record((v) => v.at({ matrix: [level.scale, 0, 0, level.scale, -c.x, -c.y] }, v.place(v.still(a.name), 0, 0))));
         for (const w of rec.warnings) warnings.add(w);
-        const px = await renderer.render({ ...rec.scene, width: c.width, height: c.height }, 1);
+        const px = await renderer.render({ ...inlineStill(rec.scene), width: c.width, height: c.height }, 1);
         renderer.release();
         // The chunk's own stride only: its overlap texel is the next chunk's, and is counted there.
         for (let y = 0; y < Math.min(c.height, size, inside.height - c.y); y++) {
