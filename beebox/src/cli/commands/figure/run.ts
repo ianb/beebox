@@ -19,7 +19,7 @@ import { isTrashedCard } from "../../../lib/paths/core.js";
 import { resolveAttachRef } from "../../../shared/attach-path.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { bundleView } from "../../../webapp/views/compiler/compile.js";
-import { outPathProblem, reserveOut } from "./out-path.js";
+import { boxTmpProblem, outPathProblem, reserveOut } from "./out-path.js";
 
 /** What the child runs: everything already resolved to absolute paths. */
 export interface FigureJob {
@@ -27,14 +27,14 @@ export interface FigureJob {
   sketchPath: string;
   /** The card's stable output directory, or `--out`'s reserved empty one; `runFigureJob` points the child at a private one and renames it here. */
   outDir: string;
-  /** With `--out`: the staging folder beside `outDir`, published by one rename onto it (`out-path.ts`). */
+  /** With `--out`: this run's private staging folder beside `outDir`; the child writes its `out/`, published by one rename (`out-path.ts`). */
   staging: string | undefined;
   events: string | undefined;
   frames: number | undefined;
   /** `--date` for `u.today`; without it, the events file's `today` line or canvas-loop's default. */
   date: string | undefined;
   every: number;
-  /** Capture snapshot frames only (and every `every`-th), or the last frame when the script has no snapshot; false with `--input-frames`. */
+  /** Capture snapshot frames only (and every `every`-th), or the last frame when no snapshot ran; false with `--input-frames`. */
   snapshotsOnly: boolean;
   /** Write scene outlines into the transcript: every captured frame (true), the first ("first"), or none (false). */
   scene: boolean | "first";
@@ -216,6 +216,9 @@ export async function prepareFigureJob(args: {
   // Box-area names (`_content`, …) are reserved below the root, even under _tmp: drop the underscore.
   const outName = rel.replace(/\.figure\.card$/u, "").split(path.sep).map((segment) => segment.replace(/^_+/u, ""));
   const runDir = path.join(boxRoot, RUN_DIR, ...outName);
+  // Before any folder is made through it: a `_tmp` that links outside the box (or to its root) is refused.
+  const tmpProblem = await boxTmpProblem(boxRoot);
+  if (tmpProblem !== null) throw new FigureRunError({ detail: tmpProblem });
   await fs.mkdir(runDir, { recursive: true });
   // A run replaces `out` here: refuse a directory that a symlink leads outside the box.
   if (!insideBox(boxRoot, runDir) || (await fs.lstat(runDir)).isSymbolicLink()) throw new FigureRunError({ detail: `${path.relative(boxRoot, runDir)}: links outside this box` });

@@ -90,11 +90,11 @@ export async function runFigureOne(jobFile: string): Promise<void> {
   } catch (error) {
     const hint = /is not defined/u.test(errorMessage(error)) ? " (browser-only code such as window, document or matchMedia must stay inside the default export's factory)" : "";
     errors.push(`loading the entry failed: ${errorMessage(error)}${hint}`);
-    process.stdout.write(`${JSON.stringify({ errors })}\n`);
+    process.stdout.write(`${JSON.stringify({ errors, peakBytes: peakBytes() })}\n`);
     return;
   }
   if (!isRecord(imported)) {
-    process.stdout.write(`${JSON.stringify({ errors: ["the entry has no exports"] })}\n`);
+    process.stdout.write(`${JSON.stringify({ errors: ["the entry has no exports"], peakBytes: peakBytes() })}\n`);
     return;
   }
   // Named before the run, so a run that fails (no GPU) still reports them.

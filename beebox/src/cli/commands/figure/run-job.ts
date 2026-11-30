@@ -80,10 +80,10 @@ const V8_HEAP_FATAL = /FATAL ERROR:[^\n]*(?:heap out of memory|Reached heap limi
 export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions; cancelled?: () => boolean }): Promise<FigureRunResult> {
   const { cardRel, job } = args;
   const jobDir = path.dirname(job.compiled);
-  const staging = job.staging ?? path.join(jobDir, "out");
+  const staging = path.join(job.staging ?? jobDir, "out");
   // With `--out`, the reserved target is published or removed once, whatever happens to the run.
   let outcome: { error?: string; note?: string } | undefined;
-  const settleOut = async (): Promise<{ error?: string; note?: string }> => (outcome ??= job.staging === undefined ? {} : await publishOut(args.boxRoot, { staging, target: job.outDir }));
+  const settleOut = async (): Promise<{ error?: string; note?: string }> => (outcome ??= job.staging === undefined ? {} : await publishOut(args.boxRoot, { staging: job.staging, target: job.outDir }));
   try {
     const refusal = admissionRefusal(args.memory);
     if (refusal !== null) return { card: cardRel, ok: false, errors: [refusal], warnings: [] };
@@ -106,8 +106,11 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
     const snapshots = result.snapshots === undefined ? {} : { snapshots: result.snapshots.map((s) => ({ ...s, file: publishedPath(s.file) })) };
     return { ...result, ...published, ...snapshots, ...(notes.length > 0 ? { notes } : {}) };
   } finally {
-    await settleOut();
-    await fs.rm(jobDir, { recursive: true, force: true });
+    try {
+      await settleOut();
+    } finally {
+      await fs.rm(jobDir, { recursive: true, force: true });
+    }
   }
 }
 
@@ -200,8 +203,11 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
     };
     let stdout = "";
     let stderr = "";
-    proc.stdout.on("data", (chunk: Buffer) => (stdout += chunk.toString()));
-    proc.stderr.on("data", (chunk: Buffer) => (stderr += chunk.toString()));
+    // Decoded as a stream: a character split across two chunks stays whole.
+    proc.stdout.setEncoding("utf8");
+    proc.stderr.setEncoding("utf8");
+    proc.stdout.on("data", (chunk: string) => (stdout += chunk));
+    proc.stderr.on("data", (chunk: string) => (stderr += chunk));
     proc.on("error", (e) => {
       done();
       resolve({ code: 1, signal: null, stdout, stderr: `${stderr}${e.message}` });
