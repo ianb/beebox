@@ -12,6 +12,8 @@ import { any } from "@ianbicking/tap-check/check";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
 import { figureStills } from "../../../../src/cli/commands/figure/stills.js";
+import { stillsFingerprint } from "../../../../src/core/figure-stills-cache.js";
+import { bundleView } from "../../../../src/webapp/views/compiler/compile.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 
 const CARD = "_content/figs/Map.figure.card";
@@ -33,7 +35,7 @@ export default (cl: { mountSketch: (m: unknown, o: unknown) => () => void }, ctx
   cl.mountSketch(ctx.mount, { module: { canvas, stills, init, update, draw } });
 `;
 
-async function mapBox(entry: string): Promise<{ root: string; cleanup: () => Promise<void> }> {
+async function mapBox(entry: string): Promise<Awaited<ReturnType<typeof makeTmpBox>>> {
   const box = await makeTmpBox();
   await box.write(CARD, CARD_TEXT);
   await box.write("_content/figs/Map.attach/map-tea.ts", entry);
@@ -95,4 +97,18 @@ void test("A sketch with no stills builds nothing and says so", async (t) => {
   t.check({ ok: built.ok, errors: built.errors }, { ok: false, errors: ["the sketch declares no stills: export const stills = { name: { width, height, draw } }"] });
   t.check(existsSync(path.join(boxRoot, "_tmp", "figure-stills")) ? await fs.readdir(path.join(boxRoot, "_tmp", "figure-stills")) : [], []);
   t.check((await run(boxRoot, true)).lines, [any(String).matches(/^fingerprint /u), "the sketch declares no stills"]);
+});
+
+// A linked entry compiles at its real path, as the module route compiles it, so
+// its imports resolve beside the real file and both compiles key one set.
+void test("A symlinked entry gets the route's fingerprint", async (t) => {
+  const box = await mapBox(ENTRY.replace("import type {", 'import { TINT } from "./tint";\nimport type {').replace('"#2a6"', "TINT"));
+  t.teardown(box.cleanup);
+  await box.write("_content/figs/Map.attach/tint.ts", 'export const TINT = "#111";\n');
+  await box.write("_content/figs/Real.attach/tint.ts", 'export const TINT = "#999";\n');
+  const real = path.join(box.root, "_content/figs/Real.attach/map-tea.ts");
+  await fs.rename(path.join(box.root, "_content/figs/Map.attach/map-tea.ts"), real);
+  await fs.symlink(real, path.join(box.root, "_content/figs/Map.attach/map-tea.ts"));
+  const { sources } = await bundleView(await fs.realpath(real), { external: ["p5", "three", "d3"], cache: false, images: true });
+  t.check((await run(box.root, true)).fingerprint, stillsFingerprint(sources));
 });

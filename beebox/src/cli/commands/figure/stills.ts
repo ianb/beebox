@@ -15,13 +15,14 @@ import { randomUUID } from "node:crypto";
 import { readStillManifest, STILL_MANIFEST } from "@ianbicking/canvas-loop";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
-import { ensureStillsCache, publishStills, readPublishedStills, stillsFingerprint, stillsSetPath } from "../../../core/figure-stills-cache.js";
+import { publishStills, STILLS_CACHE, StillsCacheError, readPublishedStills, stillsFingerprint, stillsSetPath } from "../../../core/figure-stills-cache.js";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
-import { errorMessage } from "../../../shared/error-guards.js";
+import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { bundleView } from "../../../webapp/views/compiler/compile.js";
 import type { BoxMemoryOptions } from "./box-memory.js";
 import { gb, spawnGuarded, stopError } from "./guarded-child.js";
+import { boxTmpProblem } from "./out-path.js";
 import { boxFile, checkEntryTypes, FigureRunError, readFigureCard } from "./run.js";
 import type { StillsChildResult, StillsJob } from "./stills-one.js";
 
@@ -41,12 +42,31 @@ async function compileEntry(boxRoot: string, a: { card: string; outfile: string 
   const { rel, frontmatter } = await readFigureCard(boxRoot, a.card);
   const entryRef = frontmatter["entry"];
   if (typeof entryRef !== "string" || entryRef === "") throw new FigureRunError({ detail: `${rel}: no entry` });
-  const entry = boxFile({ boxRoot, cardRel: rel, ref: entryRef, what: "entry" });
+  // Canonical, as the module route compiles it: a linked entry resolves its imports beside the real file.
+  const entry = await fs.realpath(boxFile({ boxRoot, cardRel: rel, ref: entryRef, what: "entry" }));
   await checkEntryTypes(boxRoot, entry);
   const { output, sources } = await bundleView(entry, { target: "node", cache: false, outfile: a.outfile, images: true }).catch((error: unknown) => {
     throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${errorMessage(error)}` });
   });
   return { rel, output, fingerprint: stillsFingerprint(sources) };
+}
+
+/**
+ * Create `_tmp/figure-stills/` if missing and return it (absolute). The box's
+ * `_tmp` is checked first (`boxTmpProblem`), so nothing is created through
+ * one that leads outside the box; a cache directory that is a symlink or
+ * not a folder is refused.
+ */
+export async function ensureStillsCache(boxRoot: string): Promise<string> {
+  const tmpProblem = await boxTmpProblem(boxRoot);
+  if (tmpProblem !== null) throw new StillsCacheError({ detail: tmpProblem });
+  const cache = path.join(boxRoot, ...STILLS_CACHE.split("/"));
+  await fs.mkdir(cache).catch((error: unknown) => {
+    if (errnoCode(error) !== "EEXIST") throw error;
+  });
+  const stat = await fs.lstat(cache);
+  if (stat.isSymbolicLink() || !stat.isDirectory()) throw new StillsCacheError({ detail: `${STILLS_CACHE} is ${stat.isSymbolicLink() ? "a symlink" : "not a folder"}; remove it and build again` });
+  return cache;
 }
 
 /** The child's last stdout line as its result, or an error naming how it ended. */
@@ -86,7 +106,7 @@ async function runChild(a: { boxRoot: string; jobDir: string; job: Omit<StillsJo
 
 /** One line per declared still for `--check`: built (its file checked), live only, or not built. */
 async function checkLines(a: { boxRoot: string; fingerprint: string; declared: readonly string[] | undefined }): Promise<{ lines: string[]; whole: boolean }> {
-  const manifest = await readPublishedStills(a.boxRoot, a.fingerprint);
+  const manifest = await readPublishedStills(a.boxRoot, { fingerprint: a.fingerprint });
   const dir = stillsSetPath(a.fingerprint);
   if (manifest === null && existsSync(path.join(a.boxRoot, dir))) return { lines: [`${dir}/ has no ${STILL_MANIFEST}; remove it and build again`], whole: false };
   if (manifest === null) return { lines: (a.declared ?? []).map((name) => `${name}: not built`), whole: false };
@@ -108,16 +128,17 @@ export async function figureStills(a: { boxRoot: string; card: string; check: bo
   const jobDir = path.join(cache, `job-${randomUUID()}`);
   const staging = path.join(cache, `staging-${randomUUID()}`);
   try {
-    // The job directory holds a fresh file throughout, so housekeeping never sweeps the cache mid-build.
+    // A fresh file in the job directory from the start, so housekeeping (which ages it on its own) never sweeps it mid-build.
+    await fs.mkdir(jobDir);
+    await fs.writeFile(path.join(jobDir, "started"), "");
     const compiled = path.join(jobDir, "entry.mjs");
     const { rel, output, fingerprint } = await compileEntry(boxRoot, { card: a.card, outfile: compiled });
     const base = { card: rel, fingerprint };
     const dir = stillsSetPath(fingerprint);
-    const published = await readPublishedStills(boxRoot, fingerprint);
+    const published = await readPublishedStills(boxRoot, { fingerprint });
     if (!a.check && existsSync(path.join(boxRoot, dir))) {
       return { ...base, ok: true, lines: [`already built: ${dir}/`], errors: [], notes: [] };
     }
-    await fs.mkdir(jobDir);
     await fs.writeFile(compiled, output);
     if (a.check) {
       // With a published set the manifest names every declared still; without one, the child lists them.
