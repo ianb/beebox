@@ -92,24 +92,26 @@ test("the frame shape: background, the under placement in its v.at scopes, one p
 });
 
 test("each break of the shape is one error that prints the shape", () => {
-  const shape = /a frame with an under placement has exactly this shape: \[v\.background\(color\)\?, v\.at\(…, v\.place\(v\.still\(name\), x, y, \{ under: true \}\)\), v\.group\(\{\}, \[everything else\]\)\].*; or drop `under` to draw the still on the canvas$/u;
+  const shape = /\.\nA frame with an under placement returns, in order \(v\.popup and v\.buttons may sit anywhere\):\n {2}1\. v\.background\(color\) \(optional; a plain color\)\n {2}2\. v\.at\(\{ translate, scale \}, v\.place\(v\.still\(name\), x, y, \{ under: true \}\)\) \(the v\.at is optional\)\n {2}3\. v\.group\(\{\}, \[everything else\]\)\nor drop `under` to draw the still on the canvas$/u;
   const under = (v: View): Drawing => v.place(v.still("ground"), 0, 0, { under: true });
   const cases: [string, (v: View) => Drawing, RegExp][] = [
-    ["a drawing before it", (v) => [v.rect(0, 0, 1, 1, { fill: "#000" }), under(v)], /comes first, after an optional background; found a shape/u],
-    ["a gradient background", (v) => [v.background(v.linearGradient(0, 0, 1, 0, [[0, "#000"], [1, "#fff"]])), under(v)], /the leading v\.background is a gradient/u],
-    ["two backgrounds", (v) => [v.background("#000"), v.background("#fff"), under(v)], /found a background/u],
-    ["a turn", (v) => v.at({ rotate: 0.3 }, under(v)), /turn, skew, flip or stretch it/u],
-    ["a stretch", (v) => v.at({ scale: [1, 2] }, under(v)), /turn, skew, flip or stretch it/u],
-    ["a flip", (v) => v.at({ scale: -1 }, under(v)), /turn, skew, flip or stretch it/u],
-    ["a sibling in its at", (v) => v.at({}, [under(v), v.rect(0, 0, 1, 1, { fill: "#000" })]), /the v\.at around the placement holds 2 drawings/u],
-    ["a named at", (v) => v.at({ name: "cam" }, under(v)), /a v\.at around the placement has a name/u],
-    ["a named placement", (v) => v.place(v.still("ground"), 0, 0, { under: true, name: "g" }), /has a name or hitPad/u],
-    ["opacity", (v) => v.place(v.still("ground"), 0, 0, { under: true, opacity: 0.5 }), /has opacity, blend, erase, tint, multiply or material/u],
-    ["a tint", (v) => v.place(v.still("ground"), 0, 0, { under: true, tint: "#f00" }), /has opacity, blend/u],
-    ["loose drawings after it", (v) => [under(v), v.rect(0, 0, 1, 1, { fill: "#000" })], /not a shape/u],
-    ["a group with options", (v) => [under(v), v.group({ opacity: 0.5 }, [])], /not a group with options/u],
-    ["two groups", (v) => [under(v), v.group({}, []), v.group({}, [])], /after the group come 1 more drawings/u],
-    ["inside the group", (v) => v.group({}, under(v)), /found a group/u],
+    ["a full-canvas rect before it", (v) => [v.rect(0, 0, 120, 80, { fill: "#dfe8d8" }), under(v)], /: found a v\.rect where the under placement goes \(first, or after the background\); a rect that fills the canvas is v\.background\("#dfe8d8"\), which may come first\./u],
+    ["a circle before it", (v) => [v.circle(5, 5, 4, { fill: "#000" }), under(v)], /found a v\.circle where the under placement goes .*; draw it inside the group after the under placement\./u],
+    ["a gradient background", (v) => [v.background(v.linearGradient(0, 0, 1, 0, [[0, "#000"], [1, "#fff"]])), under(v)], /the leading v\.background is a gradient; it must be a plain color/u],
+    ["two backgrounds", (v) => [v.background("#000"), v.background("#fff"), under(v)], /found a second v\.background where the under placement goes/u],
+    ["a turn", (v) => v.at({ rotate: 0.3 }, under(v)), /the v\.at around still "ground" rotates or skews it; it may only translate and scale the same on both axes/u],
+    ["a stretch", (v) => v.at({ scale: [1, 2] }, under(v)), /stretches it \(x × 1, y × 2\)/u],
+    ["a flip", (v) => v.at({ scale: -1 }, under(v)), /flips it/u],
+    ["a sibling in its at", (v) => v.at({}, [under(v), v.rect(0, 0, 1, 1, { fill: "#000" })]), /the v\.at around the placement holds 2 drawings; it holds the placement alone/u],
+    ["a named at", (v) => v.at({ name: "cam" }, under(v)), /the v\.at around the placement has the name "cam"; name nothing there/u],
+    ["a named placement", (v) => v.place(v.still("ground"), 0, 0, { under: true, name: "g" }), /the placement of still "ground" has the name "g"; a still takes no pointer/u],
+    ["opacity", (v) => v.place(v.still("ground"), 0, 0, { under: true, opacity: 0.5 }), /sets opacity; an under placement takes none of/u],
+    ["a tint and a blend", (v) => v.place(v.still("ground"), 0, 0, { under: true, tint: "#f00", blend: "multiply" }), /sets blend, tint;/u],
+    ["a loose drawing after it", (v) => [under(v), v.rect(0, 0, 1, 1, { fill: "#000" })], /found a v\.rect after the under placement; put it inside one v\.group\(\{\}, \[…\]\)/u],
+    ["a camera v.at after it", (v) => [under(v), v.at({ translate: [1, 1] }, [])], /found a v\.at after the under placement/u],
+    ["a group with options", (v) => [under(v), v.group({ opacity: 0.5 }, [])], /the group after the under placement has options; it is v\.group\(\{\}, …\), with none/u],
+    ["two groups", (v) => [under(v), v.group({}, []), v.group({}, [])], /found a v\.group after the group; everything else goes inside the group/u],
+    ["inside the group", (v) => v.group({}, under(v)), /found a v\.group where the under placement goes/u],
     ["a second under in the group", (v) => [under(v), v.group({}, under(v))], /the group holds another under placement/u],
   ];
   for (const [what, draw, why] of cases) {
