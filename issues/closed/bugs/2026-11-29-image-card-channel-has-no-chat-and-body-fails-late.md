@@ -1,12 +1,15 @@
 ---
 title: "Image cards: filename.via.channel has no chat value, and a hand-written card with a body fails only at commit"
-workstream: unattached
+workstream: canvas-brushes
 area: beebox
 labels: [production, schemas]
 filed-by: agent
 discovered-by: agent
 discovered-in: production box field report (2026-11-29)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-11-29):** Fixed in 9d518d970: image schema gains a chat channel and a no-body note.
 
 Two gaps in the image card schema, found when a box agent wrote an image card by hand for a screenshot pasted into chat.
 
