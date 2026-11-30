@@ -33,7 +33,10 @@ possible causes. A browser without WebGPU reports `NoWebGpuError`.
 
 Runs are deterministic: time is a fixed timestep, randomness is seeded, and
 `Math.random` / `Date.now` / `performance.now` / argless `new Date()` are
-disabled inside a sketch. Two runs give byte-identical frames within one
+disabled inside a sketch. Use `u.random()` for randomness and `u.today` for
+the date: the viewer's local date when a figure mounts, fixed for its life (no
+change at midnight), and `--date` (default `2026-01-01`) headless
+([docs/contract.md](./docs/contract.md)). Two runs give byte-identical frames within one
 runtime on one machine (`--timing` lines measure the clock and vary). Between a browser and a headless run, or two machines, pixels can
 differ slightly; `beebox/docs/plans/canvas-loop-scene/parity-criteria.md`
 sets how much.
@@ -43,6 +46,7 @@ sets how much.
 ```sh
 pnpm --dir canvas-loop run cli run <sketch.ts> \
   [--frames 120] [--events events.json] [--out out/] [--seed 42] [--fps 60] \
+  [--date 2026-01-01] \
   [--every 30] [--zoom x,y,w,h[@scale]]... [--ratio 2] [--scene [first]] \
   [--outline] [--hits] [--timing] [--tiles] [--note text] [--no-typecheck]
 ```
@@ -52,7 +56,8 @@ against the TEA contract; a type error stops the run with exit 1 and is listed
 in the transcript. `--no-typecheck` skips the check, for runs that time the
 renderer.
 
-`--ratio` sets the pixel density (default 1). `--tiles` draws every picture
+`--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`, or the events
+file's `today` line); the transcript header names it. `--ratio` sets the pixel density (default 1). `--tiles` draws every picture
 through kept raster tiles instead of GPU geometry, to compare the two. `--scene` writes each captured
 frame's drawing as an outline into the transcript (`--scene first`: only the
 first). `--outline` draws picture, clip and `debugBox` outlines over each
@@ -170,6 +175,10 @@ events see the folds before them), and hit-testing a moving target is a calculat
 - `snapshot` (`{ "frame", "type": "snapshot", "label"? }`) is not input. It
   captures that frame without a msg, and its `label` goes to the frame heading
   (`### frame 40 — mid-arc`). It is the scriptable twin of `v.snapshot(label?)`.
+- `today` (`{ "type": "today", "date": "YYYY-MM-DD" }`, no `frame`, at most
+  one) is the date the recording ran on, which a browser recording writes
+  first. A replay gives it to `u.today`; a `--date` that differs is an error.
+  A file without one runs on `--date` or `2026-01-01`.
 
 Each input line in the transcript gets an engagement verdict
 (`pointer down (200,150) → grab`); see
@@ -270,6 +279,7 @@ module={orbit}/>)` never throws and never emits a `<canvas>` (see
 | --- | --- | --- | --- |
 | `module` | TEA sketch module | — | The `init`/`update`/`draw` (+ `params`/`canvas`) to run. Identity is keyed on the sub-references, not the wrapper — see below. |
 | `seed` | `number` | `42` | Changing it re-runs the sketch from frame 0. |
+| `today` | `"YYYY-MM-DD"` | the viewer's local date at mount | `u.today`; changing it re-runs the sketch. |
 | `autoplay` | `boolean` | `true` | `false` renders a paused frame 0 (a Play button starts it). |
 | `showControls` | `boolean` | `true` | The generated param panel + a play/pause + restart toolbar. |
 | `showRecorder` | `boolean` | `false` | The live recorded-events (`{frame, type, …}`) viewer. |
@@ -296,7 +306,7 @@ event takes — so widgets dispatch, they never poke model state.
 
 The runtime is (re)created when the sketch identity changes — but identity is
 keyed on the module's **sub-references** (`init`, `update`, `draw`, `params`,
-`sound`; the canvas size, `seed` and `autoplay` also restart it),
+`sound`; the canvas size, `seed`, `today` and `autoplay` also restart it),
 NOT on the wrapper object. So an inline literal built from module-scope
 functions is stable across parent re-renders:
 
