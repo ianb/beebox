@@ -11,6 +11,7 @@ import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { headroom, readBoxMemory, type BoxMemory, type BoxMemoryOptions } from "./box-memory.js";
+import { publishOut } from "./out-path.js";
 import type { FigureJob, FigureRunResult, FigureSnapshot } from "./run.js";
 
 /** V8 old-space cap for the child, in MB (plan:canvas-loop-memory, Track 3). */
@@ -73,17 +74,28 @@ const V8_HEAP_FATAL = /FATAL ERROR:[^\n]*(?:heap out of memory|Reached heap limi
  * Run one prepared job in a child `bbx figure run-one`, killed after `timeoutMs` or when the box nears its memory limit.
  * The child writes into `<job dir>/out`; once it has run (whatever its outcome), that directory replaces the card's
  * stable `job.outDir` by rename, if it wrote a transcript. A refused run, or one stopped before its transcript, leaves the previous output alone.
+ * With `--out` (`job.staging`), the child writes into the staging sibling, which is renamed onto the reserved empty
+ * `job.outDir`, or removed with it when the run wrote no transcript (`publishOut`).
  */
 export async function runFigureJob(args: { boxRoot: string; cardRel: string; job: FigureJob; timeoutMs: number; memory?: BoxMemoryOptions; cancelled?: () => boolean }): Promise<FigureRunResult> {
   const { cardRel, job } = args;
   const jobDir = path.dirname(job.compiled);
-  const staging = path.join(jobDir, "out");
+  const staging = job.staging ?? path.join(jobDir, "out");
+  // With `--out`, the reserved target is published or removed once, whatever happens to the run.
+  let outcome: { error?: string; note?: string } | undefined;
+  const settleOut = async (): Promise<{ error?: string; note?: string }> => (outcome ??= job.staging === undefined ? {} : await publishOut(args.boxRoot, { staging, target: job.outDir }));
   try {
     const refusal = admissionRefusal(args.memory);
     if (refusal !== null) return { card: cardRel, ok: false, errors: [refusal], warnings: [] };
     const { result, ran, guardOff } = await spawnJob({ ...args, staging });
     const notes: string[] = guardOff ? ["memory guard off: no cgroup limit"] : [];
-    if (ran) {
+    if (job.staging !== undefined) {
+      const { error, note } = await settleOut();
+      if (note !== undefined) notes.push(note);
+      // Unpublished: the transcript and images are still in staging, which the error names.
+      const { transcript: _t, snapshots: _s, ...rest } = result;
+      if (error !== undefined) return { ...rest, ok: false, errors: [...result.errors, error], ...(notes.length > 0 ? { notes } : {}) };
+    } else if (ran) {
       // A run stopped before it wrote its transcript must not replace a complete previous output: its partial staging is discarded with the job directory.
       if (existsSync(path.join(staging, "transcript.md"))) await publishOutput(staging, job.outDir);
       else if (existsSync(staging)) notes.push("partial output discarded: the run wrote no transcript, so the previous output is unchanged");
@@ -94,6 +106,7 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
     const snapshots = result.snapshots === undefined ? {} : { snapshots: result.snapshots.map((s) => ({ ...s, file: publishedPath(s.file) })) };
     return { ...result, ...published, ...snapshots, ...(notes.length > 0 ? { notes } : {}) };
   } finally {
+    await settleOut();
     await fs.rm(jobDir, { recursive: true, force: true });
   }
 }

@@ -143,13 +143,14 @@ const figureRunCommand = new Command("run")
   .option("--frames <n>", "Frames to run (default: last event frame + 60, or 120 with no events)")
   .option("--every <n>", "Also capture every Nth frame (default: off)")
   .option("--input-frames", "Also capture frame 0, the last frame, and each frame with an input, a param change or a log line (default: only snapshot frames)")
+  .option("--out <dir>", "Keep this run's output in a new folder under _tmp/ (box-relative, e.g. _tmp/cmp/legend-before); refused if it exists. One card only")
   .option("--date <YYYY-MM-DD>", "The date the sketch reads as u.today (default: the events file's today line, else 2026-01-01)")
   .option("--params <name=value>", "Start a declared param at this value (repeatable)", collectParam, {})
   .option("--scene [first]", "Write each captured frame's drawing as an outline into the transcript (first: only the first frame's)")
   .option("--timeout <ms>", "Stop a run after this long", String(DEFAULT_TIMEOUT_MS))
   .option("--lib", "Only type-check the box's shared code (the .ts files under src/lib/) as figure imports are checked; run no figure")
   .option("--json", "Emit { ok, figures: [...], shared: [...] }")
-  .action(async (cards: string[], options: { events?: string; frames?: string; date?: string; every?: string; inputFrames?: boolean; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
+  .action(async (cards: string[], options: { events?: string; frames?: string; date?: string; every?: string; inputFrames?: boolean; out?: string; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
     try {
       const boxRoot = await requireBoxRoot();
       if (options.lib === true) {
@@ -161,6 +162,7 @@ const figureRunCommand = new Command("run")
       const { scene, cards: named } = sceneOption(options.scene, cards);
       const targets = named.length > 0 ? named : await listCanvasLoopFigures(boxRoot);
       if (options.events !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--events needs exactly one card" });
+      if (options.out !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--out needs exactly one card" });
       const timeoutMs = Number(options.timeout) > 0 ? Number(options.timeout) : DEFAULT_TIMEOUT_MS;
       const { results, signal } = await runCardsUntilSignal(targets, async (card, cancelled) => {
         const started = performance.now();
@@ -177,6 +179,7 @@ const figureRunCommand = new Command("run")
             ...(options.every === undefined ? {} : { every: count("every", options.every) }),
             ...(options.date === undefined ? {} : { date: options.date }),
             ...(options.inputFrames === true ? { inputFrames: true } : {}),
+            ...(options.out === undefined ? {} : { out: options.out }),
             scene,
             params: options.params,
           });
