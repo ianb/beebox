@@ -19,7 +19,11 @@
     - A still is a cache of your drawing code. The code is the source. The
       image can be deleted at any time; the still then draws from its code.
     - Measure first. A still trades a build step and some sharpness for
-      memory and frame time.
+      frame time while a person pans and zooms.
+    - A still shows as an image only once the host has built it, and again
+      after each edit. In a Bee Box figure, run `bbx figure stills <card>`
+      after the edit, then `bbx figure stills <card> --check`. `bbx figure
+      run` always draws stills live, so it cannot show the gain.
     - Loading is not state. A sketch cannot tell whether the image has
       arrived or exists, and its frames are the same either way.
     - Keep on the canvas: anything that moves, anything that reads the model
