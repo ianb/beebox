@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { StillsDecl } from "../../../src/core/tea.js";
 import { UnderLayer } from "../../../src/browser/stills/layer.js";
-import { FakeElement, asHTMLCanvas, decodeWith, settle } from "../../fake-dom.js";
+import { FakeElement, asHTMLCanvas, loadWith, settle } from "../../fake-dom.js";
 
 const draw = (): null => null;
 // 4000×2000 texels: levels 0..3 of 8×4, 4×2, 2×1 and 1×1 tiles.
@@ -22,10 +22,10 @@ interface Held {
   readonly reject: (e: Error) => void;
 }
 
-/** Hold every decode until the test settles it; record what was requested, in order. */
+/** Hold every image load until the test settles it; record what was requested, in order. */
 function hold(): Held[] {
   const held: Held[] = [];
-  decodeWith(
+  loadWith(
     (img) =>
       new Promise<void>((resolve, reject) => {
         held.push({ src: String(Reflect.get(img, "src")), resolve, reject });
@@ -34,7 +34,7 @@ function hold(): Held[] {
   return held;
 }
 
-afterEach(() => decodeWith(undefined));
+afterEach(() => loadWith(undefined));
 
 function setup(box: { width: number; height: number }): { stage: FakeElement; layer: UnderLayer; show: (a: { still?: string; s: number; x?: number; y?: number }) => void } {
   const stage = new FakeElement("div");
@@ -72,7 +72,7 @@ test("zoomed in: the coarsest level beneath and level 0's tiles in view plus a m
   assert.deepEqual([tile?.style["left"], tile?.style["top"], tile?.style["width"], tile?.style["height"], Reflect.get(tile ?? {}, "src")], ["512px", "0px", "513px", "513px", "/t/big/0/1-0.webp"]);
   assert.equal(wrapper.children[3]?.style["transform"], "translate(0px, 0px) scale(1, 1)");
   assert.equal(wrapper.children[0]?.style["transform"], "translate(0px, 0px) scale(8, 8)");
-  // A quarter of the size: 0.5 device px per unit, nearest level 2 (0.5 texels per unit); its tiles hide until decoded.
+  // A quarter of the size: 0.5 device px per unit, nearest level 2 (0.5 texels per unit); its tiles hide until loaded.
   show({ s: 0.5 });
   assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "shown: 0-0* 1-0*", 1: "hidden: ", 0: "hidden: " });
   show({ s: 0.2 });
@@ -87,7 +87,7 @@ test("at most 6 loads at a time, the coarsest level first and then nearest the c
   show({ s: 2, x: -100, y: -50 });
   await settle();
   assert.deepEqual(held.map((h) => h.src), ["/t/big/3/0-0.webp", "/t/big/0/1-0.webp", "/t/big/0/1-1.webp", "/t/big/0/0-0.webp", "/t/big/0/0-1.webp", "/t/big/0/2-0.webp"]);
-  assert.equal(levels(stage, 0)["0"]?.split(" ").length, 1 + 4 * 3, "12 tiles attached, hidden until decoded");
+  assert.equal(levels(stage, 0)["0"]?.split(" ").length, 1 + 4 * 3, "12 tiles attached, hidden until loaded");
   for (const h of held.splice(0, 2)) h.resolve();
   await settle();
   assert.equal(held.length, 4 + 2, "two settled, two more requested");
@@ -108,7 +108,7 @@ test("a failing tile stays out, the coarser level shows there, and the console w
   const warn = console.warn;
   console.warn = (...args: unknown[]) => void warned.push(String(args[0]));
   let asked = 0;
-  decodeWith(async (img) => {
+  loadWith(async (img) => {
     asked++;
     if (/\/0\/(1-0|0-1)\.webp$/u.test(String(Reflect.get(img, "src")))) throw new Error("404");
   });
