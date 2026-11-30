@@ -34,12 +34,17 @@ export class NoRouterPortError extends Error {
   }
 }
 
-/** Whether `port` can be bound on `host` (undefined = the dual-stack default). */
+/** Whether `port` can be bound on `host` (undefined = the dual-stack default).
+ *  Only "in use" means no; any other bind error (a sandbox's EPERM, say) is
+ *  thrown, so it is reported as itself rather than as running out of ports. */
 function bindable(port: number, host: string | undefined): Promise<boolean> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const server = net.createServer();
     server.unref();
-    server.once("error", () => resolve(false));
+    server.once("error", (err: NodeJS.ErrnoException) => {
+      if (err.code === "EADDRINUSE") resolve(false);
+      else reject(err);
+    });
     server.listen({ port, host, exclusive: true }, () => {
       server.close(() => resolve(true));
     });
@@ -62,7 +67,12 @@ export async function freeRouterPort(options?: { now?: () => number; pick?: () =
     if (handedOut.has(port)) continue;
     // Reserved before the awaits, so a parallel call cannot pick it meanwhile.
     handedOut.set(port, at);
-    if ((await bindable(port, "127.0.0.1")) && (await bindable(port, undefined))) return port;
+    try {
+      if ((await bindable(port, "127.0.0.1")) && (await bindable(port, undefined))) return port;
+    } catch (err) {
+      handedOut.delete(port);
+      throw err;
+    }
     handedOut.delete(port);
   }
   throw new NoRouterPortError();

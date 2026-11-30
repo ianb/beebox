@@ -20,11 +20,13 @@ One router on port 3210 fronts every checkout. Each worktree gets Vite plus
 
 ## Startup failures and automatic retry
 
-A worktree whose start fails is parked as `failed` and serves 502 to every box
-under it; `POST /__router/retry/<name>` clears the record and starts a fresh
-generation. From a browser it needs the boxholder's owner session; a browse-key
+A worktree whose start fails is parked as `failed` and serves 503 to every box
+under it. `POST /__router/retry/<name>` clears the record and answers 303 to
+`/<name>/`; the next request to it (the browser following the redirect) starts
+a fresh generation. From a browser it needs the boxholder's owner session; a browse-key
 session sees the page but its Retry is refused. It works over the UDS without
-an owner session, and `bin/workstreams down <name>` also clears the record:
+an owner session, and `bin/workstreams down <name>` also clears the record.
+Either way, from a terminal, follow it with a request to the worktree:
 
 ```
 curl -X POST --unix-socket ~/.cache/beebox/router.sock http://localhost/__router/retry/main
@@ -34,10 +36,11 @@ Parking is not always permanent. A failure in the `waitForHttp` phase — the
 router asked for a page and nothing answered within 180s — is the host saying
 "too busy" rather than the worktree saying "broken", so the router restarts it
 by itself up to three times, on a 2s / 8s / 30s backoff, and then parks for
-good. Every other phase parks on the first failure, because a child that died
+good. Every other phase parks on the first failure (after the port-collision
+re-allocation below, for a child that lost its port), because a child that died
 (`childExit`), a spawn that never happened, or a pidfile that could not be
 written says something about the worktree that restarting will not change.
-Requests arriving before a scheduled retry is due get the 502 immediately rather
+Requests arriving before a scheduled retry is due get the 503 immediately rather
 than queueing behind it.
 
 A child that exits because its port was taken is handled inside the start
