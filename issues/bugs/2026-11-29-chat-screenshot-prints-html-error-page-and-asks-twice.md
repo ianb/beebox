@@ -15,3 +15,7 @@ Where the HTML comes from: when the server body is not JSON, the command prints 
 Cause not found. The report does not say which status the first call got. The first request may have reached the person (so a request was already pending) while the error came from the hub or a timeout. Check whether the 45-second long-poll (`command.ts:178-190`) can fail at a proxy after the server already prompted the person.
 
 Wanted: a failure message of one line (status and a short reason, body truncated and stripped of markup), and no second prompt for a request the person already saw, or an error text that tells the agent the person may already have been asked.
+
+## Status 2026-11-29
+
+The HTML-page part is fixed in 9d518d970 (`nonJsonError`). The cause of the second prompt is still unknown; server logs had nothing. Leave open for that.
