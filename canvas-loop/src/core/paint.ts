@@ -367,6 +367,8 @@ export interface PlaceOptions {
   readonly name?: string;
   /** Canvas pixels (0..64) around this drawing's hit areas, and those of every drawing inside it, that still take a pointer that misses every drawing: a bigger target for a small control. Used only by named drawings. */
   readonly hitPad?: number;
+  /** A still (`v.still`) placed beneath everything the canvas draws; the frame then has one fixed shape (docs/draw-pictures.md). */
+  readonly under?: boolean;
 }
 
 /** Any gradient handle. */
