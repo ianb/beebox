@@ -268,8 +268,8 @@ bbx figure run <card path>          # or no path: every canvas-loop figure in th
 
 - It type-checks the entry, the files it imports, and its exports against
   the sketch contract, then compiles the entry, runs it with canvas-loop's own headless runner and
-  writes \`_tmp/figure-run/…/out/transcript.md\` plus one image per \`snapshot\` line (the
-  last frame if the script has none), and prints each label with its image path. Read both.
+  writes \`_tmp/figure-run/…/out/transcript.md\` plus an image of each frame with a \`snapshot\` (the last frame if
+  none ran; a frame that looks like an earlier one reuses its PNG), and prints each label with its image path. Read both.
 - The transcript lists \`v.log\` lines, warnings (a style that draws nothing,
   text that overlaps other text, a character the font cannot draw), errors, and
   each scripted input with what it did: \`pointer down (200,150) → pressed\`

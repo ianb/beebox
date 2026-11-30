@@ -62,11 +62,11 @@ void test("Only snapshot frames are captured; the list names each label and its 
   t.check(snapshotLines(result.snapshots ?? []), [`frame 4  "after press"       ${first}`, `frame 6  "still", "pressed"  ${first} (unchanged since frame 4)`]);
 });
 
-void test("A script with no snapshot captures its last frame and says so; a snapshot past the run's end counts as none", async (t) => {
+void test("A run where no snapshot ran captures its last frame and says so; a snapshot past the run's end counts as none", async (t) => {
   const boxRoot = await dotBox(t, [...PRESS, { frame: 50, type: "snapshot" }]);
   const result = await run(boxRoot, { frames: 10 });
   t.check(result.snapshots, [{ frame: 9, labels: [], file: path.join(OUT, "frame-0009.png"), unchanged: false, fallback: true }]);
-  t.check(snapshotLines(result.snapshots ?? []), [`frame 9  (final frame; the script has no snapshot)  ${path.join(OUT, "frame-0009.png")}`]);
+  t.check(snapshotLines(result.snapshots ?? []), [`frame 9  (final frame; no snapshot ran)  ${path.join(OUT, "frame-0009.png")}`]);
   t.check(snapshotLines([{ frame: 3, labels: [], file: "f.png", unchanged: false }]), ["frame 3  (no label)  f.png"]);
   t.check(snapshotLines([]), ["no image captured"]);
 });
@@ -112,8 +112,8 @@ void test("--out: a file written into the reserved folder stops the publish, and
   await fs.writeFile(path.join(job.outDir, "intruder.txt"), "x");
   const result = await runFigureJob({ boxRoot, cardRel, job, timeoutMs: 60_000 });
   t.check({ ok: result.ok, transcript: result.transcript, snapshots: result.snapshots }, { ok: false, transcript: undefined, snapshots: undefined });
-  t.check(result.errors, [any(String).includes("could not publish the run's output _tmp/cmp/.raced.staging-").includes(" to _tmp/cmp/raced (").includes("both are left as they are")]);
-  t.check((await fs.readdir(path.join(boxRoot, "_tmp", "cmp"))).map((n) => n.replace(/staging-.*/u, "staging-")).toSorted(), [".raced.staging-", "raced"]);
+  t.check(result.errors, [any(String).includes("could not publish the run's output _tmp/cmp/.figure-staging-").includes("/out to _tmp/cmp/raced (").includes("both are left as they are")]);
+  t.check((await fs.readdir(path.join(boxRoot, "_tmp", "cmp"))).map((n) => n.replace(/staging-.*/u, "staging-")).toSorted(), [".figure-staging-", "raced"]);
   t.check(await fs.readdir(job.outDir), ["intruder.txt"]);
 });
 
@@ -124,4 +124,12 @@ void test("--out: a run stopped before its transcript leaves neither the folder 
   const result = await runFigureJob({ boxRoot, cardRel, job, timeoutMs: 3000 });
   t.check(result.errors, [any(String).includes("stopped after 3 s")]);
   t.check(await fs.readdir(path.join(boxRoot, "_tmp", "cmp")), []);
+});
+
+void test("Labels outside ASCII survive a child result longer than one pipe read", async (t) => {
+  // Over 64 KB of two-byte characters: some pipe read boundary falls inside one.
+  const labels = Array.from({ length: 40 }, (_, i) => `${String(i)} ${"é".repeat(1000)}`);
+  const boxRoot = await dotBox(t, labels.map((label, i) => ({ frame: i + 1, type: "snapshot", label })));
+  const result = await run(boxRoot, { frames: 42 });
+  t.check(result.snapshots?.flatMap((s) => s.labels), labels);
 });
