@@ -1,0 +1,252 @@
+// The under layer (plan:canvas-loop-tiles, Track 4): where a still's image
+// goes (`underTransform`) and that its rounding equals the renderer's; the
+// foreground the canvas presents in the still's place; one transform per
+// submitted frame, carrying the size that frame was drawn at, across queued
+// cameras, a resize and a wake, and none for a frame that throws before
+// submit; and, on the fake DOM, the layer's structure, hidden on a lost device
+// and a failed frame, removed on teardown. The fake DOM does not composite:
+// registration between image and canvas is checked in a live browser.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { attachSketch } from "@ianbicking/canvas-loop/browser";
+import type { AttachedSketch } from "@ianbicking/canvas-loop/browser";
+import type { GpuLease } from "../../../src/browser/scene/shared-gpu.js";
+import { SceneSurface } from "../../../src/browser/scene/surface.js";
+import type { SurfaceRenderer } from "../../../src/browser/scene/surface.js";
+import { asPlaygroundModule } from "../../../src/browser/sketch-types.js";
+import type { StillsDecl, View } from "../../../src/core/tea.js";
+import { openTextMeasurer } from "../../../src/device/open.js";
+import { emptyWork } from "../../../src/gpu/renderer.js";
+import type { SubmittedFrame } from "../../../src/gpu/renderer.js";
+import { mul, snapPlacement } from "../../../src/scene/mat.js";
+import type { Mat, Scene } from "../../../src/scene/nodes.js";
+import { SceneRecorder } from "../../../src/scene/recorder/view.js";
+import { foregroundOf, underTransform } from "../../../src/scene/stills/under-frame.js";
+import type { SubmittedUnder } from "../../../src/scene/stills/under-frame.js";
+import { FakeElement, asHTMLCanvas, fakeLease, runFrames, settle } from "../../fake-dom.js";
+import type { FakeLease } from "../../fake-dom.js";
+
+const STILLS: StillsDecl = { ground: { width: 200, height: 100, scale: 2, draw: (v) => v.rect(0, 0, 200, 100, { fill: "#ccddee" }) } };
+const SIZE = { width: 120, height: 80 };
+const text = await openTextMeasurer();
+
+interface Camera {
+  readonly x: number;
+  readonly y: number;
+  readonly s: number;
+}
+
+/** The under shape: background, the still under a camera, one group with a mark; at scale 0, the mark alone. */
+const framed = (v: View, cam: Camera): unknown => cam.s === 0 ? [v.rect(10, 10, 5, 5, { fill: "#ff0000" })] : [
+  v.background("#dfe8d8"),
+  v.at({ translate: [cam.x, cam.y], scale: cam.s }, v.place(v.still("ground"), 3, 2, { under: true })),
+  v.group({}, [v.rect(10, 10, 5, 5, { fill: "#ff0000" })]),
+];
+
+const close = (actual: readonly number[], expected: readonly number[]): void => {
+  assert.equal(actual.length, expected.length);
+  for (const [i, x] of actual.entries()) assert.ok(Math.abs(x - (expected[i] ?? Number.NaN)) < 1e-9, `${String(actual)} ≈ ${String(expected)}`);
+};
+
+test("underTransform: fit-all, a fractional pinch, and a backing store that differs from the box shown", () => {
+  // A 200×100 still at half size on a 120×80 canvas, drawn at 2 device px per logical px, shown at its logical size.
+  const fit = underTransform({ matrix: [0.5, 0, 0, 0.5, 10, 5], backing: { width: 240, height: 160, ratio: 2 }, box: { width: 120, height: 80 }, still: { scale: 2 } });
+  close(fit.translate, [10, 5]);
+  close(fit.scale, [0.25, 0.25]);
+  // A pinch: scale 1.37 at ratio 1.5; device translation 4.95 → 5 and −11.565 → −12, then shown 300/180 larger.
+  const pinch = underTransform({ matrix: [1.37, 0, 0, 1.37, 3.3, -7.71], backing: { width: 180, height: 120, ratio: 1.5 }, box: { width: 300, height: 200 }, still: { scale: 2 } });
+  close(pinch.translate, [5 * (300 / 180), -12 * (200 / 120)]);
+  close(pinch.scale, [((1.5 * 1.37) / 2) * (300 / 180), ((1.5 * 1.37) / 2) * (200 / 120)]);
+  // A backing store rounded off the canvas's shape: each axis maps by its own CSS pixels per device pixel.
+  const odd = underTransform({ matrix: [1, 0, 0, 1, 0.3, 0.7], backing: { width: 566, height: 189, ratio: 1.7 }, box: { width: 333, height: 111 }, still: { scale: 4 } });
+  close(odd.translate, [1 * (333 / 566), 1 * (111 / 189)]);
+  close(odd.scale, [(1.7 / 4) * (333 / 566), (1.7 / 4) * (111 / 189)]);
+});
+
+test("underTransform's device translation equals the renderer's snapped placement for the recorded under matrix", () => {
+  const recorder = new SceneRecorder(SIZE, { stills: STILLS, stillImages: new Set(["ground"]), seed: 1 });
+  let checked = 0;
+  for (const ratio of [1, 1.25, 1.5, 2, 2.6]) {
+    for (let i = 0; i < 40; i++) {
+      const cam = { x: -37.13 + i * 3.371, y: 11.7 - i * 1.913, s: 0.31 + i * 0.0517 };
+      const under = recorder.record((v) => framed(v, cam)).under;
+      assert.ok(under !== undefined);
+      // As lowering composes it: the canvas's device scale, each v.at scope, then the placement, snapped.
+      const scopes: Mat = mul([1, 0, 0, 1, cam.x, cam.y], [cam.s, 0, 0, cam.s, 0, 0]);
+      const lowered = snapPlacement(mul([ratio, 0, 0, ratio, 0, 0], scopes), { x: 3, y: 2 });
+      const backing = { width: Math.round(SIZE.width * ratio), height: Math.round(SIZE.height * ratio), ratio };
+      const t = underTransform({ matrix: under.matrix, backing, box: backing, still: { scale: 2 } });
+      assert.deepEqual([...t.translate], [lowered[4], lowered[5]], `ratio ${String(ratio)}, camera ${JSON.stringify(cam)}`);
+      close([t.scale[0]], [lowered[0] / 2]);
+      checked++;
+    }
+  }
+  assert.equal(checked, 200);
+});
+
+test("foregroundOf: the group's children, with no background and no still placement", () => {
+  const recorder = new SceneRecorder(SIZE, { stills: STILLS, stillImages: new Set(["ground"]), seed: 1 });
+  const full = recorder.record((v) => framed(v, { x: 0, y: 0, s: 1 }));
+  assert.ok(full.under !== undefined);
+  assert.equal(full.under.background, "#dfe8d8");
+  const shown = foregroundOf(full.scene, full.under);
+  assert.deepEqual(shown.children.map((n) => n.kind), ["shape"]);
+  assert.deepEqual([shown.width, shown.height], [120, 80]);
+  const bare = recorder.record((v) => [v.place(v.still("ground"), 0, 0, { under: true })]);
+  assert.ok(bare.under !== undefined);
+  assert.deepEqual(foregroundOf(bare.scene, bare.under).children, []);
+});
+
+/** A renderer stand-in that hands each present's submitted frame on, after `gate`, unless the scene is marked to throw. */
+function standIn(a: { gate: () => Promise<void>; throws: () => boolean; presented: Scene[] }): () => SurfaceRenderer {
+  return () => ({
+    prepare: async () => [],
+    present: async (scene, o) => {
+      await a.gate();
+      if (a.throws()) throw new RangeError("encode failed before submit");
+      a.presented.push(scene);
+      o.submitted?.({ scene, width: o.target.width, height: o.target.height, ratio: o.ratio } satisfies SubmittedFrame);
+    },
+    release: () => {},
+    destroy: () => {},
+    held: { textures: 0, bytes: 0, inUse: 0, images: 0, imageBytes: 0, strokes: 0, geometry: 0, tiles: 0, tileBytes: 0, arenaBytes: 0, arenaCpu: 0, meshBuffers: 0, meshTargets: 0, meshCpu: 0, meshChunks: 0 },
+    // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface reads only the new-picture costs, work counters and refused tiles of the stats it passes through
+    stats: { pictures: [], work: emptyWork(), turns: { tilesRefused: 0 } } as unknown as SurfaceRenderer["stats"],
+  });
+}
+
+function surface(a: { gate?: () => Promise<void>; throws?: () => boolean }): { s: SceneSurface; unders: (SubmittedUnder | undefined)[]; errors: unknown[]; presented: Scene[] } {
+  const canvas = { width: SIZE.width, height: SIZE.height, style: {}, getContext: () => ({ configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({ width: canvas.width, height: canvas.height }) }) };
+  const unders: (SubmittedUnder | undefined)[] = [];
+  const errors: unknown[] = [];
+  const presented: Scene[] = [];
+  const s = new SceneSurface({
+    // eslint-disable-next-line no-restricted-syntax -- test stand-in: the surface uses getContext("webgpu"), style and the backing size
+    canvas: canvas as unknown as HTMLCanvasElement,
+    size: SIZE,
+    ratio: 1,
+    seed: 1,
+    decl: {},
+    // eslint-disable-next-line no-restricted-syntax -- test stand-in: the model is the camera this test passes to draw
+    draw: (v, model) => framed(v as View, model as Camera),
+    text,
+    colors: () => [0, 0, 0, 1],
+    lease: fakeLease(),
+    onError: (e) => errors.push(e),
+    stills: STILLS,
+    stillImages: new Set(["ground"]),
+    onUnder: (u) => unders.push(u),
+    makeRenderer: standIn({ gate: a.gate ?? (async () => {}), throws: a.throws ?? (() => false), presented }),
+  });
+  return { s, unders, errors, presented };
+}
+
+const brief = (u: SubmittedUnder | undefined): string => (u === undefined ? "none" : `${u.still} x=${String(u.matrix[4])} ${String(u.width)}×${String(u.height)}@${String(u.ratio)} bg=${u.background ?? ""}`);
+
+test("each submitted frame carries its own camera and the size it was drawn at, across a queued resize and a wake", async () => {
+  let open: () => void = () => {};
+  let held = true;
+  const gate = (): Promise<void> => (held ? new Promise((r) => (open = r)) : Promise.resolve());
+  const { s, unders, presented } = surface({ gate });
+  s.draw({ x: 10, y: 0, s: 0.5 }, {});
+  await settle();
+  // Camera B and a resize queue behind camera A, which is still drawing; the surface already wants ratio 2.
+  s.draw({ x: 20, y: 0, s: 0.5 }, {});
+  void s.resize(2);
+  assert.equal(s.ratio, 2);
+  held = false;
+  open();
+  await s.settled();
+  assert.deepEqual(unders.map(brief), [
+    "ground x=11.5 120×80@1 bg=#dfe8d8",
+    "ground x=21.5 120×80@1 bg=#dfe8d8",
+    "ground x=21.5 240×160@2 bg=#dfe8d8",
+  ]);
+  // The canvas presents the foreground only: the group's mark, no background, no still.
+  assert.deepEqual(presented.map((p) => p.children.map((n) => n.kind).join(",")), ["shape", "shape", "shape"]);
+  await s.sleep();
+  await s.wake();
+  assert.equal(brief(unders.at(-1)), "ground x=21.5 240×160@2 bg=#dfe8d8", "waking presents the kept frame again, and the layer follows it");
+  assert.equal(unders.length, 4);
+});
+
+test("a frame that throws before submit moves nothing; a frame with no under still hides the layer", async () => {
+  const fail = { now: false };
+  const { s, unders, errors } = surface({ throws: () => fail.now });
+  s.draw({ x: 0, y: 0, s: 1 }, {});
+  await s.settled();
+  assert.equal(unders.length, 1);
+  s.draw({ x: 0, y: 0, s: 0 }, {});
+  await s.settled();
+  assert.deepEqual(unders.map(brief), ["ground x=3 120×80@1 bg=#dfe8d8", "none"]);
+  fail.now = true;
+  s.draw({ x: 50, y: 0, s: 1 }, {});
+  await s.settled();
+  assert.equal(unders.length, 2, "no transform for a frame that failed before submit");
+  assert.equal(errors.length, 1);
+});
+
+/** A figure attached to a canvas inside a stage, its renderer handing submitted frames on; `fail` makes presents throw. */
+async function attached(a: { lease: FakeLease; fail: { now: boolean } }): Promise<{ stage: FakeElement; figure: AttachedSketch; errors: unknown[] }> {
+  const stage = new FakeElement("div");
+  stage.className = "cl-stage";
+  const canvas = new FakeElement("canvas");
+  Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
+  stage.append(canvas);
+  canvas.getContext = () => ({ configure: () => {}, unconfigure: () => {}, getCurrentTexture: () => ({ width: canvas.width, height: canvas.height }) });
+  const errors: unknown[] = [];
+  const module = asPlaygroundModule({ canvas: SIZE, stills: STILLS, init: () => ({ x: 0, y: 0, s: 0.5 }), update: (m: Camera) => m, draw: (v: View, m: Camera) => framed(v, m) });
+  const figure = attachSketch(asHTMLCanvas(canvas), {
+    module,
+    seed: 1,
+    paused: true,
+    onFrame: () => {},
+    onError: (e) => errors.push(e),
+    onNotice: () => {},
+    stillImages: { ground: "/stills/ground.webp", unknown: "/stills/unknown.webp" },
+    gpu: { lease: async (): Promise<GpuLease> => a.lease, text, colors: () => [0, 0, 0, 1], makeRenderer: standIn({ gate: async () => {}, throws: () => a.fail.now, presented: [] }) },
+  });
+  await settle();
+  return { stage, figure, errors };
+}
+
+test("the layer: the stage's first child, one image at its natural size, moved per frame; hidden on loss and failure; removed on teardown", async () => {
+  const lease = fakeLease();
+  const fail = { now: false };
+  const warned: string[] = [];
+  const warn = console.warn;
+  console.warn = (...args: unknown[]) => void warned.push(args.map(String).join(" "));
+  const { stage, figure, errors } = await attached({ lease, fail });
+  const failing = await attached({ lease: fakeLease(), fail });
+  console.warn = warn;
+  assert.deepEqual(warned, Array.from({ length: 2 }, () => 'canvas-loop: stillImages names "unknown", which the sketch\'s stills do not declare; it is not shown'));
+  const layer = stage.children[0];
+  assert.ok(layer !== undefined);
+  assert.equal(layer.className, "cl-under");
+  assert.deepEqual(stage.children.map((c) => c.tagName), ["div", "canvas"]);
+  assert.ok(stage.classList.contains("cl-stage-under"), "the canvas is transparent while the layer shows");
+  assert.equal(Reflect.get(layer, "hidden"), false);
+  assert.deepEqual([layer.style["left"], layer.style["top"], layer.style["width"], layer.style["height"], layer.style["backgroundColor"]], ["0px", "0px", "120px", "80px", "#dfe8d8"]);
+  const [img, ...others] = layer.children;
+  assert.ok(img !== undefined && others.length === 0);
+  assert.deepEqual([img.tagName, Reflect.get(img, "src"), img.style["width"], img.style["height"]], ["img", "/stills/ground.webp", "400px", "200px"]);
+  // Ratio 1, shown at its logical size: the still at (3, 2) × 0.5, 2 texels per unit.
+  assert.equal(img.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
+  lease.lose();
+  assert.equal(Reflect.get(layer, "hidden"), true, "a lost device hides the layer");
+  assert.ok(!stage.classList.contains("cl-stage-under"), "and gives the canvas its background back");
+  figure.teardown();
+  assert.deepEqual(stage.children.map((c) => c.tagName), ["canvas"], "teardown removes the layer");
+  assert.deepEqual(errors, []);
+  // A frame that fails after the layer showed hides it too.
+  const runtime = await failing.figure.ready;
+  assert.ok(failing.stage.classList.contains("cl-stage-under"));
+  fail.now = true;
+  runtime.invalidate();
+  runFrames(2);
+  await settle();
+  assert.equal(failing.errors.length, 1);
+  assert.equal(Reflect.get(failing.stage.children[0] ?? {}, "hidden"), true);
+  assert.ok(!failing.stage.classList.contains("cl-stage-under"));
+  failing.figure.teardown();
+});

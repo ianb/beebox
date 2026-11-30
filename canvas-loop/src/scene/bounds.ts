@@ -7,7 +7,7 @@
 import type { Effects, Material } from "../core/tea.js";
 import { arcSweep } from "./geometry/flatten.js";
 import { brushGrowth } from "./brush-reach.js";
-import { det, matrixOf, maxScale, mul } from "./mat.js";
+import { det, matrixOf, maxScale, mul, snapPlacement } from "./mat.js";
 import type { Geom, Mat, PictureVersion, PixelsVersion, SceneNode, ShapeStyle } from "./nodes.js";
 
 export interface Box {
@@ -204,8 +204,7 @@ function nodeReach(...[n, a]: [SceneNode, { m: Mat; ground: Box }]): Box {
     case "place": {
       // As the renderer lowers it: each placement's device translation snaps to whole device pixels (draft 2.6), so a
       // deep chain of fractional offsets does not drift the box off the ink.
-      const u = mul(a.m, matrixOf({ translate: [n.x, n.y] }));
-      const t: Mat = [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
+      const t = snapPlacement(a.m, n);
       if (n.picture.kind === "pixels") return transformed(t, versionRect(n.picture));
       const b = versionReach(n.picture, t);
       return { x0: b.x0 + t[4], y0: b.y0 + t[5], x1: b.x1 + t[4], y1: b.y1 + t[5] };

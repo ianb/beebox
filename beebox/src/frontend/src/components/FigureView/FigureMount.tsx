@@ -12,7 +12,7 @@
 import { useEffect, useRef } from "react";
 import type { ViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import type { FigureParamDecl } from "../../lib/figure-params";
-import { wrapCanvasLoopLib } from "../../lib/figure-canvas-loop";
+import { wrapCanvasLoopLib, type FigureStills } from "../../lib/figure-canvas-loop";
 import type { ReportActivity } from "@core/chat/card-activity.js";
 
 export type FigureRuntime = "p5js" | "three" | "d3" | "canvas-loop";
@@ -92,6 +92,8 @@ interface CanvasLoopHarness {
   moduleKeys?: unknown;
   /** The module's named `gestures` export (canvas-loop), set on the mounted module. */
   moduleGestures?: unknown;
+  /** The module's `stills` export and the images built for its code (canvas-loop). */
+  moduleStills?: FigureStills;
   report?: ReportActivity;
   onError: (error: unknown) => void;
 }
@@ -110,9 +112,11 @@ interface FigureMountProps {
   moduleKeys?: unknown;
   /** A canvas-loop module's named `gestures` export: the wheel and pinch its figure takes (plan:canvas-loop-wheel-and-pinch). */
   moduleGestures?: unknown;
+  /** A canvas-loop module's `stills` export and the images the box built for its code (plan:canvas-loop-tiles). */
+  moduleStills?: FigureStills;
 }
 
-export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, moduleKeys, moduleGestures }: FigureMountProps) {
+export function FigureMount({ runtime, sketch, figure, onError, declaredParams, report, moduleKeys, moduleGestures, moduleStills }: FigureMountProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   // Hold the latest figure context in a ref so the mount effect can read it at
   // mount time without taking it as a dependency — rebuilding the context object
@@ -126,10 +130,10 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
   // Same pattern for the mount-time harness inputs: a new reporter or param
   // list identity must not remount the sketch. The reporter is called through
   // the ref, so a re-bound reporter takes effect without a remount.
-  const harnessRef = useRef({ declaredParams, report, moduleKeys, moduleGestures });
+  const harnessRef = useRef({ declaredParams, report, moduleKeys, moduleGestures, moduleStills });
   useEffect(() => {
-    harnessRef.current = { declaredParams, report, moduleKeys, moduleGestures };
-  }, [declaredParams, report, moduleKeys, moduleGestures]);
+    harnessRef.current = { declaredParams, report, moduleKeys, moduleGestures, moduleStills };
+  }, [declaredParams, report, moduleKeys, moduleGestures, moduleStills]);
 
   useEffect(() => {
     const el = mountRef.current;
@@ -147,11 +151,12 @@ export function FigureMount({ runtime, sketch, figure, onError, declaredParams, 
 
     void (async () => {
       try {
-        const { declaredParams: declared, report: reporter, moduleKeys: keys, moduleGestures: gestures } = harnessRef.current;
+        const { declaredParams: declared, report: reporter, moduleKeys: keys, moduleGestures: gestures, moduleStills: stills } = harnessRef.current;
         const lib = await loadRuntimeLib(runtime, {
           declared: declared ?? [],
           ...(keys === undefined ? {} : { moduleKeys: keys }),
           ...(gestures === undefined ? {} : { moduleGestures: gestures }),
+          ...(stills === undefined ? {} : { moduleStills: stills }),
           ...(reporter !== undefined ? { report: (...args: Parameters<ReportActivity>) => { harnessRef.current.report?.(...args); } } : {}),
           onError: fail,
         });
