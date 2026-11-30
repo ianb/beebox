@@ -62,8 +62,15 @@ function selfSize(children: readonly SceneNode[]): { x: number; y: number; width
   return { x, y, width: Math.ceil(box.x1) - x, height: Math.ceil(box.y1) - y };
 }
 
-export function recordPicture(s: PictureScope, a: { options: PictureOptions; body: () => unknown }): PictureHandle {
+/** Keys starting `still:` belong to `v.still` (stills.ts): a picture or pixels image taking one could stand in for a still in the table. */
+function notStillKey(key: string, call: "picture" | "pixels"): void {
+  if (key.startsWith("still:")) throw new SketchUsageError({ detail: `${call} key ${JSON.stringify(key)}: keys starting "still:" belong to v.still; give the ${call === "picture" ? "picture" : "image"} another key` });
+}
+
+/** `v.picture`; `still` for a declared still's own version (`v.still`), whose key is in the `still:` namespace. */
+export function recordPicture(s: PictureScope, a: { options: PictureOptions; body: () => unknown; still?: true }): PictureHandle {
   const { key, size } = checkPictureOptions(a.options, "picture");
+  if (a.still !== true) notStillKey(key, "picture");
   const deps = copyDeps(a.options.deps, key);
   const paper = a.options.paper === undefined ? DEFAULT_PAPER : resolvePaper(a.options.paper);
   const found = s.table.find({ kind: "picture", key, size, deps, paper });
@@ -83,6 +90,7 @@ export function recordPicture(s: PictureScope, a: { options: PictureOptions; bod
 
 export function recordPixels(s: PictureScope, a: { options: PictureOptions; fill: Fill }): PictureHandle {
   const { key, size } = checkPictureOptions(a.options, "pixels");
+  notStillKey(key, "pixels");
   if (size === undefined) throw new SketchUsageError({ detail: `pixels "${key}": width and height are required` });
   const { width, height } = size;
   const deps = copyDeps(a.options.deps, key);

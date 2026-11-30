@@ -146,3 +146,20 @@ test("with an image, only the under occurrence takes the empty version; another 
   const live = places(recorder().record((v) => framed(v, [])).scene.children)[0];
   assert.equal(live?.picture.kind === "picture" ? live.picture.children.length : -1, 1);
 });
+
+test("an under placement returned from a picture body is refused, wherever it was made", () => {
+  const rec = recorder();
+  assert.throws(() => rec.record((v) => {
+    const ground = v.place(v.still("ground"), 0, 0, { under: true });
+    return v.place(v.picture({ key: "wrap", width: 200, height: 100 }, () => v.at({}, ground)), 0, 0);
+  }), usage(/picture "wrap" holds the under placement of still "ground": the under placement is returned from draw itself/u));
+});
+
+test("a picture or pixels key in the still: namespace is refused, so no picture can stand in for a still", () => {
+  const rec = recorder();
+  assert.throws(() => rec.record((v) => v.place(v.picture({ key: "still:ground", width: 200, height: 100 }, () => v.rect(0, 0, 200, 100, { fill: "#f00" })), 0, 0)), usage(/picture key "still:ground": keys starting "still:" belong to v\.still; give the picture another key/u));
+  assert.throws(() => rec.record((v) => v.place(v.pixels({ key: "still:paper", width: 2, height: 2 }, (im) => im.data.fill(255)), 0, 0)), usage(/pixels key "still:paper": keys starting "still:"/u));
+  // The still itself still records under its key.
+  const placed = places(rec.record((v) => v.place(v.still("ground"), 0, 0)).scene.children)[0];
+  assert.equal(placed?.picture.key, "still:ground");
+});

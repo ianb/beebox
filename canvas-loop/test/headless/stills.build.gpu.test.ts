@@ -9,8 +9,8 @@ import { mkdtemp, readFile, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { before, test } from "node:test";
-import { Image } from "@napi-rs/canvas";
-import type { StillsDecl } from "../../src/core/tea.js";
+import { Canvas, Image } from "@napi-rs/canvas";
+import type { StillsDecl, View } from "../../src/core/tea.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
 import { buildStills, renderStill } from "../../src/headless/stills/build.js";
@@ -89,4 +89,17 @@ test("a still's draw runs under the run's guards", async (t) => {
   if (gpu === undefined) return t.skip("Dawn found no GPU adapter on this machine");
   const stills = module({ noisy: { width: 10, height: 10, draw: (v) => v.rect(0, 0, 10, 10, { fill: `hsl(${Math.random() * 360}, 50%, 50%)` }) } }).stills ?? {};
   await assert.rejects(renderStill({ gpu, stills, name: "noisy" }), /Math\.random/u);
+});
+
+test("a still that places a declared image builds with the image", async (t) => {
+  if (gpu === undefined) return t.skip("Dawn found no GPU adapter on this machine");
+  const photo = new Canvas(8, 8);
+  const ctx = photo.getContext("2d");
+  ctx.fillStyle = "#2050c0";
+  ctx.fillRect(0, 0, 8, 8);
+  const png = new Uint8Array(await photo.encode("png"));
+  const loaded = toTeaModule({ init: () => ({}), update: (m: object) => m, draw: () => null, images: { photo: png }, stills: { tiled: { width: 16, height: 8, scale: 1, draw: (v: View) => [v.place(v.image("photo"), 0, 0), v.place(v.image("photo"), 8, 0)] } } });
+  const dir = join(await mkdtemp(join(tmpdir(), "stills-image-")), "set");
+  const manifest = await buildStills({ module: loaded, dir });
+  assert.deepEqual(manifest.stills["tiled"], { built: true, width: 16, height: 8, scale: 1, file: "tiled.webp" });
 });

@@ -6,7 +6,8 @@
 // renderer's own culling. Each chunk is read back into one CPU canvas of the
 // still's full size, and the renderer's caches are released after it. A still
 // with any pixel less than opaque is recorded as live only. Each recording
-// runs under the run's synchronous guards. The build writes into `dir` and
+// runs under the run's synchronous guards, with the sketch's images decoded
+// once for the build. The build writes into `dir` and
 // nothing else: publishing it is the caller's.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -19,7 +20,9 @@ import { SceneRecorder } from "../../scene/recorder/view.js";
 import { DEFAULT_STILL_SCALE, stillTexels } from "../../scene/stills/decl.js";
 import type { LoadedTeaModule } from "../tea-load.js";
 import { sharedGpu } from "../scene/surface.js";
-import { withGuards } from "../tea-runtime/runner.js";
+import { decodeHeadless, withGuards } from "../tea-runtime/runner.js";
+import { preloadImages } from "../../scene/images/preload.js";
+import type { DecodedImages } from "../../scene/images/preload.js";
 import { STILL_CHUNK, chunksOf } from "./chunks.js";
 import { STILL_MANIFEST, stillFile } from "../../scene/stills/manifest.js";
 import type { BuiltStill, StillManifest } from "../../scene/stills/manifest.js";
@@ -37,7 +40,7 @@ export interface RenderedStill {
 }
 
 /** Draw still `name` of `stills` into one canvas of its image size, chunk by chunk (`chunk` device pixels across; default 1024). */
-export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name: string; chunk?: number }): Promise<RenderedStill> {
+export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name: string; chunk?: number; images?: DecodedImages }): Promise<RenderedStill> {
   const decl = a.stills[a.name];
   if (decl === undefined) throw new CliError({ detail: `the sketch declares no still "${a.name}"` });
   const scale = decl.scale ?? DEFAULT_STILL_SCALE;
@@ -45,7 +48,7 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
   const image = stillTexels({ ...decl, scale });
   const canvas = new Canvas(image.width, image.height);
   const ctx = canvas.getContext("2d");
-  const recorder = new SceneRecorder({ width: size, height: size }, { stills: a.stills, colors: a.gpu.colors });
+  const recorder = new SceneRecorder({ width: size, height: size }, { stills: a.stills, colors: a.gpu.colors, ...(a.images === undefined ? {} : { images: a.images }) });
   const renderer = new GpuRenderer(a.gpu);
   const warnings = new Set<string>();
   let transparent = 0;
@@ -68,7 +71,7 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
 const percent = (part: number, whole: number): string => `${((100 * part) / whole).toFixed(1)}%`;
 
 /** Build one still: its image file in `dir`, or why it stays live. */
-async function buildOne(a: { gpu: GpuHandle; stills: StillsDecl; name: string; dir: string; progress: (line: string) => void }): Promise<BuiltStill> {
+async function buildOne(a: { gpu: GpuHandle; stills: StillsDecl; images: DecodedImages; name: string; dir: string; progress: (line: string) => void }): Promise<BuiltStill> {
   const t0 = performance.now();
   const drawn = await renderStill(a);
   for (const w of drawn.warnings) a.progress(`${a.name}: warning: ${w}`);
@@ -98,8 +101,10 @@ export async function buildStills(a: { module: LoadedTeaModule; dir: string; pro
   const stills = a.module.stills ?? {};
   const progress = a.progress ?? ((): void => undefined);
   await mkdir(a.dir, { recursive: true });
+  // The sketch's images, decoded once for every still, as a run decodes them before init.
+  const images = (await preloadImages(a.module.images, { decode: decodeHeadless })) ?? new Map();
   const manifest: StillManifest = { format: 1, stills: {} };
-  for (const name of Object.keys(stills)) manifest.stills[name] = await buildOne({ gpu, stills, name, dir: a.dir, progress });
+  for (const name of Object.keys(stills)) manifest.stills[name] = await buildOne({ gpu, stills, images, name, dir: a.dir, progress });
   await writeFile(join(a.dir, STILL_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
