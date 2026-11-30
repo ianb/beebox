@@ -21,6 +21,7 @@ import type { SubmittedFrame } from "../../../src/gpu/renderer.js";
 import { mul, snapPlacement } from "../../../src/scene/mat.js";
 import type { Mat, Scene } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
+import { UnderLayer } from "../../../src/browser/stills/layer.js";
 import { foregroundOf, underTransform } from "../../../src/scene/stills/under-frame.js";
 import type { SubmittedUnder } from "../../../src/scene/stills/under-frame.js";
 import { FakeElement, asHTMLCanvas, fakeLease, runFrames, settle } from "../../fake-dom.js";
@@ -279,4 +280,43 @@ test("a frame still preparing when the figure fails is not presented and does no
   open();
   await s.settled();
   assert.deepEqual([unders.length, presented.length], [0, 0]);
+});
+
+test("a resize places the shown frame again for the new box, as the canvas stretches that frame, until the next frame drawn at the new size", () => {
+  // The canvas shows its last frame stretched to a new box at once; the frame drawn at the new size comes later. The image follows the stretch in the same update.
+  const fired: (() => void)[] = [];
+  const had: unknown = Reflect.get(globalThis, "ResizeObserver");
+  Object.assign(globalThis, {
+    ResizeObserver: class {
+      constructor(cb: () => void) {
+        fired.push(cb);
+      }
+      observe(): void {}
+      disconnect(): void {}
+    },
+  });
+  const stage = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
+  stage.append(canvas);
+  const layer = UnderLayer.of(asHTMLCanvas(canvas), { stills: STILLS, urls: { ground: "/stills/ground.webp" } });
+  Object.assign(globalThis, { ResizeObserver: had });
+  assert.ok(layer !== undefined && fired.length === 1);
+  const resize = fired[0] ?? ((): void => {});
+  const under = new SceneRecorder(SIZE, { stills: STILLS, stillImages: new Set(["ground"]), seed: 1 }).record((v) => framed(v, { x: 0, y: 0, s: 0.5 })).under;
+  assert.ok(under !== undefined);
+  layer.submitted({ ...under, width: 120, height: 80, ratio: 1 });
+  const shown = stage.children[0];
+  const img = shown?.children[0];
+  assert.ok(shown !== undefined && img !== undefined);
+  assert.equal(img.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
+  // The box doubles in width: the 120×80 frame is stretched 2× across, so the image is too.
+  Object.assign(canvas, { clientWidth: 240, offsetWidth: 240 });
+  resize();
+  assert.deepEqual([shown.style["width"], img.style["transform"]], ["240px", "translate(4px, 1px) scale(0.5, 0.25)"]);
+  // A hidden layer (a frame with no under still) stays hidden through a resize.
+  layer.submitted(undefined);
+  resize();
+  assert.equal(Reflect.get(shown, "hidden"), true);
+  layer.remove();
 });
