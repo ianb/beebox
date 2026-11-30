@@ -20,6 +20,14 @@ export interface StillManifest {
   stills: Record<string, BuiltStill>;
 }
 
+/**
+ * The build identity a host hashes into a set's fingerprint beside the
+ * sketch's own bytes. Bump it by hand when the renderer or the encoder
+ * changes what a build writes for the same sketch, so old images stop being
+ * used.
+ */
+export const STILL_BUILD = 1;
+
 /** The manifest's file name in a build's directory. */
 export const STILL_MANIFEST = "manifest.json";
 

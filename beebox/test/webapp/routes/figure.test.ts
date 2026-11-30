@@ -9,9 +9,11 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { makeTestServer, type TestServer } from "../../helpers/test-route-server.js";
 import { writeFile, utimes, symlink, rm } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { realpathSync } from "node:fs";
 import { figureStarterSketch } from "../../../src/templates/builtins/starters.js";
+import { stillsFingerprint } from "../../../src/core/figure-stills-cache.js";
+import { bundleView } from "../../../src/webapp/views/compiler/compile.js";
 
 // A p5 figure sketch: native-style, imports nothing (the harness provides p5),
 // default-exports the (lib, mount, figure) => teardown factory.
@@ -416,4 +418,33 @@ void test("A canvas-loop figure's entry is type-checked against the sketch contr
   t.check(cached.payload.split("\n").filter((line) => line.startsWith("export const figureOutdated")), [
     `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)")};`,
   ]);
+});
+
+// ## Still images
+//
+// plan:canvas-loop-tiles, Track 3. With a stills set published for exactly the
+// bytes the route compiled, the module exports the image paths as
+// `"bbx:stills"`; without one it exports nothing extra. The set here is keyed
+// by the Node compile `bbx figure stills` makes, so the test also shows the
+// two compiles agree.
+void test("A module carries bbx:stills only when a set is published for its compile", async (t) => {
+  const ctx = await makeTestServer();
+  t.teardown(() => ctx.cleanup());
+  const rel = "_content/inbox/Ground.attach/sketch.ts";
+  await seedSketch(ctx, { name: "Ground", source: CANVAS_LOOP_SKETCH });
+  const importModule = async (payload: string): Promise<Record<string, unknown>> => import(`data:text/javascript,${encodeURIComponent(payload)}`);
+
+  const before = await importModule((await moduleFor(ctx, rel)).payload);
+  t.check(Object.keys(before).toSorted(), ["default", "draw", "init", "params", "update"]);
+
+  const entry = join(realpathSync(ctx.boxRoot), rel);
+  const { sources } = await bundleView(entry, { target: "node", cache: false, outfile: join(dirname(entry), "entry.mjs"), images: true });
+  const fp = stillsFingerprint(sources);
+  await ctx.seed(`_tmp/figure-stills/${fp}/manifest.json`, JSON.stringify({ format: 1, stills: { ground: { built: true, width: 8, height: 8, scale: 2, file: "ground.webp" }, veil: { built: false, why: "transparent" } } }));
+  const after = await importModule((await moduleFor(ctx, rel)).payload);
+  t.check(after["bbx:stills"], { ground: `_tmp/figure-stills/${fp}/ground.webp` });
+
+  // An edit to the sketch is a new fingerprint: the old set is not named.
+  await ctx.seed(rel, `${CANVAS_LOOP_SKETCH}\n// edited\n`);
+  t.check((await importModule((await moduleFor(ctx, rel)).payload))["bbx:stills"], undefined);
 });

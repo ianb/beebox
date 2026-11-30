@@ -1,10 +1,12 @@
 /**
  * `bbx figure`: commands for figure cards. `run` renders canvas-loop figures
- * headlessly (see run.ts); `run-one` is its internal child.
+ * headlessly (see run.ts); `run-one` is its internal child. `stills` builds a
+ * figure's still images (stills.ts); `stills-one` is its internal child.
  */
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { figureStillsCommand, figureStillsOneCommand } from "./stills.js";
 import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type FigureSnapshot, type SharedTypeErrors } from "./run.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -215,6 +217,8 @@ const figureRunOneCommand = new Command("run-one")
   });
 
 export const figureCommand = new Command("figure")
-  .description("Figure cards: render canvas-loop figures headlessly")
+  .description("Figure cards: render canvas-loop figures headlessly and build their stills' images")
   .addCommand(figureRunCommand)
-  .addCommand(figureRunOneCommand, { hidden: true });
+  .addCommand(figureStillsCommand)
+  .addCommand(figureRunOneCommand, { hidden: true })
+  .addCommand(figureStillsOneCommand, { hidden: true });

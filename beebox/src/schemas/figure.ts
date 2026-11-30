@@ -163,13 +163,13 @@ export default (cl, { mount, figure }) =>
   imports. \`canvas-loop-motion.md\` and \`canvas-loop-helpers.md\`
   describe each.
 - **Image files (PNG, WebP, AVIF, JPEG)**: \`import photo from "./photo.png"\` (beside the
-  entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's
-  bytes. Declare them in \`export const images = { photo }\`, add
-  \`images\` to the factory's module literal
-  (\`module: { params, images, init, update, draw }\`), and draw with
-  \`v.place(v.image("photo"), x, y)\`. At most 4 MB a file and in all, 2048
-  px a side; \`canvas-loop-draw-images.md\` has the rest. Editing
-  only the image needs the figure reloaded.
+  entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's bytes. Declare them in
+  \`export const images = { photo }\`, add \`images\` to the factory's module literal
+  (\`module: { params, images, init, update, draw }\`), and draw with \`v.place(v.image("photo"), x, y)\`.
+  At most 4 MB a file and in all, 2048 px a side; \`canvas-loop-draw-images.md\` has the rest.
+  Editing only the image needs the figure reloaded.
+- **A large part that never moves (a map's ground) is a \`stills\` export**, drawn live until
+  \`bbx figure stills <card>\` builds its image (after each edit; \`--check\` reports). See \`canvas-loop-stills.md\`.
 - **Interactive controls come from the module's \`export const params\`**
   (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
   checkboxes, selects, and trigger buttons render automatically.
