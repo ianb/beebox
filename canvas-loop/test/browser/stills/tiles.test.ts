@@ -5,11 +5,13 @@
 // flight, the coarsest first and then nearest the center; a pan drops queued
 // loads that left the view; a failing tile stays out and warns once; a load
 // that settles after teardown is ignored; a still switch keeps only the other
-// still's coarsest level; hide drops queued loads.
+// still's coarsest level; hide drops queued loads; a failed tile is asked for
+// again after a wait; shown tiles outside the view stay, up to a cap.
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { StillsDecl } from "../../../src/core/tea.js";
 import { UnderLayer } from "../../../src/browser/stills/layer.js";
+import { KEEP_SEEN, TILE_RETRY_MS, tileClock } from "../../../src/browser/stills/tiles.js";
 import { FakeElement, asHTMLCanvas, loadWith, settle } from "../../fake-dom.js";
 
 const draw = (): null => null;
@@ -72,11 +74,13 @@ test("zoomed in: the coarsest level beneath and level 0's tiles in view plus a m
   assert.deepEqual([tile?.style["left"], tile?.style["top"], tile?.style["width"], tile?.style["height"], Reflect.get(tile ?? {}, "src")], ["512px", "0px", "513px", "513px", "/t/big/0/1-0.webp"]);
   assert.equal(wrapper.children[3]?.style["transform"], "translate(0px, 0px) scale(1, 1)");
   assert.equal(wrapper.children[0]?.style["transform"], "translate(0px, 0px) scale(8, 8)");
-  // A quarter of the size: 0.5 device px per unit, nearest level 2 (0.5 texels per unit); its tiles hide until loaded.
+  // A quarter of the size: 0.5 device px per unit, nearest level 2 (0.5 texels per unit); its tiles hide until loaded. Level 0's shown tiles stay, hidden with their level, for a zoom back.
   show({ s: 0.5 });
-  assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "shown: 0-0* 1-0*", 1: "hidden: ", 0: "hidden: " });
+  assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "shown: 0-0* 1-0*", 1: "hidden: ", 0: "hidden: 0-0 1-0 0-1 1-1" });
   show({ s: 0.2 });
-  assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "hidden: ", 1: "hidden: ", 0: "hidden: " });
+  assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "hidden: ", 1: "hidden: ", 0: "hidden: 0-0 1-0 0-1 1-1" }, "level 2's unloaded tiles are dropped");
+  show({ s: 2 });
+  assert.deepEqual(levels(stage, 0)["0"], "shown: 0-0 1-0 0-1 1-1", "zoomed back: shown at once");
   layer.remove();
 });
 
@@ -103,7 +107,10 @@ test("at most 6 loads at a time, the coarsest level first and then nearest the c
   layer.remove();
 });
 
-test("a failing tile stays out, the coarser level shows there, and the console warns once per still; it is not requested again", async () => {
+test("a failing tile stays out, the coarser level shows there, and the console warns once per still; it is asked for again after 3 s, then 30 s, then never", async () => {
+  const now = tileClock.now;
+  let clock = 0;
+  tileClock.now = () => clock;
   const warned: string[] = [];
   const warn = console.warn;
   console.warn = (...args: unknown[]) => void warned.push(String(args[0]));
@@ -117,11 +124,26 @@ test("a failing tile stays out, the coarser level shows there, and the console w
   await settle();
   console.warn = warn;
   assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "hidden: ", 1: "hidden: ", 0: "shown: 0-0 1-1" });
-  assert.deepEqual(warned, ['canvas-loop: still "big": tile /t/big/0/1-0.webp did not load; a coarser level shows there (later failures of this still are not reported)']);
+  assert.deepEqual(warned, ['canvas-loop: still "big": tile /t/big/0/1-0.webp did not load; a coarser level shows there until it is asked for again (later failures of this still are not reported)']);
   assert.equal(asked, 5);
-  show({ s: 2, x: -1 });
-  await settle();
-  assert.equal(asked, 5, "the failed tiles are not asked for again");
+  const frame = async (): Promise<void> => {
+    show({ s: 2, x: -1 });
+    await settle();
+  };
+  clock = TILE_RETRY_MS[0] - 1;
+  await frame();
+  assert.equal(asked, 5, "not yet");
+  clock = TILE_RETRY_MS[0];
+  await frame();
+  assert.equal(asked, 7, "both failed tiles asked for again");
+  clock += TILE_RETRY_MS[1];
+  await frame();
+  assert.equal(asked, 9, "and once more");
+  clock += 1e9;
+  await frame();
+  assert.equal(asked, 9, "then never");
+  assert.equal(warned.length, 1);
+  tileClock.now = now;
   layer.remove();
 });
 
@@ -195,5 +217,24 @@ test("a finer level stays hidden until the coarsest has loaded, so its tiles nev
   for (const h of held.filter((x) => x.src.includes("/3/"))) h.resolve();
   await settle();
   assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "hidden: ", 1: "hidden: ", 0: "shown: 0-0 1-0 0-1 1-1" });
+  layer.remove();
+});
+
+test("shown tiles outside the view stay up to the cap, the least recently in view removed first", async () => {
+  // A long still: level 0 is 2 tiles wide and 40 tall, at 1 texel per CSS px; a 120×80 box sees one tile, with the margin 2×2 (at row 0) or 2×3.
+  const tall: StillsDecl = { long: { width: 500, height: 10_240, scale: 2, draw } };
+  const stage = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
+  stage.append(canvas);
+  const layer = UnderLayer.of(asHTMLCanvas(canvas), { stills: tall, images: { long: { tiles: "/t/long/" } } }) ?? assert.fail("no layer");
+  const at = async (row: number): Promise<void> => {
+    layer.submitted({ still: "long", matrix: [2, 0, 0, 2, 0, -row * 512], multiply: undefined, background: undefined, width: 120, height: 80, ratio: 1 });
+    await settle();
+  };
+  const level0 = (): string[] => (levels(stage, 0)["0"] ?? "").replace(/^\w+: /u, "").split(" ").filter((t) => t !== "");
+  for (let row = 0; row < 40; row += 2) await at(row);
+  assert.equal(level0().length, KEEP_SEEN + 6, "the cap, plus the 2×3 in view and margin at row 38");
+  assert.ok(!level0().includes("0-0") && level0().includes("0-39"), `the oldest went first: ${level0().join(" ")}`);
   layer.remove();
 });
