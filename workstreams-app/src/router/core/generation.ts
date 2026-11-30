@@ -118,6 +118,17 @@ export async function resolveGenerationBoxes(state: CoreState, wt: ResolvedWorkt
   );
 }
 
+/**
+ * Throw when `handle` is no longer the map's generation for its name: a stop,
+ * and maybe a replacement start, landed during one of this start's awaits.
+ * Checked at each step that writes per-name shared state (the hub config, the
+ * spawn, the pidfile), so a superseded start never overwrites its
+ * replacement's. The terminals' own guards (invariant #5) then clean up.
+ */
+export function assertCurrent(state: CoreState, handle: WorktreeHandle): void {
+  if (state.worktrees.get(handle.name) !== handle) throw statusError(`${handle.name}: start superseded`, 502);
+}
+
 export async function spawnGeneration(
   state: CoreState,
   {
@@ -137,10 +148,14 @@ export async function spawnGeneration(
   const warnStalePath = (msg: string): void => console.warn(msg);
   const resolveEntry = (key: "hubEntry" | "noHubEntry" | "tsxPreload"): Promise<string> =>
     resolveBackendEntryPath({ pathExists: effects.pathExists, warn: warnStalePath, checkoutBackendCwd: wt.backendCwd, key });
-  const backendArgs = config.devNoHub
-    ? [await resolveEntry("noHubEntry"), ...resolvedBoxes.map(boxEntryToArg)]
-    : [await resolveEntry("hubEntry"), "engine", "hub", "--config", await effects.writeHubConfig({ name, backendPort, resolvedBoxes })];
+  const entry = await resolveEntry(config.devNoHub ? "noHubEntry" : "hubEntry");
   const tsxPreload = await resolveEntry("tsxPreload");
+  // The hub config is one file per worktree name, shared with any replacement.
+  assertCurrent(state, handle);
+  const backendArgs = config.devNoHub
+    ? [entry, ...resolvedBoxes.map(boxEntryToArg)]
+    : [entry, "engine", "hub", "--config", await effects.writeHubConfig({ name, backendPort, resolvedBoxes })];
+  assertCurrent(state, handle);
   const fastify = effects.spawn("node", {
     args: [`--import=${tsxPreload}`, "--import", "tsx", ...backendArgs],
     options: {

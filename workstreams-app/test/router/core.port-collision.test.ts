@@ -196,3 +196,33 @@ test("a stop during the re-allocation spawns nothing more", async (t) => {
   const lastStream = h.logStreams.at(-1);
   assert.ok(lastStream?.writableEnded, "the unused attempt's log stream was closed");
 });
+
+test("a stale retry that resumes after a replacement is ready leaves the replacement alone", async (t) => {
+  const h = await makeHarness();
+  t.after(() => h.cleanup());
+  h.manualProbes();
+
+  const stale = h.core.ensureRunning("wt");
+  const settled = assert.rejects(stale, /superseded/u);
+  await h.awaitProbes(2);
+  const gate = deferred();
+  h.removeGate.value = gate.promise;
+  dieWith(attempt(h, 0).vite, `Error: Port ${String(vitePort(h, 0))} is already in use\n`);
+  while (h.removeCalls.length === 0) await ticks(1);
+
+  // Stopped, then started again by a new request, while the stale start waits.
+  await h.core.stopWorktree("wt");
+  h.removeGate.value = undefined;
+  const replacement = h.core.ensureRunning("wt");
+  for (const probe of await h.awaitProbes(2)) probe.resolve();
+  const ready = await replacement;
+  assert.ok(readyLifecycle(ready));
+  const hubConfigsBefore = h.hubConfigs.length;
+
+  gate.resolve();
+  await settled;
+
+  assert.equal(h.spawner.lifecycleCalls().length, 4, "the stale start spawned nothing after resuming");
+  assert.equal(h.hubConfigs.length, hubConfigsBefore, "nor rewrote the shared hub config");
+  assert.equal(h.core.getHandle("wt"), ready, "the replacement still owns the name");
+});

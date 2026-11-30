@@ -27,7 +27,7 @@ import {
   readEnvFile,
   type ResolvedWorktree,
 } from "../effects.js";
-import { ChildExitError, READY_BUDGET_MS, resolveGenerationBoxes, spawnGeneration, type Generation } from "./generation.js";
+import { assertCurrent, ChildExitError, READY_BUDGET_MS, resolveGenerationBoxes, spawnGeneration, type Generation } from "./generation.js";
 import { abandonAttempt, collidedPort, PORT_COLLISION_RETRIES } from "./port-collision.js";
 import {
   isolatedSecretsFileFor,
@@ -143,14 +143,15 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
  */
 async function bringUpGeneration(
   state: CoreState,
-  args: { plan: StartPlan; generation: Generation; progress: StartProgress },
+  args: { handle: WorktreeHandle; plan: StartPlan; generation: Generation; progress: StartProgress },
 ): Promise<void> {
   const { effects, config } = state;
-  const { plan, generation, progress } = args;
+  const { handle, plan, generation, progress } = args;
   const { wt, frontendPort, backendPort, baseUrl } = plan;
   const name = wt.name;
 
   progress.failurePhase = "pidStore.write";
+  assertCurrent(state, handle);
   await effects.pidStore.write(name, {
     name,
     vitePid: generation.vite.pid,
@@ -351,16 +352,10 @@ async function startAttempt(
   const { effects, worktrees } = state;
   const name = handle.name;
   const plan = await prepareStart(state, handle);
-  // A re-allocation awaited the previous attempt's cleanup and this attempt's
-  // preparation; a stop (and maybe a replacement generation) can land in
-  // either. Spawning now would leak a pair and overwrite the replacement's
-  // pidfile. The first attempt needs no check: ensureRunning registered the
-  // handle synchronously before calling in, and nothing above spawns.
-  if (collisions > 0 && worktrees.get(name) !== handle) {
-    state.log(`[${name}] superseded during a port re-allocation — not spawning`);
-    plan.logStream.end("=== superseded during a port re-allocation ===\n");
-    throw statusError(`${name}: start superseded`, 502);
-  }
+  // A stop can land during any await from here on, including the previous
+  // attempt's cleanup; `assertCurrent` at the hub-config write, the spawn, and
+  // the pidfile write keeps a superseded attempt from overwriting a
+  // replacement's state.
   // Built BEFORE the spawn: the exit listeners attached inside spawnGeneration
   // record which phase they failed in, so `progress` has to exist first.
   const progress: StartProgress = { failurePhase: "resolveBoxes" };
@@ -380,10 +375,11 @@ async function startAttempt(
   }
 
   try {
-    await bringUpGeneration(state, { plan, generation, progress });
+    await bringUpGeneration(state, { handle, plan, generation, progress });
   } catch (err) {
-    const port = collisions < PORT_COLLISION_RETRIES ? await collidedPort(state, { plan, generation, err }) : null;
-    if (port !== null && worktrees.get(name) === handle) {
+    // Drained even when the budget is spent, so the failed page shows the bind error.
+    const port = await collidedPort(state, { plan, generation, err });
+    if (port !== null && collisions < PORT_COLLISION_RETRIES && worktrees.get(name) === handle) {
       await abandonAttempt(state, { name, plan, generation, port, attempt: collisions + 1 });
       return { done: false };
     }

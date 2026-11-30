@@ -26,7 +26,7 @@ test("a port another process listens on is skipped", async (t) => {
   const taken = await freeRouterPort();
   const release = await hold(taken);
   t.after(release);
-  const fallback = taken === ROUTER_PORT_MAX ? taken - 1 : taken + 1;
+  const fallback = await freeRouterPort();
   const picks = [taken, fallback];
   // `now` far ahead so the first call's reservation of `taken` has expired and
   // only the listener can reject it.
@@ -36,7 +36,9 @@ test("a port another process listens on is skipped", async (t) => {
 
 test("a port handed out a moment ago is not handed out again", async () => {
   const first = await freeRouterPort();
-  const fallback = first === ROUTER_PORT_MAX ? first - 1 : first + 1;
+  // A free port whose own reservation is stamped two minutes ago, so it has
+  // already expired: only `first` still counts as recently handed out.
+  const fallback = await freeRouterPort({ now: () => Date.now() - 120_000 });
   const picks = [first, fallback];
   const got = await freeRouterPort({ pick: () => picks.shift() ?? fallback });
   assert.equal(got, fallback);
