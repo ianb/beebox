@@ -65,8 +65,10 @@ export function imageModuleSource(bytes: Uint8Array): string {
  * and loads as its checked bytes. The allowed root is `root` when given (a
  * box's root, which `@/` imports resolved by another plugin share), else the
  * importer's directory; without `root`, an image reached any other way is refused.
+ * `loaded`, when given, is told each file's path and the bytes handed to
+ * esbuild (a host hashes what the build read).
  */
-export function imageBytesPlugin(root: string | undefined): Plugin {
+export function imageBytesPlugin(root: string | undefined, opts?: { loaded?: (a: { path: string; bytes: Uint8Array }) => void }): Plugin {
   return {
     name: "canvas-loop-image-bytes",
     setup(build) {
@@ -84,7 +86,9 @@ export function imageBytesPlugin(root: string | undefined): Plugin {
         const allowed = typeof given === "string" ? given : root;
         if (allowed === undefined) return { errors: [{ text: `${args.path}: an image is imported only from beside the sketch (import photo from "./photo.png")` }] };
         try {
-          return { contents: readImageFile({ file: args.path, root: allowed }), loader: "binary" };
+          const bytes = readImageFile({ file: args.path, root: allowed });
+          opts?.loaded?.({ path: args.path, bytes });
+          return { contents: bytes, loader: "binary" };
         } catch (error) {
           if (error instanceof ImageImportError) return { errors: [{ text: error.message }] };
           throw error;
