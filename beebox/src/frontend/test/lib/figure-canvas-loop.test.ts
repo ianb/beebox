@@ -223,3 +223,24 @@ void test("the named gestures export reaches the mounted module; a disagreeing l
   const plain = fakeLib();
   await t.checkThrows(() => wrapCanvasLoopLib(plain.lib, { onError, declared: [] }).mountSketch(mount, { module: { gestures } }), "FigureKeysMismatchError: the module literal has gestures but the sketch exports none: move them to export const gestures, which bbx figure run reads");
 });
+
+// The sketch's `stills` export reaches the module, and the images the box
+// built for this module's code reach canvas-loop as `stillImages`; a module
+// that declares stills with no images warns once, naming the command
+// (plan:canvas-loop-tiles, Track 4). A sketch's own `stillImages` is dropped.
+void test("the stills export and its built images reach the mount; unbuilt stills warn once", async (t) => {
+  const warnings = captureWarnings(t);
+  const stills = { ground: { width: 10, height: 10, draw: () => null } };
+  const built = fakeLib();
+  const images = { ground: "/api/files/_tmp/figure-stills/abc/ground.webp" };
+  wrapCanvasLoopLib(built.lib, { onError, declared: [], moduleStills: { decl: stills, images, card: "Map.figure.card" } }).mountSketch(mount, { module: { params: {} }, stillImages: { ground: "/elsewhere.webp" } });
+  t.check(built.calls.map((c) => [c.module, c.stillImages]), [[{ params: {}, stills }, images]]);
+  const unbuilt = fakeLib();
+  const wrapped = wrapCanvasLoopLib(unbuilt.lib, { onError, declared: [], moduleStills: { decl: stills, images: undefined, card: "Map.figure.card" } });
+  wrapped.mountSketch(mount, { module: { params: {}, stills } });
+  wrapped.mountSketch(mount, { module: { params: {} } });
+  t.check(unbuilt.calls.map((c) => c.stillImages), [undefined, undefined]);
+  t.check(warnings, ["figure Map.figure.card: stills not built for this code: run bbx figure stills Map.figure.card"]);
+  // Stills hold functions: a literal is the export itself or it differs.
+  await t.checkThrows(() => wrapped.mountSketch(mount, { module: { stills: { ...stills } } }), "FigureKeysMismatchError: the module literal's stills differ from the sketch's stills export: drop stills from the literal, the export is enough");
+});

@@ -27,6 +27,8 @@ import type { PictureCost } from "../../scene/picture-costs.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
 import type { HtmlPlaced } from "../../scene/html/nodes.js";
 import { probe, probedRenderer, timed } from "../perf-probe.js";
+import { UnderScenes } from "../../scene/stills/under-frame.js";
+import type { SubmittedUnder } from "../../scene/stills/under-frame.js";
 
 /** Everything one `draw` produced (draft section 8). */
 type FrameRecord = ReturnType<SceneRecorder["record"]>;
@@ -54,6 +56,10 @@ export interface SceneSurfaceDeps {
   readonly images?: DecodedImages;
   /** The sketch's stills, which `v.still` draws. */
   readonly stills?: StillsDecl;
+  /** Stills the host shows as an image beneath the canvas (with `onUnder`): a frame that places one `under: true` presents only its foreground. */
+  readonly stillImages?: ReadonlySet<string>;
+  /** As each presented frame is submitted: its under still shown as an image, with the size it was drawn at, or `undefined` for none. */
+  readonly onUnder?: (under: SubmittedUnder | undefined) => void;
   readonly lease: GpuLease;
   /** A frame failed to draw on the GPU: the figure stops and reports it. */
   readonly onError: (error: unknown) => void;
@@ -95,6 +101,7 @@ export class SceneSurface implements DrawSurface {
   #kept: FrameRecord | undefined;
   /** Each recorded scene's HTML nodes, handed on when that scene is presented. */
   readonly #htmlFor = new WeakMap<Scene, readonly HtmlPlaced[]>();
+  readonly #under: UnderScenes;
   /** The simulation frame the kept record was drawn for. */
   #keptFrame = 0;
   #want: { readonly scene: Scene; readonly frame: number } | undefined;
@@ -140,7 +147,8 @@ export class SceneSurface implements DrawSurface {
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }), ...(d.stills === undefined ? {} : { stills: d.stills }) });
+    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }), ...(d.stills === undefined ? {} : { stills: d.stills }), ...(d.stillImages === undefined ? {} : { stillImages: d.stillImages }) });
+    this.#under = new UnderScenes({ images: d.stillImages, onUnder: d.onUnder });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
       bounds: (...[content, box, options]: [string | readonly TextRun[], TextBox, TextOptions?]) => d.text.place(content, { box, options: options ?? {}, where: { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: d.size } }).bounds,
@@ -194,11 +202,12 @@ export class SceneSurface implements DrawSurface {
     for (const w of rec.warnings) this.#log([`warning: ${w}`]);
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
-    this.#htmlFor.set(rec.scene, rec.html);
+    const shown = this.#under.shown(rec);
+    this.#htmlFor.set(shown, rec.html);
     this.#keptFrame = this.#frameNow();
     const frame = this.#keptFrame;
     for (const w of timed("draw.same", () => this.#same?.drew({ frame, scene: rec.scene, controls: [...rec.controls, ...rec.html], model, params, sounded: sounded === true })) ?? []) this.#log([`warning: ${w}`], { frame, level: "warn" });
-    this.#show({ scene: rec.scene, frame: this.#keptFrame });
+    this.#show({ scene: shown, frame: this.#keptFrame });
     return { placements: new Map(rec.controls.map((c) => [c.name, c.box])), scene: rec.scene };
   }
 
@@ -269,7 +278,7 @@ export class SceneSurface implements DrawSurface {
       if (this.#renderer !== renderer) return;
       for (const w of this.#watch === undefined ? [] : prepared) this.#log([`warning: ${w}`], { frame: at.frame, level: "warn" });
       const complete = this.#retries.takeComplete();
-      const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture, complete });
+      const px = await renderer.present(scene, { ratio: this.#ratio, target: this.#context.getCurrentTexture(), read: this.capture, complete, submitted: this.#under.submitted });
       // A loss while presenting drops the renderer: a frame it then finishes is not on screen.
       if (this.#renderer !== renderer) return;
       if (renderer.stats.pictures.length > 0) this.#costs.lowered(renderer.stats.pictures);
@@ -316,7 +325,7 @@ export class SceneSurface implements DrawSurface {
       if (this.#ended() || this.#renderer === undefined) return;
       this.#state = "awake";
       this.#applySize();
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "wake", frame: this.#keptFrame });
+      if (this.#kept !== undefined) await this.#present(this.#under.shown(this.#kept), { why: "wake", frame: this.#keptFrame });
     });
   }
 
@@ -332,7 +341,7 @@ export class SceneSurface implements DrawSurface {
     this.#wanted = ratio;
     return this.#enqueue(async () => {
       if (this.#state !== "awake" || !this.#applySize()) return;
-      if (this.#kept !== undefined) await this.#present(this.#kept.scene, { why: "resize", frame: this.#keptFrame });
+      if (this.#kept !== undefined) await this.#present(this.#under.shown(this.#kept), { why: "resize", frame: this.#keptFrame });
     });
   }
 

@@ -22,7 +22,12 @@
  *   that disagrees is an error), and drops `engage`: a card figure never
  *   takes keys or the wheel on load (plan:canvas-loop-figure-keys,
  *   plan:canvas-loop-wheel-and-pinch). Wheel and pinch inputs are not
- *   activity: a pan or zoom is a coordinate, one per wheel event.
+ *   activity: a pan or zoom is a coordinate, one per wheel event;
+ * - sets the module's `stills` from the sketch's `stills` export and passes
+ *   `stillImages`, the images the box built for this module's exact code
+ *   (plan:canvas-loop-tiles, Track 4). A module that declares stills and
+ *   carries no images warns once, naming the command that builds them. A
+ *   sketch's own `stillImages` option is dropped: the host owns the images.
  */
 
 import type * as CanvasLoopBrowser from "@ianbicking/canvas-loop/browser";
@@ -79,7 +84,14 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
 type MountSketch = CanvasLoopLib["mountSketch"];
 
 /** The declarations the wrapper sets on the module from the sketch's named exports. */
-type DeclName = "keys" | "gestures";
+type DeclName = "keys" | "gestures" | "stills";
+
+/** A canvas-loop module's stills: its `stills` export, the image URLs built for its code (none: not built), and the card, for the warning. */
+export interface FigureStills {
+  decl: unknown;
+  images: Readonly<Record<string, string>> | undefined;
+  card: string;
+}
 
 /** A factory's module literal carries `keys` or `gestures` the sketch's named export does not: `bbx figure run` would not see them. */
 class FigureKeysMismatchError extends Error {
@@ -107,7 +119,9 @@ function withDecl(module: unknown, a: { name: DeclName; exported: unknown }): un
   const { name, exported } = a;
   if (module[name] !== undefined && exported === undefined) throw new FigureKeysMismatchError({ exported: false, name });
   if (exported === undefined) return module;
-  if (module[name] !== undefined && declIdentity(module[name], name) !== declIdentity(exported, name)) throw new FigureKeysMismatchError({ exported: true, name });
+  // Stills hold draw functions: only the export itself agrees with it.
+  const differs = name === "stills" ? module[name] !== exported : declIdentity(module[name], name) !== declIdentity(exported, name);
+  if (module[name] !== undefined && differs) throw new FigureKeysMismatchError({ exported: true, name });
   return { ...module, [name]: exported };
 }
 
@@ -124,6 +138,8 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
   moduleKeys?: unknown;
   /** The sketch module's named `gestures` export, if any. */
   moduleGestures?: unknown;
+  /** The sketch module's `stills` export and the images built for it, if it has one. */
+  moduleStills?: FigureStills;
 }): L {
   const warned = new Set<string>();
   const { report } = harness;
@@ -154,10 +170,18 @@ export function wrapCanvasLoopLib<L extends Pick<CanvasLoopLib, "mountSketch">>(
       if (detail === null) return;
       report("explored", detail, event.activity);
     };
-    const { inspect: _inspect, gpu: _gpu, engage: _engage, ...sketchOpts } = opts;
+    const stills = harness.moduleStills;
+    const unbuilt = stills === undefined || stills.images !== undefined ? undefined : `figure ${stills.card}: stills not built for this code: run bbx figure stills ${stills.card}`;
+    if (unbuilt !== undefined && !warned.has(unbuilt)) {
+      warned.add(unbuilt);
+      console.warn(unbuilt);
+    }
+    const { inspect: _inspect, gpu: _gpu, engage: _engage, stillImages: _stillImages, ...sketchOpts } = opts;
+    const declared = withDecl(withDecl(opts.module, { name: "keys", exported: harness.moduleKeys }), { name: "gestures", exported: harness.moduleGestures });
     return inner(mount, {
       ...sketchOpts,
-      module: withDecl(withDecl(opts.module, { name: "keys", exported: harness.moduleKeys }), { name: "gestures", exported: harness.moduleGestures }),
+      module: withDecl(declared, { name: "stills", exported: stills?.decl }),
+      ...(stills?.images === undefined ? {} : { stillImages: stills.images }),
       ...(onEvent !== undefined ? { onEvent } : {}),
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),

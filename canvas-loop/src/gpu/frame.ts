@@ -3,7 +3,7 @@
 // pass, buffers to free after submit, and counts.
 import type { BufferArena } from "./arena.js";
 import type { BindGroups } from "./bind-groups.js";
-import type { PixelsVersion } from "../scene/nodes.js";
+import type { PixelsVersion, Scene } from "../scene/nodes.js";
 import type { AtlasPage } from "./atlas.js";
 import type { LightPass } from "./light.js";
 import type { PainterlyPasses } from "./painterly.js";
@@ -122,4 +122,15 @@ export function effectPass(f: Frame, a: { w: number; h: number; taps: number }):
 export function beginPass(f: Frame, a: { tex: GPUTexture; clear: boolean; kind: PassKind }): GPURenderPassEncoder {
   f.stats.passes++;
   return f.enc.beginRenderPass({ colorAttachments: [{ view: a.tex.createView(), loadOp: a.clear ? "clear" : "load", clearValue: [0, 0, 0, 0], storeOp: "store" }], ...timed(f, a.kind) });
+}
+
+/**
+ * A presented frame's work, just submitted to the GPU queue (`present`'s `submitted`): its scene, the canvas
+ * texture's size in device pixels, and the device pixels per logical pixel it was drawn at.
+ */
+export interface SubmittedFrame {
+  readonly scene: Scene;
+  readonly width: number;
+  readonly height: number;
+  readonly ratio: number;
 }
