@@ -241,10 +241,10 @@ export default (cl, { mount, figure }) =>
 
 The default export is called as \`(cl, { mount, figure })\`, with \`mount\`
 and \`figure\` as for other runtimes. \`cl\` is canvas-loop's browser API:
-\`cl.mountSketch(mount, options)\` with \`module\`, \`initialParams\`,
-\`autoplay\`, \`seed\`, \`panel\`, \`transport\`, \`onParamsChange\`,
-\`onEvent\`, \`onError\`. \`figure.file\` is read-only; a figure that must
-save lives inside a view.
+\`cl.mountSketch(mount, options)\` with \`module\`, \`initialParams\`, \`autoplay\`,
+\`seed\`, \`today\`, \`panel\`, \`transport\`, \`onParamsChange\`, \`onEvent\`,
+\`onError\`. \`figure.file\` is read-only; a figure that must save lives inside
+a view. The sketch reads the date as \`u.today\` (the reader's local date), not from the factory.
 
 What the learner does in a figure open beside the chat goes to the activity
 log as \`explored\` entries, as a view's calls do: param changes
@@ -281,8 +281,9 @@ bbx figure run <card path>          # or no path: every canvas-loop figure in th
 - Script input with an events file beside the entry,
   \`<entry stem>-events.json\`; it is used automatically and is the figure's
   standing check. \`--events <file>\` picks another; \`--frames N\` runs N
-  frames (default: through the last event plus 60); \`--params name=value\`
-  starts a param elsewhere (the card's \`params:\` defaults apply first);
+  frames (default: through the last event plus 60); \`--date YYYY-MM-DD\` sets
+  \`u.today\` (default 2026-01-01); \`--params name=value\` starts a param
+  elsewhere (the card's \`params:\` defaults apply first);
   \`--scene\` writes each captured frame's drawing as an outline into the
   transcript (\`--scene first\`: only the first frame's).
 - Code outside the default export runs in Node: keep \`window\`, \`document\`
@@ -322,12 +323,11 @@ figure or view however deep, and survives \`bbx mv\` of the card:
 card's attach folder breaks when the card moves; \`bbx mv\` does not rewrite
 code. Each import is bundled into the importer, so an edit reaches every
 figure and view that imports it. Code a canvas-loop figure imports must stay
-pure: no module-level \`let\` (state belongs in the model), and no
-\`Math.random\` or \`Date\` (calling either during a \`bbx figure run\`
-stops it with an error). React components cannot be drawn on a canvas, so a
-view shows a figure by embedding the figure card:
-\`<CardRef cardRef="…" params={…} embed caption="…" />\` from
-\`beebox/view-widgets\`.`,
+pure: no module-level \`let\` (state belongs in the model), and no \`Math.random\`
+or \`Date\` (calling either during a \`bbx figure run\` stops it with an error; the
+date is \`u.today\`). React components cannot be drawn on a canvas, so a view
+shows a figure by embedding the figure card:
+\`<CardRef cardRef="…" params={…} embed caption="…" />\` from \`beebox/view-widgets\`.`,
 });
 
 export type FigureFields = InferCardFields<typeof FigureSchema>;

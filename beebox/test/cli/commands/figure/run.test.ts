@@ -105,6 +105,23 @@ void test("--params overrides a default; a param the sketch lacks is an error", 
   t.check(bad.errors, [any(String).includes('initial param "sped": the sketch declares no such param')]);
 });
 
+void test("--date sets u.today and the transcript's today line; without it the events file's today line; a bad one is refused", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write(CARD, card(""));
+  await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("export function init(u: Util<typeof params>) {", "export function init(u: Util<typeof params>) { u.log(`today ${u.today}`);"));
+  const transcript = async (args: { date?: string; events?: string }): Promise<string> => {
+    const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {}, ...args });
+    const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
+    t.check(result.errors, []);
+    return fs.readFile(path.join(box.root, result.transcript ?? ""), "utf8");
+  };
+  t.check(await transcript({ date: "2026-11-29" }), any(String).includes("- today: 2026-11-29").includes("today 2026-11-29"));
+  await box.write("_content/figs/Dot.attach/recorded.json", JSON.stringify([{ type: "today", date: "2026-06-21" }]));
+  t.check(await transcript({ events: "attach/recorded.json" }), any(String).includes("- today: 2026-06-21").includes("today 2026-06-21"));
+  await t.checkThrows(() => prepareFigureJob({ boxRoot: box.root, card: CARD, params: {}, date: "2026-13-01" }), 'FigureRunError: --date: "2026-13-01" is not a calendar date');
+});
+
 void test("A compile error, a non-canvas-loop figure, and an endless loop each fail with a clear reason", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
