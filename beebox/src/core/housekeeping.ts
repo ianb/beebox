@@ -73,6 +73,8 @@ export async function cleanupOldTmpUploads(
     const found = { path: full, mtimeMs: stat.mtimeMs };
     if (stat.isFile()) removed += await removeIfStale(sweep, found);
     else if (!stat.isDirectory()) continue;
+    // Never descend into a linked per-directory area: its sweep would delete inside the link's target. The link itself ages as one entry.
+    else if (PER_DIR_TMP_DIRS.has(entry) && (await fs.lstat(full)).isSymbolicLink()) removed += await removeDirIfStale(sweep, found);
     else if (full === batchesDir || PER_DIR_TMP_DIRS.has(entry)) removed += await sweepWholeDirs(sweep, full);
     else if (PER_FILE_TMP_DIRS.has(entry)) removed += await sweepFiles(sweep, full);
     else removed += await removeDirIfStale(sweep, found);

@@ -82,12 +82,20 @@ async function manifestFile(boxRoot: string, fingerprint: string): Promise<strin
 export async function readPublishedStills(boxRoot: string, set: { fingerprint: string; touch?: boolean }): Promise<StillManifest | null> {
   const file = await manifestFile(boxRoot, set.fingerprint);
   if (file === null) return null;
-  if (set.touch === true) {
-    // Housekeeping ages each set by its newest file: a set the route just advertised must not age out under the page.
-    const now = new Date();
-    await fs.utimes(file, now, now);
+  let text: string;
+  try {
+    if (set.touch === true) {
+      // Housekeeping ages each set by its newest file: a set the route just advertised must not age out under the page.
+      const now = new Date();
+      await fs.utimes(file, now, now);
+    }
+    text = await fs.readFile(file, "utf8");
+  } catch (error) {
+    // A sweep removed the set between the check and the read: no set, and the figure draws live.
+    if (errnoCode(error) === "ENOENT") return null;
+    throw error;
   }
-  return readStillManifest(await fs.readFile(file, "utf8"));
+  return readStillManifest(text);
 }
 
 /**

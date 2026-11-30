@@ -145,3 +145,19 @@ void test("_tmp/figure-stills/ is swept one set, job or staging directory at a t
   t.check(await cleanupOldTmpUploads(box.root), 1);
   t.check((await fs.readdir(cache)).toSorted(), ["b".repeat(64), "job-1", "staging-1"]);
 });
+
+// A linked `_tmp/figure-stills` is never descended into: the sweep would delete inside the link's target.
+void test("A symlinked _tmp/figure-stills is not swept inside its target", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const outside = await makeTmpBox();
+  t.teardown(() => outside.cleanup());
+  const target = path.join(outside.root, "keep");
+  await writeAged(path.join(target, "old-set", "manifest.json"), 9);
+  await ageDir(path.join(target, "old-set"), 9);
+  await writeAged(path.join(target, "fresh.txt"), 0);
+  await fs.mkdir(path.join(box.root, "_tmp"), { recursive: true });
+  await fs.symlink(target, path.join(box.root, "_tmp", "figure-stills"));
+  t.check(await cleanupOldTmpUploads(box.root), 0);
+  t.check((await fs.readdir(target)).toSorted(), ["fresh.txt", "old-set"]);
+});
