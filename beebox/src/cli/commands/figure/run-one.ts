@@ -5,6 +5,7 @@
  * its own process so the parent can kill a sketch that never returns.
  */
 import { promises as fs } from "node:fs";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { NoGpuAdapterError, parseTeaScript, runToday, teaRun, toTeaModule, undeclaredKeyEvents } from "@ianbicking/canvas-loop/headless";
 import type { ParamsDecl } from "@ianbicking/canvas-loop";
@@ -12,6 +13,7 @@ import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import type { FigureJob } from "./run.js";
 import { JOB_TOKEN_ENV, type FigureJobFile } from "./run-job.js";
+import { writeRunRecord } from "./run-record.js";
 
 /** Frames run after the last scripted event when `--frames` is not given. */
 const TAIL_FRAMES = 60;
@@ -125,7 +127,11 @@ export async function runFigureOne(jobFile: string): Promise<void> {
       initialParams: initialParams(module.params, job),
       scene: job.scene,
     });
-    const captures = result.captures.map((c) => (c.frame === fallback ? { ...c, fallback: true } : c));
+    // A fallback capture took no label; a snapshot that ran on that same frame is a real capture.
+    const isFallback = (c: { frame: number; labels: readonly string[] }): boolean => c.frame === fallback && c.labels.length === 0;
+    const captures = result.captures.map((c) => (isFallback(c) ? { ...c, fallback: true } : c));
+    // Beside the transcript, for `bbx figure diff`: the captures by label, with each image's file in this folder.
+    await writeRunRecord(job.outDir, { format: 1, entry: job.sketchPath, framesRun: result.framesRun, ok: result.errors.length === 0, captures: result.captures.map((c) => ({ frame: c.frame, labels: c.labels, file: path.basename(c.file), fallback: isFallback(c) })) });
     process.stdout.write(`${JSON.stringify({ transcript: result.transcriptPath, framesRun: result.framesRun, imageCount: result.imageCount, captures, errors: result.errors, warnings, peakBytes: peakBytes() })}\n`);
   } catch (error) {
     errors.push(runErrorText(error));

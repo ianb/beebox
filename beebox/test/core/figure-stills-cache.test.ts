@@ -1,6 +1,6 @@
 // # Figure stills cache: fingerprints, set paths, the module export, staged publishing
 //
-// plan:canvas-loop-tiles, Track 3. A set of still images lives at
+// plan:canvas-loop-tiles, Track 3. A set of still tiles lives at
 // `_tmp/figure-stills/<fingerprint>/`, the fingerprint a hash of the bytes the
 // compile read and canvas-loop's build identity. A set is published whole by
 // one rename and never replaced.
@@ -55,8 +55,8 @@ void test("A set path takes only a 64-digit lower-case hex fingerprint", async (
 
 void test("The module export lists the built stills by box path, under the string name bbx:stills", async (t) => {
   const fp = "e".repeat(64);
-  const paths = stillPaths(fp, { format: 1, stills: { ground: { built: true, width: 4, height: 4, scale: 2, file: "ground.webp" }, veil: { built: false, why: "transparent" } } });
-  t.check(paths, { ground: `_tmp/figure-stills/${fp}/ground.webp` });
+  const paths = stillPaths(fp, { format: 2, stills: { ground: { built: true, width: 4, height: 4, scale: 2, tile: 512, levels: 1, dir: "ground" }, veil: { built: false, why: "transparent" } } });
+  t.check(paths, { ground: `_tmp/figure-stills/${fp}/ground/` });
   const tail = stillsExportSource("export const x = 1;", { fingerprint: fp, paths });
   const mod: Record<string, unknown> = await import(`data:text/javascript,${encodeURIComponent(`export const x = 1;${tail}`)}`);
   t.check(readFigureStillPaths(mod["bbx:stills"]), paths);
@@ -70,8 +70,8 @@ void test("The route appends nothing without a published set, and the export onc
   const fp = stillsFingerprint(SOURCES);
   t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), "");
   t.check(await readPublishedStills(box.root, { fingerprint: fp }), null);
-  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 1, stills: { ground: { built: true, width: 4, height: 4, scale: 2, file: "ground.webp" } } }));
-  t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), any(String).includes(`{"ground":"_tmp/figure-stills/${fp}/ground.webp"}`).includes('as "bbx:stills"'));
+  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 2, stills: { ground: { built: true, width: 4, height: 4, scale: 2, tile: 512, levels: 1, dir: "ground" } } }));
+  t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), any(String).includes(`{"ground":"_tmp/figure-stills/${fp}/ground/"}`).includes('as "bbx:stills"'));
   // A manifest that does not hold is logged and the figure draws live.
   await box.write(`${stillsSetPath(fp)}/manifest.json`, "{");
   const warned: string[] = [];
@@ -87,7 +87,7 @@ void test("Advertising a set refreshes its manifest's time, so housekeeping keep
   t.teardown(() => box.cleanup());
   const fp = stillsFingerprint(SOURCES);
   const manifest = path.join(box.root, stillsSetPath(fp), "manifest.json");
-  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 1, stills: {} }));
+  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 2, stills: {} }));
   await ageDir(manifest, 9);
   t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), any(String).includes('as "bbx:stills"'));
   await ageDir(path.join(box.root, stillsSetPath(fp)), 9);
@@ -101,7 +101,7 @@ void test("A manifest that is a symlink, or reached through one, is not read", a
   const elsewhere = await makeTmpBox();
   t.teardown(() => elsewhere.cleanup());
   const fp = stillsFingerprint(SOURCES);
-  const text = JSON.stringify({ format: 1, stills: { ground: { built: true, width: 4, height: 4, scale: 2, file: "ground.webp" } } });
+  const text = JSON.stringify({ format: 2, stills: { ground: { built: true, width: 4, height: 4, scale: 2, tile: 512, levels: 1, dir: "ground" } } });
   await box.write("_content/m.json", text);
   await fs.mkdir(path.join(box.root, stillsSetPath(fp)), { recursive: true });
   await fs.symlink(path.join(box.root, "_content/m.json"), path.join(box.root, stillsSetPath(fp), "manifest.json"));
@@ -165,7 +165,7 @@ void test("A set removed between the check and the touch is no set", async (t) =
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
   const fp = stillsFingerprint(SOURCES);
-  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 1, stills: {} }));
+  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 2, stills: {} }));
   const swept = {
     ...fs,
     utimes: async (file: string): Promise<void> => {

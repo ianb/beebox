@@ -62,7 +62,7 @@ void test("A build publishes one whole set; --check reports it; a second build s
     ok: true,
     fingerprint: fp,
     lines: [
-      any(String).matches(/^ground: 80×60 texels, \d+ bytes, \d+ ms$/u),
+      any(String).matches(/^ground: 80×60 texels in 1 level, 1 tile, \d+ bytes, \d+ ms$/u),
       any(String).matches(/^veil: live only, 20×20 texels, \d+ ms: [\d.]+% of pixels are transparent/u),
       any(String).includes(`published _tmp/figure-stills/${fp}/ in `),
     ],
@@ -71,17 +71,17 @@ void test("A build publishes one whole set; --check reports it; a second build s
   const cache = path.join(boxRoot, "_tmp", "figure-stills");
   // Only the set remains: no staging or job directory.
   t.check(await fs.readdir(cache), [fp]);
-  t.check((await fs.readdir(path.join(cache, fp))).toSorted(), ["ground.webp", "manifest.json"]);
+  t.check((await fs.readdir(path.join(cache, fp), { recursive: true })).toSorted(), ["ground", "ground/0", "ground/0/0-0.webp", "manifest.json"]);
 
   const checked = await run(boxRoot, true);
-  t.check(checked.lines, [`fingerprint ${fp}`, `ground: built, 80×60 texels (_tmp/figure-stills/${fp}/ground.webp)`, any(String).matches(/^veil: live only: [\d.]+% of pixels are transparent/u)]);
+  t.check(checked.lines, [`fingerprint ${fp}`, `ground: built, 80×60 texels in 1 level, 1 tile (_tmp/figure-stills/${fp}/ground/)`, any(String).matches(/^veil: live only: [\d.]+% of pixels are transparent/u)]);
   t.check(checked.ok, true);
   t.check((await run(boxRoot, false)).lines, [`already built: _tmp/figure-stills/${fp}/`]);
 
-  // A hand-removed image under a present manifest: --check names the file.
-  await fs.rm(path.join(cache, fp, "ground.webp"));
+  // A hand-removed tile under a present manifest: --check names the file.
+  await fs.rm(path.join(cache, fp, "ground", "0", "0-0.webp"));
   const damaged = await run(boxRoot, true);
-  t.check({ ok: damaged.ok, line: damaged.lines[1] }, { ok: false, line: `ground: missing _tmp/figure-stills/${fp}/ground.webp; remove _tmp/figure-stills/${fp}/ and build again` });
+  t.check({ ok: damaged.ok, line: damaged.lines[1] }, { ok: false, line: `ground: missing _tmp/figure-stills/${fp}/ground/0/0-0.webp; remove _tmp/figure-stills/${fp}/ and build again` });
 
   // An edit to the sketch is a new fingerprint, not yet built.
   await fs.writeFile(path.join(boxRoot, "_content/figs/Map.attach/map-tea.ts"), ENTRY.replace("#2a6", "#36a"));

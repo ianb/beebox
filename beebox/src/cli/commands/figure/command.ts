@@ -6,6 +6,7 @@
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { figureDiff } from "./diff.js";
 import { figureStillsCommand, figureStillsOneCommand } from "./stills.js";
 import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type FigureSnapshot, type SharedTypeErrors } from "./run.js";
 
@@ -216,9 +217,35 @@ const figureRunOneCommand = new Command("run-one")
     await runFigureOne(jobFile);
   });
 
+const figureDiffCommand = new Command("diff")
+  .description("Compare two kept runs (bbx figure run --out) snapshot by snapshot, matched by label: each pair is pixel-identical or gets diff views (side by side, highlight, crops of each change) under _tmp/figure-diff/, replaced by each diff. Exit non-zero when no label matches")
+  .argument("<before>", "The earlier run's --out folder, box-relative (e.g. _tmp/cmp/legend-before)")
+  .argument("<after>", "The later run's --out folder")
+  .option("--json", "Print the result as JSON")
+  .action(async (...[before, after, options]: [string, string, { json?: boolean }]) => {
+    try {
+      const result = await figureDiff({ boxRoot: await requireBoxRoot(), before, after });
+      const ok = result.pairs.length > 0;
+      if (options.json === true) process.stdout.write(`${JSON.stringify({ ok, ...result })}\n`);
+      else {
+        const same = result.pairs.filter((p) => p.kind === "identical").length;
+        process.stdout.write(`${ok ? "✓" : "✗"} ${String(result.pairs.length)} snapshot(s) matched by label: ${String(same)} pixel-identical, ${String(result.pairs.length - same)} changed\n`);
+        const width = Math.max(0, ...result.pairs.map((p) => JSON.stringify(p.label).length));
+        for (const p of result.pairs) process.stdout.write(`    ${JSON.stringify(p.label).padEnd(width)}  ${p.kind === "identical" ? "pixel-identical" : `${p.line}  ${p.views}/`}\n`);
+        for (const u of result.unmatched) process.stdout.write(`    not compared: ${u}\n`);
+        if (!ok) process.stdout.write("no snapshot label is in both runs: the comparison is incomplete\n");
+      }
+      process.exitCode = ok ? 0 : 1;
+    } catch (error) {
+      process.stderr.write(`Error: ${errorMessage(error)}\n`);
+      process.exitCode = 1;
+    }
+  });
+
 export const figureCommand = new Command("figure")
-  .description("Figure cards: render canvas-loop figures headlessly and build their stills' images")
+  .description("Figure cards: render canvas-loop figures headlessly, compare two runs, and build their stills' images")
   .addCommand(figureRunCommand)
+  .addCommand(figureDiffCommand)
   .addCommand(figureStillsCommand)
   .addCommand(figureRunOneCommand, { hidden: true })
   .addCommand(figureStillsOneCommand, { hidden: true });

@@ -60,7 +60,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 - A declaration is `{ width, height, scale?, draw }`. `width` and
   `height` are in still units, and the drawing is clipped to
   0..`width` × 0..`height`. `scale` (default 2) is image texels per
-  unit; each side × `scale` is at most 8192. A name is lowercase
+  unit; each side × `scale` is at most 16384. A name is lowercase
   letters, digits and dashes, starting with a letter. The declaration is
   checked when the sketch loads; another field, or a size that is not a
   finite number above 0, is refused.
@@ -85,7 +85,7 @@ Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under 
   `[v.background(color)?, v.at(…, v.place(v.still(name), x, y, { under: true })), v.group({}, [everything else])]`.
   The `v.at` scopes around the placement only translate and scale the
   same on both axes; neither they nor the placement have a `name`, and
-  the placement has no `opacity`, `blend`, `erase`, `tint`, `multiply` or
+  the placement has no `opacity`, `blend`, `erase`, `tint` or
   `material`. `v.popup` and `v.buttons` go at the root of the frame or
   in the group, not in the `v.at` around the placement. Everything else
   goes in the one group, so a blend, erase or smudge there never reads
@@ -97,9 +97,13 @@ Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under 
   else in the group, the browser with the image, the browser without it
   and a headless run show the same picture, within the error of the
   image's WebP encoding at quality 90.
-- A `multiply` shade in the group does not darken the still. A look that
-  must read the backdrop drops `under`: the still then draws on the
-  canvas as a picture, and no host shows it as an image.
+- The under placement may take a `multiply` (night, dusk): the host shows
+  that color multiplied over the image, as the canvas multiplies the
+  still's colors. Give the canvas's pictures the same `multiply` in the
+  group. A shade drawn in the group (a `blend: "multiply"` rect) does not
+  darken the still. A look that must read the backdrop drops `under`: the
+  still then draws on the canvas as a picture, and no host shows it as an
+  image.
 - The leading `v.background` is a plain color, not a gradient. It shows
   wherever the still does not cover the view, and under the foreground
   until the image arrives.
@@ -199,12 +203,12 @@ figure:
   build, and its captures are the reference for the picture.
 - `bbx figure stills <card>` type-checks and compiles the entry as
   `bbx figure run` does, draws every declared still at its `scale`, and
-  writes one WebP file per still into `_tmp/figure-stills/<fingerprint>/`.
+  writes each still as WebP tiles into `_tmp/figure-stills/<fingerprint>/`.
   It prints one line per still and a summary:
 
 ```
 ✓ <card>
-    meadow: 1920×1280 texels, <n> bytes, <t> ms
+    meadow: 1920×1280 texels in 3 levels, 17 tiles, <n> bytes, <t> ms
     published _tmp/figure-stills/<fingerprint>/ in <s> s, build peak RSS <g> GB
 ```
 
@@ -215,10 +219,10 @@ figure:
 - `--timeout <ms>` stops a build after that long (default 300000).
 - `bbx figure stills <card> --check` builds nothing. It prints
   `fingerprint <fingerprint>` and one line per declared still:
-  `<name>: built, <w>×<h> texels (<file>)`, `<name>: live only: <why>`
-  or `<name>: not built`. A built still whose file is gone reads
-  `<name>: missing <file>; remove <dir>/ and build again`. It exits
-  non-zero when the set is not built or a built file is missing.
+  `<name>: built, <w>×<h> texels in <n> levels, <t> tiles (<dir>/)`,
+  `<name>: live only: <why>` or `<name>: not built`. A built still with a
+  tile file gone reads `<name>: missing <file>; remove <set>/ and build again`. It exits
+  non-zero when the set is not built or a tile file is missing.
 - The fingerprint is a hash of the exact bytes of the entry and of every
   code, data and image file it imports. An edit to any of them gives a
   new fingerprint, and the old images are not used: the figure draws
@@ -249,9 +253,9 @@ figure:
    the labeled snapshots of the two runs. The picture is the same,
    except where a blend or erase read the backdrop before.
 3. Run `bbx figure stills <card>` and read each still's texels and bytes
-   and the build's peak. An image takes about width × height × 4 bytes
-   of page memory once decoded: 1920×1280 texels is about 10 MB, and
-   8192×8192 about 268 MB.
+   and the build's peak. The page decodes only the tiles in view, at the
+   level nearest the zoom, over one small coarse level: its memory follows
+   the view, not the still's size.
 4. Run `bbx figure stills <card> --check` and see `<name>: built` for
    each still.
 5. `bbx figure run` draws live, so its time and memory do not change
