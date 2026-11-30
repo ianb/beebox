@@ -26,6 +26,6 @@ Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-
 Phase 1 of the [canvas-loop stills plan](../../beebox/docs/plans/canvas-loop-tiles.md) landed: a sketch declares parts that never move as stills, the host builds them once into WebP images (`bbx figure stills <card>`), and the browser shows an opaque bottom still under the canvas. This issue stays open for what Phase 2 owes:
 
 - Browser memory does not fall at scale 4 (the image still costs decoded memory).
-- For one frame after a resize, the image and the canvas can be misregistered.
+- ~~For one frame after a resize, the image and the canvas can be misregistered.~~ Fixed 2026-11-30 (`24d392f5c`): the image follows the canvas's stretch in the same frame.
 - The image fingerprint covers every imported file, so any edit invalidates it. The boxholder decided this stays a browser console warning; no narrowing planned now.
 
