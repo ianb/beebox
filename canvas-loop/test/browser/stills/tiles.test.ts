@@ -162,3 +162,23 @@ test("a still switch keeps only the other still's coarsest level; hide drops que
   assert.notEqual(Reflect.get(stage.children[0]?.children[0] ?? {}, "hidden"), true);
   layer.remove();
 });
+
+test("a still switched away from drops its unfinished coarse tile: a late failure is not remembered, and switching back asks for it again", async () => {
+  const held = hold();
+  const warned: string[] = [];
+  const warn = console.warn;
+  console.warn = (...args: unknown[]) => void warned.push(String(args[0]));
+  const { layer, show } = setup({ width: 120, height: 80 });
+  show({ s: 0.2 });
+  await settle();
+  assert.deepEqual(held.map((h) => h.src), ["/t/big/3/0-0.webp"]);
+  show({ still: "other", s: 0.2 });
+  for (const h of held.splice(0, 1)) h.reject(new Error("404"));
+  await settle();
+  assert.deepEqual(warned, [], "a dropped tile's failure is not reported");
+  show({ s: 0.2 });
+  await settle();
+  console.warn = warn;
+  assert.deepEqual(held.map((h) => h.src), ["/t/other/3/0-0.webp", "/t/big/3/0-0.webp"]);
+  layer.remove();
+});

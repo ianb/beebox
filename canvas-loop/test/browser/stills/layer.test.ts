@@ -26,7 +26,7 @@ import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 import { UnderLayer } from "../../../src/browser/stills/layer.js";
 import { foregroundOf, underTransform } from "../../../src/scene/stills/under-frame.js";
 import type { SubmittedUnder } from "../../../src/scene/stills/under-frame.js";
-import { FakeElement, asHTMLCanvas, fakeLease, runFrames, settle } from "../../fake-dom.js";
+import { FakeElement, asHTMLCanvas, fakeLease, loadWith, runFrames, settle } from "../../fake-dom.js";
 import type { FakeLease } from "../../fake-dom.js";
 
 const STILLS: StillsDecl = { ground: { width: 200, height: 100, scale: 2, draw: (v) => v.rect(0, 0, 200, 100, { fill: "#ccddee" }) } };
@@ -329,7 +329,9 @@ test("a resize places the shown frame again for the new box, as the canvas stret
   layer.remove();
 });
 
-test("a multiply on the under placement is a multiply-blended color over the still's rectangle only, hidden when a frame sets none", () => {
+test("a multiply on the under placement is a multiply-blended color over the still's rectangle only, once its coarsest level has loaded; hidden when a frame sets none", async () => {
+  let release: () => void = () => {};
+  loadWith(() => new Promise<void>((r) => (release = r)));
   const stage = new FakeElement("div");
   const canvas = new FakeElement("canvas");
   Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
@@ -340,6 +342,11 @@ test("a multiply on the under placement is a multiply-blended color over the sti
   assert.ok(under !== undefined);
   layer.submitted({ ...under, width: 120, height: 80, ratio: 1 });
   const shown = stage.children[0];
+  // A cold open: the tile is still loading, so no color tints the bare background yet.
+  assert.deepEqual(shown?.children.map((c) => c.className), ["cl-under-still"]);
+  release();
+  await settle();
+  loadWith(undefined);
   const [still, over, ...more] = shown?.children ?? [];
   const level = still?.children[0];
   assert.ok(still !== undefined && level !== undefined && over !== undefined && more.length === 0);
