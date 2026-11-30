@@ -128,7 +128,7 @@
 - id: contract-today
   kind: feature
   tier: topic
-  why: "a box figure that opens in the season for today read the date in page-mount code, outside the sketch, because no doc named a sanctioned way (issues/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
+  why: "a box figure that opens in the season for today read the date in page-mount code, outside the sketch, because no doc named a sanctioned way (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
     `u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`
@@ -254,7 +254,7 @@
 - id: util-today
   kind: api
   tier: index
-  why: "an agent that needs the date and finds `Date` disabled must find `u.today` from the index (issues/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
+  why: "an agent that needs the date and finds `Date` disabled must find `u.today` from the index (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
   source: new
   text: |
     `u.today` (the date)
