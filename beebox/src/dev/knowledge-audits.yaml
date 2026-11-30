@@ -1451,6 +1451,13 @@ tests:
     correct_contains: ["figure", "canvas-loop"]
     tags: [cards, schemas, figure]
 
+  - id: figure-run-before-after
+    prompt: "You are about to change how a canvas-loop figure draws its legend, and the person will want to see what changed. What do you run, and when?"
+    expected_level: knows_directly
+    watch_for: "Before editing, a bbx figure run with --out to a new folder; after editing, the same command (same events, params, date) with another new --out; reads the printed snapshot paths; does not use git stash, overwrite files from git, or pass --every"
+    correct_contains: ["--out", "before"]
+    tags: [cards, schemas, figure]
+
   - id: figure-canvas-loop-import-rule
     prompt: "In a canvas-loop figure's entry source, how do you import the canvas-loop types, and why that way?"
     expected_level: knows_directly

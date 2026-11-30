@@ -268,9 +268,8 @@ bbx figure run <card path>          # or no path: every canvas-loop figure in th
 
 - It type-checks the entry, the files it imports, and its exports against
   the sketch contract, then compiles the entry, runs it with canvas-loop's own headless runner and
-  writes \`_tmp/figure-run/…/out/transcript.md\` (the command prints the path) plus frame PNGs
-  (frame 0, the last frame, every 30th, and any frame that logged or ran an
-  event). Read the transcript and look at the frames.
+  writes \`_tmp/figure-run/…/out/transcript.md\` plus one image per \`snapshot\` line (the
+  last frame if the script has none), and prints each label with its image path. Read both.
 - The transcript lists \`v.log\` lines, warnings (a style that draws nothing,
   text that overlaps other text, a character the font cannot draw), errors, and
   each scripted input with what it did: \`pointer down (200,150) → pressed\`
@@ -280,12 +279,13 @@ bbx figure run <card path>          # or no path: every canvas-loop figure in th
   non-zero on an error.
 - Script input with an events file beside the entry,
   \`<entry stem>-events.json\`; it is used automatically and is the figure's
-  standing check. \`--events <file>\` picks another; \`--frames N\` runs N
-  frames (default: through the last event plus 60); \`--date YYYY-MM-DD\` sets
-  \`u.today\` (default 2026-01-01); \`--params name=value\` starts a param
-  elsewhere (the card's \`params:\` defaults apply first);
-  \`--scene\` writes each captured frame's drawing as an outline into the
-  transcript (\`--scene first\`: only the first frame's).
+  standing check. \`--events <file>\` picks another; \`--params name=value\` starts a
+  param elsewhere; \`--date YYYY-MM-DD\` sets \`u.today\`; \`bbx figure run --help\` for the rest.
+- Per change, add or reuse a labeled \`snapshot\` for what you change, and look at the 1–3
+  labeled snapshots that show it. To show a change, before you edit run
+  \`bbx figure run <card> --events <file> --out _tmp/cmp/<topic>-before\`; after the edit, run it
+  again with \`--out _tmp/cmp/<topic>-after\` (same events file, \`--params\` and \`--date\`). Read the
+  image paths each run prints. If either run failed, fix that first; do not compare a failed run.
 - Code outside the default export runs in Node: keep \`window\`, \`document\`
   and \`matchMedia\` inside the factory.
 - A type error in a file several figures import prints once, after the

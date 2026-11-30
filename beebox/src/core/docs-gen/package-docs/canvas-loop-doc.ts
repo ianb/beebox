@@ -43,9 +43,9 @@ const BOX_NOTE = `> **In a box:** this is part of canvas-loop's own reference, w
 > development checkout; \`canvas-loop.md\` is its start and index. In a box,
 > check a figure with \`bbx figure run <card>\` (\`card-figure.md\`, "Checking a
 > canvas-loop figure"; \`bbx figure run --help\` lists its flags, among them
-> \`--events\`, \`--frames\`, \`--params\` and \`--scene\`). The \`pnpm … cli run\` recipes, their
-> other flags (\`--out\`, \`--seed\`, \`--fps\`, \`--timing\`, \`--ratio\`,
-> \`--outline\`, \`--zoom\`) and \`cli diff\` exist only in the checkout. So does
+> \`--events\`, \`--frames\`, \`--params\`, \`--scene\` and \`--out\`, which keeps a run in a new
+> folder under \`_tmp/\`). The \`pnpm … cli run\` recipes, their other flags (\`--seed\`, \`--fps\`,
+> \`--timing\`, \`--ratio\`, \`--outline\`, \`--zoom\`) and \`cli diff\` exist only in the checkout. So does
 > \`mountSketch\` with \`inspect\` (\`figure.surface\`, \`figure.runtime\`): a box
 > figure is mounted by its default-export factory. The import rule is the
 > checkout's lint: a box figure may also import shared box code and JSON
