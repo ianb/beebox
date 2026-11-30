@@ -129,3 +129,35 @@ void test("A walk fixture box with a clock offset ages _tmp files on the real cl
   t.check(await cleanupOldTmpUploads(box.root), 1);
   t.check([await exists(path.join(tmp, "old-flat.pdf")), await exists(path.join(tmp, "fresh-flat.pdf"))], [false, true]);
 });
+
+// plan:canvas-loop-tiles: each figure stills set, build job and staging
+// directory is aged on its own, so a fresh build beside an old set never
+// keeps the old set alive, and an old set never takes a fresh build with it.
+void test("_tmp/figure-stills/ is swept one set, job or staging directory at a time", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const cache = path.join(box.root, "_tmp", "figure-stills");
+  await writeAged(path.join(cache, "a".repeat(64), "manifest.json"), 9);
+  await ageDir(path.join(cache, "a".repeat(64)), 9);
+  await writeAged(path.join(cache, "b".repeat(64), "manifest.json"), 1);
+  await fs.mkdir(path.join(cache, "staging-1"));
+  await writeAged(path.join(cache, "job-1", "started"), 0);
+  t.check(await cleanupOldTmpUploads(box.root), 1);
+  t.check((await fs.readdir(cache)).toSorted(), ["b".repeat(64), "job-1", "staging-1"]);
+});
+
+// A linked `_tmp/figure-stills` is never descended into: the sweep would delete inside the link's target.
+void test("A symlinked _tmp/figure-stills is not swept inside its target", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const outside = await makeTmpBox();
+  t.teardown(() => outside.cleanup());
+  const target = path.join(outside.root, "keep");
+  await writeAged(path.join(target, "old-set", "manifest.json"), 9);
+  await ageDir(path.join(target, "old-set"), 9);
+  await writeAged(path.join(target, "fresh.txt"), 0);
+  await fs.mkdir(path.join(box.root, "_tmp"), { recursive: true });
+  await fs.symlink(target, path.join(box.root, "_tmp", "figure-stills"));
+  t.check(await cleanupOldTmpUploads(box.root), 0);
+  t.check((await fs.readdir(target)).toSorted(), ["fresh.txt", "old-set"]);
+});

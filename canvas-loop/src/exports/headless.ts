@@ -7,7 +7,7 @@
 // tests, tooling).
 // The dependency-light authoring/drawing surface is the package root (".").
 
-export type { RunResult } from "../headless/recorder/frame-recorder.js";
+export type { CapturedFrame, RunResult } from "../headless/recorder/frame-recorder.js";
 export type { RunMeta, TranscriptEntry } from "../headless/transcript.js";
 export { renderTranscript } from "../headless/transcript.js";
 
@@ -24,6 +24,11 @@ export type { TeaScriptEvent } from "../headless/tea-events.js";
 export { TeaUtil } from "../headless/tea-util.js";
 export type { UtilText } from "../headless/tea-util.js";
 export { NoGpuAdapterError } from "../scene/errors.js";
+
+// ── Stills builds (plan:canvas-loop-tiles): one opaque image per declared still, and the manifest ──
+export { buildStills } from "../headless/stills/build.js";
+export { STILL_MANIFEST, readStillManifest, stillFile } from "../scene/stills/manifest.js";
+export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";
 
 // ── The sketch contract check (`cli run`, `examples check`) ──────────────
 export { checkSketchTypes, formatSketchTypeError } from "../headless/sketch-types.js";

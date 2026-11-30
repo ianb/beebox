@@ -9,6 +9,7 @@
 import { BOX_PACKAGE_DOCS } from "../shared.js";
 import { z } from "zod";
 import { getBuiltinTemplates } from "../../../templates-registry.js";
+import { bbxCommandsFigure } from "./bbx-commands-figure.js";
 import { bbxCommandsScheduling } from "./bbx-commands-scheduling.js";
 import { bbxCommandsConnectors } from "./bbx-commands-connectors.js";
 import { bbxCommandsSearch } from "./bbx-commands-search.js";
@@ -112,7 +113,7 @@ function bbxCommandsTemplates(): string[] {
 }
 
 /**
- * Hand-written command sections: mv, rm, validate, view check, answer, contains, status, session, reactor, finish.
+ * Hand-written command sections: mv, rm, validate, view check, figure (bbx-commands-figure.ts), answer, contains, status, session, reactor, finish.
  */
 function bbxCommandsCore(): string[] {
   return [
@@ -177,23 +178,7 @@ function bbxCommandsCore(): string[] {
     "`bbx view states <slug>` prints the page path that opens each declared state, for",
     "`bbx browser open` and `bbx browser screenshot --card`.",
     "",
-    "## bbx figure run",
-    "",
-    "Render canvas-loop figures headlessly: a transcript and frame PNGs, no browser.",
-    "",
-    "```",
-    "bbx figure run [card...] [--events <file>] [--frames <n>] [--params name=value] [--scene [first]] [--json]",
-    "bbx figure run --lib",
-    "```",
-    "",
-    "With no card, every canvas-loop figure in the box outside the trash. `--lib` only type-checks",
-    "the box's shared code (`src/lib/`) and runs no figure. Output goes to",
-    "`_tmp/figure-run/…/out/` (it prints the path); warnings and errors are printed, and an error exits",
-    "non-zero. It type-checks the entry and its imports first and does not run a sketch with a type",
-    "error. `--scene` writes each captured frame's drawing as an outline into the transcript",
-    "(`--scene first`: only the first). An `<entry stem>-events.json` beside the entry scripts input. A run stopped for memory reflects the box's state; retrying at once stops again. See",
-    `\`${BOX_PACKAGE_DOCS}/card-figure.md\`, "Checking a canvas-loop figure".`,
-    "",
+    ...bbxCommandsFigure(),
     "## bbx answer",
     "",
     "Answer a pending question card.",

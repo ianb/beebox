@@ -18,6 +18,15 @@ export function mul(m: Mat, n: Mat): Mat {
   ];
 }
 
+/**
+ * A placement's device matrix `here · translate(x, y)` with its translation snapped to whole device pixels (draft
+ * 2.6; rotation and scale unchanged). The renderer, the reach walk and a host's under layer each place by it.
+ */
+export function snapPlacement(here: Mat, at: { x: number; y: number }): Mat {
+  const u = mul(here, [1, 0, 0, 1, at.x, at.y]);
+  return [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
+}
+
 export function apply(m: Mat, p: Vec2): Vec2 {
   return [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
 }

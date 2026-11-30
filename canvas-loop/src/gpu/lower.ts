@@ -8,7 +8,7 @@
 // fourth for the non-receiving layer when it holds `receivesShadow: false`.
 import type { BrushExpander } from "../scene/brush/expand.js";
 import type { ColorParser } from "../scene/colors.js";
-import { det, invert, mul } from "../scene/mat.js";
+import { det, invert, mul, snapPlacement } from "../scene/mat.js";
 import type { Geom, GroupNode, Mat, PaperSettings, PlaceNode, SceneNode, Scene, ShapeNode, TextNode } from "../scene/nodes.js";
 import { MAX_CASTER_HEIGHT } from "../scene/nodes.js";
 import type { Effects, Material } from "../core/tea.js";
@@ -300,8 +300,7 @@ export class Lowering {
   /** R7: replay the picture under the current transform plus (x, y), into its own layer; `background` inside fills its box. */
   #place(n: PlaceNode, here: Here): void {
     // Draft 2.6: every placement's device translation snaps to whole device pixels (rotation and scale unchanged).
-    const u = mul(here.matrix, [1, 0, 0, 1, n.x, n.y]);
-    const m: Mat = [u[0], u[1], u[2], u[3], Math.round(u[4]), Math.round(u[5])];
+    const m = snapPlacement(here.matrix, n);
     if (invert(m) === undefined) return;
     const v = n.picture;
     // Outside a lit group a picture draws in kept tiles or a turned layer (place-pictures.ts); inside one its lights and materials join the group's.

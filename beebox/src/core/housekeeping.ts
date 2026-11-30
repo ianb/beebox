@@ -24,6 +24,13 @@ const OWNED_TMP_DIRS = new Set(["capture-staging", "scan-quarantine"]);
  */
 const PER_FILE_TMP_DIRS = new Set(["browser"]);
 
+/**
+ * `_tmp/` directories of independent directories, each aged by its own newest
+ * file and removed whole: figure still sets, build jobs and staging
+ * (`core/figure-stills-cache.ts`).
+ */
+const PER_DIR_TMP_DIRS = new Set(["figure-stills"]);
+
 interface Sweep { isStale: (mtimeMs: number) => boolean; ageDays: (mtimeMs: number) => number; boxRoot: string; onLog: ((msg: string) => void) | undefined }
 
 /** A `_tmp/` entry and its mtime; `isDir` marks its log label with "/". */
@@ -38,7 +45,8 @@ interface Entry { path: string; mtimeMs: number; isDir?: boolean }
  *   `webapp/routes/chat-uploads.ts`) and every other directory an agent or
  *   tool made in `_tmp/` are aged by their newest file and removed whole, so
  *   a scratch directory still in use keeps all its files.
- * - `_tmp/browser/` files are aged one by one.
+ * - `_tmp/browser/` files are aged one by one; `_tmp/figure-stills/`
+ *   directories one by one.
  * - `OWNED_TMP_DIRS` are left alone.
  */
 export async function cleanupOldTmpUploads(
@@ -65,7 +73,9 @@ export async function cleanupOldTmpUploads(
     const found = { path: full, mtimeMs: stat.mtimeMs };
     if (stat.isFile()) removed += await removeIfStale(sweep, found);
     else if (!stat.isDirectory()) continue;
-    else if (full === batchesDir) removed += await sweepWholeDirs(sweep, full);
+    // Never descend into a linked per-directory area: its sweep would delete inside the link's target. The link itself ages as one entry.
+    else if (PER_DIR_TMP_DIRS.has(entry) && (await fs.lstat(full)).isSymbolicLink()) removed += await removeDirIfStale(sweep, found);
+    else if (full === batchesDir || PER_DIR_TMP_DIRS.has(entry)) removed += await sweepWholeDirs(sweep, full);
     else if (PER_FILE_TMP_DIRS.has(entry)) removed += await sweepFiles(sweep, full);
     else removed += await removeDirIfStale(sweep, found);
   }

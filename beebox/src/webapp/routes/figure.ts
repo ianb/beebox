@@ -12,6 +12,11 @@
  * A canvas-loop figure's entry is type-checked against the sketch contract
  * first; a type error is returned the same way, as a compile error.
  *
+ * When a stills set is published for exactly the bytes this compile read
+ * (`core/figure-stills-cache.ts`), the module also exports its image paths
+ * as `"bbx:stills"` (`shared/figure-stills.ts`); without one it exports none
+ * and the figure draws its stills live.
+ *
  * On a compile error we return a figure-shaped module exporting
  * `figureError` (a string), NOT the views route's React error component — the
  * figure harness invokes `default` as a `(lib, mount, figure)` factory, so a
@@ -28,6 +33,7 @@ import { attachDirOwnerBasename, cardBasename, isAttachDirName } from "../../sha
 import { isWithin } from "../../lib/box-containment.js";
 import { parseFrontmatterObject } from "../../cards/frontmatter.js";
 import { checkFigureSketch, FigureCheckUnavailableError, type FigureSketchCheck } from "../../core/figure-sketch-check.js";
+import { stillsExportFor } from "../../core/figure-stills-cache.js";
 
 /**
  * Runtime libraries the harness injects into a sketch. Externalized so a stray
@@ -198,11 +204,12 @@ export function registerFigureRoutes(options: RegisterFigureRoutesOptions): void
         // an edited *imported* helper (it keys on the entry's stat only); a
         // single-file sketch recompiles in milliseconds, and FigureView only
         // fetches on mount + file-change (not polled), so freshness beats reuse.
-        const { output } = await bundleView(realResolved, { external: FIGURE_EXTERNALS, cache: false, images: true });
+        const { output, sources } = await bundleView(realResolved, { external: FIGURE_EXTERNALS, cache: false, images: true });
+        const stills = await stillsExportFor({ boxRoot: realRoot, output, sources });
         return reply
           .header("Content-Type", "application/javascript")
           .header("Cache-Control", "no-cache")
-          .send(output);
+          .send(output + stills);
       } catch (e) {
         // The message may include the offending source line — intended: on a
         // single-owner box the figure's author is its viewer, so the compile

@@ -17,12 +17,15 @@ import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getApiBase } from "../../api";
+import { apiRawFileUrl } from "../../api-core";
+import { FIGURE_STILLS_EXPORT, readFigureStillPaths } from "@shared/figure-stills";
 import { resolveRelativePath } from "../../lib/view-url";
 import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fileChangeAt } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
-import { figureNotice, type FigureNotice as NoticeInfo } from "../../lib/figure-canvas-loop";
+import { figureNotice, type FigureNotice as NoticeInfo, type FigureStills } from "../../lib/figure-canvas-loop";
+import { LatestLoad } from "../../lib/latest-load";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Markdown } from "../Markdown/body";
 import type { RendererProps } from "../../file-type-registry";
@@ -45,6 +48,10 @@ interface FigureModule {
   keys?: unknown;
   /** A canvas-loop sketch's `gestures` export, likewise. */
   gestures?: unknown;
+  /** A canvas-loop sketch's `stills` export (plan:canvas-loop-tiles). */
+  stills?: unknown;
+  /** Still name → box path of the images built for this compile's exact code; absent when none were built. */
+  [FIGURE_STILLS_EXPORT]?: unknown;
 }
 
 function parseRuntime(value: unknown): FigureRuntime | null {
@@ -55,6 +62,14 @@ function parseRuntime(value: unknown): FigureRuntime | null {
 function moduleNotice(imported: FigureModule): NoticeInfo | null {
   if (imported.figureOutdated !== undefined) return { kind: "outdated", detail: imported.figureOutdated };
   return imported.figureError === undefined ? null : { kind: "error", detail: imported.figureError };
+}
+
+/** A canvas-loop module's stills with the file URLs of the images built for its code, or undefined when it declares none. */
+function moduleStills(imported: FigureModule, a: { apiBase: string; card: string }): FigureStills | undefined {
+  if (imported.stills === undefined) return undefined;
+  const paths = readFigureStillPaths(imported[FIGURE_STILLS_EXPORT]);
+  const images = paths === undefined ? undefined : Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, apiRawFileUrl(a.apiBase, path)]));
+  return { decl: imported.stills, images, card: a.card };
 }
 
 export function FigureView({ data, onNavigate, params, mode, caption }: RendererProps) {
@@ -88,27 +103,28 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
   // first loadModule() writes a real timestamp (Date.now() in render is barred
   // by react-hooks purity).
   const versionRef = useRef(0);
+  // Only the latest load sets state: an older one finishing last would run its module beside newer images.
+  const loads = useMemo(() => new LatestLoad(), []);
 
   const loadModule = useCallback(async () => {
     if (entryPath === "") {
+      loads.supersede();
       showNotice({ kind: "error", detail: "Figure card is missing a valid `entry` source pointer" });
       setLoading(false);
       return;
     }
     setLoading(true);
-    try {
-      versionRef.current = Date.now();
-      const url = `${apiBase}/figure/module.js?path=${encodeURIComponent(entryPath)}&v=${versionRef.current}`;
-      // eslint-disable-next-line no-restricted-syntax -- dynamic import of a box-compiled, agent-authored figure module; there is no static type for arbitrary runtime-loaded JS, so this boundary cast is unavoidable.
-      const imported = await import(/* @vite-ignore */ url) as FigureModule;
-      setMod(imported);
-      showNotice(moduleNotice(imported));
-    } catch (e) {
-      showNotice(figureNotice(errorMessage(e)));
-    } finally {
+    versionRef.current = Date.now();
+    const url = `${apiBase}/figure/module.js?path=${encodeURIComponent(entryPath)}&v=${versionRef.current}`;
+    // eslint-disable-next-line no-restricted-syntax -- dynamic import of a box-compiled, agent-authored figure module; there is no static type for arbitrary runtime-loaded JS, so this boundary cast is unavoidable.
+    await loads.run(async () => await import(/* @vite-ignore */ url) as FigureModule, (outcome) => {
+      if (outcome.ok) {
+        setMod(outcome.value);
+        showNotice(moduleNotice(outcome.value));
+      } else showNotice(figureNotice(errorMessage(outcome.error)));
       setLoading(false);
-    }
-  }, [apiBase, entryPath, showNotice]);
+    });
+  }, [apiBase, entryPath, showNotice, loads]);
 
   useEffect(() => {
     void loadModule();
@@ -143,7 +159,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} moduleKeys={mod.keys} moduleGestures={mod.gestures} />
+          report={report} moduleKeys={mod.keys} moduleGestures={mod.gestures} moduleStills={moduleStills(mod, { apiBase, card: data.path })} />
       </ViewErrorBoundary>
     );
   }

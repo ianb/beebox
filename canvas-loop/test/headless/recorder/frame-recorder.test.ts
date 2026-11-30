@@ -63,3 +63,47 @@ test("a run with no capture still empties out/ and writes its transcript", () =>
   recorder.writeOutput(meta);
   assert.deepEqual(readdirSync(join(outDir, "out")), ["transcript.md"]);
 });
+
+/** Drive `frames` frames through the capture decision; `snapshots` maps a frame to its labels; `logs` are frames with a log line. Returns the captured frames and the result. */
+function drive(deps: { frames: number; every: number; snapshotsOnly?: boolean }, script: { snapshots?: Record<number, string[]>; logs?: number[]; shade?: (frame: number) => number }) {
+  const recorder = new FrameRecorder({ outDir: tmpDir(), ...deps });
+  const captured: number[] = [];
+  for (let frame = 0; frame < deps.frames; frame++) {
+    recorder.beginFrame(frame);
+    for (const label of script.snapshots?.[frame] ?? []) recorder.requestSnapshot(label === "" ? undefined : label);
+    if (script.logs?.includes(frame) === true) recorder.recordLog({ level: "log", message: "x" });
+    if (!recorder.shouldCapture(frame)) continue;
+    captured.push(frame);
+    recorder.capture(frame, { pixels: pixels(script.shade?.(frame) ?? frame), lines: [], block: undefined, warnings: [] });
+  }
+  return { captured, result: recorder.writeOutput({ ...meta, frames: deps.frames }) };
+}
+
+test("snapshotsOnly: only snapshot frames are captured, not the first, last, or logged ones", () => {
+  const { captured, result } = drive({ frames: 20, every: 0, snapshotsOnly: true }, { snapshots: { 5: ["a"], 12: ["b", "c"] }, logs: [0, 3, 19] });
+  assert.deepEqual(captured, [5, 12]);
+  assert.deepEqual(result.captures, [
+    { frame: 5, labels: ["a"], file: "frame-0005.png", unchanged: false },
+    { frame: 12, labels: ["b", "c"], file: "frame-0012.png", unchanged: false },
+  ]);
+});
+
+test("snapshotsOnly: a run with no snapshot captures only its last frame; `every` still adds frames", () => {
+  assert.deepEqual(drive({ frames: 10, every: 0, snapshotsOnly: true }, { logs: [2] }).captured, [9]);
+  assert.deepEqual(drive({ frames: 10, every: 4, snapshotsOnly: true }, { snapshots: { 3: [""] } }).captured, [0, 3, 4, 8]);
+});
+
+test("snapshotsOnly: an unchanged snapshot names the earlier frame's file", () => {
+  const { result } = drive({ frames: 10, every: 0, snapshotsOnly: true }, { snapshots: { 2: ["first"], 7: ["again"] }, shade: () => 9 });
+  assert.deepEqual(result.captures, [
+    { frame: 2, labels: ["first"], file: "frame-0002.png", unchanged: false },
+    { frame: 7, labels: ["again"], file: "frame-0002.png", unchanged: true },
+  ]);
+  assert.equal(result.imageCount, 1);
+});
+
+test("without snapshotsOnly: the first, last, every Nth, logged and snapshot frames, as before", () => {
+  const { captured, result } = drive({ frames: 20, every: 8 }, { snapshots: { 5: [""] }, logs: [11] });
+  assert.deepEqual(captured, [0, 5, 8, 11, 16, 19]);
+  assert.deepEqual(result.captures.find((c) => c.frame === 5)?.labels, []);
+});

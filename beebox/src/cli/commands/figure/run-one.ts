@@ -64,7 +64,12 @@ function isJob(value: unknown): value is FigureJobFile {
 /** The refusal for a call that did not come from `figure run`. */
 export const INTERNAL_REFUSAL = "`run-one` is internal: run `bbx figure run <card>`";
 
-/** Run the job in `jobFile`; prints `{ transcript?, framesRun?, imageCount?, errors, warnings? }` as the last stdout line. */
+/** This process's peak resident memory so far, in bytes (`maxRSS` is in KB, on Linux and macOS). */
+function peakBytes(): number {
+  return process.resourceUsage().maxRSS * 1024;
+}
+
+/** Run the job in `jobFile`; prints `{ transcript?, framesRun?, imageCount?, captures?, errors, warnings?, peakBytes? }` as the last stdout line. */
 export async function runFigureOne(jobFile: string): Promise<void> {
   const errors: string[] = [];
   const parsed: unknown = JSON.parse(await fs.readFile(jobFile, "utf8"));
@@ -85,11 +90,11 @@ export async function runFigureOne(jobFile: string): Promise<void> {
   } catch (error) {
     const hint = /is not defined/u.test(errorMessage(error)) ? " (browser-only code such as window, document or matchMedia must stay inside the default export's factory)" : "";
     errors.push(`loading the entry failed: ${errorMessage(error)}${hint}`);
-    process.stdout.write(`${JSON.stringify({ errors })}\n`);
+    process.stdout.write(`${JSON.stringify({ errors, peakBytes: peakBytes() })}\n`);
     return;
   }
   if (!isRecord(imported)) {
-    process.stdout.write(`${JSON.stringify({ errors: ["the entry has no exports"] })}\n`);
+    process.stdout.write(`${JSON.stringify({ errors: ["the entry has no exports"], peakBytes: peakBytes() })}\n`);
     return;
   }
   // Named before the run, so a run that fails (no GPU) still reports them.
@@ -103,6 +108,8 @@ export async function runFigureOne(jobFile: string): Promise<void> {
     warnings = [...warnings, ...undeclaredKeyEvents(events, module.keys)];
     const last = Math.max(-1, ...events.map((event) => event.frame));
     const frames = job.frames ?? (events.length > 0 ? last + 1 + TAIL_FRAMES : DEFAULT_FRAMES);
+    // The recorder's no-snapshot fallback: the last frame, captured because no snapshot ran.
+    const fallback = job.snapshotsOnly && !events.some((event) => event.type === "snapshot" && event.frame < frames) ? frames - 1 : undefined;
     const result = await teaRun({
       module,
       sketchPath: job.sketchPath,
@@ -112,16 +119,18 @@ export async function runFigureOne(jobFile: string): Promise<void> {
       today,
       fps: 60,
       every: job.every,
+      snapshotsOnly: job.snapshotsOnly,
       events,
       eventsPath: job.events,
       initialParams: initialParams(module.params, job),
       scene: job.scene,
     });
-    process.stdout.write(`${JSON.stringify({ transcript: result.transcriptPath, framesRun: result.framesRun, imageCount: result.imageCount, errors: result.errors, warnings })}\n`);
+    const captures = result.captures.map((c) => (c.frame === fallback ? { ...c, fallback: true } : c));
+    process.stdout.write(`${JSON.stringify({ transcript: result.transcriptPath, framesRun: result.framesRun, imageCount: result.imageCount, captures, errors: result.errors, warnings, peakBytes: peakBytes() })}\n`);
   } catch (error) {
     errors.push(runErrorText(error));
     // The runner wrote a transcript (its header and the failure line) before it threw.
     const transcript = error instanceof NoGpuAdapterError ? error.transcriptPath : undefined;
-    process.stdout.write(`${JSON.stringify({ ...(transcript === undefined ? {} : { transcript }), errors, warnings })}\n`);
+    process.stdout.write(`${JSON.stringify({ ...(transcript === undefined ? {} : { transcript }), errors, warnings, peakBytes: peakBytes() })}\n`);
   }
 }

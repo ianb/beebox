@@ -17,9 +17,8 @@ import { glob } from "glob";
 import type { ViewMeta } from "../../../core/views/types.js";
 import { getBoxShape, boxCodePaths, type BoxShape } from "../../../lib/box-shape.js";
 import { importViewMetadata } from "./meta-import.js";
-import { boxRootImportsPlugin, bundleInputs, inputsUnchanged, type BundleInput } from "./box-imports.js";
-import { canvasLoopHelpersPlugin } from "./canvas-loop-helpers.js";
-import { findBoxRoot } from "../../../lib/paths/core.js";
+import { bundleInputs, inputsUnchanged, type BundleInput } from "./box-imports.js";
+import { boxPlugins, type BundleSource } from "./sources.js";
 import { boxPackageHost, type ViewHostContext } from "../node-view-runtime.js";
 
 /**
@@ -46,6 +45,7 @@ interface CacheEntry {
   output: string;
   /** Every on-disk file the bundle inlined; an edit to any of them is a miss. */
   inputs: BundleInput[];
+  sources: BundleSource[];
 }
 
 /** Cached metadata, keyed by the view file's own path, invalidated by a
@@ -200,19 +200,6 @@ function slugFromFilename(filename: string): string {
 }
 
 /**
- * The plugins box code is bundled with: `@/` imports from the box root,
- * canvas-loop's helper subpaths, and with `images` (a figure, for the route
- * and `bbx figure run`) image files as their bytes, relative or by `@/`,
- * checked to lie inside the box. Other views get no image loader, so esbuild
- * refuses the import there.
- */
-async function boxPlugins(viewPath: string, images: boolean): Promise<esbuild.Plugin[]> {
-  const boxRoot = await findBoxRoot(path.dirname(viewPath));
-  const { HELPERS, imageBytesPlugin } = await import("@ianbicking/canvas-loop/sketch-check");
-  return [boxRootImportsPlugin(boxRoot), canvasLoopHelpersPlugin(HELPERS), ...(images && boxRoot !== null ? [imageBytesPlugin(boxRoot)] : [])];
-}
-
-/**
  * Bundle a single view file with esbuild. Returns the compiled output or
  * throws — no metadata involved, so callers that only need JS (serving
  * `module.js`, the edit-time lint check, a figure sketch) don't pay for a
@@ -221,12 +208,14 @@ async function boxPlugins(viewPath: string, images: boolean): Promise<esbuild.Pl
  * "browser". `outfile`, for a node build the caller writes to disk and
  * imports (a figure entry), is where it will be written: the inline source
  * map's paths are made relative to it and name the entry by its own file, so
- * a stack maps to the real source.
+ * a stack maps to the real source. `sources` is every file the build read,
+ * by logical id, with the hash of the bytes esbuild got (sources.ts): a
+ * figure's stills are keyed by it.
  */
 export async function bundleView(
   viewPath: string,
   opts?: { target?: ViewCompileTarget; external?: string[]; cache?: boolean; outfile?: string; images?: boolean }
-): Promise<{ output: string; inputs: BundleInput[] }> {
+): Promise<{ output: string; inputs: BundleInput[]; sources: BundleSource[] }> {
   const target = opts?.target ?? "browser";
   // The mtime+size cache is a freshness heuristic, not a guarantee: it misses a
   // same-length rewrite within one clock tick. It covers imported files too:
@@ -255,7 +244,7 @@ export async function bundleView(
   if (useCache) {
     const cached = cache.get(cacheKey);
     if (cached && cached.mtime === mtime && cached.size === size && (await inputsUnchanged(cached.inputs))) {
-      return { output: cached.output, inputs: cached.inputs };
+      return { output: cached.output, inputs: cached.inputs, sources: cached.sources };
     }
   }
 
@@ -286,7 +275,8 @@ export async function bundleView(
       : { plugins: [reactExternalPlugin, viewWidgetsExternalPlugin], external: extraExternal };
   const sourcefile = target === "node" && opts?.outfile === undefined ? path.join("views", path.basename(viewPath)) : path.basename(viewPath);
 
-  const boxCodePlugins = await boxPlugins(viewPath, images);
+  const { plugins: boxCodePlugins, recorder } = await boxPlugins(viewPath, images);
+  recorder.record(await fs.realpath(viewPath), source);
   const { build } = await import("esbuild");
   const workingDir = process.cwd();
   const result = await build({
@@ -318,8 +308,9 @@ export async function bundleView(
   }
   const output = outputFile.text;
   const inputs = await bundleInputs(result.metafile, workingDir);
-  if (useCache) cache.set(cacheKey, { mtime, size, output, inputs });
-  return { output, inputs };
+  const sources = recorder.sources();
+  if (useCache) cache.set(cacheKey, { mtime, size, output, inputs, sources });
+  return { output, inputs, sources };
 }
 
 /**

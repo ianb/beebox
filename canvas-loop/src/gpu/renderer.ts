@@ -10,7 +10,7 @@ import { GpuRenderError } from "../scene/errors.js";
 import type { Scene } from "../scene/nodes.js";
 import { CoverageAtlas } from "./atlas.js";
 import { encodeJob } from "./draws.js";
-import type { Frame, FrameStats } from "./frame.js";
+import type { Frame, FrameStats, SubmittedFrame } from "./frame.js";
 import { emptyStats } from "./frame.js";
 import { GlyphCache, GlyphWatch } from "./glyphs.js";
 import { ImageCache } from "./images.js";
@@ -51,7 +51,7 @@ import { limitsOf, readPixels } from "./readback.js";
 export type { MarkPeak } from "./peaks.js";
 export type { Budget, Counter, Share, Source, Work } from "./budget.js";
 export { COUNTERS, CostWatch, MAX_PICTURE_KEYS, TileRetries, budgetFor, emptyWork } from "./budget.js";
-export type { FrameStats } from "./frame.js";
+export type { FrameStats, SubmittedFrame } from "./frame.js";
 export type { Pixels } from "./readback.js";
 export { ShaderCompileError } from "./shader-user.js";
 export { ITERATION_LIMIT } from "./shader-user-wgsl.js";
@@ -145,7 +145,7 @@ export class GpuRenderer {
   }
 
   /** Lower, encode and submit one frame; the canvas is copied into `target` when given, and into `read` when `read` is asked for (by default, without a target). Throws before submitting on a bad scene. */
-  #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean; complete?: boolean }): Encoded {
+  #encode(scene: Scene, a: { ratio: number; temp: GPUBuffer[]; tiles: NewTile[]; target?: GPUTexture; read?: boolean; complete?: boolean; submitted?: (frame: SubmittedFrame) => void }): Encoded {
     const device = this.#gpu.device;
     const t0 = performance.now();
     this.#timer?.begin();
@@ -165,9 +165,7 @@ export class GpuRenderer {
     const allCells = [...new Set([...cells, ...this.#mesh.cells])];
     const stats = { ...emptyStats(), strokes: this.#expander.stats.strokes, expanded: this.#expander.stats.expanded, cacheHits: this.#expander.stats.hits, glyphs: allCells.length };
     const t1 = performance.now();
-    const timer = this.#timer;
-    const arena = this.#arena;
-    const groups = this.#groups;
+    const [timer, arena, groups] = [this.#timer, this.#arena, this.#groups];
     const atlas = this.#atlas.build(pieces, { enc, pool: this.#pool, arena, groups, minWidth: widthOf(root.rect), timer });
     stats.brushScratch = this.#marks.reserve(marks, { smears: jobs.flatMap((j) => drawnItems(j).flatMap((it) => (it.k === "smear" ? [it.smear.prepared] : []))), temp: a.temp });
     const markPages = this.#marks.build(marks, { enc, pool: this.#pool, temp: a.temp, arena, groups, timer, stats });
@@ -210,6 +208,8 @@ export class GpuRenderer {
     const submit = (): void => {
       this.#arena.flush();
       device.queue.submit([enc.finish()]);
+      // In the task that took the canvas texture: a host's DOM write here reaches the screen with this frame.
+      if (a.target !== undefined) a.submitted?.({ scene, width: a.target.width, height: a.target.height, ratio: a.ratio });
       stats.cpu.submit = performance.now() - t3;
     };
     const out = root.tex;
@@ -285,7 +285,7 @@ export class GpuRenderer {
    * budget wait for a later present (`stats.turns.tilesRefused`) unless
    * `complete`; `render` and `measure` always draw every tile.
    */
-  async present(scene: Scene, a: { ratio: number; target: GPUTexture; read?: boolean; complete?: boolean }): Promise<Pixels | undefined> {
+  async present(scene: Scene, a: { ratio: number; target: GPUTexture; read?: boolean; complete?: boolean; submitted?: (frame: SubmittedFrame) => void }): Promise<Pixels | undefined> {
     return this.#frame(scene, a, async (out) => (out.read === undefined ? undefined : readPixels(out)));
   }
 
@@ -311,7 +311,7 @@ export class GpuRenderer {
     this.#glyphs.clear();
   }
 
-  async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean; complete?: boolean }, (out: Encoded) => Promise<T>]): Promise<T> {
+  async #frame<T>(...[scene, a, finish]: [Scene, { ratio: number; target?: GPUTexture; read?: boolean; complete?: boolean; submitted?: (frame: SubmittedFrame) => void }, (out: Encoded) => Promise<T>]): Promise<T> {
     const device = this.#gpu.device;
     const most = device.limits.maxTextureDimension2D;
     const [w, h] = [Math.ceil(scene.width * a.ratio), Math.ceil(scene.height * a.ratio)];

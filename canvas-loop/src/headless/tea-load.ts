@@ -1,7 +1,8 @@
 import { CliError } from "./errors.js";
 import { readImagesExport } from "../scene/images/preload.js";
+import { readStillsExport } from "../scene/stills/decl.js";
 import { parseFigureInputs } from "./gestures-decl.js";
-import type { Voice, CanvasSize, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, Util, View } from "../core/tea.js";
+import type { Voice, CanvasSize, GesturesDecl, KeysDecl, Msg, ParamDecl, ParamsDecl, ParamValues, StillsDecl, Util, View } from "../core/tea.js";
 
 /**
  * A TEA sketch module after validation; the model is opaque to the runtime.
@@ -19,6 +20,8 @@ export interface LoadedTeaModule {
   gestures?: GesturesDecl;
   /** The image files `v.image` draws, as bytes; decoded before `init` (scene/images/preload.ts). */
   images?: Readonly<Record<string, Uint8Array>>;
+  /** The stills `v.still` draws, checked, each with its `scale` filled in (scene/stills/decl.ts). */
+  stills?: StillsDecl;
   init(u: Util<ParamsDecl>): unknown;
   update(model: unknown, msg: Msg, u: Util<ParamsDecl>): unknown;
   draw(v: View, model: unknown, p: ParamValues<ParamsDecl>): unknown;
@@ -178,10 +181,13 @@ export function toTeaModule(mod: Record<string, unknown>): LoadedTeaModule {
   const read = readImagesExport(mod["images"]);
   if ("problem" in read) throw new CliError({ detail: read.problem });
   const { images } = read;
+  const stillsRead = readStillsExport(mod["stills"]);
+  if ("problem" in stillsRead) throw new CliError({ detail: stillsRead.problem });
+  const { stills } = stillsRead;
   const { keys, gestures } = parseFigureInputs(mod["keys"], mod["gestures"]);
   // A `renderer` export (the marker of the move to the scene renderer) is ignored: every sketch draws on it.
   return {
     params: parseParamsDecl(mod["params"]), canvas: parseCanvas(mod["canvas"]), init, update, draw,
-    ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }), ...(images === undefined ? {} : { images }),
+    ...(keys === undefined ? {} : { keys }), ...(gestures === undefined ? {} : { gestures }), ...(sound === undefined ? {} : { sound }), ...(activity === undefined ? {} : { activity }), ...(images === undefined ? {} : { images }), ...(stills === undefined ? {} : { stills }),
   };
 }
