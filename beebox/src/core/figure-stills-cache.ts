@@ -5,16 +5,17 @@
  * (`webapp/views/compiler/sources.ts`) and canvas-loop's `STILL_BUILD`. No
  * card key: the entry's box path is one of the hashed ids. A set is
  * published whole by one rename from a `staging-<uuid>/` sibling, so a
- * published path never changes its bytes; housekeeping sweeps the whole
- * directory a week after its newest file.
+ * published path never changes its bytes. Housekeeping sweeps each set,
+ * `job-*` and `staging-*` directory on its own, a week after its newest
+ * file; the module route refreshes the manifest's time of a set it
+ * advertises, so a set in use stays.
  *
  * Plan: plan:canvas-loop-tiles, Track 3.
  */
 import { createHash } from "node:crypto";
-import { existsSync, promises as fs, realpathSync } from "node:fs";
+import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
 import { readStillManifest, STILL_BUILD, STILL_MANIFEST, StillManifestError, stillFile, type StillManifest } from "@ianbicking/canvas-loop";
-import { boxTmpDir } from "../lib/box-tmp.js";
 import { errnoCode } from "../shared/error-guards.js";
 import { FIGURE_STILLS_EXPORT, type FigureStillPaths } from "../shared/figure-stills.js";
 
@@ -56,16 +57,37 @@ export function stillPaths(fingerprint: string, manifest: StillManifest): Record
   return out;
 }
 
-/** The published set's manifest for `fingerprint`, or null when none is published. A manifest that does not hold throws `StillManifestError`. */
-export async function readPublishedStills(boxRoot: string, fingerprint: string): Promise<StillManifest | null> {
-  let text: string;
+/**
+ * The published set's manifest file for `fingerprint`, canonical, or null
+ * when none is published. One that is not a regular file at its own path
+ * under the real box root (a symlink anywhere on the way) throws
+ * `StillsCacheError`: it is never read.
+ */
+async function manifestFile(boxRoot: string, fingerprint: string): Promise<string | null> {
+  const expected = path.join(await fs.realpath(boxRoot), ...stillsSetPath(fingerprint).split("/"), STILL_MANIFEST);
+  let real: string;
   try {
-    text = await fs.readFile(path.join(stillsSetDir(boxRoot, fingerprint), STILL_MANIFEST), "utf8");
+    real = await fs.realpath(path.join(stillsSetDir(boxRoot, fingerprint), STILL_MANIFEST));
   } catch (error) {
     if (errnoCode(error) === "ENOENT") return null;
     throw error;
   }
-  return readStillManifest(text);
+  if (real !== expected || !(await fs.lstat(real)).isFile()) {
+    throw new StillsCacheError({ detail: `${stillsSetPath(fingerprint)}/${STILL_MANIFEST} is not a file at its own path; remove ${stillsSetPath(fingerprint)}/ and build again` });
+  }
+  return real;
+}
+
+/** The published set's manifest for `fingerprint`, or null when none is published. One that does not hold throws `StillManifestError` or `StillsCacheError`. */
+export async function readPublishedStills(boxRoot: string, set: { fingerprint: string; touch?: boolean }): Promise<StillManifest | null> {
+  const file = await manifestFile(boxRoot, set.fingerprint);
+  if (file === null) return null;
+  if (set.touch === true) {
+    // Housekeeping ages each set by its newest file: a set the route just advertised must not age out under the page.
+    const now = new Date();
+    await fs.utimes(file, now, now);
+  }
+  return readStillManifest(await fs.readFile(file, "utf8"));
 }
 
 /**
@@ -85,32 +107,13 @@ export async function stillsExportFor(a: { boxRoot: string; output: string; sour
   const fingerprint = stillsFingerprint(a.sources);
   let manifest: StillManifest | null;
   try {
-    manifest = await readPublishedStills(a.boxRoot, fingerprint);
+    manifest = await readPublishedStills(a.boxRoot, { fingerprint, touch: true });
   } catch (error) {
-    if (!(error instanceof StillManifestError)) throw error;
+    if (!(error instanceof StillManifestError) && !(error instanceof StillsCacheError)) throw error;
     console.warn(`figure stills: ${stillsSetPath(fingerprint)}: ${error.message}; the figure draws its stills live. Remove the directory and run bbx figure stills again.`);
     return "";
   }
   return manifest === null ? "" : stillsExportSource(a.output, { fingerprint, paths: stillPaths(fingerprint, manifest) });
-}
-
-/**
- * Create `_tmp/figure-stills/` if missing and return it (absolute). Refuses a
- * `_tmp` or cache directory that is a symlink or leads outside the box: a
- * build writes and renames there.
- */
-export async function ensureStillsCache(boxRoot: string): Promise<string> {
-  const tmp = boxTmpDir(boxRoot);
-  await fs.mkdir(tmp, { recursive: true });
-  const cache = path.join(tmp, path.basename(STILLS_CACHE));
-  await fs.mkdir(cache).catch((error: unknown) => {
-    if (errnoCode(error) !== "EEXIST") throw error;
-  });
-  const fromRoot = path.relative(realpathSync(boxRoot), realpathSync(cache));
-  if ((await fs.lstat(cache)).isSymbolicLink() || fromRoot !== STILLS_CACHE.split("/").join(path.sep)) {
-    throw new StillsCacheError({ detail: `${STILLS_CACHE} leads outside this box or is a symlink; remove it and build again` });
-  }
-  return cache;
 }
 
 /**

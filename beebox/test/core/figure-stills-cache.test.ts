@@ -11,9 +11,16 @@ import { any } from "@ianbicking/tap-check/check";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
 import { STILL_BUILD } from "@ianbicking/canvas-loop";
-import { ensureStillsCache, publishStills, readPublishedStills, stillPaths, stillsExportFor, stillsExportSource, stillsFingerprint, stillsSetPath } from "../../src/core/figure-stills-cache.js";
+import { publishStills, readPublishedStills, stillPaths, stillsExportFor, stillsExportSource, stillsFingerprint, stillsSetPath } from "../../src/core/figure-stills-cache.js";
 import { readFigureStillPaths } from "../../src/shared/figure-stills.js";
+import { cleanupOldTmpUploads } from "../../src/core/housekeeping.js";
+import { ensureStillsCache } from "../../src/cli/commands/figure/stills.js";
 import { makeTmpBox } from "../helpers/test-helpers.js";
+
+const ageDir = async (dir: string, days: number): Promise<void> => {
+  const at = new Date(Date.now() - days * 24 * 3600 * 1000);
+  await fs.utimes(dir, at, at);
+};
 
 const SOURCES = [
   { id: "_content/figs/Map.attach/map-tea.ts", sha256: "a".repeat(64) },
@@ -60,7 +67,7 @@ void test("The route appends nothing without a published set, and the export onc
   t.teardown(() => box.cleanup());
   const fp = stillsFingerprint(SOURCES);
   t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), "");
-  t.check(await readPublishedStills(box.root, fp), null);
+  t.check(await readPublishedStills(box.root, { fingerprint: fp }), null);
   await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 1, stills: { ground: { built: true, width: 4, height: 4, scale: 2, file: "ground.webp" } } }));
   t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), any(String).includes(`{"ground":"_tmp/figure-stills/${fp}/ground.webp"}`).includes('as "bbx:stills"'));
   // A manifest that does not hold is logged and the figure draws live.
@@ -71,6 +78,37 @@ void test("The route appends nothing without a published set, and the export onc
   t.teardown(() => (console.warn = warn));
   t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), "");
   t.check(warned, [any(String).includes("manifest.json is not JSON").includes("draws its stills live")]);
+});
+
+void test("Advertising a set refreshes its manifest's time, so housekeeping keeps a set in use", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const fp = stillsFingerprint(SOURCES);
+  const manifest = path.join(box.root, stillsSetPath(fp), "manifest.json");
+  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 1, stills: {} }));
+  await ageDir(manifest, 9);
+  t.check(await stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), any(String).includes('as "bbx:stills"'));
+  await ageDir(path.join(box.root, stillsSetPath(fp)), 9);
+  t.check(await cleanupOldTmpUploads(box.root), 0);
+  t.check(await fs.readdir(path.join(box.root, "_tmp", "figure-stills")), [fp]);
+});
+
+void test("A manifest that is a symlink, or reached through one, is not read", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const elsewhere = await makeTmpBox();
+  t.teardown(() => elsewhere.cleanup());
+  const fp = stillsFingerprint(SOURCES);
+  const text = JSON.stringify({ format: 1, stills: { ground: { built: true, width: 4, height: 4, scale: 2, file: "ground.webp" } } });
+  await box.write("_content/m.json", text);
+  await fs.mkdir(path.join(box.root, stillsSetPath(fp)), { recursive: true });
+  await fs.symlink(path.join(box.root, "_content/m.json"), path.join(box.root, stillsSetPath(fp), "manifest.json"));
+  await t.checkThrows(() => readPublishedStills(box.root, { fingerprint: fp }), `StillsCacheError: figure stills: ${stillsSetPath(fp)}/manifest.json is not a file at its own path; remove ${stillsSetPath(fp)}/ and build again`);
+  // A set directory linked from elsewhere.
+  const fp2 = "3".repeat(64);
+  await elsewhere.write("set/manifest.json", text);
+  await fs.symlink(path.join(elsewhere.root, "set"), path.join(box.root, stillsSetPath(fp2)));
+  await t.checkThrows(() => readPublishedStills(box.root, { fingerprint: fp2 }), "StillsCacheError: figure stills: «*»/manifest.json is not a file at its own path«*»");
 });
 
 void test("Publishing renames a whole staging directory into place; a second build of the same fingerprint is discarded", async (t) => {
@@ -98,6 +136,17 @@ void test("Publishing renames a whole staging directory into place; a second bui
   t.check((await fs.readdir(cache)).toSorted(), [fp, fp2]);
 });
 
+void test("The cache refuses a _tmp that leads outside the box before creating anything in it", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const outside = await makeTmpBox();
+  t.teardown(() => outside.cleanup());
+  await fs.rm(path.join(box.root, "_tmp"), { recursive: true, force: true });
+  await fs.symlink(outside.root, path.join(box.root, "_tmp"));
+  await t.checkThrows(() => ensureStillsCache(box.root), "StillsCacheError: figure stills: the box's _tmp is not a folder inside this box; ask the boxholder");
+  t.check(existsSync(path.join(outside.root, "figure-stills")), false);
+});
+
 void test("The cache refuses a figure-stills directory that is a symlink", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
@@ -105,6 +154,6 @@ void test("The cache refuses a figure-stills directory that is a symlink", async
   t.teardown(() => outside.cleanup());
   await fs.mkdir(path.join(box.root, "_tmp"), { recursive: true });
   await fs.symlink(outside.root, path.join(box.root, "_tmp", "figure-stills"));
-  await t.checkThrows(() => ensureStillsCache(box.root), "StillsCacheError: figure stills: _tmp/figure-stills leads outside this box or is a symlink; remove it and build again");
+  await t.checkThrows(() => ensureStillsCache(box.root), "StillsCacheError: figure stills: _tmp/figure-stills is a symlink; remove it and build again");
   t.check(existsSync(path.join(outside.root, "1".repeat(64))), false);
 });
