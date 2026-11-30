@@ -11,7 +11,13 @@ const click = { frame: 2, type: "mousedown", x: 1, y: 2 };
 test("a today line is read, has no frame, and is not an event; a file without one has no date", () => {
   assert.deepEqual(parseTeaScript([{ type: "today", date: "2026-11-29" }, click], {}), { events: [click], today: "2026-11-29" });
   assert.deepEqual(parseTeaScript([click], {}), { events: [click], today: undefined });
-  assert.deepEqual(parseTeaEvents([click, { type: "today", date: "2026-11-29" }], {}), [click]);
+  assert.deepEqual(parseTeaEvents([click], {}), [click]);
+});
+
+test("parseTeaEvents refuses a recording's today line rather than drop its date, and names parseTeaScript", () => {
+  for (const line of [{ type: "today", date: "2026-11-29" }, { type: "today", date: "bad" }]) {
+    assert.throws(() => parseTeaEvents([click, line], {}), (e: unknown) => e instanceof EventScriptError && /event\[1\] is a "today" line.*parseTeaScript/u.test(e.message));
+  }
 });
 
 test("a bad, extra or second today line is an error naming it", () => {

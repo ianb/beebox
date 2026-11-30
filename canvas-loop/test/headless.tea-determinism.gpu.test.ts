@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { toTeaModule } from "../src/headless/tea-load.js";
 import type { View } from "../src/core/tea.js";
-import { parseTeaEvents } from "../src/headless/tea-events.js";
+import { parseTeaScript, runToday } from "../src/headless/events-file.js";
 import { teaRun } from "../src/headless/tea-runtime/runner.js";
 import * as orbitTea from "../src/examples/orbit-tea.js";
 import { readDirBytes, teaRunOptions, tmpDir } from "./helpers.js";
@@ -13,11 +13,13 @@ const eventsJson = fileURLToPath(new URL("../src/examples/orbit-tea-events.json"
 
 test("two TEA runs of the same sketch produce byte-identical output", async () => {
   const module = toTeaModule(orbitTea);
-  const events = parseTeaEvents(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
+  const script = parseTeaScript(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
+  const { events } = script;
+  const today = runToday({ date: undefined, recorded: script.today });
   const dirA = tmpDir();
   const dirB = tmpDir();
-  await teaRun(teaRunOptions(module, { outDir: dirA, frames: 120, events }));
-  await teaRun(teaRunOptions(module, { outDir: dirB, frames: 120, events }));
+  await teaRun(teaRunOptions(module, { outDir: dirA, frames: 120, events, today }));
+  await teaRun(teaRunOptions(module, { outDir: dirB, frames: 120, events, today }));
 
   const a = readDirBytes(dirA);
   const b = readDirBytes(dirB);
@@ -63,9 +65,11 @@ test("a run that calls u.handled() is still byte-identical across two runs", asy
 
 test("param changes are logged and selection hit-tests land on moving planets", async () => {
   const module = toTeaModule(orbitTea);
-  const events = parseTeaEvents(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
+  const script = parseTeaScript(JSON.parse(readFileSync(eventsJson, "utf8")), module.params);
+  const { events } = script;
+  const today = runToday({ date: undefined, recorded: script.today });
   const dir = tmpDir();
-  await teaRun(teaRunOptions(module, { outDir: dir, frames: 120, events }));
+  await teaRun(teaRunOptions(module, { outDir: dir, frames: 120, events, today }));
   const transcript = readFileSync(`${dir}/transcript.md`, "utf8");
   assert.ok(transcript.includes("**[frame 70]** param: speed-scale → 2.5"), "param change auto-logged");
   assert.match(transcript, /\*\*\[frame 30\]\*\* pointer down \(\d+,\d+\) on planet-Venus → select Venus/u, "click hit a moving planet");

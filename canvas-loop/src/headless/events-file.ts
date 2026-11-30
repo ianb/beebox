@@ -3,7 +3,7 @@
 // `{ "type": "today", "date": "YYYY-MM-DD" }` has no frame; a file has at most
 // one. A file without one replays on `--date` or `DEFAULT_TODAY`.
 import { CliError, EventScriptError } from "./errors.js";
-import { parseTeaEvents } from "./tea-events.js";
+import { parseEventLines } from "./tea-events.js";
 import type { TeaScriptEvent } from "./tea-events.js";
 import { DEFAULT_TODAY, todayProblem } from "../core/today.js";
 import type { ParamsDecl } from "../core/tea.js";
@@ -35,9 +35,9 @@ function scriptToday(raw: readonly unknown[]): string | undefined {
   return today;
 }
 
-/** Validate an events file against the sketch's param declaration: its events (`parseTeaEvents`) and its `today` line. */
+/** Validate an events file against the sketch's param declaration: its events (as `parseTeaEvents` reads them) and its `today` line. */
 export function parseTeaScript(raw: unknown, decl: ParamsDecl): TeaScript {
-  const events = parseTeaEvents(raw, decl);
+  const events = parseEventLines(raw, decl);
   return { events, today: Array.isArray(raw) ? scriptToday(raw) : undefined };
 }
 

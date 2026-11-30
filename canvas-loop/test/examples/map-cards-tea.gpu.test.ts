@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { teaRun } from "../../src/headless/tea-runtime/runner.js";
 import { toTeaModule } from "../../src/headless/tea-load.js";
-import { parseTeaEvents } from "../../src/headless/tea-events.js";
+import { parseTeaScript, runToday } from "../../src/headless/events-file.js";
 import * as mapCards from "../../src/examples/map-cards-tea.js";
 import { readTranscript, teaRunOptions, tmpDir } from "../helpers.js";
 
@@ -26,9 +26,10 @@ function blockAt(transcript: string, n: number): string {
 test("the cards open, follow a #msg: link, and close; the buttons zoom and toggle", async () => {
   const module = toTeaModule(mapCards);
   const raw: unknown = JSON.parse(readFileSync(fileURLToPath(new URL("../../src/examples/map-cards-tea-events.json", import.meta.url)), "utf8"));
-  const events = parseTeaEvents(raw, module.params);
+  const { events, today: recorded } = parseTeaScript(raw, module.params);
+  const today = runToday({ date: undefined, recorded });
   const dir = tmpDir();
-  const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 92, events }));
+  const result = await teaRun(teaRunOptions(module, { outDir: dir, frames: 92, events, today }));
   assert.deepEqual(result.errors, []);
   const t = readTranscript(dir);
   assert.match(blockAt(t, 10), /^html popup card-library at /mu, "a press on the library opens its card");
