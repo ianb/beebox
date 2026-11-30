@@ -182,3 +182,18 @@ test("a still switched away from drops its unfinished coarse tile: a late failur
   assert.deepEqual(held.map((h) => h.src), ["/t/other/3/0-0.webp", "/t/big/3/0-0.webp"]);
   layer.remove();
 });
+
+test("a finer level stays hidden until the coarsest has loaded, so its tiles never show without the frame's multiply (review round 2)", async () => {
+  const held = hold();
+  const { stage, layer, show } = setup({ width: 120, height: 80 });
+  show({ s: 2 });
+  await settle();
+  // The fine tiles load first; the coarse one is still pending.
+  for (const h of held.filter((x) => x.src.includes("/0/"))) h.resolve();
+  await settle();
+  assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0*", 2: "hidden: ", 1: "hidden: ", 0: "hidden: 0-0 1-0 0-1 1-1" });
+  for (const h of held.filter((x) => x.src.includes("/3/"))) h.resolve();
+  await settle();
+  assert.deepEqual(levels(stage, 0), { 3: "shown: 0-0", 2: "hidden: ", 1: "hidden: ", 0: "shown: 0-0 1-0 0-1 1-1" });
+  layer.remove();
+});
