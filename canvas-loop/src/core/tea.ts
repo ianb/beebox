@@ -262,7 +262,7 @@ export type Msg =
 // ── Injected capabilities ────────────────────────────────────────────
 /**
  * The capability object handed to `init` and `update`: seeded randomness, the
- * resolved parameter values, and `log`. No drawing — `update` cannot paint.
+ * resolved parameter values, today's date, and `log`. No drawing — `update` cannot paint.
  */
 export interface Util<D extends ParamsDecl = ParamsDecl> {
   /** Seeded random in [0, 1) — or scaled to [0, max) / [min, max). */
@@ -273,6 +273,13 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
   randomChoice<T>(items: readonly T[]): T;
   /** Current resolved parameter values. */
   readonly params: ParamValues<D>;
+  /**
+   * Today's date, `"YYYY-MM-DD"`. In a browser: the viewer's local date when
+   * the figure mounted, fixed for the figure's life (no change at midnight).
+   * Headless: `--date`, else the events file's `today` line, else "2026-01-01".
+   * `draw` has no `u`: keep what it needs in the model.
+   */
+  readonly today: string;
   /** Frame-tagged log line into the transcript. */
   log(...args: readonly unknown[]): void;
   /**

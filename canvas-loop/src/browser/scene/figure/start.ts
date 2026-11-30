@@ -55,6 +55,8 @@ export interface FigureOptions {
   /** The module's images, decoded (`attachSketch` preloads them). */
   readonly images?: DecodedImages;
   readonly initialParams?: ParamOverrides;
+  /** `u.today`; default the viewer's local date now. */
+  readonly today?: string;
   readonly onFrame: (frame: number) => void;
   readonly onEvent?: (entry: EmittedEvent) => void;
   readonly onPlace?: (placements: ReadonlyMap<string, ControlBox>) => void;
@@ -156,6 +158,7 @@ export async function startFigure(canvas: HTMLCanvasElement, a: { opts: FigureOp
       seed: opts.seed,
       surface: (log, frame) => surface.bind(log, frame),
       ...(initialParams === undefined ? {} : { initialParams }),
+      ...(opts.today === undefined ? {} : { today: opts.today }),
       onFrame: probedSpan("onFrame", (frame: number) => {
         frameNow = frame;
         opts.onFrame(frame);

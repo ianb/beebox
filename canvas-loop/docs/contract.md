@@ -1,7 +1,7 @@
 # The sketch contract
 <!-- Produced from canvas-loop/facts/contract.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; one example per technique, `src/examples/<name>-tea.ts`.
+Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts`.
 
 ## Running a sketch
 
@@ -36,6 +36,17 @@ param's name) and `hint` (a short line shown with it).
 `Util` also has `record(keys, value)`: `u.record(IDS, () => 0)` builds a
 `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
 tuples as tuples, so `Vec2` points can live in a `Model`.
+
+`u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`
+(`Date` is disabled in a sketch); `draw` has no `u`, so keep the date in
+the model. In a browser it is the viewer's local date when the figure
+mounts, fixed for the figure's life: it does not change at midnight, and
+a restart keeps it. A host may pin it with `mountSketch`'s `today`.
+Headless, `cli run --date YYYY-MM-DD` sets it (default `2026-01-01`), so
+a transcript does not change from day to day; the transcript header names
+it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
+is the date it ran on: a replay uses it, and a `--date` that differs is an
+error.
 
 ## Each frame
 

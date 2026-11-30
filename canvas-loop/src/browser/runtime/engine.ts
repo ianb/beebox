@@ -9,6 +9,7 @@
 import { NO_CLICKS, pointerDetails, recordedDetails } from "../../core/clicks.js";
 import type { ClickState, PointerDetails } from "../../core/clicks.js";
 import { SeededRandom } from "../../core/prng.js";
+import { hostToday } from "../../core/today.js";
 import { UnhandledMsgError } from "../../headless/errors.js";
 import type { ControlBox, HtmlMsg, Msg, ParamsDecl, ParamValues } from "../../core/tea.js";
 import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
@@ -46,8 +47,9 @@ export class Runtime {
   #decl: ParamsDecl;
   #surface: DrawSurface;
   #util: BrowserUtil<ParamsDecl>;
-  #random: SeededRandom;
   #seed: number;
+  /** `u.today`: fixed when the figure mounts, kept across restarts. */
+  readonly #today: string;
   #params: ParamValues<ParamsDecl>;
   #model: unknown = undefined;
   #pending: Intent[] = [];
@@ -85,7 +87,7 @@ export class Runtime {
     this.#module = deps.module;
     this.#decl = deps.module.params ?? {};
     this.#seed = deps.seed;
-    this.#random = new SeededRandom(deps.seed);
+    this.#today = hostToday(deps.today);
     this.#overrides = deps.initialParams;
     this.#params = initialParams(this.#decl, this.#overrides);
     this.#onFrame = deps.onFrame;
@@ -141,7 +143,7 @@ export class Runtime {
 
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
-    return new BrowserUtil({ random: this.#random, getParams: () => this.#params, log: (args) => this.#recordLog(args), onHandled: (name) => this.#handledNames.push(name), text });
+    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), onHandled: (name) => this.#handledNames.push(name), text });
   }
 
   /** A web font finished loading: forget measured text widths, then redraw. */
@@ -173,7 +175,6 @@ export class Runtime {
   /** Reseed and re-run from frame 0, clearing the recorded event log. */
   restart(seed: number): void {
     this.#seed = seed;
-    this.#random = new SeededRandom(seed);
     this.#util = this.#makeUtil();
     this.#params = initialParams(this.#decl, this.#overrides);
     this.#pending = [];
@@ -233,9 +234,11 @@ export class Runtime {
   readonly key = (ev: { type: "keydown" | "keyup"; key: string }): void => void this.#pending.push({ type: ev.type, key: ev.key });
 
   // ── recorded output ──────────────────────────────────────────────
+  /** The recorded session as an events file: its `today` line first, so a replay sees the same `u.today`. */
   eventsJSON(): string {
-    return JSON.stringify(this.#log, null, 2);
+    return JSON.stringify([{ type: "today", date: this.#today }, ...this.#log], null, 2);
   }
+
 
   eventCount(): number {
     return this.#log.length;

@@ -21,6 +21,7 @@ both the headless sketch and the figure entry.
 `mountSketch(mount, opts)` lives at `@ianbicking/canvas-loop/browser` — the
 React-free twin of `<SketchFigure>` (which delegates to the same runtime
 attach). Its opts: `module` (validated TEA module object), `seed?`,
+`today?` (`u.today`; default: the viewer's local date),
 `autoplay?`, `panel?` (declaration-generated controls; default on when the
 module declares params), `transport?` (play/pause/restart; default off —
 embeds are frameless), `initialParams?` (validated against the declaration;

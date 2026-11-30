@@ -54,6 +54,7 @@ the DevTools Performance panel) and adds garbage-collection time and
 JavaScript time by function (self and total).
 `--dev` turns on the cost and same-drawing checks a live page runs;
 `--headed` opens a window (its frames follow the display's rate).
+`--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`).
 
 ```
 pnpm --dir canvas-loop run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json

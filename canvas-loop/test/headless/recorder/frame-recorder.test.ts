@@ -11,7 +11,7 @@ import type { Pixels } from "../../../src/headless/recorder/capture.js";
 import { readTranscript, tmpDir } from "../../helpers.js";
 
 const FRAMES = 50;
-const meta = { sketchPath: "sketch.ts", seed: 0, fps: 60, frames: FRAMES, eventsPath: undefined, width: 64, height: 48 };
+const meta = { sketchPath: "sketch.ts", seed: 0, today: "2026-01-01", fps: 60, frames: FRAMES, eventsPath: undefined, width: 64, height: 48 };
 
 function pixels(shade: number): Pixels {
   return { width: 64, height: 48, data: new Uint8ClampedArray(64 * 48 * 4).fill(shade) };

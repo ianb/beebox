@@ -115,7 +115,7 @@ export function portFrames(mod: PortModule, a: { at: readonly number[]; text: Te
   Object.assign(params, a.params);
   const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: mod.canvas };
   const text = { width: a.text.width.bind(a.text), bounds: (...[content, box, options]: Parameters<TeaUtil<ParamsDecl>["textBounds"]>) => a.text.place(content, { box, options: options ?? {}, where }).bounds };
-  const util = new TeaUtil({ random: new SeededRandom(42), getParams: () => params, onHandled: () => {}, log: () => {}, text });
+  const util = new TeaUtil({ random: new SeededRandom(42), getParams: () => params, today: "2026-01-01", onHandled: () => {}, log: () => {}, text });
   const rec = new SceneRecorder(mod.canvas, { text: a.text, seed: 42, params: { decl: mod.params, values: () => params } });
   const call = (n: "init" | "update" | "draw", args: unknown[]): unknown => Reflect.apply(mod[n], undefined, args);
   let model = call("init", [util]);

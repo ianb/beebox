@@ -10,6 +10,7 @@ import type { Model } from "../../src/examples/bounce-tea.js";
 const util = new TeaUtil({
   random: new SeededRandom(1),
   getParams: () => ({}),
+  today: "2026-01-01",
   onHandled: () => {},
   log: () => {},
   text: { width: () => 0, bounds: () => assert.fail("this test measures no text") },

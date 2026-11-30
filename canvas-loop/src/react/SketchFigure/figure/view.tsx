@@ -35,7 +35,7 @@ import type { FigureGpu } from "../../../browser/scene/figure/start.js";
 import { ParamControls } from "./ParamControls.js";
 import { RecorderPanel } from "./RecorderPanel.js";
 import type { ParamRecord } from "../figure-internals.js";
-import { displaySize, recorderJson, resolveValues } from "../figure-internals.js";
+import { displaySize, recorderJson, resolveValues, useFigureToday } from "../figure-internals.js";
 
 export type { ParamRecord } from "../figure-internals.js";
 
@@ -53,6 +53,8 @@ export interface SketchFigureProps {
   module: PlaygroundModule;
   /** PRNG seed; changing it re-runs the sketch from frame 0. Default 42. */
   seed?: number;
+  /** `u.today`, `"YYYY-MM-DD"`; changing it re-runs the sketch. Default: the viewer's local date when the figure mounts. */
+  today?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
   /** Show the generated param panel (+ a play/pause + restart toolbar). Default true. */
@@ -194,6 +196,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   const canvasWidth = canvas.width;
   const canvasHeight = canvas.height;
   const seed = props.seed ?? DEFAULT_SEED;
+  const today = useFigureToday(props.today);
   const autoplay = props.autoplay ?? true;
   const showControls = props.showControls ?? true;
   const showRecorder = props.showRecorder ?? false;
@@ -234,6 +237,14 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
 
   const { handleParam, handleTrigger } = useControlHandlers(runtimeRef, latestRef);
 
+  // The recorder's count and JSON from the runtime now. The (growing) log is
+  // stringified only while the recorder is open: otherwise every input would
+  // pay an O(n) JSON.stringify for a panel nobody is looking at.
+  const showRecording = useCallback((rt: Runtime): void => {
+    setEventCount(rt.eventCount());
+    setEventsJson(recorderJson(latestRef.current?.showRecorder ?? false, rt));
+  }, []);
+
   // Create the runtime on the client whenever the sketch identity changes — but
   // keyed on the module's stable sub-identities (init/update/draw/params), NOT
   // the wrapper object, so an inline `module={{…}}` literal built from
@@ -255,6 +266,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       module,
       seed,
       paused: !(latest?.playing ?? autoplay),
+      today,
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
       ...(initialParams !== undefined ? { initialParams } : {}),
       ...(latest?.gpu !== undefined ? { gpu: latest.gpu } : {}),
@@ -269,11 +281,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
         now?.onEvent?.(entry);
         const rt = runtimeRef.current;
         if (rt === null) return;
-        setEventCount(rt.eventCount());
-        // Only stringify the (growing) event log when the recorder is open —
-        // otherwise this was an O(n) JSON.stringify on every single input,
-        // O(n²) over a session, feeding a panel nobody is looking at.
-        setEventsJson(recorderJson(now?.showRecorder ?? false, rt));
+        showRecording(rt);
         if (entry.type === "param" && now !== null && !now.controlled) {
           const values = rt.paramValues();
           setOwnValues(values);
@@ -291,6 +299,8 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       runtimeRef.current = rt;
       dispatchedRef.current = catchUp(rt, { now: latestRef.current, autoplay });
       overlay.sync(rt);
+      // The recording starts with this run's date line, before any input.
+      showRecording(rt);
       setReady(true);
     });
     return () => {
@@ -300,9 +310,17 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       // The next run's overlay starts with nothing shown and reports only changes: clear this run's set.
       setPlaced(new Set());
       runtimeRef.current = null;
+      // The replaced run's recording (and its date) is not this run's.
+      setEventCount(0);
+      setEventsJson("[]");
       setReady(false);
     };
-  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger]);
+  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, today, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger, showRecording]);
+
+  // Opening the recorder shows the recording so far.
+  useEffect(() => {
+    if (showRecorder && runtimeRef.current !== null) showRecording(runtimeRef.current);
+  }, [showRecorder, showRecording]);
 
   // Toggle the existing runtime's paused state when the user hits play/pause —
   // pausing freezes the frame and state rather than tearing the runtime down.
@@ -330,10 +348,9 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
     if (rt === null) return;
     rt.restart(latestRef.current?.seed ?? DEFAULT_SEED);
     dispatchedRef.current = { ...rt.paramValues() };
-    setEventCount(0);
-    setEventsJson("[]");
+    showRecording(rt);
     setError(null);
-  }, []);
+  }, [showRecording]);
 
   const display = displaySize({ canvas, scale: props.scale, height: props.height });
 

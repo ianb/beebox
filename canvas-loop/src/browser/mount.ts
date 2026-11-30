@@ -31,6 +31,7 @@ import { parseFigureInputs } from "../headless/gestures-decl.js";
 import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
+import { localToday } from "../core/today.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
 
@@ -64,6 +65,8 @@ export interface AttachSketchOptions {
    * default; an out-of-range number is clamped.
    */
   initialParams?: ParamOverrides;
+  /** `u.today`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
+  today?: string;
   onFrame: (frame: number) => void;
   /** Streams each recorded input entry as it is dispatched. */
   onEvent?: (entry: EmittedEvent) => void;
@@ -115,6 +118,8 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
   const state: { torn: boolean; reported: boolean; started: StartedFigure | undefined; runtime: Runtime | undefined; detachInput: (() => void) | undefined; keys: KeysHandle | undefined; stopBuilding: (() => void) | undefined; layer: HtmlLayer | undefined } = { torn: false, reported: false, started: undefined, runtime: undefined, detachInput: undefined, keys: undefined, stopBuilding: undefined, layer: undefined };
   // Validated here too: the playground and the React figure reach attachSketch without coerceModule.
   const { keys, gestures, engages } = parseFigureInputs(opts.module.keys, opts.module.gestures);
+  // The date the figure opens on, read now: the device can take a while, past midnight.
+  const today = opts.today ?? localToday();
   // A page start waits for the device; anything the person does meanwhile cancels it.
   const acted = engages && opts.engage === "page" && typeof document !== "undefined" ? watchActed() : undefined;
   // The host hears one failure; `report` also stops the figure, `inform` leaves it retryable (a device not recreated yet).
@@ -160,7 +165,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
       keysNotice(message);
     };
     const started = await startFigure(canvas, {
-      opts: { ...opts, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
+      opts: { ...opts, today, size, ratio: pixelRatioOf(canvas), images, onNotice, onHtml: (html) => layer.sync(html) },
       report,
       inform,
       torn,
@@ -231,6 +236,8 @@ export interface MountSketchOptions {
   module: unknown;
   /** PRNG seed. Default 42. */
   seed?: number;
+  /** `u.today`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
+  today?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
   /** Development: log cost warnings (`AttachSketchOptions.costWarnings`). Default off. */
@@ -328,6 +335,7 @@ export function mountSketch(mount: HTMLElement, opts: MountSketchOptions): Mount
     seed: opts.seed ?? DEFAULT_SEED,
     paused: !(opts.autoplay ?? true),
     ...(opts.initialParams === undefined ? {} : { initialParams: opts.initialParams }),
+    ...(opts.today === undefined ? {} : { today: opts.today }),
     ...(opts.onError === undefined ? {} : { onError: opts.onError }),
     ...(opts.gpu === undefined ? {} : { gpu: opts.gpu }),
     ...(opts.costWarnings === true ? { costWarnings: true } : {}),
