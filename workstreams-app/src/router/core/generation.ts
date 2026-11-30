@@ -56,6 +56,12 @@ export interface Generation {
    *  `starting`; never resolves on its own. Raced against readiness so a child
    *  that dies fails the start immediately instead of waiting out the budget. */
   childDeath: Promise<never>;
+  /** Abandon this generation: its children's later exits are ignored. Called by
+   *  `startWorktree` before it kills a startup attempt that lost a port and
+   *  starts another on the same handle — without it, the killed sibling's exit
+   *  would reach `onChildExit` (keyed by handle, not pid) after the replacement
+   *  reached `ready`, and tear the replacement down. */
+  retire: () => void;
 }
 
 /**
@@ -181,14 +187,10 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
   // pulled in (Vite 8 via wxt on 2026-09-25, against a config and plugin-react
   // written for Vite 5), so dev and `pnpm build` ran different bundlers.
   // `--strictPort` because Vite's default is to walk to the NEXT port when the
-  // requested one is taken — and the next port is, structurally, the hub's.
-  // The three getPort() probes above run in parallel, so the OS hands back
-  // sequential ephemeral ports; a frontend port stolen between probe and bind
-  // sends Vite onto `backendPort`, which it wins because the hub binds later.
-  // The hub then dies with EADDRINUSE and the worktree is `failed` with the
-  // cause 30 lines up its log (observed on `main`, 2026-08-18).
-  // Failing loudly here is strictly better: same failure, correct attribution,
-  // retryable through the router's existing failed-state path.
+  // requested one is taken, which was often the hub's: the hub then died with
+  // EADDRINUSE and the cause sat 30 lines up the log (`main`, 2026-08-18).
+  // Failing loudly names the right child and the right port, which is what
+  // lets `startWorktree` recognize a port collision and re-allocate.
   const vite = effects.spawn(wt.viteBin, {
     args: ["dev", "--port", String(frontendPort), "--strictPort"],
     options: {
@@ -230,9 +232,14 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
     /* consumed by the readiness race, or deliberately dropped after it */
   });
 
+  let retired = false;
   const watch = (child: SpawnedChild, label: string): void => {
     child.on("exit", (code, signal) => {
       log(`[${name}] ${label} exited code=${code} signal=${signal}`);
+      if (retired) {
+        log(`[${name}] ${label} exit from a retired startup attempt, ignoring`);
+        return;
+      }
       if (handle.lifecycle.phase === "starting") {
         progress.failurePhase = "childExit";
         failReadiness(new ChildExitError({ label, code, signal }));
@@ -257,5 +264,14 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
     if (!logStream.writableEnded) logStream.end(`=== generation ended ${new Date(effects.now()).toISOString()} ===\n`);
   });
 
-  return { vite, fastify, viteOutput, fastifyOutput, childDeath };
+  return {
+    vite,
+    fastify,
+    viteOutput,
+    fastifyOutput,
+    childDeath,
+    retire: () => {
+      retired = true;
+    },
+  };
 }

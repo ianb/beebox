@@ -1,6 +1,6 @@
 ---
 title: "Vite's port-walk steals the hub's port, killing a worktree on start"
-workstream: unattached
+workstream: router-port-retry
 area: router
 labels: [router, dev-server, lifecycle]
 filed-by: agent
