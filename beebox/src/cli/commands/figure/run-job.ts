@@ -19,9 +19,12 @@ export const FIGURE_HEAP_MB = 384;
 const ADMIT_HEADROOM = 512 * 1024 * 1024;
 /** Kill the child when the box comes this close to `memory.high`. */
 const KILL_HEADROOM = 128 * 1024 * 1024;
+/** Refuse to start, or kill the child, when the box's tasks all waited on memory this much of the last 10 s (percent). */
+const STALL_LIMIT = 10;
 const POLL_MS = 100;
 const GB = 1024 ** 3;
 const gb = (bytes: number): string => (bytes / GB).toFixed(2);
+const boxState = (m: BoxMemory): string => `${m.limitName.endsWith(".slice") ? "all boxes together" : "box"} using ${gb(m.used)} of ${gb(m.high)} GB, not counting cache${m.stall >= STALL_LIMIT ? `; waiting on memory ${m.stall.toFixed(0)}% of the time` : ""}`;
 
 /** Env var carrying the token `run-one` checks against its job file. */
 export const JOB_TOKEN_ENV = "BBX_FIGURE_JOB_TOKEN";
@@ -31,8 +34,8 @@ export function admissionRefusal(options?: BoxMemoryOptions, read?: ReturnType<t
   const memory = read ?? readBoxMemory(options);
   if (memory === "unguarded") return null;
   if ("unreadable" in memory) return `not started: could not read the box's memory use: ${memory.unreadable}`;
-  if (headroom(memory) >= ADMIT_HEADROOM) return null;
-  return `not started: the box was near its memory limit (box at ${gb(memory.current)} of ${gb(memory.high)} GB). Close other chats, or try again later.`;
+  if (headroom(memory) >= ADMIT_HEADROOM && memory.stall < STALL_LIMIT) return null;
+  return `not started: the box was near its memory limit (${boxState(memory)}). Close other chats, or try again later.`;
 }
 
 /** The job file as written for the child: the job plus its parent's token. */
@@ -123,13 +126,12 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
   const token = randomUUID();
   const file: FigureJobFile = { ...job, outDir: staging, token };
   await fs.writeFile(jobFile, JSON.stringify(file));
-  // The last check before the spawn (preparation can take a while); its read is also the baseline for the `high` event count.
+  // The last check before the spawn (preparation can take a while).
   const startMemory = readBoxMemory(args.memory);
   const refusal = admissionRefusal(args.memory, startMemory);
   if (refusal !== null) return refused([refusal]);
   // A termination signal that arrived while this card was preparing: start no render.
   if (args.cancelled?.() === true) return refused(["not started: figure run was asked to stop"]);
-  const startEvents = typeof startMemory === "object" && "highEvents" in startMemory ? startMemory.highEvents : 0;
   let guardOff = startMemory === "unguarded";
   let unreadable: string | undefined;
   let reason: StopReason | undefined;
@@ -162,7 +164,7 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
         stop("unreadable");
         return;
       }
-      if (headroom(memory) < KILL_HEADROOM || memory.highEvents > startEvents) {
+      if (headroom(memory) < KILL_HEADROOM || memory.stall >= STALL_LIMIT) {
         boxAtStop = memory;
         stop("memory");
       }
@@ -198,7 +200,7 @@ async function spawnJob(args: { boxRoot: string; cardRel: string; job: FigureJob
   if (reason === "SIGTERM" || reason === "SIGINT" || reason === "SIGHUP") return finish([`stopped: figure run received ${reason}`]);
   if (reason === "memory") {
     const peakText = peak === undefined ? "" : `render peaked at ${gb(peak)} GB; `;
-    const boxText = boxAtStop === undefined ? "" : `box at ${gb(boxAtStop.current)} of ${gb(boxAtStop.high)} GB`;
+    const boxText = boxAtStop === undefined ? "" : boxState(boxAtStop);
     return finish([`stopped: the box was near its memory limit (${peakText}${boxText}). Close other chats, or try again later.`]);
   }
   if (reason === "timeout") {
