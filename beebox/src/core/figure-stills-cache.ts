@@ -1,5 +1,5 @@
 /**
- * Where a box keeps built still images for canvas-loop figures, and how a
+ * Where a box keeps built still tiles for canvas-loop figures, and how a
  * set is named: `_tmp/figure-stills/<fingerprint>/`, one directory per
  * fingerprint of the exact bytes a figure was compiled from
  * (`webapp/views/compiler/sources.ts`) and canvas-loop's `STILL_BUILD`. No
@@ -15,7 +15,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
-import { readStillManifest, STILL_BUILD, STILL_MANIFEST, StillManifestError, stillFile, type StillManifest } from "@ianbicking/canvas-loop";
+import { readStillManifest, STILL_BUILD, STILL_MANIFEST, StillManifestError, type StillManifest } from "@ianbicking/canvas-loop";
 import { errnoCode } from "../shared/error-guards.js";
 import { FIGURE_STILLS_EXPORT, type FigureStillPaths } from "../shared/figure-stills.js";
 
@@ -49,11 +49,11 @@ export function stillsSetDir(boxRoot: string, fingerprint: string): string {
   return path.join(boxRoot, ...stillsSetPath(fingerprint).split("/"));
 }
 
-/** Still name → box-relative image path for each built still of a set's manifest. */
+/** Still name → box-relative tile directory, ending in `/`, for each built still of a set's manifest. */
 export function stillPaths(fingerprint: string, manifest: StillManifest): Record<string, string> {
   const dir = stillsSetPath(fingerprint);
   const out: Record<string, string> = {};
-  for (const [name, still] of Object.entries(manifest.stills)) if (still.built) out[name] = `${dir}/${stillFile(name)}`;
+  for (const [name, still] of Object.entries(manifest.stills)) if (still.built) out[name] = `${dir}/${still.dir}/`;
   return out;
 }
 

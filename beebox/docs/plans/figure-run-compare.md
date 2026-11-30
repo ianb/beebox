@@ -6,7 +6,7 @@ issues: []
 ---
 # Figure runs: snapshot-only captures, kept output, and version comparison
 
-**Where it stands:** Phase 1 shipped in full: snapshot-only captures, `--out`, `--input-frames`/`--every`, elapsed time and child peak memory. Phase 2 (`--at <rev>`, `bbx figure diff`) is not built.
+**Where it stands:** Phase 1 shipped in full: snapshot-only captures, `--out`, `--input-frames`/`--every`, elapsed time and child peak memory. Phase 2a (`bbx figure diff`) shipped; `--at <rev>` is not built (the pilot gave no case for it).
 
 
 `bbx figure run` writes many frame images that agents never open, and each run overwrites the last one's output. Phase 1 of this plan makes `bbx figure run` capture only its snapshots, print each snapshot label with its image path, keep a run's output in a new folder the agent names, and print the render's peak memory and the run's elapsed time. The figure guidance gains a before/after recipe. Phase 2 (rendering a past git revision, and a label-matched diff) is sketched here with its requirements. It is re-planned after a real before/after pilot on a large figure.
@@ -176,7 +176,13 @@ No item is copied, so no ACKNOWLEDGEMENTS.md entry.
 - **Depends on.** The `figure.ts` line count (the eslint probe). `card-figure.md`, "Checking a canvas-loop figure", is generated from the schema instructions (`canvas-loop-doc.ts:44-45` names it; heading at `figure.ts:261`).
 - **First implementation chunk.** The `figure.ts` edit with `pnpm lint` clean on that file and `pnpm lint:guide`.
 
-### Phase 2 sketch (not in this landing): `--at <rev>` and `bbx figure diff`
+### Phase 2a (2026-11-30): `bbx figure diff`, after the pilot
+
+**The pilot.** A real change on the map figure (moving its fixed layers into stills) was compared with two `--out` runs of the same 351-frame events file: 15 labeled snapshots each. Comparing them meant opening 15 pairs of PNGs by eye. A throwaway script that matched the transcripts' labels and ran canvas-loop's `writeDiff` on each pair answered at once: 5 snapshots (the highlights, which still draw live) identical, 10 changed in 3–8% of pixels at a mean channel delta of 1–2.3, and the crops showed edge antialiasing, not misplaced art. "Before" was available because it was run before the edit, as the Phase 1 guidance says; the pilot gave no case for `--at`.
+
+**Built:** `bbx figure diff <before> <after>` with the requirements below (matching by exact label from a structured record, never file names; refusing failed or record-less folders; "pixel-identical" only for exact equality, "0 px above the threshold" otherwise; zero matches exits non-zero). The record is `run.json`, written by the run child beside its transcript (`run-record.ts`). Views come from canvas-loop's `writeDiff`, per changed pair, under `_tmp/figure-diff/<label>/`, which each diff replaces (a folder under it is refused as input). `--at <rev>` stays in the sketch below, unbuilt.
+
+### Phase 2 sketch: `--at <rev>` and `bbx figure diff`
 
 Re-planned after the pilot (see Rollout shape). The re-plan must meet these requirements, which come from the cross-model review of the earlier draft and were checked against the source where noted.
 

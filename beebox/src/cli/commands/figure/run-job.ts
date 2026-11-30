@@ -73,7 +73,7 @@ export async function runFigureJob(args: { boxRoot: string; cardRel: string; job
 }
 
 /** Replace `stable` with `staging` (remove, then rename: the last run to finish owns the path). A run that wrote nothing leaves `stable` as it was. */
-async function publishOutput(staging: string, stable: string): Promise<void> {
+export async function publishOutput(staging: string, stable: string): Promise<void> {
   if (!existsSync(staging)) return;
   for (let attempt = 0; ; attempt++) {
     await fs.rm(stable, { recursive: true, force: true });

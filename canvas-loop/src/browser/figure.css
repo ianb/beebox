@@ -80,12 +80,16 @@ textarea.cl-text { min-height: 3.5em; resize: vertical; }
 .cl-overlay-input.cl-text { min-width: 0; min-height: 0; resize: none; }
 .cl-param-hint { grid-column: 2; color: #64748b; font-size: 12px; }
 .cl-stage { position: relative; max-width: 100%; margin-inline: auto; isolation: isolate; }
-/* The under layer (plan:canvas-loop-tiles, Track 4): a still the host has an image of, beneath the canvas. The stage
-   isolates its stacking, so z-index -1 stays above the page; while the layer shows, the canvas is transparent.
-   The image is placed by stills/layer.ts at its natural size; the max-width reset beats a page's `img` rules. */
+/* The under layer (plan:canvas-loop-tiles, Track 4; plan:canvas-loop-tiles-phase2.subplan): a still the host has tiles of, beneath
+   the canvas. The stage isolates its stacking, so z-index -1 stays above the page; while the layer shows, the canvas is
+   transparent. stills/tiles.ts places each level's container and sizes it to the still's rectangle, which clips its
+   tiles; a tile sits at its texel offset and size, and the max-width reset beats a page's `img` rules. */
 .cl-under { position: absolute; z-index: -1; overflow: hidden; pointer-events: none; border-radius: 6px; background-color: #05070d; }
-.cl-under > img { position: absolute; left: 0; top: 0; max-width: none; max-height: none; transform-origin: 0 0; will-change: transform; user-select: none; }
-.cl-under[hidden], .cl-under > img[hidden] { display: none; }
+.cl-under > .cl-under-still { position: absolute; inset: 0; }
+.cl-under-still > .cl-under-level { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; will-change: transform; }
+.cl-under-level > img { position: absolute; max-width: none; max-height: none; user-select: none; }
+.cl-under > .cl-under-multiply { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; mix-blend-mode: multiply; }
+.cl-under[hidden], .cl-under [hidden] { display: none; }
 .cl-stage-under > .cl-canvas { background: transparent; }
 .cl-overlay-input { font: 14px ui-sans-serif, system-ui, sans-serif; }
 .cl-overlay-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
