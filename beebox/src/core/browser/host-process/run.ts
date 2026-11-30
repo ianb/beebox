@@ -215,7 +215,6 @@ export async function runBrowserHost(box: BrowserBox, { enginePid }: { enginePid
     paths, boxRoot: box.boxRoot, executablePath: executable.executablePath,
     home: process.env.HOME ?? "", pathVar: process.env.PATH ?? "",
     userAgent: await boxBrowserUserAgent(executable.executablePath),
-    softwareGpu: onUnitHost(),
   });
   await clearStale(paths, env);
 

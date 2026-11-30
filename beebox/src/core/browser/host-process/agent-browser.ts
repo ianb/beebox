@@ -47,18 +47,10 @@ export interface DashboardEnvInput {
   readonly pathVar: string;
   /** From `boxBrowserUserAgent`. */
   readonly userAgent: string;
-  /** The host has no GPU (the server): give Chrome its software WebGPU adapter so figures draw. */
-  readonly softwareGpu: boolean;
 }
 
-// Chrome turns WebGPU off without graphics hardware; SwiftShader is its CPU
-// implementation (checked on the server, Chrome for Testing 158, 2026-11-29:
-// no adapter without these flags, an adapter with them). A host with a GPU
-// keeps it.
-const SOFTWARE_GPU_ARGS = ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--enable-unsafe-swiftshader"];
-
 /** The whole environment agent-browser runs with. */
-export function dashboardEnv({ paths, boxRoot, executablePath, home, pathVar, userAgent, softwareGpu }: DashboardEnvInput): Record<string, string> {
+export function dashboardEnv({ paths, boxRoot, executablePath, home, pathVar, userAgent }: DashboardEnvInput): Record<string, string> {
   return {
     AGENT_BROWSER_USER_AGENT: userAgent,
     AGENT_BROWSER_CONFIG: paths.config,
@@ -73,7 +65,7 @@ export function dashboardEnv({ paths, boxRoot, executablePath, home, pathVar, us
     AGENT_BROWSER_IDLE_TIMEOUT_MS: "1800000",
     // No one listens to an agent's browser: muted, so a page's sound never
     // plays through the speakers of the machine running the box.
-    AGENT_BROWSER_ARGS: ["--mute-audio", ...(softwareGpu ? SOFTWARE_GPU_ARGS : [])].join("\n"),
+    AGENT_BROWSER_ARGS: "--mute-audio",
     HOME: home,
     PATH: pathVar,
   };
