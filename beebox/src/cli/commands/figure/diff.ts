@@ -65,7 +65,7 @@ async function realish(p: string): Promise<string> {
 
 const within = (p: string, dir: string): boolean => {
   const rel = path.relative(dir.toLowerCase(), p.toLowerCase());
-  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 };
 
 /** A run folder's record, checked complete: a transcript and every image it lists. */

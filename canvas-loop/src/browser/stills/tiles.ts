@@ -175,7 +175,9 @@ export class StillTiles {
       }
       const t = underTransform({ matrix: under.matrix, backing: under, box: a.box, still: { scale: box.level.scale } });
       css(box.el, { property: "transform", value: transformOf(t) });
-      if (box.el.hidden) box.el.hidden = false;
+      // A finer level waits for the coarsest (attached first, above): its tiles would otherwise show before the night multiply can cover the still.
+      const hide = box.level.k !== coarsest && !this.#coarseSettled();
+      if (box.el.hidden !== hide) box.el.hidden = hide;
       const range = box.level.k === coarsest ? allTiles(box.level) : tilesInView(box.level, { t, box: a.box });
       this.#keep(box, range);
       for (const at of tilesByDistance(range, { t, box: a.box })) {
@@ -185,6 +187,12 @@ export class StillTiles {
     }
     const top = transformOf(underTransform({ matrix: under.matrix, backing: under, box: a.box, still: { scale: this.#decl.scale } }));
     return { queue, top: { transform: top, width: this.#decl.width * this.#decl.scale, height: this.#decl.height * this.#decl.scale } };
+  }
+
+  /** No coarsest-level tile is still to load (each shown, or failed and removed). */
+  #coarseSettled(): boolean {
+    const coarse = this.#boxes[0];
+    return coarse === undefined || [...coarse.tiles.values()].every((tile) => tile.state === "shown");
   }
 
   /** Whether the coarsest level's tiles have loaded (those that failed left out): until then the still's rectangle shows the frame's background. */
