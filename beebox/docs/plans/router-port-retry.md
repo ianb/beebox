@@ -193,6 +193,8 @@ None.
 | Port holder answers HTTP, so readiness passes before Vite fails its bind | none | accepted: publishes `ready`, Vite's exit tears it down, next request cold-starts on new ports; no park | clear (log) |
 | Abandoned attempt's readiness probe keeps polling the old port up to 180 s | none | accepted: same as today's `failStart`; probes only read | silent, harmless |
 | Router shuts down while a retired sibling is still draining SIGTERM | none | accepted: execa `cleanup: true`; same window as `failStart` today | silent, rare |
+| Stop + replacement land while a superseded start's hub-config write is in flight (diff review round 2) | none | accepted: `assertCurrent` before and after the write; the replacement's hub could read the stale port, fail readiness, and take the existing load-retry; predates this branch for first attempts | clear (log) |
+| A port probe outlives its 60 s reservation | none | accepted: a probe takes milliseconds | silent, unreachable in practice |
 
 ## Agent-flow / user-flow edge cases
 

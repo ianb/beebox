@@ -55,6 +55,10 @@ with the failed page.
 - A port holder that answers HTTP can pass the readiness probe before Vite
   fails its bind. The start publishes `ready`, Vite's exit then tears it down,
   and the next request cold-starts on fresh ports. No park; accepted.
+- A stop and a replacement start landing during a superseded start's
+  in-flight hub-config write can leave the replacement reading a stale port.
+  It then fails readiness and takes the existing load-retry. Accepted as
+  near-unreachable; it predates this branch.
 - The 2026-11-30 restart was one of a cycle of idle stops undone within
   milliseconds: issues/bugs/2026-11-30-idle-stop-is-undone-by-the-open-tab-it-disconnects.md.
 - The 14:31Z Retry on the failed page was refused `owner-session-required`.
