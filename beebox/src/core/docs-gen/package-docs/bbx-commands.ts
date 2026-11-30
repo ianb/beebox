@@ -187,7 +187,7 @@ function bbxCommandsCore(): string[] {
     "```",
     "",
     "With no card, every canvas-loop figure in the box outside the trash. `--lib` only type-checks the box's shared code (`src/lib/`) and runs no figure. Output goes to `_tmp/figure-run/…/out/`, which the next run replaces; `--out _tmp/<dir>` (one card) puts it in a new folder and refuses one that exists.",
-    "A run captures each frame with a `snapshot` (the last frame when none ran; a frame that looks like an earlier one reuses its PNG) and prints each label with its image path, the elapsed time and the render's peak memory.",
+    "A run captures each frame with a `snapshot` (the last frame when none ran; a frame identical to the capture before it reuses that PNG) and prints each label with its image path, the elapsed time and the render's peak memory.",
     "`--input-frames` also captures frame 0, the last frame and each input frame; `--every <n>` (default off) every Nth. Warnings and errors are printed; an error exits non-zero.",
     "It type-checks the entry and its imports first and does not run a sketch with a type error. `--scene` writes each captured frame's drawing as an outline into the transcript (`--scene first`: only the first).",
     "An `<entry stem>-events.json` beside the entry scripts input. To compare versions, run with `--out _tmp/cmp/<topic>-before` before the edit and `--out _tmp/cmp/<topic>-after` after it,",

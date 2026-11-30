@@ -41,8 +41,9 @@ export function outPathProblem(out: string): string | null {
   if (segments[0] !== "_tmp") return refuse("must be under _tmp/, such as _tmp/cmp/legend-before");
   if (segments.length === 1) return refuse("name a new folder under _tmp/, not _tmp itself");
   // A default run replaces folders under _tmp/figure-run/ whole, so a kept run there would not stay kept.
-  if (segments[1] === "figure-run") return refuse("_tmp/figure-run/ holds the default runs, which replace their folders; name a folder elsewhere under _tmp/");
-  if (segments.some((s) => s.startsWith(STAGING_PREFIX))) return refuse(`${STAGING_PREFIX}… folders are other runs' staging; name another folder`);
+  // Compared without case: a macOS box's file system treats FIGURE-RUN as figure-run.
+  if (segments[1]?.toLowerCase() === "figure-run") return refuse("_tmp/figure-run/ holds the default runs, which replace their folders; name a folder elsewhere under _tmp/");
+  if (segments.some((s) => s.toLowerCase().startsWith(STAGING_PREFIX))) return refuse(`${STAGING_PREFIX}… folders are other runs' staging; name another folder`);
   const reserved = findReservedNestedSegment(segments.join("/"));
   if (reserved !== null) return refuse(`"${reserved}" is a reserved box-area name; drop it from the path`);
   return null;

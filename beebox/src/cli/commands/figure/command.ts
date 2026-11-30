@@ -137,7 +137,7 @@ async function runLibCheck(boxRoot: string, json: boolean): Promise<boolean> {
 }
 
 const figureRunCommand = new Command("run")
-  .description("Render canvas-loop figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot frame (frames that look alike share one PNG) under _tmp/figure-run/ (or --out). With no card, every canvas-loop figure in the box; exit non-zero on any error")
+  .description("Render canvas-loop figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot frame (one identical to the capture before it reuses that PNG) under _tmp/figure-run/ (or --out). With no card, every canvas-loop figure in the box; exit non-zero on any error")
   .argument("[cards...]", "Figure card paths (box-relative)")
   .option("--events <file>", "Events file (attach/… or a box path); default: <entry stem>-events.json beside the entry, if present")
   .option("--frames <n>", "Frames to run (default: last event frame + 60, or 120 with no events)")
