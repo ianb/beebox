@@ -5,6 +5,7 @@ import type { Scene, SceneNode } from "../nodes.js";
 import type { ControlPlacement } from "./controls.js";
 import type { DebugBox } from "./debug.js";
 import type { HtmlPlaced } from "../html/nodes.js";
+import type { UnderPlacement } from "../stills/under-shape.js";
 
 /** The outputs of one `draw` that are not drawing (section 8), as the recorder collects them. */
 export interface FrameOutputs {
@@ -35,4 +36,6 @@ export interface FrameRecord {
   readonly hints: readonly string[];
   /** New picture versions recorded this frame, with the milliseconds each took. */
   readonly pictures: readonly { key: string; ms: number }[];
+  /** The frame's still placed `under: true`, when it has one: the still, its matrix to canvas coordinates, and the leading background's color (stills/under-shape.ts). */
+  readonly under?: UnderPlacement;
 }

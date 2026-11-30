@@ -114,6 +114,7 @@ function openSurface(canvas: HTMLCanvasElement, a: { opts: FigureOptions; lease:
     onError: a.report,
     costWarnings: opts.costWarnings === true,
     ...(opts.images === undefined ? {} : { images: opts.images }),
+    ...(opts.module.stills === undefined ? {} : { stills: opts.module.stills }),
     ...(gpu.lease === undefined ? {} : { openLease: gpu.lease }),
     ...(gpu.makeRenderer === undefined ? {} : { makeRenderer: gpu.makeRenderer }),
     ...(opts.onHtml === undefined ? {} : { onHtml: probedHtml(opts.onHtml) }),

@@ -157,3 +157,41 @@ Examples: [`paint`](../src/examples/paint-tea.ts) — a chain of pictures, one s
   z?)` gives smooth seeded noise for flicker. Scatter that never changes
   (stars, grass) can be computed once into module `const` arrays from a small
   seeded generator; a mark's own jitter comes from its `seed`.
+
+## Stills
+
+A **still** is a part of the scene that depends on nothing: a backdrop
+that never moves. Declare it in the `stills` export with a size and a
+`draw` function, and place it with `v.still(name)`:
+
+```ts
+export const stills = {
+  ground: { width: 960, height: 1960, scale: 4, draw: (v: StillView) => groundLayer(v) },
+} satisfies StillsDecl;
+```
+
+- `v.still(name)` returns a sized `Picture` with no deps, recorded the
+  first time it is placed and kept for the run. Its drawing is clipped to
+  0..`width` × 0..`height`, in still units. `scale` (default 2) is image
+  texels per unit; each side × `scale` is at most 8192. A name is
+  lowercase letters, digits and dashes, starting with a letter.
+
+- A still's `draw` gets a `StillView`: no model, no params and no `u`. It
+  may not call `v.text`, `v.control`, `v.popup`, `v.buttons`, `v.log`,
+  `v.snapshot`, `v.cursor` or `v.still`, nor give a drawing a `name`;
+  `v.noise` uses seed 0, and `v.width` and `v.height` are the still's
+  size. Read only what the declaration closes over and never reassigns:
+  a palette variable set from params at mount gives the still the value
+  it had when the still was first drawn.
+
+- `v.place(v.still(name), x, y, { under: true })` puts the still beneath
+  everything the canvas draws, so a host can show it as an image. The
+  frame then has exactly this shape, or the call is refused:
+  `[v.background(color)?, v.at(…, v.place(v.still(name), x, y, { under: true })), v.group({}, [everything else])]`.
+  The `v.at` scopes around the placement only translate and scale the
+  same on both axes; neither they nor the placement have a `name`, and
+  the placement has no `opacity`, `blend`, `erase`, `tint`, `multiply` or
+  `material`. `v.popup` and `v.buttons` may sit anywhere. Everything else
+  goes in the one group, so a blend, erase or smudge there never reads
+  the still. Another placement of the same still (a minimap) draws as a
+  picture does. Every headless run draws stills live.
