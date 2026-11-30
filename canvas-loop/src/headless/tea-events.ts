@@ -301,6 +301,8 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (!isRecord(raw)) {
     throw new EventScriptError({ detail: `${where} must be an object` });
   }
+  // The file's date, not an event (events-file.ts reads it).
+  if (raw["type"] === "today") return [];
   const frame = readFrame(raw, where);
   const type = raw["type"];
   if (typeof type !== "string") {
@@ -316,16 +318,27 @@ function parseOne(params: { raw: unknown; index: number; decl: ParamsDecl }): Te
   if (type === "wheel" || type === "pinch") return parseGestureEvent({ record: raw, frame, type, where });
   if (type === "html") return parseHtmlEvent({ record: raw, frame, where });
   throw new EventScriptError({
-    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|trigger|snapshot`,
+    detail: `${where}: "type" must be one of mousedown|mouseup|mousemove|mousepath|mouseleave|keydown|keyup|wheel|pinch|html|param|trigger|snapshot|today`,
   });
 }
 
-/** Validate and normalize a TEA events JSON array against the sketch's param declaration; a `mousepath` becomes its moves, in its place in file order. */
-export function parseTeaEvents(raw: unknown, decl: ParamsDecl): TeaScriptEvent[] {
+/** The events of an events file, its `today` line skipped: `parseTeaScript` reads that line. */
+export function parseEventLines(raw: unknown, decl: ParamsDecl): TeaScriptEvent[] {
   if (!Array.isArray(raw)) {
     throw new EventScriptError({ detail: "top level must be a JSON array of events" });
   }
   return raw.flatMap((entry, index) => parseOne({ raw: entry, index, decl }));
+}
+
+/**
+ * Validate and normalize a TEA events JSON array against the sketch's param
+ * declaration; a `mousepath` becomes its moves, in its place in file order. A
+ * file with a `today` line (a recording) is refused: its date would be lost.
+ */
+export function parseTeaEvents(raw: unknown, decl: ParamsDecl): TeaScriptEvent[] {
+  const today = Array.isArray(raw) ? raw.findIndex((entry) => isRecord(entry) && entry["type"] === "today") : -1;
+  if (today >= 0) throw new EventScriptError({ detail: `event[${today}] is a "today" line, the date the recording ran on: read the file with parseTeaScript and give its today to the run` });
+  return parseEventLines(raw, decl);
 }
 
 /** Group events by frame, preserving file order within each frame. */

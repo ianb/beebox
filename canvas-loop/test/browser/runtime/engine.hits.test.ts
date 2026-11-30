@@ -14,7 +14,7 @@ import type { TextMeasure, TextMeasurer } from "../../../src/core/text/measure.j
 import { openTextMeasurer } from "../../../src/device/open.js";
 import type { Scene } from "../../../src/scene/nodes.js";
 import { SceneRecorder } from "../../../src/scene/recorder/view.js";
-import { parseTeaEvents } from "../../../src/headless/tea-events.js";
+import { parseTeaScript } from "../../../src/headless/events-file.js";
 import { ScriptedPointer, gestureMsg } from "../../../src/headless/tea-runtime/pointer.js";
 import { rafState } from "../../fake-dom.js";
 
@@ -147,9 +147,9 @@ test("a recorded shift double-click replays headless to the same messages, click
   }
   runtime.stop();
   const log: unknown = JSON.parse(runtime.eventsJSON());
-  assert.deepEqual(Array.isArray(log) ? log.map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
+  assert.deepEqual(Array.isArray(log) ? log.slice(1).map((e: { shift?: boolean; button?: string }) => [e.shift, e.button]) : [], [[true, undefined], [true, undefined], [true, undefined], [true, undefined]], "the log keeps shift and leaves out the default button");
   const pointer = new ScriptedPointer();
-  const replayed = parseTeaEvents(log, {}).flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
+  const replayed = parseTeaScript(log, {}).events.flatMap((e) => (e.type === "mousedown" || e.type === "mouseup" ? [pointer.msg(e, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
   assert.deepEqual(seen.map((m) => (m.type === "pointer" && (m.phase === "down" || m.phase === "up") ? m.clicks : 0)), [1, 1, 2, 2]);
@@ -163,7 +163,7 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   const seen: Msg[] = [];
   const recording: PlaygroundModule = { ...module, gestures: { use: ["wheel", "pinch"] }, update: (model: unknown, msg: Msg) => (msg.type === "tick" ? model : (seen.push(msg), model)) };
   const fake = fakeSurface();
-  const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, onFrame: () => {}, onLog: () => {} });
+  const runtime = new Runtime({ module: recording, surface: fake.surface, seed: 1, today: "2026-11-29", onFrame: () => {}, onLog: () => {} });
   runtime.start();
   step();
   // A whole message passed as the argument: its target and frame must not reach the log.
@@ -178,11 +178,12 @@ test("recorded wheel and pinch lines replay headless to the same messages", () =
   runtime.stop();
   const log: unknown = JSON.parse(runtime.eventsJSON());
   assert.deepEqual(log, [
+    { type: "today", date: "2026-11-29" },
     { frame: 0, type: "wheel", x: 3, y: 4, dx: 0, dy: 33.333333 },
     { frame: 0, type: "wheel", x: 3, y: 4, dx: 12.5, dy: -12.5 },
     { frame: 0, type: "pinch", x: 6, y: 2, scale: 1.0123 },
   ], "degenerate samples are dropped; nothing else is kept");
-  const replayed = parseTeaEvents(log, {}).flatMap((e) => (e.type === "wheel" || e.type === "pinch" ? [gestureMsg(e, undefined)] : []));
+  const replayed = parseTeaScript(log, {}).events.flatMap((e) => (e.type === "wheel" || e.type === "pinch" ? [gestureMsg(e, undefined)] : []));
   const strip = (m: Msg): unknown => ({ ...m, target: undefined, targets: [] });
   assert.deepEqual(replayed.map(strip), seen.map(strip));
   const keysOnly = new Runtime({ module, surface: fakeSurface().surface, seed: 1, onFrame: () => {}, onLog: () => {} });

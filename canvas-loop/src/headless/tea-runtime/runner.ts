@@ -10,7 +10,6 @@ import { assertSync, deepFreeze, guardParams, startParams, withGuards } from "./
 import { ActivityReporter } from "../../core/activity.js";
 import { SeededRandom } from "../../core/prng.js";
 import { FrameRecorder, patchConsole } from "../recorder/frame-recorder.js";
-import type { Zoom } from "../recorder/zoom.js";
 import { FrameTimer } from "../recorder/timing.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
 import { Score } from "../../core/sound/voice.js";
@@ -28,50 +27,18 @@ import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js
 import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { FrameSurface } from "../frame-surface.js";
-import type { GpuHandle } from "../../device/open.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
 import { ScriptedPointer, gestureMsg } from "./pointer.js";
-// Type-only: the loader owns LoadedTeaModule (see tea-load.ts for why it
-// lives there and not here).
-import type { LoadedTeaModule } from "../tea-load.js";
 import { preloadImages } from "../../scene/images/preload.js";
 import type { PixelsVersion } from "../../scene/nodes.js";
 import { decodeHeadless } from "./image-decode.js";
 import { htmlLineNote } from "./html-line.js";
+import { DEFAULT_TODAY, todayProblem } from "../../core/today.js";
+import type { TeaRunOptions } from "./run-options.js";
 
 const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
 
-export interface TeaRunOptions {
-  module: LoadedTeaModule;
-  sketchPath: string;
-  outDir: string;
-  frames: number;
-  seed: number;
-  fps: number;
-  every: number;
-  /** Regions to write as enlarged crops beside every captured frame (`--zoom`). */
-  zooms?: readonly Zoom[];
-  /** Add a timing summary line to the transcript (`--timing`); the scene renderer adds its counts per captured frame. */
-  timing?: boolean;
-  /** Every picture through kept tiles, never meshes (`--tiles`), to compare the paths. */
-  tiles?: boolean;
-  /** Outline debug boxes, controls, clips and placed pictures over each frame (`--outline`). */
-  outline?: boolean;
-  /** Draw what a click at each integer point would hit over each captured frame, with a line of each name's area (`--hits`). */
-  hits?: boolean;
-  events: readonly TeaScriptEvent[];
-  eventsPath: string | undefined;
-  /** Start params other than the declared defaults (checked against the declaration). */
-  initialParams?: Readonly<Record<string, number | boolean | string>>;
-  /** Scene renderer: device pixels per canvas pixel (`--ratio`, default 1). */
-  ratio?: number;
-  /** Scene renderer: write each captured frame's scene outline (true), only the first one's ("first"), or none (`--scene`). */
-  scene?: boolean | "first";
-  /** Scene renderer, tests: open the GPU device another way. Default: the process's one device. */
-  openGpu?: () => Promise<GpuHandle | undefined>;
-  /** A slow run's progress (`frame 120/700, 30 s`), given every `PROGRESS_EVERY_MS` once the run has taken that long; the CLI writes it to stderr. */
-  progress?: (line: string) => void;
-}
+export type { TeaRunOptions };
 
 /** A run reports progress once it has taken this long, and again each time this much longer has passed. */
 const PROGRESS_EVERY_MS = 3000;
@@ -123,6 +90,7 @@ class TeaRunner {
     this.#util = new TeaUtil({
       random: new SeededRandom(options.seed),
       getParams: () => this.#state.params,
+      today: options.today ?? DEFAULT_TODAY,
       onHandled: (name) => void this.#handledNames.push(name),
       log: (args) => this.#recorder.recordLog({ level: "log", message: formatArgs(args) }),
       text: a.surface.text,
@@ -324,7 +292,7 @@ class TeaRunner {
 function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
   const size = options.module.canvas ?? DEFAULT_CANVAS;
   const { sketchPath, seed, fps, frames, eventsPath } = options;
-  return { sketchPath, seed, fps, frames, eventsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
+  return { sketchPath, seed, today: options.today ?? DEFAULT_TODAY, fps, frames, eventsPath, width: size.width, height: size.height, ratio: options.ratio ?? 1, ...(adapter === undefined ? {} : { adapter }) };
 }
 
 /** The scene surface; undefined when Dawn finds no GPU adapter. */
@@ -366,6 +334,8 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
   try {
     const { module } = options;
     if (!(Number.isFinite(options.fps) && options.fps > 0)) throw new CliError({ detail: `fps must be a positive number (got ${options.fps}): each tick's time is its frame over it` });
+    const todayWrong = options.today === undefined ? undefined : todayProblem(options.today);
+    if (todayWrong !== undefined) throw new CliError({ detail: `today: ${todayWrong}` });
     // A gesture the sketch does not declare would reach an update whose type excludes it.
     const [undeclared] = gestureEventProblems(options.events, module.gestures);
     if (undeclared !== undefined) throw undeclared;

@@ -12,6 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, promises as fs, realpathSync } from "node:fs";
 import * as path from "node:path";
+import { todayProblem } from "@ianbicking/canvas-loop";
 import { parseFrontmatterObject } from "../../../cards/frontmatter.js";
 import { checkFigureHelpers, checkFigureSketch, FigureCheckUnavailableError, type FigureSketchCheck } from "../../../core/figure-sketch-check.js";
 import { isTrashedCard } from "../../../lib/paths/core.js";
@@ -27,6 +28,8 @@ export interface FigureJob {
   outDir: string;
   events: string | undefined;
   frames: number | undefined;
+  /** `--date` for `u.today`; without it, the events file's `today` line or canvas-loop's default. */
+  date: string | undefined;
   every: number;
   /** Write scene outlines into the transcript: every captured frame (true), the first ("first"), or none (false). */
   scene: boolean | "first";
@@ -169,11 +172,14 @@ export async function prepareFigureJob(args: {
   card: string;
   events?: string;
   frames?: number;
+  /** `--date`, `YYYY-MM-DD`. */
+  date?: string;
   every?: number;
   scene?: boolean | "first";
   params: Record<string, string>;
 }): Promise<{ cardRel: string; job: FigureJob }> {
   const { boxRoot } = args;
+  if (args.date !== undefined) checkDate(args.date);
   const { rel, frontmatter } = await readFigureCard(boxRoot, args.card);
   const entryRef = frontmatter["entry"];
   if (typeof entryRef !== "string" || entryRef === "") throw new FigureRunError({ detail: `${rel}: no entry` });
@@ -210,6 +216,7 @@ export async function prepareFigureJob(args: {
       outDir: path.join(runDir, "out"),
       events,
       frames: args.frames,
+      date: args.date,
       every: args.every ?? 30,
       scene: args.scene ?? false,
       cardDefaults: cardDefaults(frontmatter),
@@ -237,6 +244,12 @@ export async function listCanvasLoopFigures(boxRoot: string): Promise<string[]> 
   };
   await walk(boxRoot);
   return found.toSorted();
+}
+
+/** Throw unless `--date` is a `YYYY-MM-DD` calendar date. */
+export function checkDate(value: string): void {
+  const problem = todayProblem(value);
+  if (problem !== undefined) throw new FigureRunError({ detail: `--date: ${problem}` });
 }
 
 export { FigureRunError };

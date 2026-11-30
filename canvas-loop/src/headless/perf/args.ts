@@ -4,8 +4,9 @@ import { parseArgs } from "node:util";
 import { CliError } from "../errors.js";
 import { perfCommand } from "./run.js";
 import { report } from "./report.js";
+import { runToday } from "../events-file.js";
 
-const USAGE = "usage: cli perf <sketch.ts> [--script steps.json] [--viewport 1512x945] [--dpr 2] [--warmup ms] [--repeat N] [--out dir] [--trace] [--dev] [--no-panel] [--headed]";
+const USAGE = "usage: cli perf <sketch.ts> [--script steps.json] [--viewport 1512x945] [--dpr 2] [--warmup ms] [--repeat N] [--out dir] [--trace] [--dev] [--no-panel] [--headed] [--date YYYY-MM-DD]";
 
 function positive(a: { value: string | undefined; fallback: number; name: string }): number {
   if (a.value === undefined) return a.fallback;
@@ -35,6 +36,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
       dev: { type: "boolean" },
       "no-panel": { type: "boolean" },
       headed: { type: "boolean" },
+      date: { type: "string" },
     },
   });
   const sketch = positionals[0];
@@ -54,6 +56,7 @@ export async function perfCli(argv: readonly string[]): Promise<void> {
     dev: values.dev === true,
     panel: values["no-panel"] !== true,
     headed: values.headed === true,
+    today: runToday({ date: values.date, recorded: undefined }),
   });
   console.log(report(result));
   console.log(`${out}/perf.json, ${out}/summary.txt${result.options.trace ? `, ${out}/trace-<n>.json` : ""}`);

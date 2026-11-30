@@ -21,6 +21,8 @@ export type TranscriptEntry =
 export interface RunMeta {
   sketchPath: string;
   seed: number;
+  /** The run's `u.today`. */
+  today: string;
   fps: number;
   frames: number;
   eventsPath: string | undefined;
@@ -38,6 +40,7 @@ function renderHeader(meta: RunMeta): string {
     "",
     `- sketch: \`${meta.sketchPath}\``,
     `- seed: ${meta.seed}`,
+    `- today: ${meta.today}`,
     `- fps: ${meta.fps}`,
     `- frames: ${meta.frames}`,
     `- events: ${meta.eventsPath === undefined ? "none" : `\`${meta.eventsPath}\``}`,

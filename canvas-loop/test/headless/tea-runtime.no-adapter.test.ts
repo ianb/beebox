@@ -33,5 +33,6 @@ test("no GPU adapter: the transcript is written, then NoGpuAdapterError names it
   const transcript = readTranscript(outDir);
   assert.match(transcript, /^# canvas-loop transcript\n/u);
   assert.match(transcript, /^- canvas: 40x30$/mu);
+  assert.match(transcript, /^- today: 2026-01-01$/mu, "the header names the run's date: the default without --date");
   assert.match(transcript, /^error in setup: NoGpuAdapterError: no GPU adapter: /mu);
 });

@@ -250,3 +250,76 @@ test("an uncontrolled text control is disabled while the device opens, then live
     root.unmount();
   });
 });
+
+/** A sketch whose `init` notes each `u.today` it was given. */
+function datedModule(): { module: SketchFigureProps["module"]; dates: string[] } {
+  const dates: string[] = [];
+  return {
+    dates,
+    module: {
+      canvas: { width: 40, height: 30 },
+      init: (u) => {
+        dates.push(u.today);
+        return {};
+      },
+      update: (model: unknown) => model,
+      draw: () => null,
+    },
+  };
+}
+
+const recorded = (host: Element): string => host.querySelector("textarea")?.value ?? "(no recorder)";
+
+test("the recorder shows this run's date line: once ready, after Restart, when opened; a replaced run's recording is cleared", async () => {
+  const held = heldLeases();
+  const { module } = datedModule();
+  const { root, host } = await mount(props({ module, today: "2026-06-21", showRecorder: true, gpu: held.gpu }));
+  await arriving(held, [0]);
+  assert.match(recorded(host), /"date": "2026-06-21"/u, "ready, before any input");
+  await rerender(root, props({ module, today: "2026-11-29", showRecorder: true, gpu: held.gpu }));
+  assert.equal(recorded(host), "[]", "the replaced run's recording is gone while the new one starts");
+  await arriving(held, [1]);
+  assert.match(recorded(host), /"date": "2026-11-29"/u);
+  const restart = [...host.querySelectorAll("button")].find((b) => b.textContent === "Restart");
+  assert.ok(restart !== undefined);
+  await act(async () => {
+    restart.dispatchEvent(new window.Event("click", { bubbles: true }));
+    await settle();
+  });
+  assert.match(recorded(host), /"date": "2026-11-29"/u, "after Restart");
+  await rerender(root, props({ module, today: "2026-11-29", gpu: held.gpu }));
+  await rerender(root, props({ module, today: "2026-11-29", showRecorder: true, gpu: held.gpu }));
+  assert.match(recorded(host), /"date": "2026-11-29"/u, "opened after the run started");
+  await act(async () => {
+    root.unmount();
+  });
+});
+
+test("unpinned, u.today is the date the figure opened on: read before the device arrives, kept when a seed change recreates the run", async () => {
+  const RealDate = globalThis.Date;
+  let clock = new RealDate(2026, 10, 29, 23, 59, 59);
+  // `localToday` reads `new Date()`: the stand-in clock answers it.
+  class ClockDate extends RealDate {
+    constructor(value?: number | string | Date) {
+      super(value ?? clock.getTime());
+    }
+  }
+  Object.defineProperty(globalThis, "Date", { value: ClockDate, configurable: true, writable: true });
+  try {
+    const held = heldLeases();
+    const { module, dates } = datedModule();
+    const { root } = await mount(props({ module, seed: 1, gpu: held.gpu }));
+    clock = new RealDate(2026, 10, 30, 0, 0, 1);
+    await arriving(held, [0]);
+    await rerender(root, props({ module, seed: 2, gpu: held.gpu }));
+    await arriving(held, [1]);
+    await rerender(root, props({ module, seed: 2, today: "2026-06-21", gpu: held.gpu }));
+    await arriving(held, [2]);
+    assert.deepEqual(dates, ["2026-11-29", "2026-11-29", "2026-06-21"], "a pinned date still re-runs the sketch");
+    await act(async () => {
+      root.unmount();
+    });
+  } finally {
+    Object.defineProperty(globalThis, "Date", { value: RealDate, configurable: true, writable: true });
+  }
+});

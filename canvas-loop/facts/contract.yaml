@@ -125,6 +125,23 @@
     `Record<Id, number>` for id-keyed state without casts. `DeepReadonly` keeps
     tuples as tuples, so `Vec2` points can live in a `Model`.
 
+- id: contract-today
+  kind: feature
+  tier: topic
+  why: "a box figure that opens in the season for today read the date in page-mount code, outside the sketch, because no doc named a sanctioned way (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
+  source: new
+  text: |
+    `u.today` is today's date as `"YYYY-MM-DD"`, in `init` and `update`
+    (`Date` is disabled in a sketch); `draw` has no `u`, so keep the date in
+    the model. In a browser it is the viewer's local date when the figure
+    mounts, fixed for the figure's life: it does not change at midnight, and
+    a restart keeps it. A host may pin it with `mountSketch`'s `today`.
+    Headless, `cli run --date YYYY-MM-DD` sets it (default `2026-01-01`), so
+    a transcript does not change from day to day; the transcript header names
+    it. A browser recording's first line, `{ "type": "today", "date": "…" }`,
+    is the date it ran on: a replay uses it, and a `--date` that differs is an
+    error.
+
 - id: frame-n-frame-runtime
   kind: feature
   tier: topic
@@ -233,6 +250,14 @@
   source: TEA.md#contract
   text: |
     `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`
+
+- id: util-today
+  kind: api
+  tier: index
+  why: "an agent that needs the date and finds `Date` disabled must find `u.today` from the index (issues/closed/features/2026-11-29-figure-has-no-sanctioned-way-to-know-todays-date.md)."
+  source: new
+  text: |
+    `u.today` (the date)
 
 - id: examples-index
   kind: feature

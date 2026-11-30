@@ -5,7 +5,7 @@
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
-import { admissionRefusal, checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type SharedTypeErrors } from "./run.js";
+import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type SharedTypeErrors } from "./run.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
@@ -119,12 +119,13 @@ const figureRunCommand = new Command("run")
   .option("--events <file>", "Events file (attach/… or a box path); default: <entry stem>-events.json beside the entry, if present")
   .option("--frames <n>", "Frames to run (default: last event frame + 60, or 120 with no events)")
   .option("--every <n>", "Also capture every Nth frame (default 30)")
+  .option("--date <YYYY-MM-DD>", "The date the sketch reads as u.today (default: the events file's today line, else 2026-01-01)")
   .option("--params <name=value>", "Start a declared param at this value (repeatable)", collectParam, {})
   .option("--scene [first]", "Write each captured frame's drawing as an outline into the transcript (first: only the first frame's)")
   .option("--timeout <ms>", "Stop a run after this long", String(DEFAULT_TIMEOUT_MS))
   .option("--lib", "Only type-check the box's shared code (the .ts files under src/lib/) as figure imports are checked; run no figure")
   .option("--json", "Emit { ok, figures: [...], shared: [...] }")
-  .action(async (cards: string[], options: { events?: string; frames?: string; every?: string; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
+  .action(async (cards: string[], options: { events?: string; frames?: string; date?: string; every?: string; params: Record<string, string>; scene?: string | true; timeout: string; lib?: boolean; json?: boolean }) => {
     try {
       const boxRoot = await requireBoxRoot();
       if (options.lib === true) {
@@ -132,6 +133,7 @@ const figureRunCommand = new Command("run")
         process.exitCode = (await runLibCheck(boxRoot, options.json === true)) ? 0 : 1;
         return;
       }
+      if (options.date !== undefined) checkDate(options.date);
       const { scene, cards: named } = sceneOption(options.scene, cards);
       const targets = named.length > 0 ? named : await listCanvasLoopFigures(boxRoot);
       if (options.events !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--events needs exactly one card" });
@@ -147,6 +149,7 @@ const figureRunCommand = new Command("run")
             ...(options.events === undefined ? {} : { events: options.events }),
             ...(options.frames === undefined ? {} : { frames: count("frames", options.frames) }),
             ...(options.every === undefined ? {} : { every: count("every", options.every) }),
+            ...(options.date === undefined ? {} : { date: options.date }),
             scene,
             params: options.params,
           });
