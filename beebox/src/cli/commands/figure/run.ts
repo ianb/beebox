@@ -19,13 +19,16 @@ import { isTrashedCard } from "../../../lib/paths/core.js";
 import { resolveAttachRef } from "../../../shared/attach-path.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { bundleView } from "../../../webapp/views/compiler/compile.js";
+import { outPathProblem, reserveOut } from "./out-path.js";
 
 /** What the child runs: everything already resolved to absolute paths. */
 export interface FigureJob {
   compiled: string;
   sketchPath: string;
-  /** The card's stable output directory; `runFigureJob` points the child at a private one and renames it here. */
+  /** The card's stable output directory, or `--out`'s reserved empty one; `runFigureJob` points the child at a private one and renames it here. */
   outDir: string;
+  /** With `--out`: the staging folder beside `outDir`, published by one rename onto it (`out-path.ts`). */
+  staging: string | undefined;
   events: string | undefined;
   frames: number | undefined;
   /** `--date` for `u.today`; without it, the events file's `today` line or canvas-loop's default. */
@@ -194,11 +197,15 @@ export async function prepareFigureJob(args: {
   every?: number;
   /** `--input-frames`: today's capture of frame 0, the last frame and each frame with input, a param or a log line. */
   inputFrames?: boolean;
+  /** `--out`: a new box-relative folder under `_tmp/` for this run's output, created here and never replaced. */
+  out?: string;
   scene?: boolean | "first";
   params: Record<string, string>;
 }): Promise<{ cardRel: string; job: FigureJob }> {
   const { boxRoot } = args;
   if (args.date !== undefined) checkDate(args.date);
+  const outProblem = args.out === undefined ? null : outPathProblem(args.out);
+  if (outProblem !== null) throw new FigureRunError({ detail: outProblem });
   const { rel, frontmatter } = await readFigureCard(boxRoot, args.card);
   const entryRef = frontmatter["entry"];
   if (typeof entryRef !== "string" || entryRef === "") throw new FigureRunError({ detail: `${rel}: no entry` });
@@ -217,12 +224,19 @@ export async function prepareFigureJob(args: {
   const jobDir = path.join(runDir, `job-${randomUUID()}`);
   await fs.mkdir(jobDir);
   const compiled = path.join(jobDir, "entry.mjs");
+  let reserved: { target: string; staging: string } | undefined;
   try {
     // Written at `compiled`: the source map's paths are relative to it, so a warning names the entry's own line.
     const { output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled, images: true }).catch((error: unknown) => {
       throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${error instanceof Error ? error.message : String(error)}` });
     });
     await fs.writeFile(compiled, output);
+    // Last, so a failed type check or compile reserves nothing.
+    if (args.out !== undefined) {
+      const out = await reserveOut(boxRoot, args.out);
+      if ("problem" in out) throw new FigureRunError({ detail: out.problem });
+      reserved = out;
+    }
   } catch (error) {
     await fs.rm(jobDir, { recursive: true, force: true });
     throw error;
@@ -232,7 +246,8 @@ export async function prepareFigureJob(args: {
     job: {
       compiled,
       sketchPath: path.relative(boxRoot, entry),
-      outDir: path.join(runDir, "out"),
+      outDir: reserved?.target ?? path.join(runDir, "out"),
+      staging: reserved?.staging,
       events,
       frames: args.frames,
       date: args.date,
