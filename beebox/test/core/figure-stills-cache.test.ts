@@ -8,7 +8,9 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { any } from "@ianbicking/tap-check/check";
+import * as nodeFs from "node:fs";
 import { existsSync, promises as fs } from "node:fs";
+import type * as FigureStillsCache from "../../src/core/figure-stills-cache.js";
 import * as path from "node:path";
 import { STILL_BUILD } from "@ianbicking/canvas-loop";
 import { publishStills, readPublishedStills, stillPaths, stillsExportFor, stillsExportSource, stillsFingerprint, stillsSetPath } from "../../src/core/figure-stills-cache.js";
@@ -156,4 +158,21 @@ void test("The cache refuses a figure-stills directory that is a symlink", async
   await fs.symlink(outside.root, path.join(box.root, "_tmp", "figure-stills"));
   await t.checkThrows(() => ensureStillsCache(box.root), "StillsCacheError: figure stills: _tmp/figure-stills is a symlink; remove it and build again");
   t.check(existsSync(path.join(outside.root, "1".repeat(64))), false);
+});
+
+// A sweep can remove an advertised set between the route's check and its touch: that is no set, not a broken figure.
+void test("A set removed between the check and the touch is no set", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const fp = stillsFingerprint(SOURCES);
+  await box.write(`${stillsSetPath(fp)}/manifest.json`, JSON.stringify({ format: 1, stills: {} }));
+  const swept = {
+    ...fs,
+    utimes: async (file: string): Promise<void> => {
+      await fs.rm(path.dirname(file), { recursive: true });
+      throw Object.assign(new Error(`ENOENT: ${file}`), { code: "ENOENT" });
+    },
+  };
+  const cache = await t.mockImport<typeof FigureStillsCache>("../../src/core/figure-stills-cache.ts", { "node:fs": { ...nodeFs, promises: swept } });
+  t.check(await cache.stillsExportFor({ boxRoot: box.root, output: "", sources: SOURCES }), "");
 });
