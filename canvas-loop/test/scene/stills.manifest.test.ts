@@ -2,8 +2,8 @@
 // built with its image or live only with why; the reader refuses the rest.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { STILL_MANIFEST, readStillManifest, stillFile } from "../../src/headless/stills/manifest.js";
-import type { StillManifest } from "../../src/headless/stills/manifest.js";
+import { STILL_MANIFEST, readStillManifest, stillFile } from "../../src/scene/stills/manifest.js";
+import type { StillManifest } from "../../src/scene/stills/manifest.js";
 
 const good: StillManifest = { format: 1, stills: { "ground-summer": { built: true, width: 3840, height: 7840, scale: 4, file: "ground-summer.webp" }, paper: { built: false, why: "3.1% of pixels are transparent" } } };
 
