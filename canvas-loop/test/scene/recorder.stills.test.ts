@@ -92,7 +92,7 @@ test("the frame shape: background, the under placement in its v.at scopes, one p
 });
 
 test("each break of the shape is one error that prints the shape", () => {
-  const shape = /\.\nA frame with an under placement returns, in order \(v\.popup and v\.buttons may sit anywhere\):\n {2}1\. v\.background\(color\) \(optional; a plain color\)\n {2}2\. v\.at\(\{ translate, scale \}, v\.place\(v\.still\(name\), x, y, \{ under: true \}\)\) \(the v\.at is optional\)\n {2}3\. v\.group\(\{\}, \[everything else\]\)\nor drop `under` to draw the still on the canvas$/u;
+  const shape = /\.\nA frame with an under placement returns, in order \(v\.popup and v\.buttons go at the top level or in the group\):\n {2}1\. v\.background\(color\) \(optional; a plain color\)\n {2}2\. v\.at\(\{ translate, scale \}, v\.place\(v\.still\(name\), x, y, \{ under: true \}\)\) \(the v\.at is optional\)\n {2}3\. v\.group\(\{\}, \[everything else\]\)\nor drop `under` to draw the still on the canvas$/u;
   const under = (v: View): Drawing => v.place(v.still("ground"), 0, 0, { under: true });
   const cases: [string, (v: View) => Drawing, RegExp][] = [
     ["a full-canvas rect before it", (v) => [v.rect(0, 0, 120, 80, { fill: "#dfe8d8" }), under(v)], /: found a v\.rect where the under placement goes \(first, or after the background\); a rect that fills the canvas is v\.background\("#dfe8d8"\), which may come first\./u],

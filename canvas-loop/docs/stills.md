@@ -110,7 +110,7 @@ Example: [`backdrop`](../src/examples/backdrop-tea.ts) — a meadow still under 
 
 ```
 v.place(…, { under: true }): the v.at around the placement holds 2 drawings; it holds the placement alone, and the rest goes in the group.
-A frame with an under placement returns, in order (v.popup and v.buttons may sit anywhere):
+A frame with an under placement returns, in order (v.popup and v.buttons go at the top level or in the group):
   1. v.background(color) (optional; a plain color)
   2. v.at({ translate, scale }, v.place(v.still(name), x, y, { under: true })) (the v.at is optional)
   3. v.group({}, [everything else])
