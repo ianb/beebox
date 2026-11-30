@@ -17,7 +17,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { execa } from "execa";
-import { freePort } from "../../../../beebox/src/lib/free-port.js";
+import { freeRouterPort } from "./port-alloc.js";
 import { resolveBoxEntries, type ResolvedBoxEntry } from "../box-entry.js";
 import { createPidStore, type PidRecord } from "../pidfile.js";
 import type { TimerHandle } from "../lifecycle.js";
@@ -387,7 +387,7 @@ export function createRealEffects(): RouterEffects {
     load1: () => os.loadavg()[0] ?? 0,
     pidStore,
     writeHubConfig: writeWorktreeHubConfig,
-    getPort: () => freePort(),
+    getPort: () => freeRouterPort(),
     openLog: (file) => createWriteStream(file, { flags: "a" }),
     resolveWorktree,
     resolveBoxEntries,
