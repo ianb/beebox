@@ -341,7 +341,7 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
     if (undeclared !== undefined) throw undeclared;
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
-    const recorder = new FrameRecorder({ outDir: options.outDir, frames: options.frames, every: options.every, ratio, ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
+    const recorder = new FrameRecorder({ outDir: options.outDir, frames: options.frames, every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);
