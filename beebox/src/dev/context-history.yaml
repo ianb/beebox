@@ -12051,6 +12051,29 @@ test1:
       peak: 47077
       added: 1977
       turns: 4
+  figure-run-before-after:
+    - date: 2026-11-30T14:05:25.313Z
+      boxCommit: 386d1823f531a949e0f63744f0efa69daebe19ce
+      repoCommit: da248383f04113e8b96f1dc6524e03becac4662a
+      initial: 34283
+      peak: 38569
+      added: 4286
+      turns: 5
+  figure-canvas-loop-stills:
+    - date: 2026-11-30T14:05:53.199Z
+      boxCommit: a6fb7e30e10f68a452a3a28428a67bad46651593
+      repoCommit: da248383f04113e8b96f1dc6524e03becac4662a
+      initial: 34232
+      peak: 50955
+      added: 16723
+      turns: 12
+    - date: 2026-11-30T14:17:39.273Z
+      boxCommit: a6fb7e30e10f68a452a3a28428a67bad46651593
+      repoCommit: da248383f04113e8b96f1dc6524e03becac4662a
+      initial: 34232
+      peak: 50146
+      added: 15914
+      turns: 15
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z
