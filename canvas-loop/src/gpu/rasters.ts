@@ -105,12 +105,17 @@ export class RasterCache {
   drawn = 0;
   /** The grid's tile side in device px. */
   readonly tile: number;
+  /** Whether a top-level placement under a scale off the 2^(1/4) ladder may draw through a canonical layer (turns.ts); false: always at its exact transform. */
+  readonly turns: boolean;
 
-  /** `tile`: the grid's tile side, TILE when absent. */
-  constructor(device: GPUDevice, a: { enabled: boolean; tile: number | undefined }) {
+  /** `tile`: the grid's tile side, TILE when absent; a whole number of device px, at least 64. `turns`: true when absent. */
+  constructor(device: GPUDevice, a: { enabled: boolean; tile: number | undefined; turns: boolean | undefined }) {
+    const tile = a.tile ?? TILE;
+    if (!Number.isInteger(tile) || tile < 64) throw new GpuRenderError({ detail: `rasterTile is a whole number of device px, at least 64; got ${String(tile)}` });
     this.#device = device;
     this.#enabled = a.enabled;
-    this.tile = a.tile ?? TILE;
+    this.tile = tile;
+    this.turns = a.turns ?? true;
   }
 
   /** A new frame on a view of `view` device px. */

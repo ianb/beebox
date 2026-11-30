@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { before, test } from "node:test";
 import { Canvas, Image } from "@napi-rs/canvas";
 import type { Drawing, StillView, StillsDecl, View } from "../../src/core/tea.js";
+import type { Scene } from "../../src/scene/nodes.js";
 import type { GpuHandle } from "../../src/device/open.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { sharedGpu } from "../../src/headless/scene/surface.js";
@@ -202,16 +203,29 @@ test("a still that places a declared image builds with the image", async (t) => 
   assert.deepEqual(manifest.stills["tiled"], { built: true, width: 16, height: 8, scale: 1, tile: 512, levels: 1, dir: "tiled" });
 });
 
-test("the still's placement is drawn inline only when plain: a sized still picture at the origin, opacity 1, normal blend, nothing else", () => {
-  const stills: StillsDecl = { g: { width: 10, height: 10, draw: (v) => v.rect(0, 0, 10, 10, { fill: "#123" }) } };
-  const rec = (opts?: { opacity?: number; at?: number }): ReturnType<SceneRecorder["record"]> =>
-    new SceneRecorder({ width: 20, height: 20 }, { stills }).record((v) => v.at({ matrix: [2, 0, 0, 2, 0, 0] }, v.place(v.still("g"), opts?.at ?? 0, 0, opts?.opacity === undefined ? undefined : { opacity: opts.opacity })));
-  const kinds = (scene: { children: readonly { kind: string; children?: readonly { kind: string }[] }[] }): string[] => scene.children.flatMap((n) => [n.kind, ...(n.children ?? []).map((c) => c.kind)]);
-  assert.deepEqual(kinds(inlineStill(rec().scene)), ["at", "at"], "plain: the placement becomes its body");
-  assert.deepEqual(kinds(inlineStill(rec({ opacity: 0.5 }).scene)), ["at", "place"], "opacity: kept");
-  assert.deepEqual(kinds(inlineStill(rec({ at: 3 }).scene)), ["at", "place"], "moved: kept");
-  const other = new SceneRecorder({ width: 20, height: 20 }).record((v) => v.place(v.picture({ key: "p", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#123" })), 0, 0));
-  assert.deepEqual(kinds(inlineStill(other.scene)), ["place"], "not a still: kept");
+test("the still's placement is drawn inline only when that draws the same pixels: plain, at the origin, no background of its own, nothing reading its surroundings", () => {
+  const rect = (v: StillView): Drawing => v.rect(0, 0, 10, 10, { fill: "#123" });
+  const stills: StillsDecl = {
+    g: { width: 10, height: 10, draw: rect },
+    bg: { width: 10, height: 10, draw: (v) => [v.background("#456"), rect(v)] },
+    nested: { width: 10, height: 10, draw: (v) => v.place(v.picture({ key: "p", width: 10, height: 10 }, () => [v.background("#456"), rect(v)]), 0, 0) },
+    wash: { width: 10, height: 10, draw: (v) => v.group({ effects: { wash: { bleed: 1 } } }, rect(v)) },
+  };
+  const rec = (name: string, opts?: { opacity?: number; at?: number; shift?: number }): Scene =>
+    new SceneRecorder({ width: 20, height: 20 }, { stills }).record((v) => v.at({ matrix: [2, 0, 0, 2, opts?.shift ?? 0, 0] }, v.place(v.still(name), opts?.at ?? 0, 0, opts?.opacity === undefined ? undefined : { opacity: opts.opacity }))).scene;
+  const inner = (scene: Scene): string | undefined => {
+    const top = scene.children[0];
+    return top?.kind === "at" ? top.children[0]?.kind : top?.kind;
+  };
+  assert.equal(inner(inlineStill(rec("g"))), "at", "plain: the placement becomes its body");
+  assert.equal(inner(inlineStill(rec("nested"))), "at", "a background inside a placed picture is that picture's own");
+  assert.equal(inner(inlineStill(rec("g", { opacity: 0.5 }))), "place", "opacity: kept");
+  assert.equal(inner(inlineStill(rec("g", { at: 3 }))), "place", "moved: kept");
+  assert.equal(inner(inlineStill(rec("g", { shift: 0.5 }))), "place", "a fractional chunk translation: kept");
+  assert.equal(inner(inlineStill(rec("bg"))), "place", "its own background paints relative to the picture: kept");
+  assert.equal(inner(inlineStill(rec("wash"))), "place", "a wash reads past the chunk: kept");
+  const other = new SceneRecorder({ width: 20, height: 20 }).record((v) => v.at({ matrix: [1, 0, 0, 1, 0, 0] }, v.place(v.picture({ key: "p", width: 10, height: 10 }, () => v.rect(0, 0, 10, 10, { fill: "#123" })), 0, 0)));
+  assert.equal(inner(inlineStill(other.scene)), "place", "not a still: kept");
 });
 
 test("a still holding pictures that raster (a shadow) across chunk edges builds equal to the live drawing", async (t) => {
@@ -229,4 +243,10 @@ test("a still holding pictures that raster (a shadow) across chunk edges builds 
     const diff = worst(stitch(tiles, level), await live(handle, { stills, name: "trees", k: level.k }));
     assert.ok(diff.worst <= 2, `level ${String(level.k)}: stitched tiles and the live drawing differ by up to ${String(diff.worst)}/255 (mean ${diff.mean.toFixed(4)})`);
   }
+});
+
+test("a raster tile side that is not a whole number of at least 64 device px is refused, not a grid that draws nothing", (t) => {
+  const handle = gpu;
+  if (handle === undefined) return t.skip("Dawn found no GPU adapter on this machine");
+  for (const rasterTile of [0, 32, 100.5, Number.NaN]) assert.throws(() => new GpuRenderer(handle, { rasterTile }), /rasterTile is a whole number of device px, at least 64/u);
 });

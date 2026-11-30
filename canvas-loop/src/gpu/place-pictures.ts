@@ -77,7 +77,7 @@ export class PicturePlacer<H extends PlaceTarget> {
 
   /** Place `n` (picture `version`) under `m`, its device transform with the translation snapped. */
   place(...[n, a]: [PlaceNode, { version: PictureVersion; m: Mat; here: H }]): void {
-    if (!(a.here.top && this.#placeTurned(n, a))) this.#placeTiles(n, a);
+    if (!(a.here.top && this.#rasters.turns && this.#placeTurned(n, a))) this.#placeTiles(n, a);
   }
 
   #item(...[n, a]: [PlaceNode, { job: Job; box: R; here: H; shift?: readonly [number, number]; warp?: Extract<Item, { k: "layer" }>["warp"] }]): void {

@@ -55,6 +55,7 @@ export type { FrameStats, SubmittedFrame } from "./frame.js";
 export type { Pixels } from "./readback.js";
 export { ShaderCompileError } from "./shader-user.js";
 export { ITERATION_LIMIT } from "./shader-user-wgsl.js";
+export { readsSurroundings } from "./picture-reads.js";
 export type { GpuTimes } from "./timing.js";
 /** A picture tile drawn this frame, kept once the frame has succeeded. */
 interface NewTile {
@@ -111,16 +112,19 @@ export class GpuRenderer {
    * `ran` hears each one drawn. `meshes: false` (tests of the tile path) draws
    * every picture through kept tiles, never from meshes (meshes.ts).
    * `rasterTile` sets the side of a kept picture tile in device px (default
-   * 2048, rasters.ts): the stills build, which draws each chunk once, uses
-   * tiles near its chunk's size so a frame draws and holds less.
+   * 2048, rasters.ts), and `turns: false` draws every picture placement at
+   * its exact transform, never through a canonical layer (turns.ts): the
+   * stills build, which draws each chunk once with the still's body inline,
+   * uses tiles near its chunk's size so a frame draws and holds less, and
+   * draws nested pictures as they would draw inside the still's picture.
    */
-  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean; rasterTile?: number }) {
+  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean; rasterTile?: number; turns?: boolean }) {
     const caches = options?.caches ?? true;
     this.#fullBlur = options?.fullBlur ?? false;
     this.#measurePeaks = options?.peaks ?? false;
     this.#expander = new BrushExpander({ enabled: caches });
     this.#kept = new KeptValues(caches);
-    this.#rasters = new RasterCache(gpu.device, { enabled: caches, tile: options?.rasterTile });
+    this.#rasters = new RasterCache(gpu.device, { enabled: caches, tile: options?.rasterTile, turns: options?.turns });
     this.#timer = options?.timing === true && gpu.timestamps ? new PassTimer(gpu.device) : undefined;
     this.#gpu = gpu;
     this.#pool = new TexturePool(gpu.device);

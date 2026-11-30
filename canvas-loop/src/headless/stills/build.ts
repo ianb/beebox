@@ -7,11 +7,13 @@
 // crosses a chunk edge is cut by the renderer's own culling. Each chunk is
 // cut into its tiles as soon as it is read back, and the renderer's caches
 // are released after it; no canvas of a level's full size exists. The still's
-// one placement is drawn inline, its body straight into the chunk, so its
-// meshable pictures draw from meshes and only the rest are rastered; those
-// are rastered in 512-texel tiles, not the live renderer's 2048, so a chunk
-// draws and holds a fraction of the pixels (on a GPU-less server, where
-// textures are host memory, 2048-texel tiles took a map's build past 2.5 GB). A still
+// one placement is drawn inline where that draws the same pixels (inlineStill),
+// its body straight into the chunk, so its meshable pictures draw from meshes
+// and only the rest are rastered; those are rastered in 512-texel tiles, not
+// the live renderer's 2048, and at their exact transforms, as inside the
+// still's picture. A chunk then draws and holds a fraction of the pixels: on
+// a GPU-less server, where textures are host memory, a map's build went from
+// killed past 2.5 GB to finishing at about 1.6 GB. A still
 // with a texel less than opaque inside its declared rectangle is recorded as
 // live only, and its tiles are removed. Each recording runs under the run's
 // synchronous guards, with the sketch's images decoded once for the build.
@@ -21,14 +23,14 @@ import { join } from "node:path";
 import { Canvas, ImageData } from "@napi-rs/canvas";
 import type { StillsDecl } from "../../core/tea.js";
 import type { GpuHandle } from "../../device/open.js";
-import { GpuRenderer } from "../../gpu/renderer.js";
 import { CliError } from "../errors.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
 import { DEFAULT_STILL_SCALE, TILE, stillLevels, tileRect } from "../../scene/stills/decl.js";
 import type { StillLevel } from "../../scene/stills/decl.js";
 import type { LoadedTeaModule } from "../tea-load.js";
-import type { Scene, SceneNode } from "../../scene/nodes.js";
+import type { PictureVersion, PlaceNode, Scene, SceneNode } from "../../scene/nodes.js";
 import { IDENTITY } from "../../scene/mat.js";
+import { GpuRenderer, readsSurroundings } from "../../gpu/renderer.js";
 import { sharedGpu } from "../scene/surface.js";
 import { decodeHeadless, withGuards } from "../tea-runtime/runner.js";
 import { preloadImages } from "../../scene/images/preload.js";
@@ -44,23 +46,38 @@ const QUALITY = 90;
 /** The side of a kept picture raster while building, in device px: one tile, as a still's chunk is two. */
 const BUILD_RASTER_TILE = 512;
 
+/** A `background` in the still's own body (not inside a picture it places, which keeps its own): it fills and paints relative to the picture's rectangle. */
+function ownBackground(nodes: readonly SceneNode[]): boolean {
+  return nodes.some((n) => n.kind === "background" || ((n.kind === "at" || n.kind === "group" || n.kind === "clip") && ownBackground(n.children)) || (n.kind === "mask" && ownBackground([...n.mask, ...n.body])));
+}
+
 /**
- * The chunk's scene with the still's placement drawn inline: a plain
- * placement at the origin (opacity 1, normal blend, no erase, tint,
- * multiply or material) of a sized still picture composites as its children
- * drawn in its place would (the paper a stroke or group bites into is
- * recorded on that node, not read from the picture). Any other node is kept.
+ * A chunk's scene as the build records it (one `at` holding one placement of
+ * the still) with that placement drawn inline: its children in its place.
+ * That draws the same pixels when the placement is plain (at the origin,
+ * opacity 1, normal blend, no erase, tint, multiply or material), on an empty
+ * canvas, under the chunk's whole-texel translation, of a sized still whose
+ * body has no `background` of its own (it paints relative to the picture's
+ * rectangle) and reads no surroundings (lighting, smudge, wet, wash and
+ * hatching read across the whole picture, past the chunk); the paper a
+ * stroke or group bites into is recorded on that node. Pictures placed in the
+ * body must also draw at their exact transforms, as inside the still's
+ * picture: the build's renderer has `turns: false`. Any other scene is kept.
  */
 export function inlineStill(scene: Scene): Scene {
-  const open = (n: SceneNode): SceneNode => {
-    if (n.kind === "at") return { ...n, children: n.children.map(open) };
-    if (n.kind !== "place" || n.picture.kind !== "picture") return n;
-    const p = n.picture;
-    const plain = n.x === 0 && n.y === 0 && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && n.material === undefined;
-    if (!plain || !p.sized || p.x !== 0 || p.y !== 0 || !p.key.startsWith("still:")) return n;
-    return { kind: "at", name: n.name, hitPad: n.hitPad, matrix: IDENTITY, children: p.children };
-  };
-  return { ...scene, children: scene.children.map(open) };
+  const [at, ...rest] = scene.children;
+  if (at?.kind !== "at" || rest.length > 0 || at.matrix[1] !== 0 || at.matrix[2] !== 0 || !Number.isInteger(at.matrix[4]) || !Number.isInteger(at.matrix[5])) return scene;
+  const [n, ...more] = at.children;
+  if (n?.kind !== "place" || more.length > 0 || !inlinable(n)) return scene;
+  return { ...scene, children: [{ ...at, children: [{ kind: "at", name: n.name, hitPad: n.hitPad, matrix: IDENTITY, children: n.picture.children }] }] };
+}
+
+/** A plain placement at the origin of a sized still picture with no background of its own that reads no surroundings. */
+function inlinable(n: PlaceNode): n is PlaceNode & { picture: PictureVersion } {
+  const p = n.picture;
+  if (p.kind !== "picture") return false;
+  const plain = n.x === 0 && n.y === 0 && n.opacity === 1 && n.blend === "normal" && !n.erase && n.tint === undefined && n.multiply === undefined && n.material === undefined;
+  return plain && p.sized && p.x === 0 && p.y === 0 && p.key.startsWith("still:") && !ownBackground(p.children) && !readsSurroundings(p);
 }
 
 /** One tile cut from a chunk: straight RGBA, every texel opaque. */
@@ -122,7 +139,7 @@ export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name:
   const size = a.chunk ?? STILL_CHUNK;
   const levels = stillLevels({ ...decl, scale });
   const recorder = new SceneRecorder({ width: size + 1, height: size + 1 }, { stills: a.stills, colors: a.gpu.colors, ...(a.images === undefined ? {} : { images: a.images }) });
-  const renderer = new GpuRenderer(a.gpu, { rasterTile: BUILD_RASTER_TILE });
+  const renderer = new GpuRenderer(a.gpu, { rasterTile: BUILD_RASTER_TILE, turns: false });
   const warnings = new Set<string>();
   // A still under one texel across has no texel the opacity check can trust: it stays live.
   if (Math.floor(decl.width * scale) === 0 || Math.floor(decl.height * scale) === 0) {
