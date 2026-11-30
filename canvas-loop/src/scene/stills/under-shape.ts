@@ -34,7 +34,7 @@ function refuse(why: string): never {
 }
 
 /** Whether the tree holds an under placement (picture bodies hold none: `place` refuses one there). */
-function holdsUnder(nodes: readonly SceneNode[], look: UnderShapeLookup): boolean {
+export function holdsUnder(nodes: readonly SceneNode[], look: UnderShapeLookup): boolean {
   return nodes.some((n) => {
     switch (n.kind) {
       case "place":

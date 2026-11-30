@@ -292,6 +292,7 @@ export class SceneRecorder extends PureHelpers implements View {
     ({ size: this.#size, picture: this.#picture, sites: this.#sites, again: this.#again } = { size: a.size, picture: name, sites: a.again ? undefined : this.#frameSites, again: a.again ? this.#again + 1 : 0 });
     try {
       const recorded = this.#children.list(`the body of ${name}`, a.body());
+      this.#stills.refuseUnderIn(recorded, name);
       const ctx: ResolveContext = { matrix: IDENTITY, size: a.size, picture: name, lit: 0, inMask: false, paper: a.paper };
       return this.#audit?.text.body(() => this.#resolver.resolve(recorded, ctx)) ?? this.#resolver.resolve(recorded, ctx);
     } finally {

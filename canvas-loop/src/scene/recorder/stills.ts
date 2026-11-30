@@ -11,6 +11,7 @@ import type { Picture, PlaceOptions, StillDecl, StillsDecl, Vec2, View } from ".
 import type { PictureVersion, PlaceNode, SceneNode } from "../nodes.js";
 import { DEFAULT_PAPER } from "./brush-style.js";
 import { recordPicture } from "./picture-calls.js";
+import { holdsUnder } from "../stills/under-shape.js";
 import type { PictureScope } from "./picture-calls.js";
 
 /** What `v.still` hands back: the still's name and declaration; its version is chosen when it is placed. */
@@ -120,6 +121,17 @@ export class StillTable {
     return this.#live(picture);
   }
 
+  /** Refuse an under placement in the nodes a picture body returned (one made in draw and captured there included): it is returned from draw itself. */
+  refuseUnderIn(nodes: readonly SceneNode[], picture: string): void {
+    const found: string[] = [];
+    const look = { under: (n: PlaceNode): string | undefined => {
+      const still = this.#unders.get(n);
+      if (still !== undefined) found.push(still);
+      return still;
+    }, html: (): boolean => false };
+    if (holdsUnder(nodes, look)) throw new SketchUsageError({ detail: `${picture} holds the under placement of still "${found[0] ?? ""}": the under placement is returned from draw itself, not from a picture body` });
+  }
+
   /** `node`, the placement of `picture`, marked when it is an under placement. */
   placed<N extends PlaceNode>(node: N, a: { picture: unknown; options: PlaceOptions | undefined }): N {
     if (a.picture instanceof StillHandle && a.options?.under === true) this.#unders.set(node, a.picture.name);
@@ -151,7 +163,7 @@ export class StillTable {
         this.#body--;
       }
     };
-    const { version } = recordPicture(this.#d.scope(), { options: { key: `still:${still.name}`, width, height }, body });
+    const { version } = recordPicture(this.#d.scope(), { options: { key: `still:${still.name}`, width, height }, body, still: true });
     // recordPicture finds and adds only picture versions.
     if (version.kind !== "picture") throw new SketchUsageError({ detail: `still "${still.name}" recorded as ${version.kind}` });
     return version;

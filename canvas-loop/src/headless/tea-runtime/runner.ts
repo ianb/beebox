@@ -36,8 +36,9 @@ import { htmlLineNote } from "./html-line.js";
 import { DEFAULT_TODAY, todayProblem } from "../../core/today.js";
 import type { TeaRunOptions } from "./run-options.js";
 
-/** The guards a sketch call runs under, for the other code that calls a sketch's functions (a stills build). */
+/** The guards a sketch call runs under, and the headless image decoder, for the other code that calls a sketch's functions (a stills build). */
 export { withGuards } from "./guards.js";
+export { decodeHeadless } from "./image-decode.js";
 
 const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
 
