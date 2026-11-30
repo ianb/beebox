@@ -25,3 +25,10 @@ The box browser is agent-browser driving headless Chrome (`beebox/src/core/brows
 ## Status 2026-11-29
 
 Code done in 9d518d970: SwiftShader WebGPU flags on the unit host only. Not yet verified in the box browser on production; leave open until it is.
+
+## Production check (2026-11-29, after the 62a64c0a0 deploy)
+
+- The box browser's Chrome now runs with `--use-webgpu-adapter=swiftshader`. A large map figure no longer says WebGPU is off. It now fails with "The GPU device was lost (A valid external Instance reference no longer exists.)", logged by canvas-loop as a device loss with reason `unknown`. The GPU process stayed up (about 190 MB resident).
+- In a plain headless Chrome with the same flags, a device is created and a clear-and-readback pass returns the right pixel; the adapter reports `float32-blendable`.
+- The canvas-loop `<SketchFigure>` demo page (`dev/canvas-loop.html`), loaded in that headless Chrome with `--virtual-time-budget`, advances frames but its canvas is black. Virtual time may not wait for GPU work, so this is not yet evidence of a rendering failure.
+- Next: reproduce the device loss with a small figure in the box browser, and read Chrome's GPU-process log (`--enable-logging=stderr`) for the reason the Dawn instance was dropped.
