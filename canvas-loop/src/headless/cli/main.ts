@@ -8,11 +8,11 @@ import { checkExamples } from "../examples-check.js";
 import type { ExampleCheckResult } from "../examples-check.js";
 import type { RunResult } from "../recorder/frame-recorder.js";
 import { toTeaModule } from "../tea-load.js";
-import { parseTeaEvents } from "../tea-events.js";
+import { parseTeaScript, runToday } from "../events-file.js";
 import { undeclaredKeyEvents } from "../keys-decl.js";
 import { teaRun } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
-import { sceneArgs } from "./args.js";
+import { dateOption, sceneArgs } from "./args.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";
@@ -127,6 +127,7 @@ async function main(): Promise<void> {
       events: { type: "string" },
       out: { type: "string" },
       seed: { type: "string" },
+      date: { type: "string" },
       fps: { type: "string" },
       every: { type: "string" },
       zoom: { type: "string", multiple: true },
@@ -182,7 +183,7 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
     });
   }
   if (sketchArg === undefined) {
@@ -191,6 +192,7 @@ async function main(): Promise<void> {
   const values = parsed.values;
   const frames = intOption({ value: values.frames, fallback: 120, name: "frames" });
   const seed = intOption({ value: values.seed, fallback: 42, name: "seed" });
+  const date = dateOption(values.date);
   const fps = intOption({ value: values.fps, fallback: 60, name: "fps" });
   const every = intOption({ value: values.every, fallback: 30, name: "every" });
   const outDir = resolve(values.out ?? "out");
@@ -210,11 +212,12 @@ async function main(): Promise<void> {
   const imported: Record<string, unknown> = await import(pathToFileURL(sketchPath).href);
 
   const module = toTeaModule(imported);
-  const events = eventsPath === undefined ? [] : parseTeaEvents(readEventsJson(resolve(eventsPath)), module.params);
+  const { events, today: recorded } = eventsPath === undefined ? { events: [], today: undefined } : parseTeaScript(readEventsJson(resolve(eventsPath)), module.params);
+  const today = runToday({ date, recorded });
   for (const warning of undeclaredKeyEvents(events, module.keys)) console.error(`warning: ${warning}`);
   // The run captures the console for its transcript; progress goes straight to stderr.
   const progress = (line: string): void => void process.stderr.write(`${line}\n`);
-  finishRun(await teaRun({ module, events, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
+  finishRun(await teaRun({ module, events, today, progress, ...common }), { sketchPath, eventsPath, outDir, note: values.note });
 }
 
 /** Report the run, and save a checkpoint when CANVAS_LOOP_CHECKPOINTS names a directory. */

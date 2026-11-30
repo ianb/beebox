@@ -56,20 +56,21 @@ function refuse(api: string, use?: string): () => never {
 /** What a sketch call may not reach, and what replaces it while the call runs. */
 function stubs(): [Slot, unknown][] {
   const tick = "a frame count from the tick msg";
+  const date = "u.today for the date, or a frame count from the tick msg for time";
   const realDate = globalThis.Date;
   const guardedDate = new Proxy(realDate, {
     construct(target, args) {
-      if (args.length === 0) throw new DeterminismError({ api: "new Date", use: tick });
+      if (args.length === 0) throw new DeterminismError({ api: "new Date", use: date });
       return Reflect.construct(target, args);
     },
-    apply: refuse("Date", tick),
+    apply: refuse("Date", date),
     get(target, property) {
-      return property === "now" ? refuse("Date.now", tick) : Reflect.get(target, property);
+      return property === "now" ? refuse("Date.now", date) : Reflect.get(target, property);
     },
   });
   const out: [Slot, unknown][] = [
     [{ owner: Math, key: "random" }, refuse("Math.random", "u.random() in init/update")],
-    [{ owner: Date, key: "now" }, refuse("Date.now", tick)],
+    [{ owner: Date, key: "now" }, refuse("Date.now", date)],
     [{ owner: performance, key: "now" }, refuse("performance.now", tick)],
     [{ owner: globalThis, key: "Date" }, guardedDate],
     // Sketch code runs synchronously: nothing it schedules could run at a frame it controls.

@@ -69,6 +69,8 @@ export interface SurfaceDeps {
 export type RuntimeDeps = SurfaceDeps & {
   module: PlaygroundModule;
   seed: number;
+  /** `u.today`, `"YYYY-MM-DD"` (a bad value throws). Default: the viewer's local date now. */
+  today?: string;
   onFrame: (frame: number) => void;
   /** A voice whose frame has come (default: the runtime's own `SoundPlayer` plays it). */
   onVoice?: (voice: Voice) => void;

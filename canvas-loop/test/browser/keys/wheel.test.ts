@@ -85,7 +85,8 @@ async function attach(decl: { gestures?: GesturesDecl; keys?: KeysDecl }, opts?:
   const runtime = await attached.ready;
   const types = (): string[] => {
     const log: unknown = JSON.parse(runtime.eventsJSON());
-    return Array.isArray(log) ? log.map((e: { type: string }) => e.type) : [];
+    // The recording's first line is its date; the rest are the inputs.
+    return Array.isArray(log) ? log.map((e: { type: string }) => e.type).filter((type) => type !== "today") : [];
   };
   return { canvas, types, errors, teardown: attached.teardown };
 }

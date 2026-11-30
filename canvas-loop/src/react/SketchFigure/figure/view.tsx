@@ -53,6 +53,8 @@ export interface SketchFigureProps {
   module: PlaygroundModule;
   /** PRNG seed; changing it re-runs the sketch from frame 0. Default 42. */
   seed?: number;
+  /** `u.today`, `"YYYY-MM-DD"`; changing it re-runs the sketch. Default: the viewer's local date when the figure mounts. */
+  today?: string;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
   /** Show the generated param panel (+ a play/pause + restart toolbar). Default true. */
@@ -194,6 +196,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
   const canvasWidth = canvas.width;
   const canvasHeight = canvas.height;
   const seed = props.seed ?? DEFAULT_SEED;
+  const today = props.today;
   const autoplay = props.autoplay ?? true;
   const showControls = props.showControls ?? true;
   const showRecorder = props.showRecorder ?? false;
@@ -256,6 +259,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       seed,
       paused: !(latest?.playing ?? autoplay),
       // Omit rather than pass `undefined` — exactOptionalPropertyTypes.
+      ...(today === undefined ? {} : { today }),
       ...(initialParams !== undefined ? { initialParams } : {}),
       ...(latest?.gpu !== undefined ? { gpu: latest.gpu } : {}),
       onFrame: (f) => {
@@ -302,7 +306,7 @@ export function SketchFigure(props: SketchFigureProps): JSX.Element {
       runtimeRef.current = null;
       setReady(false);
     };
-  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger]);
+  }, [modInit, modUpdate, modDraw, modParams, modSound, modImages, modKeys, modGestures, seed, today, canvasWidth, canvasHeight, autoplay, isClient, handleParam, handleTrigger]);
 
   // Toggle the existing runtime's paused state when the user hits play/pause —
   // pausing freezes the frame and state rather than tearing the runtime down.
