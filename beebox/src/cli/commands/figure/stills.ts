@@ -99,7 +99,7 @@ async function runChild(a: { boxRoot: string; jobDir: string; job: Omit<StillsJo
   const exit = await spawnGuarded({ boxRoot: a.boxRoot, verb: "stills-one", jobFile, token, timeoutMs: a.timeoutMs, ...(a.memory === undefined ? {} : { memory: a.memory }) });
   if ("refused" in exit) return { result: { errors: [exit.refused] }, notes: [] };
   const notes = exit.guardOff ? ["memory guard off: no cgroup limit"] : [];
-  const stopped = stopError(exit, { verb: "figure stills", timeout: `stopped after ${String(a.timeoutMs / 1000)} s: an endless loop in a still's draw, or a build too slow here (try --timeout)` });
+  const stopped = stopError(exit, { verb: "figure stills", timeout: `stopped after ${String(a.timeoutMs / 1000)} s: an endless loop in a still's draw, or a build too slow here (--timeout takes milliseconds: --timeout 3600000 allows an hour)` });
   if (stopped !== undefined) return { result: { errors: [stopped], ...(exit.sampled === undefined ? {} : { peakBytes: exit.sampled }) }, notes };
   return { result: childResult(exit), notes };
 }
@@ -183,13 +183,14 @@ export function reportStills(result: FigureStillsResult): void {
   for (const note of result.notes) write(`    note: ${note}\n`);
 }
 
-const DEFAULT_TIMEOUT_MS = 300_000;
+/** 30 min: on the production server (3 CPUs, software GPU) a map's four seasons at scale 8 take about 25. */
+const DEFAULT_TIMEOUT_MS = 1_800_000;
 
 export const figureStillsCommand = new Command("stills")
   .description("Build the tiled images of a canvas-loop figure's stills (its `stills` export) into _tmp/figure-stills/<fingerprint>/, keyed by the exact code and image bytes; the browser shows them under the canvas until the code changes. --check builds nothing and reports each still")
   .argument("<card>", "Figure card path (box-relative)")
   .option("--check", "Print the fingerprint and, for each declared still, built, live only (with why) or not built; exit non-zero unless the set is built and whole")
-  .option("--timeout <ms>", "Stop the build after this long", String(DEFAULT_TIMEOUT_MS))
+  .option("--timeout <ms>", "Stop the build after this many milliseconds", String(DEFAULT_TIMEOUT_MS))
   .action(async (card: string, options: { check?: boolean; timeout: string }) => {
     try {
       const boxRoot = await requireBoxRoot();

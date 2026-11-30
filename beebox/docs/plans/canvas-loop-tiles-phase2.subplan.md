@@ -186,3 +186,35 @@ The real map, flattened selectively (cars, buses and the dino pass behind 485 of
 ## Rollout shape
 
 One landing for the three tracks. Format-1 sets age out through the fingerprint change and the weekly sweep; nothing to migrate. On production, the next `bbx figure stills` builds tiles.
+
+## Building on a GPU-less server (2026-11-30, after rollout)
+
+The production server has no GPU: Dawn runs on Mesa's software Vulkan, so
+every texture is host memory. The map's build there (four seasons, scale 8)
+was killed by the kernel at 2.6 GB; in a Lima VM of the same kind one season
+was killed at 2.55 GB. Each 1024-texel chunk placed the still as a picture,
+so its body, and each picture nested in it, rastered as kept 2048-texel
+tiles: 7 to 17 million raster texels and up to 730 MB of textures for a
+chunk of one million texels, drawn again by the next chunk.
+
+The build now draws the still's body inline (`inlineStill`), so its meshable
+pictures draw from meshes, and its renderer rasters the rest in 512-texel
+tiles (`rasterTile`) at their exact transforms (`turns: false`). In the VM a
+season builds in 6 min with a peak RSS of 1.69 GB (without inlining, 8 min 46
+s and 2.2 GB). On the Mac it is unchanged (about 50 s). Against the earlier
+build, 2.6% of texels move by more than 8/255, at antialiased edges.
+
+Inlining is refused, and the still drawn as a picture, unless it draws the
+same pixels: only the build's own scene shape, a plain placement, no
+`background` in the still's own body, nothing reading its surroundings
+(cross-model review, codex gpt-6.2-sol, two rounds). Accepted residuals:
+an exposed meshable picture resolves exactly coincident sub-pixel edges by
+4-sample coverage where the raster path composites each shape (one edge
+pixel; the live browser path makes the same choice by content); a still
+kept wrapped draws at its exact transform where a live frame at a scale off
+the 2^(1/4) ladder resamples a canonical layer; a hatching still over 2048
+texels wide may take its tone range from part of the still in a chunk
+(unchanged by this work). `STILL_BUILD` is not bumped: sets built before
+are correct images of the same code.
+
+`bbx figure stills` now defaults to a 30-minute timeout.
