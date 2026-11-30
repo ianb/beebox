@@ -284,8 +284,8 @@ bbx figure run <card path>          # or no path: every canvas-loop figure in th
 - Per change, add or reuse a labeled \`snapshot\` for what you change, and look at the 1–3
   labeled snapshots that show it. To show a change, before you edit run
   \`bbx figure run <card> --events <file> --out _tmp/cmp/<topic>-before\`; after the edit, run it
-  again with \`--out _tmp/cmp/<topic>-after\` (same events file, \`--params\` and \`--date\`). Read the
-  image paths each run prints. If either run failed, fix that first; do not compare a failed run.
+  again with \`--out _tmp/cmp/<topic>-after\` (same events, params, date). If either failed, fix it first.
+  \`bbx figure diff <before> <after>\` then matches snapshots by label; look at each changed pair's views.
 - Code outside the default export runs in Node: keep \`window\`, \`document\`
   and \`matchMedia\` inside the factory.
 - A type error in a file several figures import prints once, after the

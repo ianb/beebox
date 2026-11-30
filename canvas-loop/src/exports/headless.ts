@@ -39,7 +39,7 @@ export { checkExamples } from "../headless/examples-check.js";
 export type { ExampleCheckEntry, ExampleCheckResult } from "../headless/examples-check.js";
 
 // ── Experimental: frame diff views (`cli diff`) ───────────────────────
-export { statsLine, writeDiff } from "../headless/diff.js";
+export { diffStats, statsLine, writeDiff } from "../headless/diff.js";
 export type { DiffStats } from "../headless/diff.js";
 
 // ── Development checkpoints (CANVAS_LOOP_CHECKPOINTS, `cli checkpoints`) ──

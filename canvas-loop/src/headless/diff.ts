@@ -21,6 +21,8 @@ export interface DiffStats {
   readonly total: number;
   readonly bounds: { x: number; y: number; w: number; h: number } | undefined;
   readonly meanDelta: number;
+  /** Every channel of every pixel is equal: not merely nothing above the threshold. */
+  readonly identical: boolean;
 }
 
 /** A pixel counts as changed when any channel moves by more than this. */
@@ -68,7 +70,7 @@ function changedMask(a: Frame, b: Frame): { mask: Uint8Array; stats: DiffStats }
     }
   }
   const bounds = changed === 0 ? undefined : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
-  return { mask, stats: { changed, total: mask.length, bounds, meanDelta: deltaSum / mask.length } };
+  return { mask, stats: { changed, total: mask.length, bounds, meanDelta: deltaSum / mask.length, identical: deltaSum === 0 } };
 }
 
 function label(ctx: SKRSContext2D, args: { text: string; x: number; y: number }): void {
@@ -187,6 +189,16 @@ export function statsLine(stats: DiffStats): string {
   const pct = ((100 * stats.changed) / stats.total).toFixed(1);
   const where = stats.bounds === undefined ? "nothing changed" : `changed area x=${stats.bounds.x} y=${stats.bounds.y} ${stats.bounds.w}×${stats.bounds.h}`;
   return `${stats.changed} px changed (${pct}%), ${where}, mean channel delta ${stats.meanDelta.toFixed(2)}`;
+}
+
+/** The numbers for `before` → `after` without writing any view; frames of different sizes are refused as `writeDiff` refuses them. */
+export async function diffStats(before: string, after: string): Promise<DiffStats> {
+  const a = await loadFrame(before);
+  const b = await loadFrame(after);
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new CliError({ detail: `diff needs frames of the same size (${a.width}×${a.height} vs ${b.width}×${b.height})` });
+  }
+  return changedMask(a, b).stats;
 }
 
 /** Write every diff view of `before` → `after` into `outDir`; returns the file names and stats. */
