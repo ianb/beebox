@@ -1,7 +1,7 @@
 # Writing a canvas-loop sketch
 <!-- Produced from canvas-loop/facts/ at threshold topic; edit the base, not this file. -->
 
-Read this file whole before writing a sketch; the [Index](#index) says where the rest is.
+Read this file whole before writing a sketch; the [Index](#index) lists the rest.
 
 Before each read or search of the canvas-loop docs, write a line `Looking for: <what you need>`.
 
@@ -132,8 +132,7 @@ a still part costs nothing to keep.
 
 ## Performance
 
-[perf.md](perf.md) has the rest: timing, cost warnings, the tools for seeing
-what you drew.
+[perf.md](perf.md) has the rest.
 
 - Return the same `model` from `tick` once nothing moves (snap an ease to its
   target when it is close). Otherwise the browser draws the unchanged scene
@@ -168,15 +167,16 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **draw-text**: options and defaults, text with and without `w`, measuring, the overlap check, runs. Names: `v.text`, `v.textBounds`, `u.textWidth`; `wrap`, `fit`, `halo`, `keepInside`; runs with `sub` and `sup` → [draw-text.md](draw-text.md)
 - **draw-layout**: `v.at` transforms; groups, masks, clips and the `ClipShape` argument; layout boxes, rows and columns. Names: scopes `v.at`, `v.group`, `v.mask`, `v.clip`, `v.paper`; layout `v.bounds(drawing)`, `v.row`, `v.column` → [draw-layout.md](draw-layout.md)
 - **draw-pictures**: open it before animating with pictures or when a warning names one: picture size, what a new version costs, raw pixels, moving, turning and scaling a kept picture, which pictures cost, and recipes. Names: `tint` and `multiply` on `v.place`, `v.pixels` for raw RGBA, `figure.surface.pictureCosts()` → [draw-pictures.md](draw-pictures.md)
-- **draw-images**: image files beside the sketch: import, declare, draw, formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
-- **motion**: closed-form motion in seconds, springs with `springStep` and `TICKS_PER_SECOND`, easing names, starting an animation from a click. Names: `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit` → [motion.md](motion.md)
+- **draw-images**: image files beside the sketch: formats and limits. Names: `import photo from "./photo.png"`, `export const images = { photo }`, `v.image(name)` → [draw-images.md](draw-images.md)
+- **stills**: open it when a large backdrop that never moves makes a figure slow: the frame shape, what a still holds, its image. Names: `stills` export, `v.still`, `under: true` → [stills.md](stills.md)
+- **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, starting an animation from a click. Names: `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit` → [motion.md](motion.md)
 - **helpers**: the four value modules with their signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
-- **sound-voices**: the sound export, which sound suits an event, every voice kind and its fields, the instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
+- **sound-voices**: which sound suits an event, every voice kind and its fields, the instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: the recorded sound names, and the rules of voices: ids, start frames, the voice budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
 - **perf**: open it when a run is slow, a page is janky or a cost warning prints: timing, in a browser too; work counters, same-drawing warnings, effect cost, faint marks, flags showing what you drew. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)
 - **brush-strokes**: each brush's look, oil, acrylic and gouache paint, color variation, smudge and wet paint, a fading trail. Names: `brush`: `ink`, `marker`, `pencil`, `chalk`, `airbrush`, `wash`, `bristle`, `oil`, `acrylic`, `gouache`, `smudge`, `wet` → [brush-strokes.md](brush-strokes.md)
-- **brush-gestures**: pressure, wobble and seed on a mark, paper grain, and what keeps marks the same between runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
-- **effects**: group opacity, blend and erase; each effect with its options, and what effects cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
+- **brush-gestures**: paper grain, what keeps marks the same between runs. Names: `gesture: { pressure, wobble, seed }`, `v.paper` → [brush-gestures.md](brush-gestures.md)
+- **effects**: each effect with its options, what effects cost at scale. Names: `effects`: `blur`, `glow`, `shadow`, `saturation`, `wash`, `hatching`, `paper`, `shader`; group `opacity`, `blend`, `erase` → [effects.md](effects.md)
 - **effect-shader**: writing a WGSL effect, its inputs and limits. Names: `effects: { shader }`: your own WGSL per pixel → [effect-shader.md](effect-shader.md)
 - **effect-glow**: which of three tools makes something glow, glow strength, a lit lamp. Names: `effects: { glow }`, `material: { emissive: 1 }`, `v.light` → [effect-glow.md](effect-glow.md)
 - **light**: lit groups, light kinds and starting values, materials. Names: `lighting` on a group, `v.light`, `material` (`bevel`, `shine`, `castsShadow`) → [light.md](light.md)

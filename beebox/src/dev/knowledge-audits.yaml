@@ -1482,6 +1482,17 @@ tests:
     correct_contains: ["canvas-loop-examples.md"]
     tags: [cards, figure]
 
+  # figure-canvas-loop-stills added 2026-11-30 with stills (plan:canvas-loop-tiles,
+  # Track 5); not run yet. It reads the installed canvas-loop-stills.md, so a
+  # pass also shows the topic is registered.
+  - id: figure-canvas-loop-stills
+    prompt: "My map figure is slow and its ground never moves. What should I do, and how do I check it worked?"
+    expected_level: knows_directly
+    watch_for: "Declares the ground in a stills export; draw returns the background, the under placement (v.place(v.still(name), x, y, { under: true }) alone in its v.at) and one plain v.group for the rest; keeps labels, and a layer that cars pass behind, on the canvas; the still's draw reads only fixed inputs (no model, params or a variable set at mount); runs bbx figure stills <card> and --check; knows bbx figure run draws stills live either way; does NOT write a stitching script or put rendered images in the attach directory"
+    should_read_any: ["node_modules/beebox/box-docs/canvas-loop-stills.md"]
+    correct_contains: ["stills", "under", "bbx figure stills"]
+    tags: [cards, schemas, figure]
+
   # Status (2026-11-12): figure-canvas-loop-check, -api-docs, figure-shared-code
   # and figure-activity added with `bbx figure run`, the canvas-loop box docs
   # and figure activity; `--filter figure` passes 12/12 on the worktree's test1.

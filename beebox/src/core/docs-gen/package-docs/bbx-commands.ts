@@ -9,6 +9,7 @@
 import { BOX_PACKAGE_DOCS } from "../shared.js";
 import { z } from "zod";
 import { getBuiltinTemplates } from "../../../templates-registry.js";
+import { bbxCommandsFigure } from "./bbx-commands-figure.js";
 import { bbxCommandsScheduling } from "./bbx-commands-scheduling.js";
 import { bbxCommandsConnectors } from "./bbx-commands-connectors.js";
 import { bbxCommandsSearch } from "./bbx-commands-search.js";
@@ -112,7 +113,7 @@ function bbxCommandsTemplates(): string[] {
 }
 
 /**
- * Hand-written command sections: mv, rm, validate, view check, answer, contains, status, session, reactor, finish.
+ * Hand-written command sections: mv, rm, validate, view check, figure (bbx-commands-figure.ts), answer, contains, status, session, reactor, finish.
  */
 function bbxCommandsCore(): string[] {
   return [
@@ -177,23 +178,7 @@ function bbxCommandsCore(): string[] {
     "`bbx view states <slug>` prints the page path that opens each declared state, for",
     "`bbx browser open` and `bbx browser screenshot --card`.",
     "",
-    "## bbx figure run",
-    "",
-    "Render canvas-loop figures headlessly: a transcript and an image of each snapshot frame, no browser.",
-    "",
-    "```",
-    "bbx figure run [card...] [--events <file>] [--frames <n>] [--params name=value] [--date <YYYY-MM-DD>] [--out <dir>] [--input-frames] [--every <n>] [--scene [first]] [--json]",
-    "bbx figure run --lib",
-    "```",
-    "",
-    "With no card, every canvas-loop figure in the box outside the trash. `--lib` only type-checks the box's shared code (`src/lib/`) and runs no figure. Output goes to `_tmp/figure-run/…/out/`, which the next run replaces; `--out _tmp/<dir>` (one card) puts it in a new folder and refuses one that exists.",
-    "A run captures each frame with a `snapshot` (the last frame when none ran; a frame identical to the capture before it reuses that PNG) and prints each label with its image path, the elapsed time and the render's peak memory.",
-    "`--input-frames` also captures frame 0, the last frame and each input frame; `--every <n>` (default off) every Nth. Warnings and errors are printed; an error exits non-zero.",
-    "It type-checks the entry and its imports first and does not run a sketch with a type error. `--scene` writes each captured frame's drawing as an outline into the transcript (`--scene first`: only the first).",
-    "An `<entry stem>-events.json` beside the entry scripts input. To compare versions, run with `--out _tmp/cmp/<topic>-before` before the edit and `--out _tmp/cmp/<topic>-after` after it,",
-    "with the same events, params and date. A run stopped for memory reflects the box's state; retrying at once stops again. See",
-    `\`${BOX_PACKAGE_DOCS}/card-figure.md\`, "Checking a canvas-loop figure".`,
-    "",
+    ...bbxCommandsFigure(),
     "## bbx answer",
     "",
     "Answer a pending question card.",
