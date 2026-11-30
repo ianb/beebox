@@ -188,6 +188,19 @@ async function postScreenshotRequest(args: {
   return { status: res.status, body: await res.text() };
 }
 
+/**
+ * A screenshot reply that is not JSON, as one line: a proxy's or server's error page is HTML, so print its status and
+ * the page's text, not the markup. A gateway error (502–504) means the request may already be on the person's
+ * screen, so say not to ask again at once.
+ */
+export function nonJsonError(result: { status: number; body: string }): string {
+  const text = result.body.replace(/<(script|style)[\s\S]*?<\/\1>/giu, " ").replace(/<[^>]*>/gu, " ").replace(/\s+/gu, " ").trim();
+  const shown = text.length > 200 ? `${text.slice(0, 200)}…` : text;
+  const gateway = result.status >= 502 && result.status <= 504;
+  const advice = gateway ? " The request may already have reached the person; ask them in chat before requesting another screenshot." : "";
+  return `error: server returned ${String(result.status)}${shown === "" ? "" : ` (${shown})`}.${advice}`;
+}
+
 const screenshotCommand = new Command("screenshot")
   .description("Ask the user's connected chat tab for a screenshot of what they currently see")
   .option("--session <id>", "Target chat session ID (defaults to BBX_CHAT_SESSION_ID)")
@@ -238,7 +251,7 @@ const screenshotCommand = new Command("screenshot")
     try {
       parsed = JSON.parse(result.body);
     } catch (_e) {
-      console.error(`error: server returned ${result.status}: ${result.body}`);
+      console.error(nonJsonError(result));
       process.exit(1);
     }
     const bag = isRecord(parsed) ? parsed : {};

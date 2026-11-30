@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-11-29T20:30:39Z
+Generated: 2026-11-30T00:16:46Z
 Total documents: 759
 
 ## Issues
@@ -10211,6 +10211,7 @@ Title: "canvas-loop image assets" | 124 lines | proposal | draft
 Referenced by:
 - docs/implemented-plans/canvas-loop-shader-effect.md:49 (mention) — - **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-as
 - docs/plans/canvas-loop-performance.md:121 (mention) — - Image assets (`canvas-loop-images.md`), being built in parallel.
+- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-lit-group-shades-cached-picture.md) and
 
 References:
 - → docs/plans/canvas-loop-sketch-helpers.md (mention)
@@ -10241,6 +10242,7 @@ Title: "canvas-loop memory: drop duplicate data, size caches to the view, and gu
 
 Referenced by:
 - ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
+- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-lit-group-shades-cached-picture.md) and
 
 References:
 - → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)

@@ -28,6 +28,7 @@ const ImageChannelSchema = z.enum([
   "gallery",
   "import",
   "screenshot",
+  "chat",
   "download",
   "scan",
   "generated",
@@ -113,13 +114,16 @@ export const ImageSchema = cardSchema("image", {
 
 An image card represents a photo, typically from a capture session.
 The image file itself lives in the card's attach scope, pointed to by
-\`filename.ref:\` (attach scope: see ABOUT_CARDS).
+\`filename.ref:\` (attach scope: see ABOUT_CARDS). An image card has no
+body: everything goes in frontmatter (notes in \`creation:\` or
+\`via.note\`).
 
 Frontmatter fields:
 - \`filename:\` — \`{ref, via}\` for the attached image file.
   \`via\` says how the image came into the box:
   - \`channel\` — \`camera-user\`, \`camera-environment\`, \`gallery\`, \`import\`,
-    \`screenshot\`, \`download\`, \`scan\`, or \`generated\`.
+    \`screenshot\`, \`chat\` (pasted or attached in a chat), \`download\`,
+    \`scan\`, or \`generated\`.
   - \`at\` — the acquisition timestamp supplied by the
     capture/upload/import flow (for example, camera shutter time,
     gallery selection time, or import-session start). It is not
