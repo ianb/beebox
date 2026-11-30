@@ -1,15 +1,17 @@
-// A stills build (plan:canvas-loop-tiles, Track 2): each declared still drawn
-// by its own `draw` into one opaque WebP image. The still is placed once per
-// 1024-pixel chunk of its image, at `scale` device pixels per unit, on one
-// recorder and one renderer: every chunk is a window on the same recorded
-// picture, so a mark or shadow that crosses a chunk edge is cut by the
-// renderer's own culling. Each chunk is read back into one CPU canvas of the
-// still's full size, and the renderer's caches are released after it. A still
-// with any pixel less than opaque is recorded as live only. Each recording
-// runs under the run's synchronous guards, with the sketch's images decoded
-// once for the build. The build writes into `dir` and
-// nothing else: publishing it is the caller's.
-import { mkdir, writeFile } from "node:fs/promises";
+// A stills build (plan:canvas-loop-tiles, Track 2; tiles, plan:canvas-loop-tiles-phase2.subplan,
+// Track 1): each declared still drawn by its own `draw` into a pyramid of
+// opaque 512-texel WebP tiles. Each level is drawn from the still's drawing at
+// its own scale, not scaled down from another level. The still is placed once
+// per 1024-pixel chunk of a level, on one recorder and one renderer: every
+// chunk is a window on the same recorded picture, so a mark or shadow that
+// crosses a chunk edge is cut by the renderer's own culling. Each chunk is
+// cut into its tiles as soon as it is read back, and the renderer's caches
+// are released after it; no canvas of a level's full size exists. A still
+// with a texel less than opaque inside its declared rectangle is recorded as
+// live only, and its tiles are removed. Each recording runs under the run's
+// synchronous guards, with the sketch's images decoded once for the build.
+// The build writes into `dir` and nothing else: publishing it is the caller's.
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Canvas, ImageData } from "@napi-rs/canvas";
 import type { StillsDecl } from "../../core/tea.js";
@@ -17,83 +19,158 @@ import type { GpuHandle } from "../../device/open.js";
 import { GpuRenderer } from "../../gpu/renderer.js";
 import { CliError } from "../errors.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
-import { DEFAULT_STILL_SCALE, stillTexels } from "../../scene/stills/decl.js";
+import { DEFAULT_STILL_SCALE, TILE, stillLevels, tileRect } from "../../scene/stills/decl.js";
+import type { StillLevel } from "../../scene/stills/decl.js";
 import type { LoadedTeaModule } from "../tea-load.js";
 import { sharedGpu } from "../scene/surface.js";
 import { decodeHeadless, withGuards } from "../tea-runtime/runner.js";
 import { preloadImages } from "../../scene/images/preload.js";
 import type { DecodedImages } from "../../scene/images/preload.js";
-import { STILL_CHUNK, chunksOf } from "./chunks.js";
-import { STILL_MANIFEST, stillFile } from "../../scene/stills/manifest.js";
+import { STILL_CHUNK, chunksOf, tilesIn } from "./chunks.js";
+import type { StillChunk } from "./chunks.js";
+import { STILL_MANIFEST, stillTileFile } from "../../scene/stills/manifest.js";
 import type { BuiltStill, StillManifest } from "../../scene/stills/manifest.js";
 
-/** WebP quality of a built image. */
+/** WebP quality of a built tile. */
 const QUALITY = 90;
 
-/** A still drawn into its full-size canvas, and how many of its pixels are less than opaque. */
+/** One tile cut from a chunk: straight RGBA, every texel opaque. */
+export interface StillTile {
+  readonly k: number;
+  readonly col: number;
+  readonly row: number;
+  readonly width: number;
+  readonly height: number;
+  readonly data: Uint8ClampedArray;
+}
+
+/** A still drawn level by level: its levels, and the first level with a texel less than opaque inside the declared rectangle. */
 export interface RenderedStill {
-  readonly canvas: Canvas;
   readonly scale: number;
-  readonly transparent: number;
+  readonly levels: readonly StillLevel[];
+  /** How many of the checked texels of level `k` are less than opaque; undefined when none are. */
+  readonly transparent: { readonly k: number; readonly count: number; readonly of: number } | undefined;
   /** The recorder's warnings, once each. */
   readonly warnings: readonly string[];
 }
 
-/** Draw still `name` of `stills` into one canvas of its image size, chunk by chunk (`chunk` device pixels across; default 1024). */
-export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name: string; chunk?: number; images?: DecodedImages }): Promise<RenderedStill> {
+/**
+ * Tile `at` of a chunk's pixels (premultiplied, as read back), as straight
+ * opaque RGBA. Inside the declared rectangle every texel is opaque (else the
+ * still is live only), so only a texel the rectangle's edge cuts is less than
+ * opaque: its color is divided out and it is made opaque, as the layer clips
+ * it to the rectangle.
+ */
+function cutTile(px: { data: Uint8Array; width: number }, a: { chunk: StillChunk; rect: { x: number; y: number; width: number; height: number } }): Uint8ClampedArray {
+  const { rect, chunk } = a;
+  const out = new Uint8ClampedArray(rect.width * rect.height * 4);
+  for (let y = 0; y < rect.height; y++) {
+    const from = ((rect.y - chunk.y + y) * px.width + (rect.x - chunk.x)) * 4;
+    out.set(px.data.subarray(from, from + rect.width * 4), y * rect.width * 4);
+  }
+  for (let i = 3; i < out.length; i += 4) {
+    const alpha = out[i] ?? 255;
+    if (alpha === 255) continue;
+    if (alpha > 0) for (let c = i - 3; c < i; c++) out[c] = Math.round(((out[c] ?? 0) * 255) / alpha);
+    out[i] = 255;
+  }
+  return out;
+}
+
+/**
+ * Draw still `name` of `stills` level by level, chunk by chunk (`chunk`
+ * device pixels across, a whole number of tiles; default 1024), handing each
+ * tile to `onTile` as its chunk is read. Stops after the first level with a
+ * texel less than opaque inside the declared rectangle, and hands on no tile
+ * after the first such chunk.
+ */
+export async function renderStill(a: { gpu: GpuHandle; stills: StillsDecl; name: string; chunk?: number; images?: DecodedImages; onTile: (tile: StillTile) => Promise<void> | void }): Promise<RenderedStill> {
   const decl = a.stills[a.name];
   if (decl === undefined) throw new CliError({ detail: `the sketch declares no still "${a.name}"` });
   const scale = decl.scale ?? DEFAULT_STILL_SCALE;
   const size = a.chunk ?? STILL_CHUNK;
-  const image = stillTexels({ ...decl, scale });
-  const canvas = new Canvas(image.width, image.height);
-  const ctx = canvas.getContext("2d");
-  const recorder = new SceneRecorder({ width: size, height: size }, { stills: a.stills, colors: a.gpu.colors, ...(a.images === undefined ? {} : { images: a.images }) });
+  const levels = stillLevels({ ...decl, scale });
+  const recorder = new SceneRecorder({ width: size + 1, height: size + 1 }, { stills: a.stills, colors: a.gpu.colors, ...(a.images === undefined ? {} : { images: a.images }) });
   const renderer = new GpuRenderer(a.gpu);
   const warnings = new Set<string>();
-  let transparent = 0;
   try {
-    for (const c of chunksOf({ ...decl, scale, size })) {
-      const rec = withGuards(() => recorder.record((v) => v.at({ matrix: [scale, 0, 0, scale, -c.x, -c.y] }, v.place(v.still(a.name), 0, 0))));
-      for (const w of rec.warnings) warnings.add(w);
-      const px = await renderer.render({ ...rec.scene, width: c.width, height: c.height }, 1);
-      renderer.release();
-      for (let i = 3; i < px.data.length; i += 4) if ((px.data[i] ?? 0) < 255) transparent++;
-      // Premultiplied as read back: the same bytes as straight alpha wherever the pixel is opaque, the only case kept.
-      ctx.putImageData(new ImageData(new Uint8ClampedArray(px.data.buffer, px.data.byteOffset, px.data.byteLength), px.width, px.height), c.x, c.y);
+    for (const level of levels) {
+      // Only texels wholly inside the declared rectangle must be opaque; a fractional edge's last texel is cut by it.
+      const inside = { width: Math.floor(decl.width * level.scale), height: Math.floor(decl.height * level.scale) };
+      let count = 0;
+      for (const c of chunksOf(level, size)) {
+        const rec = withGuards(() => recorder.record((v) => v.at({ matrix: [level.scale, 0, 0, level.scale, -c.x, -c.y] }, v.place(v.still(a.name), 0, 0))));
+        for (const w of rec.warnings) warnings.add(w);
+        const px = await renderer.render({ ...rec.scene, width: c.width, height: c.height }, 1);
+        renderer.release();
+        for (let y = 0; y < Math.min(c.height, inside.height - c.y); y++) {
+          for (let x = 0, row = y * px.width * 4; x < Math.min(c.width, inside.width - c.x); x++) if ((px.data[row + x * 4 + 3] ?? 0) < 255) count++;
+        }
+        if (count > 0) continue;
+        for (const at of tilesIn(level, { chunk: c, size })) {
+          const rect = tileRect(level, at);
+          await a.onTile({ k: level.k, ...at, width: rect.width, height: rect.height, data: cutTile(px, { chunk: c, rect }) });
+        }
+      }
+      if (count > 0) return { scale, levels, transparent: { k: level.k, count, of: inside.width * inside.height }, warnings: [...warnings] };
     }
   } finally {
     renderer.destroy();
   }
-  return { canvas, scale, transparent, warnings: [...warnings] };
+  return { scale, levels, transparent: undefined, warnings: [...warnings] };
 }
 
+const plural = (n: number, noun: string): string => `${String(n)} ${noun}${n === 1 ? "" : "s"}`;
 const percent = (part: number, whole: number): string => `${((100 * part) / whole).toFixed(1)}%`;
 
-/** Build one still: its image file in `dir`, or why it stays live. */
+/** Encode one tile as an opaque WebP. */
+async function encodeTile(tile: StillTile): Promise<Buffer> {
+  const canvas = new Canvas(tile.width, tile.height);
+  canvas.getContext("2d").putImageData(new ImageData(tile.data, tile.width, tile.height), 0, 0);
+  return canvas.encode("webp", QUALITY);
+}
+
+/** Build one still: its tiles in `dir/<name>/`, or why it stays live (and no directory). */
 async function buildOne(a: { gpu: GpuHandle; stills: StillsDecl; images: DecodedImages; name: string; dir: string; progress: (line: string) => void }): Promise<BuiltStill> {
   const t0 = performance.now();
-  const drawn = await renderStill(a);
+  const stillDir = join(a.dir, a.name);
+  let bytes = 0;
+  let tiles = 0;
+  const made = new Set<number>();
+  const drawn = await renderStill({
+    ...a,
+    onTile: async (tile) => {
+      if (!made.has(tile.k)) {
+        await mkdir(join(stillDir, String(tile.k)), { recursive: true });
+        made.add(tile.k);
+      }
+      const webp = await encodeTile(tile);
+      await writeFile(join(stillDir, stillTileFile(tile)), webp);
+      bytes += webp.byteLength;
+      tiles++;
+    },
+  });
   for (const w of drawn.warnings) a.progress(`${a.name}: warning: ${w}`);
-  const { width, height } = drawn.canvas;
-  const ms = Math.round(performance.now() - t0);
-  if (drawn.transparent > 0) {
-    const why = `${percent(drawn.transparent, width * height)} of pixels are transparent (${drawn.transparent} of ${width * height}); paint every pixel (a background rect) to build an image`;
-    a.progress(`${a.name}: live only, ${width}×${height} texels, ${ms} ms: ${why}`);
+  const top = drawn.levels[0];
+  if (top === undefined) throw new CliError({ detail: `still "${a.name}" has no levels` });
+  const texels = `${String(top.width)}×${String(top.height)} texels`;
+  if (drawn.transparent !== undefined) {
+    // A live-only still publishes nothing: its tiles written so far go.
+    await rm(stillDir, { recursive: true, force: true });
+    const { k, count, of } = drawn.transparent;
+    const why = `${percent(count, of)} of pixels are transparent (${String(count)} of ${String(of)}${k === 0 ? "" : `, at 1/${String(2 ** k)} size`}); paint every pixel (a background rect) to build an image`;
+    a.progress(`${a.name}: live only, ${texels}, ${String(Math.round(performance.now() - t0))} ms: ${why}`);
     return { built: false, why };
   }
-  const bytes = await drawn.canvas.encode("webp", QUALITY);
-  const file = stillFile(a.name);
-  await writeFile(join(a.dir, file), bytes);
-  a.progress(`${a.name}: ${width}×${height} texels, ${bytes.byteLength} bytes, ${Math.round(performance.now() - t0)} ms`);
-  return { built: true, width, height, scale: drawn.scale, file };
+  a.progress(`${a.name}: ${texels} in ${plural(drawn.levels.length, "level")}, ${plural(tiles, "tile")}, ${String(bytes)} bytes, ${String(Math.round(performance.now() - t0))} ms`);
+  return { built: true, width: top.width, height: top.height, scale: drawn.scale, tile: TILE, levels: drawn.levels.length, dir: a.name };
 }
 
 /**
  * Build every still `module` declares into `dir` (created if missing): one
- * `<still>.webp` per opaque still and `manifest.json`. There is no partial
- * build: every declared still is in the manifest. `progress` gets one line
- * per still.
+ * `<still>/` directory of tiles per opaque still and `manifest.json`. There
+ * is no partial build: every declared still is in the manifest. `progress`
+ * gets one line per still.
  */
 export async function buildStills(a: { module: LoadedTeaModule; dir: string; progress?: (line: string) => void }): Promise<StillManifest> {
   const gpu = await sharedGpu();
@@ -103,7 +180,7 @@ export async function buildStills(a: { module: LoadedTeaModule; dir: string; pro
   await mkdir(a.dir, { recursive: true });
   // The sketch's images, decoded once for every still, as a run decodes them before init.
   const images = (await preloadImages(a.module.images, { decode: decodeHeadless })) ?? new Map();
-  const manifest: StillManifest = { format: 1, stills: {} };
+  const manifest: StillManifest = { format: 2, stills: {} };
   for (const name of Object.keys(stills)) manifest.stills[name] = await buildOne({ gpu, stills, images, name, dir: a.dir, progress });
   await writeFile(join(a.dir, STILL_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;

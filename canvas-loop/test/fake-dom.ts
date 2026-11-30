@@ -14,6 +14,14 @@ import type { SurfaceRenderer } from "../src/browser/scene/surface.js";
 
 type Listener = (event: unknown) => void;
 
+/** How a fake `<img>` decodes: at once, unless a test holds or fails it (`decodeWith`). */
+let decoder: (img: FakeElement) => Promise<void> = async () => {};
+
+/** Make each fake image's `decode()` call `fn` (undefined: resolve at once again). */
+export function decodeWith(fn: ((img: FakeElement) => Promise<void>) | undefined): void {
+  decoder = fn ?? (async () => {});
+}
+
 export class FakeElement {
   tagName: string;
   className = "";
@@ -94,6 +102,10 @@ export class FakeElement {
   }
   scrollIntoView(): void {
     this.calls.push("scrollIntoView");
+  }
+  /** An image's `decode()`: resolved at once unless a test set `decodeWith`. */
+  decode(): Promise<void> {
+    return decoder(this);
   }
   /** Insert `kid` as this element's first child. */
   prepend(kid: FakeElement): void {

@@ -17,14 +17,13 @@ import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getApiBase } from "../../api";
-import { apiRawFileUrl } from "../../api-core";
-import { FIGURE_STILLS_EXPORT, readFigureStillPaths } from "@shared/figure-stills";
+import type { FIGURE_STILLS_EXPORT } from "@shared/figure-stills";
 import { resolveRelativePath } from "../../lib/view-url";
 import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fileChangeAt } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
-import { figureNotice, type FigureNotice as NoticeInfo, type FigureStills } from "../../lib/figure-canvas-loop";
+import { figureNotice, moduleStills, type FigureNotice as NoticeInfo } from "../../lib/figure-canvas-loop";
 import { LatestLoad } from "../../lib/latest-load";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Markdown } from "../Markdown/body";
@@ -50,7 +49,7 @@ interface FigureModule {
   gestures?: unknown;
   /** A canvas-loop sketch's `stills` export (plan:canvas-loop-tiles). */
   stills?: unknown;
-  /** Still name → box path of the images built for this compile's exact code; absent when none were built. */
+  /** Still name → box path of the tile directory built for this compile's exact code; absent when none were built. */
   [FIGURE_STILLS_EXPORT]?: unknown;
 }
 
@@ -62,14 +61,6 @@ function parseRuntime(value: unknown): FigureRuntime | null {
 function moduleNotice(imported: FigureModule): NoticeInfo | null {
   if (imported.figureOutdated !== undefined) return { kind: "outdated", detail: imported.figureOutdated };
   return imported.figureError === undefined ? null : { kind: "error", detail: imported.figureError };
-}
-
-/** A canvas-loop module's stills with the file URLs of the images built for its code, or undefined when it declares none. */
-function moduleStills(imported: FigureModule, a: { apiBase: string; card: string }): FigureStills | undefined {
-  if (imported.stills === undefined) return undefined;
-  const paths = readFigureStillPaths(imported[FIGURE_STILLS_EXPORT]);
-  const images = paths === undefined ? undefined : Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, apiRawFileUrl(a.apiBase, path)]));
-  return { decl: imported.stills, images, card: a.card };
 }
 
 export function FigureView({ data, onNavigate, params, mode, caption }: RendererProps) {

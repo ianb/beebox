@@ -27,7 +27,7 @@ export { NoGpuAdapterError } from "../scene/errors.js";
 
 // ── Stills builds (plan:canvas-loop-tiles): one opaque image per declared still, and the manifest ──
 export { buildStills } from "../headless/stills/build.js";
-export { STILL_MANIFEST, readStillManifest, stillFile } from "../scene/stills/manifest.js";
+export { STILL_MANIFEST, readStillManifest, stillTileFile, stillTileFiles } from "../scene/stills/manifest.js";
 export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";
 
 // ── The sketch contract check (`cli run`, `examples check`) ──────────────

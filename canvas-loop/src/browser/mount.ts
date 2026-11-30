@@ -32,6 +32,7 @@ import { preloadImages } from "../scene/images/preload.js";
 import { decodeInBrowser } from "./scene/image-decode.js";
 import { HtmlLayer } from "./html/layer.js";
 import { UnderLayer } from "./stills/layer.js";
+import type { StillImage } from "./stills/layer.js";
 import { localToday } from "../core/today.js";
 
 export { buildTransport, fillWidth, fitRatio, pixelRatioOf, setDensity, sizeCanvas, wireInput } from "./canvas-dom.js";
@@ -69,10 +70,11 @@ export interface AttachSketchOptions {
   /** `u.today`, `"YYYY-MM-DD"` (a bad value fails the start). Default: the viewer's local date when the sketch mounts. */
   today?: string;
   /**
-   * Still name → image URL: images the host built of the sketch's stills. A frame that places one of them
-   * `under: true` shows it as an `<img>` beneath a transparent canvas (`.cl-under`). Absent: every still draws live.
+   * Still name → `{ tiles }`, the URL of the tile directory (ending in `/`) the host built of that still:
+   * `<tiles><k>/<col>-<row>.webp` (plan:canvas-loop-tiles-phase2.subplan). A frame that places one of them
+   * `under: true` shows its tiles beneath a transparent canvas (`.cl-under`). Absent: every still draws live.
    */
-  stillImages?: Readonly<Record<string, string>>;
+  stillImages?: Readonly<Record<string, StillImage>>;
   onFrame: (frame: number) => void;
   /** Streams each recorded input entry as it is dispatched. */
   onEvent?: (entry: EmittedEvent) => void;
@@ -168,7 +170,7 @@ export function attachSketch(canvas: HTMLCanvasElement, opts: AttachSketchOption
     // A lost device stops the figure's keys; its recovery (no message) starts them again.
     const keysNotice = noticeWithKeys(() => state.keys, opts.onNotice);
     // A still the host has an image of shows beneath the canvas; a lost device hides it until a frame draws again.
-    const under = (state.under = UnderLayer.of(canvas, { stills: opts.module.stills, urls: opts.stillImages }));
+    const under = (state.under = UnderLayer.of(canvas, { stills: opts.module.stills, images: opts.stillImages }));
     const onNotice = (message: string | undefined): void => {
       layer.setInert(message !== undefined);
       if (message !== undefined) under?.hide();
@@ -249,8 +251,8 @@ export interface MountSketchOptions {
   seed?: number;
   /** `u.today`, `"YYYY-MM-DD"`, fixed for the figure's life. Default: the viewer's local date when the sketch mounts. */
   today?: string;
-  /** Still name → image URL, shown beneath the canvas (`AttachSketchOptions.stillImages`). Default none: stills draw live. */
-  stillImages?: Readonly<Record<string, string>>;
+  /** Still name → its tile directory, shown beneath the canvas (`AttachSketchOptions.stillImages`). Default none: stills draw live. */
+  stillImages?: Readonly<Record<string, StillImage>>;
   /** Start the rAF loop immediately. Default true; false renders a paused frame 0. */
   autoplay?: boolean;
   /** Development: log cost warnings (`AttachSketchOptions.costWarnings`). Default off. */

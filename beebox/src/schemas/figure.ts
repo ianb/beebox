@@ -169,7 +169,7 @@ export default (cl, { mount, figure }) =>
   At most 4 MB a file and in all, 2048 px a side; \`canvas-loop-draw-images.md\` has the rest.
   Editing only the image needs the figure reloaded.
 - **A large part that never moves (a map's ground) is a \`stills\` export**, drawn live until
-  \`bbx figure stills <card>\` builds its image (after each edit; \`--check\` reports). See \`canvas-loop-stills.md\`.
+  \`bbx figure stills <card>\` builds its tiles (after each edit; \`--check\` reports). See \`canvas-loop-stills.md\`.
 - **Interactive controls come from the module's \`export const params\`**
   (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
   checkboxes, selects, and trigger buttons render automatically.

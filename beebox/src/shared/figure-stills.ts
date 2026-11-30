@@ -11,8 +11,8 @@ import { isRecord } from "./is-record.js";
 export const FIGURE_STILLS_EXPORT = "bbx:stills";
 
 /**
- * Still name → box-relative image path, `_tmp/figure-stills/<fingerprint>/<still>.webp`,
- * for each still the set built. A still the build left live-only is absent;
+ * Still name → box-relative tile directory, `_tmp/figure-stills/<fingerprint>/<still>/`
+ * (ending in `/`; tiles `<k>/<col>-<row>.webp` beneath it), for each still the set built. A still the build left live-only is absent;
  * a published set where every still is live-only is `{}`.
  */
 export type FigureStillPaths = Readonly<Record<string, string>>;
