@@ -28,5 +28,6 @@ export function coerceModule(raw: unknown): PlaygroundModule {
     ...(loaded.sound === undefined ? {} : { sound: loaded.sound }),
     ...(loaded.activity === undefined ? {} : { activity: loaded.activity }),
     ...(loaded.images === undefined ? {} : { images: loaded.images }),
+    ...(loaded.stills === undefined ? {} : { stills: loaded.stills }),
   };
 }

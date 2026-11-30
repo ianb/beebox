@@ -433,6 +433,25 @@ export interface View {
   snapshot(label?: string): void;
 }
 
+/** What a still's `draw` gets: `View` without the calls a still cannot make (they are refused at run time too). */
+export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "snapshot" | "cursor" | "text">;
+
+/**
+ * One still: a part of the scene that depends on nothing. `width` × `height`
+ * in still units; its drawing is clipped to 0..width × 0..height. `scale` is
+ * image texels per unit (default 2; each side × scale at most 8192). `draw`
+ * reads only what the declaration closes over and never reassigns.
+ */
+export interface StillDecl {
+  readonly width: number;
+  readonly height: number;
+  readonly scale?: number;
+  readonly draw: (v: StillView) => Drawing;
+}
+
+/** Optional `stills` export: the sketch's stills by name (`[a-z][a-z0-9-]*`), each drawn by `v.still(name)`. */
+export type StillsDecl = Readonly<Record<string, StillDecl>>;
+
 /** Optional `canvas` export: the drawing surface size (default 400×300). */
 export interface CanvasSize {
   width: number;
@@ -487,6 +506,8 @@ export interface TeaModule<D extends ParamsDecl, M> {
   gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
+  /** Optional: the stills `v.still(name)` draws, each a part of the scene that depends on nothing. */
+  stills?: StillsDecl;
   init(u: Util<D>): M;
   update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
   draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;
