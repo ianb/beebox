@@ -137,7 +137,7 @@ void test("A compile error, a non-canvas-loop figure, and an endless loop each f
   const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, frames: 1, params: {} });
   const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 3000 });
   t.check(result.ok, false);
-  t.check(result.errors, ["stopped after 3 s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, a larger --every, or --timeout)"]);
+  t.check(result.errors, ["stopped after 3 s: an endless loop in init, update or draw, or rendering too slow here (each captured frame is rendered; try fewer frames, fewer snapshots, or --timeout)"]);
 });
 
 // Need 10 of the box-figures plan: esbuild strips types, so the run type-checks

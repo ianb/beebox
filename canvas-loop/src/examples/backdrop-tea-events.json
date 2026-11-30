@@ -1,0 +1,11 @@
+[
+  { "frame": 20, "type": "mousedown", "x": 360, "y": 90 },
+  { "frame": 24, "type": "mousemove", "x": 320, "y": 94 },
+  { "frame": 28, "type": "mousemove", "x": 280, "y": 98 },
+  { "frame": 32, "type": "mousemove", "x": 240, "y": 102 },
+  { "frame": 36, "type": "mousemove", "x": 200, "y": 106 },
+  { "frame": 40, "type": "mousemove", "x": 160, "y": 110 },
+  { "frame": 44, "type": "mouseup", "x": 160, "y": 110 },
+  { "frame": 60, "type": "snapshot", "label": "panned while the boat sails" },
+  { "frame": 250, "type": "snapshot", "label": "the boat moored past the bridge" }
+]

@@ -151,7 +151,7 @@ const CHECKED_EXPORTS = [
   'the export "init"',
   'the export "update"',
   'the export "draw"',
-  "the params, canvas, keys, gestures, images, sound or activity export",
+  "the params, canvas, keys, gestures, images, stills, sound or activity export",
 ] as const;
 
 /**
@@ -174,7 +174,7 @@ function boundarySource(importPath: string): string {
     'export const update: Fn<Contract["update"]> = sketch.update;',
     'export const draw: Fn<Contract["draw"]> = sketch.draw;',
     // The index signature keeps this all-optional target from being a weak type, which a sketch exporting none of these would fail (TS2559).
-    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
+    'export const rest: { readonly [name: string]: unknown; params?: ParamsDecl; canvas?: CanvasSize; keys?: KeysDecl; gestures?: GesturesDecl; images?: Contract["images"]; stills?: Contract["stills"]; sound?: Fn<Contract["sound"]>; activity?: Fn<Contract["activity"]> } = sketch;',
     "",
   ].join("\n");
 }

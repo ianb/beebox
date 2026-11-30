@@ -390,6 +390,8 @@ export interface View {
   pixels(options: PictureOptions & { readonly width: number; readonly height: number }, fill: (image: { data: Uint8ClampedArray; width: number; height: number }) => void): Picture;
   /** The image file the sketch declared as `name` in `export const images`, decoded before frame 0 (docs/draw-images.md). Place it with `place`; its size is `width` × `height`. */
   image(name: string): Picture;
+  /** The still the sketch declared as `name` in `export const stills`: a sized Picture (no deps) clipped to its rectangle. Place it with `place`; `{ under: true }` puts it beneath everything the canvas draws (docs/stills.md). */
+  still(name: string): Picture;
   /** A picture with its top-left at (x, y), under the transforms around it. */
   place(picture: Picture, x: number, y: number, options?: PlaceOptions): DrawingNode;
   /** The paper texture that grainy brushes and `effects.paper` read, for every drawing in `children`. A picture takes its own `paper` option instead. */
@@ -432,6 +434,25 @@ export interface View {
   log(...args: readonly unknown[]): void;
   snapshot(label?: string): void;
 }
+
+/** What a still's `draw` gets: `View` without the calls a still cannot make (they are refused at run time too). */
+export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "snapshot" | "cursor" | "text">;
+
+/**
+ * One still: a part of the scene that depends on nothing. `width` × `height`
+ * in still units; its drawing is clipped to 0..width × 0..height. `scale` is
+ * image texels per unit (default 2; each side × scale at most 8192). `draw`
+ * reads only what the declaration closes over and never reassigns.
+ */
+export interface StillDecl {
+  readonly width: number;
+  readonly height: number;
+  readonly scale?: number;
+  readonly draw: (v: StillView) => Drawing;
+}
+
+/** Optional `stills` export: the sketch's stills by name (`[a-z][a-z0-9-]*`), each drawn by `v.still(name)`. */
+export type StillsDecl = Readonly<Record<string, StillDecl>>;
 
 /** Optional `canvas` export: the drawing surface size (default 400×300). */
 export interface CanvasSize {
@@ -487,6 +508,8 @@ export interface TeaModule<D extends ParamsDecl, M> {
   gestures?: GesturesDecl;
   /** Optional: image files the sketch draws with `v.image(name)`, each imported as its bytes (`import photo from "./photo.png"`). */
   images?: Readonly<Record<string, Uint8Array>>;
+  /** Optional: the stills `v.still(name)` draws, each a part of the scene that depends on nothing. */
+  stills?: StillsDecl;
   init(u: Util<D>): M;
   update(model: DeepReadonly<M>, msg: Msg, u: Util<D>): M;
   draw(v: View, model: DeepReadonly<M>, p: ParamValues<D>): RootDrawing;

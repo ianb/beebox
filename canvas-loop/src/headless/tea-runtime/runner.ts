@@ -36,6 +36,10 @@ import { htmlLineNote } from "./html-line.js";
 import { DEFAULT_TODAY, todayProblem } from "../../core/today.js";
 import type { TeaRunOptions } from "./run-options.js";
 
+/** The guards a sketch call runs under, and the headless image decoder, for the other code that calls a sketch's functions (a stills build). */
+export { withGuards } from "./guards.js";
+export { decodeHeadless } from "./image-decode.js";
+
 const DEFAULT_CANVAS: CanvasSize = { width: 400, height: 300 };
 
 export type { TeaRunOptions };
@@ -299,7 +303,7 @@ function runMeta(options: TeaRunOptions, adapter: string | undefined): RunMeta {
 async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder; getParams: () => ParamValues<ParamsDecl>; images: Map<string, PixelsVersion> }): Promise<FrameSurface | undefined> {
   const { module } = options;
   const size = module.canvas ?? DEFAULT_CANVAS;
-  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), outline: options.outline === true, hits: options.hits === true };
+  const common = { ...size, host: a.recorder, decl: module.params, getParams: a.getParams, images: a.images, imageNames: Object.keys(module.images ?? {}), ...(module.stills === undefined ? {} : { stills: module.stills }), outline: options.outline === true, hits: options.hits === true };
   // Loaded only here: the scene surface opens Dawn, a native module (`webgpu`).
   const { openSceneSurface } = await import("../scene/surface.js");
   return openSceneSurface({
@@ -341,7 +345,7 @@ export async function teaRun(options: TeaRunOptions): Promise<RunResult> {
     if (undeclared !== undefined) throw undeclared;
     const state = { params: guardParams(module.params, startParams(module.params, options.initialParams ?? {})) };
     const ratio = options.ratio ?? 1;
-    const recorder = new FrameRecorder({ outDir: options.outDir, frames: options.frames, every: options.every, ratio, ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
+    const recorder = new FrameRecorder({ outDir: options.outDir, frames: options.frames, every: options.every, ratio, ...(options.snapshotsOnly === true ? { snapshotsOnly: true } : {}), ...(options.zooms === undefined ? {} : { zooms: options.zooms }) });
     const images = new Map<string, PixelsVersion>();
     const surface = await openSurface(options, { recorder, getParams: () => state.params, images });
     if (surface === undefined) noAdapter(options);

@@ -19,18 +19,23 @@ import { isTrashedCard } from "../../../lib/paths/core.js";
 import { resolveAttachRef } from "../../../shared/attach-path.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { bundleView } from "../../../webapp/views/compiler/compile.js";
+import { boxTmpProblem, outPathProblem, reserveOut } from "./out-path.js";
 
 /** What the child runs: everything already resolved to absolute paths. */
 export interface FigureJob {
   compiled: string;
   sketchPath: string;
-  /** The card's stable output directory; `runFigureJob` points the child at a private one and renames it here. */
+  /** The card's stable output directory, or `--out`'s reserved empty one; `runFigureJob` points the child at a private one and renames it here. */
   outDir: string;
+  /** With `--out`: this run's private staging folder beside `outDir`; the child writes its `out/`, published by one rename (`out-path.ts`). */
+  staging: string | undefined;
   events: string | undefined;
   frames: number | undefined;
   /** `--date` for `u.today`; without it, the events file's `today` line or canvas-loop's default. */
   date: string | undefined;
   every: number;
+  /** Capture snapshot frames only (and every `every`-th), or the last frame when no snapshot ran; false with `--input-frames`. */
+  snapshotsOnly: boolean;
   /** Write scene outlines into the transcript: every captured frame (true), the first ("first"), or none (false). */
   scene: boolean | "first";
   /** Card `params:` defaults (typed) and `--params` values (strings, typed by the child against the module). */
@@ -47,12 +52,27 @@ export interface FigureRunResult {
   transcript?: string;
   framesRun?: number;
   imageCount?: number;
+  /** Each captured frame with its snapshot labels and box-relative image path, in order. */
+  snapshots?: FigureSnapshot[];
+  /** The render child's peak resident memory: its own `maxRSS` when it exited, or the parent's Linux `VmHWM` sample when the parent stopped it. */
+  peak?: { bytes: number; source: "child" | "sampled" };
+  /** Seconds from the start of the card's preparation to the end of publishing. */
+  elapsedSeconds?: number;
   errors: string[];
   warnings: string[];
   /** Run notes that are neither errors nor sketch warnings, such as "memory guard off: no cgroup limit". */
   notes?: string[];
   /** Type errors in files the entry imports, by file; `figure run` prints each file's once per run. */
   shared?: SharedTypeErrors;
+}
+
+/** One captured frame in a run's list. `unchanged`: the image is an earlier frame's file; `fallback`: the last frame, captured because the script ran no snapshot. */
+export interface FigureSnapshot {
+  frame: number;
+  labels: string[];
+  file: string;
+  unchanged: boolean;
+  fallback?: boolean;
 }
 
 /** Type errors in files other than a figure's entry, by box-relative file. */
@@ -78,7 +98,7 @@ function insideBox(boxRoot: string, abs: string): boolean {
 }
 
 /** A box path to `card`, checked: inside the box, a canvas-loop figure card. */
-async function readFigureCard(boxRoot: string, card: string): Promise<{ rel: string; frontmatter: Record<string, unknown> }> {
+export async function readFigureCard(boxRoot: string, card: string): Promise<{ rel: string; frontmatter: Record<string, unknown> }> {
   const abs = path.resolve(boxRoot, card);
   const rel = path.relative(boxRoot, abs);
   if (rel.startsWith("..") || path.isAbsolute(rel)) throw new FigureRunError({ detail: `${card}: not inside this box` });
@@ -95,7 +115,7 @@ async function readFigureCard(boxRoot: string, card: string): Promise<{ rel: str
 
 
 /** Resolve an `attach/…` ref against the card, or a box path; must exist. */
-function boxFile(args: { boxRoot: string; cardRel: string; ref: string; what: string }): string {
+export function boxFile(args: { boxRoot: string; cardRel: string; ref: string; what: string }): string {
   const { boxRoot, cardRel, ref, what } = args;
   const rel = resolveAttachRef(cardRel.split(path.sep).join("/"), ref) ?? ref;
   const abs = path.resolve(boxRoot, rel);
@@ -123,7 +143,7 @@ function cardDefaults(frontmatter: Record<string, unknown>): Record<string, stri
 }
 
 /** Type-check the entry against the sketch contract (`core/figure-sketch-check.ts`); a failure stops the run. */
-async function checkEntryTypes(boxRoot: string, entry: string): Promise<void> {
+export async function checkEntryTypes(boxRoot: string, entry: string): Promise<void> {
   let check: FigureSketchCheck;
   try {
     check = await checkFigureSketch(boxRoot, entry);
@@ -175,11 +195,17 @@ export async function prepareFigureJob(args: {
   /** `--date`, `YYYY-MM-DD`. */
   date?: string;
   every?: number;
+  /** `--input-frames`: today's capture of frame 0, the last frame and each frame with input, a param or a log line. */
+  inputFrames?: boolean;
+  /** `--out`: a new box-relative folder under `_tmp/` for this run's output, created here and never replaced. */
+  out?: string;
   scene?: boolean | "first";
   params: Record<string, string>;
 }): Promise<{ cardRel: string; job: FigureJob }> {
   const { boxRoot } = args;
   if (args.date !== undefined) checkDate(args.date);
+  const outProblem = args.out === undefined ? null : outPathProblem(args.out);
+  if (outProblem !== null) throw new FigureRunError({ detail: outProblem });
   const { rel, frontmatter } = await readFigureCard(boxRoot, args.card);
   const entryRef = frontmatter["entry"];
   if (typeof entryRef !== "string" || entryRef === "") throw new FigureRunError({ detail: `${rel}: no entry` });
@@ -190,6 +216,9 @@ export async function prepareFigureJob(args: {
   // Box-area names (`_content`, …) are reserved below the root, even under _tmp: drop the underscore.
   const outName = rel.replace(/\.figure\.card$/u, "").split(path.sep).map((segment) => segment.replace(/^_+/u, ""));
   const runDir = path.join(boxRoot, RUN_DIR, ...outName);
+  // Before any folder is made through it: a `_tmp` that links outside the box (or to its root) is refused.
+  const tmpProblem = await boxTmpProblem(boxRoot);
+  if (tmpProblem !== null) throw new FigureRunError({ detail: tmpProblem });
   await fs.mkdir(runDir, { recursive: true });
   // A run replaces `out` here: refuse a directory that a symlink leads outside the box.
   if (!insideBox(boxRoot, runDir) || (await fs.lstat(runDir)).isSymbolicLink()) throw new FigureRunError({ detail: `${path.relative(boxRoot, runDir)}: links outside this box` });
@@ -198,12 +227,19 @@ export async function prepareFigureJob(args: {
   const jobDir = path.join(runDir, `job-${randomUUID()}`);
   await fs.mkdir(jobDir);
   const compiled = path.join(jobDir, "entry.mjs");
+  let reserved: { target: string; staging: string } | undefined;
   try {
     // Written at `compiled`: the source map's paths are relative to it, so a warning names the entry's own line.
     const { output } = await bundleView(entry, { target: "node", cache: false, outfile: compiled, images: true }).catch((error: unknown) => {
       throw new FigureRunError({ detail: `compiling ${path.relative(boxRoot, entry)} failed:\n${error instanceof Error ? error.message : String(error)}` });
     });
     await fs.writeFile(compiled, output);
+    // Last, so a failed type check or compile reserves nothing.
+    if (args.out !== undefined) {
+      const out = await reserveOut(boxRoot, args.out);
+      if ("problem" in out) throw new FigureRunError({ detail: out.problem });
+      reserved = out;
+    }
   } catch (error) {
     await fs.rm(jobDir, { recursive: true, force: true });
     throw error;
@@ -213,11 +249,13 @@ export async function prepareFigureJob(args: {
     job: {
       compiled,
       sketchPath: path.relative(boxRoot, entry),
-      outDir: path.join(runDir, "out"),
+      outDir: reserved?.target ?? path.join(runDir, "out"),
+      staging: reserved?.staging,
       events,
       frames: args.frames,
       date: args.date,
-      every: args.every ?? 30,
+      every: args.every ?? 0,
+      snapshotsOnly: args.inputFrames !== true,
       scene: args.scene ?? false,
       cardDefaults: cardDefaults(frontmatter),
       cardParams: cardParamDecls(frontmatter).map((p) => p.name),

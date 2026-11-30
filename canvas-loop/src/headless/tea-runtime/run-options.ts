@@ -17,6 +17,8 @@ export interface TeaRunOptions {
   today?: string;
   fps: number;
   every: number;
+  /** Capture only snapshot frames (and every `every`-th), or the last frame when there is no snapshot: `RecorderDeps.snapshotsOnly`. */
+  snapshotsOnly?: boolean;
   /** Regions to write as enlarged crops beside every captured frame (`--zoom`). */
   zooms?: readonly Zoom[];
   /** Add a timing summary line to the transcript (`--timing`); the scene renderer adds its counts per captured frame. */

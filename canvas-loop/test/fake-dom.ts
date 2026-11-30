@@ -28,6 +28,7 @@ export class FakeElement {
   tabIndex = -1;
   title = "";
   clientWidth = 0;
+  clientHeight = 0;
   offsetLeft = 0;
   offsetTop = 0;
   offsetWidth = 0;
@@ -94,6 +95,25 @@ export class FakeElement {
   scrollIntoView(): void {
     this.calls.push("scrollIntoView");
   }
+  /** Insert `kid` as this element's first child. */
+  prepend(kid: FakeElement): void {
+    kid.remove();
+    kid.parent = this;
+    this.children.unshift(kid);
+  }
+  get parentElement(): FakeElement | null {
+    return this.parent;
+  }
+  /** The element's classes, as `className` holds them. */
+  readonly classList = {
+    contains: (name: string): boolean => this.className.split(" ").includes(name),
+    add: (name: string): void => {
+      if (!this.classList.contains(name)) this.className = `${this.className} ${name}`.trim();
+    },
+    remove: (name: string): void => {
+      this.className = this.className.split(" ").filter((c) => c !== "" && c !== name).join(" ");
+    },
+  };
   /** Insert `kid` right after this element in its parent. */
   after(kid: FakeElement): void {
     const parent = this.parent;

@@ -20,3 +20,12 @@ Two ways to meet the need, and they differ in cost:
 - A larger or per-zoom image budget. It keeps the current declared-file model, but raises the memory a figure can hold and the bytes a card stores.
 
 Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-lit-group-shades-cached-picture.md) and [large picture pan cost](2026-11-27-canvas-loop-large-picture-pan-cost.md). Design context: [canvas-loop images plan](../../beebox/docs/plans/canvas-loop-images.md) and [canvas-loop memory plan](../../beebox/docs/plans/canvas-loop-memory.md).
+
+## Partly resolved (2026-11-30)
+
+Phase 1 of the [canvas-loop stills plan](../../beebox/docs/plans/canvas-loop-tiles.md) landed: a sketch declares parts that never move as stills, the host builds them once into WebP images (`bbx figure stills <card>`), and the browser shows an opaque bottom still under the canvas. This issue stays open for what Phase 2 owes:
+
+- Browser memory does not fall at scale 4 (the image still costs decoded memory).
+- For one frame after a resize, the image and the canvas can be misregistered.
+- The image fingerprint covers every imported file, so any edit invalidates it. The boxholder decided this stays a browser console warning; no narrowing planned now.
+
