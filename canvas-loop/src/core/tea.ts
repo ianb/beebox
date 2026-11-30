@@ -436,7 +436,7 @@ export interface View {
 }
 
 /** What a still's `draw` gets: `View` without the calls a still cannot make (they are refused at run time too). */
-export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "snapshot" | "cursor" | "text">;
+export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "snapshot" | "cursor" | "text" | "textWidth" | "textBounds">;
 
 /**
  * One still: a part of the scene that depends on nothing. `width` × `height`
