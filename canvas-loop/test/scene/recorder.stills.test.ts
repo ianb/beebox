@@ -74,6 +74,10 @@ test("inside a still's draw: v.width and v.height are its size, noise has seed 0
   };
   // eslint-disable-next-line no-restricted-syntax -- a StillView has no `text`; the runtime refuses the call a cast reaches
   refused((v) => (v as View).text("hi", { x: 0, y: 0 }), /v\.text inside a still's draw: the image is drawn with other fonts/u);
+  // eslint-disable-next-line no-restricted-syntax -- a StillView has no text measuring; the runtime refuses the call a cast reaches
+  refused((v) => v.rect(0, 0, (v as View).textWidth("Bridge"), 5, { fill: "#000" }), /v\.textWidth inside a still's draw: a build measures with other fonts/u);
+  // eslint-disable-next-line no-restricted-syntax -- as above
+  refused((v) => v.rect(0, 0, (v as View).textBounds("Bridge", { x: 0, y: 0 }).w, 5, { fill: "#000" }), /v\.textBounds inside a still's draw/u);
   refused((v) => v.rect(0, 0, 5, 5, { fill: "#000", name: "lot" }), /still "s" holds the name "lot": a still takes no pointer and holds no text/u);
   refused((v) => v.at({ name: "zone" }, v.rect(0, 0, 5, 5, { fill: "#000" })), /holds the name "zone"/u);
   refused((v) => v.place(v.picture({ key: "named", width: 5, height: 5 }, () => v.rect(0, 0, 5, 5, { fill: "#000", name: "inner" })), 0, 0), /holds the name "inner"/u);
