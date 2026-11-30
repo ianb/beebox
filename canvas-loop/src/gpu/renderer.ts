@@ -110,14 +110,17 @@ export class GpuRenderer {
    * to compile instead of throwing, `off` turns every shader effect off, and
    * `ran` hears each one drawn. `meshes: false` (tests of the tile path) draws
    * every picture through kept tiles, never from meshes (meshes.ts).
+   * `rasterTile` sets the side of a kept picture tile in device px (default
+   * 2048, rasters.ts): the stills build, which draws each chunk once, uses
+   * tiles near its chunk's size so a frame draws and holds less.
    */
-  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean }) {
+  constructor(gpu: GpuHandle, options?: { timing?: boolean; caches?: boolean; peaks?: boolean; brushLimit?: number | undefined; fullBlur?: boolean; shaders?: { drop?: boolean; off?: () => boolean; ran?: () => void }; meshes?: boolean; rasterTile?: number }) {
     const caches = options?.caches ?? true;
     this.#fullBlur = options?.fullBlur ?? false;
     this.#measurePeaks = options?.peaks ?? false;
     this.#expander = new BrushExpander({ enabled: caches });
     this.#kept = new KeptValues(caches);
-    this.#rasters = new RasterCache(gpu.device, caches);
+    this.#rasters = new RasterCache(gpu.device, { enabled: caches, tile: options?.rasterTile });
     this.#timer = options?.timing === true && gpu.timestamps ? new PassTimer(gpu.device) : undefined;
     this.#gpu = gpu;
     this.#pool = new TexturePool(gpu.device);

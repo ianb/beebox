@@ -22,7 +22,7 @@ import { heightOf, widthOf } from "./jobs.js";
 import { GpuRenderError } from "../scene/errors.js";
 import { viewBudget } from "./view-budget.js";
 
-/** Tile side in device pixels. */
+/** Tile side in device pixels (a renderer's `rasterTile` option sets its own). */
 export const TILE = 2048;
 /** The largest side of a texture: a picture drawn as one layer must fit. */
 const TILE_MAX = 8192;
@@ -47,38 +47,38 @@ export function wholeLayer(grid: readonly R[], a: { raster: string; name: string
 const PHASE_MARGIN = 16;
 
 /**
- * The tile grid's phase for a picture drawing over `reach` (raster space), modulo TILE; [0, 0] when it draws nothing.
+ * The tile grid's phase for a picture drawing over `reach` (raster space), modulo `tile` (a renderer's raster tile side); [0, 0] when it draws nothing.
  * A reach that fits one tile is centered in it, so the lowered raster, which reaches past `versionReach` by effects'
  * rounding, a blur's widest axis and glyph overshoot, keeps the most room either side; a larger one starts
  * `PHASE_MARGIN` before its corner.
  */
-export function gridPhase(reach: R): readonly [number, number] {
+export function gridPhase(reach: R, tile: number): readonly [number, number] {
   if (!(reach.x0 < reach.x1 && reach.y0 < reach.y1)) return [0, 0];
   const at = (lo: number, hi: number): number => {
     const width = Math.ceil(hi) - Math.floor(lo);
-    const start = Math.floor(lo) - (width < TILE ? Math.floor((TILE - width) / 2) : PHASE_MARGIN);
-    return ((start % TILE) + TILE) % TILE;
+    const start = Math.floor(lo) - (width < tile ? Math.floor((tile - width) / 2) : PHASE_MARGIN);
+    return ((start % tile) + tile) % tile;
   };
   return [at(reach.x0, reach.x1), at(reach.y0, reach.y1)];
 }
 
 /** The tiles of the grid at `phase` along one axis that [lo, hi) touches: a bounded count, so coordinates too large to step by a tile (2^64) end; a tile that rounds to nothing is dropped. */
-function spans(...[lo, hi, phase]: [number, number, number]): [number, number][] {
-  const first = Math.floor((lo - phase) / TILE);
-  const count = Math.ceil((hi - lo) / TILE) + 1;
+function spans(...[lo, hi, phase, tile]: [number, number, number, number]): [number, number][] {
+  const first = Math.floor((lo - phase) / tile);
+  const count = Math.ceil((hi - lo) / tile) + 1;
   const out: [number, number][] = [];
   for (let k = 0; k < count; k++) {
-    const [a, b] = [phase + (first + k) * TILE, phase + (first + k + 1) * TILE];
+    const [a, b] = [phase + (first + k) * tile, phase + (first + k + 1) * tile];
     if (!(a < hi)) break;
     if (a < b && (out.length === 0 || a > (out.at(-1)?.[0] ?? -Infinity))) out.push([a, b]);
   }
   return out;
 }
 
-/** The tiles of the grid at `phase` (raster space) that `r` touches. */
-export function tilesOver(r: R, phase: readonly [number, number]): R[] {
-  const xs = spans(r.x0, r.x1, phase[0]);
-  return spans(r.y0, r.y1, phase[1]).flatMap(([y0, y1]) => xs.map(([x0, x1]) => ({ x0, y0, x1, y1 })));
+/** The tiles of the grid at `phase` (raster space), `tile` device px across, that `r` touches. */
+export function tilesOver(r: R, grid: { readonly phase: readonly [number, number]; readonly tile: number }): R[] {
+  const xs = spans(r.x0, r.x1, grid.phase[0], grid.tile);
+  return spans(r.y0, r.y1, grid.phase[1], grid.tile).flatMap(([y0, y1]) => xs.map(([x0, x1]) => ({ x0, y0, x1, y1 })));
 }
 /** The most bytes of kept raster textures before the least recently placed are destroyed (view-budget.ts). */
 const CEILING = 256 * 1024 * 1024;
@@ -103,10 +103,14 @@ export class RasterCache {
   #budget = CEILING;
   hits = 0;
   drawn = 0;
+  /** The grid's tile side in device px. */
+  readonly tile: number;
 
-  constructor(device: GPUDevice, enabled: boolean) {
+  /** `tile`: the grid's tile side, TILE when absent. */
+  constructor(device: GPUDevice, a: { enabled: boolean; tile: number | undefined }) {
     this.#device = device;
-    this.#enabled = enabled;
+    this.#enabled = a.enabled;
+    this.tile = a.tile ?? TILE;
   }
 
   /** A new frame on a view of `view` device px. */

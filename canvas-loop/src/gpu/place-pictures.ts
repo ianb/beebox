@@ -19,7 +19,7 @@ import type { ClipMask, Item, Job, R } from "./jobs.js";
 import { EMPTY, inter, isEmpty, pad } from "./jobs.js";
 import { readsSurroundings } from "./picture-reads.js";
 import type { RasterCache } from "./rasters.js";
-import { gridPhase, tilesOver, wholeLayer } from "./rasters.js";
+import { TILE, gridPhase, tilesOver, wholeLayer } from "./rasters.js";
 import { clipBox, fillRings } from "./rings.js";
 import { TurnedLayers, fixedWindow } from "./turns.js";
 import type { WorkTally } from "./work.js";
@@ -113,7 +113,8 @@ export class PicturePlacer<H extends PlaceTarget> {
     // The grid starts at the corner of what the picture draws, so a small picture drawn across its origin is one tile
     // and its placements batch. One that reads its surroundings keeps the origin grid: its one layer must fit TILE_MAX.
     const reads = readsSurroundings(v);
-    const grid = tilesOver(vis, reads ? [0, 0] : gridPhase(versionReach(v, rm)));
+    const side = reads ? TILE : this.#rasters.tile;
+    const grid = tilesOver(vis, { phase: reads ? [0, 0] : gridPhase(versionReach(v, rm), side), tile: side });
     const tiles = reads ? [wholeLayer(grid, { raster, name: v.key })] : grid.map((t) => ({ key: `${raster}|${t.x0},${t.y0}`, tile: t }));
     for (const { key, tile } of tiles) {
       const job = this.#tileJob(v, { key, region: { visible: tile, seen: tile }, rm, ground, here });
