@@ -3,8 +3,8 @@
 // canvas frame is submitted. `.cl-under` is the stage's first child, over the
 // canvas's box at `z-index: -1` inside the stage's isolated stacking context,
 // so the canvas, placed inputs, the keyboard pill and the HTML layer keep
-// their stacking. Its background is the frame's background color (or the
-// canvas's own). While it shows, the stage's `cl-stage-under` class makes the
+// their stacking. Its background is the canvas's own color with the frame's
+// background color painted over it. While it shows, the stage's `cl-stage-under` class makes the
 // canvas's background transparent; hiding it (a lost device, a failed
 // figure, a frame with no under still) restores it. figure.css styles it.
 import type { StillsDecl } from "../../core/tea.js";
@@ -79,7 +79,8 @@ export class UnderLayer {
     css(this.element, { property: "top", value: `${String(c.offsetTop)}px` });
     css(this.element, { property: "width", value: `${String(c.offsetWidth)}px` });
     css(this.element, { property: "height", value: `${String(c.offsetHeight)}px` });
-    css(this.element, { property: "background-color", value: under.background ?? "" });
+    // The frame's color over the layer's own backing (the canvas's #05070d, figure.css), as the live canvas paints it over its CSS background.
+    css(this.element, { property: "background-image", value: under.background === undefined ? "" : `linear-gradient(${under.background}, ${under.background})` });
     const scale = decl.scale ?? DEFAULT_STILL_SCALE;
     const img = this.#image(under.still, { url, texels: stillTexels({ width: decl.width, height: decl.height, scale }) });
     const t = underTransform({ matrix: under.matrix, backing: under, box: { width: c.clientWidth, height: c.clientHeight }, still: { scale } });
