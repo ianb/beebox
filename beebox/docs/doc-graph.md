@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-11-30T13:48:27Z
-Total documents: 761
+Generated: 2026-11-30T18:48:47Z
+Total documents: 762
 
 ## Issues
 
@@ -3177,7 +3177,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 48 lines | current reference
+Title: "What's new in Bee Box" | 49 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -10244,7 +10244,7 @@ References:
 Title: "canvas-loop memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 256 lines | proposal | partial
 
 Referenced by:
-- docs/plans/figure-run-compare.md:284 (link) — - Memory queuing, `--scale 0.5`, and tiles: owned by [canvas-loop-memory.md](canvas-loop-memory.md) and [canvas-loop-til
+- docs/plans/figure-run-compare.md:290 (link) — - Memory queuing, `--scale 0.5`, and tiles: owned by [canvas-loop-memory.md](canvas-loop-memory.md) and [canvas-loop-til
 - ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
 - ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-lit-group-shades-cached-picture.md) and
 
@@ -10298,16 +10298,31 @@ References:
 - → ../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md (frontmatter)
 - → docs/plans/canvas-loop-motion.md (mention)
 
+#### docs/plans/canvas-loop-tiles-phase2.subplan.md
+
+Title: "canvas-loop stills Phase 2: tiled levels" | 188 lines | proposal | partial
+
+Referenced by:
+- docs/plans/canvas-loop-tiles.md:12 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
+- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:28 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
+
+References:
+- → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (frontmatter)
+- → docs/plans/canvas-loop-tiles.md (link)
+- → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (link)
+
 #### docs/plans/canvas-loop-tiles.md
 
 Title: "canvas-loop stills: a host-built image under the canvas" | 481 lines | proposal | partial
 
 Referenced by:
+- docs/plans/canvas-loop-tiles-phase2.subplan.md:12 (link) — Phase 1 of [canvas-loop stills](canvas-loop-tiles.md) builds each still as one WebP image and shows it under the canvas.
 - docs/plans/figure-run-compare.md:14 (link) — **Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`,
 - ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:26 (link) — Phase 1 of the [canvas-loop stills plan](../../beebox/docs/plans/canvas-loop-tiles.md) landed: a sketch declares parts t
 
 References:
 - → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (frontmatter)
+- → docs/plans/canvas-loop-tiles-phase2.subplan.md (link)
 - → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (link)
 - → ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md (link)
 - → docs/plans/figure-run-compare.md (mention)
@@ -10760,7 +10775,7 @@ References:
 
 #### docs/plans/figure-run-compare.md
 
-Title: "Figure runs: snapshot-only captures, kept output, and version comparison" | 320 lines | proposal | partial
+Title: "Figure runs: snapshot-only captures, kept output, and version comparison" | 326 lines | proposal | partial
 
 Referenced by:
 - docs/plans/canvas-loop-tiles.md:18 (mention) — Version comparison: see `figure-run-compare.md` (separate plan).
