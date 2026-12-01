@@ -87,6 +87,13 @@ export type TranscriptionEvent =
    */
   | { type: "TRANSCRIPTION_DONE"; text?: string; words?: FinalWord[] | null; recording: PendingRecording }
   | { type: "SERVER_ERROR"; message: string }
+  /**
+   * On-device live text gave up for the segment. The machine closes the mic
+   * like the idle close, held or not: unlike a lost network service, the
+   * recording would go on showing no text and hearing no spoken commands.
+   * `message` is the notice ({@link LIVE_TEXT_GAVE_UP_NOTICE}).
+   */
+  | { type: "LIVE_TEXT_GAVE_UP"; message: string }
   /** Raised by the machine itself: the segment brought no new words for `NO_LIVE_TEXT_TIMEOUT_MS`. */
   | { type: "IDLE_TIMEOUT" }
   | { type: "SETUP_ERROR"; message: string };
@@ -96,9 +103,9 @@ export interface MaxDurationReached {
   type: "maxDurationReached";
 }
 
-/** Emitted: the idle close ended the segment, so the voice turn ends with it. */
-export interface IdleClosed {
-  type: "idleClosed";
+/** Emitted: the machine closed the mic on its own (idle, or live text gave up), so the voice turn ends with it. */
+export interface MicAutoClosed {
+  type: "micAutoClosed";
 }
 
 /** Input the machine hands the actor for one segment. */
@@ -137,6 +144,9 @@ export const NO_LIVE_TEXT_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** Shown after the idle close, so a closed mic is not mistaken for a lost one. */
 export const IDLE_CLOSE_NOTICE = "Mic closed — no new words for 5 minutes";
+
+/** Shown after on-device live text gave up and closed the mic. */
+export const LIVE_TEXT_GAVE_UP_NOTICE = "Mic closed — on-device live text stopped working";
 
 const withoutGapMarkers = (text: string) => text.split(LIVE_GAP_MARKER).join(" ").replace(/\s+/g, " ").trim();
 
