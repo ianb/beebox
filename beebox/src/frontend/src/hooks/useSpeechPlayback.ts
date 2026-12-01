@@ -80,7 +80,7 @@ export function useSpeechPlayback(options?: SpeechPlaybackOptions): SpeechPlayba
     async ({ messageId, segments, baseIndex }: PlaySegmentsOptions) => {
       if (playedMessagesRef.current.has(messageId)) return;
       playedMessagesRef.current.add(messageId);
-      send({ type: "PLAY", messageId, segments, baseIndex: baseIndex === undefined ? 0 : baseIndex, ttsClient });
+      send({ type: "PLAY", messageId, segments, baseIndex: baseIndex === undefined ? 0 : baseIndex, ttsClient, requested: false });
     },
     [ttsClient, send]
   );
@@ -99,7 +99,7 @@ export function useSpeechPlayback(options?: SpeechPlaybackOptions): SpeechPlayba
       // Bypasses the played-message dedupe in playSegments so replay always
       // works, even for a message we already auto-played once.
       send({ type: "STOP", ttsClient });
-      send({ type: "PLAY", messageId, segments: slice, baseIndex: start, ttsClient });
+      send({ type: "PLAY", messageId, segments: slice, baseIndex: start, ttsClient, requested: true });
     },
     [ttsClient, send]
   );

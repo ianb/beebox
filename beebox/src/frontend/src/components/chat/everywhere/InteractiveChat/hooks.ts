@@ -6,34 +6,23 @@
  */
 
 import { errorMessage } from "@shared/error-guards";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import { getChatHistory, type SessionEntry } from "../../../../api";
 import { trpcClient } from "../../../../lib/trpc/client";
 import { chatTailSlice } from "../../../../machines/chatMachine/machine.js";
 import { toastError } from "../../../ui/toast-store";
 import type { ChatSchedule } from "@core/chat/schedules/core.js";
-import { readStoredFlag, writeStoredFlag, type StoredFlag } from "../../../../lib/stored-flag";
+import { chatMute } from "../../../../lib/audio/chat-mute";
 
 interface ChatSendFn {
   (event: { type: "SET_MESSAGES"; messages: SessionEntry[]; sessionId: string | null }): void;
 }
 
-export const CHAT_MUTED: StoredFlag = { storage: () => (typeof window === "undefined" ? null : localStorage), key: "chat-muted" };
-
-/**
- * Mute toggle persisted to localStorage (key `chat-muted`). SSR-safe initial
- * read.
- */
+/** The voice control's view of the page's one mute value (`lib/audio/chat-mute.ts`). */
 export function useChatMute() {
-  const [muted, setMuted] = useState<boolean>(() => readStoredFlag(CHAT_MUTED));
-  const handleToggleMute = useCallback(() => {
-    setMuted((prev) => {
-      const next = !prev;
-      writeStoredFlag(CHAT_MUTED, next);
-      return next;
-    });
-  }, []);
-  return { muted, handleToggleMute };
+  const store = chatMute();
+  const muted = useSyncExternalStore(store.subscribe, store.get, () => false);
+  return { muted, handleToggleMute: store.toggle };
 }
 
 /**
