@@ -21,6 +21,9 @@
  * See `issues/closed/bugs/2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md`.
  */
 
+import type { Operation, TRPCClientError, TRPCLink } from "@trpc/client";
+import type { AnyRouter } from "@trpc/server";
+import { observable, type Unsubscribable } from "@trpc/server/observable";
 import { isRecord } from "@shared/is-record";
 
 const BOX_UNREACHABLE_MESSAGE = "The box did not answer — it may be restarting. Try again in a moment.";
@@ -81,6 +84,18 @@ function classifyBodyFailures(body: ReadableStream<Uint8Array>): ReadableStream<
   });
 }
 
+const answerListeners = new Set<() => void>();
+
+/**
+ * Call `listener` each time `fetchFromBox` gets a response that is not a
+ * gateway's: the box itself answered, so a request waiting out a retry delay
+ * can go now (below). Returns the unsubscribe.
+ */
+export function onBoxAnswered(listener: () => void): () => void {
+  answerListeners.add(listener);
+  return () => { answerListeners.delete(listener); };
+}
+
 /** `fetch`, with an unreachable box turned into a `BoxUnreachableError`. */
 export async function fetchFromBox(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   let response: Response;
@@ -92,6 +107,7 @@ export async function fetchFromBox(input: RequestInfo | URL, init?: RequestInit)
     throw e;
   }
   if (GATEWAY_STATUSES.has(response.status)) throw new BoxUnreachableError({ status: response.status });
+  for (const listener of [...answerListeners]) listener();
   if (response.body === null) return response;
   const { status, statusText, headers } = response;
   return new Response(classifyBodyFailures(response.body), { status, statusText, headers });
@@ -118,11 +134,16 @@ export function isBoxUnreachable(error: unknown): boolean {
 }
 
 /**
- * The wait before each retry, in order. A production deploy keeps the site
- * down for about 160-190 s (the deploy page's measured windows), and a request
- * can land at its very start, so the schedule spans ~211 s before giving up.
- * Past that the person sees the message and nothing retries on a timer —
- * nothing retries forever.
+ * The longest wait before each retry, in order. A production deploy keeps the
+ * site down for about 160-190 s (the deploy page's measured windows), and a
+ * request can land at its very start, so the schedule spans ~211 s before
+ * giving up. Past that the person sees the message and nothing retries on a
+ * timer — nothing retries forever.
+ *
+ * These are ceilings, not the usual wait: a retry goes as soon as the box
+ * answers anything (below). Without that, a query that failed
+ * during a restart waited out its 30 s step after the box was back, and a
+ * menu that opened on it showed "Loading…" for a minute or more.
  */
 const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000, 30_000, 30_000, 30_000];
 /** How many retries follow the first attempt. */
@@ -152,4 +173,163 @@ export function shouldRetryOperation(
 ): boolean {
   const retryable = type === "query" || (type === "mutation" && idempotent);
   return retryable && attempts <= MAX_RETRIES && unreachableCause(error) !== null;
+}
+
+// ## Retrying as soon as the box is back
+
+/*
+ * Retry a request the box did not answer, and retry it as soon as the box is
+ * back rather than when its backoff step ends.
+ *
+ * tRPC's own `retryLink` waits a fixed delay per attempt. The schedule
+ * (`retryDelayMs`, above) has to reach 30 s steps to span a deploy
+ * without hammering the gateway, so a query that failed while the box was
+ * restarting kept waiting up to 30 s after the box was serving again. A menu
+ * opened during that wait showed "Loading…" for a minute or more.
+ *
+ * Here each wait is shared with `BoxRecovery`: it ends at its scheduled time or
+ * the moment the box answers, whichever comes first. The box "answers" when any
+ * request gets a response that is not a gateway's (`onBoxAnswered`), or when
+ * the recovery probe, which runs only while some request is waiting, reaches
+ * it. Attempts are still counted, so the give-up point is unchanged.
+ *
+ * Subscriptions never reach this link (`wsLink` reconnects on its own), so it
+ * does not carry tRPC's `lastEventId` resume.
+ */
+
+/**
+ * The waits for retries, and the one probe that ends them early. Each instance
+ * keeps its own waiters; the app has one (`client.ts`).
+ */
+export class BoxRecovery {
+  private readonly waiters = new Set<() => void>();
+  private readonly probe: () => Promise<boolean>;
+  private readonly probeEveryMs: number;
+  private probeTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Bumped by each start and stop, so a probe still out from an earlier loop does not continue it. */
+  private probeLoop = 0;
+  private probeRunning = false;
+
+  /**
+   * @param probe asks the box something cheap; true when it answered. Runs
+   *   every `probeEveryMs` while at least one retry is waiting, never
+   *   overlapping itself, and not at all otherwise.
+   */
+  constructor(opts: { probe: () => Promise<boolean>; probeEveryMs: number }) {
+    this.probe = opts.probe;
+    this.probeEveryMs = opts.probeEveryMs;
+  }
+
+  /** The box answered: every waiting retry goes now. */
+  release(): void {
+    const waiting = [...this.waiters];
+    this.waiters.clear();
+    this.stopProbe();
+    for (const go of waiting) go();
+  }
+
+  /**
+   * Call `go` after `delayMs`, or sooner if the box answers first. Returns a
+   * cancel, after which `go` is never called.
+   */
+  wait(delayMs: number, go: () => void): () => void {
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      this.waiters.delete(finish);
+      if (this.waiters.size === 0) this.stopProbe();
+      go();
+    };
+    const timer = setTimeout(finish, delayMs);
+    this.waiters.add(finish);
+    this.startProbe();
+    return () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      this.waiters.delete(finish);
+      if (this.waiters.size === 0) this.stopProbe();
+    };
+  }
+
+  /** How many retries are waiting. For tests. */
+  get waiting(): number {
+    return this.waiters.size;
+  }
+
+  /** Whether the probe loop is running. For tests. */
+  get probing(): boolean {
+    return this.probeRunning;
+  }
+
+  private startProbe(): void {
+    if (this.probeRunning) return;
+    this.probeRunning = true;
+    this.probeLoop += 1;
+    this.scheduleProbe(this.probeLoop);
+  }
+
+  private stopProbe(): void {
+    this.probeRunning = false;
+    this.probeLoop += 1;
+    clearTimeout(this.probeTimer);
+    this.probeTimer = undefined;
+  }
+
+  private scheduleProbe(loop: number): void {
+    this.probeTimer = setTimeout(() => { void this.runProbe(loop); }, this.probeEveryMs);
+  }
+
+  private async runProbe(loop: number): Promise<void> {
+    let answered = false;
+    try {
+      answered = await this.probe();
+    } catch (_error) {
+      // A probe that throws did not reach the box; the next one may.
+    }
+    // Stopped (released, or the last waiter left) while this probe was out.
+    if (loop !== this.probeLoop) return;
+    if (answered) {
+      this.release();
+      return;
+    }
+    this.scheduleProbe(loop);
+  }
+}
+
+export interface BoxRetryLinkOptions {
+  /** Whether to try `op` again after it failed `attempts` times with `error`. */
+  retry: (opts: { op: Operation; attempts: number; error: TRPCClientError<AnyRouter> }) => boolean;
+  /** The longest wait before retry number `attempts` (1-based). */
+  retryDelayMs: (attempts: number) => number;
+  recovery: BoxRecovery;
+}
+
+/** `retryLink`, with each wait cut short when the box answers (see the file header). */
+export function boxRetryLink<TRouter extends AnyRouter>(opts: BoxRetryLinkOptions): TRPCLink<TRouter> {
+  return () => ({ op, next }) => observable((observer) => {
+    let current: Unsubscribable | undefined;
+    let cancelWait: (() => void) | undefined;
+    const attempt = (attempts: number): void => {
+      cancelWait = undefined;
+      current = next(op).subscribe({
+        next: (envelope) => { observer.next(envelope); },
+        complete: () => { observer.complete(); },
+        error: (error) => {
+          if (!opts.retry({ op, attempts, error })) {
+            observer.error(error);
+            return;
+          }
+          cancelWait = opts.recovery.wait(opts.retryDelayMs(attempts), () => { attempt(attempts + 1); });
+        },
+      });
+    };
+    attempt(1);
+    return () => {
+      current?.unsubscribe();
+      cancelWait?.();
+    };
+  });
 }

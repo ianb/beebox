@@ -7,8 +7,9 @@
 //
 // Now the transport (`fetchFromBox`, used by `trpcFetch`) turns a 502/503/504 or a
 // request that never reached a server into a `BoxUnreachableError`, and the
-// client's `retryLink` retries **queries** that failed that way. These examples
-// run the real `httpBatchStreamLink` and `retryLink` against a real tRPC server
+// client's retry link (`lib/trpc/transient.ts`) retries **queries** that
+// failed that way. These examples run the real `httpBatchStreamLink` and
+// `boxRetryLink` against a real tRPC server
 // behind a stand-in gateway, composed the way `buildTrpcLink` composes them. The
 // delay is zero here; the real schedule is checked at the end.
 
@@ -18,9 +19,9 @@ import http from "node:http";
 import assert from "node:assert";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { createHTTPHandler } from "@trpc/server/adapters/standalone";
-import { createTRPCClient, httpBatchStreamLink, retryLink } from "@trpc/client";
+import { createTRPCClient, httpBatchStreamLink } from "@trpc/client";
 import { any, anything, instanceOf } from "@ianbicking/tap-check/check";
-import { BoxUnreachableError, fetchFromBox, unreachableCause, shouldRetryOperation, isBoxUnreachable, retryDelayMs, MAX_RETRIES } from "../../../src/lib/trpc/transient.js";
+import { BoxRecovery, boxRetryLink, BoxUnreachableError, fetchFromBox, unreachableCause, shouldRetryOperation, isBoxUnreachable, retryDelayMs, MAX_RETRIES } from "../../../src/lib/trpc/transient.js";
 
 const NGINX_502 = "<!DOCTYPE html>\n<html><head><title>502 Bad Gateway</title></head><body><center><h1>502 Bad Gateway</h1></center></body></html>";
 
@@ -66,10 +67,11 @@ async function boxBehindGateway(outage: number) {
   const url = `http://127.0.0.1:${address.port}`;
   const client = createTRPCClient<typeof router>({
     links: [
-      retryLink({
+      boxRetryLink({
         retry: ({ op, attempts, error }) =>
           shouldRetryOperation({ type: op.type, attempts, error, idempotent: op.context["idempotent"] === true }),
         retryDelayMs: () => 0,
+        recovery: new BoxRecovery({ probe: () => Promise.resolve(false), probeEveryMs: 60_000 }),
       }),
       httpBatchStreamLink({ url, fetch: fetchFromBox }),
     ],
