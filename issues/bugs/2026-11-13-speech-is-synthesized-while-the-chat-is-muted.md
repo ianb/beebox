@@ -66,13 +66,12 @@ The developer reports that only the last segment of a multi-segment reply is tri
 
 So the segments sent mid-stream were muted correctly, and the end-of-reply flush was not. Both paths send `SPEECH_QUEUED` through the same `dispatch`, and no difference was found by reading the code. A reproduction with logging on the `SPEECH_QUEUED` guard decision (`muted`, voice state) at the flush is the next step. Ruled out by reading: prefetch (only one request went out), replay (`SpeechMenu` only, on a click), and a second chat instance with a stale `useChatMute` state (one `InteractiveChat` is mounted).
 
-## Re-encountered 2026-12-01 (a local dev box, main dev router)
+## Re-encountered 2026-12-01
 
-The developer had spoken answers off in a chat. A TTS request still went out at the end of a reply:
+The developer muted from the voice menu, switched to another landmark's chat, and sent a message. The voice control still showed muted. The reply's speech was still sent to the TTS backend at the end-of-reply flush, as in the 2026-11-13 evidence.
 
-- `hub-child.log`: `[ChatSession:done]` at 05:47:46.082Z, then `[chat-tts]` 400 from the Gemini backend (prompt blocked by the provider's content policy) at 05:47:46.335Z. This is 0.25 s after turn end, the same end-of-reply flush timing as the 2026-11-13 evidence.
-- `client-debug.log`: `[speech] segment failed` with the same 400 at 05:47:46.863Z.
-- **The `[speech-mute-probe]` warning (`d45c74f22`) did not fire.** It warns when `playSpeech` runs while the composer machine or the stored chat-muted flag says muted. So either the request did not go through the `playSpeech` command, or "answers aloud off" as the developer set it is not the state the probe and the `isMuted` guard read. Check that next: which setting the voice control's "answers aloud" toggle writes, and whether the flush path can request audio without a `playSpeech` command.
-- The tab was hidden at the time: `[wakelock] request failed: … The requesting page is not visible` at 05:47:22Z.
+**The `[speech-mute-probe]` warning (`d45c74f22`) did not fire.** It warns when `playSpeech` runs while the composer machine or the stored `chat-muted` flag says muted, and `playSpeech` → `speechPlayback.playSegments` is the only automatic path to a `PLAY`. So at playback, both the composer and the stored flag said unmuted, while the visible voice control said muted.
 
-A second cost beyond quota: a muted chat sends reply text to the TTS provider at all, so content the person chose not to hear still goes out and can be refused by that provider's policy.
+Lead: `useChatMute` (`InteractiveChat/hooks.ts`) keeps a per-instance copy, read from storage once at mount. The workspace keeps visited chats mounted. The only writer is the toggle, which flips its own possibly-stale copy and stores the result. Several mounted chats can therefore disagree with each other and with storage, and a toggle in a stale instance can store "unmuted". A single shared mute source that every chat reads live removes that class.
+
+A muted chat that still requests speech also sends the reply text to the TTS provider, which the person did not ask for.
