@@ -1,6 +1,6 @@
 ---
 title: "On-device live text gives up during silence and leaves a half-working recording open"
-workstream: unattached
+workstream: live-text-giveup-close
 area: beebox
 labels: [voice, transcription]
 filed-by: agent

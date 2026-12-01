@@ -51,7 +51,7 @@ import {
   isNewLiveText,
   requireEvent,
   type FinalWord,
-  type IdleClosed,
+  type MicAutoClosed,
   type MaxDurationReached,
   type TranscriptionActorCommand,
   type TranscriptionActorInput,
@@ -93,7 +93,7 @@ export type TranscriptionErrorLevel = "error" | "warning";
  * The idle close: the same end as a manual STOP (the text stays for the
  * composer, the recording is kept), plus a notice saying why.
  */
-const IDLE_CLOSE_ACTIONS = ["logIdleClose", "setIdleClosed", "emitIdleClosed", "sendStopToTranscriber", "playMicOffSound"] as const;
+const IDLE_CLOSE_ACTIONS = ["logIdleClose", "setIdleClosed", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"] as const;
 const IDLE_CLOSE = { guard: "notHeld", target: "finalizing", actions: IDLE_CLOSE_ACTIONS } as const;
 /** New words restart the idle countdown; unchanged text does not. */
 const TEXT_UPDATE_HANDLER = [{ guard: "newLiveText", actions: ["applyTextUpdate", "armIdleClose"] }, { actions: "applyTextUpdate" }] as const;
@@ -131,7 +131,7 @@ export const realtimeTranscriptionMachine = setup({
       held: boolean;
     },
     events: {} as TranscriptionEvent,
-    emitted: {} as MaxDurationReached | IdleClosed,
+    emitted: {} as MaxDurationReached | MicAutoClosed,
   },
   actors: {
     transcriptionActor: unprovidedTranscriptionActor,
@@ -154,7 +154,7 @@ export const realtimeTranscriptionMachine = setup({
     }),
     clearTranscript: assign(EMPTY_SEGMENT),
     setError: assign(({ event }) => {
-      // Wired to WS_ERROR / SERVER_ERROR / SETUP_ERROR — all carry `message`.
+      // Wired to WS_ERROR / SERVER_ERROR / SETUP_ERROR / LIVE_TEXT_GAVE_UP — all carry `message`.
       if (!("message" in event) || typeof event.message !== "string") {
         const message = `setError: event "${event.type}" has no message field`;
         throw new MachineActionError(message);
@@ -218,7 +218,7 @@ export const realtimeTranscriptionMachine = setup({
       recordingError.play();
     },
     emitMaxDurationReached: emit({ type: "maxDurationReached" }),
-    emitIdleClosed: emit({ type: "idleClosed" }),
+    emitMicAutoClosed: emit({ type: "micAutoClosed" }),
     // A delayed event, not an `after`: an `after` restarts whenever its state
     // is entered, so a flapping socket would keep the mic open.
     armIdleClose: enqueueActions(({ enqueue }) => {
@@ -268,6 +268,8 @@ export const realtimeTranscriptionMachine = setup({
       on: {
         // A hold's release starts the countdown over (a held timeout is ignored).
         HOLD: { actions: ["setHeld", forwardTo("transcriber"), "armIdleClose"] },
+        // On-device live text gave up (see the event): the idle close's end.
+        LIVE_TEXT_GAVE_UP: { target: ".finalizing", actions: ["setError", "emitMicAutoClosed", "sendStopToTranscriber", "playMicOffSound"] },
       },
       entry: "armIdleClose",
       exit: "disarmIdleClose",

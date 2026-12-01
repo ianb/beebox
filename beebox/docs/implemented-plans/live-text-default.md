@@ -314,6 +314,11 @@ are this app's own UI and logic.
   calibration.
 - **First chunk:** the guard in `BrowserSpeechLink`, the actor's `heard`, the
   `abandonLive` line, tests with a fake `heard`.
+- **Changed later:** the guard fired in a quiet room, and its give-up left a
+  recording with no live text open. Speech is now a level above the
+  trailing 10 s noise floor, quiet ticks drain the stall time, a result
+  resets the cap, and the give-up closes the mic like the idle close
+  ([issue](../../../issues/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md)).
 
 ### Track 4: the on-device offer
 

@@ -40,17 +40,26 @@ const MAX_RAPID_RESTARTS = 5;
 /**
  * Stall guard (plan:live-text-default, Track 3): the recognizer can stop
  * returning results with no error and no `end`. Time the mic hears speech
- * with no result adds up; at this much, the recognizer is replaced.
+ * with no result adds up, and time it hears none drains it at half that rate,
+ * so scattered noise never adds up. At this much, the recognizer is replaced.
  */
 export const STALL_MS = 4000;
-/** Stall restarts per segment before giving up; noise that never yields words must not restart forever. */
+/**
+ * Stall restarts in a row before giving up; noise that never yields words must
+ * not restart forever. A result resets the count: that restart worked.
+ */
 export const MAX_STALL_RESTARTS = 3;
 /**
- * Mic level that counts as hearing speech: about 15/255 average frequency
- * magnitude through `MicCapture.readLevel`'s curve. Not yet calibrated
- * against a real microphone's noise floor.
+ * Speech is a mic level at least this far above the noise floor: the quietest
+ * level of the last {@link FLOOR_WINDOW_MS}. Levels go through
+ * `MicCapture.readLevel`'s curve, where a quiet room reads about 0.5 and
+ * near speech 0.7 or more. Not calibrated against a real microphone.
  */
-const SPEECH_LEVEL = 0.5;
+export const SPEECH_ABOVE_FLOOR = 0.15;
+/** No level below this counts as speech, however quiet the floor. */
+export const MIN_SPEECH_LEVEL = 0.5;
+/** Long enough that speech has a pause in it, short enough to follow a fan that turns on. */
+const FLOOR_WINDOW_MS = 10_000;
 /** Errors a restart would only repeat. */
 const FATAL_ERRORS: ReadonlySet<string> = new Set(["not-allowed", "service-not-allowed", "language-not-supported", "audio-capture"]);
 
@@ -83,6 +92,18 @@ function repeatEvery(tick: () => void, ms: number): () => void {
   return () => clearInterval(id);
 }
 
+/** The quietest level over a trailing window of ticks. */
+class NoiseFloor {
+  private readonly levels: number[] = [];
+
+  /** Add a reading; returns whether it is speech. */
+  hears(level: number): boolean {
+    this.levels.push(level);
+    if (this.levels.length > FLOOR_WINDOW_MS / STABILITY_TICK_MS) this.levels.shift();
+    return level >= MIN_SPEECH_LEVEL && level >= Math.min(...this.levels) + SPEECH_ABOVE_FLOOR;
+  }
+}
+
 function splitWords(text: string): string[] {
   return text.split(/\s+/).filter((word) => word !== "");
 }
@@ -91,9 +112,11 @@ export class BrowserSpeechLink {
   private readonly ctor: SpeechRecognitionCtor;
   private readonly lang: string;
   private readonly listen: (recognizer: SpeechRecognitionLike) => void;
-  private readonly callbacks: ServiceCallbacks;
+  private readonly callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
+  private readonly onGaveUp: (reason: string) => void;
   private readonly now: () => number;
-  private readonly heard: () => boolean;
+  private readonly level: () => number;
+  private readonly floor = new NoiseFloor();
   private recognizer: SpeechRecognitionLike | null = null;
   private readonly repeat: (tick: () => void, ms: number) => () => void;
   private stopTicking: (() => void) | null = null;
@@ -115,9 +138,14 @@ export class BrowserSpeechLink {
     ctor: SpeechRecognitionCtor;
     lang: string;
     listen: (recognizer: SpeechRecognitionLike) => void;
-    callbacks: ServiceCallbacks;
-    /** Whether the mic hears speech now (not held, level above the floor). */
-    heard: () => boolean;
+    callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
+    /**
+     * Live text cannot go on for this segment (a fatal error, or a recognizer
+     * that keeps stalling or stopping). The text so far is already emitted.
+     */
+    onGaveUp: (reason: string) => void;
+    /** Mic level in [0, 1]; 0 while the mic is held. */
+    level: () => number;
     now?: () => number;
     /** Repeats `tick` every `ms`; returns a stop. Defaults to `setInterval`. */
     repeat?: (tick: () => void, ms: number) => () => void;
@@ -126,8 +154,9 @@ export class BrowserSpeechLink {
     this.lang = opts.lang;
     this.listen = opts.listen;
     this.callbacks = opts.callbacks;
+    this.onGaveUp = opts.onGaveUp;
     this.now = opts.now ?? (() => performance.now());
-    this.heard = opts.heard;
+    this.level = opts.level;
     this.repeat = opts.repeat ?? repeatEvery;
   }
 
@@ -172,6 +201,7 @@ export class BrowserSpeechLink {
       (result.isFinal ? final : interim).push(...words);
     }
     this.unansweredMs = 0;
+    if (final.length > 0 || interim.length > 0) this.stallRestarts = 0;
     this.instanceFinal = final;
     this.instanceInterim = interim;
     this.stable.update(interim, this.now());
@@ -192,8 +222,9 @@ export class BrowserSpeechLink {
   }
 
   private onTick(): void {
-    if (this.recognizer !== null && this.heard()) {
-      this.unansweredMs += STABILITY_TICK_MS;
+    const speech = this.floor.hears(this.level());
+    if (this.recognizer !== null) {
+      this.unansweredMs = speech ? this.unansweredMs + STABILITY_TICK_MS : Math.max(0, this.unansweredMs - STABILITY_TICK_MS / 2);
       if (this.unansweredMs >= STALL_MS) this.onStall();
     }
     this.emit();
@@ -238,7 +269,7 @@ export class BrowserSpeechLink {
     this.foldInstance();
     this.emit();
     this.detach();
-    this.callbacks.onServerError(message);
+    this.onGaveUp(message);
   }
 
   /** End of segment: everything heard so far becomes final, now. */
@@ -309,7 +340,8 @@ export type BrowserSpeechStart = BrowserSpeechLink | "use-service" | { unavailab
 export async function startBrowserSpeech(opts: {
   track: () => MediaStreamTrack | null;
   held: () => boolean;
-  callbacks: ServiceCallbacks;
+  callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
+  onGaveUp: (reason: string) => void;
   stillWanted: () => boolean;
   env?: BrowserSpeechEnv;
 }): Promise<BrowserSpeechStart> {
@@ -352,7 +384,8 @@ export async function startBrowserSpeech(opts: {
       lang: env.lang,
       listen: (recognizer) => recognizer.start(track),
       callbacks: opts.callbacks,
-      heard: () => !opts.held() && getMicLevel() >= SPEECH_LEVEL,
+      onGaveUp: opts.onGaveUp,
+      level: () => (opts.held() ? 0 : getMicLevel()),
     });
     link.start();
   } catch (e) {
