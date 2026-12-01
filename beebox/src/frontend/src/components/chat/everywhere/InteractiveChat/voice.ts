@@ -26,7 +26,7 @@ import type { EmissionStore } from "../../../../input/emission-store";
 import { runKeywordSend } from "./voice-keyword-send";
 import { requestHqSendLive } from "../../../../lib/audio/await-hq";
 import { useSpeechDispatch } from "./speech";
-import { probeMutedSpeech } from "./muted-speech-probe";
+import { chatMute } from "../../../../lib/audio/chat-mute";
 import { type SelectionItem } from "../../../../lib/selection/serialize";
 import type { SpeechSegment } from "../../../../lib/audio/speech-parsing/parse";
 import type { ReplaySpeechOptions } from "../../ChatMessages/view";
@@ -63,9 +63,8 @@ function useComposerMirrors(opts: {
   recording: boolean;
   transcriptNonEmpty: boolean;
   narrationEnabled: boolean;
-  muted: boolean;
 }) {
-  const { composerSend, recording, transcriptNonEmpty, narrationEnabled, muted } = opts;
+  const { composerSend, recording, transcriptNonEmpty, narrationEnabled } = opts;
   useEffect(() => {
     composerSend({ type: "RECORDING", value: recording });
   }, [recording, composerSend]);
@@ -75,17 +74,32 @@ function useComposerMirrors(opts: {
   useEffect(() => {
     composerSend({ type: "SET_NARRATION", value: narrationEnabled });
   }, [narrationEnabled, composerSend]);
+}
+
+/**
+ * Follow the page's mute value synchronously, not in a render effect: a reply
+ * flushed between a toggle and the next commit must already meet the guard.
+ * Muting also stops speech already playing or queued.
+ */
+function useComposerMute(composerSend: (event: ComposerEvent) => void, devicesRef: { readonly current: VoiceDevices }) {
   useEffect(() => {
-    composerSend({ type: "SET_MUTE", value: muted });
-    // Stop any in-flight speech the moment mute is engaged.
-    if (muted) composerSend({ type: "STOP_SPEECH" });
-  }, [muted, composerSend]);
+    const store = chatMute();
+    const sync = () => {
+      const muted = store.get();
+      composerSend({ type: "SET_MUTE", value: muted });
+      if (!muted) return;
+      composerSend({ type: "STOP_SPEECH" });
+      // STOP_SPEECH reaches the player only from `speaking`; stop it whatever the voice state.
+      devicesRef.current.speechPlayback?.stop();
+    };
+    sync();
+    return store.subscribe(sync);
+  }, [composerSend, devicesRef]);
 }
 
 export function useChatVoice(opts: {
   conversationKey?: string; snapshot: SnapshotLike;
   sessionId: string | null;
-  muted: boolean;
   narrationEnabled: boolean;
   selections: SelectionItem[];
   resetSelections: () => void;
@@ -102,13 +116,13 @@ export function useChatVoice(opts: {
   /** Resolves once no file attachment is still uploading; a voice send waits on it. */
   awaitPendingUploads: () => Promise<void>;
 }) {
-  const { snapshot, sessionId, muted, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, awaitPendingUploads } = opts;
+  const { snapshot, sessionId, narrationEnabled, selections, resetSelections, emissionStore, resetAttachments, clearDraftRef, inputStore, nativeComposer, awaitPendingUploads } = opts;
 
   // Live device handles, in a ref the command subscriber reads at emit time
   // (never during render). Effects below keep its fields current.
   const devicesRef = useRef<VoiceDevices>({ transcription: null, speechPlayback: null });
   const [composerSnapshot, composerSend, composerActor] = useMachine(composerMachine, {
-    input: { narration: narrationEnabled, muted },
+    input: { narration: narrationEnabled, muted: chatMute().get() },
   });
 
   // Execute the device commands the machine emits against the live handles.
@@ -120,8 +134,7 @@ export function useChatVoice(opts: {
         case "resumeMic": d.transcription?.hold(false); break;
         case "holdMic": d.transcription?.hold(true); break;
         case "stopSpeech": d.speechPlayback?.stop(); break;
-        case "playSpeech": probeMutedSpeech({ command, machine: composerActor.getSnapshot() });
-          d.speechPlayback?.playSegments({ messageId: command.messageId, segments: command.segments, baseIndex: command.baseIndex }); break;
+        case "playSpeech": d.speechPlayback?.playSegments({ messageId: command.messageId, segments: command.segments, baseIndex: command.baseIndex }); break;
         case "markPlayed": d.speechPlayback?.markAsPlayed(command.messageId); break;
         case "sendHqLive": requestHqSendLive(command.id); break;
       }
@@ -207,8 +220,9 @@ export function useChatVoice(opts: {
     // With live text paused, the user may be mid-sentence with nothing on
     // screen: treat it as talking so the box doesn't speak over them.
     transcriptNonEmpty: transcription.transcript.trim().length > 0 || transcription.state === "recordingLocal",
-    narrationEnabled, muted,
+    narrationEnabled,
   });
+  useComposerMute(composerSend, devicesRef);
 
   const voicePaused = composerSnapshot.matches({ voice: "pausedForSpeech" });
 
