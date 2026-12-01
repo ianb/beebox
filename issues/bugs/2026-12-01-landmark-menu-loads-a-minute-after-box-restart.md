@@ -26,11 +26,14 @@ shows "Loading…" for about a minute. Then the rows appear without a reload.
   idle prefetch, `useIdlePrefetch` in `PlacePill.tsx`) waited out its full
   backoff step, up to 30 s, after the box was serving again. A menu opened on
   that query shared the wait.
-- Local repro (dev router, test1): block the box API in the browser
-  (`bin/browse network route "**/test1/api/**" --abort`), load `/chat`, open
-  the menu, unblock. Before the fix, with only the menu query blocked, the
-  rows appeared 80 s after the unblock. After the fix, with all box API
-  requests blocked, the rows appeared 2 s after the unblock.
+- Local repro (dev router, test1): block box API requests in the browser
+  with `bin/browse network route ... --abort`, load `/chat`, open the menu,
+  then unblock. Before the fix, with only `chat.placeMenu` blocked, the rows
+  appeared 80 s after the unblock. The backoff explains at most 30 s of that;
+  the rest was not traced. After the fix, with all box API requests blocked,
+  the rows appeared 2 s after the unblock. The two runs blocked different
+  requests, so they are not a strict before/after pair. The production
+  access log is the main evidence for the cause.
 
 ## Fix
 
@@ -38,13 +41,13 @@ shows "Loading…" for about a minute. Then the rows appear without a reload.
 `retryLink`. A retry wait ends at its scheduled time or when the box answers,
 whichever comes first. The box answers when any request gets a response that
 is not a gateway's, or when a probe (`HEAD api/keepalive` every 2 s, only
-while a retry waits) reaches it. The retry count and the give-up point do not
-change.
+while a retry waits) reaches it.
 
-A known trade-off: when the box answers some requests but one request keeps
-failing with a gateway status (for example a 504 for a slow procedure), that
-request now uses its 11 retries in quick succession. Each 504 takes the
-gateway's timeout, so the rate stays low.
+If the probe succeeds but a request still gets a gateway status, the early
+try fails and the request waits out the rest of its step with no second early
+release. So each step costs at most one extra try, and the give-up time stays
+the schedule's. The probe has a 5 s deadline, so a stalled probe does not stop
+the loop.
 
 Related: [2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md](../closed/bugs/2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md)
 added the retry schedule;

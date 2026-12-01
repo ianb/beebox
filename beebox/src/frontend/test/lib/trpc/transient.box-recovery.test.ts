@@ -44,13 +44,13 @@ async function restartingBox() {
   return { url, state, close };
 }
 
-function clientFor(url: string, recovery: BoxRecovery) {
+function clientFor({ url, recovery, stepMs }: { url: string; recovery: BoxRecovery; stepMs: number }) {
   return createTRPCClient<typeof router>({
     links: [
       boxRetryLink({
         retry: ({ op, attempts, error }) =>
           shouldRetryOperation({ type: op.type, attempts, error, idempotent: false }),
-        retryDelayMs: () => NEVER_MS,
+        retryDelayMs: () => stepMs,
         recovery,
       }),
       httpBatchStreamLink({ url, fetch: fetchFromBox }),
@@ -79,7 +79,7 @@ void test("The probe finds the box back, and the waiting query goes at once.", a
   });
   t.check({ waiting: recovery.waiting, probing: recovery.probing }, { waiting: 0, probing: false });
 
-  const answer = clientFor(box.url, recovery).ping.query();
+  const answer = clientFor({ url: box.url, recovery, stepMs: NEVER_MS }).ping.query();
   // The first attempt plus at least one failed probe.
   await eventually(() => box.state.refused >= 2, { label: "probed while down" });
   t.check({ waiting: recovery.waiting, probing: recovery.probing }, { waiting: 1, probing: true });
@@ -100,12 +100,39 @@ void test("Any other request the box answers releases the waiting query.", async
   const recovery = new BoxRecovery({ probeEveryMs: NEVER_MS, probe: () => Promise.resolve(false) });
   t.teardown(onBoxAnswered(() => { recovery.release(); }));
 
-  const answer = clientFor(box.url, recovery).ping.query();
+  const answer = clientFor({ url: box.url, recovery, stepMs: NEVER_MS }).ping.query();
   await eventually(() => recovery.waiting === 1, { label: "query waiting" });
 
   box.state.down = false;
   t.check((await fetchFromBox(`${box.url}/elsewhere`)).status, 404);
   t.check(await answer, "pong");
+});
+
+// ## A box that answers the probe but not this request
+//
+// The probe can succeed while this request still gets a gateway status (a
+// route that 502s on its own). Each early release used to spend one of the
+// op's retries, so the budget ran out in seconds instead of the schedule's
+// ~211 s. Now an early try that fails waits out the rest of its step on a
+// plain timer: no waiter is left for the next probe to release.
+void test("An early try that fails waits out its step; the probe cannot spend the retries.", async (t) => {
+  const box = await restartingBox();
+  t.teardown(box.close);
+  const recovery = new BoxRecovery({ probeEveryMs: 10, probe: () => Promise.resolve(true) });
+  const answer = clientFor({ url: box.url, recovery, stepMs: 300 }).ping.query();
+
+  // The first attempt, then the one early try the probe sent.
+  await eventually(() => box.state.refused === 2 && recovery.waiting === 0, { label: "early try failed" });
+  t.check({ refused: box.state.refused, waiting: recovery.waiting, probing: recovery.probing }, {
+    refused: 2,
+    waiting: 0,
+    probing: false,
+  });
+
+  // The step's own timer sends the next scheduled attempt.
+  box.state.down = false;
+  t.check(await answer, "pong");
+  t.check(box.state.refused, 2);
 });
 
 // ## A cancelled wait is gone
@@ -115,7 +142,7 @@ void test("Any other request the box answers releases the waiting query.", async
 void test("A cancelled wait never fires, and the probe stops with it.", async (t) => {
   const recovery = new BoxRecovery({ probeEveryMs: NEVER_MS, probe: () => Promise.resolve(false) });
   let went = 0;
-  const cancel = recovery.wait(NEVER_MS, () => { went++; });
+  const cancel = recovery.wait({ delayMs: NEVER_MS, releasable: true }, () => { went++; });
   t.check({ waiting: recovery.waiting, probing: recovery.probing }, { waiting: 1, probing: true });
 
   cancel();
@@ -130,8 +157,8 @@ void test("A cancelled wait never fires, and the probe stops with it.", async (t
 void test("A release sends every waiter, each once.", async (t) => {
   const recovery = new BoxRecovery({ probeEveryMs: NEVER_MS, probe: () => Promise.resolve(false) });
   const went: string[] = [];
-  recovery.wait(NEVER_MS, () => { went.push("menu"); });
-  recovery.wait(NEVER_MS, () => { went.push("badge"); });
+  recovery.wait({ delayMs: NEVER_MS, releasable: true }, () => { went.push("menu"); });
+  recovery.wait({ delayMs: NEVER_MS, releasable: true }, () => { went.push("badge"); });
   recovery.release();
   recovery.release();
 
@@ -146,7 +173,7 @@ void test("A release sends every waiter, each once.", async (t) => {
 void test("Without an answer, the scheduled delay still ends the wait.", async (t) => {
   const recovery = new BoxRecovery({ probeEveryMs: NEVER_MS, probe: () => Promise.resolve(false) });
   let went = 0;
-  recovery.wait(10, () => { went++; });
+  recovery.wait({ delayMs: 10, releasable: true }, () => { went++; });
   await eventually(() => went === 1, { label: "delay ended" });
 
   t.check({ went, waiting: recovery.waiting, probing: recovery.probing }, { went: 1, waiting: 0, probing: false });

@@ -191,7 +191,8 @@ export function shouldRetryOperation(
  * the moment the box answers, whichever comes first. The box "answers" when any
  * request gets a response that is not a gateway's (`onBoxAnswered`), or when
  * the recovery probe, which runs only while some request is waiting, reaches
- * it. Attempts are still counted, so the give-up point is unchanged.
+ * it. An early try that fails waits out the rest of its step (see
+ * `boxRetryLink`), so the give-up point is unchanged.
  *
  * Subscriptions never reach this link (`wsLink` reconnects on its own), so it
  * does not carry tRPC's `lastEventId` resume.
@@ -229,28 +230,32 @@ export class BoxRecovery {
   }
 
   /**
-   * Call `go` after `delayMs`, or sooner if the box answers first. Returns a
-   * cancel, after which `go` is never called.
+   * Call `go(false)` after `delayMs`, or `go(true)` sooner if the box answers
+   * first. With `releasable: false` it is a plain timer: no early release, no
+   * probe. Returns a cancel, after which `go` is never called.
    */
-  wait(delayMs: number, go: () => void): () => void {
+  wait(step: { delayMs: number; releasable: boolean }, go: (early: boolean) => void): () => void {
+    const { delayMs, releasable } = step;
     let settled = false;
-    const finish = (): void => {
-      if (settled) return;
+    const leave = (): void => {
       settled = true;
       clearTimeout(timer);
-      this.waiters.delete(finish);
+      if (!this.waiters.delete(release)) return;
       if (this.waiters.size === 0) this.stopProbe();
-      go();
     };
-    const timer = setTimeout(finish, delayMs);
-    this.waiters.add(finish);
-    this.startProbe();
-    return () => {
+    const finish = (early: boolean): void => {
       if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      this.waiters.delete(finish);
-      if (this.waiters.size === 0) this.stopProbe();
+      leave();
+      go(early);
+    };
+    const release = (): void => { finish(true); };
+    const timer = setTimeout(() => { finish(false); }, delayMs);
+    if (releasable) {
+      this.waiters.add(release);
+      this.startProbe();
+    }
+    return () => {
+      if (!settled) leave();
     };
   }
 
@@ -312,7 +317,13 @@ export function boxRetryLink<TRouter extends AnyRouter>(opts: BoxRetryLinkOption
   return () => ({ op, next }) => observable((observer) => {
     let current: Unsubscribable | undefined;
     let cancelWait: (() => void) | undefined;
-    const attempt = (attempts: number): void => {
+    // `attempts` counts scheduled attempts. A try the box's answer sent early
+    // keeps its step's number and carries the step's due time: if it fails too,
+    // the op waits out the rest of that step with no second early release. So
+    // a box that answers the probe while this request still gets a gateway
+    // status costs at most one extra try per step, and the give-up time stays
+    // the schedule's.
+    const attempt = (attempts: number, stepDueAt?: number): void => {
       cancelWait = undefined;
       current = next(op).subscribe({
         next: (envelope) => { observer.next(envelope); },
@@ -322,7 +333,16 @@ export function boxRetryLink<TRouter extends AnyRouter>(opts: BoxRetryLinkOption
             observer.error(error);
             return;
           }
-          cancelWait = opts.recovery.wait(opts.retryDelayMs(attempts), () => { attempt(attempts + 1); });
+          if (stepDueAt !== undefined) {
+            cancelWait = opts.recovery.wait({ delayMs: Math.max(0, stepDueAt - Date.now()), releasable: false }, () => { attempt(attempts + 1); });
+            return;
+          }
+          const delayMs = opts.retryDelayMs(attempts);
+          const dueAt = Date.now() + delayMs;
+          cancelWait = opts.recovery.wait({ delayMs, releasable: true }, (early) => {
+            if (early) attempt(attempts, dueAt);
+            else attempt(attempts + 1);
+          });
         },
       });
     };
