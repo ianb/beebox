@@ -218,3 +218,29 @@ texels wide may take its tone range from part of the still in a chunk
 are correct images of the same code.
 
 `bbx figure stills` now defaults to a 30-minute timeout.
+
+### Production trial (2026-11-30)
+
+A copy of the box on production, built as the box user in a transient unit
+with a box's memory left over (`MemoryHigh` 1.75 GB: 2 GB less the server),
+was stopped by the memory guard after 6 min 52 s, near the end of the first
+season: render peak 1.35 GB, the unit at 1.60 of 1.71 GB. One season takes
+about 7 min there, so four take about 28.
+
+In the VM, measured per level, the build holds about 1.05 GB through the
+finest level and 1.4 to 1.5 GB through the coarse ones, where one chunk holds
+the whole map. A coarse chunk in a fresh process peaks at about 1.15 GB; the
+rest is held from earlier frames and stops growing on a second pass (no
+leak). About 420 MB of it is about 3,600 lavapipe allocations (`memfd:
+allocation fd` mappings) that stay mapped after every texture, and the
+renderer itself, is destroyed; they do not shrink with `onSubmittedWorkDone`
+or a garbage collection. Measured without effect: 512-texel chunks (peak 1.46
+GB, 10 min 38 s per season), `LP_NUM_THREADS=1`, `MALLOC_MMAP_THRESHOLD_`.
+`MALLOC_ARENA_MAX=2` saves about 100 MB.
+
+The tighter limit on production is the shared `beebox-boxes.slice` (high
+3.0 GB): with every box awake its use less reclaimable cache was 2.07 GB, so
+the guard would stop any build near 0.8 GB. A server build of the map fits
+only while most boxes sleep. Open: build off the server and upload (as done
+for this rollout), more memory on the server, or a build in one process per
+level to drop what lavapipe keeps.
