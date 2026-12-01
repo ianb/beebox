@@ -184,6 +184,7 @@ pending, see below*.
 
 The header speaker becomes the muted icon (speaker-×, pressed). Queued TTS is
 never played (`markPlayed`), and a schedule's spoken announcement is skipped.
+Replay still plays: mute stops only speech the person did not ask for.
 Muting stops speech already playing or queued, so the "Stop speaking" button
 and the speaking/paused states can't occur while muted. The voice chip and the
 composer machine read the same mute value, and a toggle in another tab reaches

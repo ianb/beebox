@@ -83,7 +83,7 @@ The per-instance lead is wrong: `BoxConversationShell` mounts one `InteractiveCh
 Changes, which close every gap found by reading:
 - `lib/audio/chat-mute.ts` holds one mute value per page. The voice control reads it, the composer machine follows it synchronously (not in a render effect), and a toggle flips the current value. Another tab's toggle arrives through the `storage` event.
 - The composer's `isMuted` guard applies in `speaking` and `pausedForSpeech` too.
-- The TTS client refuses every `/chat/tts` request while muted. It checks immediately before the request, after the wait for the voice config, and it reads the stored flag too, so another tab's mute counts before its `storage` event arrives. This also refuses Replay while muted; the segment shows "speech is muted".
+- The TTS client refuses every `/chat/tts` request the person did not ask for while muted. It checks immediately before the request, after the wait for the voice config, and it reads the stored flag too, so another tab's mute counts before its `storage` event arrives. Replay is asked for (the `requested` option), so it plays while muted (boxholder decision, 2026-12-01: mute stops only speech nobody asked for).
 - Muting stops the speech player and the TTS client in any voice state. Before, `STOP_SPEECH` reached the player only from `speaking` and `pausedForSpeech`, and a schedule announcement, which bypasses the player, was not stopped.
 - A schedule's spoken announcement is skipped while muted (`ws.ts`, `ChatComposerSection.tsx`).
 - The `[speech-mute-probe]` is removed: its two signals are now the same value as the voice control.
@@ -92,6 +92,5 @@ Accepted after review, each rare and none sends text while the control says mute
 - Mute then unmute while the first speech after page load waits for the voice config: that speech plays once config arrives, as unmuted speech.
 - A reply flushed in one tab after another tab muted, before the `storage` event arrives: the request is refused, and the segment shows "speech is muted" as a failure.
 - Storage that reads but refuses writes (full): unmuting shows unmuted while requests stay refused until reload.
-- Replay while muted plays audio already cached and refuses an uncached segment with "speech is muted". Whether Replay should instead be disabled while muted is the boxholder's choice.
 
 Still open: the stale failure that moves to the newest reply (see "Probable cause" above).
