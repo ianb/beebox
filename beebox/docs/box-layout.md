@@ -227,6 +227,14 @@ user content.
 |-----------|---------|
 | `_tmp/` | Scratch space: chat file uploads and other transient staging, swept by wakeup housekeeping. Not committed. |
 
+Housekeeping (`src/core/housekeeping.ts`) removes entries a week old; its
+header says which areas age per file, per directory, or are left to their
+owner. A sweep that deletes inside a directory checks it with `lstat` first and
+never deletes through a symbolic link. `bbx figure run` replaces its folder
+under `_tmp/figure-run/` on each run; output kept across runs goes in a new
+folder elsewhere under `_tmp/` (`--out`), staged beside it and published by one
+rename (`src/cli/commands/figure/out-path.ts`).
+
 ## `_config/` — configuration
 
 Mostly hand-edited by humans, but `bbx init` installs templates.

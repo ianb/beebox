@@ -102,3 +102,10 @@ screenshot hung until `caffeinate -u` ran (`calendar-cards/20261029T223918Z-impl
 and a tour run stalled on a sleeping display (`browse-wedge/20261030T084348Z-review-adjudicated.md`).
 The retrospective left the skill's recovery wording in place, because a routine
 wake-up turns the display on and that choice is still open in this issue.
+
+2026-12-01 (retrospective 20261201-022325): a canvas-loop session saw headless
+Chrome WebGPU memory measurements hang while the display slept, on old and new
+code alike; `caffeinate -u` fixed it
+(`canvas-brushes/20261129T095432Z-implemented.md`). That session asked the
+canvas-loop measurement docs to say to run under `caffeinate -u`. The choice to
+wake the display routinely is still open here.
