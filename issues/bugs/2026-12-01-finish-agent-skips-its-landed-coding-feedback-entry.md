@@ -9,10 +9,10 @@ discovered-in: worktree-retrospective — retrospective 20261201-022325
 ---
 
 `.claude/agents/finish.md` tells the finish agent to run
-`bin/coding-feedback add --checkpoint landed` before every return. Three times
-a finish agent returned without it, and the calling session wrote the entry
-afterward or noted that it was missing. The landed entry is the only record of
-finish-time friction that the retrospective reads.
+`bin/coding-feedback add --checkpoint landed` before every return. Three sessions
+report a finish agent returning without it; the calling session wrote the
+entry afterward or noted that it was missing. `landed` is the checkpoint the
+retrospective reads for finish-time friction.
 
 Asked for: write the landed entry from the decision sheet and the land result
 by script, or have `bin/land` or the finish skill refuse to report success until

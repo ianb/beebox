@@ -11,12 +11,13 @@ discovered-in: worktree-retrospective — retrospective 20261201-022325
 `bbx figure run --out` reserves an empty target under `_tmp/`, writes into a
 sibling staging folder, and publishes with one rename
 (`src/cli/commands/figure/out-path.ts`). Housekeeping's `_tmp/` sweep has its
-own per-area rules, including an `lstat` check so it never deletes through a
-linked directory (`src/core/housekeeping.ts`).
+own per-area rules (`src/core/housekeeping.ts`). Only the `_tmp/figure-stills/`
+branch checks for a linked directory with `lstat`; a linked `_tmp/browser/` is
+followed, and its stale files are deleted in the link's target.
 
-In one workstream, the cross-model review of `--out` found four defects in its
+One workstream reports that the cross-model review of `--out` found four defects in its
 cleanup paths (deletion of kept output through the managed tree, staging
-races, long names). A later review found that a housekeeping fix had made the
+races, long names). It also reports that a later review found a housekeeping fix made the
 sweep follow a symbolic link to a cache root. Both sessions asked for a shared
 helper: one to reserve, stage, and publish create-only output under `_tmp/`, and
 one to sweep a cache directory by entry age without following links, each with
