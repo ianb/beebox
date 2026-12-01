@@ -88,4 +88,10 @@ Changes, which close every gap found by reading:
 - A schedule's spoken announcement is skipped while muted (`ws.ts`, `ChatComposerSection.tsx`).
 - The `[speech-mute-probe]` is removed: its two signals are now the same value as the voice control.
 
+Accepted after review, each rare and none sends text while the control says muted:
+- Mute then unmute while the first speech after page load waits for the voice config: that speech plays once config arrives, as unmuted speech.
+- A reply flushed in one tab after another tab muted, before the `storage` event arrives: the request is refused, and the segment shows "speech is muted" as a failure.
+- Storage that reads but refuses writes (full): unmuting shows unmuted while requests stay refused until reload.
+- Replay while muted plays audio already cached and refuses an uncached segment with "speech is muted". Whether Replay should instead be disabled while muted is the boxholder's choice.
+
 Still open: the stale failure that moves to the newest reply (see "Probable cause" above).
