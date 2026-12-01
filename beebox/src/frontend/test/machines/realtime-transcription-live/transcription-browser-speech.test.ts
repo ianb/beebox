@@ -9,12 +9,12 @@ import { consoleLines } from "../../../../../test/helpers/console-lines.js";
 import {
   BrowserSpeechLink,
   MAX_STALL_RESTARTS,
-  MIN_SPEECH_LEVEL,
   STABLE_WORD_MS,
   STALL_MS,
   startBrowserSpeech,
   type BrowserSpeechEnv,
 } from "../../../src/machines/realtime-transcription-live/transcription-browser-speech";
+import { MIN_SPEECH_LEVEL } from "../../../src/machines/realtime-transcription-live/transcription-noise-floor";
 import type { BrowserSpeechAvailability, SpeechRecognitionLike, StoredLiveEngine } from "../../../src/lib/audio/live-engine";
 
 const callbacks = { onTextUpdate: () => {} };
@@ -361,6 +361,36 @@ void test("holds do not lower the floor, so room noise after release is not spee
     mic.level = MIN_SPEECH_LEVEL + 0.1;
     pass(10_000);
   }
+  t.check(instances.map((r) => r.lang), ["en-US"]);
+  t.check(errors, []);
+  t.end();
+});
+
+// Noise that comes and goes (a fan, a dishwasher) costs a restart or two each
+// time; a whole quiet window clears those, so it never adds up to a give-up.
+void test("noise bursts a quiet window apart never give up", (t) => {
+  const { instances, mic, pass, errors, link } = rig();
+  t.teardown(() => link.detach());
+  consoleLines(t, "warn");
+  for (let burst = 0; burst < 4; burst++) {
+    mic.level = MIN_SPEECH_LEVEL + 0.1;
+    pass(15_000);
+    mic.level = ROOM;
+    pass(15_000);
+  }
+  t.check(errors, []);
+  t.check(instances.map((r) => r.lang), Array.from({ length: 9 }, () => "en-US"));
+  t.end();
+});
+
+// A noise that rises during a hold: held ticks age out the quiet before it.
+void test("a noise that rises during a hold is the floor by the release", (t) => {
+  const { instances, mic, pass, errors, link } = rig();
+  t.teardown(() => link.detach());
+  mic.level = null;
+  pass(15_000);
+  mic.level = MIN_SPEECH_LEVEL + 0.1;
+  pass(30_000);
   t.check(instances.map((r) => r.lang), ["en-US"]);
   t.check(errors, []);
   t.end();

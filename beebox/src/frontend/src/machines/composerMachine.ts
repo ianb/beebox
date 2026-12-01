@@ -194,6 +194,9 @@ export const composerMachine = setup({
       // descendant one, so it can't live on the root).
       on: {
         MESSAGE_SENT: { actions: "endTurn" },
+        // The mic closed (stop, cancel, or the machine closed it on its own,
+        // even mid-speech): a later SPEECH_DONE must not reopen it.
+        STOP_DICTATION: { actions: "endTurn" },
       },
       states: {
         idle: {
@@ -201,7 +204,6 @@ export const composerMachine = setup({
             // Recording lives in the transcription machine; these just track
             // turn-taking and command the mic device.
             START_DICTATION: { actions: ["beginTurn", "startMic"] },
-            STOP_DICTATION: { actions: "endTurn" },
             SPEECH_QUEUED: [
               { guard: "isMuted", actions: "markPlayed" },
               { guard: "transcriptNonEmpty", actions: "markPlayed" }, // talking → don't speak over the user

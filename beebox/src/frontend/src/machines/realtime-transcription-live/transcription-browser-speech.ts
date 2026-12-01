@@ -30,6 +30,7 @@ import {
 import { getMicLevel } from "../../lib/audio/mic-level";
 import { noteOnDeviceOfferEligible } from "../../lib/audio/on-device-offer";
 import type { ServiceCallbacks } from "./transcription-connections";
+import { NoiseFloor } from "./transcription-noise-floor";
 
 /** How long a word must stay unchanged before it counts as final. */
 export const STABLE_WORD_MS = 700;
@@ -46,20 +47,11 @@ const MAX_RAPID_RESTARTS = 5;
 export const STALL_MS = 4000;
 /**
  * Stall restarts in a row before giving up; noise that never yields words must
- * not restart forever. A result resets the count: that restart worked.
+ * not restart forever. A result resets the count (that restart worked), and
+ * so does a whole noise-floor window with no speech (noise came and went).
  */
 export const MAX_STALL_RESTARTS = 3;
-/**
- * Speech is a mic level at least this far above the noise floor: the quietest
- * level of the last {@link FLOOR_WINDOW_MS}. Levels go through
- * `MicCapture.readLevel`'s curve, where a quiet room reads about 0.5 and
- * near speech 0.7 or more. Not calibrated against a real microphone.
- */
-export const SPEECH_ABOVE_FLOOR = 0.15;
-/** No level below this counts as speech, however quiet the floor. */
-export const MIN_SPEECH_LEVEL = 0.5;
-/** Long enough that speech has a pause in it, short enough to follow a fan that turns on. */
-const FLOOR_WINDOW_MS = 10_000;
+
 /** Errors a restart would only repeat. */
 const FATAL_ERRORS: ReadonlySet<string> = new Set(["not-allowed", "service-not-allowed", "language-not-supported", "audio-capture"]);
 
@@ -92,18 +84,6 @@ function repeatEvery(tick: () => void, ms: number): () => void {
   return () => clearInterval(id);
 }
 
-/** The quietest level over a trailing window of ticks. */
-class NoiseFloor {
-  private readonly levels: number[] = [];
-
-  /** Add a reading; returns whether it is speech. Held time (`null`) is not a reading. */
-  hears(level: number | null): boolean {
-    if (level === null) return false;
-    if (this.levels.push(level) > FLOOR_WINDOW_MS / STABILITY_TICK_MS) this.levels.shift();
-    return level >= MIN_SPEECH_LEVEL && level >= Math.min(...this.levels) + SPEECH_ABOVE_FLOOR;
-  }
-}
-
 function splitWords(text: string): string[] {
   return text.split(/\s+/).filter((word) => word !== "");
 }
@@ -116,7 +96,7 @@ export class BrowserSpeechLink {
   private readonly onGaveUp: (reason: string) => void;
   private readonly now: () => number;
   private readonly level: () => number | null;
-  private readonly floor = new NoiseFloor();
+  private readonly floor = new NoiseFloor(STABILITY_TICK_MS);
   private recognizer: SpeechRecognitionLike | null = null;
   private readonly repeat: (tick: () => void, ms: number) => () => void;
   private stopTicking: (() => void) | null = null;
@@ -225,6 +205,7 @@ export class BrowserSpeechLink {
     const speech = this.floor.hears(this.level());
     if (this.recognizer !== null) {
       this.unansweredMs = speech ? this.unansweredMs + STABILITY_TICK_MS : Math.max(0, this.unansweredMs - STABILITY_TICK_MS / 2);
+      if (this.floor.longQuiet()) this.stallRestarts = 0;
       if (this.unansweredMs >= STALL_MS) this.onStall();
     }
     this.emit();

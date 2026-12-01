@@ -95,6 +95,20 @@ void test("STOP_DICTATION while paused for speech ends the turn and lets the spe
   t.check(calls.join(","), "startMic,holdMic,playSpeech,resumeMic,playSpeech");
 });
 
+// The same close while the mic records beside speech that is not holding it
+// (a send restarted the mic during a replay): the speech's end does not reopen it.
+void test("STOP_DICTATION while speaking ends the turn", async (t) => {
+  const { actor, calls } = mk();
+  actor.send({ type: "START_DICTATION" });
+  actor.send(queued);
+  actor.send({ type: "STOP_DICTATION" });
+  actor.send({ type: "SPEECH_DONE" });
+  t.check({ value: actor.getSnapshot().value, calls: calls.join(",") }, {
+    value: { voice: "idle", hq: "idle", keyboard: "closed" },
+    calls: "startMic,playSpeech",
+  });
+});
+
 // `RESUME` (tapping the pulsing mic) does the same:
 void test("RESUME (tapping the pulsing mic) does the same:", async (t) => {
   const { actor, calls } = mk();
