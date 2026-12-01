@@ -38,11 +38,12 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.333` (SDK), `2.1.333` (Claude Code), `0.172.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.334` (SDK), `2.1.334` (Claude Code), `0.172.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
-  to `0.3.332` / `0.172.0` on 2026-11-26. Next: `0.3.333` (settles 2026-12-02T19:07Z). Codex memory v2
+  to `0.3.332` / `0.172.0` on 2026-11-26. Next: `0.3.333` (settles 2026-12-02T19:07Z), `0.3.334`
+  (2026-12-03T18:58Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -77,6 +78,25 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### 0.3.334 / Claude Code 2.1.334 — pending (published 2026-12-01T18:58Z)
+
+- **RUNTIME behavior change:** auto-compact's per-model default moves to about
+  400K tokens on most 1M-context models (rolling out); long beebox chats will
+  compact earlier. A model's `autoCompactWindow` under `modelSettings` keeps
+  1M. No action unless earlier compaction shows up as a problem.
+- **RUNTIME fixes:** requests no longer fail with thinking off on models that
+  can't turn it off; a tool call with a non-object input no longer breaks every
+  later request; no false "Prompt is too long" after an output-limit cut with
+  no text; compaction no longer keeps draft notes ahead of the summary. SDK:
+  `duration_ms` on shell `task_notification`s; `resume_target_not_found`
+  startup reason.
+- **HARNESS:** resuming an unchanged worktree no longer drops an unpushed
+  commit only its branch had; worktrees no longer start from the wrong branch
+  after Claude moves into another repository; `/cd` loads the new folder's
+  CLAUDE.md after leaving a worktree.
+- **Action:** Settled path; takeable 2026-12-03T18:58Z.
+- **Sources:** [SDK 0.3.334](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03334), [Claude Code 2.1.334](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21334)
 
 ### 0.3.333 / Claude Code 2.1.333 — pending (published 2026-11-30T19:07Z)
 
