@@ -108,6 +108,25 @@ void test("Muted speech never plays", async (t) => {
   t.check(calls.join(","), "markPlayed");
 });
 
+// The guard holds in every voice state, so a segment queued behind speech that
+// started before mute does not play either.
+void test("Muted speech never plays, even queued behind speech already playing", async (t) => {
+  const { actor, calls } = mk();
+  actor.send(queued); // speaking
+  actor.send({ type: "RECORDING", value: true });
+  const paused = mk();
+  paused.actor.send({ type: "RECORDING", value: true });
+  paused.actor.send(queued); // pausedForSpeech
+  for (const a of [actor, paused.actor]) {
+    a.send({ type: "SET_MUTE", value: true });
+    a.send({ ...queued, messageId: "m2" });
+  }
+  t.check({ speaking: calls.join(","), paused: paused.calls.join(",") }, {
+    speaking: "playSpeech,markPlayed",
+    paused: "holdMic,playSpeech,markPlayed",
+  });
+});
+
 // ## Speech with the mic idle plays, then returns to idle
 void test("Speech with the mic idle plays, then returns to idle", async (t) => {
   const { actor, calls } = mk();

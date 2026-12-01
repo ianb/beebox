@@ -39,7 +39,7 @@ segment follows these rules:
 
 | Current condition | Result |
 |---|---|
-| muted | mark the segment played without playback |
+| muted (in any voice state) | mark the segment played without playback |
 | transcript has text | mark the segment played without playback |
 | microphone is open | hold the mic, play speech, enter `pausedForSpeech` |
 | otherwise | play speech and enter `speaking` |
@@ -122,7 +122,7 @@ machines that own them:
 | agent turn | streaming / not | `chatMachine` (→ `isStreaming`) |
 | narration | on / off | model hook (→ header badge, mic icon) |
 | HQ pass | in flight / not | `composerMachine.hq` (→ voice chip sub-label) |
-| muted | on / off | mute hook (→ header mute icon) |
+| muted | on / off | `lib/audio/chat-mute.ts`, one value per page (→ voice chip, composer guard, schedule announcements) |
 | typed input | empty / non-empty | component state (→ Send enabled) |
 | mobile keyboard | closed / open.unlocked / open.locked | `typingMode` / `typingLocked` |
 | device | desktop (≥`sm`) / mobile (<`sm`) | viewport |
@@ -183,8 +183,11 @@ pending, see below*.
 #### Muted
 
 The header speaker becomes the muted icon (speaker-×, pressed). Queued TTS is
-never played (`markPlayed`), so the "Stop speaking" button and the
-speaking/paused states can't occur while muted.
+never played (`markPlayed`), and a schedule's spoken announcement is skipped.
+Muting stops speech already playing or queued, so the "Stop speaking" button
+and the speaking/paused states can't occur while muted. The voice chip and the
+composer machine read the same mute value, and a toggle in another tab reaches
+both.
 
 ![desktop muted](composer/desktop-muted.png)
 
