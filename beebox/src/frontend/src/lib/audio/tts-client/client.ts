@@ -22,7 +22,8 @@ import { isTTSVoice, type TTSVoice } from "../speech-parsing/parse";
 import { RequestError } from "../../errors";
 import { invariant } from "@shared/invariant";
 import type { PrefetchHandle, ResolvedSpeechKey, SpeechOptions, VoiceConfig } from "./tts-types";
-import { PlaybackError, PlaybackStoppedError, ttsRequestError } from "./tts-errors";
+import { PlaybackError, PlaybackStoppedError, SpeechMutedError, ttsRequestError } from "./tts-errors";
+import { chatMute } from "../chat-mute";
 
 export type { PrefetchHandle, VoiceConfig } from "./tts-types";
 
@@ -34,7 +35,7 @@ interface SpeechQueueItem {
   reject: (error: Error) => void;
 }
 
-class TTSClient {
+export class TTSClient {
   private queue: SpeechQueueItem[] = [];
   private playing = false;
   private currentStop: (() => void) | null = null;
@@ -53,7 +54,14 @@ class TTSClient {
   private configReady: Promise<void>;
   private markConfigReady!: () => void;
 
-  constructor() {
+  /**
+   * Asked immediately before every `/chat/tts` request, after any wait, so a
+   * mute that lands while a request is queued or waiting still stops it.
+   */
+  private readonly mayRequest: () => boolean;
+
+  constructor({ mayRequest }: { mayRequest: () => boolean }) {
+    this.mayRequest = mayRequest;
     this.configReady = new Promise((resolve) => {
       this.markConfigReady = resolve;
     });
@@ -190,7 +198,8 @@ class TTSClient {
       await this.playItem(item);
       item.resolve();
     } catch (error) {
-      console.error("[TTS] Playback error:", error);
+      // A refused request while muted is expected; the segment shows why.
+      if (!(error instanceof SpeechMutedError)) console.error("[TTS] Playback error:", error);
       item.reject(error instanceof Error ? error : new PlaybackError(String(error)));
     } finally {
       this.setPlaying(false);
@@ -275,6 +284,7 @@ class TTSClient {
     this.currentAbort = () => ac.abort();
     logSpeechEvent("download.start", { label, streaming: true, key: resolved.key });
 
+    if (!this.mayRequest()) throw new SpeechMutedError();
     const response = await fetch(`${getApiBase()}/chat/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -338,6 +348,7 @@ class TTSClient {
     }
 
     logSpeechEvent("download.start", { label: this.label(text), key: resolved.key });
+    if (!this.mayRequest()) throw new SpeechMutedError();
     const response = await fetch(`${getApiBase()}/chat/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -385,7 +396,9 @@ let ttsClient: TTSClient | null = null;
 
 export function getTTSClient(): TTSClient {
   if (!ttsClient) {
-    ttsClient = new TTSClient();
+    // Every speech request, automatic or a Replay, is refused while muted:
+    // the voice control must never say muted while text goes to the provider.
+    ttsClient = new TTSClient({ mayRequest: () => !chatMute().mutedNow() });
   }
   return ttsClient;
 }

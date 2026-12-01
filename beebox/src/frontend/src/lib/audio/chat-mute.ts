@@ -1,9 +1,8 @@
 /**
  * Whether the box's speech is muted on this device. There is one value per
  * page: the voice control shows it, the composer machine's mute guard follows
- * it synchronously, and each automatic speech request reads it when the
- * request is made. A per-chat copy let the control say "muted" while a reply
- * was still spoken (issues/bugs/2026-11-13-speech-is-synthesized-while-the-chat-is-muted.md).
+ * it synchronously, and the TTS client refuses every request while it is on
+ * (issues/bugs/2026-11-13-speech-is-synthesized-while-the-chat-is-muted.md).
  *
  * The value is kept in `localStorage` as the `chat-muted` flag. A toggle flips
  * the current value, never a copy. Another tab's toggle arrives through the
@@ -14,6 +13,11 @@ import { readStoredFlag, writeStoredFlag, type StoredFlag } from "../stored-flag
 
 export interface ChatMuteStore {
   get: () => boolean;
+  /**
+   * Muted here or in storage. Checked before a speech request, so another
+   * tab's mute counts before its `storage` event reaches this tab.
+   */
+  mutedNow: () => boolean;
   set: (muted: boolean) => void;
   toggle: () => void;
   /** Called after every change, from this page or from another tab. */
@@ -46,6 +50,7 @@ export function createChatMuteStore({ flag, events }: {
   };
   return {
     get: () => muted,
+    mutedNow: () => muted || readStoredFlag(flag),
     set,
     toggle: () => { set(!muted); },
     subscribe: (listener) => {

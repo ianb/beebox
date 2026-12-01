@@ -27,6 +27,7 @@ import { runKeywordSend } from "./voice-keyword-send";
 import { requestHqSendLive } from "../../../../lib/audio/await-hq";
 import { useSpeechDispatch } from "./speech";
 import { chatMute } from "../../../../lib/audio/chat-mute";
+import { getTTSClient } from "../../../../lib/audio/tts-client/client";
 import { type SelectionItem } from "../../../../lib/selection/serialize";
 import type { SpeechSegment } from "../../../../lib/audio/speech-parsing/parse";
 import type { ReplaySpeechOptions } from "../../ChatMessages/view";
@@ -89,8 +90,10 @@ function useComposerMute(composerSend: (event: ComposerEvent) => void, devicesRe
       composerSend({ type: "SET_MUTE", value: muted });
       if (!muted) return;
       composerSend({ type: "STOP_SPEECH" });
-      // STOP_SPEECH reaches the player only from `speaking`; stop it whatever the voice state.
+      // Stop the player whatever the voice state, and the TTS client too:
+      // a schedule announcement plays through the client without the player.
       devicesRef.current.speechPlayback?.stop();
+      getTTSClient().stop();
     };
     sync();
     return store.subscribe(sync);
