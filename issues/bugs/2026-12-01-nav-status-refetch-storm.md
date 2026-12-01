@@ -12,7 +12,7 @@ A production box's client debug log has a runtime-lint `fetch-storm` report
 for `status.navStatus` (9 or more starts in 10 s) about once a minute while a
 tab is open. The access log shows the same bursts. Fresh tabs show them too.
 The storm did not cause the slow landmark menu
-([2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md](2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md)).
+([2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md](../closed/bugs/2026-12-01-landmark-menu-loads-a-minute-after-box-restart.md)).
 
 Lead: `AppNav` (`beebox/src/frontend/src/components/AppNav/nav.tsx`) calls
 `useLiveRefresh` on `card-created`, `file-change`, and question events. Its

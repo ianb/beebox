@@ -6,7 +6,10 @@ labels: [performance]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main — the boxholder saw the landmark menu take about a minute on a production box after it came back
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-01):** Fixed in 76f374833, 472253081, 7326dd0a3: boxRetryLink retries as soon as the box answers; keepalive probe has a 5 s deadline. Accepted residual: restart-flap fallback.
 
 On a production box that has just come back, the landmark ("Switch to") menu
 shows "Loading…" for about a minute. Then the rows appear without a reload.
@@ -53,7 +56,7 @@ Accepted residual risk (review round 2): if the box flaps during a restart
 and the one early try in a step fails, that request waits out the rest of
 the step (up to 30 s), as before the fix.
 
-Related: [2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md](../closed/bugs/2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md)
+Related: [2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md](2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md)
 added the retry schedule;
-[2026-10-05-place-menu-blocks-on-codex-repair-scan.md](../closed/bugs/2026-10-05-place-menu-blocks-on-codex-repair-scan.md)
+[2026-10-05-place-menu-blocks-on-codex-repair-scan.md](2026-10-05-place-menu-blocks-on-codex-repair-scan.md)
 was an earlier slow-menu cause on the server.
