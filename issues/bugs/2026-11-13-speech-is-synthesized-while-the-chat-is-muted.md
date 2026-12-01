@@ -65,3 +65,14 @@ The developer reports that only the last segment of a multi-segment reply is tri
 - at the `streaming` → `refreshing` transition, which flushes the segments not yet sent. Usually that is the last one, because its closing tag arrives in the final chunk.
 
 So the segments sent mid-stream were muted correctly, and the end-of-reply flush was not. Both paths send `SPEECH_QUEUED` through the same `dispatch`, and no difference was found by reading the code. A reproduction with logging on the `SPEECH_QUEUED` guard decision (`muted`, voice state) at the flush is the next step. Ruled out by reading: prefetch (only one request went out), replay (`SpeechMenu` only, on a click), and a second chat instance with a stale `useChatMute` state (one `InteractiveChat` is mounted).
+
+## Re-encountered 2026-12-01 (a local dev box, main dev router)
+
+The developer had spoken answers off in a chat. A TTS request still went out at the end of a reply:
+
+- `hub-child.log`: `[ChatSession:done]` at 05:47:46.082Z, then `[chat-tts]` 400 from the Gemini backend (prompt blocked by the provider's content policy) at 05:47:46.335Z. This is 0.25 s after turn end, the same end-of-reply flush timing as the 2026-11-13 evidence.
+- `client-debug.log`: `[speech] segment failed` with the same 400 at 05:47:46.863Z.
+- **The `[speech-mute-probe]` warning (`d45c74f22`) did not fire.** It warns when `playSpeech` runs while the composer machine or the stored chat-muted flag says muted. So either the request did not go through the `playSpeech` command, or "answers aloud off" as the developer set it is not the state the probe and the `isMuted` guard read. Check that next: which setting the voice control's "answers aloud" toggle writes, and whether the flush path can request audio without a `playSpeech` command.
+- The tab was hidden at the time: `[wakelock] request failed: … The requesting page is not visible` at 05:47:22Z.
+
+A second cost beyond quota: a muted chat sends reply text to the TTS provider at all, so content the person chose not to hear still goes out and can be refused by that provider's policy.
