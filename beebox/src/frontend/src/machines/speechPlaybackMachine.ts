@@ -51,6 +51,8 @@ interface QueueItem {
   prefetch: PrefetchHandle | null;
   /** Absolute index of this segment within its message (for the now-playing highlight). */
   index: number;
+  /** The person asked for it (Replay), so it plays while muted. */
+  requested: boolean;
 }
 
 
@@ -73,15 +75,16 @@ interface SpeechPlaybackContext {
 }
 
 type SpeechPlaybackEvent =
-  | { type: "PLAY"; messageId: string; segments: SpeechSegment[]; baseIndex: number; ttsClient: SpeechClient }
+  | { type: "PLAY"; messageId: string; segments: SpeechSegment[]; baseIndex: number; ttsClient: SpeechClient; requested: boolean }
   | { type: "SEGMENT_PLAYING"; index: number }
   | { type: "STOP"; ttsClient: SpeechClient };
 
-function speechOptions(segment: SpeechSegment) {
+function speechOptions(segment: SpeechSegment, requested: boolean) {
   return {
     instructions: segment.instructions,
     voice: segment.voice,
     overrideInstructions: segment.overrideInstructions,
+    requested,
   };
 }
 
@@ -96,15 +99,16 @@ function speechOptions(segment: SpeechSegment) {
  */
 function buildQueueItems(
   segments: SpeechSegment[],
-  { ttsClient, queueOffset, baseIndex }: { ttsClient: SpeechClient; queueOffset: number; baseIndex: number },
+  { ttsClient, queueOffset, baseIndex, requested }: { ttsClient: SpeechClient; queueOffset: number; baseIndex: number; requested: boolean },
 ): QueueItem[] {
   const prefetchEnabled = shouldPrefetchSpeech();
   return segments.map((segment, i) => ({
     segment,
     index: baseIndex + i,
+    requested,
     prefetch:
       prefetchEnabled && queueOffset + i >= 1 && segment.text.trim().length > 0
-        ? ttsClient.prefetch(segment.text, speechOptions(segment))
+        ? ttsClient.prefetch(segment.text, speechOptions(segment, requested))
         : null,
   }));
 }
@@ -135,7 +139,7 @@ const playOneActor = fromPromise(
     // call but keep the queue slot so segment indexes stay aligned.
     if (input.item.segment.text.trim().length === 0) return;
     await input.ttsClient.speak(input.item.segment.text, {
-      ...speechOptions(input.item.segment),
+      ...speechOptions(input.item.segment, input.item.requested),
       prefetch: input.item.prefetch ?? undefined,
       onPlaybackStarted: input.onPlaybackStarted,
     });
@@ -171,7 +175,7 @@ export const speechPlaybackMachine = setup({
           actions: assign(({ event }) => {
             const queue = buildQueueItems(
               event.segments,
-              { ttsClient: event.ttsClient, queueOffset: 0, baseIndex: event.baseIndex },
+              { ttsClient: event.ttsClient, queueOffset: 0, baseIndex: event.baseIndex, requested: event.requested },
             );
             return {
               playingMessageId: event.messageId,
@@ -301,6 +305,7 @@ export const speechPlaybackMachine = setup({
               ttsClient: event.ttsClient,
               queueOffset: context.queue.length,
               baseIndex: event.baseIndex,
+              requested: event.requested,
             });
             return {
               queue: [...context.queue, ...added],

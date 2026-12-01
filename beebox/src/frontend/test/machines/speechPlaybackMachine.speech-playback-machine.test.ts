@@ -57,6 +57,7 @@ void test("The middle segment rejects from the real machine's ttsClient.speak bo
     segments: [segment("first"), segment("broken"), segment("third")],
     baseIndex: 0,
     ttsClient,
+    requested: false,
   });
   await waitUntilIdle(actor);
   console.error = originalConsoleError;
@@ -98,6 +99,7 @@ void test("Generation can take time.", async (t) => {
     segments: [segment("slow generation")],
     baseIndex: 0,
     ttsClient,
+    requested: false,
   });
   await Promise.resolve();
   t.check(actor.getSnapshot().context.segmentStates, { "0": "waiting" });
@@ -108,4 +110,27 @@ void test("Generation can take time.", async (t) => {
   finishPlayback();
   await waitUntilIdle(actor);
   t.check(actor.getSnapshot().context.segmentStates, {});
+});
+
+// ## Replay is marked as asked for
+//
+// A muted page refuses speech nobody asked for; the TTS client tells the two
+// apart by the `requested` option, which a Replay sets and automatic speech
+// leaves false.
+void test("PLAY passes whether the person asked for the speech to each speak call", async (t) => {
+  const seen: Array<{ text: string; requested: boolean | undefined }> = [];
+  const ttsClient: SpeechClient = {
+    async speak(text, options) { seen.push({ text, requested: options?.requested }); },
+    prefetch() {
+      throw new Error("prefetch is disabled for the iPhone test user agent");
+    },
+    stop() {},
+  };
+  const actor = createActor(speechPlaybackMachine, { input: {} });
+  actor.start();
+  actor.send({ type: "PLAY", messageId: "auto", segments: [segment("automatic")], baseIndex: 0, ttsClient, requested: false });
+  await waitUntilIdle(actor);
+  actor.send({ type: "PLAY", messageId: "replay", segments: [segment("replayed")], baseIndex: 0, ttsClient, requested: true });
+  await waitUntilIdle(actor);
+  t.check(seen, [{ text: "automatic", requested: false }, { text: "replayed", requested: true }]);
 });

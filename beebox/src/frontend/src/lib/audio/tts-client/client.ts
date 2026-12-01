@@ -55,8 +55,9 @@ export class TTSClient {
   private markConfigReady!: () => void;
 
   /**
-   * Asked immediately before every `/chat/tts` request, after any wait, so a
-   * mute that lands while a request is queued or waiting still stops it.
+   * Asked immediately before every `/chat/tts` request that the person did not
+   * ask for (`requested`), after any wait, so a mute that lands while a
+   * request is queued or waiting still stops it.
    */
   private readonly mayRequest: () => boolean;
 
@@ -238,6 +239,7 @@ export class TTSClient {
     if (supportsMediaSource()) {
       await this.streamAndPlay(item.text, {
         resolved,
+        requested: item.options?.requested === true,
         onPlaybackStarted: item.options?.onPlaybackStarted,
       });
       return;
@@ -276,7 +278,7 @@ export class TTSClient {
    */
   private async streamAndPlay(
     text: string,
-    opts: { resolved: ResolvedSpeechKey; onPlaybackStarted?: () => void },
+    opts: { resolved: ResolvedSpeechKey; requested: boolean; onPlaybackStarted?: () => void },
   ): Promise<void> {
     const label = this.label(text);
     const { resolved } = opts;
@@ -284,7 +286,7 @@ export class TTSClient {
     this.currentAbort = () => ac.abort();
     logSpeechEvent("download.start", { label, streaming: true, key: resolved.key });
 
-    if (!this.mayRequest()) throw new SpeechMutedError();
+    if (!opts.requested && !this.mayRequest()) throw new SpeechMutedError();
     const response = await fetch(`${getApiBase()}/chat/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -348,7 +350,7 @@ export class TTSClient {
     }
 
     logSpeechEvent("download.start", { label: this.label(text), key: resolved.key });
-    if (!this.mayRequest()) throw new SpeechMutedError();
+    if (options?.requested !== true && !this.mayRequest()) throw new SpeechMutedError();
     const response = await fetch(`${getApiBase()}/chat/tts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -396,8 +398,7 @@ let ttsClient: TTSClient | null = null;
 
 export function getTTSClient(): TTSClient {
   if (!ttsClient) {
-    // Every speech request, automatic or a Replay, is refused while muted:
-    // the voice control must never say muted while text goes to the provider.
+    // Muted refuses speech the person did not ask for; Replay still plays.
     ttsClient = new TTSClient({ mayRequest: () => !chatMute().mutedNow() });
   }
   return ttsClient;
