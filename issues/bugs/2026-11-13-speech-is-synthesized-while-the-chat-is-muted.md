@@ -83,7 +83,8 @@ The per-instance lead is wrong: `BoxConversationShell` mounts one `InteractiveCh
 Changes, which close every gap found by reading:
 - `lib/audio/chat-mute.ts` holds one mute value per page. The voice control reads it, the composer machine follows it synchronously (not in a render effect), and a toggle flips the current value. Another tab's toggle arrives through the `storage` event.
 - The composer's `isMuted` guard applies in `speaking` and `pausedForSpeech` too.
-- Muting stops the speech player in any voice state. Before, `STOP_SPEECH` reached the player only from `speaking`.
+- The TTS client refuses every `/chat/tts` request while muted. It checks immediately before the request, after the wait for the voice config, and it reads the stored flag too, so another tab's mute counts before its `storage` event arrives. This also refuses Replay while muted; the segment shows "speech is muted".
+- Muting stops the speech player and the TTS client in any voice state. Before, `STOP_SPEECH` reached the player only from `speaking` and `pausedForSpeech`, and a schedule announcement, which bypasses the player, was not stopped.
 - A schedule's spoken announcement is skipped while muted (`ws.ts`, `ChatComposerSection.tsx`).
 - The `[speech-mute-probe]` is removed: its two signals are now the same value as the voice control.
 
