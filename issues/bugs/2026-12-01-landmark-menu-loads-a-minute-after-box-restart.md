@@ -49,6 +49,10 @@ release. So each step costs at most one extra try, and the give-up time stays
 the schedule's. The probe has a 5 s deadline, so a stalled probe does not stop
 the loop.
 
+Accepted residual risk (review round 2): if the box flaps during a restart
+and the one early try in a step fails, that request waits out the rest of
+the step (up to 30 s), as before the fix.
+
 Related: [2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md](../closed/bugs/2026-09-09-deploy-restart-502-surfaces-as-json-parse-error.md)
 added the retry schedule;
 [2026-10-05-place-menu-blocks-on-codex-repair-scan.md](../closed/bugs/2026-10-05-place-menu-blocks-on-codex-repair-scan.md)

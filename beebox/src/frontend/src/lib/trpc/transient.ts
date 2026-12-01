@@ -334,11 +334,11 @@ export function boxRetryLink<TRouter extends AnyRouter>(opts: BoxRetryLinkOption
             return;
           }
           if (stepDueAt !== undefined) {
-            cancelWait = opts.recovery.wait({ delayMs: Math.max(0, stepDueAt - Date.now()), releasable: false }, () => { attempt(attempts + 1); });
+            cancelWait = opts.recovery.wait({ delayMs: Math.max(0, stepDueAt - performance.now()), releasable: false }, () => { attempt(attempts + 1); });
             return;
           }
           const delayMs = opts.retryDelayMs(attempts);
-          const dueAt = Date.now() + delayMs;
+          const dueAt = performance.now() + delayMs;
           cancelWait = opts.recovery.wait({ delayMs, releasable: true }, (early) => {
             if (early) attempt(attempts, dueAt);
             else attempt(attempts + 1);
