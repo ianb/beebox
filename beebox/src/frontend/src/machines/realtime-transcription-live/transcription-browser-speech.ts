@@ -96,10 +96,10 @@ function repeatEvery(tick: () => void, ms: number): () => void {
 class NoiseFloor {
   private readonly levels: number[] = [];
 
-  /** Add a reading; returns whether it is speech. */
-  hears(level: number): boolean {
-    this.levels.push(level);
-    if (this.levels.length > FLOOR_WINDOW_MS / STABILITY_TICK_MS) this.levels.shift();
+  /** Add a reading; returns whether it is speech. Held time (`null`) is not a reading. */
+  hears(level: number | null): boolean {
+    if (level === null) return false;
+    if (this.levels.push(level) > FLOOR_WINDOW_MS / STABILITY_TICK_MS) this.levels.shift();
     return level >= MIN_SPEECH_LEVEL && level >= Math.min(...this.levels) + SPEECH_ABOVE_FLOOR;
   }
 }
@@ -115,7 +115,7 @@ export class BrowserSpeechLink {
   private readonly callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
   private readonly onGaveUp: (reason: string) => void;
   private readonly now: () => number;
-  private readonly level: () => number;
+  private readonly level: () => number | null;
   private readonly floor = new NoiseFloor();
   private recognizer: SpeechRecognitionLike | null = null;
   private readonly repeat: (tick: () => void, ms: number) => () => void;
@@ -144,8 +144,8 @@ export class BrowserSpeechLink {
      * that keeps stalling or stopping). The text so far is already emitted.
      */
     onGaveUp: (reason: string) => void;
-    /** Mic level in [0, 1]; 0 while the mic is held. */
-    level: () => number;
+    /** Mic level in [0, 1]; `null` while the mic is held (its silence is ours, not the room's). */
+    level: () => number | null;
     now?: () => number;
     /** Repeats `tick` every `ms`; returns a stop. Defaults to `setInterval`. */
     repeat?: (tick: () => void, ms: number) => () => void;
@@ -385,7 +385,7 @@ export async function startBrowserSpeech(opts: {
       listen: (recognizer) => recognizer.start(track),
       callbacks: opts.callbacks,
       onGaveUp: opts.onGaveUp,
-      level: () => (opts.held() ? 0 : getMicLevel()),
+      level: () => (opts.held() ? null : getMicLevel()),
     });
     link.start();
   } catch (e) {

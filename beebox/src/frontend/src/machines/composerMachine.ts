@@ -232,6 +232,9 @@ export const composerMachine = setup({
           on: {
             SPEECH_DONE: { target: "idle", actions: "resumeMic" }, // auto-resume the paused mic
             RESUME: { target: "idle", actions: ["stopSpeech", "resumeMic"] },
+            // The mic closed under the hold (on-device live text gave up): the
+            // turn ends, the hold is released, and the speech plays out.
+            STOP_DICTATION: { target: "speaking", actions: ["endTurn", "resumeMic"] },
             STOP_SPEECH: { target: "idle", actions: ["stopSpeech", "resumeMic"] },
             SPEECH_QUEUED: [
               { guard: "isMuted", actions: "markPlayed" },

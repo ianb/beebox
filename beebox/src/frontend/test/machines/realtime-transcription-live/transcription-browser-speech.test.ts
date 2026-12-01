@@ -41,7 +41,7 @@ function fakeRecognizerClass(instances: SpeechRecognitionLike[]) {
   };
 }
 
-function rig(opts?: { openLevel?: number }) {
+function rig(opts?: { openLevel?: number | null }) {
   const instances: FakeRecognizer[] = [];
   class FakeRecognizer implements SpeechRecognitionLike {
     lang = "";
@@ -62,7 +62,7 @@ function rig(opts?: { openLevel?: number }) {
     }
   }
   const clock = { now: 0 };
-  const mic = { level: opts?.openLevel ?? ROOM };
+  const mic: { level: number | null } = { level: opts?.openLevel === undefined ? ROOM : opts.openLevel };
   const ticks: (() => void)[] = [];
   const updates: { finalText: string; interimText: string }[] = [];
   const errors: string[] = [];
@@ -346,6 +346,22 @@ void test("a new steady noise becomes the floor without giving up", (t) => {
   mic.level = SPEECH;
   pass(60_000);
   t.check(instances.map((r) => r.lang), ["en-US", "en-US", "en-US"]);
+  t.check(errors, []);
+  t.end();
+});
+
+// A hold reads as no level at all: the zeroes of held silence would drag the
+// floor down, and steady room noise after release would read as speech.
+void test("holds do not lower the floor, so room noise after release is not speech", (t) => {
+  const { instances, mic, pass, errors, link } = rig({ openLevel: MIN_SPEECH_LEVEL + 0.1 });
+  t.teardown(() => link.detach());
+  for (let round = 0; round < 3; round++) {
+    mic.level = null;
+    pass(15_000);
+    mic.level = MIN_SPEECH_LEVEL + 0.1;
+    pass(10_000);
+  }
+  t.check(instances.map((r) => r.lang), ["en-US"]);
   t.check(errors, []);
   t.end();
 });

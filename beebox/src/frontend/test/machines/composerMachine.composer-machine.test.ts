@@ -73,6 +73,28 @@ void test("STOPSPEECH (e.g.", async (t) => {
   t.check(calls.join(","), "holdMic,playSpeech,stopSpeech,resumeMic");
 });
 
+// The mic can close under a hold (on-device live text gave up during speech;
+// issues/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md). The
+// turn ends and the hold is released, so the speech plays out and neither its
+// end nor a later reply reopens the mic.
+void test("STOP_DICTATION while paused for speech ends the turn and lets the speech finish", async (t) => {
+  const { actor, calls } = mk();
+  actor.send({ type: "START_DICTATION" });
+  actor.send({ type: "RECORDING", value: true });
+  actor.send(queued);
+  actor.send({ type: "STOP_DICTATION" });
+  actor.send({ type: "RECORDING", value: false });
+  t.check({ value: actor.getSnapshot().value, turnTaking: actor.getSnapshot().context.turnTaking }, {
+    value: { voice: "speaking", hq: "idle", keyboard: "closed" },
+    turnTaking: false,
+  });
+  actor.send({ type: "SPEECH_DONE" });
+  actor.send({ ...queued, messageId: "m2" });
+  actor.send({ type: "SPEECH_DONE" });
+  t.check(actor.getSnapshot().value, { voice: "idle", hq: "idle", keyboard: "closed" });
+  t.check(calls.join(","), "startMic,holdMic,playSpeech,resumeMic,playSpeech");
+});
+
 // `RESUME` (tapping the pulsing mic) does the same:
 void test("RESUME (tapping the pulsing mic) does the same:", async (t) => {
   const { actor, calls } = mk();
