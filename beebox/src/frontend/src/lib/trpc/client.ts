@@ -137,6 +137,8 @@ function getWsClient(): ReturnType<typeof createWSClient> {
 
 /** How often the recovery probe asks whether the box is back, while a retry waits. */
 const RECOVERY_PROBE_MS = 2_000;
+/** A probe that has not answered by then gives way to the next one. */
+const RECOVERY_PROBE_DEADLINE_MS = 5_000;
 
 /**
  * The waits of every retrying request, ended together when the box answers
@@ -148,10 +150,10 @@ const boxRecovery = new BoxRecovery({
   probeEveryMs: RECOVERY_PROBE_MS,
   probe: async () => {
     try {
-      await fetchFromBox(`${getApiBase()}/keepalive`, withMobileAuth({ method: "HEAD", cache: "no-store" }));
+      await fetchFromBox(`${getApiBase()}/keepalive`, withMobileAuth({ method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(RECOVERY_PROBE_DEADLINE_MS) }));
       return true;
     } catch (_error) {
-      // The gateway answered for it, or nothing did: still down.
+      // The gateway answered for it, nothing did, or it ran past its deadline: still down.
       return false;
     }
   },
