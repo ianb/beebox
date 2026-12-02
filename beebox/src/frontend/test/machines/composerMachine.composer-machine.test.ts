@@ -73,6 +73,42 @@ void test("STOPSPEECH (e.g.", async (t) => {
   t.check(calls.join(","), "holdMic,playSpeech,stopSpeech,resumeMic");
 });
 
+// The mic can close under a hold (on-device live text gave up during speech;
+// issues/closed/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md). The
+// turn ends and the hold is released, so the speech plays out and neither its
+// end nor a later reply reopens the mic.
+void test("STOP_DICTATION while paused for speech ends the turn and lets the speech finish", async (t) => {
+  const { actor, calls } = mk();
+  actor.send({ type: "START_DICTATION" });
+  actor.send({ type: "RECORDING", value: true });
+  actor.send(queued);
+  actor.send({ type: "STOP_DICTATION" });
+  actor.send({ type: "RECORDING", value: false });
+  t.check({ value: actor.getSnapshot().value, turnTaking: actor.getSnapshot().context.turnTaking }, {
+    value: { voice: "speaking", hq: "idle", keyboard: "closed" },
+    turnTaking: false,
+  });
+  actor.send({ type: "SPEECH_DONE" });
+  actor.send({ ...queued, messageId: "m2" });
+  actor.send({ type: "SPEECH_DONE" });
+  t.check(actor.getSnapshot().value, { voice: "idle", hq: "idle", keyboard: "closed" });
+  t.check(calls.join(","), "startMic,holdMic,playSpeech,resumeMic,playSpeech");
+});
+
+// The same close while the mic records beside speech that is not holding it
+// (a send restarted the mic during a replay): the speech's end does not reopen it.
+void test("STOP_DICTATION while speaking ends the turn", async (t) => {
+  const { actor, calls } = mk();
+  actor.send({ type: "START_DICTATION" });
+  actor.send(queued);
+  actor.send({ type: "STOP_DICTATION" });
+  actor.send({ type: "SPEECH_DONE" });
+  t.check({ value: actor.getSnapshot().value, calls: calls.join(",") }, {
+    value: { voice: "idle", hq: "idle", keyboard: "closed" },
+    calls: "startMic,playSpeech",
+  });
+});
+
 // `RESUME` (tapping the pulsing mic) does the same:
 void test("RESUME (tapping the pulsing mic) does the same:", async (t) => {
   const { actor, calls } = mk();
@@ -106,6 +142,25 @@ void test("Muted speech never plays", async (t) => {
   t.check(actor.getSnapshot().value, { voice: "idle", hq: "idle", keyboard: "closed" });
 
   t.check(calls.join(","), "markPlayed");
+});
+
+// The guard holds in every voice state, so a segment queued behind speech that
+// started before mute does not play either.
+void test("Muted speech never plays, even queued behind speech already playing", async (t) => {
+  const { actor, calls } = mk();
+  actor.send(queued); // speaking
+  actor.send({ type: "RECORDING", value: true });
+  const paused = mk();
+  paused.actor.send({ type: "RECORDING", value: true });
+  paused.actor.send(queued); // pausedForSpeech
+  for (const a of [actor, paused.actor]) {
+    a.send({ type: "SET_MUTE", value: true });
+    a.send({ ...queued, messageId: "m2" });
+  }
+  t.check({ speaking: calls.join(","), paused: paused.calls.join(",") }, {
+    speaking: "playSpeech,markPlayed",
+    paused: "holdMic,playSpeech,markPlayed",
+  });
 });
 
 // ## Speech with the mic idle plays, then returns to idle

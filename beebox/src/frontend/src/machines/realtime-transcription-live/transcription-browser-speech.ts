@@ -30,6 +30,7 @@ import {
 import { getMicLevel } from "../../lib/audio/mic-level";
 import { noteOnDeviceOfferEligible } from "../../lib/audio/on-device-offer";
 import type { ServiceCallbacks } from "./transcription-connections";
+import { NoiseFloor } from "./transcription-noise-floor";
 
 /** How long a word must stay unchanged before it counts as final. */
 export const STABLE_WORD_MS = 700;
@@ -40,17 +41,17 @@ const MAX_RAPID_RESTARTS = 5;
 /**
  * Stall guard (plan:live-text-default, Track 3): the recognizer can stop
  * returning results with no error and no `end`. Time the mic hears speech
- * with no result adds up; at this much, the recognizer is replaced.
+ * with no result adds up, and time it hears none drains it at half that rate,
+ * so scattered noise never adds up. At this much, the recognizer is replaced.
  */
 export const STALL_MS = 4000;
-/** Stall restarts per segment before giving up; noise that never yields words must not restart forever. */
-export const MAX_STALL_RESTARTS = 3;
 /**
- * Mic level that counts as hearing speech: about 15/255 average frequency
- * magnitude through `MicCapture.readLevel`'s curve. Not yet calibrated
- * against a real microphone's noise floor.
+ * Stall restarts in a row before giving up; noise that never yields words must
+ * not restart forever. A result resets the count (that restart worked), and
+ * so does a whole noise-floor window with no speech (noise came and went).
  */
-const SPEECH_LEVEL = 0.5;
+export const MAX_STALL_RESTARTS = 3;
+
 /** Errors a restart would only repeat. */
 const FATAL_ERRORS: ReadonlySet<string> = new Set(["not-allowed", "service-not-allowed", "language-not-supported", "audio-capture"]);
 
@@ -91,9 +92,11 @@ export class BrowserSpeechLink {
   private readonly ctor: SpeechRecognitionCtor;
   private readonly lang: string;
   private readonly listen: (recognizer: SpeechRecognitionLike) => void;
-  private readonly callbacks: ServiceCallbacks;
+  private readonly callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
+  private readonly onGaveUp: (reason: string) => void;
   private readonly now: () => number;
-  private readonly heard: () => boolean;
+  private readonly level: () => number | null;
+  private readonly floor = new NoiseFloor(STABILITY_TICK_MS);
   private recognizer: SpeechRecognitionLike | null = null;
   private readonly repeat: (tick: () => void, ms: number) => () => void;
   private stopTicking: (() => void) | null = null;
@@ -115,9 +118,14 @@ export class BrowserSpeechLink {
     ctor: SpeechRecognitionCtor;
     lang: string;
     listen: (recognizer: SpeechRecognitionLike) => void;
-    callbacks: ServiceCallbacks;
-    /** Whether the mic hears speech now (not held, level above the floor). */
-    heard: () => boolean;
+    callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
+    /**
+     * Live text cannot go on for this segment (a fatal error, or a recognizer
+     * that keeps stalling or stopping). The text so far is already emitted.
+     */
+    onGaveUp: (reason: string) => void;
+    /** Mic level in [0, 1]; `null` while the mic is held (its silence is ours, not the room's). */
+    level: () => number | null;
     now?: () => number;
     /** Repeats `tick` every `ms`; returns a stop. Defaults to `setInterval`. */
     repeat?: (tick: () => void, ms: number) => () => void;
@@ -126,8 +134,9 @@ export class BrowserSpeechLink {
     this.lang = opts.lang;
     this.listen = opts.listen;
     this.callbacks = opts.callbacks;
+    this.onGaveUp = opts.onGaveUp;
     this.now = opts.now ?? (() => performance.now());
-    this.heard = opts.heard;
+    this.level = opts.level;
     this.repeat = opts.repeat ?? repeatEvery;
   }
 
@@ -172,6 +181,7 @@ export class BrowserSpeechLink {
       (result.isFinal ? final : interim).push(...words);
     }
     this.unansweredMs = 0;
+    if (final.length > 0 || interim.length > 0) this.stallRestarts = 0;
     this.instanceFinal = final;
     this.instanceInterim = interim;
     this.stable.update(interim, this.now());
@@ -192,8 +202,10 @@ export class BrowserSpeechLink {
   }
 
   private onTick(): void {
-    if (this.recognizer !== null && this.heard()) {
-      this.unansweredMs += STABILITY_TICK_MS;
+    const speech = this.floor.hears(this.level());
+    if (this.recognizer !== null) {
+      this.unansweredMs = speech ? this.unansweredMs + STABILITY_TICK_MS : Math.max(0, this.unansweredMs - STABILITY_TICK_MS / 2);
+      if (this.floor.longQuiet()) this.stallRestarts = 0;
       if (this.unansweredMs >= STALL_MS) this.onStall();
     }
     this.emit();
@@ -238,7 +250,7 @@ export class BrowserSpeechLink {
     this.foldInstance();
     this.emit();
     this.detach();
-    this.callbacks.onServerError(message);
+    this.onGaveUp(message);
   }
 
   /** End of segment: everything heard so far becomes final, now. */
@@ -309,7 +321,8 @@ export type BrowserSpeechStart = BrowserSpeechLink | "use-service" | { unavailab
 export async function startBrowserSpeech(opts: {
   track: () => MediaStreamTrack | null;
   held: () => boolean;
-  callbacks: ServiceCallbacks;
+  callbacks: Pick<ServiceCallbacks, "onTextUpdate">;
+  onGaveUp: (reason: string) => void;
   stillWanted: () => boolean;
   env?: BrowserSpeechEnv;
 }): Promise<BrowserSpeechStart> {
@@ -352,7 +365,8 @@ export async function startBrowserSpeech(opts: {
       lang: env.lang,
       listen: (recognizer) => recognizer.start(track),
       callbacks: opts.callbacks,
-      heard: () => !opts.held() && getMicLevel() >= SPEECH_LEVEL,
+      onGaveUp: opts.onGaveUp,
+      level: () => (opts.held() ? null : getMicLevel()),
     });
     link.start();
   } catch (e) {

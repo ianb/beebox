@@ -70,7 +70,7 @@ function segment(opts?: { delays?: Record<string, number>; autoDone?: boolean; c
     { clock: opts?.clock ?? unrefClock },
   );
   actor.on("maxDurationReached", (event) => emitted.push(event.type));
-  actor.on("idleClosed", (event) => emitted.push(event.type));
+  actor.on("micAutoClosed", (event) => emitted.push(event.type));
   actor.start();
   actor.send({ type: "START", targetSessionId: "chat-1" });
   return {
@@ -421,7 +421,7 @@ void test("New live text restarts the idle timer; empty or unchanged updates do 
 // The idle close ends the segment the way a manual stop does: the actor gets
 // STOP, and the text and the recording stay in context for the hook to fold
 // and seal. It adds a warning that names why the mic closed, and emits
-// `idleClosed` so the chat ends the voice turn (a later reply must not reopen
+// `micAutoClosed` so the chat ends the voice turn (a later reply must not reopen
 // the mic).
 void test("The idle close ends the segment like a manual stop, plus a notice.", async (t) => {
   const run = (end: (s: ReturnType<typeof segment>, clock: SimulatedClock) => void) => {
@@ -451,7 +451,7 @@ void test("The idle close ends the segment like a manual stop, plus a notice.", 
   }));
   t.check(idle.cues, ["MicOffSound"]);
   t.check(manual.emitted, []);
-  t.check(idle.emitted, ["idleClosed"]);
+  t.check(idle.emitted, ["micAutoClosed"]);
 });
 
 // A socket that drops and reconnects does not restart the countdown, and
@@ -485,7 +485,7 @@ void test("A mic with no live socket closes after the timeout.", async (t) => {
   clock.increment(1);
   t.check(s.state(), "idle");
 
-  t.check(s.emitted, ["idleClosed"]);
+  t.check(s.emitted, ["micAutoClosed"]);
 });
 
 // A hold while live text is down also keeps the mic, and its release restarts

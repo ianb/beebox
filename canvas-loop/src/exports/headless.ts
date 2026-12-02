@@ -27,7 +27,7 @@ export { NoGpuAdapterError } from "../scene/errors.js";
 
 // ── Stills builds (plan:canvas-loop-tiles): one opaque image per declared still, and the manifest ──
 export { buildStills } from "../headless/stills/build.js";
-export { STILL_MANIFEST, readStillManifest, stillFile } from "../scene/stills/manifest.js";
+export { STILL_MANIFEST, readStillManifest, stillTileFile, stillTileFiles } from "../scene/stills/manifest.js";
 export type { BuiltStill, StillManifest } from "../scene/stills/manifest.js";
 
 // ── The sketch contract check (`cli run`, `examples check`) ──────────────
@@ -39,7 +39,7 @@ export { checkExamples } from "../headless/examples-check.js";
 export type { ExampleCheckEntry, ExampleCheckResult } from "../headless/examples-check.js";
 
 // ── Experimental: frame diff views (`cli diff`) ───────────────────────
-export { statsLine, writeDiff } from "../headless/diff.js";
+export { diffStats, statsLine, writeDiff } from "../headless/diff.js";
 export type { DiffStats } from "../headless/diff.js";
 
 // ── Development checkpoints (CANVAS_LOOP_CHECKPOINTS, `cli checkpoints`) ──

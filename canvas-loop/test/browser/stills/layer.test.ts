@@ -3,9 +3,11 @@
 // foreground the canvas presents in the still's place; one transform per
 // submitted frame, carrying the size that frame was drawn at, across queued
 // cameras, a resize and a wake, and none for a frame that throws before
-// submit; and, on the fake DOM, the layer's structure, hidden on a lost device
-// and a failed frame, removed on teardown. The fake DOM does not composite:
-// registration between image and canvas is checked in a live browser.
+// submit; and, on the fake DOM, the layer's structure (a still's level
+// containers and tiles, plan:canvas-loop-tiles-phase2.subplan), hidden on a lost
+// device and a failed frame, removed on teardown. The fake DOM does not
+// composite: registration between tiles and canvas is checked in a live
+// browser. tiles.test.ts covers levels, tile sets and loads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { attachSketch } from "@ianbicking/canvas-loop/browser";
@@ -24,7 +26,7 @@ import { SceneRecorder } from "../../../src/scene/recorder/view.js";
 import { UnderLayer } from "../../../src/browser/stills/layer.js";
 import { foregroundOf, underTransform } from "../../../src/scene/stills/under-frame.js";
 import type { SubmittedUnder } from "../../../src/scene/stills/under-frame.js";
-import { FakeElement, asHTMLCanvas, fakeLease, runFrames, settle } from "../../fake-dom.js";
+import { FakeElement, asHTMLCanvas, fakeLease, loadWith, runFrames, settle } from "../../fake-dom.js";
 import type { FakeLease } from "../../fake-dom.js";
 
 const STILLS: StillsDecl = { ground: { width: 200, height: 100, scale: 2, draw: (v) => v.rect(0, 0, 200, 100, { fill: "#ccddee" }) } };
@@ -208,14 +210,14 @@ async function attached(a: { lease: FakeLease; fail: { now: boolean }; bg?: stri
     onFrame: () => {},
     onError: (e) => errors.push(e),
     onNotice: () => {},
-    stillImages: { ground: "/stills/ground.webp", unknown: "/stills/unknown.webp" },
+    stillImages: { ground: { tiles: "/stills/ground/" }, unknown: { tiles: "/stills/unknown/" } },
     gpu: { lease: async (): Promise<GpuLease> => a.lease, text, colors: () => [0, 0, 0, 1], makeRenderer: standIn({ gate: async () => {}, throws: () => a.fail.now, presented: [] }) },
   });
   await settle();
   return { stage, figure, errors };
 }
 
-test("the layer: the stage's first child, one image at its natural size, moved per frame; hidden on loss and failure; removed on teardown", async () => {
+test("the layer: the stage's first child, a still's one level clipped to its rectangle with one tile, moved per frame; hidden on loss and failure; removed on teardown", async () => {
   const lease = fakeLease();
   const fail = { now: false };
   const warned: string[] = [];
@@ -232,11 +234,17 @@ test("the layer: the stage's first child, one image at its natural size, moved p
   assert.ok(stage.classList.contains("cl-stage-under"), "the canvas is transparent while the layer shows");
   assert.equal(Reflect.get(layer, "hidden"), false);
   assert.deepEqual([layer.style["left"], layer.style["top"], layer.style["width"], layer.style["height"], layer.style["backgroundColor"], layer.style["backgroundImage"]], ["0px", "0px", "120px", "80px", undefined, "linear-gradient(#dfe8d8, #dfe8d8)"]);
-  const [img, ...others] = layer.children;
-  assert.ok(img !== undefined && others.length === 0);
-  assert.deepEqual([img.tagName, Reflect.get(img, "src"), img.style["width"], img.style["height"]], ["img", "/stills/ground.webp", "400px", "200px"]);
+  const [still, ...others] = layer.children;
+  assert.ok(still !== undefined && others.length === 0);
+  assert.equal(still.className, "cl-under-still");
+  const [level, ...more] = still.children;
+  assert.ok(level !== undefined && more.length === 0, "a still that fits one tile has one level");
+  assert.deepEqual([level.className, level.getAttribute("data-level"), level.style["width"], level.style["height"]], ["cl-under-level", "0", "400px", "200px"]);
   // Ratio 1, shown at its logical size: the still at (3, 2) × 0.5, 2 texels per unit.
-  assert.equal(img.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
+  assert.equal(level.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
+  const [img] = level.children;
+  assert.ok(img !== undefined);
+  assert.deepEqual([img.tagName, Reflect.get(img, "src"), img.style["left"], img.style["top"], img.style["width"], img.style["height"], Reflect.get(img, "hidden")], ["img", "/stills/ground/0/0-0.webp", "0px", "0px", "400px", "200px", false]);
   lease.lose();
   assert.equal(Reflect.get(layer, "hidden"), true, "a lost device hides the layer");
   assert.ok(!stage.classList.contains("cl-stage-under"), "and gives the canvas its background back");
@@ -299,7 +307,7 @@ test("a resize places the shown frame again for the new box, as the canvas stret
   const canvas = new FakeElement("canvas");
   Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
   stage.append(canvas);
-  const layer = UnderLayer.of(asHTMLCanvas(canvas), { stills: STILLS, urls: { ground: "/stills/ground.webp" } });
+  const layer = UnderLayer.of(asHTMLCanvas(canvas), { stills: STILLS, images: { ground: { tiles: "/stills/ground/" } } });
   Object.assign(globalThis, { ResizeObserver: had });
   assert.ok(layer !== undefined && fired.length === 1);
   const resize = fired[0] ?? ((): void => {});
@@ -307,16 +315,47 @@ test("a resize places the shown frame again for the new box, as the canvas stret
   assert.ok(under !== undefined);
   layer.submitted({ ...under, width: 120, height: 80, ratio: 1 });
   const shown = stage.children[0];
-  const img = shown?.children[0];
-  assert.ok(shown !== undefined && img !== undefined);
-  assert.equal(img.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
-  // The box doubles in width: the 120×80 frame is stretched 2× across, so the image is too.
+  const level = shown?.children[0]?.children[0];
+  assert.ok(shown !== undefined && level !== undefined);
+  assert.equal(level.style["transform"], "translate(2px, 1px) scale(0.25, 0.25)");
+  // The box doubles in width: the 120×80 frame is stretched 2× across, so the tiles are too.
   Object.assign(canvas, { clientWidth: 240, offsetWidth: 240 });
   resize();
-  assert.deepEqual([shown.style["width"], img.style["transform"]], ["240px", "translate(4px, 1px) scale(0.5, 0.25)"]);
+  assert.deepEqual([shown.style["width"], level.style["transform"]], ["240px", "translate(4px, 1px) scale(0.5, 0.25)"]);
   // A hidden layer (a frame with no under still) stays hidden through a resize.
   layer.submitted(undefined);
   resize();
   assert.equal(Reflect.get(shown, "hidden"), true);
+  layer.remove();
+});
+
+test("a multiply on the under placement is a multiply-blended color over the still's rectangle only, once its coarsest level has loaded; hidden when a frame sets none", async () => {
+  let release: () => void = () => {};
+  loadWith(() => new Promise<void>((r) => (release = r)));
+  const stage = new FakeElement("div");
+  const canvas = new FakeElement("canvas");
+  Object.assign(canvas, { clientWidth: 120, clientHeight: 80, offsetWidth: 120, offsetHeight: 80 });
+  stage.append(canvas);
+  const layer = UnderLayer.of(asHTMLCanvas(canvas), { stills: STILLS, images: { ground: { tiles: "/stills/ground/" } } });
+  assert.ok(layer !== undefined);
+  const under = new SceneRecorder(SIZE, { stills: STILLS, stillImages: new Set(["ground"]), seed: 1 }).record((v) => [v.background("#dfe8d8"), v.at({ scale: 0.5 }, v.place(v.still("ground"), 3, 2, { under: true, multiply: "#404e96" })), v.group({}, [])]).under;
+  assert.ok(under !== undefined);
+  layer.submitted({ ...under, width: 120, height: 80, ratio: 1 });
+  const shown = stage.children[0];
+  // A cold open: the tile is still loading, so no color tints the bare background yet.
+  assert.deepEqual(shown?.children.map((c) => c.className), ["cl-under-still"]);
+  release();
+  await settle();
+  loadWith(undefined);
+  const [still, over, ...more] = shown?.children ?? [];
+  const level = still?.children[0];
+  assert.ok(still !== undefined && level !== undefined && over !== undefined && more.length === 0);
+  assert.deepEqual([still.className, over.className], ["cl-under-still", "cl-under-multiply"], "the color goes over the still");
+  assert.deepEqual([over.style["width"], over.style["height"], over.style["transform"], over.style["backgroundColor"]], [level.style["width"], level.style["height"], level.style["transform"], "#404e96"]);
+  // The frame's background color stays on the layer, not multiplied, as the canvas draws it.
+  assert.equal(shown?.style["backgroundImage"], "linear-gradient(#dfe8d8, #dfe8d8)");
+  assert.notEqual(Reflect.get(over, "hidden"), true);
+  layer.submitted({ ...under, multiply: undefined, width: 120, height: 80, ratio: 1 });
+  assert.equal(Reflect.get(over, "hidden"), true);
   layer.remove();
 });

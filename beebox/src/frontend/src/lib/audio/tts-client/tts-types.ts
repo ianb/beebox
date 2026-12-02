@@ -27,6 +27,8 @@ export interface SpeechOptions {
   overrideInstructions?: boolean;
   prefetch?: PrefetchHandle;
   onPlaybackStarted?: () => void;
+  /** The person asked for this speech (Replay), so it plays while muted. Automatic speech leaves it unset. */
+  requested?: boolean;
 }
 
 export interface PrefetchHandle {

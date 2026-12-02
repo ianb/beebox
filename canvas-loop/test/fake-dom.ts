@@ -14,6 +14,14 @@ import type { SurfaceRenderer } from "../src/browser/scene/surface.js";
 
 type Listener = (event: unknown) => void;
 
+/** How a fake `<img>` loads once its `src` is set: at once, unless a test holds or fails it (`loadWith`); then it fires `load` or `error`. */
+let loader: (img: FakeElement) => Promise<void> = async () => {};
+
+/** Make each fake image's load call `fn` (undefined: load at once again). */
+export function loadWith(fn: ((img: FakeElement) => Promise<void>) | undefined): void {
+  loader = fn ?? (async () => {});
+}
+
 export class FakeElement {
   tagName: string;
   className = "";
@@ -94,6 +102,15 @@ export class FakeElement {
   }
   scrollIntoView(): void {
     this.calls.push("scrollIntoView");
+  }
+  #src = "";
+  /** An `<img>`'s source: setting it loads the image through `loadWith`'s function and fires `load` or `error`. */
+  get src(): string {
+    return this.#src;
+  }
+  set src(value: string) {
+    this.#src = value;
+    if (this.tagName === "img") void loader(this).then(() => this.fire("load", {}), (error: unknown) => this.fire("error", error));
   }
   /** Insert `kid` as this element's first child. */
   prepend(kid: FakeElement): void {

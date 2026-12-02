@@ -269,7 +269,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
   });
   const voice = useChatVoice({
     conversationKey: logicalConversation,
-    snapshot, sessionId, muted: mute.muted, narrationEnabled: model.narrationEnabled,
+    snapshot, sessionId, narrationEnabled: model.narrationEnabled,
     selections: selections.selections, resetSelections: selections.resetSelections,
     emissionStore, resetAttachments: attach.resetAttachments,
     clearDraftRef, inputStore, captureEmissionDispatch, nativeComposer: usesNativeComposer,

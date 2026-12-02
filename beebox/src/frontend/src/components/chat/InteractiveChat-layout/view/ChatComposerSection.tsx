@@ -16,6 +16,7 @@ import { AttachmentPanel, FileAttachmentPanel, type AttachmentItem, type FileAtt
 import { SelectionPanel } from "./ChatSelections";
 import { type SelectionItem } from "../../../../lib/selection/serialize";
 import { getTTSClient } from "../../../../lib/audio/tts-client/client";
+import { chatMute } from "../../../../lib/audio/chat-mute";
 import { alarm } from "../../../../lib/audio/earcons";
 import { SchedulePill } from "../../InteractiveChat-controls";
 import { ChatInputArea } from "../../InteractiveChat-composer/view";
@@ -74,7 +75,7 @@ export function ChatStatusBanners(props: {
               onCancel={() => onCancelSchedule(s.label)}
               onFired={() => {
                 if (s.alarm) alarm.play();
-                if (s.announce) {
+                if (s.announce && !chatMute().get()) {
                   getTTSClient().speak(s.announce).catch(() => {});
                 }
               }}

@@ -60,7 +60,7 @@ import { openOnce } from "./transcription-wait-for-open";
 import { LivenessWatchdog } from "./transcription-watchdog";
 import { ReplayRing } from "./transcription-replay-ring";
 import { SegmentTranscript } from "./transcription-segment-text";
-import type { TranscriptionActorCommand, TranscriptionActorInput, TranscriptionEvent } from "../transcription-events";
+import { LIVE_TEXT_GAVE_UP_NOTICE, type TranscriptionActorCommand, type TranscriptionActorInput, type TranscriptionEvent } from "../transcription-events";
 
 type SendBack = (event: TranscriptionEvent) => void;
 
@@ -143,7 +143,7 @@ class TranscriptionSession {
       this.sendBack({ type: "TRANSCRIPTION_DONE", text: this.text.textWith(text ?? ""), recording: this.handOff() });
     },
     onServerError: (message) => {
-      if (this.disposed || (!this.connection && !this.browserSpeech)) return;
+      if (this.disposed || !this.connection) return;
       console.error(`[realtime-transcription] service error — live text off for this segment: ${message}`);
       this.abandonLive({ type: "SERVER_ERROR", message });
     },
@@ -209,6 +209,19 @@ class TranscriptionSession {
     this.beginLinking();
   }
 
+  /**
+   * On-device live text gave up. A network service's recording is still
+   * transcribed at send, but this one would only show nothing and hear no
+   * spoken commands, so the machine closes the mic (its text is already sent).
+   */
+  private readonly onBrowserSpeechGaveUp = (reason: string) => {
+    if (this.disposed || this.stopping || this.browserSpeech === null) return;
+    console.error(`[realtime-transcription] on-device live text gave up — closing the mic: ${reason}`);
+    this.browserSpeech.detach();
+    this.browserSpeech = null;
+    this.sendBack({ type: "LIVE_TEXT_GAVE_UP", message: LIVE_TEXT_GAVE_UP_NOTICE });
+  };
+
   /** Give up on live text for this segment; the recording continues. */
   private abandonLive(event: { type: "WS_ERROR" | "SERVER_ERROR"; message: string }) {
     this.liveAbandoned = true;
@@ -217,9 +230,6 @@ class TranscriptionSession {
     this.sendTextNow();
     discardSocket(this.connection);
     this.connection = null;
-    this.browserSpeech?.detach();
-    // Detached: mic recovery must not report it as restored.
-    this.browserSpeech = null;
     this.sendBack(event);
   }
 
@@ -337,6 +347,7 @@ class TranscriptionSession {
       track: () => this.mic?.speechTrack({ held: this.held }) ?? null,
       held: () => this.held,
       callbacks: this.callbacks,
+      onGaveUp: this.onBrowserSpeechGaveUp,
       stillWanted: () => !this.disposed && !this.stopping,
     });
     if (speech === "use-service") this.beginLinking();

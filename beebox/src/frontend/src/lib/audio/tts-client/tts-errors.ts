@@ -8,6 +8,14 @@ export class PlaybackStoppedError extends Error {
   }
 }
 
+/** Thrown instead of a `/chat/tts` request while speech is muted; the message shows on the segment. */
+export class SpeechMutedError extends Error {
+  constructor() {
+    super("speech is muted");
+    this.name = "SpeechMutedError";
+  }
+}
+
 /** Wraps a non-Error value thrown during playback so callers always get an Error. */
 export class PlaybackError extends Error {
   constructor(detail: string) {

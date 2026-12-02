@@ -19,6 +19,7 @@ import { busEventData } from "../../../../lib/bus-events";
 import { createReconnectRefreshGate, type ReconnectRefreshGate } from "./reconnect-refresh-gate";
 import { getApiBase } from "../../../../api";
 import { getTTSClient } from "../../../../lib/audio/tts-client/client";
+import { chatMute } from "../../../../lib/audio/chat-mute";
 import { alarm } from "../../../../lib/audio/earcons";
 import { isTTSVoice } from "../../../../lib/audio/speech-parsing/parse";
 import { href, toSearch } from "../../../../lib/routing";
@@ -287,7 +288,7 @@ export function useChatWs(opts: {
         if (scheduleFired.alarm) {
           alarm.play();
         }
-        if (scheduleFired.announce) {
+        if (scheduleFired.announce && !chatMute().get()) {
           const tts = getTTSClient();
           tts.speak(scheduleFired.announce).catch(() => {});
         }
