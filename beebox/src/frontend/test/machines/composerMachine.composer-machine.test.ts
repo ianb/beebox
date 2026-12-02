@@ -74,7 +74,7 @@ void test("STOPSPEECH (e.g.", async (t) => {
 });
 
 // The mic can close under a hold (on-device live text gave up during speech;
-// issues/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md). The
+// issues/closed/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md). The
 // turn ends and the hold is released, so the speech plays out and neither its
 // end nor a later reply reopens the mic.
 void test("STOP_DICTATION while paused for speech ends the turn and lets the speech finish", async (t) => {

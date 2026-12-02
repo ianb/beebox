@@ -319,7 +319,7 @@ are this app's own UI and logic.
   trailing 10 s noise floor (held time excluded), quiet ticks drain the
   stall time, a result or 10 s with no speech resets the cap, and the
   give-up closes the mic like the idle close
-  ([issue](../../../issues/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md)).
+  ([issue](../../../issues/closed/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md)).
 
 ### Track 4: the on-device offer
 

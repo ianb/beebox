@@ -1,7 +1,7 @@
 // When on-device live text gives up, the mic closes the way the idle close
 // closes it: the recording stops and is kept, the words heard so far stay,
 // the mic-off cue plays, a notice says why, and the chat ends the voice turn
-// (issues/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md).
+// (issues/closed/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md).
 // Before, the segment went on recording with no live text and no spoken
 // commands.
 //
