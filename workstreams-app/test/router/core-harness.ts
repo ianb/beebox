@@ -11,6 +11,7 @@
 // passing run is quiet; flip `LOG` below to debug.
 
 import { createWriteStream, type WriteStream } from "node:fs";
+import { PassThrough } from "node:stream";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -134,10 +135,16 @@ export class FakeClock {
 // --- fake spawner: controllable children --------------------------------------
 
 export interface FakeChild extends SpawnedChild {
-  /** Invoke the exit listener the core registered via `.on("exit", …)`. */
+  /** Invoke the exit listener the core registered via `.on("exit", …)`, then
+   *  settle the promise as a real child's does once its stdio closes. */
   fireExit(code: number | null, signal: NodeJS.Signals | null): void;
+  /** Invoke the exit listener only: the child's stdio stays open past the
+   *  exit event, as Node allows, until `reject` settles it. */
+  fireExitUnsettled(code: number | null, signal: NodeJS.Signals | null): void;
   /** Reject the underlying execa-style promise (an exiting/failed child). */
   reject(err: unknown): void;
+  /** Write to the child's stderr, as a real child prints an error. */
+  emitStderr(text: string): void;
 }
 
 function makeChild(pid: number, { rejectOnMicrotask }: { rejectOnMicrotask: unknown | undefined }): FakeChild {
@@ -151,14 +158,22 @@ function makeChild(pid: number, { rejectOnMicrotask }: { rejectOnMicrotask: unkn
     // pinning invariant #3's catch-at-spawn-site (the core's very next line).
     queueMicrotask(() => rejectFn(rejectOnMicrotask));
   }
+  const stderr = new PassThrough();
   const child: FakeChild = Object.assign(base, {
     pid,
     stdout: null,
-    stderr: null,
+    stderr,
+    emitStderr(text: string): void {
+      stderr.write(text);
+    },
     on(_event: "exit", listener: (c: number | null, s: NodeJS.Signals | null) => void): void {
       exitListener = listener;
     },
     fireExit(c: number | null, s: NodeJS.Signals | null): void {
+      exitListener?.(c, s);
+      rejectFn(new FakeChildExitError());
+    },
+    fireExitUnsettled(c: number | null, s: NodeJS.Signals | null): void {
       exitListener?.(c, s);
     },
     reject(err: unknown): void {
@@ -239,6 +254,11 @@ export interface Harness {
   /** When set, the NEXT `pidStore.write` call rejects with this and clears
    *  itself (a disk-full/permission failure between spawn and waitForHttp). */
   failNextPidWrite: { value: unknown | undefined };
+  /** When set, every `pidStore.remove` call awaits this before returning, so
+   *  a test can land a stop between a remove and what follows it. */
+  removeGate: { value: Promise<void> | undefined };
+  /** The same for `pidStore.write`. */
+  writeGate: { value: Promise<void> | undefined };
   /** The backend-source token the effects report; assign to simulate a rebuild. */
   sourceToken: { value: string | null };
   /** Every log stream the core opened, in order (real streams in the tmp dir). */
@@ -275,6 +295,8 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
   let probeMode: "auto" | "manual" = "auto";
   let pendingProbes: Deferred[] = [];
   const failNextPidWrite: { value: unknown | undefined } = { value: undefined };
+  const removeGate: Harness["removeGate"] = { value: undefined };
+  const writeGate: Harness["writeGate"] = { value: undefined };
   // What the backend source "looks like" right now. A test moves it to simulate
   // a merge landing under a running generation.
   const sourceToken: { value: string | null } = { value: "src-gen-1" };
@@ -303,6 +325,7 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
     // proves serialization is exercised separately, in the pidfile test below).
     pidStore: {
       write: async () => {
+        if (writeGate.value !== undefined) await writeGate.value;
         if (failNextPidWrite.value !== undefined) {
           const err = failNextPidWrite.value;
           failNextPidWrite.value = undefined;
@@ -311,6 +334,7 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
       },
       remove: async (name, expect) => {
         removeCalls.push({ name, expect });
+        if (removeGate.value !== undefined) await removeGate.value;
       },
     },
     writeHubConfig: async (params) => {
@@ -376,6 +400,8 @@ export async function makeHarness(options?: { devNoHub?: boolean; boxes?: string
     removeCalls,
     unknownNames,
     failNextPidWrite,
+    removeGate,
+    writeGate,
     sourceToken,
     manualProbes: () => {
       probeMode = "manual";
