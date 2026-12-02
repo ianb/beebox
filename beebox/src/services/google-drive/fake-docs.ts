@@ -50,7 +50,7 @@ function documentTabs(doc: FakeDocument): DocumentTab[] {
 
 
 /** One plain paragraph per Markdown line, as a fake scratch import produces. */
-export function markdownBody(markdown: string): DocumentBody {
+function markdownBody(markdown: string): DocumentBody {
   const lines = markdown.endsWith("\n") ? markdown.slice(0, -1).split("\n") : markdown.split("\n");
   return { content: lines.map((line) => ({ paragraph: { elements: [{ textRun: { content: `${line}\n` } }] } })) };
 }

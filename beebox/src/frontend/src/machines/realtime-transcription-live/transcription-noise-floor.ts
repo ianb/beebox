@@ -9,11 +9,11 @@
  * through `MicCapture.readLevel`'s curve, where a quiet room reads about 0.5
  * and near speech 0.7 or more. Not calibrated against a real microphone.
  */
-export const SPEECH_ABOVE_FLOOR = 0.15;
+const SPEECH_ABOVE_FLOOR = 0.15;
 /** No level below this counts as speech, however quiet the floor. */
 export const MIN_SPEECH_LEVEL = 0.5;
 /** Long enough that speech has a pause in it, short enough to follow a fan that turns on. */
-export const FLOOR_WINDOW_MS = 10_000;
+const FLOOR_WINDOW_MS = 10_000;
 
 export class NoiseFloor {
   /** One reading per tick; `null` for held time, which ages the window but is not a level. */
