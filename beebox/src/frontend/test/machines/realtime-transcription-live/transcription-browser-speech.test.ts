@@ -313,7 +313,7 @@ void test("a page whose default start failed keeps using the service", async (t)
   t.end();
 });
 
-// The guard went off in a quiet room (issues/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md):
+// The guard went off in a quiet room (issues/closed/bugs/2026-12-01-on-device-live-text-stall-guard-fails-badly.md):
 // a room's steady noise can read above the lowest speech level. Speech is
 // only a level well above the quietest moment of the last 10 s.
 void test("steady room noise above the lowest speech level is not speech", (t) => {
