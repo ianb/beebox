@@ -11,7 +11,6 @@ import { scratchSchema } from "./tab-copy/schema.js";
 import type { TabCopyResult } from "./tab-copy/schema.js";
 
 export type { DocsRequest, TabCopyResult } from "./tab-copy/schema.js";
-export { InvalidScratchDocumentError, MissingScratchListError } from "./tab-copy/blocks.js";
 
 /** Every tab body starts at index 1, after the section break. */
 const TAB_START_INDEX = 1;

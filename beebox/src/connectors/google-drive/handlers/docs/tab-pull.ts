@@ -258,7 +258,7 @@ async function isDestination(opts: { localDir: string; relPath: string; destinat
 }
 
 /** Write `markdown` as the `.remote.md` beside a connector file; its box-relative path. */
-export async function parkBeside(opts: { localDir: string; boxRoot: string; relPath: string; markdown: string }): Promise<string> {
+async function parkBeside(opts: { localDir: string; boxRoot: string; relPath: string; markdown: string }): Promise<string> {
   const parked = path.join(opts.localDir, `${opts.relPath.slice(0, -".md".length)}.remote.md`);
   await fs.writeFile(parked, opts.markdown);
   return path.relative(opts.boxRoot, parked);
