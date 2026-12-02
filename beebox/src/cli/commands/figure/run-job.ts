@@ -13,7 +13,7 @@ import { admissionRefusal, spawnGuarded, stopError } from "./guarded-child.js";
 import { publishOut } from "./out-path.js";
 import type { FigureJob, FigureRunResult, FigureSnapshot } from "./run.js";
 
-export { admissionRefusal, FIGURE_HEAP_MB, JOB_TOKEN_ENV } from "./guarded-child.js";
+export { admissionRefusal, JOB_TOKEN_ENV } from "./guarded-child.js";
 
 /** The job file as written for the child: the job plus its parent's token. */
 export type FigureJobFile = FigureJob & { token: string };
