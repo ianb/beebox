@@ -146,3 +146,12 @@ misses were gone. The two misses that remained are filed in
 The clone's `comparison.doc.card` also kept a `post-it` theme that an aborted
 `card-themes` pass saved, so the next run started from a themed card. The
 installer reports it as a conflict and does not reset it.
+
+## 2026-12-02 (tour check run 20261202-162206)
+
+Same four fixtures missing from the worktree's clone
+(`~/src/box-worktrees/tour-check/test1`). `bloom-theme`,
+`deck-theme`, `ribbon-theme`, `card-themes` and `system-themes` missed for
+this reason. After `install-theme-tour.ts` on the clone, those misses were
+gone. The remaining misses are in
+`issues/bugs/2026-11-25-tours-act-before-properties-face-renders.md`.
