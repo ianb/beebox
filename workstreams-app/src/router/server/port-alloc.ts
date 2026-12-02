@@ -6,7 +6,7 @@
 // same pool, and so does every outgoing connection's local port. Each observed
 // theft of a worktree port was a port in that pool: a Lima forward, the Ollama
 // app, and an unknown process at load 8.3 on 2026-11-30
-// (issues/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md).
+// (issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md).
 //
 // Below both ranges, only a process that asks for a fixed port can take one,
 // and the probe here sees a fixed-port listener that is already up. A random

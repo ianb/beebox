@@ -19,7 +19,7 @@ same ~30 ms, every 5–10 minutes through the night (`~/.cache/beebox/logs/route
 
 The same pattern repeats at 00:05:37, 00:16:15, 00:28:34, 00:38:50, and up to
 the 01:09:34 restart whose port allocation collided and parked `main` for 13
-hours (issues/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md). So
+hours (issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md). So
 the idle stop saves nothing while a tab is open, and each cycle is one more
 port allocation and one more cold Vite.
 

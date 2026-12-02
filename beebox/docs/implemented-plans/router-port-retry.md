@@ -1,9 +1,9 @@
 ---
 title: "Router: retry a start that lost its port, and allocate ports outside the ephemeral range"
-status: active
+status: implemented
 workstream: router-port-retry
 issues:
-  - ../../../issues/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md
+  - ../../../issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md
 ---
 # Router: retry a start that lost its port, and allocate ports outside the ephemeral range
 
@@ -182,14 +182,14 @@ None.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| Abandoned attempt's child exits after new attempt is `ready` | planned (T1) | `retire()` | clear (log line) |
-| Stop arrives during attempt 1 | planned (T1) | identity check before retry → `failStart` superseded path | clear |
-| Collision on every attempt | planned (T1) | parks `childExit` as today | clear (failed page) |
+| Abandoned attempt's child exits after new attempt is `ready` | yes (T1) | `retire()` | clear (log line) |
+| Stop arrives during attempt 1 | yes (T1) | identity check before retry → `failStart` superseded path | clear |
+| Collision on every attempt | yes (T1) | parks `childExit` as today | clear (failed page) |
 | `prepareStart` throws on attempt 2 | existing path | ensureRunning drops the handle; old children already killed | clear (log) |
-| No free port in 50 candidates | planned (T2) | throws in `prepareStart` like today's `NoFreePortError` | clear |
+| No free port in 50 candidates | yes (T2) | throws in `prepareStart` like today's `NoFreePortError` | clear |
 | Output tail (8 KB ring) lost the collision line | none | treated as not a collision → parks as today | clear |
-| `exit` fires before stdio drains the bind error | planned (T1) | await child settle, 2 s bound | clear |
-| Child exits during pending `pidStore.write`; phase overwritten to `waitForHttp` | planned (T1) | phase from `ChildExitError` | was silent; now clear |
+| `exit` fires before stdio drains the bind error | yes (T1) | await child settle, 2 s bound | clear |
+| Child exits during pending `pidStore.write`; phase overwritten to `waitForHttp` | yes (T1) | phase from `ChildExitError` | was silent; now clear |
 | Port holder answers HTTP, so readiness passes before Vite fails its bind | none | accepted: publishes `ready`, Vite's exit tears it down, next request cold-starts on new ports; no park | clear (log) |
 | Abandoned attempt's readiness probe keeps polling the old port up to 180 s | none | accepted: same as today's `failStart`; probes only read | silent, harmless |
 | Router shuts down while a retired sibling is still draining SIGTERM | none | accepted: execa `cleanup: true`; same window as `failStart` today | silent, rare |
@@ -234,7 +234,7 @@ None.
 
 No new agent-facing concept.
 
-## What will hold this after it ships
+## What holds this
 
 Harness tests in `workstreams-app/test/router/` (the existing `core-harness.ts`
 fake spawner) for Track 1; real-socket unit test for Track 2; an isolated-router

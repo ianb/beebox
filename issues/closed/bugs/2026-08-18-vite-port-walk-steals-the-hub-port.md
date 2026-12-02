@@ -7,7 +7,10 @@ filed-by: agent
 discovered-by: Ian
 discovered-in: main session — iOS couldn't reach a box; `main` had been down for ~45 minutes
 priority: normal
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-01):** Resolved on branch worktree-router-port-retry (adc2e914f, d359ebeaf, 73b1552a9, 7aa34a90e): a start that loses a port re-allocates and retries; ports allocate below the ephemeral range. Shared router needs a boxholder restart to pick it up.
 
 A worktree start fails when another process binds one of its freshly probed
 ports between the router's probe and the child's bind. The worktree then parks
@@ -31,7 +34,7 @@ router's own `freePort` probe drew from.
 
 ## Fix (branch `worktree-router-port-retry`)
 
-Plan: `beebox/docs/plans/router-port-retry.md`.
+Plan: `beebox/docs/implemented-plans/router-port-retry.md`.
 
 - A child exit whose output names its own port as taken (`Port <p> is already
   in use`, or `EADDRINUSE …:<p>`) re-allocates and restarts inside the same

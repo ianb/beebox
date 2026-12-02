@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-02T01:21:17Z
-Total documents: 761
+Generated: 2026-12-02T01:27:43Z
+Total documents: 762
 
 ## Issues
 
@@ -6510,7 +6510,7 @@ Title: "Make the shared dev router safely exposable over Tailscale" | 566 lines 
 Referenced by:
 - docs/implemented-plans/expose-dev-router.review.md:4 (mention) — `expose-dev-router.md`, 2026-07-21. **Verdict: unsafe as written — do not
 - docs/install/docker.md:297 (mention) — router's auth model and `docs/implemented-plans/expose-dev-router.md` for the
-- ../bin/docs/router-operations.md:167 (link) — Background: [router exposure design](../../beebox/docs/implemented-plans/expose-dev-router.md).
+- ../bin/docs/router-operations.md:185 (link) — Background: [router exposure design](../../beebox/docs/implemented-plans/expose-dev-router.md).
 - ../dev/devprocess-talk/reports/sweep-parallel-work.md:59 (mention) — - **Lives in:** `bin/docs/router-operations.md` "Authentication and exposure"; `beebox/docs/implemented-plans/expose-dev
 - ../issues/closed/bugs/2026-07-20-dev-router-login-page-broken.md:11 (mention) — `expose-dev-router` plan (`beebox/docs/implemented-plans/expose-dev-router.md`),
 - ../issues/closed/features/2026-07-21-expose-dev-checkout-over-tailscale.md:13 (mention) — (`beebox/docs/implemented-plans/expose-dev-router.md`): the shared
@@ -8689,6 +8689,16 @@ Title: "Ribbon system and card theme" | 214 lines | shipped history | implemente
 
 References:
 - → ../issues/closed/code-quality/2026-10-15-themed-file-card-unit-layout.md (frontmatter)
+
+#### docs/implemented-plans/router-port-retry.md
+
+Title: "Router: retry a start that lost its port, and allocate ports outside the ephemeral range" | 253 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md:37 (mention) — Plan: `beebox/docs/implemented-plans/router-port-retry.md`.
+
+References:
+- → ../issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md (frontmatter)
 
 #### docs/implemented-plans/router-state-formalization.md
 
