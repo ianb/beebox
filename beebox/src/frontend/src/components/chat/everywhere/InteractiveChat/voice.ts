@@ -197,10 +197,10 @@ export function useChatVoice(opts: {
       }
     },
     // End the voice turn, so a reply arriving later does not reopen the mic.
-    onIdleClose: () => composerSend({ type: "STOP_DICTATION" }),
+    onAutoClose: () => composerSend({ type: "STOP_DICTATION" }),
     onUnconsumedTranscript: (text) => {
       // Recording ended without a send or a manual stop (mic taken away past
-      // its recovery window, idle auto-stop).
+      // its recovery window, an auto-close).
       // Fold the words into the composer so they stay visible and editable
       // instead of vanishing when isTranscribing flips false.
       inputStore.set((existing) => joinTranscript(existing, text));
