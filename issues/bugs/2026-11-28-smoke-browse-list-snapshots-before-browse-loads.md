@@ -23,3 +23,10 @@ the snapshot, under the step's scaled deadline.
 Evidence: `print-viewport/20261127T055013Z-landed.md`,
 `chat-persona/20261127T133125Z-landed.md`, and the 2026-11-25 retrospective
 watch list.
+
+2026-12-01 (retrospective 20261201-022325): seen again. `bin/smoke` failed twice
+at "browse lists the box's real content" while machine load was above 200 and
+passed on the third run; the diff touched no browse code
+(`mute-speech/20261201T063747Z-landed.md`, as reported). That session asked
+`bin/finish-verify` to print the load average beside a red smoke, to help tell
+a load-related red from a real one.

@@ -24,8 +24,8 @@
  *   plan:canvas-loop-wheel-and-pinch). Wheel and pinch inputs are not
  *   activity: a pan or zoom is a coordinate, one per wheel event;
  * - sets the module's `stills` from the sketch's `stills` export and passes
- *   `stillImages`, the images the box built for this module's exact code
- *   (plan:canvas-loop-tiles, Track 4). A module that declares stills and
+ *   `stillImages`, the tile directories the box built for this module's
+ *   exact code (plan:canvas-loop-tiles, Track 4; plan:canvas-loop-tiles-phase2.subplan). A module that declares stills and
  *   carries no images warns once, naming the command that builds them. A
  *   sketch's own `stillImages` option is dropped: the host owns the images.
  */
@@ -33,6 +33,8 @@
 import type * as CanvasLoopBrowser from "@ianbicking/canvas-loop/browser";
 import type { EmittedEvent } from "@ianbicking/canvas-loop/browser";
 import type { ReportActivity } from "@core/chat/card-activity.js";
+import { FIGURE_STILLS_EXPORT, readFigureStillPaths } from "@shared/figure-stills";
+import { apiRawFileUrl } from "../api-core";
 import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
 import type { FigureParamDecl, FigureParamType } from "./figure-params";
@@ -86,11 +88,19 @@ type MountSketch = CanvasLoopLib["mountSketch"];
 /** The declarations the wrapper sets on the module from the sketch's named exports. */
 type DeclName = "keys" | "gestures" | "stills";
 
-/** A canvas-loop module's stills: its `stills` export, the image URLs built for its code (none: not built), and the card, for the warning. */
+/** A canvas-loop module's stills: its `stills` export, the tile directory URLs (ending in `/`) built for its code (none: not built), and the card, for the warning. */
 export interface FigureStills {
   decl: unknown;
-  images: Readonly<Record<string, string>> | undefined;
+  images: Readonly<Record<string, { tiles: string }>> | undefined;
   card: string;
+}
+
+/** A canvas-loop module's stills with the file URLs of the tile directories built for its code (`"bbx:stills"`), or undefined when it declares none. */
+export function moduleStills(imported: { stills?: unknown; [FIGURE_STILLS_EXPORT]?: unknown }, a: { apiBase: string; card: string }): FigureStills | undefined {
+  if (imported.stills === undefined) return undefined;
+  const paths = readFigureStillPaths(imported[FIGURE_STILLS_EXPORT]);
+  const images = paths === undefined ? undefined : Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, { tiles: apiRawFileUrl(a.apiBase, path) }]));
+  return { decl: imported.stills, images, card: a.card };
 }
 
 /** A factory's module literal carries `keys` or `gestures` the sketch's named export does not: `bbx figure run` would not see them. */

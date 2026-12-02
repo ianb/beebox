@@ -12,7 +12,8 @@ import "../helpers/dom-globals.js";
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { NoGpuAdapterError, NoWebGpuError, RemovedCallError, SketchMountError, type EmittedEvent, type MountedSketch, type MountSketchOptions } from "@ianbicking/canvas-loop/browser";
-import { figureNotice, wrapCanvasLoopLib } from "../../src/lib/figure-canvas-loop.js";
+import { figureNotice, moduleStills, wrapCanvasLoopLib } from "../../src/lib/figure-canvas-loop.js";
+import { apiRawFileUrl } from "../../src/api-core.js";
 
 /** A stand-in canvas-loop namespace that records each `mountSketch` call's options. */
 /** The host's error handler, for the tests that raise no error. */
@@ -224,16 +225,16 @@ void test("the named gestures export reaches the mounted module; a disagreeing l
   await t.checkThrows(() => wrapCanvasLoopLib(plain.lib, { onError, declared: [] }).mountSketch(mount, { module: { gestures } }), "FigureKeysMismatchError: the module literal has gestures but the sketch exports none: move them to export const gestures, which bbx figure run reads");
 });
 
-// The sketch's `stills` export reaches the module, and the images the box
-// built for this module's code reach canvas-loop as `stillImages`; a module
-// that declares stills with no images warns once, naming the command
+// The sketch's `stills` export reaches the module, and the tile directories
+// the box built for this module's code reach canvas-loop as `stillImages`; a
+// module that declares stills with no images warns once, naming the command
 // (plan:canvas-loop-tiles, Track 4). A sketch's own `stillImages` is dropped.
 void test("the stills export and its built images reach the mount; unbuilt stills warn once", async (t) => {
   const warnings = captureWarnings(t);
   const stills = { ground: { width: 10, height: 10, draw: () => null } };
   const built = fakeLib();
-  const images = { ground: "/api/files/_tmp/figure-stills/abc/ground.webp" };
-  wrapCanvasLoopLib(built.lib, { onError, declared: [], moduleStills: { decl: stills, images, card: "Map.figure.card" } }).mountSketch(mount, { module: { params: {} }, stillImages: { ground: "/elsewhere.webp" } });
+  const images = { ground: { tiles: "/api/files/_tmp/figure-stills/abc/ground/" } };
+  wrapCanvasLoopLib(built.lib, { onError, declared: [], moduleStills: { decl: stills, images, card: "Map.figure.card" } }).mountSketch(mount, { module: { params: {} }, stillImages: { ground: { tiles: "/elsewhere/" } } });
   t.check(built.calls.map((c) => [c.module, c.stillImages]), [[{ params: {}, stills }, images]]);
   const unbuilt = fakeLib();
   const wrapped = wrapCanvasLoopLib(unbuilt.lib, { onError, declared: [], moduleStills: { decl: stills, images: undefined, card: "Map.figure.card" } });
@@ -243,4 +244,21 @@ void test("the stills export and its built images reach the mount; unbuilt still
   t.check(warnings, ["figure Map.figure.card: stills not built for this code: run bbx figure stills Map.figure.card"]);
   // Stills hold functions: a literal is the export itself or it differs.
   await t.checkThrows(() => wrapped.mountSketch(mount, { module: { stills: { ...stills } } }), "FigureKeysMismatchError: the module literal's stills differ from the sketch's stills export: drop stills from the literal, the export is enough");
+});
+
+// The route's `"bbx:stills"` export names each built still's tile directory in
+// the box; the page turns it into the box-scoped files URL, keeping the
+// trailing slash, so canvas-loop's `<tiles><k>/<col>-<row>.webp` is the files
+// route's URL for that tile (plan:canvas-loop-tiles-phase2.subplan, Track 3).
+void test("a built still's tile directory becomes the files URL its nested tiles load from", async (t) => {
+  const fp = "0123456789abcdef".repeat(4);
+  const stills = { "ground-summer": { width: 960, height: 1960, draw: () => null } };
+  const apiBase = "/canvas-brushes/test1/api";
+  const read = moduleStills({ stills, "bbx:stills": { "ground-summer": `_tmp/figure-stills/${fp}/ground-summer/` } }, { apiBase, card: "_content/map/Map.figure.card" });
+  const tiles = `${apiBase}/files/_tmp/figure-stills/${fp}/ground-summer/`;
+  t.check(read, { decl: stills, images: { "ground-summer": { tiles } }, card: "_content/map/Map.figure.card" });
+  t.check(`${read?.images?.["ground-summer"]?.tiles ?? ""}3/1-2.webp`, apiRawFileUrl(apiBase, `_tmp/figure-stills/${fp}/ground-summer/3/1-2.webp`));
+  // No "bbx:stills" export: not built. No stills export: nothing.
+  t.check(moduleStills({ stills }, { apiBase, card: "c" })?.images, undefined);
+  t.check(moduleStills({}, { apiBase, card: "c" }), undefined);
 });

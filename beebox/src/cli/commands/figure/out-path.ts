@@ -14,7 +14,7 @@ import { findReservedNestedSegment } from "../../../lib/box-reserved-segments.js
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 
 /** The name start of a run's private staging folder, beside its `--out` target. */
-const STAGING_PREFIX = ".figure-staging-";
+export const STAGING_PREFIX = ".figure-staging-";
 
 /**
  * Why the box's `_tmp/` cannot hold run output, or null: it must be a real folder strictly inside the box (after
@@ -43,6 +43,7 @@ export function outPathProblem(out: string): string | null {
   // A default run replaces folders under _tmp/figure-run/ whole, so a kept run there would not stay kept.
   // Compared without case: a macOS box's file system treats FIGURE-RUN as figure-run.
   if (segments[1]?.toLowerCase() === "figure-run") return refuse("_tmp/figure-run/ holds the default runs, which replace their folders; name a folder elsewhere under _tmp/");
+  if (segments[1]?.toLowerCase() === "figure-diff") return refuse("_tmp/figure-diff/ holds bbx figure diff's views, which each diff replaces; name a folder elsewhere under _tmp/");
   if (segments.some((s) => s.toLowerCase().startsWith(STAGING_PREFIX))) return refuse(`${STAGING_PREFIX}… folders are other runs' staging; name another folder`);
   const reserved = findReservedNestedSegment(segments.join("/"));
   if (reserved !== null) return refuse(`"${reserved}" is a reserved box-area name; drop it from the path`);

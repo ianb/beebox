@@ -90,9 +90,11 @@ test("inside a still's draw: v.width and v.height are its size, noise has seed 0
 test("the frame shape: background, the under placement in its v.at scopes, one plain group; the record carries its still and matrix", () => {
   const rec = recorder();
   const frame = rec.record((v) => [framed(v, [v.rect(0, 0, 5, 5, { fill: "#f00" })]), v.popup("note", { x: 1, y: 1 }, "hi")]);
-  assert.deepEqual(frame.under, { still: "ground", matrix: [0.5, 0, 0, 0.5, 12, 6], background: "#dfe8d8" });
+  assert.deepEqual(frame.under, { still: "ground", matrix: [0.5, 0, 0, 0.5, 12, 6], multiply: undefined, background: "#dfe8d8" });
   // No background and no group: the still alone.
-  assert.deepEqual(rec.record((v) => v.place(v.still("ground"), 0, 0, { under: true })).under, { still: "ground", matrix: [1, 0, 0, 1, 0, 0], background: undefined });
+  assert.deepEqual(rec.record((v) => v.place(v.still("ground"), 0, 0, { under: true })).under, { still: "ground", matrix: [1, 0, 0, 1, 0, 0], multiply: undefined, background: undefined });
+  // A multiply (night) is the one look the placement may take: the record carries it for the host to show over the image.
+  assert.equal(rec.record((v) => v.place(v.still("ground"), 0, 0, { under: true, multiply: "#404e96" })).under?.multiply, "#404e96");
 });
 
 test("each break of the shape is one error that prints the shape", () => {
@@ -109,7 +111,7 @@ test("each break of the shape is one error that prints the shape", () => {
     ["a sibling in its at", (v) => v.at({}, [under(v), v.rect(0, 0, 1, 1, { fill: "#000" })]), /the v\.at around the placement holds 2 drawings; it holds the placement alone/u],
     ["a named at", (v) => v.at({ name: "cam" }, under(v)), /the v\.at around the placement has the name "cam"; name nothing there/u],
     ["a named placement", (v) => v.place(v.still("ground"), 0, 0, { under: true, name: "g" }), /the placement of still "ground" has the name "g"; a still takes no pointer/u],
-    ["opacity", (v) => v.place(v.still("ground"), 0, 0, { under: true, opacity: 0.5 }), /sets opacity; an under placement takes none of/u],
+    ["opacity", (v) => v.place(v.still("ground"), 0, 0, { under: true, opacity: 0.5 }), /sets opacity; an under placement takes none of opacity, blend, erase, tint or material \(multiply it may\)/u],
     ["a tint and a blend", (v) => v.place(v.still("ground"), 0, 0, { under: true, tint: "#f00", blend: "multiply" }), /sets blend, tint;/u],
     ["a loose drawing after it", (v) => [under(v), v.rect(0, 0, 1, 1, { fill: "#000" })], /found a v\.rect after the under placement; put it inside one v\.group\(\{\}, \[…\]\)/u],
     ["a camera v.at after it", (v) => [under(v), v.at({ translate: [1, 1] }, [])], /found a v\.at after the under placement/u],
