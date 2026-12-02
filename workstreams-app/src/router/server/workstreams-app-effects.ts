@@ -23,7 +23,7 @@ import {
 } from "./workstreams-app-contract.js";
 import { holdExhibitsPort } from "./workstreams-app-exhibits.js";
 import { createRealWatcher, fingerprintWorkstreamsApp } from "./workstreams-app-sources.js";
-import { freePort } from "../../../../beebox/src/lib/free-port.js";
+import { freeRouterPort } from "./port-alloc.js";
 
 /** The health endpoint answered, but not with a 200. */
 class HealthStatusError extends Error {
@@ -292,7 +292,7 @@ export function createRealWorkstreamsAppEffects(stateDir: string): WorkstreamsAp
       await fs.mkdir(path.dirname(logPath), { recursive: true });
       await fs.appendFile(logPath, `\n=== router start ${new Date().toISOString()} ===\n`);
     },
-    getPort: () => freePort(),
+    getPort: () => freeRouterPort(),
     randomCapability: () => randomBytes(32).toString("base64url"),
     randomBuildId: () => randomBytes(12).toString("hex"),
     spawnBackend: (options) => spawnAppChild("dev:server", options),

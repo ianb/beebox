@@ -1,0 +1,40 @@
+---
+title: "Idle stop is undone within milliseconds by the open tab it disconnects"
+workstream: unattached
+area: router
+labels: [router, worktrees, lifecycle]
+filed-by: agent
+discovered-by: agent
+discovered-in: router-port-retry — reading main.log for the 2026-11-30 port-collision outage
+---
+
+On 2026-11-30 the router stopped `main` for idleness and started it again in the
+same ~30 ms, every 5–10 minutes through the night (`~/.cache/beebox/logs/router.log`):
+
+```
+00:10:57.240Z [main] idle for 300017ms, shutting down
+00:10:57.294Z [main] starting
+00:10:57.296Z [main] frontend=62817 backend=62818 base=/main/
+```
+
+The same pattern repeats at 00:05:37, 00:16:15, 00:28:34, 00:38:50, and up to
+the 01:09:34 restart whose port allocation collided and parked `main` for 13
+hours (issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md). So
+the idle stop saves nothing while a tab is open, and each cycle is one more
+port allocation and one more cold Vite.
+
+Likely cause, UNVERIFIED against a request log: Vite 5.4's client, on
+WebSocket close, polls the server with an HTTP fetch
+(`waitForSuccessfulPing`, `Accept: text/x-vite-ping`,
+`beebox/src/frontend/node_modules/vite/dist/client/client.mjs:732`). The stop
+closes the tab's HMR socket; the ping is an HTTP request, and HTTP requests wake
+a worktree. The client then reloads the page.
+
+Possible directions: the router answers `Accept: text/x-vite-ping` for a cold
+worktree without waking it (the client keeps pinging once a second until
+something else wakes the worktree), or the idle stop counts an open HMR socket
+as activity. Related question for the reverse direction:
+issues/watch/2026-08-28-ws-upgrade-touches-worktree-activity.md.
+
+First step: log the `Accept` header of the request that wakes a cold worktree
+and confirm it is the ping.

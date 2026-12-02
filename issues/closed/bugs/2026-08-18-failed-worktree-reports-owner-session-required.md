@@ -27,7 +27,7 @@ When a worktree is in state `failed`, a client asking for a box inside it gets
 
 That names an authentication problem. The actual problem was that the
 worktree's hub had crashed on startup 45 minutes earlier
-([Vite port-walk steals the hub port](../../bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md)).
+([Vite port-walk steals the hub port](2026-08-18-vite-port-walk-steals-the-hub-port.md)).
 
 Observed from iOS, 2026-08-18: the app first complained the box would not
 start, then showed the auth error. The boxholder's reasonable reading was that

@@ -36,6 +36,16 @@ function retryNote(failed: FailedLifecycle): string {
         "automatically and it kept failing, so it will not try again on its own.",
     );
   }
+  // A child that lost its port was already re-allocated in place
+  // (core/port-collision.ts); parking here means every attempt lost one, which
+  // is about the machine's other listeners, not the worktree.
+  const output = `${failed.lastError.viteOutput}\n${failed.lastError.fastifyOutput}`;
+  if (failed.lastError.phase === "childExit" && /is already in use|EADDRINUSE/u.test(output)) {
+    return note(
+      "Another process took this worktree's port on every attempt, including two automatic re-allocations, " +
+        "so the router will not restart it on its own. Look for what is listening on the port named below, then retry.",
+    );
+  }
   return note(
     "This failure says something about the worktree rather than the machine, so the router will not restart it on its own.",
   );
@@ -92,6 +102,7 @@ ${retrySection}
   </form>
   <a href="/">← back to router index</a>
 </div>
+<p class="meta">Retry needs the boxholder's login. From a terminal instead: <code>bin/workstreams down ${escapeHtml(name)}</code>, then reload.</p>
 
 ${viteSection}
 ${fastifySection}
