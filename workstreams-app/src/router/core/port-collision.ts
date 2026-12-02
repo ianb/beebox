@@ -5,7 +5,7 @@
 // Vite with `Port <p> is already in use` (it runs with --strictPort), the hub
 // with `listen EADDRINUSE: … :<p>`. That says nothing about the worktree, so
 // `startWorktree` abandons the attempt and starts another with fresh ports
-// instead of parking it `failed` (issues/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md:
+// instead of parking it `failed` (issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md:
 // `main` sat failed for 13 hours on 2026-11-30 from one such collision).
 
 import type { PidExpectation } from "../pidfile.js";

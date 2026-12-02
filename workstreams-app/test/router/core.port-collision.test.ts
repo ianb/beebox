@@ -1,6 +1,6 @@
 // A start that loses a port to another process re-allocates and tries again in
 // place, instead of parking `failed` until a person notices
-// (issues/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md; `main` sat
+// (issues/closed/bugs/2026-08-18-vite-port-walk-steals-the-hub-port.md; `main` sat
 // failed for 13 hours on 2026-11-30 from one such collision).
 
 import assert from "node:assert/strict";
