@@ -53,3 +53,39 @@ heading, or a `wait --fn` on the `[data-card-section=appearance] details`
 element, before the `eval`. That change belongs to `tour-lib` (a `t.waitFor`)
 or to the two tours, and it should be tested by a session that can confirm
 the wait does not hide a real regression.
+
+## 2026-12-02 (tour check run 20261202-162206)
+
+Same misses at both viewports, after the theme-tour fixtures were
+installed:
+
+- `card-themes`: "saved stock persists after returning to Properties"
+  fails at `saved-post-it`. Both passes then abort at `chose-original-text`:
+  `click @e327 refused: offscreen — box 53,823 … outside 1280x800`
+  (desktop) and `click @e293 … box 29,922 … outside 375x800` (mobile). The
+  `scrollIntoView` in `clickVisibleButton` ran, but "Original text" was
+  below the fold when the click resolved its box.
+- `system-themes`: heading "System theme" (level 4) and button "Use box
+  default" not found. The summary attributes them to `box-system-theme`;
+  they are the landmark steps. The AX tree at `landmark-system-theme` again
+  shows the Appearance "Change" disclosure `expanded=false`.
+
+The saves themselves work. The clone's git log shows "Set card theme" then
+"Clear card theme" on `comparison.doc.card` for each pass, so the post-it
+save and "Use default" both reached the box.
+
+No change to the Properties face landed since 2026-11-25. A likely cause on
+the tour side: `e3999aa3d` (2026-11-22, "browse: run under plain node with a
+compile cache") cut `bin/browse` per-command cost about 4x. It landed between
+the last clean run (2026-11-18) and the first failing one (2026-11-25).
+Tour steps now follow each other faster, so a step that relied on the
+previous command's startup time as a wait now races the render. This points
+to a wait in the tours or `tour-lib` (expect the face, or `wait --fn` on the
+disclosure) rather than an app regression.
+
+One more race of the same kind this run: `theme-studio` desktop missed its
+first `expect.heading("Theme studio", { level: 1 })` before any checkpoint,
+while the AX tree at `draft-theme` has that heading. A re-run walked clean.
+
+Artifacts: `beebox/test/tours/.artifacts/card-themes/2026-12-02T22-33-19-256Z/`,
+`beebox/test/tours/.artifacts/system-themes/2026-12-02T22-34-36-986Z/`.
