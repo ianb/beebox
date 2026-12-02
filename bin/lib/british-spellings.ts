@@ -94,7 +94,7 @@ export const BRITISH_TO_AMERICAN: ReadonlyMap<string, string> = new Map([
  * occurrence before it looks for British forms; an `identifier` literal only
  * where it is a whole identifier (`createAnalyser`, not `createAnalyserFor`).
  */
-export const KEPT_LITERALS: readonly { text: string; reason: string; identifier?: true }[] = [
+const KEPT_LITERALS: readonly { text: string; reason: string; identifier?: true }[] = [
   { text: "AnalyserNode", reason: "Web Audio API interface", identifier: true },
   { text: "createAnalyser", reason: "Web Audio API method", identifier: true },
   { text: "MITRE", reason: "organization name (MITRE ATT&CK)" },

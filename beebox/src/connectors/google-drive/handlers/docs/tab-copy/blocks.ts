@@ -27,7 +27,7 @@ export class InvalidScratchDocumentError extends Error {
 }
 
 /** A list paragraph names a list the scratch document's `lists` does not define. */
-export class MissingScratchListError extends Error {
+class MissingScratchListError extends Error {
   constructor(readonly listId: string) {
     super(`Scratch document paragraph refers to list ${listId}, which its lists do not define`);
     this.name = "MissingScratchListError";
