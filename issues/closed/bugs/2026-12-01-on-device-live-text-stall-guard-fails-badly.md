@@ -1,15 +1,18 @@
 ---
 title: "On-device live text gives up during silence and leaves a half-working recording open"
-workstream: unattached
+workstream: live-text-giveup-close
 area: beebox
 labels: [voice, transcription]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main session — dictating with on-device live text
+resolution: implemented
 ---
 
+**Closed (implemented, 2026-12-01):** Resolved in 65a7159c9, 9e86ab3d1, 8650c10ae: the give-up now closes the mic like the idle close; the stall guard no longer counts room noise as speech. New thresholds (SPEECH_ABOVE_FLOOR 0.15, MIN_SPEECH_LEVEL 0.5, 10 s floor window in beebox/src/frontend/src/machines/realtime-transcription-live/transcription-noise-floor.ts) are not calibrated against a real microphone; remaining manual check: boxholder quiet-room dictation. Open human decision, outside this issue: a chosen on-device engine whose start() throws still records with no live text (No live text: on-device speech failed to start. Still recording.). Verified with unit/machine tests and a fake recognizer only.
+
 The stall guard from
-[on-device live text can stop returning words](../closed/bugs/2026-11-19-on-device-live-text-silent-stall.md)
+[on-device live text can stop returning words](2026-11-19-on-device-live-text-silent-stall.md)
 fired while the person was quiet. The recording stayed open in a degraded
 state:
 

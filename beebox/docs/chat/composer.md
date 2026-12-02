@@ -260,7 +260,9 @@ transcript and its Cancel/Edit/Send controls stay.
 ![desktop paused](composer/desktop-paused.png)
 
 → **playback ends** → release the hold (`resumeMic`) · **Resume** tap / **Stop
-speaking** → release the hold. This state replaced the old `voicePaused` boolean; it
+speaking** → release the hold · **the mic closes under the hold**
+(`STOP_DICTATION`, on-device live text gave up) → end the turn, release the
+hold, and let the speech finish in `speaking`. This state replaced the old `voicePaused` boolean; it
 should *not* flicker between the agent's sentences.
 
 #### Speaking, not paused (`speaking`)

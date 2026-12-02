@@ -49,12 +49,12 @@ export interface UseRealtimeTranscriptionOptions {
   /**
    * Called when a segment ends with transcript text nobody took: no stop()
    * promise was awaiting it and no send keyword fired — a mic loss that
-   * outlasted its window, or an idle auto-stop. Without a handler the
+   * outlasted its window, or an auto-close. Without a handler the
    * words silently disappear from the composer when `isTranscribing` flips.
    */
   onUnconsumedTranscript?: (transcript: string) => void;
-  /** The mic closed after a stretch with no new live text. */
-  onIdleClose?: () => void;
+  /** The machine closed the mic on its own: no new live text for a while, or on-device live text gave up. */
+  onAutoClose?: () => void;
 }
 
 export interface UseRealtimeTranscriptionResult {
@@ -158,7 +158,7 @@ function useSegmentEnd(opts: {
   }, [actorRef, pendingSendRef]);
 
   useEffect(() => {
-    const sub = actorRef.on("idleClosed", () => optionsRef.current.onIdleClose?.());
+    const sub = actorRef.on("micAutoClosed", () => optionsRef.current.onAutoClose?.());
     return () => sub.unsubscribe();
   }, [actorRef, optionsRef]);
 
