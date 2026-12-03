@@ -33,17 +33,18 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.332`, Codex `0.172.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.333`, Codex `0.172.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.334` (SDK), `2.1.334` (Claude Code), `0.172.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.335` (SDK), `2.1.335` (Claude Code), `0.173.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
-  to `0.3.332` / `0.172.0` on 2026-11-26. Next: `0.3.333` (settles 2026-12-02T19:07Z), `0.3.334`
-  (2026-12-03T18:58Z). Codex memory v2
+  to `0.3.332` / `0.172.0` on 2026-11-26. Agent SDK to `0.3.333` on 2026-12-02. Next: `0.3.334`
+  (2026-12-03T18:58Z), Codex `0.173.0` (2026-12-04T02:16Z), `0.3.335`
+  (2026-12-04T21:55Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -79,6 +80,31 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
+### Codex 0.173.0 — pending (published 2026-12-02T02:16Z)
+
+Shares MCP connections by default and supports older local servers that need
+`initialize` first; synchronous command and MCP tool hooks can set
+`onFailure: "block"`; running threads pick up updated approval requirements on
+config reload; WebSocket rejection reasons are reported even when the upload
+stalls. Nothing beebox must adjust.
+- **Action:** Settled path; takeable 2026-12-04T02:16Z.
+- **Sources:** [rust-v0.173.0](https://github.com/openai/codex/releases/tag/rust-v0.173.0)
+
+### 0.3.335 / Claude Code 2.1.335 — pending (published 2026-12-02T21:55Z)
+
+- **SDK:** new `Interrupt` hook event; `get_usage` gains `utilization_precise`;
+  the Agent tool's `tool_use_result.content` no longer opens with the list of
+  tools the subagent called (beebox renders subagent results generically);
+  Read's PDF page images come from `tool_result`, not `file.outputDir`.
+- **RUNTIME:** a running command's result is kept in the transcript when
+  `claude -p` is stopped with SIGTERM; `~/.claude.json` no longer reset on an
+  I/O error at startup.
+- **HARNESS:** starting several worktree-isolated agents at once no longer
+  fails with "failed to read commondir"; the git status Claude sees at start no
+  longer carries color codes when `color.ui=always`.
+- **Action:** Settled path; takeable 2026-12-04T21:55Z.
+- **Sources:** [SDK 0.3.335](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03335), [Claude Code 2.1.335](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21335)
+
 ### 0.3.334 / Claude Code 2.1.334 — pending (published 2026-12-01T18:58Z)
 
 - **RUNTIME behavior change:** auto-compact's per-model default moves to about
@@ -98,7 +124,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 - **Action:** Settled path; takeable 2026-12-03T18:58Z.
 - **Sources:** [SDK 0.3.334](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03334), [Claude Code 2.1.334](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21334)
 
-### 0.3.333 / Claude Code 2.1.333 — pending (published 2026-11-30T19:07Z)
+### 0.3.333 / Claude Code 2.1.333 — APPLIED 2026-12-02 (published 2026-11-30T19:07Z)
 
 - **SDK, breaking for some hosts:** `mcpServersDelivery` now defaults to
   `'initialize'`; apps that start their own Claude Code older than 2.1.326 with
@@ -116,7 +142,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 - **HARNESS:** an `asyncRewake` hook exiting 2 in a loop now stops after 8
   wakes; Claude can stop one agent of a workflow; `/code-review` follows the
   default branch's REVIEW.md.
-- **Action:** Settled path; takeable 2026-12-02T19:07Z.
+- **Action:** Applied 2026-12-02. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.333, `pnpm -C beebox test` (16,547 pass, 2 fail, 8 skip; run with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; both failures are `test/deploy/figure-gpu.test.ts`, filed as `issues/bugs/2026-12-02-figure-gpu-test-fails-canvas-loop-marked.md`, unrelated to the SDK).
 - **Sources:** [SDK 0.3.333](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03333), [Claude Code 2.1.333](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21333)
 
 ### Codex 0.172.0 — APPLIED 2026-11-26 (published 2026-11-24T00:03Z)
