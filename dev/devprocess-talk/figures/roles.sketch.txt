@@ -1,0 +1,429 @@
+// No roles: one robot runs behind a row of face-in-hole boards, poking its face through each "specialist".
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+
+export const canvas = { width: 2400, height: 760 };
+
+export const LOOP = 180;
+
+export type Model = { readonly frame: number };
+
+export function init(): Model {
+  return { frame: 0 };
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+  switch (msg.type) {
+    case "tick":
+      return { frame: msg.frame };
+    case "pointer":
+    case "key":
+    case "wheel":
+    case "pinch":
+    case "param":
+    case "trigger":
+    case "html":
+      return model;
+  }
+}
+
+type P = readonly [number, number];
+type L = { readonly c: Drawing; readonly k: Drawing };
+// Everything one drawing call needs: the view, the boil phase, and the loop phase 0..1.
+type Pen = { readonly v: View; readonly b: number; readonly t: number };
+
+const PAPER = "#f6efdf";
+const INK = "#221d1a";
+const BROWN = "#5b4636";
+const TAU = Math.PI * 2;
+
+const C = {
+  wall: "#cfdad6",
+  floor: "#e6d3a8",
+  red: "#c4462e",
+  teal: "#2e7c84",
+  mustard: "#d9a32a",
+  green: "#6d8c3c",
+  wood: "#d59f5c",
+  cream: "#f4ead2",
+  orange: "#e0793a",
+  blue: "#4d70a8",
+  cardigan: "#8a6f9e",
+  trousers: "#5d6470",
+  skin: "#efc6a0",
+  steel: "#a9aeb0",
+  board: "#ead9b4",
+  shadow: "#6f6a78",
+};
+
+const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
+const lerp = (a: P, b: P, f: number): P => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+const polar = (c: P, r: number, a: number): P => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
+const wave = (pn: Pen, k: number, phase = 0): number => Math.sin(TAU * (pn.t * k + phase));
+
+function seedOf(pts: readonly P[], b: number): number {
+  const h = pts.reduce((acc, [x, y]) => (acc * 31 + Math.round(x * 3) * 17 + Math.round(y * 5)) % 1000003, 7);
+  return h + b * 7919;
+}
+
+const lay = (c: Drawing, k: Drawing): L => ({ c, k });
+const join = (...ls: readonly L[]): L => ({ c: ls.map((l) => l.c), k: ls.map((l) => l.k) });
+const at = (v: View, translate: P, scale: number, l: L): L => ({ c: v.at({ translate, scale }, l.c), k: v.at({ translate, scale }, l.k) });
+
+// Ink marks: each gets a seed from its points and the boil phase, so lines shimmer on twos.
+function inkS(pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, pressure: "taper" | "even" | "press" = "taper"): Style {
+  return { stroke: color, weight: w, brush: "ink", gesture: { pressure, wobble, seed: seedOf(pts, pn.b) } };
+}
+const ln = (pn: Pen, a: P, b: P, w: number, wobble = 1.6, color = INK): Drawing => pn.v.line(a[0], a[1], b[0], b[1], inkS(pn, [a, b], w, wobble, color));
+const cv = (pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, closed = false): Drawing =>
+  pn.v.curve(pts, closed, inkS(pn, pts, w, wobble, color, closed ? "even" : "taper"));
+const ring = (pn: Pen, c: P, r: number, w: number, wobble = 1.4, color = INK): Drawing =>
+  pn.v.circle(c[0], c[1], r, inkS(pn, [c, [r, w]], w, wobble, color, "even"));
+const outline = (pn: Pen, pts: readonly P[], w: number, wobble = 1.4): Drawing => pn.v.polygon(pts, inkS(pn, pts, w, wobble, INK, "even"));
+const dot = (pn: Pen, c: P, r: number, color = INK): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+
+// Color marks: flat shapes and fat strokes that the wash effect turns into watercolor.
+const tube = (pn: Pen, a: P, b: P, w: number, color: string): Drawing => pn.v.line(a[0], a[1], b[0], b[1], { stroke: color, weight: w, cap: "round" });
+const blob = (pn: Pen, pts: readonly P[], color: string): Drawing => pn.v.polygon(pts, { fill: color });
+const disc = (pn: Pen, c: P, r: number, color: string): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+const shade = (pn: Pen, a: P, b: P, w: number, opacity = 0.32): Drawing =>
+  pn.v.line(a[0], a[1], b[0], b[1], { stroke: C.shadow, weight: w, brush: { preset: "wash", opacity }, gesture: { pressure: "taper", faint: true } });
+const hatch = (pn: Pen, x0: number, y0: number, w: number, h: number, step: number, slant: number, weight = 1.1): Drawing =>
+  Array.from({ length: Math.floor(w / step) }, (_, i) => ln(pn, [x0 + i * step, y0 + h], [x0 + i * step + slant, y0], weight, 0.8, BROWN));
+
+
+type Kind = "idle" | "hold" | "push";
+
+// A boxed robot in a hoodie, standing at attention, feet at (0, 0), about 330 tall.
+function toy(pn: Pen, kind: Kind, hoodie: string, phase: number, costume: (h: P) => L): L {
+  const look = 0;
+  const mood = "plain" as Mood;
+  const sway = wave(pn, 1, phase) * 3 + look;
+  const h: P = [sway, mood === "caught" ? -270 : -258];
+  const head: P[] = ([[-36, -36], [36, -38], [38, 32], [-34, 34]] as P[]).map((p) => add(h, p));
+  const body: P[] = [[-42, -214], [42, -216], [44, -104], [-42, -102]];
+  const hips: P[] = [[-28, -102], [28, -102], [26, -82], [-26, -82]];
+  const blinkAt = Math.floor(phase * LOOP) % LOOP;
+  const blink = (Math.round(pn.t * LOOP) - blinkAt + LOOP) % LOOP < 2;
+  const eyes: Record<Mood, (dx: number) => Drawing> = {
+    plain: (dx) => plainEye(dx),
+    sneak: (dx) => [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 4, -9]), 3)],
+    caught: (dx) => [ring(pn, add(h, [dx, -6]), 12, 2.4, 0.6), dot(pn, add(h, [dx, -6]), 2.4)],
+    sheepish: (dx) => cv(pn, [add(h, [dx - 8, -3]), add(h, [dx, -11]), add(h, [dx + 8, -3])], 2.6, 0.3),
+  };
+  const mouths: Record<Mood, () => Drawing> = {
+    plain: () => ln(pn, add(h, [-10, 16]), add(h, [12, 16]), 2),
+    sneak: () => ln(pn, add(h, [-6, 17]), add(h, [8, 15]), 2),
+    caught: () => ring(pn, add(h, [1, 18]), 6, 2.4, 0.4),
+    sheepish: () => cv(pn, [add(h, [-14, 14]), add(h, [-7, 19]), add(h, [0, 14]), add(h, [7, 19]), add(h, [14, 14])], 2, 0.3),
+  };
+  const eye = (dx: number): Drawing => eyes[mood](dx);
+  const plainEye = (dx: number): Drawing =>
+    blink ? ln(pn, add(h, [dx - 7, -4]), add(h, [dx + 7, -4]), 2.4, 0.3) : [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 1, -5]), 3)];
+  const ball = add(h, [2 + wave(pn, 3, phase) * 4, -80]);
+  const lShoulder: P = [-46, -202];
+  const rShoulder: P = [46, -202];
+  const arm = (a: P, elbow: P, hand: P): Drawing => {
+    const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+    return [ln(pn, a, elbow, 2.2, 0.5), ln(pn, elbow, hand, 2.2, 0.5), ring(pn, a, 9, 2.4, 0.4), ring(pn, elbow, 6, 2, 0.4), ln(pn, hand, polar(hand, 14, ang - 0.5), 3, 0.3), ln(pn, hand, polar(hand, 14, ang + 0.5), 3, 0.3)];
+  };
+  const armC = (a: P, elbow: P, hand: P): Drawing => [tube(pn, a, elbow, 9, C.steel), tube(pn, elbow, hand, 9, C.steel), disc(pn, a, 9, "#7d8487"), disc(pn, elbow, 6, "#7d8487")];
+  const push = pushAt(pn);
+  const arms: Record<Kind, [P, P, P][]> = {
+    idle: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, [64, -150], [56, -104]]],
+    hold: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, [78, -160], [84, -206 + wave(pn, 2, phase) * 4]]],
+    push: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, lerp([64, -150], [62, -232], push), lerp([56, -104], [8, -272], push)]],
+  };
+  const a = arms[kind];
+  const lit = (Math.round(pn.t * LOOP) + Math.floor(phase * 12)) % 8 < 4;
+  // Motion: legs stay planted; only the upper body sways a little.
+  const motion: Record<Kind, { bob: number; lean: number; lift: [number, number]; shift: number }> = {
+    idle: { bob: 0, lean: wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    hold: { bob: 0, lean: wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    push: { bob: 0, lean: 0, lift: [0, 0], shift: 0 },
+  };
+  const m = motion[kind];
+  const dress = costume(h);
+  const hip: P = [m.shift, -84 + m.bob];
+  const leg = (side: number, lift: number): { c: Drawing; k: Drawing } => {
+    const top: P = add(hip, [side * 16, 0]);
+    const foot: P = [side * 18 + (side < 0 ? -lift * 0.3 : lift * 0.3), -16 - lift];
+    const d = Math.hypot(foot[0] - top[0], foot[1] - top[1]);
+    const seg = 36;
+    const mid = lerp(top, foot, 0.5);
+    const bend = Math.sqrt(Math.max(0, seg * seg - (d / 2) ** 2));
+    const knee: P = [mid[0] + bend, mid[1]];
+    const shoe: P[] = [add(foot, [-22 + 4 * side, -2]), add(foot, [20 + 4 * side, -2]), add(foot, [22 + 4 * side, 16]), add(foot, [-24 + 4 * side, 16])];
+    return {
+      c: [tube(pn, top, knee, 10, C.steel), tube(pn, knee, foot, 10, C.steel)],
+      k: [ln(pn, add(top, [-5, 0]), add(knee, [-5, 0]), 1.8, 0.4), ln(pn, add(top, [5, 0]), add(knee, [5, 0]), 1.8, 0.4), ln(pn, add(knee, [-5, 0]), add(foot, [-5, 0]), 1.8, 0.4), ln(pn, add(knee, [5, 0]), add(foot, [5, 0]), 1.8, 0.4), ring(pn, knee, 6, 2, 0.4), pn.v.polygon(shoe, { fill: "#7d8487" }), outline(pn, shoe, 2.4, 0.5)],
+    };
+  };
+  const legs = [leg(-1, m.lift[0]), leg(1, m.lift[1])];
+  const upper = (l: Drawing): Drawing => pn.v.at({ translate: hip }, pn.v.at({ rotate: m.lean }, pn.v.at({ translate: [0, 84] }, l)));
+  return lay(
+    [
+      legs.map((l) => l.c),
+      upper([
+        tube(pn, [0, -226], [0, -212], 14, C.steel),
+        blob(pn, body, hoodie),
+        blob(pn, hips, "#7d8487"),
+        pn.v.rect(-24, -196, 48, 40, { fill: C.cream }),
+        blob(pn, head, C.steel),
+        dress.c,
+        a.map(([s, e, w]) => armC(s, e, w)),
+      ]),
+    ],
+    [
+      legs.map((l) => l.k),
+      upper([
+        outline(pn, body, 3, 1),
+        outline(pn, hips, 2.4, 0.6),
+        ln(pn, [-8, -226], [-8, -214], 1.8, 0.3),
+        ln(pn, [8, -226], [8, -214], 1.8, 0.3),
+        outline(pn, [[-24, -196], [24, -196], [24, -156], [-24, -156]], 2, 0.5),
+        dot(pn, [-12, -184], 5, lit ? C.red : "#5a2a22"),
+        dot(pn, [4, -184], 5, lit ? "#5a2a22" : C.mustard),
+        ln(pn, [-16, -168], [16, -168], 1.4, 0.4),
+        [[-36, -208], [36, -208], [-36, -110], [36, -110]].map(([x, y]) => dot(pn, [x!, y!], 2.4)),
+        [0, 1, 2].map((i) => ln(pn, [-30, -140 + i * 10], [30, -140 + i * 10], 1, 0.6, BROWN)),
+        outline(pn, head, 3),
+        eye(-13),
+        eye(15),
+        mouths[mood](),
+        [0, 1, 2].map((i) => dot(pn, add(h, [[-30, 30, -30][i]!, [-30, -30, 26][i]!]), 2.2)),
+        ln(pn, add(h, [0, -38]), ball, 2),
+        dot(pn, ball, 6, C.red),
+        dress.k,
+        a.map(([s, e, w]) => arm(s, e, w)),
+      ]),
+    ],
+  );
+}
+
+
+type Mood = "plain" | "sneak" | "caught" | "sheepish";
+const WASH = { wash: { edges: 0.7, blotch: 0.35, granulate: 0.5, bleed: 2 }, paper: 0.35 };
+const FONT = "Marker Felt, Chalkboard SE, cursive";
+const HORIZON = 600;
+const CLONE = C.teal;
+// The architect's hand comes up to push the slipping glasses back, once a loop.
+const pushAt = (pn: Pen): number => Math.max(0, Math.sin(TAU * (pn.t - 0.55))) ** 2;
+const slip = (pn: Pen): number => 9 * (1 - pushAt(pn)) * Math.min(1, ((pn.t + 0.45) % 1) * 1.6);
+
+const tilt = (pn: Pen, c: P, rot: number, l: L): L => ({ c: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.c)), k: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.k)) });
+
+// Costumes, each placed on the head at h.
+function hardHat(pn: Pen, h: P): L {
+  const dome: P[] = Array.from({ length: 11 }, (_, k) => polar([0, 0], 46, Math.PI + (k / 10) * Math.PI)).map((p) => [p[0], p[1] * 0.85] as P);
+  return tilt(pn, add(h, [6, -34]), 0.18 + wave(pn, 1) * 0.1, lay([blob(pn, dome, C.mustard), pn.v.rect(-60, -4, 120, 10, { fill: C.mustard })], [outline(pn, dome, 2.4), outline(pn, [[-60, -4], [60, -4], [60, 6], [-60, 6]], 2), ln(pn, [0, -38], [0, -4], 1.8, 0.4)]));
+}
+function beret(pn: Pen, h: P): L {
+  const cap: P[] = Array.from({ length: 14 }, (_, k) => { const a = (k / 14) * TAU; return [Math.cos(a) * 50, Math.sin(a) * 16 - 6] as P; });
+  return tilt(pn, add(h, [-8, -38]), -0.3 + wave(pn, 1, 0.3) * 0.12, lay([blob(pn, cap, "#7a2333")], [outline(pn, cap, 2.2), ln(pn, [0, -20], [3, -32], 2.6, 0.3)]));
+}
+function wig(pn: Pen, h: P): L {
+  const drop = 4 + (wave(pn, 1, 0.6) + 1) * 7;
+  const curls: P[] = [...Array.from({ length: 7 }, (_, k) => [-42 + k * 14, -40] as P), ...Array.from({ length: 5 }, (_, k) => [-48, -24 + k * 18] as P), ...Array.from({ length: 5 }, (_, k) => [48, -24 + k * 18] as P)];
+  return tilt(pn, add(h, [0, drop]), wave(pn, 1, 0.6) * 0.06, lay(curls.map((c) => disc(pn, c, 11, "#f4f1e8")), curls.map((c) => ring(pn, c, 11, 1.6, 0.6))));
+}
+function groucho(pn: Pen, h: P): L {
+  const g = add(h, [1, -6 + slip(pn)]);
+  const nose: P[] = [add(g, [-4, -2]), add(g, [10, 16]), add(g, [-6, 20])];
+  return lay(
+    [blob(pn, nose, "#e7a98c"), blob(pn, [add(g, [-20, 20]), add(g, [22, 20]), add(g, [15, 28]), add(g, [-15, 28])], "#2a2420")],
+    [ring(pn, add(g, [-14, 0]), 13, 3), ring(pn, add(g, [16, 0]), 13, 3), ln(pn, add(g, [-1, 0]), add(g, [3, 0]), 3), outline(pn, nose, 1.8), cv(pn, [add(g, [-26, -16]), add(g, [-14, -22]), add(g, [-2, -16])], 5, 0.4), cv(pn, [add(g, [4, -16]), add(g, [16, -22]), add(g, [28, -16])], 5, 0.4)],
+  );
+}
+function goggles(pn: Pen, h: P): L {
+  return tilt(pn, add(h, [0, -24]), 0.22 + wave(pn, 1, 0.8) * 0.08, lay([pn.v.rect(-46, -6, 92, 10, { fill: "#4a4038" }), disc(pn, [-16, 0], 15, "#9fc6c8"), disc(pn, [16, 0], 15, "#9fc6c8")], [ring(pn, [-16, 0], 15, 3), ring(pn, [16, 0], 15, 3), ln(pn, [-10, -6], [-18, 4], 1.4, 0.4, "#ffffff"), ln(pn, [22, -6], [14, 4], 1.4, 0.4, "#ffffff")]));
+}
+
+// "HELLO my name is" sticker on the chest, in robot-local coordinates.
+function nameTag(pn: Pen, role: string): L {
+  const box: P[] = [[-48, -204], [48, -202], [48, -146], [-48, -148]];
+  return lay(
+    [blob(pn, box, "#ffffff"), pn.v.rect(-48, -204, 96, 17, { fill: C.red })],
+    [outline(pn, box, 1.8, 0.6), pn.v.text("HELLO", { x: 0, y: -195 }, { font: FONT, size: 12, fill: "#ffffff", align: "center", valign: "middle" }), pn.v.text(role, { x: 0, y: -166 }, { font: FONT, size: role.length > 8 ? 16 : 19, fill: INK, align: "center", valign: "middle" })],
+  );
+}
+
+type Cast = { role: string; kind: Kind; costume: (pn: Pen, h: P) => L; phase: number };
+const CAST: Cast[] = [
+  { role: "Backend", kind: "idle", costume: hardHat, phase: 0.1 },
+  { role: "Frontend", kind: "hold", costume: beret, phase: 0.35 },
+  { role: "Reviewer", kind: "idle", costume: wig, phase: 0.6 },
+  { role: "Architect", kind: "push", costume: groucho, phase: 0.2 },
+  { role: "QA", kind: "hold", costume: goggles, phase: 0.8 },
+];
+
+function brush(pn: Pen, x: number): L {
+  return lay([], [ln(pn, [x + 84, -206], [x + 88, -256], 4, 0.4, BROWN), cv(pn, [[x + 88, -256], [x + 90, -270], [x + 94, -280]], 9, 0.4, C.red)]);
+}
+
+function rack(pn: Pen, x: number): L {
+  const bar = 380;
+  const hats: L[] = [
+    tilt(pn, [x + 40, bar + 30], 0.2, lay([pn.v.rect(-24, -60, 48, 60, { fill: "#2a2420" }), pn.v.rect(-40, -4, 80, 8, { fill: "#2a2420" })], [outline(pn, [[-24, -60], [24, -60], [24, 0], [-24, 0]], 2)])),
+    tilt(pn, [x + 130, bar + 40], -0.1, lay([disc(pn, [0, 0], 34, "#f4f1e8")], [ring(pn, [0, 0], 34, 2), ln(pn, [-20, -8], [20, -8], 1.4, 0.8)])),
+    tilt(pn, [x + 220, bar + 34], 0.3 + wave(pn, 1) * 0.08, lay([blob(pn, [[-30, 0], [30, 0], [0, -70]], C.green), disc(pn, [0, -70], 8, C.mustard)], [outline(pn, [[-30, 0], [30, 0], [0, -70]], 2)])),
+  ];
+  return join(
+    lay([pn.v.rect(x - 10, bar - 10, 280, 12, { fill: "#8a5a36" }), pn.v.rect(x - 4, bar, 12, 480, { fill: "#8a5a36" }), pn.v.rect(x + 252, bar, 12, 480, { fill: "#8a5a36" })], [outline(pn, [[x - 10, bar - 10], [x + 270, bar - 10], [x + 270, bar + 2], [x - 10, bar + 2]], 2), ln(pn, [x + 2, bar], [x + 2, 860], 2), ln(pn, [x + 258, bar], [x + 258, 860], 2)]),
+    ...hats,
+    lay([pn.v.rect(x + 20, bar + 110, 90, 170, { fill: "#b33a3a" }), pn.v.rect(x + 140, bar + 110, 90, 200, { fill: "#2d4f7c" })], [outline(pn, [[x + 20, bar + 110], [x + 110, bar + 110], [x + 110, bar + 280], [x + 20, bar + 280]], 2), outline(pn, [[x + 140, bar + 110], [x + 230, bar + 110], [x + 230, bar + 310], [x + 140, bar + 310]], 2), ln(pn, [x + 65, bar + 2], [x + 65, bar + 110], 1.4), ln(pn, [x + 185, bar + 2], [x + 185, bar + 110], 1.4)]),
+  );
+}
+
+function banner(pn: Pen): L {
+  const sag = wave(pn, 1) * 4;
+  const cloth: P[] = [[560, 150], [1650, 150], [1630, 214 + sag], [1105, 228 + sag], [580, 214 + sag]];
+  return lay([blob(pn, cloth, "#f3e3b8")], [outline(pn, cloth, 2.4, 1.4), pn.v.text("MEET THE TEAM!", { x: 1105, y: 186 + sag / 2 }, { font: FONT, size: 50, fill: C.red, align: "center", valign: "middle" }), ln(pn, [560, 150], [500, 140], 2), ln(pn, [1650, 150], [1710, 140], 2)]);
+}
+
+const BW = 330;
+const B0 = 280;
+const HOLE_Y = 440;
+const HS = 64;
+const holeX = (i: number): number => B0 + i * BW + BW / 2;
+
+// The robot wanders between boards in no particular order: dwell at a hole, then walk behind the boards to the next.
+const ORDER = [2, 0, 3, 1, 4];
+const DWELL = 24;
+const PER_BOARD = 5;
+const LINES = ["Now I'm a backend engineer!", "Now I'm a frontend developer!", "Now I'm the reviewer. LGTM!", "See, now I'm an architect!", "Now I'm QA. All tests pass!"];
+type Where = { x: number; at: number; dwell: number; walked: number; dir: number };
+function facePos(pn: Pen): Where {
+  let f = pn.t * LOOP;
+  for (let k = 0; k < ORDER.length; k++) {
+    const here = ORDER[k]!;
+    const next = ORDER[(k + 1) % ORDER.length]!;
+    if (f < DWELL) return { x: holeX(here), at: here, dwell: f, walked: 0, dir: 0 };
+    f -= DWELL;
+    const span = Math.abs(next - here) * PER_BOARD;
+    if (f < span) {
+      const u = f / span;
+      const dist = (holeX(next) - holeX(here)) * u;
+      return { x: holeX(here) + dist, at: -1, dwell: 0, walked: Math.abs(dist), dir: Math.sign(next - here) };
+    }
+    f -= span;
+  }
+  return { x: holeX(ORDER[0]!), at: ORDER[0]!, dwell: 0, walked: 0, dir: 0 };
+}
+
+// A speech bubble over the board while the face is in the hole.
+function bubble(pn: Pen, w: Where): L {
+  if (w.at < 0 || w.dwell < 2) return lay([], []);
+  const text = LINES[w.at]!;
+  const x = Math.min(2200, Math.max(360, holeX(w.at) + 40));
+  const bw = text.length * 13 + 40;
+  const pop = Math.min(1, 0.6 + (w.dwell - 2) * 0.2);
+  const box: P[] = [[-bw / 2, -36], [bw / 2, -38], [bw / 2 + 2, 34], [-bw / 2, 36]];
+  const tail: P[] = [[-30, 30], [0, 32], [holeX(w.at) - x + 20, 88]];
+  const place = (l: Drawing): Drawing => pn.v.at({ translate: [x, 276] }, pn.v.at({ scale: pop }, l));
+  return lay(
+    place([blob(pn, box, "#ffffff"), blob(pn, tail, "#ffffff")]),
+    place([outline(pn, box, 2.4, 1), ln(pn, tail[0]!, tail[2]!, 2.2, 0.6), ln(pn, tail[1]!, tail[2]!, 2.2, 0.6), pn.v.text(text, { x: 0, y: 0 }, { font: FONT, size: 28, fill: INK, align: "center", valign: "middle" })]),
+  );
+}
+
+// The same robot's feet, visible under the boards, shuffling when it moves.
+function feet(pn: Pen, w: Where): L {
+  const stride = 70;
+  const phase = w.walked / stride;
+  const foot = (k: number): L => {
+    const ph = TAU * (phase + k * 0.5);
+    const moving = w.at < 0;
+    const dx = (k === 0 ? -20 : 20) + (moving ? -Math.cos(ph) * (stride / 2) * w.dir : 0);
+    const lift = moving ? Math.max(0, Math.sin(ph)) * 16 : 0;
+    const x = w.x + dx;
+    const hipX = w.x + (k === 0 ? -16 : 16);
+    const shoe: P[] = [[x - 26 + 6 * w.dir, 842 - lift], [x + 24 + 6 * w.dir, 842 - lift], [x + 26 + 6 * w.dir, 860 - lift], [x - 28 + 6 * w.dir, 860 - lift]];
+    return lay([tube(pn, [hipX, 790], [x, 842 - lift], 12, C.steel), blob(pn, shoe, "#7d8487")], [ln(pn, [hipX - 6, 790], [x - 6, 842 - lift], 1.8, 0.4), ln(pn, [hipX + 6, 790], [x + 6, 842 - lift], 1.8, 0.4), outline(pn, shoe, 2.4, 0.5)]);
+  };
+  return join(foot(0), foot(1));
+}
+
+function face(pn: Pen, c: P, peek: boolean): L {
+  const head: P[] = ([[-54, -54], [54, -56], [56, 50], [-52, 52]] as P[]).map((p) => add(c, p));
+  const blink = Math.round(pn.t * LOOP) % 7 === 3;
+  const eye = (dx: number): Drawing => (blink ? ln(pn, add(c, [dx - 10, -6]), add(c, [dx + 10, -6]), 3, 0.3) : [ring(pn, add(c, [dx, -8]), 12, 3, 0.6), dot(pn, add(c, [dx + 2, -6]), 4.5)]);
+  return lay(
+    [blob(pn, head, C.steel)],
+    [outline(pn, head, 3.4), eye(-20), eye(22), peek ? cv(pn, [add(c, [-22, 22]), add(c, [0, 34]), add(c, [24, 22])], 3, 0.3) : ln(pn, add(c, [-14, 26]), add(c, [16, 26]), 3), ([[-44, -44], [44, -44], [-44, 40], [44, 40]] as P[]).map((d) => dot(pn, add(c, d), 3))],
+  );
+}
+
+type Costume = { role: string; coat: string; hat: (pn: Pen, h: P) => L; prop: (pn: Pen, x: number) => L };
+const COSTUMES: Costume[] = [
+  { role: "Backend", coat: "#3d6fb0", hat: (pn, h) => hardHat(pn, add(h, [0, -30])), prop: (pn, x) => lay([pn.v.rect(x + 96, 560, 14, 80, { fill: C.steel })], [outline(pn, [[x + 96, 560], [x + 110, 560], [x + 110, 640], [x + 96, 640]], 2), ring(pn, [x + 103, 552], 16, 4, 0.4)]) },
+  { role: "Frontend", coat: "#f4ead2", hat: (pn, h) => beret(pn, add(h, [0, -36])), prop: (pn, x) => lay([blob(pn, [[x - 130, 600], [x - 60, 580], [x - 40, 640], [x - 120, 660]], C.wood), disc(pn, [x - 100, 610], 8, C.red), disc(pn, [x - 76, 600], 8, C.blue), disc(pn, [x - 66, 630], 8, C.mustard)], [outline(pn, [[x - 130, 600], [x - 60, 580], [x - 40, 640], [x - 120, 660]], 2)]) },
+  { role: "Reviewer", coat: "#2a2420", hat: (pn, h) => wig(pn, add(h, [0, -4])), prop: (pn, x) => lay([pn.v.rect(x + 80, 600, 60, 30, { fill: C.wood }), pn.v.rect(x + 104, 630, 12, 50, { fill: C.wood })], [outline(pn, [[x + 80, 600], [x + 140, 600], [x + 140, 630], [x + 80, 630]], 2)]) },
+  { role: "Architect", coat: "#6b6f78", hat: () => lay([], []), prop: (pn, x) => lay([pn.v.rect(x + 70, 560, 26, 120, { fill: "#4d70c8" }), pn.v.rect(x + 100, 570, 26, 110, { fill: "#4d70c8" })], [outline(pn, [[x + 70, 560], [x + 96, 560], [x + 96, 680], [x + 70, 680]], 2), outline(pn, [[x + 100, 570], [x + 126, 570], [x + 126, 680], [x + 100, 680]], 2)]) },
+  { role: "QA", coat: "#fbf8f0", hat: (pn, h) => goggles(pn, add(h, [0, -40])), prop: (pn, x) => lay([pn.v.rect(x - 140, 570, 70, 96, { fill: C.wood }), pn.v.rect(x - 132, 582, 54, 76, { fill: "#ffffff" })], [outline(pn, [[x - 140, 570], [x - 70, 570], [x - 70, 666], [x - 140, 666]], 2), [0, 1, 2, 3].map((k) => ln(pn, [x - 124, 596 + k * 16], [x - 86, 596 + k * 16], 1.2, 0.6))]) },
+];
+
+// One painted plywood board: a specialist's body with a square hole where the face goes.
+function board(pn: Pen, i: number): L {
+  const c = COSTUMES[i]!;
+  const x0 = B0 + i * BW;
+  const x = holeX(i);
+  const top = 320;
+  const bottom = 800;
+  const h: P = [x, HOLE_Y];
+  const wood = "#ecd7aa";
+  const coat: P[] = [[x - 70, HOLE_Y + 80], [x + 70, HOLE_Y + 80], [x + 130, HOLE_Y + 150], [x + 140, bottom - 20], [x - 140, bottom - 20], [x - 130, HOLE_Y + 150]];
+  const tag: P[] = [[x - 60, 640], [x + 60, 642], [x + 60, 700], [x - 60, 698]];
+  return join(
+    lay(
+      [
+        pn.v.rect(x0, top, BW, HOLE_Y - HS - top, { fill: wood }),
+        pn.v.rect(x0, HOLE_Y + HS, BW, bottom - HOLE_Y - HS, { fill: wood }),
+        pn.v.rect(x0, HOLE_Y - HS, BW / 2 - HS, HS * 2, { fill: wood }),
+        pn.v.rect(x + HS, HOLE_Y - HS, BW / 2 - HS, HS * 2, { fill: wood }),
+        blob(pn, coat, c.coat),
+        blob(pn, [[x - 130, HOLE_Y + 150], [x - 160, HOLE_Y + 260], [x - 136, HOLE_Y + 270], [x - 110, HOLE_Y + 180]], c.coat),
+        blob(pn, [[x + 130, HOLE_Y + 150], [x + 160, HOLE_Y + 260], [x + 136, HOLE_Y + 270], [x + 110, HOLE_Y + 180]], c.coat),
+        pn.v.rect(x0 + 30, bottom, 14, 60, { fill: "#b99a66" }),
+        pn.v.rect(x0 + BW - 44, bottom, 14, 60, { fill: "#b99a66" }),
+        pn.v.rect(x - 22, HOLE_Y + HS, 44, 20, { fill: C.steel }),
+      ],
+      [
+        outline(pn, [[x0, top], [x0 + BW, top], [x0 + BW, bottom], [x0, bottom]], 3, 1),
+        outline(pn, [[x - HS, HOLE_Y - HS], [x + HS, HOLE_Y - HS], [x + HS, HOLE_Y + HS], [x - HS, HOLE_Y + HS]], 3, 0.8),
+        outline(pn, coat, 2.4, 0.8),
+        outline(pn, [[x - 130, HOLE_Y + 150], [x - 160, HOLE_Y + 260], [x - 136, HOLE_Y + 270], [x - 110, HOLE_Y + 180]], 2, 0.6),
+        outline(pn, [[x + 130, HOLE_Y + 150], [x + 160, HOLE_Y + 260], [x + 136, HOLE_Y + 270], [x + 110, HOLE_Y + 180]], 2, 0.6),
+        outline(pn, [[x0 + 30, bottom], [x0 + 44, bottom], [x0 + 44, bottom + 60], [x0 + 30, bottom + 60]], 1.8, 0.6),
+        outline(pn, [[x0 + BW - 44, bottom], [x0 + BW - 30, bottom], [x0 + BW - 30, bottom + 60], [x0 + BW - 44, bottom + 60]], 1.8, 0.6),
+      ],
+    ),
+    c.hat(pn, h),
+    c.prop(pn, x),
+    lay([blob(pn, tag, "#ffffff"), pn.v.rect(x - 60, 640, 120, 20, { fill: C.red })], [outline(pn, tag, 2, 0.6), pn.v.text("HELLO", { x, y: 650 }, { font: FONT, size: 14, fill: "#ffffff", align: "center", valign: "middle" }), pn.v.text(c.role, { x, y: 680 }, { font: FONT, size: c.role.length > 8 ? 22 : 26, fill: INK, align: "center", valign: "middle" })]),
+  );
+}
+
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  const f = model.frame % LOOP;
+  const pn: Pen = { v, b: Math.floor(f / 2) % 3, t: f / LOOP };
+  const paint = (l: L): Drawing => [v.group({ effects: WASH }, l.c), l.k];
+  const fp = facePos(pn);
+  return [
+    v.background(PAPER),
+    v.at({ translate: [0, -140] }, v.paper({ scale: 3, contrast: 0.7 }, [
+      v.group({ effects: { wash: { edges: 0.5, blotch: 0.45, granulate: 0.25, bleed: 3 }, paper: 0.25 } }, [
+        v.rect(0, 0, 2400, HORIZON, { fill: "#d9cde6" }),
+        v.polygon([[0, HORIZON], [2400, HORIZON], [2400, 900], [0, 900]], { fill: "#d7c29a" }),
+      ]),
+      ln(pn, [0, HORIZON], [2400, HORIZON + 2], 2.4, 3, BROWN),
+      Array.from({ length: 13 }, (_, i) => ln(pn, [i * 200 - 40, HORIZON + 4], [i * 200 - 140, 900], 1, 2, "#b89a6c")),
+      paint(banner(pn)),
+      paint(rack(pn, 2060)),
+      COSTUMES.map((_, i) => v.rect(holeX(i) - HS, HOLE_Y - HS, HS * 2, HS * 2, { fill: "#2b2630" })),
+      paint(face(pn, [fp.x, HOLE_Y + 6], fp.at >= 0)),
+      paint(feet(pn, fp)),
+      COSTUMES.map((_, i) => paint(board(pn, i))),
+      paint(bubble(pn, fp)),
+    ])),
+  ];
+}
