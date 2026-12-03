@@ -205,7 +205,9 @@ screen and look at it. Activity triggers (November 2026) let the agent write a
 small watcher that reads what the person does in a view or figure and speaks up
 when they are stuck or done. Figures also take images, textures and color effects, and
 oil, acrylic and gouache brushes (November 2026), and a figure that reads keys
-declares them and shows corner brackets until the person clicks or tabs in. In
+declares them and shows corner brackets until the person clicks or tabs in. A
+map-like figure can pan, pinch-zoom, and open cards with links over the
+picture. In
 chat, bigger builds (a view, a figure, a schema change) go to a background
 helper so the person can keep talking.
 
@@ -215,7 +217,8 @@ can now look at its own work: `bbx view check` renders each card type and
 prints advice for patterns the views guide forbids, and the box browser opens
 the box's own pages as the agent and screenshots a card (November 2026). Both
 are checks the agent runs, not gates, and the browser check is partly
-unexercised on a deployed box. Views and figures run in the app's own page with
+unexercised on a deployed box. The box browser cannot draw figures, so a figure
+is checked only by its screenless run. Views and figures run in the app's own page with
 the person's session and nothing isolates them from the rest of the box; the
 security review accepted that on 2026-11-13 and marks it a high priority to
 revisit, so agent-written code is the one place the extensibility theme and the
@@ -224,8 +227,8 @@ in a page until the agent adds it; the key hint covers only the main drawing
 library, not other figure kinds. The background helper makes the first reply
 fast and the finished build slower and dearer, by the project's own
 measurements (200 s against 79 s for a view). A figure needs WebGPU and says so on a
-device without it, and the drawing library changed shape twice that month, so
-older figures can show "being updated" until rewritten. There are two
+device without it, and the drawing library changed shape repeatedly that
+month, so older figures can show "being updated" until rewritten. There are two
 plugins, both written by the project; the stated position is no registry and
 no marketplace. Recipes and courses stopped being on by default when they
 became plugins, and activation is a manual, agent-run step that no one has
@@ -251,9 +254,11 @@ share sheet (with optional instructions) save a thought, a voice note, or
 shared material to a chosen capture-default box, kept on the phone until it
 uploads. Every dictated message also gets the higher-quality transcription
 pass, with the live text as the marked fallback. An iPhone photo (HEIC) from any intake path is
-stored as WebP, keeping date and place. In desktop Chrome, "This device" in Voice
-settings makes live text in the browser with no key (about 220 MB on first use);
-its real-microphone check and a stall guard are still open. Shared items with no words are
+stored as WebP, keeping date and place. In desktop Chrome, live text is made in
+the browser with no key, by default when Chrome has its speech download
+(otherwise offered once, about 220 MB); a recognizer that stops responding
+closes the microphone and keeps the words, and the real-voice, real-microphone
+check is still open. Shared items with no words are
 filed by the box's agent a couple of minutes after a burst ends, placing and
 titling without acting on them. The browser extension's Send to box routes the
 page you are on through quick chat. Quick chat is the other newer
