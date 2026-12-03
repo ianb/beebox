@@ -85,6 +85,9 @@ box. Chat is the everyday way you talk to it.
   a box can add its own types. The agent sets it only when you ask for a
   walk-through, a presentation, or the strip by name, and one click dismisses
   it. The card stays in the box.
+- Can play named roles in one reply, such as a shopkeeper and a teacher for
+  language practice. Each role's lines, typed or spoken, show in a block with
+  the name above it.
 - Keeps an image you paste or upload as a file the agent can use (crop it,
   read text from it, file it into a card), as well as showing it to the agent.
 - Lets you pick the model for one chat, from the engines the box has enabled

@@ -136,7 +136,8 @@ the ones that bear on what the person is asking and open the pages named.
   distinctive ones are long-form voice and mixed voice-and-camera. On an
   iPhone it now also reaches Siri, the Action Button, and the share sheet, not
   yet tried on a real phone, and the browser extension can send the page you
-  are on to whichever conversation fits.
+  are on to whichever conversation fits. In desktop Chrome, dictation's live
+  text can be made on the computer itself.
   ([voice](capabilities/voice.md), [phone capture](capabilities/phone-capture.md),
   [an inbox for your thoughts](uses/an-inbox-for-your-thoughts.md))
 - **It asks instead of guessing.** Lacking confidence or authority the agent
