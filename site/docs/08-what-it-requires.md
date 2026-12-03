@@ -41,8 +41,10 @@ documentation calls that setup the hardest part of installing today. A transcrip
 voice. A Cloudflare account for publishing. A git remote if you want the box
 pushed off the machine. A place to keep encrypted backups (an SFTP server, an
 S3-compatible bucket, Backblaze B2, or a local directory) if you want them; the
-box makes none until you set one up ([backups](install/backups.md)). Photos, voice, and typing need none of
-these.
+box makes none until you set one up ([backups](install/backups.md)). Photos and typing need none of
+these. In desktop Chrome the live text of dictation can be made on your computer
+without a key; the better transcript of the recording needs one
+([voice](capabilities/voice.md)).
 
 **Docker, or the from-source prerequisites.** The container path needs Docker
 with Compose v2 and a clone of the repository, because the install guide
