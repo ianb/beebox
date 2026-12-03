@@ -12,7 +12,9 @@ different ways, each a different kind of card.
 **What it does for you**
 
 - Mirrors a Google Doc as markdown, two-way: edits in Drive pull in, edits in
-  the box push back, with a conflict warning if both changed.
+  the box push back, with a conflict warning if both changed. A Doc with tabs
+  keeps one file per tab, and an edit goes back into its own tab, leaving the
+  other tabs alone. When an edit cannot be sent, the card says why.
 - Mirrors a Google Sheet as per-tab JSON, also two-way.
 - Mirrors a whole Drive folder's membership into a box directory, so new
   files added there show up automatically.
@@ -39,11 +41,19 @@ remote changed first and reports a conflict rather than overwriting silently.
 There is no picker for not-yet-mounted Drive folders in the setup UI; you
 paste the Drive URL yourself. A synced Doc's markdown export can lose
 formatting Google Docs supports and none of Bee Box's format does; the box
-tells you when that happens rather than hiding it. One cause is that the Google
-Docs service is not switched on for your Google project, so Docs still sync but
-without revision tracking or the check for lost formatting; the box then shows a health warning, a line under Google
-services in Settings, and the agent mentions it once when a chat starts, until a
-sync reaches the Docs service again.
+tells you when that happens rather than hiding it. Tabs are added, renamed, and
+deleted in Google Docs, not from the box. Pushing an edited tab replaces that
+tab's content, so images, footnotes, and where comments were attached in it can
+be lost, and a tab edit that holds a horizontal rule, a code block, an image, or
+a checked checkbox is refused.
+
+If the Google Docs service is not switched on for your Google project, edits in
+Drive can still come into the box for a Doc without tabs, but edits made in the
+box are not pushed (the box cannot tell whether pushing would delete tabs), and
+there is no revision tracking or check for lost formatting. The box then shows
+a health warning, a line under Google services in Settings, and the agent
+mentions it once when a chat starts, until a sync reaches the Docs service
+again. Tabbed Docs are new (late November 2026).
 
 **Go deeper**
 

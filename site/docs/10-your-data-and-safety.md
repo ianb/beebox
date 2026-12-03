@@ -37,7 +37,10 @@ provider; there is no opt-out, because that is the product. If the owner
 chooses a GLM or OpenRouter model (the pi engine runs only OpenRouter models), that vendor is the provider for those
 turns, and its account settings govern retention (for OpenRouter, the
 upstream host can change per request and the box cannot pin it). Voice goes to a
-transcription vendor you configure. Quick chat, the thought box on the box
+transcription vendor you configure. In desktop Chrome the live text shown while
+you dictate can be made on your computer instead, and is by default when Chrome
+has its speech download; the recording still goes to the box for the final
+transcript. Quick chat, the thought box on the box
 screen, sends your message, your routing rules, and recent conversation text
 through OpenRouter to a routing model (TypeSafe) to choose a destination, and
 posts the thought to a clear choice without asking; the documentation says
