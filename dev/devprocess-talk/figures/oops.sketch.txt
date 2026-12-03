@@ -1,0 +1,395 @@
+// Oops, I forgot: a dotted trail wanders the hall to every rule switch that got turned off; nobody did it.
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+
+export const canvas = { width: 2400, height: 760 };
+
+export const LOOP = 36;
+
+export type Model = { readonly frame: number };
+
+export function init(): Model {
+  return { frame: 0 };
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+  switch (msg.type) {
+    case "tick":
+      return { frame: msg.frame };
+    case "pointer":
+    case "key":
+    case "wheel":
+    case "pinch":
+    case "param":
+    case "trigger":
+    case "html":
+      return model;
+  }
+}
+
+type P = readonly [number, number];
+type L = { readonly c: Drawing; readonly k: Drawing };
+// Everything one drawing call needs: the view, the boil phase, and the loop phase 0..1.
+type Pen = { readonly v: View; readonly b: number; readonly t: number };
+
+const PAPER = "#f6efdf";
+const INK = "#221d1a";
+const BROWN = "#5b4636";
+const TAU = Math.PI * 2;
+
+const C = {
+  wall: "#cfdad6",
+  floor: "#e6d3a8",
+  red: "#c4462e",
+  teal: "#2e7c84",
+  mustard: "#d9a32a",
+  green: "#6d8c3c",
+  wood: "#d59f5c",
+  cream: "#f4ead2",
+  orange: "#e0793a",
+  blue: "#4d70a8",
+  cardigan: "#8a6f9e",
+  trousers: "#5d6470",
+  skin: "#efc6a0",
+  steel: "#a9aeb0",
+  board: "#ead9b4",
+  shadow: "#6f6a78",
+};
+
+const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
+const lerp = (a: P, b: P, f: number): P => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+const polar = (c: P, r: number, a: number): P => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
+const wave = (pn: Pen, k: number, phase = 0): number => Math.sin(TAU * (pn.t * k + phase));
+
+function seedOf(pts: readonly P[], b: number): number {
+  const h = pts.reduce((acc, [x, y]) => (acc * 31 + Math.round(x * 3) * 17 + Math.round(y * 5)) % 1000003, 7);
+  return h + b * 7919;
+}
+
+const lay = (c: Drawing, k: Drawing): L => ({ c, k });
+const join = (...ls: readonly L[]): L => ({ c: ls.map((l) => l.c), k: ls.map((l) => l.k) });
+const at = (v: View, translate: P, scale: number, l: L): L => ({ c: v.at({ translate, scale }, l.c), k: v.at({ translate, scale }, l.k) });
+
+// Ink marks: each gets a seed from its points and the boil phase, so lines shimmer on twos.
+function inkS(pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, pressure: "taper" | "even" | "press" = "taper"): Style {
+  return { stroke: color, weight: w, brush: "ink", gesture: { pressure, wobble, seed: seedOf(pts, pn.b) } };
+}
+const ln = (pn: Pen, a: P, b: P, w: number, wobble = 1.6, color = INK): Drawing => pn.v.line(a[0], a[1], b[0], b[1], inkS(pn, [a, b], w, wobble, color));
+const cv = (pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, closed = false): Drawing =>
+  pn.v.curve(pts, closed, inkS(pn, pts, w, wobble, color, closed ? "even" : "taper"));
+const ring = (pn: Pen, c: P, r: number, w: number, wobble = 1.4, color = INK): Drawing =>
+  pn.v.circle(c[0], c[1], r, inkS(pn, [c, [r, w]], w, wobble, color, "even"));
+const outline = (pn: Pen, pts: readonly P[], w: number, wobble = 1.4): Drawing => pn.v.polygon(pts, inkS(pn, pts, w, wobble, INK, "even"));
+const dot = (pn: Pen, c: P, r: number, color = INK): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+
+// Color marks: flat shapes and fat strokes that the wash effect turns into watercolor.
+const tube = (pn: Pen, a: P, b: P, w: number, color: string): Drawing => pn.v.line(a[0], a[1], b[0], b[1], { stroke: color, weight: w, cap: "round" });
+const blob = (pn: Pen, pts: readonly P[], color: string): Drawing => pn.v.polygon(pts, { fill: color });
+const disc = (pn: Pen, c: P, r: number, color: string): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+const shade = (pn: Pen, a: P, b: P, w: number, opacity = 0.32): Drawing =>
+  pn.v.line(a[0], a[1], b[0], b[1], { stroke: C.shadow, weight: w, brush: { preset: "wash", opacity }, gesture: { pressure: "taper", faint: true } });
+const hatch = (pn: Pen, x0: number, y0: number, w: number, h: number, step: number, slant: number, weight = 1.1): Drawing =>
+  Array.from({ length: Math.floor(w / step) }, (_, i) => ln(pn, [x0 + i * step, y0 + h], [x0 + i * step + slant, y0], weight, 0.8, BROWN));
+
+
+type Kind = "flip" | "pointL" | "pointR" | "shrug";
+
+// A boxed robot in a hoodie, standing at attention, feet at (0, 0), about 330 tall.
+function toy(pn: Pen, kind: Kind, hoodie: string, phase: number, look = 0): L {
+  const mood: Mood = kind === "flip" ? beat(pn) : "plain";
+  const sway = (kind === "flip" ? 0 : wave(pn, 2, phase) * 4) + look;
+  const h: P = [sway, mood === "caught" ? -270 : -258];
+  const head: P[] = ([[-36, -36], [36, -38], [38, 32], [-34, 34]] as P[]).map((p) => add(h, p));
+  const body: P[] = [[-42, -214], [42, -216], [44, -104], [-42, -102]];
+  const hips: P[] = [[-28, -102], [28, -102], [26, -82], [-26, -82]];
+  const blinkAt = Math.floor(phase * LOOP) % LOOP;
+  const blink = (Math.round(pn.t * LOOP) - blinkAt + LOOP) % LOOP < 2;
+  const eyes: Record<Mood, (dx: number) => Drawing> = {
+    plain: (dx) => plainEye(dx),
+    sneak: (dx) => [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 4, -9]), 3)],
+    caught: (dx) => [ring(pn, add(h, [dx, -6]), 12, 2.4, 0.6), dot(pn, add(h, [dx, -6]), 2.4)],
+    sheepish: (dx) => cv(pn, [add(h, [dx - 8, -3]), add(h, [dx, -11]), add(h, [dx + 8, -3])], 2.6, 0.3),
+  };
+  const mouths: Record<Mood, () => Drawing> = {
+    plain: () => ln(pn, add(h, [-10, 16]), add(h, [12, 16]), 2),
+    sneak: () => ln(pn, add(h, [-6, 17]), add(h, [8, 15]), 2),
+    caught: () => ring(pn, add(h, [1, 18]), 6, 2.4, 0.4),
+    sheepish: () => cv(pn, [add(h, [-14, 14]), add(h, [-7, 19]), add(h, [0, 14]), add(h, [7, 19]), add(h, [14, 14])], 2, 0.3),
+  };
+  const eye = (dx: number): Drawing => eyes[mood](dx);
+  const plainEye = (dx: number): Drawing =>
+    blink ? ln(pn, add(h, [dx - 7, -4]), add(h, [dx + 7, -4]), 2.4, 0.3) : [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 1, -5]), 3)];
+  const ball = add(h, [2 + wave(pn, 3, phase) * 4, -80]);
+  const lShoulder: P = [-46, -202];
+  const rShoulder: P = [46, -202];
+  const arm = (a: P, elbow: P, hand: P): Drawing => {
+    const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+    return [ln(pn, a, elbow, 2.2, 0.5), ln(pn, elbow, hand, 2.2, 0.5), ring(pn, a, 9, 2.4, 0.4), ring(pn, elbow, 6, 2, 0.4), ln(pn, hand, polar(hand, 14, ang - 0.5), 3, 0.3), ln(pn, hand, polar(hand, 14, ang + 0.5), 3, 0.3)];
+  };
+  const armC = (a: P, elbow: P, hand: P): Drawing => [tube(pn, a, elbow, 9, C.steel), tube(pn, elbow, hand, 9, C.steel), disc(pn, a, 9, "#7d8487"), disc(pn, elbow, 6, "#7d8487")];
+  const jab = wave(pn, 3, phase) * 6;
+  const reach = flipDown(pn) ? -333 : -358;
+  const arms: Record<Kind, [P, P, P][]> = {
+    flip: [[lShoulder, [-58, -150], [-30, -112]], [rShoulder, [94, -282], [70, reach]]],
+    pointR: [[lShoulder, [-60, -150], [-40, -108]], [rShoulder, [110, -200 + jab * 0.3], [176, -196 + jab]]],
+    pointL: [[lShoulder, [-110, -200 + jab * 0.3], [-176, -196 + jab]], [rShoulder, [60, -150], [40, -108]]],
+    shrug: [[lShoulder, [-84, -170], [-96 + jab * 0.4, -226]], [rShoulder, [84, -170], [96 - jab * 0.4, -226]]],
+  };
+  const a = arms[kind];
+  const lit = (Math.round(pn.t * LOOP) + Math.floor(phase * 12)) % 8 < 4;
+  // Motion: legs stay planted; only the upper body sways a little.
+  const motion: Record<Kind, { bob: number; lean: number; lift: [number, number]; shift: number }> = {
+    flip: { bob: 0, lean: 0.03, lift: [0, 0], shift: 0 },
+    pointR: { bob: 0, lean: 0.05 + wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    pointL: { bob: 0, lean: -0.05 + wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    shrug: { bob: 0, lean: wave(pn, 1, phase) * 0.03, lift: [0, 0], shift: 0 },
+  };
+  const m = motion[kind];
+  const hip: P = [m.shift, -84 + m.bob];
+  const leg = (side: number, lift: number): { c: Drawing; k: Drawing } => {
+    const top: P = add(hip, [side * 16, 0]);
+    const foot: P = [side * 18 + (side < 0 ? -lift * 0.3 : lift * 0.3), -16 - lift];
+    const d = Math.hypot(foot[0] - top[0], foot[1] - top[1]);
+    const seg = 36;
+    const mid = lerp(top, foot, 0.5);
+    const bend = Math.sqrt(Math.max(0, seg * seg - (d / 2) ** 2));
+    const knee: P = [mid[0] + bend, mid[1]];
+    const shoe: P[] = [add(foot, [-22 + 4 * side, -2]), add(foot, [20 + 4 * side, -2]), add(foot, [22 + 4 * side, 16]), add(foot, [-24 + 4 * side, 16])];
+    return {
+      c: [tube(pn, top, knee, 10, C.steel), tube(pn, knee, foot, 10, C.steel)],
+      k: [ln(pn, add(top, [-5, 0]), add(knee, [-5, 0]), 1.8, 0.4), ln(pn, add(top, [5, 0]), add(knee, [5, 0]), 1.8, 0.4), ln(pn, add(knee, [-5, 0]), add(foot, [-5, 0]), 1.8, 0.4), ln(pn, add(knee, [5, 0]), add(foot, [5, 0]), 1.8, 0.4), ring(pn, knee, 6, 2, 0.4), pn.v.polygon(shoe, { fill: "#7d8487" }), outline(pn, shoe, 2.4, 0.5)],
+    };
+  };
+  const legs = [leg(-1, m.lift[0]), leg(1, m.lift[1])];
+  const upper = (l: Drawing): Drawing => pn.v.at({ translate: hip }, pn.v.at({ rotate: m.lean }, pn.v.at({ translate: [0, 84] }, l)));
+  return lay(
+    [
+      legs.map((l) => l.c),
+      upper([
+        tube(pn, [0, -226], [0, -212], 14, C.steel),
+        blob(pn, body, hoodie),
+        blob(pn, hips, "#7d8487"),
+        pn.v.rect(-24, -196, 48, 40, { fill: C.cream }),
+        blob(pn, head, C.steel),
+        a.map(([s, e, w]) => armC(s, e, w)),
+      ]),
+    ],
+    [
+      legs.map((l) => l.k),
+      upper([
+        outline(pn, body, 3, 1),
+        outline(pn, hips, 2.4, 0.6),
+        ln(pn, [-8, -226], [-8, -214], 1.8, 0.3),
+        ln(pn, [8, -226], [8, -214], 1.8, 0.3),
+        outline(pn, [[-24, -196], [24, -196], [24, -156], [-24, -156]], 2, 0.5),
+        dot(pn, [-12, -184], 5, lit ? C.red : "#5a2a22"),
+        dot(pn, [4, -184], 5, lit ? "#5a2a22" : C.mustard),
+        ln(pn, [-16, -168], [16, -168], 1.4, 0.4),
+        [[-36, -208], [36, -208], [-36, -110], [36, -110]].map(([x, y]) => dot(pn, [x!, y!], 2.4)),
+        [0, 1, 2].map((i) => ln(pn, [-30, -140 + i * 10], [30, -140 + i * 10], 1, 0.6, BROWN)),
+        outline(pn, head, 3),
+        eye(-13),
+        eye(15),
+        mouths[mood](),
+        [0, 1, 2].map((i) => dot(pn, add(h, [[-30, 30, -30][i]!, [-30, -30, 26][i]!]), 2.2)),
+        ln(pn, add(h, [0, -38]), ball, 2),
+        dot(pn, ball, 6, C.red),
+        a.map(([s, e, w]) => arm(s, e, w)),
+      ]),
+    ],
+  );
+}
+
+const WASH = { wash: { edges: 0.7, blotch: 0.35, granulate: 0.5, bleed: 2 }, paper: 0.35 };
+const FONT = "Marker Felt, Chalkboard SE, cursive";
+const HORIZON = 600;
+const SW_Y = 380;
+const RULES = ["no any", "≤ 300 lines", "strict", "no !", "await it", "exhaustive", "no barrels", "no defaults", "own errors", ".length > 0", "≤ 4 deep", "no export default"];
+const OFF = new Set([1, 3, 4, 6, 10]);
+const FLIP = 8;
+
+const swX = (i: number): number => 330 + i * 170;
+// The flip robot's beat: sneak up, flip the rule off, get caught, sheepishly flip it back.
+type Mood = "plain" | "sneak" | "caught" | "sheepish";
+const beat = (pn: Pen): Mood => (pn.t < 0.33 ? "sneak" : pn.t < 0.7 ? "caught" : "sheepish");
+const flipDown = (pn: Pen): boolean => pn.t >= 0.22 && pn.t < 0.7;
+
+// One guarded safety switch under its rule plate. On: the red guard cover is shut over the toggle and the lamp is green.
+// Off: the cover is taped open, the toggle is down and the lamp blinks red.
+function wallSwitch(pn: Pen, i: number, down: boolean, taped: boolean): L {
+  const x = swX(i);
+  const plate: P[] = [[x - 34, SW_Y - 50], [x + 34, SW_Y - 50], [x + 34, SW_Y + 50], [x - 34, SW_Y + 50]];
+  const tip: P = [x, SW_Y + (down ? 28 : -28)];
+  const tag: P[] = [[x - 76, SW_Y - 124], [x + 76, SW_Y - 122], [x + 74, SW_Y - 78], [x - 74, SW_Y - 80]];
+  const open = down || taped;
+  const cover: P[] = open ? [[x - 30, SW_Y - 50], [x + 30, SW_Y - 50], [x + 34, SW_Y - 70], [x - 34, SW_Y - 70]] : [[x - 30, SW_Y - 42], [x + 30, SW_Y - 42], [x + 30, SW_Y + 42], [x - 30, SW_Y + 42]];
+  const blinkOn = (Math.round(pn.t * LOOP) + i) % 6 < 3;
+  const lamp: P = [x + 54, SW_Y - 34];
+  const tape: P[] = [[x - 18, SW_Y - 76], [x - 4, SW_Y - 76], [x - 4, SW_Y - 30], [x - 18, SW_Y - 30]];
+  return lay(
+    [
+      blob(pn, tag, "#d8b45a"),
+      blob(pn, plate, "#5d6166"),
+      pn.v.rect(x - 9, SW_Y - 20, 18, 40, { fill: "#2e3134" }),
+      disc(pn, [x, SW_Y + (down ? 32 : -32)], 9, "#d9dcdd"),
+      pn.v.polygon(cover, { fill: open ? "rgba(196,70,46,0.9)" : "rgba(196,70,46,0.55)" }),
+      disc(pn, lamp, 9, down ? (blinkOn ? "#ff4a2a" : "#6a2a22") : C.green),
+      down && blinkOn ? pn.v.circle(lamp[0], lamp[1], 22, { fill: "rgba(255,90,60,0.35)" }) : false,
+      taped ? blob(pn, tape, "#b9b3a6") : false,
+    ],
+    [
+      outline(pn, tag, 2, 0.6),
+      pn.v.text(RULES[i]!, { x, y: SW_Y - 101 }, { font: FONT, size: RULES[i]!.length > 11 ? 17 : 21, fill: INK, align: "center", valign: "middle" }),
+      outline(pn, plate, 2.4, 0.6),
+      [0, 1, 2, 3, 4, 5].map((k) => ln(pn, [x - 34 + k * 12, SW_Y + 50], [x - 26 + k * 12, SW_Y + 42], 3, 0.3, C.mustard)),
+      ln(pn, [x, SW_Y], tip, 7, 0.3, "#d9dcdd"),
+      outline(pn, cover, 2, 0.6),
+      ring(pn, lamp, 9, 1.8, 0.4),
+      taped ? outline(pn, tape, 1.2, 0.8) : false,
+    ],
+  );
+}
+
+// The boiler: needle in the red, safety valve tied shut, steam leaking.
+function boiler(pn: Pen): L {
+  const body: P[] = [[40, 270], [250, 270], [262, HORIZON + 4], [28, HORIZON + 4]];
+  const g: P = [145, 350];
+  const needle = polar(g, 40, -0.55 + wave(pn, 4) * 0.12);
+  const valve: P = [210, 252];
+  const puffs = [0, 1, 2, 3].map((k) => {
+    const u = (pn.t + k / 4) % 1;
+    const c: P = [262 + u * 60 + Math.sin(u * TAU + k) * 10, 440 - u * 140];
+    return pn.v.circle(c[0], c[1], 12 + u * 30, { fill: `rgba(150,160,170,${(0.6 * (1 - u)).toFixed(2)})` });
+  });
+  return lay(
+    [
+      blob(pn, body, "#8c5a3c"),
+      pn.v.rect(52, 300, 186, 10, { fill: "#6d452e" }),
+      pn.v.rect(52, 520, 186, 10, { fill: "#6d452e" }),
+      disc(pn, g, 52, "#efe6cf"),
+      pn.v.arc(g[0], g[1], 44, -0.9, -0.1, { stroke: "#d93a24", weight: 12 }),
+      pn.v.rect(200, 234, 20, 36, { fill: C.steel }),
+      disc(pn, add(valve, [0, -22]), 14, C.red),
+      pn.v.rect(60, 420, 70, 70, { fill: "#4a2c1e" }),
+      puffs,
+    ],
+    [
+      outline(pn, body, 3, 1),
+      Array.from({ length: 8 }, (_, k) => [dot(pn, [58 + k * 25, 304], 3), dot(pn, [58 + k * 25, 536], 3)]),
+      ring(pn, g, 52, 3),
+      ln(pn, g, needle, 3.4, 0.2, "#d93a24"),
+      dot(pn, g, 5),
+      outline(pn, [[200, 234], [220, 234], [220, 270], [200, 270]], 2),
+      ring(pn, add(valve, [0, -22]), 14, 2),
+      [0, 1, 2, 3].map((k) => ln(pn, [194, 242 + k * 7], [226, 238 + k * 7], 2.2, 0.8, "#9a7a3a")),
+      cv(pn, [[226, 256], [246, 276], [236, 310], [252, 340]], 2.4, 0.8, "#9a7a3a"),
+      outline(pn, [[60, 420], [130, 420], [130, 490], [60, 490]], 2),
+    ],
+  );
+}
+
+// Catmull-Rom through waypoints, densely sampled, plus cumulative length.
+function trail(pts: readonly P[]): { pts: P[]; len: number[] } {
+  const out: P[] = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[Math.min(pts.length - 1, i + 2)]!;
+    for (let s = 0; s < 16; s++) {
+      const u = s / 16;
+      const u2 = u * u;
+      const u3 = u2 * u;
+      const f = (a: number, b: number, c: number, d: number): number => 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(pts[pts.length - 1]!);
+  const len = out.reduce<number[]>((acc, p, i) => [...acc, i === 0 ? 0 : acc[i - 1]! + Math.hypot(p[0] - out[i - 1]![0], p[1] - out[i - 1]![1])], []);
+  return { pts: out, len };
+}
+function along(tr: { pts: P[]; len: number[] }, s: number): P {
+  const i = Math.max(1, tr.len.findIndex((l) => l >= s));
+  const a = tr.pts[i - 1]!;
+  const b = tr.pts[i]!;
+  const span = tr.len[i]! - tr.len[i - 1]!;
+  return lerp(a, b, span > 0 ? (s - tr.len[i - 1]!) / span : 0);
+}
+const loopAt = (c: P, r: number, start: number): P[] => Array.from({ length: 7 }, (_, k) => polar(c, r, start + (k / 6) * TAU));
+
+const WAYPOINTS: P[] = [
+  [130, 660], [240, 760], [380, 700], ...loopAt([420, 790], 50, -1.2), [500, 470], [520, 650], [640, 810],
+  ...loopAt([760, 760], 60, 3), [840, 470], [960, 560], [1010, 470], [1080, 700], ...loopAt([1160, 800], 46, 0.5),
+  [1250, 660], [1350, 470], [1400, 640], [1300, 820], ...loopAt([1420, 830], 40, 2.4), [1500, 790], [1570, 760],
+];
+const TRAIL = trail(WAYPOINTS);
+
+function dashes(pn: Pen): Drawing {
+  const total = TRAIL.len[TRAIL.len.length - 1]!;
+  const gap = 26;
+  const n = Math.floor(total / gap);
+  return Array.from({ length: n }, (_, k) => {
+    const s = (k + pn.t * 2) * gap;
+    if (s + 12 > total) return false;
+    const a = along(TRAIL, s);
+    const b = along(TRAIL, s + 12);
+    return pn.v.line(a[0], a[1], b[0], b[1], { stroke: INK, weight: 3.4, cap: "round" });
+  });
+}
+
+function crate(pn: Pen, x: number, top: number): L {
+  const box: P[] = [[x - 74, top], [x + 74, top], [x + 76, 852], [x - 76, 852]];
+  return lay([blob(pn, box, C.wood)], [outline(pn, box, 3, 1), ln(pn, [x - 74, top + 30], [x + 74, top + 30], 1.6, 1, BROWN), ln(pn, [x - 75, top + 60], [x + 75, top + 60], 1.6, 1, BROWN), ln(pn, [x - 70, top + 4], [x + 70, 848], 2, 1, BROWN)]);
+}
+
+// A roll of tape in the robot's left hand, its loose end fluttering.
+function tapeRoll(pn: Pen, rx: number): L {
+  const c: P = [rx - 38, 640];
+  const end = add(c, [-10 + wave(pn, 2) * 8, 46]);
+  return lay([disc(pn, c, 20, "#b9b3a6"), disc(pn, c, 9, PAPER), blob(pn, [add(c, [-16, 8]), add(c, [-4, 14]), end, add(end, [-14, -4])], "#b9b3a6")], [ring(pn, c, 20, 2), ring(pn, c, 9, 1.4), outline(pn, [add(c, [-16, 8]), add(c, [-4, 14]), end, add(end, [-14, -4])], 1.2, 0.8)]);
+}
+// "!" and sweat while the robot is caught.
+function caughtMarks(pn: Pen, rx: number): Drawing {
+  if (beat(pn) !== "caught") return false;
+  const u = (pn.t - 0.33) / 0.37;
+  const pop = Math.min(1, 0.5 + u * 4);
+  const drop = (side: number): Drawing => {
+    const d: P = [rx + side * (54 + u * 50), 430 + u * 40 - Math.sin(u * Math.PI) * 30];
+    return [pn.v.circle(d[0], d[1], 7, { fill: "#7fb3d8" }), ring(pn, d, 7, 1.4, 0.4)];
+  };
+  return [
+    pn.v.at({ translate: [rx - 125, 500] }, pn.v.at({ scale: pop, rotate: -0.12 }, pn.v.text("!", { x: 0, y: 0 }, { font: FONT, size: 120, fill: C.red, align: "center", valign: "middle" }))),
+    drop(-1),
+    drop(1),
+    [0, 1, 2].map((k) => ln(pn, polar([rx, 420], 70, -2.2 + k * 0.5), polar([rx, 420], 96, -2.2 + k * 0.5), 2.4, 0.6)),
+  ];
+}
+
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  const f = model.frame % LOOP;
+  const pn: Pen = { v, b: Math.floor(f / 2) % 3, t: f / LOOP };
+  const paint = (l: L): Drawing => [v.group({ effects: WASH }, l.c), l.k];
+  const fx = swX(FLIP);
+  return [
+    v.background(PAPER),
+    v.at({ translate: [0, -140] }, v.paper({ scale: 3, contrast: 0.7 }, [
+      v.group({ effects: { wash: { edges: 0.5, blotch: 0.45, granulate: 0.25, bleed: 3 }, paper: 0.25 } }, [
+        v.rect(0, 0, 2400, HORIZON, { fill: "#e3d6b8" }),
+        v.rect(0, 500, 2400, HORIZON - 500, { fill: "#b9c7a8" }),
+        v.polygon([[0, HORIZON], [2400, HORIZON], [2400, 900], [0, 900]], { fill: "#d7c29a" }),
+      ]),
+      ln(pn, [0, 500], [2400, 502], 2, 3, BROWN),
+      ln(pn, [0, HORIZON], [2400, HORIZON + 2], 2.4, 3, BROWN),
+      Array.from({ length: 13 }, (_, i) => ln(pn, [i * 200 - 40, HORIZON + 4], [i * 200 - 140, 900], 1, 2, "#b89a6c")),
+      paint(boiler(pn)),
+      RULES.map((_, i) => paint(wallSwitch(pn, i, i === FLIP ? flipDown(pn) : OFF.has(i), OFF.has(i)))),
+      dashes(pn),
+      paint(crate(pn, fx - 76, 760)),
+      paint(at(v, [fx - 76, 760], 1.1, toy(pn, "flip", C.red, 0.2, 10))),
+      caughtMarks(pn, fx - 76),
+      paint(tapeRoll(pn, fx - 76)),
+      paint(at(v, [1870, 850], 1.05, toy(pn, "pointR", C.blue, 0.45))),
+      paint(at(v, [2085, 850], 1.05, toy(pn, "pointR", C.green, 0.7))),
+      paint(at(v, [2300, 850], 1.05, toy(pn, "pointL", C.mustard, 0.05))),
+    ])),
+  ];
+}
