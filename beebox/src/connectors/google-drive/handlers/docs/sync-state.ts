@@ -35,7 +35,7 @@ export function baselineRevision(state: FileState): string | undefined {
 }
 
 /** Set the baseline to `remote`. */
-export function setBaseline(state: FileState, remote: RemoteState): void {
+function setBaseline(state: FileState, remote: RemoteState): void {
   state.lastModified = remote.modifiedTime;
   if (remote.revisionId === null) delete state.extra[REVISION];
   else state.extra[REVISION] = remote.revisionId;

@@ -56,6 +56,12 @@ export interface Generation {
    *  `starting`; never resolves on its own. Raced against readiness so a child
    *  that dies fails the start immediately instead of waiting out the budget. */
   childDeath: Promise<never>;
+  /** Abandon this generation: its children's later exits are ignored. Called by
+   *  `startWorktree` before it kills a startup attempt that lost a port and
+   *  starts another on the same handle — without it, the killed sibling's exit
+   *  would reach `onChildExit` (keyed by handle, not pid) after the replacement
+   *  reached `ready`, and tear the replacement down. */
+  retire: () => void;
 }
 
 /**
@@ -112,6 +118,17 @@ export async function resolveGenerationBoxes(state: CoreState, wt: ResolvedWorkt
   );
 }
 
+/**
+ * Throw when `handle` is no longer the map's generation for its name: a stop,
+ * and maybe a replacement start, landed during one of this start's awaits.
+ * Checked at each step that writes per-name shared state (the hub config, the
+ * spawn, the pidfile), so a superseded start never overwrites its
+ * replacement's. The terminals' own guards (invariant #5) then clean up.
+ */
+export function assertCurrent(state: CoreState, handle: WorktreeHandle): void {
+  if (state.worktrees.get(handle.name) !== handle) throw statusError(`${handle.name}: start superseded`, 502);
+}
+
 export async function spawnGeneration(
   state: CoreState,
   {
@@ -131,10 +148,14 @@ export async function spawnGeneration(
   const warnStalePath = (msg: string): void => console.warn(msg);
   const resolveEntry = (key: "hubEntry" | "noHubEntry" | "tsxPreload"): Promise<string> =>
     resolveBackendEntryPath({ pathExists: effects.pathExists, warn: warnStalePath, checkoutBackendCwd: wt.backendCwd, key });
-  const backendArgs = config.devNoHub
-    ? [await resolveEntry("noHubEntry"), ...resolvedBoxes.map(boxEntryToArg)]
-    : [await resolveEntry("hubEntry"), "engine", "hub", "--config", await effects.writeHubConfig({ name, backendPort, resolvedBoxes })];
+  const entry = await resolveEntry(config.devNoHub ? "noHubEntry" : "hubEntry");
   const tsxPreload = await resolveEntry("tsxPreload");
+  // The hub config is one file per worktree name, shared with any replacement.
+  assertCurrent(state, handle);
+  const backendArgs = config.devNoHub
+    ? [entry, ...resolvedBoxes.map(boxEntryToArg)]
+    : [entry, "engine", "hub", "--config", await effects.writeHubConfig({ name, backendPort, resolvedBoxes })];
+  assertCurrent(state, handle);
   const fastify = effects.spawn("node", {
     args: [`--import=${tsxPreload}`, "--import", "tsx", ...backendArgs],
     options: {
@@ -181,14 +202,10 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
   // pulled in (Vite 8 via wxt on 2026-09-25, against a config and plugin-react
   // written for Vite 5), so dev and `pnpm build` ran different bundlers.
   // `--strictPort` because Vite's default is to walk to the NEXT port when the
-  // requested one is taken — and the next port is, structurally, the hub's.
-  // The three getPort() probes above run in parallel, so the OS hands back
-  // sequential ephemeral ports; a frontend port stolen between probe and bind
-  // sends Vite onto `backendPort`, which it wins because the hub binds later.
-  // The hub then dies with EADDRINUSE and the worktree is `failed` with the
-  // cause 30 lines up its log (observed on `main`, 2026-08-18).
-  // Failing loudly here is strictly better: same failure, correct attribution,
-  // retryable through the router's existing failed-state path.
+  // requested one is taken, which was often the hub's: the hub then died with
+  // EADDRINUSE and the cause sat 30 lines up the log (`main`, 2026-08-18).
+  // Failing loudly names the right child and the right port, which is what
+  // lets `startWorktree` recognize a port collision and re-allocate.
   const vite = effects.spawn(wt.viteBin, {
     args: ["dev", "--port", String(frontendPort), "--strictPort"],
     options: {
@@ -230,9 +247,14 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
     /* consumed by the readiness race, or deliberately dropped after it */
   });
 
+  let retired = false;
   const watch = (child: SpawnedChild, label: string): void => {
     child.on("exit", (code, signal) => {
       log(`[${name}] ${label} exited code=${code} signal=${signal}`);
+      if (retired) {
+        log(`[${name}] ${label} exit from a retired startup attempt, ignoring`);
+        return;
+      }
       if (handle.lifecycle.phase === "starting") {
         progress.failurePhase = "childExit";
         failReadiness(new ChildExitError({ label, code, signal }));
@@ -257,5 +279,14 @@ function spawnFrontend({ state, plan, handle, progress, name, fastify, fastifyOu
     if (!logStream.writableEnded) logStream.end(`=== generation ended ${new Date(effects.now()).toISOString()} ===\n`);
   });
 
-  return { vite, fastify, viteOutput, fastifyOutput, childDeath };
+  return {
+    vite,
+    fastify,
+    viteOutput,
+    fastifyOutput,
+    childDeath,
+    retire: () => {
+      retired = true;
+    },
+  };
 }

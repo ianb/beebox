@@ -67,9 +67,7 @@ export function useSpeechDispatch(opts: {
     prevStateRef.current = snapshot.value;
   }, [opts.conversationKey, snapshot.context.streamText, snapshot.value, composerSend]);
 
-  // `source` is in the id (`stream-mid-…` / `stream-flush-…`) so the muted-speech
-  // probe in voice.ts can name which path queued it
-  // (issues/bugs/2026-11-13-speech-is-synthesized-while-the-chat-is-muted.md).
+  // `source` is in the id (`stream-mid-…` / `stream-flush-…`), so a log names which path queued it.
   const dispatch = useCallback((segments: ReturnType<typeof parseAllSpeechTags>, { baseIndex, source }: { baseIndex: number; source: "mid" | "flush" }) => {
     if (segments.length === 0) return;
     speechPlayedRef.current = true;

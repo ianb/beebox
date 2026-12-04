@@ -175,7 +175,7 @@ export async function figureStills(a: { boxRoot: string; card: string; check: bo
 }
 
 /** Print one card's result: lines to stdout, errors to stderr. */
-export function reportStills(result: FigureStillsResult): void {
+function reportStills(result: FigureStillsResult): void {
   const write = result.ok ? (s: string): boolean => process.stdout.write(s) : (s: string): boolean => process.stderr.write(s);
   write(`${result.ok ? "✓" : "✗"} ${result.card}\n`);
   for (const line of result.lines) write(`    ${line}\n`);

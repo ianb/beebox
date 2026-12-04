@@ -7,7 +7,7 @@ import { z } from "zod";
 
 const dimensionSchema = z.looseObject({ magnitude: z.number().optional(), unit: z.string().optional() });
 
-export const paragraphStyleSchema = z.looseObject({
+const paragraphStyleSchema = z.looseObject({
   namedStyleType: z.string().optional(),
   alignment: z.string().optional(),
   indentStart: dimensionSchema.optional(),
