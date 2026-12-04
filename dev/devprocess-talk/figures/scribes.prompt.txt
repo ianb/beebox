@@ -1,5 +1,11 @@
-Use the reference sheet for the robot character and draw in exactly its style: loose, raw 1970s underground outsider comic, black and white pen-and-ink, scratchy quick hatching, wobbly lines, heavy blacks where needed. Pure white paper background, no panel border, no frame.
+A luminous early Netherlandish oil painting, 3:2 landscape, in the spirit of Jan van Eyck and Rogier van der Weyden's interiors: jewel-bright reds, blues and greens, crisp detail, soft window light, a calm and devout mood with a gentle sense of humor. Do not copy any specific painting.
 
-A vast monastery library with tall shelves receding into the distance. The shelves are only half filled: the near shelves are packed with manuscripts and bound volumes, the far shelves are bare and empty, and in between robots are busy filling them. Many of the teenage robots from the sheet work as monastic scribes in hooded robes over their hoodies: some at slanted scriptorium desks writing in large open manuscripts with quill pens, inkpots and candles; some carrying stacks of finished books down the aisle; two on ladders shelving volumes; one pushing a cart of books toward the empty end. Quiet, devoted, slightly absurd, a work in progress.
+Subject: "The Scriptorium." A vaulted monastery scriptorium where boxy tin robots (square heads, riveted bodies, round eyes, small antennae) in brown monks' habits with hoods work as scribes. Their great illuminated books are unusual: every open page alternates a passage of handwritten prose with a small framed box of neat diagram-like marks, like an illuminated manuscript crossed with a recipe book. The robots use the books in two ways at once:
+- some scribes write the books with quills at slanted desks, by candlelight;
+- other robot monks follow a book's instructions step by step at a workbench, building a small brass mechanism exactly as the page describes, and a robot beside them ticks each framed box with a red mark as the step works;
+- one robot monk reads a page aloud while another listens and nods, finally understanding;
+- one has found a step that fails: the little mechanism has sprung apart, and the monks gather around the open book with great concern, one pointing at the page.
 
-No readable text anywhere.
+Shelves of finished books line the walls, far more than any person could ever read. An old human abbot in a white habit dozes in a carved chair in the corner, a single unopened book on his lap.
+
+Devout, orderly, gently ridiculous. No readable text anywhere: all writing is illegible script. No frame. It must look like an oil painting, not a cartoon or digital illustration.
