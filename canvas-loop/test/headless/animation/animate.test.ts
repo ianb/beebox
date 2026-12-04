@@ -123,3 +123,10 @@ test("the alpha flag is set only when a frame carries alpha", async () => {
   await animate({ dir, out: join(dir, "delta.webp") });
   assert.equal((await decodeAnimation(readFileSync(join(dir, "delta.webp")))).flags & 0x10, 0x10, "a delta frame is transparent where nothing changed");
 });
+
+test("a logged message that mentions an error does not count as a failed run", async () => {
+  const dir = runDir(1, 10, { 0: [R, R, R, R, R, R] });
+  writeFileSync(join(dir, "transcript.md"), `${readFileSync(join(dir, "transcript.md"), "utf8")}\n**[frame 0]** log: parser output:\nerror in draw: sample diagnostic\n`);
+  const r = await animate({ dir, out: join(dir, "a.webp") });
+  assert.equal(r.shown, 1);
+});

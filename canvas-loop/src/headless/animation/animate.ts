@@ -41,7 +41,8 @@ export function readRunMeta(dir: string): { frames: number; fps: number } {
   if (!existsSync(path)) throw new AnimationError({ detail: `${path} not found: animate reads the run's transcript for its frame count and fps` });
   const text = readFileSync(path, "utf8");
   const lines = text.split("\n");
-  const failed = lines.find((l) => /^(?:frame \d+: )?error in \w+: /u.test(l));
+  // The recorder writes a failure as its own paragraph; a logged message that merely contains the words continues a log line.
+  const failed = lines.find((l, i) => /^(?:frame \d+: )?error in \w+: /u.test(l) && (lines[i - 1] ?? "") === "");
   if (failed !== undefined) throw new AnimationError({ detail: `the run failed (${failed}); its frames are not a complete loop` });
   const field = (name: string): number => {
     const value = lines.find((l) => l.startsWith(`- ${name}: `))?.slice(name.length + 4);
