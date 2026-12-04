@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc"
-status: draft
+status: active
 workstream: canvas-brushes
 issues: []
 ---
@@ -246,7 +246,27 @@ The raw review is in `scratch/cross-model/pixel-plan.review.md`. The plan change
    gallery example) is cut. A worked recipe in the doc shows the material → shadow →
    snap order and says that snapping covers only what is inside the group.
 
-## Could this be simpler?
+## Implementation review (codex gpt-6.2-sol), two rounds
+
+Round 1 on 860e3612c found 8 issues, all fixed in 142a3d686:
+- the Bee Box docs catalog lacked `pixel-art`;
+- a failed run exported as a complete loop;
+- `bayer4` broke at negative group coordinates;
+- frames of 10 ms or less get slowed down by browsers;
+- mixed frame sizes made an invalid file;
+- the alpha flag was set on opaque animations;
+- hue wrapping;
+- identical scaled frames were not merged.
+
+Round 2 confirmed all 8 hold. It found one regression: a multi-line log containing
+"error in draw:" blocked export. Fixed: only an error paragraph the recorder wrote
+counts.
+
+Accepted residual: a log message containing a blank line followed by an
+"error in <step>:" line would still read as a failure. That needs a sketch to log a
+recorder-shaped error deliberately, and the result is a clear refusal, not a wrong
+file.
+
 
 The simplest version is the doc page alone, with the helper code inline in the doc as a
 snippet to copy. It fails the boxholder's ask, "new tools". It also leaves every sketch
