@@ -8,16 +8,19 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261204-024949
 ---
 
-No test can run the real transcription actor end to end. The actor in
-`beebox/src/frontend/src/machines/realtime-transcription-live/transcription-actor.ts`
-constructs `MicCapture` inline (line 308) and calls the staging queue functions
-(`enqueueCreate`, `enqueueChunk`, `enqueueFinalize`, `enqueueDiscard`, imported
-at line 46) directly. A test cannot replace either one.
+The transcription actor's input exposes neither a mic factory nor a staging
+sink, so a test cannot run the real actor with fakes for either. In
+`beebox/src/frontend/src/machines/realtime-transcription-live/transcription-actor.ts`,
+`TranscriptionSession` constructs `MicCapture` inline (line 308) and passes the
+module constant `VOICE_STAGING_SINK` (line 67, built from the queue imports at
+line 46) to `startStagedRecording` (lines 155-159). `transcriptionActor`
+(line 415) passes only `targetSessionId` and `held` from its input.
 
-Consequence: a test of the give-up and close path composed the link with a fake
-transcriber that copies the actor's event forwarding. That test does not run
-the actor, so a change in the actor's forwarding does not fail it. Review then
-found three reachable cases in the composer machine that no test covered.
+A session reported the consequence: its test of the give-up and close path
+composed the link with a fake transcriber that copies the actor's event
+forwarding. That test does not run the actor, so a change in the actor's
+forwarding does not fail it. The same session reported that review then found
+three reachable cases in the composer machine that its tests had not covered.
 
 Possible fix: let the actor input supply a mic factory and a staging sink,
 with the current modules as defaults. Then one test can cover link, actor,
