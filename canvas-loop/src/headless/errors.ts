@@ -44,3 +44,11 @@ export class CliError extends Error {
     super(`canvas-loop: ${options.detail}`);
   }
 }
+
+/** Thrown when frames cannot be made into an animated WebP: a missing transcript or frame, or an encoder chunk the muxer does not know. */
+export class AnimationError extends Error {
+  name = "AnimationError";
+  constructor(options: { detail: string }) {
+    super(`canvas-loop animate: ${options.detail}`);
+  }
+}

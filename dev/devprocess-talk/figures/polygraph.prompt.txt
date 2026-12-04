@@ -1,5 +1,15 @@
-Use the reference sheet for the characters and draw in exactly its style: loose, raw 1970s underground outsider comic, black and white pen-and-ink, scratchy quick hatching, wobbly lines, heavy blacks where needed. Pure white paper background, no panel border, no frame.
+A 1950s Popular Science style cutaway technical illustration, 3:2 landscape: clean airbrushed gouache, crisp ink outlines, soft gradients, a calm pale palette of white, mint green, pale blue and warm gray with small accents of red, bright even fluorescent laboratory light. Earnest, orderly and wholesome, like a page explaining how something works. Do not copy any specific illustration.
 
-A polygraph examination. The teenage robot in a hoodie sits in a hard chair, wired up: rubber tubes around its chest, a cuff on its arm, clips on its fingers, all running to a boxy 1970s polygraph machine whose long paper strip spools onto the floor covered in jagged wobbly needle lines. The top of the robot's square head is hinged open like a lid, and the bearded man with round glasses in his baggy cardigan leans in close with a flashlight, peering at the little gears, springs and wires turning inside, taking notes on a clipboard. A second robot in a hoodie operates the polygraph, watching the needles. The seated robot looks earnest and slightly nervous. A bare bulb hangs overhead; a small table holds a stack of question cards covered in scribble lines.
+Subject, seen close up: a tidy research laboratory where a robot's mind is being examined. A friendly boxy tin robot sits upright and patient on an examination stool, hands folded in its lap, with round innocent eyes and a small polite smile, sensors on little suction cups attached to its head and wired to a neat instrument console whose confidence dial is pegged at maximum. The top of its square head is hinged open and shown as a clean cutaway, like a dollhouse diagram: inside, a miniature reading room where a tiny robot looks up an answer in a large reference book, and next to it a tiny robot shaking a cup of dice; both slide identical answer cards into the same little chute leading down to the mouth.
 
-No readable text anywhere.
+A researcher with a short beard and round glasses in a white lab coat over a cardigan leans in beside the head with a clipboard and a penlight, studying the cutaway carefully and making a note, curious and thoughtful. A second researcher in a lab coat reads the long paper strip coming out of the console. Clean white benches, labeled drawers, a microscope, a wall chart of a robot head cross-section, glass beakers in a rack.
+
+Callout lines point to parts of the cutaway, but no readable text anywhere: labels, chart and dials are illegible marks. No frame.
+
+Revision (using the first result as the reference):
+
+1. Replace the researcher at the left with a classic 1950s scientist: a balding middle-aged man with a fringe of short gray hair around the sides, clean-shaven, horn-rimmed glasses, white lab coat with a pocket protector and pens, a thin tie. Same pose: leaning in with a penlight and a clipboard, studying the cutaway carefully.
+
+2. The two tiny robots inside the head have neutral, matter-of-fact expressions: simple dot eyes and a flat straight mouth, no smiles. One looks up the answer in the big book; the other shakes the cup of dice. Both drop identical checked cards into the funnel.
+
+No readable text anywhere. No frame.

@@ -22,6 +22,7 @@
     "../canvas-loop/src/exports/random.ts",
     "../canvas-loop/src/exports/geometry.ts",
     "../canvas-loop/src/exports/color.ts",
-    "../canvas-loop/src/exports/creature.ts"
+    "../canvas-loop/src/exports/creature.ts",
+    "../canvas-loop/src/exports/pixel.ts"
   ]
 }

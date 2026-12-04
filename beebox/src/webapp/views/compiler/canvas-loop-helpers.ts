@@ -1,6 +1,6 @@
 /**
  * canvas-loop's pure helper subpaths (`@ianbicking/canvas-loop/motion`,
- * `/random`, `/geometry`, `/color`, `/creature`) for box figures and views.
+ * `/random`, `/geometry`, `/color`, `/creature`, `/pixel`) for box figures and views.
  * A box has no node_modules holding canvas-loop, so the bundler maps each name
  * itself: to the workspace package's source in a dev checkout or on the
  * server, else to the bundled copy a packed install ships in
