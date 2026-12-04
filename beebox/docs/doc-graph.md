@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-02T01:27:43Z
-Total documents: 762
+Generated: 2026-12-04T20:41:11Z
+Total documents: 764
 
 ## Issues
 
@@ -23,6 +23,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: color variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-figure-keys.review.md** — "Plan review — canvas-loop figure keys" (76 lines) · implementation review
 - **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-loop-pixel-art.md** — "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc" (362 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-small-api-additions.md** — "canvas-loop: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-text-and-radii.subplan.md** — "canvas-loop: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
@@ -133,6 +134,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -864,6 +867,7 @@ Referenced by:
 - docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md:69 (mention) — | 3 hit overlay | 370 source, 310 tests | 30 (facts, README.md) | 25 |
 - docs/implemented-plans/canvas-loop-doc-staging.md:37 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
 - docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:256 (mention) — Checked against current main with a throwaway prototype: README.md, TEA.md
+- docs/implemented-plans/canvas-loop-pixel-art.md:200 (mention) — `topic`, including the fidelity pass. `README.md` gains `cli animate` in the commands
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:69 (mention) — - **Authored docs:** about 1,500 lines (`TEA.md`, `BRUSHES.md`, `README.md`,
 - docs/implemented-plans/canvas-loop-small-api-additions.md:258 (mention) — `README.md` (hand-written; `README.md:118-137`), not in the facts.
@@ -3176,7 +3180,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 50 lines | current reference
+Title: "What's new in Bee Box" | 51 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4922,6 +4926,13 @@ Referenced by:
 - docs/implemented-plans/canvas-loop-html-layer.md:18 (mention) — (`beebox/docs/implemented-plans/canvas-loop-page-handle.md`).
 - ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
+
+#### docs/implemented-plans/canvas-loop-pixel-art.md **[ORPHAN]**
+
+Title: "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc" | 362 lines | shipped history | implemented
+
+References:
+- → README.md (mention)
 
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
 
@@ -10310,7 +10321,7 @@ References:
 
 #### docs/plans/canvas-loop-tiles-phase2.subplan.md
 
-Title: "canvas-loop stills Phase 2: tiled levels" | 221 lines | proposal | partial
+Title: "canvas-loop stills Phase 2: tiled levels" | 247 lines | proposal | partial
 
 Referenced by:
 - docs/plans/canvas-loop-tiles.md:12 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
@@ -12778,6 +12789,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-09-02-fixed-timeout-budgets-fail-under-host-load.md:13 (mention) — Closed 2026-10-19 (flaky-tests): every recurring victim file is fixed, deleted, already fixed, or shown not test-caused
 - ../issues/closed/bugs/2026-10-25-connect-agent-button-lands-above-the-fold.md:40 (link) — ([DOM tests](../../../beebox/docs/testing/check.md#dom-tests)) that follows the
 - ../issues/code-quality/2026-11-16-frontend-test-from-wrong-directory-gives-no-hint.md:12 (mention) — `docs/testing/check.md` already say. Sessions still try the frontend
+- ../issues/code-quality/2026-12-04-frontend-tests-have-no-fake-clock-helper.md:11 (mention) — `beebox/docs/testing/check.md` recommends a fixed clock (line 169) and gives
 - ../issues/docs-and-chores/2026-07-04-claude-md-review-docs-backlog.md:49 (mention) — Still open: the logger (no central module in `beebox/src/lib/`), `docs/reliability.md`, `docs/testing-practice.md`, `doc
 - ../research/test-value/reading-core.md:39 (mention) — - "`getServingEngineVersion` reads the running engine's own package.json" → `await realEngineVersion()` — R5 and tautolo
 - ../research/test-value/reading-tooling.md:13 (mention) — Docs baseline (`beebox/docs/testing.md`, `beebox/docs/testing/check.md`): tests exist for (1) forcing decomposition, (2)
@@ -13486,14 +13498,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 

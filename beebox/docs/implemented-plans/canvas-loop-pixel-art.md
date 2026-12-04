@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
