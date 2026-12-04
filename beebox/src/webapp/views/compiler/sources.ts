@@ -53,7 +53,7 @@ const under = (root: string, file: string): string | undefined => {
 };
 
 /** The logical id of a real file path: box-relative, `canvas-loop:<path>`, `engine:<path>`, or the absolute path. */
-export function sourceId(file: string, roots: SourceRoots): string {
+function sourceId(file: string, roots: SourceRoots): string {
   const inBox = roots.box === null ? undefined : under(roots.box, file);
   if (inBox !== undefined) return inBox;
   for (const root of roots.canvasLoop) {
@@ -64,7 +64,7 @@ export function sourceId(file: string, roots: SourceRoots): string {
   return inEngine === undefined ? file : `engine:${inEngine}`;
 }
 
-export const sha256 = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
+const sha256 = (bytes: string | Uint8Array): string => createHash("sha256").update(bytes).digest("hex");
 
 /** A recorder for one build: `plugin` goes last in the plugin list (after any image plugin), `record` takes the entry and image bytes. */
 export interface SourceRecorder {

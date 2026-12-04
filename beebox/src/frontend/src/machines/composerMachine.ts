@@ -63,7 +63,7 @@ export interface PendingHq {
 interface ComposerContext {
   /** Narration mode (HQ transcription on send, silent responses). Mirrored from the model hook. */
   narration: boolean;
-  /** Speech muted. Mirrored from the mute hook; gates whether queued TTS ever plays. */
+  /** Speech muted. Follows `lib/audio/chat-mute.ts` synchronously; gates whether queued TTS ever plays. */
   muted: boolean;
   /** A voice conversation is active — reopen the mic after the agent finishes speaking/replying. */
   turnTaking: boolean;
@@ -194,6 +194,9 @@ export const composerMachine = setup({
       // descendant one, so it can't live on the root).
       on: {
         MESSAGE_SENT: { actions: "endTurn" },
+        // The mic closed (stop, cancel, or the machine closed it on its own,
+        // even mid-speech): a later SPEECH_DONE must not reopen it.
+        STOP_DICTATION: { actions: "endTurn" },
       },
       states: {
         idle: {
@@ -201,7 +204,6 @@ export const composerMachine = setup({
             // Recording lives in the transcription machine; these just track
             // turn-taking and command the mic device.
             START_DICTATION: { actions: ["beginTurn", "startMic"] },
-            STOP_DICTATION: { actions: "endTurn" },
             SPEECH_QUEUED: [
               { guard: "isMuted", actions: "markPlayed" },
               { guard: "transcriptNonEmpty", actions: "markPlayed" }, // talking → don't speak over the user
@@ -222,15 +224,24 @@ export const composerMachine = setup({
             ],
             STOP_SPEECH: { target: "idle", actions: "stopSpeech" },
             START_DICTATION: { target: "idle", actions: ["stopSpeech", "beginTurn", "startMic"] },
-            SPEECH_QUEUED: { actions: "playSpeech" }, // enqueue more segments, stay speaking
+            SPEECH_QUEUED: [
+              { guard: "isMuted", actions: "markPlayed" },
+              { actions: "playSpeech" }, // enqueue more segments, stay speaking
+            ],
           },
         },
         pausedForSpeech: {
           on: {
             SPEECH_DONE: { target: "idle", actions: "resumeMic" }, // auto-resume the paused mic
             RESUME: { target: "idle", actions: ["stopSpeech", "resumeMic"] },
+            // The mic closed under the hold (on-device live text gave up): the
+            // turn ends, the hold is released, and the speech plays out.
+            STOP_DICTATION: { target: "speaking", actions: ["endTurn", "resumeMic"] },
             STOP_SPEECH: { target: "idle", actions: ["stopSpeech", "resumeMic"] },
-            SPEECH_QUEUED: { actions: "playSpeech" },
+            SPEECH_QUEUED: [
+              { guard: "isMuted", actions: "markPlayed" },
+              { actions: "playSpeech" },
+            ],
             START_DICTATION: { target: "idle", actions: ["stopSpeech", "beginTurn", "startMic"] },
           },
         },

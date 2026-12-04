@@ -14,7 +14,7 @@ import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { headroom, readBoxMemory, type BoxMemory, type BoxMemoryOptions } from "./box-memory.js";
 
 /** V8 old-space cap for the child, in MB (plan:canvas-loop-memory, Track 3). */
-export const FIGURE_HEAP_MB = 384;
+const FIGURE_HEAP_MB = 384;
 /** Refuse to start with less than this much room below the box's `memory.high`. */
 const ADMIT_HEADROOM = 512 * 1024 * 1024;
 /** Kill the child when the box comes this close to `memory.high`. */

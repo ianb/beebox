@@ -291,4 +291,4 @@ export function checkDate(value: string): void {
 }
 
 export { FigureRunError };
-export { admissionRefusal, FIGURE_HEAP_MB, JOB_TOKEN_ENV, runFigureJob, type FigureJobFile } from "./run-job.js";
+export { admissionRefusal, runFigureJob, type FigureJobFile } from "./run-job.js";

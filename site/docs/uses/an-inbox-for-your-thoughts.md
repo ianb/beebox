@@ -32,9 +32,10 @@ and a transcription vendor key (Mistral, OpenAI, or Deepgram).
 [phone capture](../capabilities/phone-capture.md),
 [what it requires](../08-what-it-requires.md).
 
-**Where it is still rough.** Transcription is a third-party service, so voice
-costs a key you supply and works only online; the documentation describes no
-offline voice. Words the recognizer was unsure of are marked rather than
+**Where it is still rough.** The good transcript comes from a third-party
+service, so it costs a key you supply and works only online; the documentation
+describes no offline voice, though desktop Chrome can make the rough live text
+on your computer. Words the recognizer was unsure of are marked rather than
 silently guessed, so some notes need a second look. Per-message voice settings
 apply in chat only. And the box does not anticipate: it will not notice on its
 own that a thought you left needs acting on.

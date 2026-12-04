@@ -32,7 +32,7 @@ export interface StillsChildResult {
 }
 
 /** The refusal for a call that did not come from `figure stills`. */
-export const STILLS_INTERNAL_REFUSAL = "`stills-one` is internal: run `bbx figure stills <card>`";
+const STILLS_INTERNAL_REFUSAL = "`stills-one` is internal: run `bbx figure stills <card>`";
 
 function isJob(value: unknown): value is StillsJob {
   return isRecord(value) && typeof value["compiled"] === "string" && typeof value["token"] === "string" && (value["dir"] === undefined || typeof value["dir"] === "string");

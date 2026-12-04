@@ -27,7 +27,8 @@ import {
   readEnvFile,
   type ResolvedWorktree,
 } from "../effects.js";
-import { READY_BUDGET_MS, resolveGenerationBoxes, spawnGeneration, type Generation } from "./generation.js";
+import { assertCurrent, ChildExitError, READY_BUDGET_MS, resolveGenerationBoxes, spawnGeneration, type Generation } from "./generation.js";
+import { abandonAttempt, collidedPort, PORT_COLLISION_RETRIES } from "./port-collision.js";
 import {
   isolatedSecretsFileFor,
   killChildren,
@@ -142,14 +143,15 @@ async function prepareStart(state: CoreState, handle: WorktreeHandle): Promise<S
  */
 async function bringUpGeneration(
   state: CoreState,
-  args: { plan: StartPlan; generation: Generation; progress: StartProgress },
+  args: { handle: WorktreeHandle; plan: StartPlan; generation: Generation; progress: StartProgress },
 ): Promise<void> {
   const { effects, config } = state;
-  const { plan, generation, progress } = args;
+  const { handle, plan, generation, progress } = args;
   const { wt, frontendPort, backendPort, baseUrl } = plan;
   const name = wt.name;
 
   progress.failurePhase = "pidStore.write";
+  assertCurrent(state, handle);
   await effects.pidStore.write(name, {
     name,
     vitePid: generation.vite.pid,
@@ -192,7 +194,11 @@ async function failStart(
   await effects.pidStore.remove(name, expect);
   const captured: CapturedError = {
     message: errMessage(err),
-    phase: progress.failurePhase,
+    // A child exit is `childExit` whatever stage the start had reached: the
+    // exit listener records it, but `bringUpGeneration` moves the phase on to
+    // `waitForHttp` once a pending pidfile write finishes, and a death recorded
+    // as `waitForHttp` would earn the load-retry meant for a slow host.
+    phase: err instanceof ChildExitError ? "childExit" : progress.failurePhase,
     viteOutput: generation.viteOutput.read(),
     fastifyOutput: generation.fastifyOutput.read(),
     at: effects.now(),
@@ -328,8 +334,28 @@ async function publishGeneration(
 }
 
 export async function startWorktree(state: CoreState, handle: WorktreeHandle): Promise<WorktreeHandle> {
-  const { effects } = state;
+  for (let collisions = 0; ; collisions++) {
+    const attempt = await startAttempt(state, { handle, collisions });
+    if (attempt.done) return attempt.handle;
+  }
+}
+
+/**
+ * One startup attempt on `handle`. Returns `done: false` when the attempt lost
+ * a port and was abandoned, so `startWorktree` starts another with fresh ports;
+ * every other outcome is a terminal (published, parked, or thrown).
+ */
+async function startAttempt(
+  state: CoreState,
+  { handle, collisions }: { handle: WorktreeHandle; collisions: number },
+): Promise<{ done: true; handle: WorktreeHandle } | { done: false }> {
+  const { effects, worktrees } = state;
+  const name = handle.name;
   const plan = await prepareStart(state, handle);
+  // A stop can land during any await from here on, including the previous
+  // attempt's cleanup; `assertCurrent` at the hub-config write, the spawn, and
+  // the pidfile write keeps a superseded attempt from overwriting a
+  // replacement's state.
   // Built BEFORE the spawn: the exit listeners attached inside spawnGeneration
   // record which phase they failed in, so `progress` has to exist first.
   const progress: StartProgress = { failurePhase: "resolveBoxes" };
@@ -345,14 +371,20 @@ export async function startWorktree(state: CoreState, handle: WorktreeHandle): P
     sourceToken = await effects.sourceToken(plan.wt.root);
     generation = await spawnGeneration(state, { plan, handle, progress, resolvedBoxes });
   } catch (err) {
-    return await failBeforeSpawn(state, { handle, plan, progress, err });
+    return { done: true, handle: await failBeforeSpawn(state, { handle, plan, progress, err }) };
   }
 
   try {
-    await bringUpGeneration(state, { plan, generation, progress });
+    await bringUpGeneration(state, { handle, plan, generation, progress });
   } catch (err) {
-    return await failStart(state, { handle, plan, generation, progress, err });
+    // Drained even when the budget is spent, so the failed page shows the bind error.
+    const port = await collidedPort(state, { plan, generation, err });
+    if (port !== null && collisions < PORT_COLLISION_RETRIES && worktrees.get(name) === handle) {
+      await abandonAttempt(state, { name, plan, generation, port, attempt: collisions + 1 });
+      return { done: false };
+    }
+    return { done: true, handle: await failStart(state, { handle, plan, generation, progress, err }) };
   }
 
-  return publishGeneration(state, { handle, plan, generation, progress, sourceToken });
+  return { done: true, handle: await publishGeneration(state, { handle, plan, generation, progress, sourceToken }) };
 }

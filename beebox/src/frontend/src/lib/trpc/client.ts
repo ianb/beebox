@@ -1,11 +1,11 @@
 import { createTRPCReact } from "@trpc/react-query";
-import { createTRPCClient, createWSClient, httpBatchStreamLink, retryLink, splitLink, wsLink, type TRPCLink } from "@trpc/client";
+import { createTRPCClient, createWSClient, httpBatchStreamLink, splitLink, wsLink, type TRPCLink } from "@trpc/client";
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@backend/trpc/routers.js";
 import { getApiBase, getWebSocketUrl, withBase } from "../../api-core.js";
 import { getMobileAuthToken, isMobileAuthenticated, refreshMobileSession, withMobileAuth } from "../mobile-auth";
 import { toastError } from "../../components/ui/toast-store";
-import { fetchFromBox, retryDelayMs, shouldRetryOperation } from "./transient";
+import { BoxRecovery, boxRetryLink, fetchFromBox, onBoxAnswered, retryDelayMs, shouldRetryOperation } from "./transient";
 import { TRPC_MAX_URL_LENGTH } from "@shared/trpc-url-limit";
 import { runtimeLintLink } from "../runtime-lint/fetch-storm";
 
@@ -135,6 +135,31 @@ function getWsClient(): ReturnType<typeof createWSClient> {
   return wsClientSingleton;
 }
 
+/** How often the recovery probe asks whether the box is back, while a retry waits. */
+const RECOVERY_PROBE_MS = 2_000;
+/** A probe that has not answered by then gives way to the next one. */
+const RECOVERY_PROBE_DEADLINE_MS = 5_000;
+
+/**
+ * The waits of every retrying request, ended together when the box answers
+ * (`./transient.ts`). The probe is the box's cheapest route,
+ * `HEAD api/keepalive`: through a production hub it also starts a stopped box.
+ * Any other request the box answers ends the waits too.
+ */
+const boxRecovery = new BoxRecovery({
+  probeEveryMs: RECOVERY_PROBE_MS,
+  probe: async () => {
+    try {
+      await fetchFromBox(`${getApiBase()}/keepalive`, withMobileAuth({ method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(RECOVERY_PROBE_DEADLINE_MS) }));
+      return true;
+    } catch (_error) {
+      // The gateway answered for it, nothing did, or it ran past its deadline: still down.
+      return false;
+    }
+  },
+});
+onBoxAnswered(() => { boxRecovery.release(); });
+
 /**
  * Shared link config — used by both the React client (in trpc-provider)
  * and the vanilla client (for callers outside React, e.g. XState actors).
@@ -160,7 +185,8 @@ function getWsClient(): ReturnType<typeof createWSClient> {
  * deploy/nginx/beebox.conf).
  *
  * The HTTP branch retries a query whose box did not answer (`./transient.ts`),
- * with backoff sized to a deploy restart. Retrying here rather than in React
+ * with backoff sized to a deploy restart, cut short when the box is back
+ * (`./transient.ts`). Retrying here rather than in React
  * Query reaches every caller — the vanilla `trpcClient.x.query()` sites and
  * XState actors as well as the hooks — which is why the QueryClient keeps
  * `retry: false`: two layers would multiply. Subscriptions are not in this
@@ -171,13 +197,14 @@ function buildTrpcLink(): TRPCLink<AppRouter> {
     condition: (op) => op.type === "subscription",
     true: wsLink({ client: getWsClient() }),
     false: [
-      retryLink({
+      boxRetryLink({
         // `op.context` is untyped at the link boundary (`Record<string, unknown>`
         // with `unknown` values) — a bracket read plus an `=== true` check is
         // the safe way to pull the caller's opt-in flag off it (`./transient.ts`).
         retry: ({ op, attempts, error }) =>
           shouldRetryOperation({ type: op.type, attempts, error, idempotent: op.context["idempotent"] === true }),
         retryDelayMs,
+        recovery: boxRecovery,
       }),
       splitLink({
         condition: (op) => op.path === "files.summarize",

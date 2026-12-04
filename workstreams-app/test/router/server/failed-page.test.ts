@@ -14,6 +14,7 @@ import type { FailedLifecycle, WorktreeHandle } from "../../../src/router/lifecy
 import {
   WORKTREE_UNAVAILABLE,
   parkedWorktreeFor,
+  renderFailedPage,
   wantsHtmlPage,
   worktreeUnavailableBody,
   writeWorktreeUnavailable,
@@ -141,4 +142,19 @@ test("a dev-read is served from disk, so a parked worktree does not stop it", ()
   // /<w>/dev/ never cold-starts the worktree; reporting it as unavailable would
   // take away the docs a reader wants precisely when the worktree is broken.
   assert.equal(parkedWorktreeFor(parkedCore("main", "waitForHttp"), { kind: "dev-read" }), null);
+});
+
+test("a start that lost its port on every attempt is not blamed on the worktree", () => {
+  const lostPort: FailedLifecycle = {
+    phase: "failed",
+    lastError: { message: "vite exited during startup (code=1 signal=null)", phase: "childExit", viteOutput: "Error: Port 24001 is already in use\n", fastifyOutput: "", at: 0 },
+    attempts: 0,
+    retryAfter: null,
+  };
+  const page = renderFailedPage("main", lostPort);
+  assert.match(page, /Another process took this worktree's port on every attempt/u);
+  assert.doesNotMatch(page, /says something about the worktree/u);
+
+  const crashed: FailedLifecycle = { ...lostPort, lastError: { ...lostPort.lastError, viteOutput: "SyntaxError: Unexpected token\n" } };
+  assert.match(renderFailedPage("main", crashed), /says something about the worktree/u);
 });

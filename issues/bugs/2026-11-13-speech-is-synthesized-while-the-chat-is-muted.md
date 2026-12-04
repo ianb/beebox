@@ -1,6 +1,6 @@
 ---
 title: "Speech is synthesized while the chat is muted, and a failure shows on the message"
-workstream: unattached
+workstream: mute-speech
 area: beebox
 discovered-by: Ian
 filed-by: agent
@@ -65,3 +65,32 @@ The developer reports that only the last segment of a multi-segment reply is tri
 - at the `streaming` → `refreshing` transition, which flushes the segments not yet sent. Usually that is the last one, because its closing tag arrives in the final chunk.
 
 So the segments sent mid-stream were muted correctly, and the end-of-reply flush was not. Both paths send `SPEECH_QUEUED` through the same `dispatch`, and no difference was found by reading the code. A reproduction with logging on the `SPEECH_QUEUED` guard decision (`muted`, voice state) at the flush is the next step. Ruled out by reading: prefetch (only one request went out), replay (`SpeechMenu` only, on a click), and a second chat instance with a stale `useChatMute` state (one `InteractiveChat` is mounted).
+
+## Re-encountered 2026-12-01
+
+The developer muted from the voice menu, switched to another landmark's chat, and sent a message. The voice control still showed muted. The reply's speech was still sent to the TTS backend at the end-of-reply flush, as in the 2026-11-13 evidence.
+
+**The `[speech-mute-probe]` warning (`d45c74f22`) did not fire.** It warns when `playSpeech` runs while the composer machine or the stored `chat-muted` flag says muted, and `playSpeech` → `speechPlayback.playSegments` is the only automatic path to a `PLAY`. So at playback, both the composer and the stored flag said unmuted, while the visible voice control said muted.
+
+Lead: `useChatMute` (`InteractiveChat/hooks.ts`) keeps a per-instance copy, read from storage once at mount. The workspace keeps visited chats mounted. The only writer is the toggle, which flips its own possibly-stale copy and stores the result. Several mounted chats can therefore disagree with each other and with storage, and a toggle in a stale instance can store "unmuted". A single shared mute source that every chat reads live removes that class.
+
+A muted chat that still requests speech also sends the reply text to the TTS provider, which the person did not ask for.
+
+## One mute value per page (2026-12-01, `mute-speech`)
+
+The per-instance lead is wrong: `BoxConversationShell` mounts one `InteractiveChat`, and the workspace does not keep a chat per landmark. In one page, the voice control and the composer machine both followed the same `useChatMute` value, so the 2026-12-01 report (control muted, composer and stored flag unmuted) has no code path in one current page. Possible sources that the probe could not see: another tab or device that sent the message, or a page that still ran a bundle from before `d45c74f22`. Next time, record which tab or device sent the message and whether the build-skew banner showed.
+
+Changes, which close every gap found by reading:
+- `lib/audio/chat-mute.ts` holds one mute value per page. The voice control reads it, the composer machine follows it synchronously (not in a render effect), and a toggle flips the current value. Another tab's toggle arrives through the `storage` event.
+- The composer's `isMuted` guard applies in `speaking` and `pausedForSpeech` too.
+- The TTS client refuses every `/chat/tts` request the person did not ask for while muted. It checks immediately before the request, after the wait for the voice config, and it reads the stored flag too, so another tab's mute counts before its `storage` event arrives. Replay is asked for (the `requested` option), so it plays while muted (boxholder decision, 2026-12-01: mute stops only speech nobody asked for).
+- Muting stops the speech player and the TTS client in any voice state. Before, `STOP_SPEECH` reached the player only from `speaking` and `pausedForSpeech`, and a schedule announcement, which bypasses the player, was not stopped.
+- A schedule's spoken announcement is skipped while muted (`ws.ts`, `ChatComposerSection.tsx`).
+- The `[speech-mute-probe]` is removed: its two signals are now the same value as the voice control.
+
+Accepted after review, each rare and none sends text while the control says muted:
+- Mute then unmute while the first speech after page load waits for the voice config: that speech plays once config arrives, as unmuted speech.
+- A reply flushed in one tab after another tab muted, before the `storage` event arrives: the request is refused, and the segment shows "speech is muted" as a failure.
+- Storage that reads but refuses writes (full): unmuting shows unmuted while requests stay refused until reload.
+
+Still open: the stale failure that moves to the newest reply (see "Probable cause" above).

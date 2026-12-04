@@ -30,7 +30,9 @@ richer look than plain markdown, such as a chart, a table, or a form
   figure fills its card's width, up to the window's height, and stays sharp at
   any size. A figure that uses the keyboard shows corner brackets and a hint;
   click or tab to it to use its keys, and Esc leaves, so until then space
-  still scrolls the page. What you do in a figure beside
+  still scrolls the page. A figure such as a map can let you scroll to pan and
+  pinch to zoom once you click it, and can show cards with links and buttons
+  over the picture. What you do in a figure beside
   the chat is logged, so the agent can see it and can arm a watcher that speaks
   up when you are stuck or done ([chat.md](chat.md)).
 - Runs on any card page by its web address, letting you switch between
@@ -66,7 +68,9 @@ rewrites it; the drawing library changed in November 2026, so older figures
 are the likeliest to show that. The key brackets and hint apply to figures
 made with that library only; the other figure kinds are not covered yet, and a
 figure written before the change that reads keys gets none in a page until the
-agent declares which keys it uses. Views and figures run inside the app's
+agent declares which keys it uses. The box's own web browser cannot draw
+figures, so the agent checks a figure with its screenless run instead, and that
+run stops if the box is short of memory. Views and figures run inside the app's
 own page with your signed-in session, and nothing isolates them from the rest
 of the box (see [your data and safety](../10-your-data-and-safety.md)).
 

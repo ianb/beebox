@@ -25,12 +25,17 @@ phone, not a bolt-on to typing.
   live text on screen is sent only when that pass cannot run or fails, and it is
   marked as live text so the agent knows. If live transcription drops partway
   through, the live text shows […] where words are missing until the
-  better transcript fills them in. In desktop Chrome, Voice settings → While you
-  speak also offers "This device": the live text is made in the browser, so it
-  needs no key and no provider hears the live audio (the recording still goes to
-  the box for the final transcript). First use downloads about 220 MB. It is
-  chosen per device, and does not appear in Safari or on a phone. The project's
-  plan lists a real-microphone check and a stall guard as still open.
+  better transcript fills them in.
+- In desktop Chrome, makes the live text in the browser by default when Chrome
+  already has its speech download, so that live text needs no key and no
+  provider hears the live audio (the recording still goes to the box for the
+  final transcript). If Chrome lacks the download, the box offers it once, after
+  a dictation (about 220 MB). Voice settings → While you speak shows which is in
+  use and lets you pick the box's streaming service instead, a choice kept per
+  device. It does not apply to Safari or a phone. If the on-device recognizer
+  stops responding, the microphone closes and your words stay in the message
+  box. The project has not yet checked it with a real voice on a real
+  microphone.
 - A narration mode for long, loose voice dumps: the box stays quiet,
   transcribes, and files what you said rather than chatting back line by
   line.
@@ -40,6 +45,8 @@ phone, not a bolt-on to typing.
   sitting into a single readable timeline.
 - The agent's replies can be spoken aloud, and the agent chooses the voice,
   pacing, and emphasis for each spoken reply, not just one fixed narrator.
+  Muting the chat stops spoken replies and announcements you did not ask for;
+  replaying a reply still plays it.
 - Short sounds (earcons) mark recording start, stop, failure, and send, so
   you know the state of the microphone without looking.
 - Siri and Shortcuts can save a short thought or start a voice note without

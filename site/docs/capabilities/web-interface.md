@@ -85,7 +85,8 @@ right returns to the split.
 Turning a card over also offers to copy its original text, or for a photo the
 image itself, and to print the card on its own (the printed page ends with the
 box and the card's path, and, if you tick a box beside Print, a QR code of the
-card's address). A document card can mark one region as a composition, the piece of writing you
+card's address). Printing from the browser (Cmd or Ctrl with P) while a card
+is open beside the chat prints just that card. A document card can mark one region as a composition, the piece of writing you
 are making, as distinct from the notes and agent remarks around it. The card
 shows that region as its own block with an Edit button and a Copy… button. Edit
 opens a text editor on the region only. It saves to disk as you type without
