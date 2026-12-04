@@ -1,0 +1,350 @@
+// Leap before you look: a drinking-bird toy stamps every proposal on the conveyor; robots build whatever comes out.
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+
+export const canvas = { width: 2400, height: 630 };
+
+export const LOOP = 96;
+
+export type Model = { readonly frame: number };
+
+export function init(): Model {
+  return { frame: 0 };
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+  switch (msg.type) {
+    case "tick":
+      return { frame: msg.frame };
+    case "pointer":
+    case "key":
+    case "wheel":
+    case "pinch":
+    case "param":
+    case "trigger":
+    case "html":
+      return model;
+  }
+}
+
+type P = readonly [number, number];
+type L = { readonly c: Drawing; readonly k: Drawing };
+// Everything one drawing call needs: the view, the boil phase, and the loop phase 0..1.
+type Pen = { readonly v: View; readonly b: number; readonly t: number };
+
+const PAPER = "#f6efdf";
+const INK = "#221d1a";
+const BROWN = "#5b4636";
+const TAU = Math.PI * 2;
+
+const C = {
+  wall: "#cfdad6",
+  floor: "#e6d3a8",
+  red: "#c4462e",
+  teal: "#2e7c84",
+  mustard: "#d9a32a",
+  green: "#6d8c3c",
+  wood: "#d59f5c",
+  cream: "#f4ead2",
+  orange: "#e0793a",
+  blue: "#4d70a8",
+  cardigan: "#8a6f9e",
+  trousers: "#5d6470",
+  skin: "#efc6a0",
+  steel: "#a9aeb0",
+  board: "#ead9b4",
+  shadow: "#6f6a78",
+};
+
+const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
+const lerp = (a: P, b: P, f: number): P => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+const polar = (c: P, r: number, a: number): P => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
+const wave = (pn: Pen, k: number, phase = 0): number => Math.sin(TAU * (pn.t * k + phase));
+
+function seedOf(pts: readonly P[], b: number): number {
+  const h = pts.reduce((acc, [x, y]) => (acc * 31 + Math.round(x * 3) * 17 + Math.round(y * 5)) % 1000003, 7);
+  return h + b * 7919;
+}
+
+const lay = (c: Drawing, k: Drawing): L => ({ c, k });
+const join = (...ls: readonly L[]): L => ({ c: ls.map((l) => l.c), k: ls.map((l) => l.k) });
+const at = (v: View, translate: P, scale: number, l: L): L => ({ c: v.at({ translate, scale }, l.c), k: v.at({ translate, scale }, l.k) });
+
+// Ink marks: each gets a seed from its points and the boil phase, so lines shimmer on twos.
+function inkS(pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, pressure: "taper" | "even" | "press" = "taper"): Style {
+  return { stroke: color, weight: w, brush: "ink", gesture: { pressure, wobble, seed: seedOf(pts, pn.b) } };
+}
+const ln = (pn: Pen, a: P, b: P, w: number, wobble = 1.6, color = INK): Drawing => pn.v.line(a[0], a[1], b[0], b[1], inkS(pn, [a, b], w, wobble, color));
+const cv = (pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, closed = false): Drawing =>
+  pn.v.curve(pts, closed, inkS(pn, pts, w, wobble, color, closed ? "even" : "taper"));
+const ring = (pn: Pen, c: P, r: number, w: number, wobble = 1.4, color = INK): Drawing =>
+  pn.v.circle(c[0], c[1], r, inkS(pn, [c, [r, w]], w, wobble, color, "even"));
+const outline = (pn: Pen, pts: readonly P[], w: number, wobble = 1.4): Drawing => pn.v.polygon(pts, inkS(pn, pts, w, wobble, INK, "even"));
+const dot = (pn: Pen, c: P, r: number, color = INK): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+
+// Color marks: flat shapes and fat strokes that the wash effect turns into watercolor.
+const tube = (pn: Pen, a: P, b: P, w: number, color: string): Drawing => pn.v.line(a[0], a[1], b[0], b[1], { stroke: color, weight: w, cap: "round" });
+const blob = (pn: Pen, pts: readonly P[], color: string): Drawing => pn.v.polygon(pts, { fill: color });
+const disc = (pn: Pen, c: P, r: number, color: string): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+const shade = (pn: Pen, a: P, b: P, w: number, opacity = 0.32): Drawing =>
+  pn.v.line(a[0], a[1], b[0], b[1], { stroke: C.shadow, weight: w, brush: { preset: "wash", opacity }, gesture: { pressure: "taper", faint: true } });
+const hatch = (pn: Pen, x0: number, y0: number, w: number, h: number, step: number, slant: number, weight = 1.1): Drawing =>
+  Array.from({ length: Math.floor(w / step) }, (_, i) => ln(pn, [x0 + i * step, y0 + h], [x0 + i * step + slant, y0], weight, 0.8, BROWN));
+
+
+type Kind = "idle" | "hold" | "push";
+
+// A boxed robot in a hoodie, standing at attention, feet at (0, 0), about 330 tall.
+function toy(pn: Pen, kind: Kind, hoodie: string, phase: number, costume: (h: P) => L): L {
+  const look = 0;
+  const mood = "plain" as Mood;
+  const sway = wave(pn, 1, phase) * 3 + look;
+  const h: P = [sway, mood === "caught" ? -270 : -258];
+  const head: P[] = ([[-36, -36], [36, -38], [38, 32], [-34, 34]] as P[]).map((p) => add(h, p));
+  const body: P[] = [[-42, -214], [42, -216], [44, -104], [-42, -102]];
+  const hips: P[] = [[-28, -102], [28, -102], [26, -82], [-26, -82]];
+  const blinkAt = Math.floor(phase * LOOP) % LOOP;
+  const blink = (Math.round(pn.t * LOOP) - blinkAt + LOOP) % LOOP < 2;
+  const eyes: Record<Mood, (dx: number) => Drawing> = {
+    plain: (dx) => plainEye(dx),
+    sneak: (dx) => [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 4, -9]), 3)],
+    caught: (dx) => [ring(pn, add(h, [dx, -6]), 12, 2.4, 0.6), dot(pn, add(h, [dx, -6]), 2.4)],
+    sheepish: (dx) => cv(pn, [add(h, [dx - 8, -3]), add(h, [dx, -11]), add(h, [dx + 8, -3])], 2.6, 0.3),
+  };
+  const mouths: Record<Mood, () => Drawing> = {
+    plain: () => ln(pn, add(h, [-10, 16]), add(h, [12, 16]), 2),
+    sneak: () => ln(pn, add(h, [-6, 17]), add(h, [8, 15]), 2),
+    caught: () => ring(pn, add(h, [1, 18]), 6, 2.4, 0.4),
+    sheepish: () => cv(pn, [add(h, [-14, 14]), add(h, [-7, 19]), add(h, [0, 14]), add(h, [7, 19]), add(h, [14, 14])], 2, 0.3),
+  };
+  const eye = (dx: number): Drawing => eyes[mood](dx);
+  const plainEye = (dx: number): Drawing =>
+    blink ? ln(pn, add(h, [dx - 7, -4]), add(h, [dx + 7, -4]), 2.4, 0.3) : [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 1, -5]), 3)];
+  const ball = add(h, [2 + wave(pn, 3, phase) * 4, -80]);
+  const lShoulder: P = [-46, -202];
+  const rShoulder: P = [46, -202];
+  const arm = (a: P, elbow: P, hand: P): Drawing => {
+    const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+    return [ln(pn, a, elbow, 2.2, 0.5), ln(pn, elbow, hand, 2.2, 0.5), ring(pn, a, 9, 2.4, 0.4), ring(pn, elbow, 6, 2, 0.4), ln(pn, hand, polar(hand, 14, ang - 0.5), 3, 0.3), ln(pn, hand, polar(hand, 14, ang + 0.5), 3, 0.3)];
+  };
+  const armC = (a: P, elbow: P, hand: P): Drawing => [tube(pn, a, elbow, 9, C.steel), tube(pn, elbow, hand, 9, C.steel), disc(pn, a, 9, "#7d8487"), disc(pn, elbow, 6, "#7d8487")];
+  const push = pushAt(pn);
+  const arms: Record<Kind, [P, P, P][]> = {
+    idle: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, [64, -150], [56, -104]]],
+    hold: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, [78, -160], [84, -206 + wave(pn, 2, phase) * 4]]],
+    push: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, lerp([64, -150], [62, -232], push), lerp([56, -104], [8, -272], push)]],
+  };
+  const a = arms[kind];
+  const lit = (Math.round(pn.t * LOOP) + Math.floor(phase * 12)) % 8 < 4;
+  // Motion: legs stay planted; only the upper body sways a little.
+  const motion: Record<Kind, { bob: number; lean: number; lift: [number, number]; shift: number }> = {
+    idle: { bob: 0, lean: wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    hold: { bob: 0, lean: wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    push: { bob: 0, lean: 0, lift: [0, 0], shift: 0 },
+  };
+  const m = motion[kind];
+  const dress = costume(h);
+  const hip: P = [m.shift, -84 + m.bob];
+  const leg = (side: number, lift: number): { c: Drawing; k: Drawing } => {
+    const top: P = add(hip, [side * 16, 0]);
+    const foot: P = [side * 18 + (side < 0 ? -lift * 0.3 : lift * 0.3), -16 - lift];
+    const d = Math.hypot(foot[0] - top[0], foot[1] - top[1]);
+    const seg = 36;
+    const mid = lerp(top, foot, 0.5);
+    const bend = Math.sqrt(Math.max(0, seg * seg - (d / 2) ** 2));
+    const knee: P = [mid[0] + bend, mid[1]];
+    const shoe: P[] = [add(foot, [-22 + 4 * side, -2]), add(foot, [20 + 4 * side, -2]), add(foot, [22 + 4 * side, 16]), add(foot, [-24 + 4 * side, 16])];
+    return {
+      c: [tube(pn, top, knee, 10, C.steel), tube(pn, knee, foot, 10, C.steel)],
+      k: [ln(pn, add(top, [-5, 0]), add(knee, [-5, 0]), 1.8, 0.4), ln(pn, add(top, [5, 0]), add(knee, [5, 0]), 1.8, 0.4), ln(pn, add(knee, [-5, 0]), add(foot, [-5, 0]), 1.8, 0.4), ln(pn, add(knee, [5, 0]), add(foot, [5, 0]), 1.8, 0.4), ring(pn, knee, 6, 2, 0.4), pn.v.polygon(shoe, { fill: "#7d8487" }), outline(pn, shoe, 2.4, 0.5)],
+    };
+  };
+  const legs = [leg(-1, m.lift[0]), leg(1, m.lift[1])];
+  const upper = (l: Drawing): Drawing => pn.v.at({ translate: hip }, pn.v.at({ rotate: m.lean }, pn.v.at({ translate: [0, 84] }, l)));
+  return lay(
+    [
+      legs.map((l) => l.c),
+      upper([
+        tube(pn, [0, -226], [0, -212], 14, C.steel),
+        blob(pn, body, hoodie),
+        blob(pn, hips, "#7d8487"),
+        pn.v.rect(-24, -196, 48, 40, { fill: C.cream }),
+        blob(pn, head, C.steel),
+        dress.c,
+        a.map(([s, e, w]) => armC(s, e, w)),
+      ]),
+    ],
+    [
+      legs.map((l) => l.k),
+      upper([
+        outline(pn, body, 3, 1),
+        outline(pn, hips, 2.4, 0.6),
+        ln(pn, [-8, -226], [-8, -214], 1.8, 0.3),
+        ln(pn, [8, -226], [8, -214], 1.8, 0.3),
+        outline(pn, [[-24, -196], [24, -196], [24, -156], [-24, -156]], 2, 0.5),
+        dot(pn, [-12, -184], 5, lit ? C.red : "#5a2a22"),
+        dot(pn, [4, -184], 5, lit ? "#5a2a22" : C.mustard),
+        ln(pn, [-16, -168], [16, -168], 1.4, 0.4),
+        [[-36, -208], [36, -208], [-36, -110], [36, -110]].map(([x, y]) => dot(pn, [x!, y!], 2.4)),
+        [0, 1, 2].map((i) => ln(pn, [-30, -140 + i * 10], [30, -140 + i * 10], 1, 0.6, BROWN)),
+        outline(pn, head, 3),
+        eye(-13),
+        eye(15),
+        mouths[mood](),
+        [0, 1, 2].map((i) => dot(pn, add(h, [[-30, 30, -30][i]!, [-30, -30, 26][i]!]), 2.2)),
+        ln(pn, add(h, [0, -38]), ball, 2),
+        dot(pn, ball, 6, C.red),
+        dress.k,
+        a.map(([s, e, w]) => arm(s, e, w)),
+      ]),
+    ],
+  );
+}
+
+
+type Mood = "plain" | "sneak" | "caught" | "sheepish";
+const WASH = { wash: { edges: 0.7, blotch: 0.35, granulate: 0.5, bleed: 2 }, paper: 0.35 };
+const FONT = "Marker Felt, Chalkboard SE, cursive";
+const HORIZON = 600;
+const CLONE = C.teal;
+// The architect's hand comes up to push the slipping glasses back, once a loop.
+const pushAt = (pn: Pen): number => Math.max(0, Math.sin(TAU * (pn.t - 0.55))) ** 2;
+const slip = (pn: Pen): number => 9 * (1 - pushAt(pn)) * Math.min(1, ((pn.t + 0.45) % 1) * 1.6);
+
+const tilt = (pn: Pen, c: P, rot: number, l: L): L => ({ c: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.c)), k: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.k)) });
+
+
+const NONE = (): L => lay([], []);
+const BELT_Y = 560;
+const BELT_L = 120;
+const BELT_R = 2020;
+const SPACING = 260;
+const PIVOT: P = [980, 440];
+const DIP = (100 / 180) * Math.PI;
+const STAMP_X = 1195;
+const STAMPS = ["OK!", "YES", "SURE", "GO AHEAD"];
+
+// The bird's tilt: slow lean forward, stamp, snap upright with a wobble.
+function birdAngle(pn: Pen): number {
+  const u = (pn.t * 4) % 1;
+  if (u < 0.06) return DIP;
+  if (u < 0.16) return DIP * (1 - (u - 0.06) / 0.1) - 0.25 * ((u - 0.06) / 0.1);
+  if (u < 0.4) return -0.25 * Math.cos(((u - 0.16) / 0.24) * Math.PI * 1.5) * (1 - (u - 0.16) / 0.24);
+  return DIP * ((u - 0.4) / 0.6) ** 2.2;
+}
+
+function bird(pn: Pen): L {
+  const a = birdAngle(pn);
+  const d: P = [Math.sin(a), -Math.cos(a)];
+  const n: P = [Math.cos(a), Math.sin(a)];
+  const along = (k: number, side = 0): P => [PIVOT[0] + d[0] * k + n[0] * side, PIVOT[1] + d[1] * k + n[1] * side];
+  const head = along(236);
+  const bulb = along(-80);
+  const beak: P[] = [along(226, 26), along(236, 74), along(246, 26)];
+  const handle = [along(236, 70), along(236, 100)];
+  const block: P[] = [along(214, 100), along(258, 100), along(258, 122), along(214, 122)];
+  const crown: P[] = [along(266, -22), along(300, -26), along(286, -12), along(306, 0), along(286, 12), along(300, 26), along(266, 22)];
+  const fluid = Math.max(0.15, 0.85 - (a / DIP) * 0.6);
+  return lay(
+    [
+      tube(pn, along(-60), along(210), 22, "rgba(220,235,240,0.8)"),
+      tube(pn, along(-60), along(-60 + 270 * fluid), 10, "#d23a2a"),
+      disc(pn, bulb, 46, "#d23a2a"),
+      disc(pn, head, 34, "#d23a2a"),
+      blob(pn, beak, "#3b3631"),
+      tube(pn, handle[0]!, handle[1]!, 10, "#8a5a36"),
+      blob(pn, block, "#5b3a2a"),
+      blob(pn, crown, C.mustard),
+      disc(pn, PIVOT, 8, C.steel),
+    ],
+    [
+      ring(pn, bulb, 46, 2.4),
+      ring(pn, head, 34, 2.4),
+      ln(pn, along(-36, -11), along(206, -11), 1.8, 0.6),
+      ln(pn, along(-36, 11), along(206, 11), 1.8, 0.6),
+      outline(pn, beak, 2),
+      dot(pn, along(244, 8), 5, "#ffffff"),
+      dot(pn, along(244, 10), 2.5),
+      outline(pn, block, 2),
+      outline(pn, crown, 2),
+      ring(pn, PIVOT, 8, 2),
+    ],
+  );
+}
+
+function stand(pn: Pen): L {
+  return lay([tube(pn, PIVOT, [920, 760], 12, "#8a5a36"), tube(pn, PIVOT, [1040, 760], 12, "#8a5a36")], [ln(pn, PIVOT, [920, 760], 2), ln(pn, PIVOT, [1040, 760], 2)]);
+}
+
+// A proposal sheet lying on the belt; once past the bird it carries a red stamp.
+function sheet(pn: Pen, x: number, m: number): L {
+  const q: P[] = [[x - 74, BELT_Y + 8], [x + 66, BELT_Y + 8], [x + 82, BELT_Y + 70], [x - 58, BELT_Y + 70]];
+  const stamped = x >= STAMP_X - 0.5;
+  const text = STAMPS[((m % 4) + 4) % 4]!;
+  const lines = [0, 1, 2, 3].map((k) => ln(pn, [x - 54 + k * 4, BELT_Y + 22 + k * 12], [x + 30 + k * 4 - (k % 2) * 30, BELT_Y + 22 + k * 12], 1.2, 1.2, BROWN));
+  return lay(
+    [blob(pn, q, "#fbf6ea")],
+    [
+      outline(pn, q, 1.6, 0.6),
+      lines,
+      stamped ? pn.v.at({ translate: [x + 8, BELT_Y + 40] }, pn.v.at({ rotate: -0.12 }, [outline(pn, [[-text.length * 9 - 12, -18], [text.length * 9 + 12, -18], [text.length * 9 + 12, 18], [-text.length * 9 - 12, 18]], 3, 0.8), pn.v.text(text, { x: 0, y: 1 }, { font: FONT, size: 26, fill: "#c4302a", align: "center", valign: "middle" })])) : false,
+    ],
+  );
+}
+
+function belt(pn: Pen): L {
+  const top: P[] = [[BELT_L, BELT_Y], [BELT_R, BELT_Y], [BELT_R + 20, BELT_Y + 80], [BELT_L + 20, BELT_Y + 80]];
+  const spin = pn.t * TAU * 6;
+  const rollers = Array.from({ length: 14 }, (_, k) => BELT_L + 60 + k * 140);
+  return lay(
+    [blob(pn, top, "#5d6166"), pn.v.rect(BELT_L + 20, BELT_Y + 80, BELT_R - BELT_L, 30, { fill: "#41454a" }), [BELT_L + 80, BELT_R - 60].map((x) => pn.v.rect(x, BELT_Y + 110, 18, 760 - BELT_Y - 110, { fill: "#7d8487" }))],
+    [
+      outline(pn, top, 2.4, 1),
+      outline(pn, [[BELT_L + 20, BELT_Y + 80], [BELT_R + 20, BELT_Y + 80], [BELT_R + 20, BELT_Y + 110], [BELT_L + 20, BELT_Y + 110]], 2, 0.8),
+      rollers.map((x) => [ring(pn, [x, BELT_Y + 95], 11, 1.6, 0.4), ln(pn, [x, BELT_Y + 95], polar([x, BELT_Y + 95], 10, spin), 1.6, 0.3)]),
+    ],
+  );
+}
+
+function bin(pn: Pen, x: number, label: string): L {
+  const box: P[] = [[x - 110, BELT_Y - 80], [x + 110, BELT_Y - 80], [x + 100, 750], [x - 100, 750]];
+  return lay([blob(pn, box, C.wood)], [outline(pn, box, 3, 1), ln(pn, [x - 104, BELT_Y], [x + 104, BELT_Y], 1.6, 1, BROWN), ln(pn, [x - 102, 660], [x + 102, 660], 1.6, 1, BROWN), pn.v.text(label, { x, y: BELT_Y - 30 }, { font: FONT, size: 34, fill: INK, align: "center", valign: "middle" })]);
+}
+
+// The robots' tower of things built from approved proposals, leaning a little more each crate.
+function tower(pn: Pen, x: number): L {
+  const crates = Array.from({ length: 6 }, (_, k) => {
+    const lean = k * k * 3.6 + wave(pn, 1) * k * 1.6;
+    const y = 750 - (k + 1) * 74;
+    const box: P[] = [[x - 60 + lean, y], [x + 60 + lean, y], [x + 60 + lean, y + 72], [x - 60 + lean, y + 72]];
+    return lay([blob(pn, box, k % 2 === 0 ? C.wood : "#c98d4e")], [outline(pn, box, 2.4, 1), ln(pn, [x - 56 + lean, y + 4], [x + 56 + lean, y + 68], 1.4, 1, BROWN)]);
+  });
+  return join(...crates);
+}
+
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  const f = model.frame % LOOP;
+  const pn: Pen = { v, b: Math.floor(f / 2) % 3, t: f / LOOP };
+  const paint = (l: L): Drawing => [v.group({ effects: WASH }, l.c), l.k];
+  const sheets = Array.from({ length: 10 }, (_, k) => k - 6)
+    .map((m) => ({ m, x: STAMP_X + (m + pn.t * 4) * SPACING }))
+    .filter((s) => s.x > BELT_L + 40 && s.x < BELT_R - 40);
+  return [
+    v.background(PAPER),
+    v.at({ translate: [0, -130] }, v.paper({ scale: 3, contrast: 0.7 }, [
+      v.group({ effects: { wash: { edges: 0.5, blotch: 0.45, granulate: 0.25, bleed: 3 }, paper: 0.25 } }, [
+        v.rect(0, 0, 2400, 520, { fill: "#cfdad6" }),
+        v.polygon([[0, 520], [2400, 520], [2400, 760], [0, 760]], { fill: "#e6d3a8" }),
+      ]),
+      ln(pn, [0, 520], [2400, 522], 2.4, 3, BROWN),
+      paint(stand(pn)),
+      paint(belt(pn)),
+      sheets.map((s) => paint(sheet(pn, s.x, s.m))),
+      paint(bin(pn, BELT_L + 40, "IDEAS")),
+      paint(bin(pn, BELT_R + 10, "DONE")),
+      paint(bird(pn)),
+      paint(at(v, [380, 750], 0.9, toy(pn, "hold", C.orange, 0.2, NONE))),
+      paint(tower(pn, 2260)),
+      paint(at(v, [2140, 750], 0.9, toy(pn, "hold", C.green, 0.6, NONE))),
+    ])),
+  ];
+}
