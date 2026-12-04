@@ -1,14 +1,5 @@
-Use the reference sheet for the two characters and draw in exactly its style: loose, raw 1970s underground outsider comic, black and white pen-and-ink, scratchy quick hatching, wobbly lines, heavy blacks where needed. Pure white paper background, no panel border, no frame.
+A 1960s mid-century modern editorial magazine illustration, 3:2 landscape, in the spirit of Saul Bass, Mary Blair and 1950s jazz record covers: flat shapes, a limited palette of tomato red, cobalt blue, mustard and cream on off-white, bold silhouettes, playful geometric figures, a little screen-print texture and slight misregistration. Witty and graphic, not painterly. Do not copy any specific artwork.
 
-A teenage robot in its hoodie stands excitedly at a huge wall chart with a pointer, antenna quivering, presenting a decision. In the foreground the bearded man with round glasses in his baggy cardigan slumps in an armchair, utterly exhausted, head in one hand, a cold coffee beside him, more rolled-up charts at his feet.
+Subject: decision fatigue. A tired man with a short beard and round glasses in a cardigan slumps in a modernist armchair at the right, head in his hand, surrounded by a swirl of tiny question marks. From the left, an endless conveyor belt of identical boxy little robots in hoodies arrives, each one cheerfully holding up a sign with a choice on it, and every choice is two nearly identical things: two screws, one slotted and one cross-head; two almost identical hinges; two doors that differ only by the knob; two arrows pointing almost the same way; three nearly identical chairs. The queue of robots zigzags back across the whole picture into the distance and gets smaller and smaller. The robot at the front holds the two screws right up to the man's face, beaming. A stack of unanswered signs piles up at the man's feet.
 
-The chart is a decision diagram comparing two screws, drawn clearly from above and from the side: at the top left a large flat-head slotted screw, one straight slot across its head, labelled "SLOTTED"; at the top right a large Phillips screw, a cross in its head, labelled "PHILLIPS"; a question mark between them. Below, a flowchart of boxes and arrows with these exact short hand-lettered labels, in neat comic lettering, and no other words:
-"CAM-OUT: BUG OR FEATURE?"
-"SLOT ALIGNMENT COST, PER SCREW"
-"BIT AVAILABILITY GRADIENT"
-"THE 1936 CADILLAC INCIDENT"
-"TORQUE AUDIT PENDING"
-"DRIVER-BIT ENTROPY"
-"OPTION C: TORX (OUT OF SCOPE)"
-"RECOMMEND: PHILLIPS, 55% CONFIDENCE"
-Add a small pie chart and a tiny table whose cells are scribble lines. Arrows loop back on themselves at least once.
+No readable text anywhere except question marks. No frame.
