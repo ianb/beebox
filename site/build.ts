@@ -10,6 +10,7 @@
 // fails the build. On success it prints one summary line — noise is a bug.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -49,13 +50,32 @@ async function copyTalk(distDir: string): Promise<void> {
   const dest = path.join(distDir, "talks", "devprocess");
   await fs.mkdir(path.join(dest, "data"), { recursive: true });
   await fs.mkdir(path.join(dest, "figures"), { recursive: true });
-  await fs.copyFile(path.join(src, "explorer.html"), path.join(dest, "index.html"));
-  for (const name of await fs.readdir(path.join(src, "data"))) {
-    if (name.endsWith(".json")) await fs.copyFile(path.join(src, "data", name), path.join(dest, "data", name));
-  }
+  // Figures keep their names when replaced, and the host lets browsers reuse a
+  // file for hours, so every reference carries a content hash (`?v=`) instead.
+  const version = (buf: Buffer | string): string => createHash("sha256").update(buf).digest("hex").slice(0, 12);
+  const figures = new Map<string, string>();
   for (const name of await fs.readdir(path.join(src, "figures"))) {
-    if (name.endsWith(".webp")) await fs.copyFile(path.join(src, "figures", name), path.join(dest, "figures", name));
+    if (!name.endsWith(".webp")) continue;
+    const buf = await fs.readFile(path.join(src, "figures", name));
+    figures.set(`figures/${name}`, version(buf));
+    await fs.writeFile(path.join(dest, "figures", name), buf);
   }
+  const data = new Map<string, string>();
+  for (const name of await fs.readdir(path.join(src, "data"))) {
+    if (!name.endsWith(".json")) continue;
+    const text = (await fs.readFile(path.join(src, "data", name), "utf8")).replace(/"(figures\/[^"?]+\.webp)"/g, (whole, ref: string) => {
+      const v = figures.get(ref);
+      if (v === undefined) throw new BuildError(`talk data/${name} names ${ref}, which is not in dev/devprocess-talk/figures/`);
+      return `"${ref}?v=${v}"`;
+    });
+    data.set(`data/${name}`, version(text));
+    await fs.writeFile(path.join(dest, "data", name), text);
+  }
+  const page = (await fs.readFile(path.join(src, "explorer.html"), "utf8")).replace(/"(data\/[^"?]+\.json)"/g, (whole, ref: string) => {
+    const v = data.get(ref);
+    return v === undefined ? whole : `"${ref}?v=${v}"`;
+  });
+  await fs.writeFile(path.join(dest, "index.html"), page);
 }
 const CARDS_DIR = path.join(SITE_DIR, "cards");
 const NUGGETS_DIR = path.join(SITE_DIR, "nuggets");
