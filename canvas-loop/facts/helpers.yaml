@@ -21,7 +21,7 @@
   why: "inventory unknown unknowns: /color mixing (diagnostics-inventory.md:114)."
   source: TEA.md#helpers
   text: |
-    `/color`: `oklch`, `mix`, `shift`
+    `/color`: `oklch`, `mix`, `shift`, `toSrgb`
 
 - id: creature-helpers
   kind: api
@@ -79,7 +79,8 @@
     - **`/color`.** Colors as OKLCH triples, `[lightness 0..1, chroma, hue°]`:
       `oklch(c, alpha?)` writes the CSS, `mix(a, b, u)` mixes in OKLab (no gray
       hue sweep between neighbors, a clean gray between opposites), and
-      `shift(c, { l?, c?, h? })` adjusts.
+      `shift(c, { l?, c?, h? })` adjusts. `toSrgb(c)` gives `[r, g, b]`, 0..1,
+      gamma-encoded and clamped to sRGB, for shader constants.
     - **`/creature`.** Motion that reads as alive rather than as sine waves:
       - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked.
         `feet` gives each foot's place relative to the hip and its lift: a

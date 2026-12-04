@@ -158,10 +158,10 @@ export default (cl, { mount, figure }) =>
   \`@ianbicking/canvas-loop/motion\` (time in seconds from \`msg.t\`: spans,
   waves, walks, springs, easing), \`/random\` (\`hash\`, \`rng\`, \`noise1\`),
   \`/geometry\` (\`wobble\`, \`ring\`, \`polar\`, \`dist\`), \`/color\` (\`oklch\`,
-  \`mix\`, \`shift\`) and \`/creature\` (\`walkGait\`, \`blink\`, \`breath\`,
-  \`sway\`, \`strike\`, \`trail\`), in the entry or in shared box code it
-  imports. \`canvas-loop-motion.md\` and \`canvas-loop-helpers.md\`
-  describe each.
+  \`mix\`, \`shift\`, \`toSrgb\`), \`/creature\` (\`walkGait\`, \`blink\`, \`breath\`,
+  \`sway\`, \`strike\`, \`trail\`) and \`/pixel\` (\`ramp\`, \`rampShader\`,
+  \`snapShader\`, \`gray\`), in the entry or in shared box code it imports.
+  \`canvas-loop-motion.md\`, \`-helpers.md\` and \`-pixel-art.md\` describe each.
 - **Image files (PNG, WebP, AVIF, JPEG)**: \`import photo from "./photo.png"\` (beside the
   entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's bytes. Declare them in
   \`export const images = { photo }\`, add \`images\` to the factory's module literal
