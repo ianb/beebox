@@ -31,6 +31,8 @@ export interface AnimateResult {
   readonly bytes: number;
   readonly width: number;
   readonly height: number;
+  /** Problems that did not stop the export: frames too short for some players. */
+  readonly warnings: readonly string[];
 }
 
 /** The run's frame count and fps, from the header of its `transcript.md`. */
@@ -39,6 +41,8 @@ export function readRunMeta(dir: string): { frames: number; fps: number } {
   if (!existsSync(path)) throw new AnimationError({ detail: `${path} not found: animate reads the run's transcript for its frame count and fps` });
   const text = readFileSync(path, "utf8");
   const lines = text.split("\n");
+  const failed = lines.find((l) => /^(?:frame \d+: )?error in \w+: /u.test(l));
+  if (failed !== undefined) throw new AnimationError({ detail: `the run failed (${failed}); its frames are not a complete loop` });
   const field = (name: string): number => {
     const value = lines.find((l) => l.startsWith(`- ${name}: `))?.slice(name.length + 4);
     if (value === undefined || !/^\d+$/u.test(value)) throw new AnimationError({ detail: `${path} has no "- ${name}: <number>" line` });
@@ -97,6 +101,12 @@ function check(o: AnimateOptions): { scale: number; quality: number } {
   return { scale, quality };
 }
 
+const same = (a: Uint8ClampedArray, b: Uint8ClampedArray): boolean => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Chromium and others show a frame of 10 ms or less for 100 ms. */
+const SHORTEST_KEPT_MS = 11;
+const MAX_DURATION_MS = 0xff_ffff;
+
 /** Write `o.out` from the run in `o.dir`. */
 export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   const { scale, quality } = check(o);
@@ -109,11 +119,21 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
   const runs = timeline(pngs, meta.frames);
   const frames: AnimFrame[] = [];
   let prev: Uint8ClampedArray | undefined;
-  let size = { width: 0, height: 0 };
+  let size: { width: number; height: number } | undefined;
   let start = 0;
   for (const run of runs) {
-    const { canvas, data } = await scaled(join(o.dir, `frame-${String(run.file).padStart(4, "0")}.png`), scale, o.nearest === true);
-    size = { width: canvas.width, height: canvas.height };
+    const file = `frame-${String(run.file).padStart(4, "0")}.png`;
+    const { canvas, data } = await scaled(join(o.dir, file), scale, o.nearest === true);
+    size ??= { width: canvas.width, height: canvas.height };
+    if (canvas.width !== size.width || canvas.height !== size.height) throw new AnimationError({ detail: `${file} is ${canvas.width}x${canvas.height} after scaling, but the first frame is ${size.width}x${size.height}` });
+    const ms = durationMs(start, run.count, fps);
+    start += run.count;
+    const last = frames.at(-1);
+    // A frame the same as the one before (after scaling) only lengthens it.
+    if (last !== undefined && prev !== undefined && same(prev, data) && last.durationMs + ms <= MAX_DURATION_MS) {
+      frames[frames.length - 1] = { ...last, durationMs: last.durationMs + ms };
+      continue;
+    }
     const blend = prev !== undefined && quality === 100 && opaque(prev) && opaque(data);
     if (blend && prev !== undefined) {
       const ctx = canvas.getContext("2d");
@@ -121,11 +141,13 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
       image.data.set(delta(prev, data));
       ctx.putImageData(image, 0, 0);
     }
-    frames.push({ webp: canvas.encodeSync("webp", quality), durationMs: durationMs(start, run.count, fps), blend });
+    frames.push({ webp: canvas.encodeSync("webp", quality), durationMs: ms, blend });
     prev = data;
-    start += run.count;
   }
+  if (size === undefined) throw new AnimationError({ detail: "no frames" });
   const bytes = muxAnimation(frames, size);
   writeFileSync(o.out, bytes);
-  return { out: o.out, frames: meta.frames, shown: frames.length, bytes: bytes.length, ...size };
+  const short = frames.filter((f) => f.durationMs < SHORTEST_KEPT_MS).length;
+  const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps`];
+  return { out: o.out, frames: meta.frames, shown: frames.length, bytes: bytes.length, ...size, warnings };
 }

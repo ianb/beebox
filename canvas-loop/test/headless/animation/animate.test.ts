@@ -94,3 +94,32 @@ test("animate refuses a fractional nearest scale and a directory without a trans
   await assert.rejects(animate({ dir, out: join(dir, "a.webp"), scale: 1.5, nearest: true }), /whole-number --scale/u);
   await assert.rejects(animate({ dir: mkdtempSync(join(tmpdir(), "cl-empty-")), out: join(dir, "b.webp") }), /transcript\.md not found/u);
 });
+
+test("animate refuses a failed run, and frames that change size", async () => {
+  const failed = runDir(120, 10, { 0: [R, R, R, R, R, R] });
+  writeFileSync(join(failed, "transcript.md"), `${readFileSync(join(failed, "transcript.md"), "utf8")}\nframe 2: error in draw: TypeError: x is undefined\n`);
+  await assert.rejects(animate({ dir: failed, out: join(failed, "a.webp") }), /the run failed/u);
+  const dir = runDir(2, 10, { 0: [R, R, R, R, R, R] });
+  const wide = new Canvas(4, 2);
+  wide.getContext("2d").fillRect(0, 0, 4, 2);
+  writeFileSync(join(dir, "frame-0001.png"), wide.encodeSync("png"));
+  await assert.rejects(animate({ dir, out: join(dir, "a.webp") }), /4x2 after scaling, but the first frame is 3x2/u);
+});
+
+test("frames the same after scaling merge into one longer frame; very short frames warn", async () => {
+  const dir = runDir(3, 10, { 0: [R, R, R, R, R, R], 1: [R, R, R, R, R, R], 2: [B, R, R, R, R, R] });
+  const out = join(dir, "a.webp");
+  const r = await animate({ dir, out, fps: 200 });
+  assert.equal(r.shown, 2);
+  const d = await decodeAnimation(readFileSync(out));
+  assert.deepEqual(d.frames.map((f) => f.durationMs), [10, 5]);
+  assert.match(r.warnings.join(" "), /2 frames last 10 ms or less/u);
+});
+
+test("the alpha flag is set only when a frame carries alpha", async () => {
+  const dir = runDir(2, 10, { 0: [R, R, R, R, R, R], 1: [B, R, R, R, R, R] });
+  await animate({ dir, out: join(dir, "lossy.webp"), quality: 80 });
+  assert.equal((await decodeAnimation(readFileSync(join(dir, "lossy.webp")))).flags & 0x10, 0, "opaque lossy frames: no alpha");
+  await animate({ dir, out: join(dir, "delta.webp") });
+  assert.equal((await decodeAnimation(readFileSync(join(dir, "delta.webp")))).flags & 0x10, 0x10, "a delta frame is transparent where nothing changed");
+});

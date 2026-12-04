@@ -52,3 +52,11 @@ test("gray writes a CSS gray, clamped", () => {
   assert.equal(gray(0.5), "rgba(128,128,128,1)");
   assert.equal(gray(2, 0.4), "rgba(255,255,255,0.4)");
 });
+
+test("ramp hues wrap: a hue past 360 gives the same ramp, and a non-finite lean is refused", () => {
+  const a = ramp({ dark: 0.3, light: 0.7, chroma: 0.1, hue: 30 });
+  const b = ramp({ dark: 0.3, light: 0.7, chroma: 0.1, hue: 1110 });
+  assert.deepEqual(b.map((c) => c[2].toFixed(9)), a.map((c) => c[2].toFixed(9)));
+  assert.ok((a[0]?.[2] ?? 0) > 300, `30 leans back past 0 toward 275: ${a[0]?.[2]}`);
+  assert.throws(() => ramp({ dark: 0.3, light: 0.7, chroma: 0.1, hue: 30, coolHue: Infinity }), /finite/u);
+});
