@@ -125,6 +125,7 @@ async function animateDir(...args: [dir: string | undefined, values: { out?: str
   };
   const { animate } = await import("../animation/animate.js");
   const r = await animate({ dir: resolve(dir), out: resolve(values.out ?? join(dir, "animation.webp")), scale: num(values.scale, "scale"), nearest: values.nearest, fps: num(values.fps, "fps"), quality: num(values.quality, "quality") });
+  for (const w of r.warnings) console.error(`warning: ${w}`);
   console.log(`${r.out} — ${r.width}x${r.height}, ${r.frames} frames (${r.shown} distinct), ${(r.bytes / 1e6).toFixed(2)} MB`);
 }
 

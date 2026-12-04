@@ -44,7 +44,8 @@ function finite(name: string, ...values: readonly number[]): void {
 /** `h` turned `k` of the short way toward `to` (degrees). */
 function turn(...args: [h: number, to: number, k: number]): number {
   const [h, to, k] = args;
-  return (h + ((((to - h + 540) % 360) - 180) * k) + 360) % 360;
+  const wrap = (d: number): number => ((d % 360) + 360) % 360;
+  return wrap(wrap(h) + (wrap(wrap(to) - wrap(h) + 180) - 180) * k);
 }
 
 /**
@@ -54,12 +55,14 @@ function turn(...args: [h: number, to: number, k: number]): number {
  */
 export function ramp(spec: RampSpec): Oklch[] {
   const steps = spec.steps ?? 10;
-  finite("ramp", spec.dark, spec.light, spec.chroma, spec.hue, steps);
+  const cool = spec.coolHue ?? 275;
+  const warm = spec.warmHue ?? 85;
+  finite("ramp", spec.dark, spec.light, spec.chroma, spec.hue, steps, cool, warm);
   if (!Number.isInteger(steps) || steps < 2) throw new SketchUsageError({ detail: `ramp: steps must be a whole number of at least 2, got ${steps}` });
   if (!(spec.dark < spec.light)) throw new SketchUsageError({ detail: `ramp: dark (${spec.dark}) must be below light (${spec.light})` });
   return Array.from({ length: steps }, (_, i) => {
     const k = i / (steps - 1);
-    const hue = turn(turn(spec.hue, spec.coolHue ?? 275, 0.28 * (1 - k)), spec.warmHue ?? 85, 0.22 * k);
+    const hue = turn(turn(spec.hue, cool, 0.28 * (1 - k)), warm, 0.22 * k);
     const chroma = spec.chroma * (0.8 + 0.45 * Math.sin(Math.PI * k)) * (k > 0.85 ? 0.8 : 1);
     return [spec.dark + (spec.light - spec.dark) * k, chroma, hue] as const;
   });
@@ -77,7 +80,7 @@ export const WGSL_NOISE = `
 fn hash2(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
 fn ign(p: vec2f) -> f32 { return fract(52.9829189 * fract(0.06711056 * p.x + 0.00583715 * p.y)); }
 const BAYER4 = array<f32, 16>(0., 8., 2., 10., 12., 4., 14., 6., 3., 11., 1., 9., 15., 7., 13., 5.);
-fn bayer4(p: vec2f) -> f32 { return (BAYER4[(u32(p.y) % 4u) * 4u + (u32(p.x) % 4u)] + 0.5) / 16.0; }`;
+fn bayer4(p: vec2f) -> f32 { let q = vec2u(p - 4.0 * floor(p / 4.0)); return (BAYER4[q.y * 4u + q.x] + 0.5) / 16.0; }`;
 
 const vec3 = (c: Oklch): string => `vec3f(${toSrgb(c).map((x) => x.toFixed(4)).join(", ")})`;
 

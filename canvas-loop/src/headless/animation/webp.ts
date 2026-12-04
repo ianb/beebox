@@ -67,16 +67,19 @@ function put24(...args: [b: Uint8Array, at: number, v: number]): void {
 }
 
 /** One frame's image chunks and ICC profile, refusing any chunk an animation frame cannot carry. */
-function frameParts(webp: Uint8Array, index: number): { image: Uint8Array; icc: Uint8Array | undefined } {
+function frameParts(webp: Uint8Array, index: number): { image: Uint8Array; icc: Uint8Array | undefined; alpha: boolean } {
   let icc: Uint8Array | undefined;
+  let alpha = false;
   const image: Uint8Array[] = [];
   for (const c of riffChunks(webp)) {
+    // ALPH carries alpha; in VP8L, bit 28 after the signature byte says alpha is used.
+    if (c.fourcc === "ALPH" || (c.fourcc === "VP8L" && ((c.data[4] ?? 0) & 0x10) !== 0)) alpha = true;
     if (IMAGE_CHUNKS.has(c.fourcc)) image.push(chunkBytes(c.fourcc, c.data));
     else if (c.fourcc === "ICCP") icc = c.data;
     else if (c.fourcc !== "VP8X") throw new AnimationError({ detail: `frame ${index} has a ${c.fourcc} chunk, which an animation frame cannot carry` });
   }
   if (image.length === 0) throw new AnimationError({ detail: `frame ${index} has no image data` });
-  return { image: concat(image), icc };
+  return { image: concat(image), icc, alpha };
 }
 
 /** The animated WebP of `frames` on a `size` canvas, looping `loops` times (0: forever). */
@@ -89,7 +92,7 @@ export function muxAnimation(...args: [frames: readonly AnimFrame[], size: { rea
   const parts = frames.map((f, i) => frameParts(f.webp, i));
   const icc = parts[0]?.icc;
   const vp8x = new Uint8Array(10);
-  vp8x[0] = 0x02 | 0x10 | (icc === undefined ? 0 : 0x20); // animation, alpha, ICC
+  vp8x[0] = 0x02 | (parts.some((p) => p.alpha) ? 0x10 : 0) | (icc === undefined ? 0 : 0x20); // animation, alpha, ICC
   put24(vp8x, 4, size.width - 1);
   put24(vp8x, 7, size.height - 1);
   const anim = new Uint8Array(6);
