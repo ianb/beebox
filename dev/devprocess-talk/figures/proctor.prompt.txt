@@ -1,5 +1,23 @@
-Use the reference sheet for the two characters and draw in exactly its style: loose, raw 1970s underground outsider comic, black and white pen-and-ink, scratchy quick hatching, wobbly lines, heavy blacks where needed. Pure white paper background, no panel border, no frame.
+A warm, comic Dutch Golden Age genre painting, 3:2 landscape, in the spirit of Jan Steen and Pieter de Hooch: soft daylight through tall windows, warm browns and golds with touches of red, blue and green, visible brushwork. Do not copy any specific painting's composition.
 
-An oppressive exam hall, 1984 in mood, but the proctor is the same bearded man with round glasses from the sheet: same kind face, now dressed up stiffly as a strict proctor in a buttoned dark suit and tie that does not quite fit him, hair combed flat, holding a long ruler, trying hard to look stern and watching closely. Not evil, just severe. Rows of the teenage robots in hoodies sit at desks hunched over paper, writing with pens, nervous. No computers, no screens. A bare bulb hangs overhead. Behind him a stark sign reads exactly: STRICT MODE. Surveillance and dread, low ceiling.
+Subject: "The Workshop of Jigs." A busy old carpenter's workshop where a dozen small boxy tin robots (square heads, riveted bodies, round eyes, antennae) work eagerly and carelessly. Every one of them works inside an elaborate wooden guide, rail, gauge or jig that physically stops its mistake, and each robot is mildly astonished to be stopped:
+- a robot sawing crooked, its saw held straight by a wooden guide rail;
+- a robot trying to push an oversized drawer through a wooden gauge frame that is too small for it;
+- a robot hammering a peg into the wrong-shaped hole of a shape board, the peg bouncing off;
+- a robot carrying a too-long plank that has jammed in a doorway-sized measuring arch;
+- a robot pouring glue that is caught neatly by a funnel and channel;
+- robots in a row passing parts through a sorting rack with labeled slots (no readable text).
+The workshop is full of templates, squares, clamps and stencils hanging on the walls.
 
-No other readable text.
+In the foreground, the master: a rumpled, contented older craftsman in a leather apron and soft cap, sitting in a chair by the window with a cup, his feet up, glancing sideways over his shoulder at the room, relaxed and only half-watching, because the jigs are doing the watching for him. A dog sleeps under his chair.
+
+Busy, warm, gently ridiculous. No readable text anywhere. No frame. It must look like an oil painting, not a cartoon or digital illustration.
+
+Revision:
+Use proctor3.png in this directory as the reference: keep its composition, warm Dutch Golden Age oil-painting technique, window light, the workshop full of jigs, guide rails, gauges and shape boards, and the relaxed master by the window with his tea, feet up and sleeping dog. No Santa, no Christmas tree, no presents with bows; the master stays an ordinary old craftsman.
+
+Changes:
+1. The worker robots become elf-like toymaker robots: the same boxy tin bodies and round eyes, but with pointed felt elf hats with little brass bells on the tips, pointed tin ears, curled-toe slippers, and little green and red felt tunics and aprons. Their mistakes are still caught by the jigs (the saw held straight by a guide rail, the drawer too big for its gauge frame, the peg bouncing off the wrong hole, the plank jammed in the measuring arch, the glue caught by the funnel).
+2. Add a second kind of elf robot: strict monitoring elves. They are thinner, taller-hatted, in stiff dark-blue tunics with brass buttons, and they are very serious. One stands on a tall ladder at each workstation looking down through a magnifying glass; one holds a stopwatch; one stamps a ledger with a big rubber stamp; one measures a finished toy with calipers and frowns; one holds up a clipboard checklist; one rings a little bell to stop a worker. They watch the workers intensely while the master doesn't watch at all.
+
+Warm, busy, gently ridiculous, with a cozy wintry feel through the window (snow on the rooftops) but no Christmas iconography. No readable text anywhere. No frame. It must look like an oil painting, not a cartoon or digital illustration.
