@@ -42,7 +42,8 @@
       "@ianbicking/canvas-loop/random": ["../canvas-loop/src/exports/random", "./dist/canvas-loop/src/exports/random"],
       "@ianbicking/canvas-loop/geometry": ["../canvas-loop/src/exports/geometry", "./dist/canvas-loop/src/exports/geometry"],
       "@ianbicking/canvas-loop/color": ["../canvas-loop/src/exports/color", "./dist/canvas-loop/src/exports/color"],
-      "@ianbicking/canvas-loop/creature": ["../canvas-loop/src/exports/creature", "./dist/canvas-loop/src/exports/creature"]
+      "@ianbicking/canvas-loop/creature": ["../canvas-loop/src/exports/creature", "./dist/canvas-loop/src/exports/creature"],
+      "@ianbicking/canvas-loop/pixel": ["../canvas-loop/src/exports/pixel", "./dist/canvas-loop/src/exports/pixel"]
     }
   },
   // An image import (PNG, WebP, AVIF, JPEG) is its bytes in box code, so shared

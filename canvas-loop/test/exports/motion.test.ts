@@ -6,6 +6,7 @@ import * as color from "@ianbicking/canvas-loop/color";
 import * as creature from "@ianbicking/canvas-loop/creature";
 import * as geometry from "@ianbicking/canvas-loop/geometry";
 import * as motion from "@ianbicking/canvas-loop/motion";
+import * as pixel from "@ianbicking/canvas-loop/pixel";
 import * as random from "@ianbicking/canvas-loop/random";
 
 // The reviewed export list. Everything here is a pure function or a constant;
@@ -23,7 +24,8 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
     "add", "angle", "box", "cross", "dist", "dot", "inCircle", "inEllipse", "inPath", "inPolygon", "inRect", "inRoundRect", "length", "lerpPoint", "normalize",
     "onStroke", "polar", "project", "rectOverlap", "rectUnion", "reflect", "ring", "rotate", "scale", "segmentIntersection", "sub", "twoBone", "wobble",
   ]);
-  assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift"]);
+  assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift", "toSrgb"]);
+  assert.deepEqual(Object.keys(pixel).toSorted(), ["MAX_PALETTE", "WGSL_NOISE", "gray", "ramp", "rampShader", "snapShader"]);
   assert.deepEqual(Object.keys(creature).toSorted(), ["blink", "breath", "gait", "strike", "sway", "trail", "walkGait"]);
   assert.equal(motion.TICKS_PER_SECOND, 60);
 });

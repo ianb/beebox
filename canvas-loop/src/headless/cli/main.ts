@@ -113,6 +113,30 @@ async function zoomFile(args: readonly string[]): Promise<void> {
   }
 }
 
+/** `cli animate <dir>`: the run's frames as one animated WebP (docs/pixel-art.md). */
+async function animateDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; nearest?: boolean; fps?: string; quality?: string }]): Promise<void> {
+  const [dir, values] = args;
+  if (dir === undefined) throw new CliError({ detail: "usage: cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]" });
+  const num = (v: string | undefined, name: string): number | undefined => {
+    if (v === undefined) return undefined;
+    const n = Number(v);
+    if (!Number.isFinite(n)) throw new CliError({ detail: `--${name} must be a number, got "${v}"` });
+    return n;
+  };
+  const { animate } = await import("../animation/animate.js");
+  const r = await animate({ dir: resolve(dir), out: resolve(values.out ?? join(dir, "animation.webp")), scale: num(values.scale, "scale"), nearest: values.nearest, fps: num(values.fps, "fps"), quality: num(values.quality, "quality") });
+  console.log(`${r.out} — ${r.width}x${r.height}, ${r.frames} frames (${r.shown} distinct), ${(r.bytes / 1e6).toFixed(2)} MB`);
+}
+
+/** The commands that work on image files a run wrote (`zoom`, `animate`); false for any other command. */
+async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] }]): Promise<boolean> {
+  const [command, parsed] = args;
+  if (command === "zoom") await zoomFile(parsed.positionals.slice(1));
+  else if (command === "animate") await animateDir(parsed.positionals[1], parsed.values);
+  else return false;
+  return true;
+}
+
 async function main(): Promise<void> {
   if (process.argv[2] === "perf") {
     const { perfCli } = await import("../perf/args.js");
@@ -130,6 +154,9 @@ async function main(): Promise<void> {
       date: { type: "string" },
       fps: { type: "string" },
       every: { type: "string" },
+      scale: { type: "string" },
+      nearest: { type: "boolean" },
+      quality: { type: "string" },
       zoom: { type: "string", multiple: true },
       timing: { type: "boolean" },
       tiles: { type: "boolean" },
@@ -176,14 +203,11 @@ async function main(): Promise<void> {
     console.log(built.url === undefined ? built.file : `${built.file}\n${built.url}`);
     return;
   }
-  if (command === "zoom") {
-    await zoomFile(parsed.positionals.slice(1));
-    return;
-  }
+  if (await imageCommand(command, parsed)) return;
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
     });
   }
   if (sketchArg === undefined) {

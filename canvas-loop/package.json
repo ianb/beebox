@@ -29,6 +29,10 @@
       "types": "./src/exports/creature.ts",
       "default": "./src/exports/creature.ts"
     },
+    "./pixel": {
+      "types": "./src/exports/pixel.ts",
+      "default": "./src/exports/pixel.ts"
+    },
     "./images": {
       "types": "./src/exports/images.d.ts"
     },

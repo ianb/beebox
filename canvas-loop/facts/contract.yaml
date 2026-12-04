@@ -52,7 +52,7 @@
   text: |
     A TEA sketch imports **only** `@ianbicking/canvas-loop` (types only), the
     pure helper modules `@ianbicking/canvas-loop/motion`, `/random`,
-    `/geometry`, `/color` and `/creature` (values; see
+    `/geometry`, `/color`, `/creature` and `/pixel` (values; see
     [Motion helpers](#motion-helpers) and [Helpers](#helpers)) and, for a large
     sketch, sibling helper
     files named `<name>-tea.ts` (imported as `./<name>-tea.js`; the TEA lint
@@ -231,7 +231,7 @@
     - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
     - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
     - **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
-      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`), and
+      modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`), and
       sibling `./<name>-tea.js` helpers.
 
 - id: stated-need

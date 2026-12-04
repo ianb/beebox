@@ -1,7 +1,7 @@
 # Helper modules
 <!-- Produced from canvas-loop/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
+Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
 
 ## The four modules
 
@@ -43,7 +43,8 @@ use them too.
 - **`/color`.** Colors as OKLCH triples, `[lightness 0..1, chroma, hue°]`:
   `oklch(c, alpha?)` writes the CSS, `mix(a, b, u)` mixes in OKLab (no gray
   hue sweep between neighbors, a clean gray between opposites), and
-  `shift(c, { l?, c?, h? })` adjusts.
+  `shift(c, { l?, c?, h? })` adjusts. `toSrgb(c)` gives `[r, g, b]`, 0..1,
+  gamma-encoded and clamped to sRGB, for shader constants.
 - **`/creature`.** Motion that reads as alive rather than as sine waves:
   - `gait({ distance, stepLength, amp })`: a walk cycle from distance walked.
     `feet` gives each foot's place relative to the hip and its lift: a

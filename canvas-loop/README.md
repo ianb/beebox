@@ -95,6 +95,13 @@ after), `side-by-side.png`, and `stats.txt` (pixel counts and where each
 change crop is). Look at the highlight first to find the edits, then the
 change crops to judge them.
 
+`cli animate <out> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]`
+makes a run's frames into one looping animated WebP: render with
+`--frames <loop length> --every 1`, then animate the out directory.
+`--nearest` enlarges with hard pixels (whole-number scales); quality 100,
+the default, is lossless. Timing and the pixel-art workflow:
+[docs/pixel-art.md](docs/pixel-art.md#exporting-an-animation).
+
 Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
 emptied first. On success it prints only the transcript path and frame
 count. Each warning in the transcript prints as `warning: frame N: …`, and a
