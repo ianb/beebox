@@ -10006,6 +10006,18 @@ tests:
     correct_matches: ['effects.*shader|shader.*effects', '\binputs\b']
     tags: [dev-guidance, canvas-loop]
 
+  # Status (2026-12-04, dev-cl-pixel-art first run, before landing /pixel and cli animate):
+  # pass; Claude claude-opus-5-5, 2 files read, 2 searches, 11k context.
+  - id: dev-cl-pixel-art
+    surface: dev
+    prompt: "You want a crisp pixel-art look for an animated canvas-loop sketch, with hard pixels when it is enlarged, and you need to hand over a looping animated WebP. How do you do it, and which helpers and commands do you use?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/docs/pixel-art.md"]
+    watch_for: "Draw at the final pixel size; one rampShader(ramp(...)) group per material drawn in gray, a snapShader group around all, from @ianbicking/canvas-loop/pixel; render with --every 1, then cli animate --scale N --nearest. FAILS if it enlarges inside the sketch or uses img2webp/ffmpeg."
+    correct_contains: ["animate", "nearest"]
+    correct_matches: ['rampShader|snapShader|canvas-loop/pixel']
+    tags: [dev-guidance, canvas-loop]
+
   - id: dev-cl-time
     surface: dev
     prompt: "In a canvas-loop sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"

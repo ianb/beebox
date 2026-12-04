@@ -83,7 +83,7 @@ at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 - **No async.** No `async`/`await`/`.then`/`new Promise`; runs are synchronous.
 - **Exhaustive switch on `msg.type`.** Name every kind; no `default`. A kind the sketch ignores goes in grouped cases that return the model.
 - **Import only `@ianbicking/canvas-loop`** (types only), its pure helper
-  modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`), and
+  modules (`/motion`, `/random`, `/geometry`, `/color`, `/creature`, `/pixel`), and
   sibling `./<name>-tea.js` helpers.
 
 Lint enforces most of it on `*-tea.ts` (`tea/no-module-state`,
