@@ -1,0 +1,466 @@
+// Nothing stops mattering: an endless row of spinning plates; the man twirls each as it starts to wobble, robots keep planting more.
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+
+export const canvas = { width: 2400, height: 700 };
+
+export const LOOP = 192;
+
+export type Model = { readonly frame: number };
+
+export function init(): Model {
+  return { frame: 0 };
+}
+
+export function update(model: DeepReadonly<Model>, msg: Msg): Model {
+  switch (msg.type) {
+    case "tick":
+      return { frame: msg.frame };
+    case "pointer":
+    case "key":
+    case "wheel":
+    case "pinch":
+    case "param":
+    case "trigger":
+    case "html":
+      return model;
+  }
+}
+
+type P = readonly [number, number];
+type L = { readonly c: Drawing; readonly k: Drawing };
+// Everything one drawing call needs: the view, the boil phase, and the loop phase 0..1.
+type Pen = { readonly v: View; readonly b: number; readonly t: number };
+
+const PAPER = "#f6efdf";
+const INK = "#221d1a";
+const BROWN = "#5b4636";
+const TAU = Math.PI * 2;
+
+const C = {
+  wall: "#cfdad6",
+  floor: "#e6d3a8",
+  red: "#c4462e",
+  teal: "#2e7c84",
+  mustard: "#d9a32a",
+  green: "#6d8c3c",
+  wood: "#d59f5c",
+  cream: "#f4ead2",
+  orange: "#e0793a",
+  blue: "#4d70a8",
+  cardigan: "#8a6f9e",
+  trousers: "#5d6470",
+  skin: "#efc6a0",
+  steel: "#a9aeb0",
+  board: "#ead9b4",
+  shadow: "#6f6a78",
+};
+
+const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1]];
+const lerp = (a: P, b: P, f: number): P => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+const polar = (c: P, r: number, a: number): P => [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r];
+const wave = (pn: Pen, k: number, phase = 0): number => Math.sin(TAU * (pn.t * k + phase));
+
+function seedOf(pts: readonly P[], b: number): number {
+  const h = pts.reduce((acc, [x, y]) => (acc * 31 + Math.round(x * 3) * 17 + Math.round(y * 5)) % 1000003, 7);
+  return h + b * 7919;
+}
+
+const lay = (c: Drawing, k: Drawing): L => ({ c, k });
+const join = (...ls: readonly L[]): L => ({ c: ls.map((l) => l.c), k: ls.map((l) => l.k) });
+const at = (v: View, translate: P, scale: number, l: L): L => ({ c: v.at({ translate, scale }, l.c), k: v.at({ translate, scale }, l.k) });
+
+// Ink marks: each gets a seed from its points and the boil phase, so lines shimmer on twos.
+function inkS(pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, pressure: "taper" | "even" | "press" = "taper"): Style {
+  return { stroke: color, weight: w, brush: "ink", gesture: { pressure, wobble, seed: seedOf(pts, pn.b) } };
+}
+const ln = (pn: Pen, a: P, b: P, w: number, wobble = 1.6, color = INK): Drawing => pn.v.line(a[0], a[1], b[0], b[1], inkS(pn, [a, b], w, wobble, color));
+const cv = (pn: Pen, pts: readonly P[], w: number, wobble = 1.6, color = INK, closed = false): Drawing =>
+  pn.v.curve(pts, closed, inkS(pn, pts, w, wobble, color, closed ? "even" : "taper"));
+const ring = (pn: Pen, c: P, r: number, w: number, wobble = 1.4, color = INK): Drawing =>
+  pn.v.circle(c[0], c[1], r, inkS(pn, [c, [r, w]], w, wobble, color, "even"));
+const outline = (pn: Pen, pts: readonly P[], w: number, wobble = 1.4): Drawing => pn.v.polygon(pts, inkS(pn, pts, w, wobble, INK, "even"));
+const dot = (pn: Pen, c: P, r: number, color = INK): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+
+// Color marks: flat shapes and fat strokes that the wash effect turns into watercolor.
+const tube = (pn: Pen, a: P, b: P, w: number, color: string): Drawing => pn.v.line(a[0], a[1], b[0], b[1], { stroke: color, weight: w, cap: "round" });
+const blob = (pn: Pen, pts: readonly P[], color: string): Drawing => pn.v.polygon(pts, { fill: color });
+const disc = (pn: Pen, c: P, r: number, color: string): Drawing => pn.v.circle(c[0], c[1], r, { fill: color });
+const shade = (pn: Pen, a: P, b: P, w: number, opacity = 0.32): Drawing =>
+  pn.v.line(a[0], a[1], b[0], b[1], { stroke: C.shadow, weight: w, brush: { preset: "wash", opacity }, gesture: { pressure: "taper", faint: true } });
+const hatch = (pn: Pen, x0: number, y0: number, w: number, h: number, step: number, slant: number, weight = 1.1): Drawing =>
+  Array.from({ length: Math.floor(w / step) }, (_, i) => ln(pn, [x0 + i * step, y0 + h], [x0 + i * step + slant, y0], weight, 0.8, BROWN));
+
+
+type Kind = "idle" | "hold" | "push";
+
+// A boxed robot in a hoodie, standing at attention, feet at (0, 0), about 330 tall.
+function toy(pn: Pen, kind: Kind, hoodie: string, phase: number, costume: (h: P) => L): L {
+  const look = 0;
+  const mood = "plain" as Mood;
+  const sway = wave(pn, 1, phase) * 3 + look;
+  const h: P = [sway, mood === "caught" ? -270 : -258];
+  const head: P[] = ([[-36, -36], [36, -38], [38, 32], [-34, 34]] as P[]).map((p) => add(h, p));
+  const body: P[] = [[-42, -214], [42, -216], [44, -104], [-42, -102]];
+  const hips: P[] = [[-28, -102], [28, -102], [26, -82], [-26, -82]];
+  const blinkAt = Math.floor(phase * LOOP) % LOOP;
+  const blink = (Math.round(pn.t * LOOP) - blinkAt + LOOP) % LOOP < 2;
+  const eyes: Record<Mood, (dx: number) => Drawing> = {
+    plain: (dx) => plainEye(dx),
+    sneak: (dx) => [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 4, -9]), 3)],
+    caught: (dx) => [ring(pn, add(h, [dx, -6]), 12, 2.4, 0.6), dot(pn, add(h, [dx, -6]), 2.4)],
+    sheepish: (dx) => cv(pn, [add(h, [dx - 8, -3]), add(h, [dx, -11]), add(h, [dx + 8, -3])], 2.6, 0.3),
+  };
+  const mouths: Record<Mood, () => Drawing> = {
+    plain: () => ln(pn, add(h, [-10, 16]), add(h, [12, 16]), 2),
+    sneak: () => ln(pn, add(h, [-6, 17]), add(h, [8, 15]), 2),
+    caught: () => ring(pn, add(h, [1, 18]), 6, 2.4, 0.4),
+    sheepish: () => cv(pn, [add(h, [-14, 14]), add(h, [-7, 19]), add(h, [0, 14]), add(h, [7, 19]), add(h, [14, 14])], 2, 0.3),
+  };
+  const eye = (dx: number): Drawing => eyes[mood](dx);
+  const plainEye = (dx: number): Drawing =>
+    blink ? ln(pn, add(h, [dx - 7, -4]), add(h, [dx + 7, -4]), 2.4, 0.3) : [ring(pn, add(h, [dx, -6]), 8, 2.2, 0.6), dot(pn, add(h, [dx + 1, -5]), 3)];
+  const ball = add(h, [2 + wave(pn, 3, phase) * 4, -80]);
+  const lShoulder: P = [-46, -202];
+  const rShoulder: P = [46, -202];
+  const arm = (a: P, elbow: P, hand: P): Drawing => {
+    const ang = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+    return [ln(pn, a, elbow, 2.2, 0.5), ln(pn, elbow, hand, 2.2, 0.5), ring(pn, a, 9, 2.4, 0.4), ring(pn, elbow, 6, 2, 0.4), ln(pn, hand, polar(hand, 14, ang - 0.5), 3, 0.3), ln(pn, hand, polar(hand, 14, ang + 0.5), 3, 0.3)];
+  };
+  const armC = (a: P, elbow: P, hand: P): Drawing => [tube(pn, a, elbow, 9, C.steel), tube(pn, elbow, hand, 9, C.steel), disc(pn, a, 9, "#7d8487"), disc(pn, elbow, 6, "#7d8487")];
+  const push = pushAt(pn);
+  const arms: Record<Kind, [P, P, P][]> = {
+    idle: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, [64, -150], [56, -104]]],
+    hold: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, [78, -160], [84, -206 + wave(pn, 2, phase) * 4]]],
+    push: [[lShoulder, [-64, -150], [-56, -104]], [rShoulder, lerp([64, -150], [62, -232], push), lerp([56, -104], [8, -272], push)]],
+  };
+  const a = arms[kind];
+  const lit = (Math.round(pn.t * LOOP) + Math.floor(phase * 12)) % 8 < 4;
+  // Motion: legs stay planted; only the upper body sways a little.
+  const motion: Record<Kind, { bob: number; lean: number; lift: [number, number]; shift: number }> = {
+    idle: { bob: 0, lean: wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    hold: { bob: 0, lean: wave(pn, 1, phase) * 0.02, lift: [0, 0], shift: 0 },
+    push: { bob: 0, lean: 0, lift: [0, 0], shift: 0 },
+  };
+  const m = motion[kind];
+  const dress = costume(h);
+  const hip: P = [m.shift, -84 + m.bob];
+  const leg = (side: number, lift: number): { c: Drawing; k: Drawing } => {
+    const top: P = add(hip, [side * 16, 0]);
+    const foot: P = [side * 18 + (side < 0 ? -lift * 0.3 : lift * 0.3), -16 - lift];
+    const d = Math.hypot(foot[0] - top[0], foot[1] - top[1]);
+    const seg = 36;
+    const mid = lerp(top, foot, 0.5);
+    const bend = Math.sqrt(Math.max(0, seg * seg - (d / 2) ** 2));
+    const knee: P = [mid[0] + bend, mid[1]];
+    const shoe: P[] = [add(foot, [-22 + 4 * side, -2]), add(foot, [20 + 4 * side, -2]), add(foot, [22 + 4 * side, 16]), add(foot, [-24 + 4 * side, 16])];
+    return {
+      c: [tube(pn, top, knee, 10, C.steel), tube(pn, knee, foot, 10, C.steel)],
+      k: [ln(pn, add(top, [-5, 0]), add(knee, [-5, 0]), 1.8, 0.4), ln(pn, add(top, [5, 0]), add(knee, [5, 0]), 1.8, 0.4), ln(pn, add(knee, [-5, 0]), add(foot, [-5, 0]), 1.8, 0.4), ln(pn, add(knee, [5, 0]), add(foot, [5, 0]), 1.8, 0.4), ring(pn, knee, 6, 2, 0.4), pn.v.polygon(shoe, { fill: "#7d8487" }), outline(pn, shoe, 2.4, 0.5)],
+    };
+  };
+  const legs = [leg(-1, m.lift[0]), leg(1, m.lift[1])];
+  const upper = (l: Drawing): Drawing => pn.v.at({ translate: hip }, pn.v.at({ rotate: m.lean }, pn.v.at({ translate: [0, 84] }, l)));
+  return lay(
+    [
+      legs.map((l) => l.c),
+      upper([
+        tube(pn, [0, -226], [0, -212], 14, C.steel),
+        blob(pn, body, hoodie),
+        blob(pn, hips, "#7d8487"),
+        pn.v.rect(-24, -196, 48, 40, { fill: C.cream }),
+        blob(pn, head, C.steel),
+        dress.c,
+        a.map(([s, e, w]) => armC(s, e, w)),
+      ]),
+    ],
+    [
+      legs.map((l) => l.k),
+      upper([
+        outline(pn, body, 3, 1),
+        outline(pn, hips, 2.4, 0.6),
+        ln(pn, [-8, -226], [-8, -214], 1.8, 0.3),
+        ln(pn, [8, -226], [8, -214], 1.8, 0.3),
+        outline(pn, [[-24, -196], [24, -196], [24, -156], [-24, -156]], 2, 0.5),
+        dot(pn, [-12, -184], 5, lit ? C.red : "#5a2a22"),
+        dot(pn, [4, -184], 5, lit ? "#5a2a22" : C.mustard),
+        ln(pn, [-16, -168], [16, -168], 1.4, 0.4),
+        [[-36, -208], [36, -208], [-36, -110], [36, -110]].map(([x, y]) => dot(pn, [x!, y!], 2.4)),
+        [0, 1, 2].map((i) => ln(pn, [-30, -140 + i * 10], [30, -140 + i * 10], 1, 0.6, BROWN)),
+        outline(pn, head, 3),
+        eye(-13),
+        eye(15),
+        mouths[mood](),
+        [0, 1, 2].map((i) => dot(pn, add(h, [[-30, 30, -30][i]!, [-30, -30, 26][i]!]), 2.2)),
+        ln(pn, add(h, [0, -38]), ball, 2),
+        dot(pn, ball, 6, C.red),
+        dress.k,
+        a.map(([s, e, w]) => arm(s, e, w)),
+      ]),
+    ],
+  );
+}
+
+
+type Mood = "plain" | "sneak" | "caught" | "sheepish";
+const WASH = { wash: { edges: 0.7, blotch: 0.35, granulate: 0.5, bleed: 2 }, paper: 0.35 };
+const FONT = "Marker Felt, Chalkboard SE, cursive";
+const HORIZON = 600;
+const CLONE = C.teal;
+// The architect's hand comes up to push the slipping glasses back, once a loop.
+const pushAt = (pn: Pen): number => Math.max(0, Math.sin(TAU * (pn.t - 0.55))) ** 2;
+const slip = (pn: Pen): number => 9 * (1 - pushAt(pn)) * Math.min(1, ((pn.t + 0.45) % 1) * 1.6);
+
+const tilt = (pn: Pen, c: P, rot: number, l: L): L => ({ c: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.c)), k: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.k)) });
+
+
+const NONE = (): L => lay([], []);
+
+// The row of poles drifts left one spacing per loop, because a robot plants a new one at the right
+// end every loop. The man twirls each pole once per loop, left to right, then sprints back.
+const S = 160;
+const B = 3.2;
+const BASE_Y = 600;
+const TOP_Y = 300;
+const FLOOR = 690;
+const PLANT = 0.3;
+const FALL = 1.12;
+const VISITS = 11;
+const tau = (o: number): number => (o + 0.5) / (VISITS + 1);
+const poleX = (o: number, t: number): number => (o + B - t) * S;
+
+/** Loops since this pole was last twirled (or planted). */
+function age(o: number, t: number): number {
+  // The new pole's robot gives its plate a long spin, so it lasts until the man's first visit.
+  if (o === VISITS) return (t - PLANT) * 0.5;
+  if (o >= 0 && o < VISITS && t >= tau(o)) return t - tau(o);
+  if (o >= 0 && o + 1 < VISITS) return t + 1 - tau(o + 1);
+  if (o === VISITS - 1) return (t + 1 - PLANT) * 0.5;
+  return t - o - tau(0);
+}
+
+/** Where the man is: x, how fast he is going, and how raised his twirling arm is. */
+function manAt(t: number): { x: number; speed: number; twirl: number; pole: number } {
+  const X = (o: number): number => poleX(o, tau(o)) - 46;
+  // Find the segment: from visit o (dwell, then move) to visit o + 1; after the last, the dash home.
+  const visits = Array.from({ length: VISITS }, (_, o) => ({ o, at: tau(o), x: X(o) }));
+  const next = [...visits, { o: 0, at: 1 + tau(0), x: X(0) }];
+  const prevLast = { o: VISITS - 1, at: tau(VISITS - 1) - 1, x: X(VISITS - 1) };
+  const all = [prevLast, ...next];
+  let i = 0;
+  while (i < all.length - 1 && !(t >= all[i]!.at && t < all[i + 1]!.at)) i++;
+  const a = all[i]!;
+  const b = all[i + 1] ?? a;
+  const span = b.at - a.at;
+  const u = (t - a.at) / span;
+  const dwell = 0.35;
+  const m = u < dwell ? 0 : (u - dwell) / (1 - dwell);
+  const ease = m * m * (3 - 2 * m);
+  const x = a.x + (b.x - a.x) * ease;
+  const speed = u < dwell ? 0 : ((b.x - a.x) / (span * LOOP * (1 - dwell))) * 6 * m * (1 - m) ;
+  const twirl = u < dwell ? Math.sin((u / dwell) * Math.PI) : 0;
+  return { x, speed, twirl, pole: a.o };
+}
+
+const ICONS = ["gear", "book", "check", "lock"] as const;
+const PLATE_COLORS = [C.red, C.teal, C.mustard, C.blue, C.green, C.orange];
+
+function plateIcon(pn: Pen, c: P, kind: (typeof ICONS)[number]): Drawing {
+  switch (kind) {
+    case "gear":
+      return [ring(pn, c, 7, 2, 0.3), ...[0, 1, 2, 3, 4, 5].map((i) => dot(pn, polar(c, 9, (i / 6) * TAU), 2))];
+    case "book":
+      return [outline(pn, [add(c, [-9, -5]), add(c, [9, -5]), add(c, [9, 5]), add(c, [-9, 5])], 2, 0.3), ln(pn, add(c, [0, -5]), add(c, [0, 5]), 1.6, 0.2)];
+    case "check":
+      return cv(pn, [add(c, [-8, 0]), add(c, [-2, 5]), add(c, [9, -6])], 3, 0.3, C.red);
+    case "lock":
+      return [outline(pn, [add(c, [-7, -1]), add(c, [7, -1]), add(c, [7, 7]), add(c, [-7, 7])], 2, 0.3), pn.v.arc(c[0], c[1] - 1, 5, Math.PI, TAU, inkS(pn, [c], 2, 0.3))];
+  }
+}
+
+// One pole and its spinning plate. The longer since its twirl, the wider the wobble.
+function pole(pn: Pen, o: number, base: P): L {
+  const rawAge = Math.max(0, age(o, pn.t));
+  const a = Math.min(1.1, rawAge);
+  const amp = 0.04 + 0.62 * (a / 1.1) ** 1.6;
+  const seedPhase = (((o * 0.37) % 1) + 1) % 1;
+  const theta = amp * Math.sin(TAU * (pn.t * 14 + seedPhase + o * 0.2));
+  const top: P = [base[0] + theta * 40, TOP_Y + Math.abs(theta) * 8];
+  // Past FALL loops without a twirl, the plate slides off the tip, tumbles down, and shatters.
+  const fallT = (rawAge - FALL) * LOOP; // frames since it slipped
+  const falling = fallT > 0;
+  const H = BASE_Y + 10 - TOP_Y;
+  const drop = falling ? Math.min(H, 1.3 * fallT * fallT) : 0;
+  const landed = falling && drop >= H;
+  const sinceLand = landed ? fallT - Math.sqrt(H / 1.3) : 0;
+  const plateC: P = add(top, [theta * 30 + (falling ? Math.min(70, fallT * 5) : 0), -10 + drop]);
+  const tilt = falling ? 0.5 + fallT * 0.35 : theta * 1.4;
+  // Where it landed stays put on the floor while the row drifts on: the pole's x back at the moment of impact.
+  const landX = base[0] + (sinceLand / LOOP) * S;
+  const impact: P = [(landed ? landX : top[0]) + 70 + 30, BASE_Y + 10];
+  const shardPts = (i: number): P[] => {
+    const spread = Math.min(1, sinceLand / 5);
+    const dx = (i - 3) * 26 * spread + (i - 3) * 6;
+    const hop = sinceLand < 8 ? -Math.sin((sinceLand / 8) * Math.PI) * (20 + (i % 3) * 14) : 0;
+    const c: P = [impact[0] + dx, impact[1] + 6 + hop + (i % 2) * 6];
+    return [add(c, [-12, 4]), add(c, [2, -8 - (i % 3) * 3]), add(c, [12, 5])];
+  };
+  const color = PLATE_COLORS[((o % PLATE_COLORS.length) + PLATE_COLORS.length) % PLATE_COLORS.length]!;
+  const spin = pn.t * TAU * 24 + o;
+  const rim = (r: number, a2: number): P => [Math.cos(a2) * r, Math.sin(a2) * r * 0.28];
+  const plate = (l: L): L => tilt0(pn, plateC, tilt, l);
+  const kind = ICONS[(((o + 40) % 4) + 4) % 4]!;
+  const blur = amp > 0.25 && !falling ? [ln(pn, add(plateC, [-58, -14]), add(plateC, [-70, -22]), 1.4, 1, BROWN), ln(pn, add(plateC, [58, -14]), add(plateC, [70, -22]), 1.4, 1, BROWN)] : [];
+  const shards = landed
+    ? lay(
+        [0, 1, 2, 3, 4, 5, 6].map((i) => blob(pn, shardPts(i), i % 2 ? C.cream : color)),
+        [
+          [0, 1, 2, 3, 4, 5, 6].map((i) => outline(pn, shardPts(i), 1.8, 0.4)),
+          sinceLand < 14 ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ln(pn, polar(impact, 34, Math.PI + (i / 7) * Math.PI), polar(impact, 34 + 30 * Math.min(1, sinceLand / 4), Math.PI + (i / 7) * Math.PI), 2.4, 0.4, C.red)) : [],
+          sinceLand < 30 ? pn.v.text("CRASH!", { x: impact[0], y: impact[1] - 110 - Math.min(20, sinceLand * 2) }, { font: FONT, size: 48, fill: C.red, align: "center", valign: "middle" }) : [],
+        ],
+      )
+    : NONE();
+  if (landed) return join(lay([tube(pn, base, top, 8, C.steel)], [ln(pn, base, top, 2.2, 0.8)]), shards);
+  return join(
+    lay([tube(pn, base, top, 8, C.steel)], [ln(pn, base, top, 2.2, 0.8), pn.v.ellipse(base[0], base[1] + 4, 18, 5, { fill: "#5b4636" })]),
+    plate(lay(
+      [pn.v.ellipse(0, 0, 50, 15, { fill: C.cream }), pn.v.ellipse(0, -2, 38, 10, { fill: color })],
+      [pn.v.ellipse(0, 0, 50, 15, inkS(pn, [[o, 1]], 2.4, 0.6, INK, "even")), dot(pn, rim(44, spin), 4), dot(pn, rim(44, spin + Math.PI), 3, BROWN), pn.v.at({ scale: [1, 0.45] }, plateIcon(pn, [0, -4], kind))],
+    )),
+    lay([], [blur, amp > 0.3 ? pn.v.text("!", { x: plateC[0] + 30, y: plateC[1] - 46 }, { font: FONT, size: 40, fill: C.red, align: "center", valign: "middle" }) : []]),
+  );
+}
+
+const tilt0 = (pn: Pen, c: P, rot: number, l: L): L => ({ c: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.c)), k: pn.v.at({ translate: c }, pn.v.at({ rotate: rot }, l.k)) });
+
+// The man: bearded, round glasses, cardigan, running between poles with one arm up to twirl.
+function runner(pn: Pen, m: { x: number; speed: number; twirl: number }, poleTop: P): L {
+  const run = Math.min(1, Math.abs(m.speed) / 30);
+  const dir = Math.sign(m.speed) || 1;
+  const ph = pn.t * TAU * 18;
+  const lean = dir * run * 0.25;
+  const hip: P = [0, -120];
+  const legs = [0, Math.PI].map((o) => {
+    const s = Math.sin(ph + o) * run;
+    const knee: P = [s * 45 + dir * 20 * run, -62 - Math.max(0, Math.cos(ph + o)) * 20 * run];
+    const foot: P = [s * 80, -Math.max(0, Math.cos(ph + o)) * 40 * run];
+    return { knee, foot };
+  });
+  const h: P = [dir * run * 30, -330 + Math.abs(Math.sin(ph)) * 8 * run];
+  const shoulder: P = [dir * run * 18 + 30, -262];
+  const reach: P = [poleTop[0] - m.x, poleTop[1] - FLOOR];
+  const up = m.twirl;
+  const hand: P = up > 0.05 ? lerp(add(shoulder, [40, 40]), reach, Math.min(1, up * 1.6)) : add(shoulder, [-dir * 70 * run + 30, 60 - 40 * run]);
+  const elbow: P = lerp(shoulder, hand, 0.5);
+  const elbowOut: P = add(elbow, [30, 10]);
+  const back: P = add([-30, -262], [-dir * 60 * run - 20, 50 - 50 * run]);
+  const body: P[] = [[-30, -276], [30, -276], [58, -254], [70, -180], [68, -116], [0, -108], [-64, -116], [-66, -180], [-56, -254]];
+  const flap = run * Math.sin(ph * 2) * 10;
+  const twirlMarks = up > 0.3 ? [0, 1, 2].map((i) => cv(pn, [add(reach, polar([0, 0], 30 + i * 8, -0.6 + i * 0.2)), add(reach, polar([0, 0], 34 + i * 8, 0.2 + i * 0.2)), add(reach, polar([0, 0], 30 + i * 8, 1 + i * 0.2))], 1.6, 0.6, BROWN)) : [];
+  return lay(
+    [
+      shade(pn, [-90, 4], [90, 4], 30),
+      legs.map((l, i) => [tube(pn, add(hip, [i ? 14 : -14, 0]), l.knee, 26, i ? "#4b5260" : C.trousers), tube(pn, l.knee, l.foot, 24, i ? "#4b5260" : C.trousers)]),
+      pn.v.at({ rotate: lean }, [
+        pn.v.curve(body.map(([x, y]) => [x - (y > -150 ? dir * flap : 0), y] as P), true, { fill: C.cardigan }),
+        tube(pn, [-50, -250], back, 22, C.cardigan),
+        tube(pn, shoulder, elbowOut, 22, C.cardigan),
+        tube(pn, elbowOut, hand, 20, C.cardigan),
+        disc(pn, back, 12, C.skin),
+        disc(pn, h, 38, C.skin),
+        blob(pn, [add(h, [-34, 4]), add(h, [34, 4]), add(h, [26, 44]), add(h, [0, 58]), add(h, [-26, 44])], "#6b4a33"),
+      ]),
+      disc(pn, hand, 13, C.skin),
+    ],
+    [
+      legs.map((l, i) => [cv(pn, [add(hip, [i ? 14 : -14, 0]), l.knee, l.foot], 2.4, 0.8), pn.v.ellipse(l.foot[0] + 12 * (Math.sign(m.speed) || 1), l.foot[1] - 4, 26, 10, { fill: INK })]),
+      pn.v.at({ rotate: lean }, [
+        cv(pn, body.map(([x, y]) => [x - (y > -150 ? dir * flap : 0), y] as P), 3, 1.4, INK, true),
+        [-230, -205, -180].map((y) => dot(pn, [4, y], 3)),
+        cv(pn, [[-50, -250], back], 3),
+        ring(pn, h, 38, 3),
+        cv(pn, [add(h, [-36, -8]), add(h, [-30, -40]), add(h, [-6, -46]), add(h, [20, -44]), add(h, [38, -16])], 4, 2.5),
+        [0, 1, 2, 3, 4, 5].map((i) => ln(pn, add(h, [-24 + i * 10, 18]), add(h, [-28 + i * 11, 50 - Math.abs(i - 2.5) * 4]), 1.4, 1.2, "#3b2a1f")),
+        ring(pn, add(h, [-14, -6]), 10, 2),
+        ring(pn, add(h, [14, -6]), 10, 2),
+        ln(pn, add(h, [-4, -6]), add(h, [4, -6]), 1.6),
+        dot(pn, add(h, [-12 + dir * 3, -6]), 2.5),
+        dot(pn, add(h, [16 + dir * 3, -6]), 2.5),
+        ring(pn, add(h, [0, 24]), 6 + run * 3, 2.2, 0.3),
+        cv(pn, [shoulder, elbowOut, hand], 3),
+        // sweat drops when sprinting
+        run > 0.6 ? [dot(pn, add(h, [-dir * 50, -30]), 4, C.blue), dot(pn, add(h, [-dir * 64, -10]), 3, C.blue)] : [],
+      ]),
+      ring(pn, hand, 13, 2.4),
+      twirlMarks,
+    ],
+  );
+}
+
+// The robot that brings the next pole: walks in from the right, plants it, gives the plate a twirl, walks off.
+function bringer(pn: Pen): { robot: L; carried: L | undefined } {
+  const t = pn.t;
+  const plantX = poleX(VISITS, PLANT);
+  const standX = plantX + 80;
+  const x = t < 0.05 ? 2700 : t < 0.25 ? 2700 + (standX - 2700) * ((t - 0.05) / 0.2) : t < 0.42 ? standX - (t - PLANT) * S * (t > PLANT ? 1 : 0) : standX - (0.42 - PLANT) * S + (t - 0.42) * 1800;
+  const robot = at(pn.v, [x, FLOOR], 0.85, toy(pn, t < PLANT ? "hold" : "push", C.orange, 0.3, NONE));
+  if (t >= PLANT) return { robot, carried: undefined };
+  const base: P = [x - 60, BASE_Y - 40];
+  return { robot, carried: pole(pn, VISITS, base) };
+}
+
+function stage(pn: Pen): Drawing {
+  const v = pn.v;
+  const drift = pn.t * S;
+  const boards = Array.from({ length: 8 }, (_, i) => ln(pn, [0, 610 + i * 22], [2400, 612 + i * 22], 1.2, 2, BROWN));
+  const folds = Array.from({ length: 30 }, (_, i) => {
+    const x = (((i * 110 - drift * 0.3) % 3300) + 3300) % 3300 - 200;
+    return ln(pn, [x, 60], [x + 10, 200], 1.6, 2, "#7a2a20");
+  });
+  return [
+    v.group({ effects: { wash: { edges: 0.5, blotch: 0.45, granulate: 0.25, bleed: 3 }, paper: 0.25 } }, [
+      v.rect(0, 0, 2400, 600, { fill: "#3a3550" }),
+      v.rect(0, 0, 2400, 200, { fill: "#a8352a" }),
+      v.polygon([[0, 600], [2400, 600], [2400, 800], [0, 800]], { fill: "#c79a62" }),
+    ]),
+    folds,
+    cv(pn, Array.from({ length: 25 }, (_, i) => [i * 100, 200 + (i % 2) * 18] as P), 3, 1.5, "#5a1a14"),
+    ln(pn, [0, 600], [2400, 602], 2.4, 3, BROWN),
+    boards,
+  ];
+}
+
+export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  const f = model.frame % LOOP;
+  const pn: Pen = { v, b: Math.floor(f / 2) % 3, t: f / LOOP };
+  const paint = (l: L): Drawing => [v.group({ effects: WASH }, l.c), l.k];
+  const m = manAt(pn.t);
+  const offsets = Array.from({ length: VISITS + 4 }, (_, i) => i - 3).filter((o) => o < VISITS || pn.t >= PLANT);
+  const poles = offsets.map((o) => ({ o, x: poleX(o, pn.t) })).filter((p) => p.x > -120 && p.x < 2520);
+  const target = poles.find((p) => p.o === m.pole);
+  const targetTop: P = [target?.x ?? m.x, TOP_Y];
+  const b = bringer(pn);
+  const spot = v.ellipse(m.x, FLOOR - 10, 180, 36, { fill: "rgba(255,240,180,0.35)" });
+  return [
+    v.background(PAPER),
+    v.at({ translate: [0, -70] }, v.paper({ scale: 3, contrast: 0.7 }, [
+      stage(pn),
+      spot,
+      poles.map((p) => paint(pole(pn, p.o, [p.x, BASE_Y]))),
+      b.carried === undefined ? [] : paint(b.carried),
+      paint(b.robot),
+      // A robot with a tall stack of fresh plates, waiting to hand over more.
+      paint(at(v, [2180, FLOOR + 40], 0.8, toy(pn, "hold", C.green, 0.7, (hd) => lay(
+        Array.from({ length: 7 }, (_, i) => pn.v.ellipse(hd[0] + 90, -190 - i * 12, 44, 12, { fill: i % 2 ? C.cream : C.mustard })),
+        Array.from({ length: 7 }, (_, i) => pn.v.ellipse(hd[0] + 90, -190 - i * 12, 44, 12, inkS(pn, [[i, 2]], 2, 0.6, INK, "even"))),
+      )))),
+      // A small robot sweeping up the plates that did not make it.
+      paint(at(v, [180, FLOOR + 50], 0.6, toy(pn, "push", C.blue, 0.1, NONE))),
+      paint(lay(
+        [0, 1, 2, 3, 4].map((i) => blob(pn, [[90 + i * 22, FLOOR + 40], [104 + i * 22, FLOOR + 32], [112 + i * 22, FLOOR + 44]], i % 2 ? C.cream : C.red)),
+        [0, 1, 2, 3, 4].map((i) => outline(pn, [[90 + i * 22, FLOOR + 40], [104 + i * 22, FLOOR + 32], [112 + i * 22, FLOOR + 44]], 1.6, 0.4)),
+      )),
+      paint(at(v, [m.x, FLOOR], 1, runner(pn, m, targetTop))),
+    ])),
+  ];
+}
