@@ -9,7 +9,8 @@ discovered-in: worktree-retrospective — retrospective 20261204-024949
 ---
 
 The transcription actor's input exposes neither a mic factory nor a staging
-sink, so a test cannot run the real actor with fakes for either. In
+sink, so a test cannot inject fakes for either through the actor input. Module
+substitution with `t.mockImport` is the only route today. In
 `beebox/src/frontend/src/machines/realtime-transcription-live/transcription-actor.ts`,
 `TranscriptionSession` constructs `MicCapture` inline (line 308) and passes the
 module constant `VOICE_STAGING_SINK` (line 67, built from the queue imports at
