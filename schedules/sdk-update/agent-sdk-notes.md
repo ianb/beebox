@@ -33,18 +33,18 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.333`, Codex `0.172.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.334`, Codex `0.172.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.335` (SDK), `2.1.335` (Claude Code), `0.173.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.336` (SDK), `2.1.336` (Claude Code), `0.173.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
-  to `0.3.332` / `0.172.0` on 2026-11-26. Agent SDK to `0.3.333` on 2026-12-02. Next: `0.3.334`
-  (2026-12-03T18:58Z), Codex `0.173.0` (2026-12-04T02:16Z), `0.3.335`
-  (2026-12-04T21:55Z). Codex memory v2
+  to `0.3.332` / `0.172.0` on 2026-11-26. Agent SDK to `0.3.333` on 2026-12-02 and `0.3.334` on 2026-12-03. Next:
+  Codex `0.173.0` (2026-12-04T02:16Z), `0.3.335` (2026-12-04T21:55Z), `0.3.336`
+  (2026-12-05T18:12Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -80,6 +80,22 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
+### 0.3.336 / Claude Code 2.1.336 — pending (published 2026-12-03T18:12Z)
+
+- **SDK:** `query()` now carries the error's text when a background agent
+  reports back after a failed turn; `PermissionDecisionClassification` gains
+  `config`; SDK-hosted Remote Control resends rejected uploads in smaller parts.
+- **RUNTIME:** subagents and `/clear` no longer wait 30 s before their first
+  request in folders with a very slow `git status`; HTTP MCP tools no longer
+  take up to 25 s to appear; a resumed conversation no longer misses its last
+  messages after a crash with feature flags off; a message stopped right after
+  sending is no longer lost in SDK sessions. `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS`
+  is new for SDK background shells.
+- **HARNESS:** exiting a worktree session no longer hangs up to 10 minutes on
+  slow git; a line says when automatic compaction gives up.
+- **Action:** Settled path; takeable 2026-12-05T18:12Z.
+- **Sources:** [SDK 0.3.336](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03336), [Claude Code 2.1.336](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21336)
+
 ### Codex 0.173.0 — pending (published 2026-12-02T02:16Z)
 
 Shares MCP connections by default and supports older local servers that need
@@ -105,7 +121,7 @@ stalls. Nothing beebox must adjust.
 - **Action:** Settled path; takeable 2026-12-04T21:55Z.
 - **Sources:** [SDK 0.3.335](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03335), [Claude Code 2.1.335](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21335)
 
-### 0.3.334 / Claude Code 2.1.334 — pending (published 2026-12-01T18:58Z)
+### 0.3.334 / Claude Code 2.1.334 — APPLIED 2026-12-03 (published 2026-12-01T18:58Z)
 
 - **RUNTIME behavior change:** auto-compact's per-model default moves to about
   400K tokens on most 1M-context models (rolling out); long beebox chats will
@@ -121,7 +137,7 @@ stalls. Nothing beebox must adjust.
   commit only its branch had; worktrees no longer start from the wrong branch
   after Claude moves into another repository; `/cd` loads the new folder's
   CLAUDE.md after leaving a worktree.
-- **Action:** Settled path; takeable 2026-12-03T18:58Z.
+- **Action:** Applied 2026-12-03. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.334, `pnpm -C beebox test` (16,545 pass, 4 fail, 8 skip with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; `browser/host/start.e2e.test.ts` passed alone, the rest are the known card-shot os error 35 and `issues/bugs/2026-12-02-figure-gpu-test-fails-canvas-loop-marked.md`).
 - **Sources:** [SDK 0.3.334](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03334), [Claude Code 2.1.334](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21334)
 
 ### 0.3.333 / Claude Code 2.1.333 — APPLIED 2026-12-02 (published 2026-11-30T19:07Z)
