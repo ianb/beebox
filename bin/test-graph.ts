@@ -5,8 +5,10 @@
  *   node --import tsx bin/test-graph.ts <file>             # which tests import <file>
  *   node --import tsx bin/test-graph.ts --no-cache         # ignore the cached graph
  *
- * The esbuild pass over ~630 entrypoints measures ~2.5s, so a successful build
- * is cached under a key over the mtime/size of every file it read (see
+ * One esbuild pass bundles a synthetic entry that imports every test (1,549 on
+ * 2026-12-05: ~0.7s, ~1 GB peak for the process tree), and each test's deps are
+ * its closure over the metafile's import records. A successful build is cached
+ * under a key over the mtime/size of every file it read (see
  * test-graph-cache.ts); `--no-cache` forces the build.
  *
  * Two load-bearing properties: ambiguity is ADDITIVE (every candidate becomes
@@ -19,6 +21,7 @@ import { build, type Metafile, type BuildFailure, type Plugin, type PluginBuild 
 import { realpathSync } from "node:fs";
 import { relative, resolve, dirname, join } from "node:path";
 import { candidateFiles, isRelative } from "./lib/resolve-rules.ts";
+import { importClosure } from "./test-graph-closure.ts";
 import {
   cacheFile,
   changedBetween,
@@ -123,6 +126,21 @@ function resolutionPlugin(internals: GraphInternals, config: GraphConfig): Plugi
   };
 }
 
+
+/** At most this many of esbuild's errors are printed. */
+const SHOWN_ERRORS = 5;
+
+/** Why the graph is empty, on stderr: the caller is about to run every test. */
+function reportHardFailure(failure: BuildFailure): void {
+  console.error(
+    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is marked unresolved`,
+  );
+  for (const error of failure.errors.slice(0, SHOWN_ERRORS)) {
+    const where = error.location === null ? "" : `${error.location.file}:${String(error.location.line)}: `;
+    console.error(`  ${where}${error.text}`);
+  }
+}
+
 function isBuildFailure(e: unknown): e is BuildFailure {
   return typeof e === "object" && e !== null && "errors" in e;
 }
@@ -165,7 +183,19 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
   let hardFailure = false;
   try {
     const result = await build({
-      entryPoints: entrypoints,
+      // One synthetic entry importing every test, so esbuild emits each module
+      // once. With every test as its own entrypoint and `write: false`, it held
+      // one whole bundle per test in memory — 20 GB at 1,549 entrypoints
+      // (issue 2026-12-05). `splitting` would also emit modules once, but it
+      // rejects `export * from "<package>"` across chunks. The graph comes
+      // from the metafile's import records (`importClosure`), not the output.
+      stdin: {
+        contents: entrypoints.map((entry) => `import ${JSON.stringify(entry)};`).join("\n"),
+        // No `sourcefile`: the default key, `<stdin>`, cannot collide with a
+        // real file's metafile input.
+        resolveDir: config.packageRoot,
+        loader: "ts",
+      },
       bundle: true,
       packages: "external",
       write: false,
@@ -173,8 +203,7 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
       platform: "node",
       format: "esm",
       logLevel: "silent",
-      outdir: join(config.repoRoot, ".test-graph-out"),
-      outbase: config.packageRoot,
+      outfile: join(config.repoRoot, ".test-graph-out.mjs"),
       absWorkingDir: config.packageRoot,
       jsx: "automatic",
       resolveExtensions: [".ts", ".tsx", ".mjs", ".js", ".jsx", ".json"],
@@ -185,30 +214,35 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
   } catch (e) {
     if (!isBuildFailure(e)) throw e;
     // Something the plugin's fail-open did not cover (an unreadable entrypoint,
-    // say). No metafile means no graph, so every entrypoint is
-    // unresolved and every caller runs everything. The safe direction.
+    // say). No metafile means no graph, so every entrypoint is unresolved and
+    // every caller runs everything: the safe direction, but a full-suite run
+    // the caller did not ask for, so it says why.
     hardFailure = true;
     metafile = undefined;
+    reportHardFailure(e);
   }
 
   const buildMs = performance.now() - started;
   const toRepoRel = (p: string): string =>
     relative(config.repoRoot, resolve(config.packageRoot, p));
 
+  const entrySet = new Set(entrypoints.map(toRepoRel));
   const tests = new Map<string, Set<string>>();
   const universe = new Set<string>();
   if (metafile !== undefined) {
-    for (const output of Object.values(metafile.outputs)) {
-      if (output.entryPoint === undefined) continue;
+    for (const input of Object.keys(metafile.inputs)) {
+      const entry = toRepoRel(input);
+      if (!entrySet.has(entry)) continue;
       const deps = new Set<string>();
-      for (const input of Object.keys(output.inputs)) {
-        if (input.includes("node_modules")) continue;
-        const rel = toRepoRel(input);
+      for (const dep of importClosure({ inputs: metafile.inputs, root: config.packageRoot }, input)) {
+        // `<stdin>`, `<data:…>` and other virtual inputs are not repo files.
+        if (dep.startsWith("<") || dep.includes("node_modules")) continue;
+        const rel = toRepoRel(dep);
         if (rel.startsWith("..")) continue;
         deps.add(rel);
         universe.add(rel);
       }
-      tests.set(toRepoRel(output.entryPoint), deps);
+      tests.set(entry, deps);
     }
   }
 
@@ -337,38 +371,6 @@ export async function buildGraphCached(
 /** The beebox graph. */
 export async function buildGraph(options?: CacheOptions): Promise<TestGraph> {
   return buildGraphCached(beeboxConfig(), options);
-}
-
-/**
- * The repo files esbuild bundles into `beebox/dist/cli.mjs`.
- *
- * A test that execs the bundle has no import edge to anything in it, and the
- * bundle is not `src/cli/**`: `src/scripts/build-cli/build/bundle.ts` bundles `src/cli/entry/run.ts`
- * transitively, which reads 932 files across nearly every `src/` subtree. The
- * selector needs the real set to decide whether a change reaches such a test
- * (plan revision 2026-08-25, mechanism B). Mirrors that script's build options;
- * ~100ms.
- */
-export async function cliBundleInputs(): Promise<Set<string>> {
-  const result = await build({
-    entryPoints: [join(PACKAGE_ROOT, "src/cli/entry/run.ts")],
-    bundle: true,
-    packages: "external",
-    write: false,
-    metafile: true,
-    platform: "node",
-    format: "esm",
-    target: "node22",
-    logLevel: "silent",
-    absWorkingDir: REPO_ROOT,
-  });
-  const inputs = new Set<string>();
-  for (const input of Object.keys(result.metafile.inputs)) {
-    if (input.includes("node_modules")) continue;
-    const rel = relative(REPO_ROOT, resolve(REPO_ROOT, input));
-    if (!rel.startsWith("..")) inputs.add(rel);
-  }
-  return inputs;
 }
 
 async function main(): Promise<void> {

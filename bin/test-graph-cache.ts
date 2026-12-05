@@ -1,7 +1,7 @@
 /**
  * Content-keyed cache for the derived test->source import graph.
  *
- * The esbuild pass over ~630 entrypoints costs ~2.5-3s, and `pnpm test:changed`
+ * The esbuild pass over every entrypoint costs about a second, and `pnpm test:changed`
  * paid it on every iteration even when it selected nothing. The graph is a pure
  * function of the files it reads, so a key over those files' (path, mtime,
  * size) turns the warm case into a stat sweep — ~2,400 stats measure ~20ms.
@@ -63,6 +63,7 @@ const CHECKOUT_ROOT = resolve(BIN_DIR, "..");
 function toolchainPaths(): string[] {
   return [
     join(BIN_DIR, "test-graph.ts"),
+    join(BIN_DIR, "test-graph-closure.ts"),
     join(BIN_DIR, "test-graph-cache.ts"),
     join(BIN_DIR, "test-graph-query.ts"),
     join(BIN_DIR, "test-tiers.ts"),

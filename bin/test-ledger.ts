@@ -25,11 +25,9 @@ import { signalNumber, terminateChild } from "./child-signals.js";
 import { availableParallelism } from "node:os";
 import { currentHostBlockers, pressureDecision, readMemoryPressure } from "./host-pressure.js";
 import { gitBranch, gitCommonDir } from "./lib/git.js";
-import { changedPaths } from "./test-git.js";
 import { renderReport } from "./test-ledger-report.js";
 import {
-  computeGraph,
-  recordRun,
+  recordRunWithin,
   type RunContext,
   type RunMode,
 } from "./test-ledger-store.js";
@@ -58,13 +56,6 @@ import {
 // `schedules/full-suite/run.ts` reach the store through this module, which is
 // the ledger's public name.
 export { appendLedgerRecord, readRecords } from "./test-ledger-store.js";
-
-class LedgerTimeoutError extends Error {
-  constructor(ms: number) {
-    super(`ledger bookkeeping exceeded ${ms}ms`);
-    this.name = "LedgerTimeoutError";
-  }
-}
 
 async function runWrapped(command: string[], context: RunContext): Promise<number> {
   const [executable, ...args] = command;
@@ -223,17 +214,11 @@ async function runUnderSlot(input: {
   const exitCode = signal !== null ? 128 + signalNumber(signal) : (code ?? 1);
 
   try {
-    await withTimeout(LEDGER_BUDGET_MS, async () => {
-      const base = input.context.base;
-      const changed = changedPaths(base === null ? {} : { base });
-      recordRun({
-        tapOutput: output,
-        changed,
-        exitCode,
-        context: input.context,
-        concurrency: input.concurrency,
-        graph: await computeGraph(changed),
-      });
+    await recordRunWithin(LEDGER_BUDGET_MS, {
+      tapOutput: output,
+      exitCode,
+      context: input.context,
+      concurrency: input.concurrency,
     });
   } catch (e) {
     // The ledger gates nothing, and that has to include liveness: the graph
@@ -248,19 +233,6 @@ async function runUnderSlot(input: {
 
 /** Ledger bookkeeping runs after the suite; it may never become the long pole. */
 const LEDGER_BUDGET_MS = 60_000;
-
-async function withTimeout(ms: number, fn: () => Promise<void>): Promise<void> {
-  let timer: NodeJS.Timeout | undefined;
-  const expiry = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new LedgerTimeoutError(ms)), ms);
-    timer.unref();
-  });
-  try {
-    await Promise.race([fn(), expiry]);
-  } finally {
-    if (timer !== undefined) clearTimeout(timer);
-  }
-}
 
 interface StreamResult {
   code: number | null;

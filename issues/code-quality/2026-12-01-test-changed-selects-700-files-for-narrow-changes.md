@@ -1,6 +1,7 @@
 ---
 title: "test:changed selects about 700 test files for a narrow change to a widely imported module"
-workstream: unattached
+workstream: test-select-memory
+needs: [decision]
 area: beebox
 labels: [testing, dev-tooling]
 filed-by: agent
@@ -26,3 +27,51 @@ to learn which rule drives the count before changing it.
 
 Evidence: `canvas-brushes/20261128T135326Z-landed.md`,
 `canvas-brushes/20261130T070945Z-implemented.md`.
+
+## Findings (2026-12-05)
+
+Replaying the commits with the current selector and graph shows that the count
+comes from real import fan-in through two aggregator modules. The `bin/lib`
+spawner rule is not the cause.
+
+| Diff | Selected | Largest reason |
+| --- | --- | --- |
+| `c6b886fc4` (`bbx figure diff`, 10 paths) | 719 | 714 import `beebox/src/schemas/figure.ts` |
+| `930418362` (stills timeout, 2 paths) | 239 | 226 import `…/package-docs/bbx-commands-figure.ts` |
+| `369676d5d` (knip sweep, 14 paths) | 366 | 302 import `beebox/src/webapp/views/compiler/sources.ts` |
+| `cd0cb2b1b` (`bin/lib` only, 8 paths) | 49 | 46 `bin/` spawners via the shared `lib` unit |
+
+- `beebox/src/schemas.ts` statically imports all 65 schemas, and every test
+  that loads cards imports it. Each such test evaluates `figure.ts`, so a
+  module-level error there would break all 714.
+- The test server (`test/helpers/test-server.ts`) loads the app, which loads
+  the chat session registry. `core/chat/session/run/start-run.ts` imports the
+  docs generator (`docs-gen/generate/core.ts` → `box-docs.ts` →
+  `package-docs/bbx-commands.ts`), which imports every command's docs. Every
+  test that starts a test server reaches them, 226 tests in all.
+- The `bin/lib` rule adds about 46 tests per change, not hundreds.
+
+Since 2026-12-05 the graph counts imports before tree-shaking (issue
+`2026-12-05-test-graph-build-uses-many-gigabytes`), which adds about 8% edges.
+None of the drivers above changed.
+
+## Options (for a decision)
+
+1. **Keep the rule.** These edges are real runtime edges, and selection stays
+   sound. The cost is about 10 minutes for a change to a schema or command
+   doc.
+2. **Break the fan-in in code.** If the docs generator reached a chat run
+   through an injected provider, the test-server tests would stop reaching
+   the command docs. A dynamic `import()` still counts as an edge, so the
+   import has to leave the module graph. This keeps the rule sound, but it
+   changes product code, one aggregator at a time.
+3. **Treat aggregators as leaves.** A change to a module that a registry
+   imports would select only tests that import it by another path, plus tests
+   that name the registry. This is the largest cut (719 → roughly 10 for the
+   figure diff). Its cost is a class of misses: an error at module load in one
+   schema would pass `test:changed`, and only the hourly full suite on `main`
+   would catch it.
+
+Lean: option 2 for the docs chain, because most server tests never start a chat run,
+and option 1 for the schema registry until the ledger shows a cost worth
+option 3's misses.
