@@ -170,6 +170,9 @@ export function appendLedgerRecord(input: {
 export async function computeGraph(changed: string[]): Promise<GraphView | null> {
   try {
     const graph = await buildGraph();
+    // A failed build has no tests at all. An empty view would record every
+    // failure as unimplicated; null records them as unknown.
+    if (graph.tests.size === 0 && graph.unresolved.size > 0) return null;
     return {
       implicated: implicatedTests({ graph, changed }),
       accounted: isAccounted({ graph, changed }),
@@ -190,16 +193,21 @@ class LedgerTimeoutError extends Error {
 /**
  * {@link recordRun} for a finished run, after reading the changed paths and the
  * graph, within `ms`. A timeout rejects with the step that was running, so a
- * missing record names its cause; the work itself is not canceled.
+ * missing record names its cause. The work is not canceled, but it writes
+ * nothing once the deadline has passed.
  */
 export async function recordRunWithin(
   ms: number,
   run: Omit<Parameters<typeof recordRun>[0], "changed" | "graph">,
 ): Promise<void> {
   let step = "reading the changed paths";
+  let expired = false;
   let timer: NodeJS.Timeout | undefined;
   const expiry = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new LedgerTimeoutError(ms, step)), ms);
+    timer = setTimeout(() => {
+      expired = true;
+      reject(new LedgerTimeoutError(ms, step));
+    }, ms);
     timer.unref();
   });
   const work = async (): Promise<void> => {
@@ -207,6 +215,8 @@ export async function recordRunWithin(
     const changed = changedPaths(base === null ? {} : { base });
     step = "building the test graph (`node --import tsx bin/test-graph.ts --no-cache` times it)";
     const graph = await computeGraph(changed);
+    // The caller already printed "not recorded"; a late record would contradict it.
+    if (expired) return;
     step = "writing the record";
     recordRun({ ...run, changed, graph });
   };

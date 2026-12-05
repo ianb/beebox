@@ -228,8 +228,35 @@ test("a failed build leaves every test unresolved and says why", async (t) => {
       assert.equal(graph.tests.size, 0);
       assert.deepEqual([...graph.unresolved].toSorted(), ["pkg/test/bad.test.ts", "pkg/test/fine.test.ts"]);
       const printed = errors.mock.calls.map((call) => String(call.arguments[0])).join("\n");
-      assert.match(printed, /selection runs the full suite/);
+      assert.match(printed, /every test is marked unresolved/);
       assert.match(printed, /bad\.test\.ts:1:/);
+    },
+  );
+});
+
+test("a computed import's matched files are edges", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ["const name = String(Date.now());", "await import(`../src/plugin-${name}.ts`);"].join("\n"),
+      "src/plugin-one.ts": 'import { leaf } from "./leaf.js";\nexport const one = leaf;\n',
+      "src/leaf.ts": "export const leaf = 1;\n",
+    },
+    (graph) => {
+      assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "src/plugin-one.ts", "test/a.test.ts"]);
+    },
+  );
+});
+
+test("a real file named like the synthetic entry keeps its own edges", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": 'import "../test-graph-entry.ts";\n',
+      "test/b.test.ts": "export const b = 1;\n",
+      "test-graph-entry.ts": 'import "./src/leaf.ts";\n',
+      "src/leaf.ts": "export const leaf = 1;\n",
+    },
+    (graph) => {
+      assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "test-graph-entry.ts", "test/a.test.ts"]);
     },
   );
 });

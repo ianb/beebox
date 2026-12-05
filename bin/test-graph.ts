@@ -21,6 +21,7 @@ import { build, type Metafile, type BuildFailure, type Plugin, type PluginBuild 
 import { realpathSync } from "node:fs";
 import { relative, resolve, dirname, join } from "node:path";
 import { candidateFiles, isRelative } from "./lib/resolve-rules.ts";
+import { importClosure } from "./test-graph-closure.ts";
 import {
   cacheFile,
   changedBetween,
@@ -125,33 +126,6 @@ function resolutionPlugin(internals: GraphInternals, config: GraphConfig): Plugi
   };
 }
 
-/**
- * A function from a metafile input path to every input it reaches through
- * import records, itself included.
- *
- * This is the import graph, before tree-shaking: a file the test imports but
- * whose exports it never uses is still a dep. That is a superset of the
- * per-test bundle inputs the graph used to read, which is the safe direction.
- * Dynamic `import()` and `require()` are import records too, so they count.
- */
-export function importClosures(inputs: Metafile["inputs"]): (start: string) => Set<string> {
-  const memo = new Map<string, Set<string>>();
-  return (start: string): Set<string> => {
-    const cached = memo.get(start);
-    if (cached !== undefined) return cached;
-    const seen = new Set<string>([start]);
-    const stack = [start];
-    for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
-      for (const record of inputs[current]?.imports ?? []) {
-        if (record.external === true || seen.has(record.path)) continue;
-        seen.add(record.path);
-        stack.push(record.path);
-      }
-    }
-    memo.set(start, seen);
-    return seen;
-  };
-}
 
 /** At most this many of esbuild's errors are printed. */
 const SHOWN_ERRORS = 5;
@@ -159,7 +133,7 @@ const SHOWN_ERRORS = 5;
 /** Why the graph is empty, on stderr: the caller is about to run every test. */
 function reportHardFailure(failure: BuildFailure): void {
   console.error(
-    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is unresolved, so selection runs the full suite`,
+    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is marked unresolved, so test selection picks all of them and the ledger records failures as unknown`,
   );
   for (const error of failure.errors.slice(0, SHOWN_ERRORS)) {
     const where = error.location === null ? "" : `${error.location.file}:${String(error.location.line)}: `;
@@ -214,11 +188,12 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
       // one whole bundle per test in memory — 20 GB at 1,549 entrypoints
       // (issue 2026-12-05). `splitting` would also emit modules once, but it
       // rejects `export * from "<package>"` across chunks. The graph comes
-      // from the metafile's import records (`importClosures`), not the output.
+      // from the metafile's import records (`importClosure`), not the output.
       stdin: {
         contents: entrypoints.map((entry) => `import ${JSON.stringify(entry)};`).join("\n"),
+        // No `sourcefile`: the default key, `<stdin>`, cannot collide with a
+        // real file's metafile input.
         resolveDir: config.packageRoot,
-        sourcefile: "test-graph-entry.ts",
         loader: "ts",
       },
       bundle: true,
@@ -255,13 +230,13 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
   const tests = new Map<string, Set<string>>();
   const universe = new Set<string>();
   if (metafile !== undefined) {
-    const reach = importClosures(metafile.inputs);
     for (const input of Object.keys(metafile.inputs)) {
       const entry = toRepoRel(input);
       if (!entrySet.has(entry)) continue;
       const deps = new Set<string>();
-      for (const dep of reach(input)) {
-        if (dep.includes("node_modules")) continue;
+      for (const dep of importClosure(metafile.inputs, input)) {
+        // `<stdin>`, `<data:…>` and other virtual inputs are not repo files.
+        if (dep.startsWith("<") || dep.includes("node_modules")) continue;
         const rel = toRepoRel(dep);
         if (rel.startsWith("..")) continue;
         deps.add(rel);

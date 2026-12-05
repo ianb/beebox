@@ -63,6 +63,7 @@ const CHECKOUT_ROOT = resolve(BIN_DIR, "..");
 function toolchainPaths(): string[] {
   return [
     join(BIN_DIR, "test-graph.ts"),
+    join(BIN_DIR, "test-graph-closure.ts"),
     join(BIN_DIR, "test-graph-cache.ts"),
     join(BIN_DIR, "test-graph-query.ts"),
     join(BIN_DIR, "test-tiers.ts"),
