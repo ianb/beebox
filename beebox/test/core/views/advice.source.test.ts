@@ -12,11 +12,13 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { imeSafeEnterCases } from "@ianbicking/personal-vibe-check/rules/ime-safe-enter.cases";
+import { ACTIVATION_ROLES as ESLINT_ACTIVATION_ROLES } from "@ianbicking/personal-vibe-check/rules/ime-safe-enter";
 import * as ts from "../../../src/lib/typescript/syntax.js";
 import { sourceAdvice } from "../../../src/core/views/advice/source.js";
 import { viewSourceAdvice } from "../../../src/core/views/advice/core.js";
 import { ADVICE_MESSAGES } from "../../../src/core/views/advice/types.js";
 import { generateViewsDoc } from "../../../src/core/views/doc/core.js";
+import { ACTIVATION_ROLES } from "../../../src/core/views/advice/ime-enter.js";
 
 /** A finder for one test: each finding as `<rule> <line>`, in report order. */
 function finder(t: { teardown: (fn: () => void) => void }): (source: string) => string[] {
@@ -28,12 +30,17 @@ function finder(t: { teardown: (fn: () => void) => void }): (source: string) => 
 
 void test("shared IME cases: the port agrees with the ESLint rule on every case", async (t) => {
   const findings = finder(t);
-  // 31 valid and 22 invalid; each invalid case reports once.
+  // 38 valid and 23 invalid; each invalid case reports once.
   const wrong = [
     ...imeSafeEnterCases.valid.filter((code) => findings(code).length > 0),
     ...imeSafeEnterCases.invalid.filter((code) => findings(code).join(",") !== "enter-without-ime-check 1"),
   ];
   t.check([imeSafeEnterCases.valid.length, imeSafeEnterCases.invalid.length, wrong], [38, 23, []]);
+});
+
+void test("the port and the ESLint rule exempt the same activation roles", async (t) => {
+  // The cases above catch a role one side drops; this catches a role one side adds.
+  t.check([...ACTIVATION_ROLES].toSorted(), [...ESLINT_ACTIVATION_ROLES].toSorted());
 });
 
 void test("IME: parentheses do not change the decision", async (t) => {

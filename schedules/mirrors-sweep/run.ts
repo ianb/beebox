@@ -6,9 +6,11 @@
  * Most of what it surfaces is noise: in the 2026-12-05 trial about 10–15% of
  * the surfaced groups were worth acting on. So, as in `knip-sweep`, the run
  * keeps last week's group keys in `$SCHEDULE_STATE_DIR/last-groups.txt` and
- * hands off only groups that are new against it. The baseline is rewritten on
- * every real run, so a group is news once; one the session declines stays
- * quiet. The first run records the baseline and says so in an `fyi` alert.
+ * hands off only groups that are new against it. The baseline is rewritten
+ * after every real run that reports, so a group is news once; one the session
+ * declines stays quiet. A group that leaves the surfaced set and comes back is
+ * news again, and a group whose key is unchanged is not, even if its lists
+ * drift further (see {@link groupKey}). The first run records the baseline and says so in an `fyi` alert.
  *
  * Coherence is not a workspace dependency. Its optional dependencies (pyright,
  * a TypeScript language server, TypeScript 5.9) would be hoisted into every
@@ -170,6 +172,18 @@ function describe(group: Group): string {
   return lines.join("\n");
 }
 
+/** Coherence failed; thrown so the scan's `finally` removes the clone before the run exits. */
+class ScanError extends Error {
+  constructor(result: { exitCode?: number; stderr: string; stdout: string }) {
+    super(
+      result.exitCode === 0
+        ? `coherence printed no JSON: ${result.stdout.slice(0, 500)}`
+        : `coherence exited ${String(result.exitCode)}: ${result.stderr.slice(-2000)}`,
+    );
+    this.name = "ScanError";
+  }
+}
+
 async function scan(): Promise<unknown> {
   const work = await fs.mkdtemp(path.join(ensureDevTempRoot(), "mirrors-sweep-"));
   try {
@@ -206,11 +220,12 @@ async function scan(): Promise<unknown> {
         },
       },
     );
-    if (result.exitCode !== 0) refuse(`coherence exited ${String(result.exitCode)}: ${result.stderr.slice(-2000)}`);
+    if (result.exitCode !== 0) throw new ScanError(result);
     try {
       return JSON.parse(result.stdout);
     } catch (e) {
-      refuse(`coherence printed no JSON (${e instanceof Error ? e.message : String(e)}): ${result.stdout.slice(0, 500)}`);
+      if (!(e instanceof SyntaxError)) throw e;
+      throw new ScanError(result);
     }
   } finally {
     await fs.rm(work, { recursive: true, force: true });
@@ -223,7 +238,8 @@ const baselineFile = path.join(stateDir, "last-groups.txt");
 const dryRun = process.env["SCHEDULE_DRY_RUN"] === "1";
 const schedulesCli = path.join(REPO_ROOT, "bin", "schedules");
 
-const groups = surfacedGroups(await scan());
+const report = await scan().catch((e: unknown) => (e instanceof ScanError ? refuse(e.message) : Promise.reject(e)));
+const groups = surfacedGroups(report);
 const current = new Map(groups.map((g) => [groupKey(g), g]));
 console.log(`[mirrors-sweep] ${String(groups.length)} surfaced groups`);
 
@@ -232,18 +248,19 @@ const previous = await fs.readFile(baselineFile, "utf8").then(
   (e: NodeJS.ErrnoException) => (e.code === "ENOENT" ? null : refuse(`cannot read ${baselineFile}: ${e.message}`)),
 );
 
-async function recordBaseline(): Promise<void> {
+/** Records `keys` as the groups already reported. */
+async function recordBaseline(keys: Iterable<string>): Promise<void> {
   // A dry run writes nothing, including the baseline, which would otherwise
   // make the next real run report nothing new.
   if (dryRun) {
-    console.log(`[mirrors-sweep] dry run: would record ${String(current.size)} groups as the baseline.`);
+    console.log(`[mirrors-sweep] dry run: would record ${String([...keys].length)} groups as the baseline.`);
     return;
   }
-  await fs.writeFile(baselineFile, `${[...current.keys()].toSorted().join("\n")}\n`, "utf8");
+  await fs.writeFile(baselineFile, `${[...keys].toSorted().join("\n")}\n`, "utf8");
 }
 
 if (previous === null) {
-  await recordBaseline();
+  await recordBaseline(current.keys());
   await execa(
     schedulesCli,
     [
@@ -260,17 +277,22 @@ if (previous === null) {
   process.exit(0);
 }
 
-const added = [...current].filter(([key]) => !previous.has(key)).map(([, group]) => group);
-await recordBaseline();
-if (added.length === 0) process.exit(0);
+const added = [...current].filter(([key]) => !previous.has(key));
+if (added.length === 0) {
+  await recordBaseline(current.keys());
+  process.exit(0);
+}
 
-const listed = added.slice(0, MAX_LISTED);
+const listed = added.slice(0, MAX_LISTED).map(([, group]) => group);
+// A group past the list cap was not shown to the session, so it stays out of
+// the baseline and is reported again next week.
+const unlisted = new Set(added.slice(MAX_LISTED).map(([key]) => key));
 const body = [
   `Coherence's Mirrors scan surfaced ${String(added.length)} group${added.length === 1 ? "" : "s"} that were not in last week's report. Each group pairs lists whose names overlap; A and B are the two lists. A folder side lists its files.`,
   "",
   ...listed.map(describe),
   "",
-  ...(added.length > listed.length ? [`${String(added.length - listed.length)} more new groups are not listed; this many usually means a scanner change, not new code.`, ""] : []),
+  ...(added.length > listed.length ? [`${String(added.length - listed.length)} more new groups are not listed and will be reported next week. This many usually means a scanner change, not new code.`, ""] : []),
 ].join("\n");
 
 if (dryRun) console.log("[mirrors-sweep] dry run: the handoff below is printed, not recorded.");
@@ -279,3 +301,5 @@ await execa(
   ["handoff", "--title", `${String(added.length)} new Mirrors group${added.length === 1 ? "" : "s"}`, "--body", "-"],
   { input: body, stdout: "inherit", stderr: "inherit" },
 );
+// Only after the handoff is recorded: a failed handoff leaves these groups new.
+await recordBaseline([...current.keys()].filter((key) => !unlisted.has(key)));

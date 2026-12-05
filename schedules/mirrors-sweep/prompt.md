@@ -49,21 +49,20 @@ a test. If you would have to choose between behaviors, file an issue under
 Do not rewrite an interface or move a module across packages to remove a
 copy. File that as `issues/code-quality/` and continue.
 
-## Verify and land
+## Verify and leave the branch for review
 
-Commit each fix with its test, scoped to its paths, on this branch. Before you
-land, run `pnpm -C beebox typecheck`, `pnpm -C beebox layout-check`, and
-`pnpm lint` from the repo root, and run each test file that imports a file you
-changed. Run test files one at a time or in small groups, in the foreground.
-Do not run the full suite or `test:changed`. When the test graph cannot be
-built, `test:changed` runs every test file, and on 2026-12-05 that filled this
+Commit each fix with its test, scoped to its paths, on this branch. Then run
+`pnpm -C beebox typecheck`, `pnpm -C beebox layout-check`, and `pnpm lint`
+from the repo root, and run each test file that imports a file you changed.
+Run test files one at a time or in small groups, in the foreground. Do not
+run the full suite or `test:changed`. When the test graph cannot be built,
+`test:changed` runs every test file, and on 2026-12-05 that filled this
 machine's memory.
 
-Land with `bin/land` only when all of these pass, except a failure that
-`main` already has: rerun that check in the main checkout, and if it fails
-there in the same way, land and name the failure in your alert. If `bin/land`
-refuses, the commits are safe on this branch: alert `normal` and stop. Never
-push or force. Landing `beebox/` deploys.
+Do not land, merge, push, or force. The boxholder reviews the branch. A
+failure that `main` already has does not block your commits: rerun that check
+in the main checkout, and if it fails there in the same way, name it in your
+alert.
 
 ## Finishing
 
@@ -76,11 +75,11 @@ bin/schedules alert --run <id> --title "<one line>" --message "<Markdown>" \
 
 The message starts with the outcome. Then list each group with one line: what
 you fixed, filed (with the issue path), or left as noise and why. Then say
-what happened to the branch: commits, checks, and whether it landed.
+what is on the branch: commits and which checks passed.
 
-- **fyi**: the usual week. Fixes landed, or every group was noise.
-- **normal**: a branch is waiting on a person (`bin/land` refused, or a check
-  failed and you stopped), or you filed a bug.
+- **fyi**: every group was noise, and the branch is unchanged.
+- **normal**: the branch has commits for review, a check failed and you
+  stopped, or you filed a bug.
 - **important**: a drifted list causes harm now, such as an auth, access, or
   secret allowlist that misses an entry.
 

@@ -12,6 +12,7 @@
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./knip-base.json": "./knip-base.json",
     "./prettier": "./prettier.config.ts",
+    "./rules/ime-safe-enter": "./rules/ime-safe-enter.ts",
     "./rules/ime-safe-enter.cases": "./rules/test/ime-safe-enter.cases.ts"
   },
   "bin": {

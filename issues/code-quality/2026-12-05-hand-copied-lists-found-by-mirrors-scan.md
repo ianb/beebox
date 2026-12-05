@@ -31,8 +31,13 @@ deriving from one source, or record why the copy differs on purpose.
   a holding directory, not a category (a deferred issue names its category
   in frontmatter), so each omission is deliberate: the doc check matches
   `deferred/` with its own pattern, `commit-provenance.ts` adds it so an
-  `Issue:` trailer can name a deferred issue, and the issues browser and the
-  manual-test triage handle open issues only.
+  `Issue:` trailer can name a deferred issue, the issues browser lists open
+  and closed category issues but not deferred ones, and the manual-test
+  triage appends only to open category issues. A fifth copy, the
+  `issueRelPathSchema` pattern in `workstreams-app/src/shared/documents.ts`,
+  now checks the category through the same module. The frontend's image
+  renderer used its own image-extension pattern; it now uses
+  `isImageFileName`.
 - [x] **Voice map.** `OPENAI_TO_GEMINI` in `beebox/src/core/tts/voices.ts` is
   a `Record<string, string>` over the voices in
   `beebox/src/shared/voice-models.ts`. Type it as a record over the voice

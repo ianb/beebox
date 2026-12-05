@@ -31,7 +31,8 @@ type Ts = typeof TS;
 
 const KEY_EVENT_PROPS = new Set(["onKeyDown", "onKeyPress"]);
 const KEY_EVENT_TYPES = new Set(["keydown", "keypress"]);
-const ACTIVATION_ROLES = new Set(["button", "link", "menuitem", "option", "tab", "switch", "checkbox", "radio"]);
+/** Exported for the parity test against the ESLint rule's set. */
+export const ACTIVATION_ROLES: ReadonlySet<string> = new Set(["button", "link", "menuitem", "option", "tab", "switch", "checkbox", "radio"]);
 const ACTIVATION_ELEMENTS = new Set(["button", "a"]);
 const MODIFIER_KEYS = new Set(["ctrlKey", "metaKey", "altKey"]);
 const SUPPRESS_CALLS = new Set(["preventDefault", "stopPropagation", "stopImmediatePropagation"]);
