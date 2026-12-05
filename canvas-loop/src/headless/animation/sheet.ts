@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
-import { AnimationError } from "../errors.js";
+import { SheetError } from "../errors.js";
 
 /** A rectangle of source pixels. */
 export interface Crop {
@@ -40,6 +40,8 @@ const GAP = 8;
 const MAX_WIDTH = 2000;
 const DEFAULT_COUNT = 8;
 const FONT = "14px sans-serif";
+/** The strip above each image that holds its label, so a label never covers the frame. */
+const LABEL_H = 22;
 
 /** `x,y,w,h` in whole pixels. */
 export function parseCrop(spec: string): Crop {
@@ -47,7 +49,7 @@ export function parseCrop(spec: string): Crop {
   const parts = fields.map((f) => (f.trim() === "" ? Number.NaN : Number(f)));
   const [x, y, w, h] = parts;
   if (parts.length !== 4 || x === undefined || y === undefined || w === undefined || h === undefined || !parts.every((n) => Number.isInteger(n)) || x < 0 || y < 0 || w < 1 || h < 1) {
-    throw new AnimationError({ detail: `--crop must be x,y,w,h in whole pixels with a positive width and height, got "${spec}"` });
+    throw new SheetError({ detail: `--crop must be x,y,w,h in whole pixels with a positive width and height, got "${spec}"` });
   }
   return { x, y, w, h };
 }
@@ -55,7 +57,7 @@ export function parseCrop(spec: string): Crop {
 /** `0,24,48`: frame numbers. */
 export function parseFrameList(spec: string): number[] {
   const out = spec.split(",").map((s) => (s.trim() === "" ? Number.NaN : Number(s)));
-  if (out.length === 0 || !out.every((n) => Number.isInteger(n) && n >= 0)) throw new AnimationError({ detail: `--frames must be frame numbers separated by commas, got "${spec}"` });
+  if (out.length === 0 || !out.every((n) => Number.isInteger(n) && n >= 0)) throw new SheetError({ detail: `--frames must be frame numbers separated by commas, got "${spec}"` });
   return out;
 }
 
@@ -63,7 +65,7 @@ export function parseFrameList(spec: string): number[] {
 export function captureFor(...args: [k: number, captures: readonly number[]]): number {
   const [k, captures] = args;
   const c = captures.findLast((n) => n <= k);
-  if (c === undefined) throw new AnimationError({ detail: `frame ${k} has no capture at or before it: the first PNG is frame ${captures[0] ?? "none"}` });
+  if (c === undefined) throw new SheetError({ detail: `frame ${k} has no capture at or before it: the first PNG is frame ${captures[0] ?? "none"}` });
   return c;
 }
 
@@ -71,11 +73,11 @@ export function captureFor(...args: [k: number, captures: readonly number[]]): n
 export function pickFrames(o: { frames?: readonly number[] | undefined; count?: number | undefined; total: number; captures: readonly number[]; failedAt?: number | undefined }): number[] {
   if (o.frames !== undefined) {
     const why = o.failedAt === undefined ? `it has ${o.total} frames, 0 to ${o.total - 1}` : `the run failed at frame ${o.failedAt}`;
-    for (const k of o.frames) if (k >= o.total) throw new AnimationError({ detail: `frame ${k} is past the run's last frame: ${why}` });
+    for (const k of o.frames) if (k >= o.total) throw new SheetError({ detail: `frame ${k} is past the run's last frame: ${why}` });
     return [...o.frames];
   }
   const count = o.count ?? DEFAULT_COUNT;
-  if (!Number.isInteger(count) || count < 1) throw new AnimationError({ detail: `--count must be a whole number of at least 1, got ${count}` });
+  if (!Number.isInteger(count) || count < 1) throw new SheetError({ detail: `--count must be a whole number of at least 1, got ${count}` });
   if (o.captures.length < count) return [...o.captures];
   return [...new Set(Array.from({ length: count }, (_, i) => Math.floor((i * o.total) / count)))];
 }
@@ -86,7 +88,7 @@ function readRun(dir: string): { captures: number[]; total: number; failedAt?: n
     const m = /^frame-(\d+)\.png$/u.exec(name);
     return m === null ? [] : [Number(m[1])];
   });
-  if (all.length === 0) throw new AnimationError({ detail: `${dir} has no frame-NNNN.png files` });
+  if (all.length === 0) throw new SheetError({ detail: `${dir} has no frame-NNNN.png files` });
   const path = join(dir, "transcript.md");
   const text = existsSync(path) ? readFileSync(path, "utf8") : "";
   const declared = /^- frames: (\d+)$/mu.exec(text)?.[1];
@@ -95,7 +97,7 @@ function readRun(dir: string): { captures: number[]; total: number; failedAt?: n
   const failure = lines.map((l, i) => ((lines[i - 1] ?? "") === "" ? /^(?:frame (\d+): )?error in \w+: /u.exec(l) : null)).find((m) => m !== null);
   const failedAt = failure === undefined ? undefined : Number(failure[1] ?? 0);
   const total = Math.min(declared === undefined ? Math.max(...all) + 1 : Number(declared), failedAt ?? Infinity);
-  if (total < 1) throw new AnimationError({ detail: `the run failed before its first frame (${failure?.[0] ?? ""})` });
+  if (total < 1) throw new SheetError({ detail: `the run failed before its first frame (${failure?.[0] ?? ""})` });
   return { captures: all.filter((n) => n < total).toSorted((a, b) => a - b), total, ...(failedAt === undefined ? {} : { failedAt }) };
 }
 
@@ -104,7 +106,7 @@ const columns = (n: number): number => Math.ceil(Math.sqrt(n));
 
 /** Write `o.out`. */
 export async function sheet(o: SheetOptions): Promise<SheetResult> {
-  if (o.scale !== undefined && !(o.scale > 0 && Number.isFinite(o.scale))) throw new AnimationError({ detail: `--scale must be a positive number, got ${o.scale}` });
+  if (o.scale !== undefined && !(o.scale > 0 && Number.isFinite(o.scale))) throw new SheetError({ detail: `--scale must be a positive number, got ${o.scale}` });
   const run = readRun(o.dir);
   const cells = pickFrames({ ...o, ...run }).map((frame) => ({ frame, capture: captureFor(frame, run.captures) }));
   const name = (n: number): string => join(o.dir, `frame-${String(n).padStart(4, "0")}.png`);
@@ -112,13 +114,14 @@ export async function sheet(o: SheetOptions): Promise<SheetResult> {
   const crop = o.crop ?? { x: 0, y: 0, w: first.width, h: first.height };
   const cols = columns(cells.length), rows = Math.ceil(cells.length / cols);
   const scale = o.scale ?? Math.min(1, (MAX_WIDTH - GAP * (cols + 1)) / (cols * crop.w));
-  const iw = Math.max(1, Math.round(crop.w * scale)), ch = Math.max(1, Math.round(crop.h * scale));
+  const fit = o.scale === undefined ? Math.floor : Math.round; // the default scale must keep the sheet within its width
+  const iw = Math.max(1, fit(crop.w * scale)), ch = Math.max(1, fit(crop.h * scale));
   const labels = cells.map((c) => (c.capture === c.frame ? String(c.frame) : `${c.frame} ← ${c.capture}`));
   const measure = new Canvas(1, 1).getContext("2d");
   measure.font = FONT;
   // a cell is at least as wide as its label, so no label runs into the next cell
   const cw = Math.max(iw, ...labels.map((l) => Math.ceil(measure.measureText(l).width) + 12));
-  const canvas = new Canvas(cols * cw + (cols + 1) * GAP, rows * ch + (rows + 1) * GAP);
+  const canvas = new Canvas(cols * cw + (cols + 1) * GAP, rows * (LABEL_H + ch) + (rows + 1) * GAP);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#808080";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -127,12 +130,12 @@ export async function sheet(o: SheetOptions): Promise<SheetResult> {
   for (const [i, cell] of cells.entries()) {
     const file = name(cell.capture);
     const image = cell.capture === cells[0]?.capture ? first : await loadImage(readFileSync(file));
-    if (crop.x + crop.w > image.width || crop.y + crop.h > image.height) throw new AnimationError({ detail: `--crop ${crop.x},${crop.y},${crop.w},${crop.h} runs outside ${file}, which is ${image.width}x${image.height}` });
-    const x = GAP + (i % cols) * (cw + GAP), y = GAP + Math.floor(i / cols) * (ch + GAP);
-    ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y, iw, ch);
+    if (crop.x + crop.w > image.width || crop.y + crop.h > image.height) throw new SheetError({ detail: `--crop ${crop.x},${crop.y},${crop.w},${crop.h} runs outside ${file}, which is ${image.width}x${image.height}` });
+    const x = GAP + (i % cols) * (cw + GAP), y = GAP + Math.floor(i / cols) * (LABEL_H + ch + GAP);
+    ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y + LABEL_H, iw, ch);
     const label = labels[i] ?? "";
     ctx.fillStyle = "rgba(20, 20, 24, 0.8)";
-    ctx.fillRect(x, y, ctx.measureText(label).width + 12, 22);
+    ctx.fillRect(x, y, ctx.measureText(label).width + 12, LABEL_H);
     ctx.fillStyle = "#ffffff";
     ctx.fillText(label, x + 6, y + 16);
   }

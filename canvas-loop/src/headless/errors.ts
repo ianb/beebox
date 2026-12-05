@@ -52,3 +52,11 @@ export class AnimationError extends Error {
     super(`canvas-loop animate: ${options.detail}`);
   }
 }
+
+/** Thrown when a run's frames cannot be laid out as a contact sheet: a bad frame list or crop, or a frame the run never reached. */
+export class SheetError extends Error {
+  name = "SheetError";
+  constructor(options: { detail: string }) {
+    super(`canvas-loop sheet: ${options.detail}`);
+  }
+}

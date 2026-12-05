@@ -40,7 +40,8 @@ fn shade(px: Pixel) -> vec3f {
 - `inked`: how far the pixel is from the paper color; bare paper is never worn.
 - `blot`: two sizes of value noise; where it is high, ink did not take
   (the blotches of a dry screen).
-- `speck`: single 1.7 px cells where the ink thinned (60% paper).
+- `speck`: single 1.7 px cells where the ink thinned: each adds 0.6 to
+  the wear, which is capped at 0.8 and scaled by `inked`.
 - The mottle multiplies every pixel by 0.965 to 1.035: uneven ink and stock.
 - `fleck`: rare dark specks of grit on bare paper.
 

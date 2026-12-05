@@ -149,8 +149,12 @@ export function splitHold(ms: number): number[] {
 
 const sum = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0);
 
+/** Hold pieces past which a run's frame times are not a sensible animation (a near-zero `--fps`). */
+const MAX_PIECES = 100_000;
+
 /** Refuse an export whose frames, held repeats included, would not fit in the encoder's memory. */
 export function checkPixelBudget(o: { pieces: number; width: number; height: number }): void {
+  if (o.pieces > MAX_PIECES) throw new AnimationError({ detail: `its holds need ${o.pieces} encoder frames, over ${MAX_PIECES}; raise --fps` });
   const pixels = o.pieces * o.width * o.height;
   if (pixels > PIXEL_BUDGET) throw new AnimationError({ detail: `a lossy export of ${o.pieces} frames at ${o.width}x${o.height} is ${Math.round(pixels / 1e6)} million pixels, over the ${PIXEL_BUDGET / 1e6} million the encoder can hold; lower --scale` });
 }

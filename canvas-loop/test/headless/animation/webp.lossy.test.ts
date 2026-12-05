@@ -135,4 +135,5 @@ test("a refused lossy export leaves the destination as it was and no temporary f
 test("an export too large for the encoder's memory is refused before encoding", () => {
   assert.doesNotThrow(() => checkPixelBudget({ pieces: 300, width: 1000, height: 1000 }));
   assert.throws(() => checkPixelBudget({ pieces: 301, width: 1000, height: 1000 }), /lower --scale/u);
+  assert.throws(() => checkPixelBudget({ pieces: 100_001, width: 1, height: 1 }), /raise --fps/u);
 });

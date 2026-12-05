@@ -140,7 +140,8 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
       if (repeat && last !== undefined && last.durationMs + ms <= MAX_DURATION_MS) kept[kept.length - 1] = { ...last, durationMs: last.durationMs + ms };
       else kept.push({ png: canvas.encodeSync("png"), durationMs: ms });
       // refuse an export too large for the encoder before scaling and keeping more frames
-      checkPixelBudget({ pieces: kept.reduce((n, f) => n + holdPieces(f.durationMs), 0), width: canvas.width, height: canvas.height });
+      // one retained frame is written whole, as one frame however long it holds; two or more go through sharp, split
+      checkPixelBudget({ pieces: kept.length < 2 ? kept.length : kept.reduce((n, f) => n + holdPieces(f.durationMs), 0), width: canvas.width, height: canvas.height });
       prev = data;
       continue;
     }

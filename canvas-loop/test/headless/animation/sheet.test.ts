@@ -55,21 +55,21 @@ test("a sparse run gets a grid of its frames, each cell from the capture it show
   const r = await sheet({ dir, out, frames: [0, 48, 60, 89] });
   assert.deepEqual(r.cells, [{ frame: 0, capture: 0 }, { frame: 48, capture: 30 }, { frame: 60, capture: 60 }, { frame: 89, capture: 60 }]);
   // four cells: two columns, two rows of 80 × 60 at scale 1, 8 px gaps
-  assert.deepEqual([r.width, r.height], [2 * 80 + 3 * 8, 2 * 60 + 3 * 8]);
+  assert.deepEqual([r.width, r.height], [2 * 80 + 3 * 8, 2 * (22 + 60) + 3 * 8]);
   const img = await loadImage(out);
   const c = new Canvas(img.width, img.height);
   const ctx = c.getContext("2d");
   ctx.drawImage(img, 0, 0);
   const px = (x: number, y: number): number[] => [...ctx.getImageData(x, y, 1, 1).data];
   // the bottom-right corner of the second cell (frame 48) is that capture's green square; its body is capture 30's red level
-  assert.deepEqual(px(8 + 80 + 8 + 70, 8 + 50), [0, 255, 0, 255]);
-  assert.deepEqual(px(8 + 80 + 8 + 20, 8 + 40).slice(0, 3), [120, 0, 255]);
+  assert.deepEqual(px(8 + 80 + 8 + 70, 8 + 22 + 50), [0, 255, 0, 255]);
+  assert.deepEqual(px(8 + 80 + 8 + 20, 8 + 22 + 5).slice(0, 3), [120, 0, 255], "the label sits above the image, not on it");
 });
 
 test("a crop shows the same region of each frame, and one outside the frame is refused", async () => {
   const dir = runDir([0, 1]);
   const r = await sheet({ dir, out: join(dir, "s.png"), crop: { x: 60, y: 40, w: 20, h: 20 }, scale: 2 });
-  assert.deepEqual([r.width, r.height, r.cells.length], [2 * 40 + 3 * 8, 40 + 2 * 8, 2]);
+  assert.deepEqual([r.width, r.height, r.cells.length], [2 * 40 + 3 * 8, 22 + 40 + 2 * 8, 2]);
   await assert.rejects(sheet({ dir, out: join(dir, "t.png"), crop: { x: 75, y: 0, w: 10, h: 10 } }), /runs outside .*frame-0000\.png, which is 80x60/u);
   // a label wider than its crop widens the cell instead of running into the next one
   const sparse = runDir([0, 30], 90);
