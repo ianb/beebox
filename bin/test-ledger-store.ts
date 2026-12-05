@@ -202,6 +202,7 @@ export async function recordRunWithin(
 ): Promise<void> {
   let step = "reading the changed paths";
   let expired = false;
+  const started = performance.now();
   let timer: NodeJS.Timeout | undefined;
   const expiry = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
@@ -215,8 +216,9 @@ export async function recordRunWithin(
     const changed = changedPaths(base === null ? {} : { base });
     step = "building the test graph (`node --import tsx bin/test-graph.ts --no-cache` times it)";
     const graph = await computeGraph(changed);
-    // The caller already printed "not recorded"; a late record would contradict it.
-    if (expired) return;
+    // The caller already printed "not recorded"; a late record would contradict
+    // it. The clock also counts: a blocked event loop delays the timer.
+    if (expired || performance.now() - started > ms) return;
     step = "writing the record";
     recordRun({ ...run, changed, graph });
   };

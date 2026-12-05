@@ -6,6 +6,7 @@
 // (or `pnpm test` at the repo root, which runs every bin/*.test.ts this way).
 
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
 import { buildGraphFrom } from "./test-graph.js";
 import { fixture } from "./test-graph-fixture.js";
@@ -259,4 +260,32 @@ test("a real file named like the synthetic entry keeps its own edges", async () 
       assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "test-graph-entry.ts", "test/a.test.ts"]);
     },
   );
+});
+
+test("a bare computed import matches files in its own directory", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ["const name = String(Date.now());", "await import(`../src/${name}.ts`);"].join("\n"),
+      "src/one.ts": "export const one = 1;\n",
+    },
+    (graph) => {
+      assert.ok(depsOf(graph, "test/a.test.ts").includes("src/one.ts"));
+    },
+  );
+});
+
+test("a computed import from outside the package root matches package files", async () => {
+  const fx = fixture({
+    "../bin/probe.test.ts": ["const name = String(Date.now());", "await import(`../pkg/src/schema-${name}.ts`);"].join("\n"),
+    "src/schema-a.ts": "export const a = 1;\n",
+  });
+  try {
+    const graph = await buildGraphFrom({ ...fx.config, entrypoints: [join(fx.root, "bin/probe.test.ts")] });
+    assert.deepEqual([...(graph.tests.get("bin/probe.test.ts") ?? [])].toSorted(), [
+      "bin/probe.test.ts",
+      "pkg/src/schema-a.ts",
+    ]);
+  } finally {
+    fx.cleanup();
+  }
 });

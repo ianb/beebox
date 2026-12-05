@@ -2,6 +2,12 @@ import type { Metafile } from "esbuild";
 import { posix } from "node:path";
 import { isRelative } from "./lib/resolve-rules.ts";
 
+/** A metafile, and the `absWorkingDir` its input keys are relative to. */
+export interface MetafileAt {
+  inputs: Metafile["inputs"];
+  root: string;
+}
+
 /**
  * Every metafile input `start` reaches through import records, itself included.
  *
@@ -10,12 +16,13 @@ import { isRelative } from "./lib/resolve-rules.ts";
  * per-test bundle inputs the graph used to read, which is the safe direction.
  * Dynamic `import()` and `require()` are import records too, so they count.
  */
-export function importClosure(inputs: Metafile["inputs"], start: string): Set<string> {
+export function importClosure(build: MetafileAt, start: string): Set<string> {
+  const { inputs } = build;
   const seen = new Set<string>([start]);
   const stack = [start];
   for (let current = stack.pop(); current !== undefined; current = stack.pop()) {
     for (const record of inputs[current]?.imports ?? []) {
-      const targets = record.external === true ? globMatches(inputs, { importer: current, pattern: record.path }) : [record.path];
+      const targets = record.external === true ? globMatches(build, { importer: current, pattern: record.path }) : [record.path];
       for (const target of targets) {
         if (seen.has(target)) continue;
         seen.add(target);
@@ -28,15 +35,18 @@ export function importClosure(inputs: Metafile["inputs"], start: string): Set<st
 
 /**
  * The inputs a computed import such as `import(`./m-${name}.ts`)` bundled.
- * esbuild records it as an external glob (`./m-*.ts`) relative to the
- * importer, and lists the matched files as inputs without linking them, so the
- * closure has to match them itself. Each `*` matches across directories too: a
- * superset is safe.
+ * esbuild records it as an external glob (`./m-*.ts`; a bare `${name}` gives a
+ * double-star directory segment) relative to the importer, and lists the matched files as
+ * inputs without linking them, so the closure has to match them itself. Both
+ * sides are compared as absolute paths, because a key outside the root reads
+ * `../bin/…`. Every `*` matches across directories, and a double-star segment
+ * also matches zero of them: a superset is safe.
  */
-function globMatches(inputs: Metafile["inputs"], glob: { importer: string; pattern: string }): string[] {
+function globMatches(build: MetafileAt, glob: { importer: string; pattern: string }): string[] {
   if (!glob.pattern.includes("*") || !isRelative(glob.pattern)) return [];
-  const parts = posix.join(posix.dirname(glob.importer), glob.pattern).split("*");
-  return Object.keys(inputs).filter((input) => matchesParts(input, parts));
+  const pattern = posix.resolve(build.root, posix.dirname(glob.importer), glob.pattern.replaceAll("**/", "*"));
+  const parts = pattern.split("*");
+  return Object.keys(build.inputs).filter((input) => matchesParts(posix.resolve(build.root, input), parts));
 }
 
 /** Whether `text` is `parts` joined by any strings, in order. */

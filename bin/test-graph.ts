@@ -133,7 +133,7 @@ const SHOWN_ERRORS = 5;
 /** Why the graph is empty, on stderr: the caller is about to run every test. */
 function reportHardFailure(failure: BuildFailure): void {
   console.error(
-    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is marked unresolved, so test selection picks all of them and the ledger records failures as unknown`,
+    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is marked unresolved, so any change selects it`,
   );
   for (const error of failure.errors.slice(0, SHOWN_ERRORS)) {
     const where = error.location === null ? "" : `${error.location.file}:${String(error.location.line)}: `;
@@ -234,7 +234,7 @@ export async function buildGraphFrom(givenConfig: GraphConfig): Promise<TestGrap
       const entry = toRepoRel(input);
       if (!entrySet.has(entry)) continue;
       const deps = new Set<string>();
-      for (const dep of importClosure(metafile.inputs, input)) {
+      for (const dep of importClosure({ inputs: metafile.inputs, root: config.packageRoot }, input)) {
         // `<stdin>`, `<data:…>` and other virtual inputs are not repo files.
         if (dep.startsWith("<") || dep.includes("node_modules")) continue;
         const rel = toRepoRel(dep);
