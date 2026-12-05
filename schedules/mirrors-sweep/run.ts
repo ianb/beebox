@@ -31,12 +31,17 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { execa } from "execa";
 import { ensureDevTempRoot } from "../../bin/lib/dev-tmp.js";
+import { HANDOFF_BODY_MAX } from "../../bin/lib/schedules.js";
 
 const COHERENCE_VERSION = "1.15.1";
 /** The parser Coherence's mirror reading needs; its other optional dependencies are left out. */
 const TYPESCRIPT_VERSION = "5.9.3";
-/** A handoff longer than this lists the first ones and says how many it left out. */
+/** A handoff lists at most this many groups, and says how many it left out. */
 const MAX_LISTED = 40;
+/** Pairs shown per group; one group can join dozens of lists. */
+const MAX_PAIRS = 6;
+/** Room left under the handoff limit for the header and the trailer. */
+const BODY_BUDGET = HANDOFF_BODY_MAX - 4096;
 
 const SCHEDULE_DIR = import.meta.dirname;
 const REPO_ROOT = path.resolve(SCHEDULE_DIR, "..", "..");
@@ -158,7 +163,7 @@ function location(s: Side): string {
 
 function describe(group: Group): string {
   const lines = [`### Group ${String(group.rank)} (score ${String(group.score)})`];
-  for (const f of group.findings) {
+  for (const f of group.findings.slice(0, MAX_PAIRS)) {
     lines.push(
       `- **${f.verdict}**, ${String(f.shared)} shared`,
       `  - A: \`${location(f.a)}\` ${f.a.name} (${f.a.form}, ${String(f.a.members)})`,
@@ -169,6 +174,7 @@ function describe(group: Group): string {
     for (const missed of f.missed.slice(0, 3)) lines.push(`  - added to one side only: ${missed}`);
     if (f.missed.length > 3) lines.push(`  - and ${String(f.missed.length - 3)} more one-sided additions`);
   }
+  if (group.findings.length > MAX_PAIRS) lines.push(`- and ${String(group.findings.length - MAX_PAIRS)} more pairs in this group`);
   return lines.join("\n");
 }
 
@@ -283,16 +289,35 @@ if (added.length === 0) {
   process.exit(0);
 }
 
-const listed = added.slice(0, MAX_LISTED).map(([, group]) => group);
-// A group past the list cap was not shown to the session, so it stays out of
+// Groups in rank order, while they fit the count cap and the handoff's size
+// limit. A group left out was not shown to the session, so it stays out of
 // the baseline and is reported again next week.
-const unlisted = new Set(added.slice(MAX_LISTED).map(([key]) => key));
+const sections: string[] = [];
+const unlisted = new Set<string>();
+let size = 0;
+for (const [key, group] of added) {
+  const text = describe(group);
+  if (sections.length >= MAX_LISTED || size + text.length + 1 > BODY_BUDGET) {
+    unlisted.add(key);
+    continue;
+  }
+  sections.push(text);
+  size += text.length + 1;
+}
+// One group that alone passes the limit (MAX_PAIRS makes this unlikely) is
+// cut to the budget, so the run never repeats a handoff that fails.
+if (sections.length === 0) {
+  const [firstKey, firstGroup] = added[0] ?? refuse("no new group to list");
+  unlisted.delete(firstKey);
+  sections.push(describe(firstGroup).slice(0, BODY_BUDGET));
+}
+const listedCount = sections.length;
 const body = [
   `Coherence's Mirrors scan surfaced ${String(added.length)} group${added.length === 1 ? "" : "s"} that were not in last week's report. Each group pairs lists whose names overlap; A and B are the two lists. A folder side lists its files.`,
   "",
-  ...listed.map(describe),
+  ...sections,
   "",
-  ...(added.length > listed.length ? [`${String(added.length - listed.length)} more new groups are not listed and will be reported next week. This many usually means a scanner change, not new code.`, ""] : []),
+  ...(added.length > listedCount ? [`${String(added.length - listedCount)} more new groups are not listed and will be reported next week. This many usually means a scanner change, not new code.`, ""] : []),
 ].join("\n");
 
 if (dryRun) console.log("[mirrors-sweep] dry run: the handoff below is printed, not recorded.");
