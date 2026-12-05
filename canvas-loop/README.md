@@ -100,7 +100,15 @@ makes a run's frames into one looping animated WebP: render with
 `--frames <loop length> --every 1`, then animate the out directory.
 `--nearest` enlarges with hard pixels (whole-number scales); quality 100,
 the default, is lossless. Timing and the pixel-art workflow:
-[docs/pixel-art.md](docs/pixel-art.md#exporting-an-animation).
+[docs/pixel-art.md](docs/pixel-art.md#exporting-an-animation). A quality
+below 100 is lossy and about the size `img2webp -lossy` writes.
+
+`cli sheet <out> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]`
+lays chosen frames of a run side by side in one PNG (default
+`<out>/sheet.png`, eight evenly spaced frames), each cell labeled with its
+frame number; `48 ← 30` means frame 48 shows the capture from frame 30.
+`--crop` shows the same region of each frame. Use it to judge motion from
+one image.
 
 Writes `<out>/transcript.md` plus `<out>/frame-NNNN.png`. The out directory is
 emptied first. On success it prints only the transcript path and frame
