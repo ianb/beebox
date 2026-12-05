@@ -7,7 +7,10 @@ labels: [testing, dev-tooling]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261201-022325
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-05):** Docs chain: option 2 landed (plan chat-docs-bootstrap-injection); a command-docs change selects 56 tests instead of 239. Schema registry: the boxholder chose to keep the rule (option 1), 'keeping it is fine I guess'; a schema change still selects ~720 tests, the honest cost of every card-loading test evaluating every schema.
 
 Two finish runs in one workstream reported `pnpm test:changed` selecting more
 than 700 files for small diffs:

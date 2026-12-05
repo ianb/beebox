@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-05T21:41:17Z
+Generated: 2026-12-05T22:18:21Z
 Total documents: 764
 
 ## Issues
@@ -5326,10 +5326,10 @@ References:
 Title: "Inject the chat run's docs bootstrap from the server entry points" | 250 lines | shipped history | implemented
 
 Referenced by:
-- ../issues/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md:82 (mention) — (`beebox/docs/implemented-plans/chat-docs-bootstrap-injection.md`): the chat run takes its
+- ../issues/closed/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md:85 (mention) — (`beebox/docs/implemented-plans/chat-docs-bootstrap-injection.md`): the chat run takes its
 
 References:
-- → ../issues/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md (frontmatter)
+- → ../issues/closed/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md (frontmatter)
 
 #### docs/implemented-plans/chat-header-chips.md
 

@@ -274,15 +274,40 @@ test("spawnerEdges catches a test whose CHILD imports source the parent does not
     });
     assert.deepEqual([...edges.keys()].toSorted(), [
       "pkg/test/cli.test.ts",
+      "pkg/test/honest.test.ts",
       "pkg/test/spawner.test.ts",
     ]);
     assert.deepEqual([...(edges.get("pkg/test/cli.test.ts") ?? [])], ["dist/cli.mjs"]);
-    // The one that spawns a path it also imports is already reachable: the
-    // graph selects it whenever src/run.ts changes.
-    assert.equal(edges.has("pkg/test/honest.test.ts"), false);
+    // The one that spawns a path it also imports keeps the edge: a tail match
+    // cannot prove the import is the spawned file.
+    assert.deepEqual([...(edges.get("pkg/test/honest.test.ts") ?? [])], ["../src/run.ts"]);
   } finally {
     fx.cleanup();
   }
+});
+
+test("an imported file with the same tail does not hide the spawned script", () => {
+  // The test spawns src/worker.ts and imports a fixture whose path ends the
+  // same way. A change to the real script still selects it; a change to the
+  // fixture gives the import reason only.
+  const entry = "beebox/test/worker.test.ts";
+  const graph: TestGraph = {
+    tests: new Map([[entry, new Set([entry, "beebox/test/fixtures/src/worker.ts"])]]),
+    universe: new Set(),
+    unresolved: new Set(),
+    ambiguousEdges: 0,
+    buildMs: 0,
+    cached: false,
+  };
+  const source = ['import { spawnSync } from "node:child_process";', 'spawnSync("node", ["src/worker.ts"]);'].join("\n");
+  const spawnEdges = spawnerEdges({ graph, readFile: (path) => (path === entry ? source : null) });
+  const reasons = (changed: string): unknown => selectTests({ graph, changed: [changed], spawnEdges }).reasons;
+  assert.deepEqual(reasons("beebox/src/worker.ts"), [
+    { reason: "spawns a child that runs beebox/src/worker.ts", tests: [entry] },
+  ]);
+  assert.deepEqual(reasons("beebox/test/fixtures/src/worker.ts"), [
+    { reason: "imports beebox/test/fixtures/src/worker.ts", tests: [entry] },
+  ]);
 });
 
 // ── the shell ───────────────────────────────────────────────────────────────
