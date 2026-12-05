@@ -16,7 +16,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveRequestIdentity, isDiagnosticBypassRequest, type DiagRequest } from "../../src/webapp/auth.js";
-import { assertOpenAccessNotListening, startServer } from "../../src/webapp/server/app.js";
+import { assertOpenAccessNotListening } from "../../src/webapp/server/app.js";
+import { startServer } from "../../src/webapp/server-production.js";
 import { makeTestServer } from "../helpers/test-route-server.js";
 import { consoleLines } from "../helpers/console-lines.js";
 

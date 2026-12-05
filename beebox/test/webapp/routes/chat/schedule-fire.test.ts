@@ -34,7 +34,7 @@ const SESSION_DEAD = "44444444-4444-4444-8444-444444444444";
 function makeRegistry(boxRoot: string, backend: ReturnType<typeof createFakeChatBackend>) {
   return new ChatSessionRegistry(boxRoot, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
 }
 

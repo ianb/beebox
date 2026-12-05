@@ -43,7 +43,7 @@ import { loginRedirect } from "./base-prefix.js";
 import type { EventBus } from "../core/event-bus/core.js";
 import { closeBoxWatcher } from "../core/box/file-watcher.js";
 import { ensureSchemaWatcher, closeSchemaWatcher } from "../core/schema-watcher.js";
-import type { BoxSpec, InternalServerOptions } from "./server-types.js";
+import type { BoxSpec, ServerBuildOptions } from "./server-types.js";
 import { assertNever, invariant } from "../shared/invariant.js";
 import { AuthStoreUnavailableAtContextError } from "./local-users-errors.js";
 import { readFrontendBuild } from "./trpc/routers/build.js";
@@ -201,7 +201,7 @@ async function machineCredentials(boxRoot: string, headers: CreateFastifyContext
 interface BoxScopeDeps {
   box: BoxSpec;
   eventBus: EventBus;
-  options: InternalServerOptions;
+  options: ServerBuildOptions;
   frontendPath: string;
   frontendExists: boolean;
 }
@@ -355,7 +355,7 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
   await registerApiRoutes(instance, { boxRoot: box.boxRoot, eventBus, devSurfaces });
   await registerActionRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   await registerHistoryRoutes(instance, box.boxRoot);
-  await registerChatRoutes({ server: instance, boxRoot: box.boxRoot, eventBus, openaiAudio: options.services?.openaiAudio, prewarmChat: options.prewarmChat, chatBackend: options.chatBackend, devSurfaces });
+  await registerChatRoutes({ server: instance, boxRoot: box.boxRoot, eventBus, openaiAudio: options.services?.openaiAudio, prewarmChat: options.prewarmChat, chatBackend: options.chatBackend, chatBootstrap: options.chatBootstrap, devSurfaces });
   registerPairingRoutes(instance, { boxRoot: box.boxRoot, boxSlug: box.slug });
   // Box admin (google/box-config) now lives in the `admin` tRPC router
   // behind ownerProcedure; only the OAuth redirect callback stays a raw route

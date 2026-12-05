@@ -123,7 +123,7 @@ void test("A turn whose assistant message carries a uuid must not surface result
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt });
   await session.send("hello");
   await tick();
   const run = backend.lastRun();
@@ -163,7 +163,7 @@ void test("Turns whose messages carry no uuid (the fake backend's plain helpers,
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt });
   await session.send("hello");
   await tick();
   const run = backend.lastRun();

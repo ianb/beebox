@@ -33,7 +33,7 @@ docs at chat start as before; only the test server and the import graph change.
 Smallest fix: replace the session option `skipBootstrap?: boolean` with
 `bootstrap?: ChatBootstrap | undefined`, and thread a required server option
 `chatBootstrap: ChatBootstrap | null` from `createServer` to the chat registry.
-One production module, `src/webapp/server/production.ts`, wraps
+One production module, `src/webapp/server-production.ts`, wraps
 `startServer`/`createServer` with `chatBootstrap: generateDocs` as the default;
 the CLI, the direct entry, and the `beebox/server` export import from it.
 
@@ -143,7 +143,7 @@ the edge, so the import must leave the module graph.
   `options: InternalServerOptions & { chatBootstrap: ChatBootstrap | null }`,
   with the options argument required. `server-box-scope.ts:358` passes it to
   `registerChatRoutes`, whose `buildSessionOptions` adds `bootstrap` when it is
-  not null. New `src/webapp/server/production.ts` exports `startServer`,
+  not null. New `src/webapp/server-production.ts` exports `startServer`,
   `createServer` (options optional, `chatBootstrap` defaults to `generateDocs`)
   and `DEFAULT_PORT`; `server-main.ts`, `cli/commands/serve.ts`, and
   `exports/server.ts` import from it instead of `app.ts`. Test callers of the
@@ -179,14 +179,14 @@ None: no sub-question needs its own design step.
 |---|---|---|---|
 | A server construction omits the docs step | Typecheck: the key is required on the internal constructors | Type error | Clear |
 | A hop between server option and session drops the step | New test-server test with a spy `chatBootstrap` and a fake backend | Test fails | Clear |
-| The production module loses its default | New unit test: `production.ts`'s options helper sets `generateDocs` | Test fails | Clear |
+| The production module loses its default | New unit test: `server-production.ts`'s options helper sets `generateDocs` | Test fails | Clear |
 | `bootstrap` throws synchronously or rejects | New unit test on `openChatRun` | Local try/catch, logged | Logged, chat continues |
 | A test relied on docs being regenerated at chat start | Searched `test/` for `agent-guide`, `docs/generated`, `generateDocs` in chat or server tests: none | n/a | n/a |
 
 ## Agent-flow / user-flow edge cases
 
 Walk, production chat send:
-1. `bbx serve` → `serve.ts:213` calls `production.ts`'s `startServer`, which
+1. `bbx serve` → `serve.ts:213` calls `server-production.ts`'s `startServer`, which
    adds `chatBootstrap: generateDocs` and calls `app.ts`'s `startServer`, which
    calls `createServer` at `app.ts:343`.
 2. `app.ts:262` `registerBox(server, { ..., options })` → `server-box-scope.ts:358`
@@ -231,7 +231,7 @@ No new agent-facing concept: this is server wiring.
 - Typecheck: the internal constructors require the key.
 - A test-server test with a spy `chatBootstrap` and a fake backend: a chat send
   calls the spy once with the box root, before the backend starts.
-- A unit test on `production.ts`: its options helper sets
+- A unit test on `server-production.ts`: its options helper sets
   `chatBootstrap: generateDocs` when absent and keeps an explicit `null`.
 - A unit test on `openChatRun`: a provider that throws synchronously and one
   that rejects are logged, and the run starts.
@@ -239,7 +239,7 @@ No new agent-facing concept: this is server wiring.
 ## Implementation order
 
 1. Tracks 1 and 2 with their tests in one commit; typecheck; `pnpm
-   layout-check` (new `src/webapp/server/production.ts` importing
+   layout-check` (new `src/webapp/server-production.ts` importing
    `core/docs-gen/generate/core.ts`); run the chat session and test-server
    tests; measure the graph under the memory watchdog.
 

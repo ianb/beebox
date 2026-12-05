@@ -74,7 +74,7 @@ void test("The first reservation carries Claude, its model, and its landmark.", 
   await original.registry.shutdown();
   restartedRegistry = new ChatSessionRegistry(server.boxRoot, {
     backend: createFakeChatBackend(),
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
   setChatRuntime(server.boxRoot, { ...original, registry: restartedRegistry });
 

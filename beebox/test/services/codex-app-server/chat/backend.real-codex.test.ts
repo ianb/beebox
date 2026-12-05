@@ -151,7 +151,7 @@ void test("A sub-agent outlives its parent's turn, and its result wakes the chat
   const backend = createCodexAppChatBackend({ ensurePlugin: async () => {}, connect: recordingTurnInputs(turnInputs) });
   const registry = new ChatSessionRegistry(box.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: async () => SYSTEM_PROMPT, skipBootstrap: true, extraEnv: { CODEX_HOME: realCodexHome } }),
+    buildSessionOptions: () => ({ systemPrompt: async () => SYSTEM_PROMPT, extraEnv: { CODEX_HOME: realCodexHome } }),
   });
   const eventBus = createEventBus(box.root);
   t.teardown(async () => {

@@ -93,7 +93,7 @@ class UnsupportedRegistry extends ChatSessionRegistry {
 class FakeSession extends ChatSession {
   readonly current: () => string | null;
   constructor(boxRoot: string, current: () => string | null) {
-    super(boxRoot, {backend:createFakeChatBackend(),systemPrompt:plainTestPrompt,skipBootstrap:true});
+    super(boxRoot, {backend:createFakeChatBackend(),systemPrompt:plainTestPrompt});
     this.current=current;
   }
   override getSessionId() {return this.current();}

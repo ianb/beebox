@@ -28,7 +28,7 @@ const SENT_WRAPPER = str`<chat-app narration="off" prose="on" local-time="${any(
 function makeRegistry(box: TmpBox, backend: ChatBackend) {
   return new ChatSessionRegistry(box.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
 }
 

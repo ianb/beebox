@@ -28,7 +28,7 @@ const SETTLED: TaskEvent = { ...UNMARKED, wake: true };
 async function setup(t: { teardown(fn: () => Promise<void> | void): void }) {
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const registry = new ChatSessionRegistry(box.root, { backend, buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }) });
+  const registry = new ChatSessionRegistry(box.root, { backend, buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }) });
   const eventBus = createEventBus(box.root);
   t.teardown(async () => { await registry.shutdown(); eventBus.close(); await box.cleanup(); });
   const logPath = getSessionLogPath(box.root, SESSION);

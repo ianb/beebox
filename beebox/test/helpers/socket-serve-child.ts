@@ -19,5 +19,6 @@ await startServer({
   boxes: [{ boxRoot, slug: "fixture" }],
   socket,
   prewarmChat: false,
+  chatBootstrap: null,
   ...(idleExit !== undefined && { idleExitMs: Number(idleExit) }),
 });

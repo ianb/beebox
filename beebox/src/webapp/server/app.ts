@@ -21,7 +21,7 @@ import { PACKAGE_ROOT } from "../../lib/package-root.js";
 import { sealServerSecrets } from "../../lib/server-secrets.js";
 import { sweepStaleIndexLock } from "../../lib/git-stale-lock.js";
 import { drainBoxGitLocks, GIT_DRAIN_MS } from "../../lib/git-lock.js";
-import type { InternalServerOptions } from "../server-types.js";
+import type { InternalServerOptions, ServerBuildOptions } from "../server-types.js";
 import { resolveBoxes, killPreviousServer } from "./lifecycle.js";
 import { registerBox } from "../server-box-scope.js";
 import {
@@ -90,8 +90,7 @@ export function assertOpenAccessNotListening(options: InternalServerOptions): vo
 /**
  * Create and configure the Fastify server.
  */
-export async function createServer(options?: InternalServerOptions, startup?: ReadonlyMap<string, BoxWork>): Promise<FastifyInstance> {
-  options = options ?? {};
+export async function createServer(options: ServerBuildOptions, startup?: ReadonlyMap<string, BoxWork>): Promise<FastifyInstance> {
   // The server's packages load here, not at module load: every `bbx` verb
   // loads this module, and only `serve` builds a server (about 60 ms).
   const [{ default: Fastify }, { default: fastifyStatic }, { default: fastifyMultipart }, { default: fastifyWebsocket }, { default: fastifyCookie }] = await Promise.all([
@@ -278,8 +277,7 @@ export async function createServer(options?: InternalServerOptions, startup?: Re
 /**
  * Start the server.
  */
-export async function startServer(options?: InternalServerOptions): Promise<void> {
-  options = options ?? {};
+export async function startServer(options: ServerBuildOptions): Promise<void> {
   // Fail closed before any side effects: an open-access server is non-listenable
   // (auth is bypassed only for `.inject()` tests). Guarded here rather than at
   // the socket bind so a smuggled `openAccess: true` never kills the previous

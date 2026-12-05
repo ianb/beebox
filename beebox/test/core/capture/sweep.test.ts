@@ -79,7 +79,7 @@ void test("An open session with media, untouched for over an hour, is CAS-sealed
   const backend = createFakeChatBackend();
   const registry = new ChatSessionRegistry(box.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
   const eventBus = createEventBus(box.root);
 

@@ -21,7 +21,7 @@ void test("A run reports an empty set when it opens and when it closes, and the 
   const box = await makeTmpBox({ git: true });
   t.teardown(() => box.cleanup());
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true, sessionFile: null, initialSessionId: "s1" });
+  const session = new ChatSession(box.root, { backend, sessionFile: null, initialSessionId: "s1" });
   const levels: LiveTaskEntry[][] = [];
   session.on("task-level", (tasks: LiveTaskEntry[]) => { levels.push(tasks); });
 

@@ -53,7 +53,7 @@ async function piChat(t: Test, initialSessionId?: string) {
 
 function chat(t: Test, { boxRoot, sessionId }: { boxRoot: string; sessionId: string | undefined }) {
   const session = new ChatSession(boxRoot, {
-    backend, systemPrompt: plainTestPrompt, skipBootstrap: true, includePartialMessages: true, engine: "pi",
+    backend, systemPrompt: plainTestPrompt, includePartialMessages: true, engine: "pi",
     ...(sessionId === undefined ? {} : { initialSessionId: sessionId }),
     // The chat registry records the engine this way; history reads go by it.
     onSessionIdAssigned: (id) => appendHistory(boxRoot, { sessionId: id, engine: "pi" }),

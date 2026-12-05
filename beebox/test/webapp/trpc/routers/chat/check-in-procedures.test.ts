@@ -30,7 +30,7 @@ async function setup(teardown: (fn: () => Promise<void>) => void) {
   const scheduleManager = new ChatScheduleManager(box.root, { onFire: () => {} });
   const registry = new ChatSessionRegistry(box.root, {
     backend: createFakeChatBackend(),
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
   for (const sessionId of [A, B]) {
     const logPath = getSessionLogPath(box.root, sessionId);

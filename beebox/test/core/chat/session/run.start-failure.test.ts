@@ -32,7 +32,7 @@ void test("The failure propagates, and the session goes back to idle", async (t)
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
 
   backend.failNextStart = Object.assign(new Error("spawn EBADF"), { code: "EBADF" });
   const errors = consoleLines(t, "error");
@@ -64,7 +64,7 @@ void test("The point of resetting to idle:", async (t) => {
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
 
   backend.failNextStart = new Error("spawn EBADF");
   const errors = consoleLines(t, "error");
@@ -92,7 +92,7 @@ void test("A lock left held would make bbx tick defer commits indefinitely again
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
 
   backend.failNextStart = new Error("spawn EBADF");
   const errors = consoleLines(t, "error");

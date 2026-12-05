@@ -27,7 +27,7 @@ void test("line 13", async (t) => {
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true, systemPrompt: async () => "test" });
+  const session = new ChatSession(box.root, { backend, systemPrompt: async () => "test" });
   await session.send("first");
   const run = backend.lastRun();
   assert.ok(run);
@@ -84,7 +84,7 @@ const NOTE = ".beebox/chat-run-ended/sess-1.json";
 async function researchingSession(t: { teardown(fn: () => Promise<void>): void }) {
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true, systemPrompt: async () => "test", initialSessionId: "sess-1" });
+  const session = new ChatSession(box.root, { backend, systemPrompt: async () => "test", initialSessionId: "sess-1" });
   t.teardown(async () => { session.stop(); await box.cleanup(); });
   await session.send("research this");
   const run = backend.lastRun();
@@ -167,7 +167,7 @@ did it finish?` }]]);
 void test("A record no process stamped means the server itself stopped", async (t) => {
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true, systemPrompt: async () => "test", initialSessionId: "sess-1" });
+  const session = new ChatSession(box.root, { backend, systemPrompt: async () => "test", initialSessionId: "sess-1" });
   t.teardown(async () => { session.stop(); await box.cleanup(); });
   await box.write(NOTE, JSON.stringify({ tasks: ["collect sources", "draft summary"], lastSeenAt: "2026-11-02T14:06:00.000Z", writer: "an-earlier-server" }));
   await session.send("did it finish?");
@@ -253,7 +253,7 @@ void test("A task update in flight after the server ends a run keeps the cause",
 void test("A message sent while a restart closes the run reaches the fresh run", async (t) => {
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true, systemPrompt: async () => "test", initialSessionId: "sess-1" });
+  const session = new ChatSession(box.root, { backend, systemPrompt: async () => "test", initialSessionId: "sess-1" });
   t.teardown(async () => { session.stop(); await box.cleanup(); });
   await session.send("first");
   const first = backend.lastRun();
@@ -288,7 +288,7 @@ sent during the restart` }]],
 void test("A message queued behind a lost turn is delivered once, to a fresh run", async (t) => {
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true, systemPrompt: async () => "test", initialSessionId: "sess-1" });
+  const session = new ChatSession(box.root, { backend, systemPrompt: async () => "test", initialSessionId: "sess-1" });
   t.teardown(async () => { session.stop(); await box.cleanup(); });
   // The session's own log says which path drained the queue.
   const previousLog = process.env["BBX_CHAT_SESSION_LOG"];
