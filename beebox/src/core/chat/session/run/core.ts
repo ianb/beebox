@@ -178,7 +178,7 @@ export class ChatSession extends EventEmitter {
     const run = await openChatRun({
       backend: this.backend,
       boxRoot: this.boxRoot,
-      skipBootstrap: this.options.skipBootstrap === true,
+      bootstrap: this.options.bootstrap,
       startOptions: preview,
       // A coined id names a conversation with nothing to resume; the run
       // creates it under that id via `startOptions.coinedSessionId` instead.

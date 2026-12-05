@@ -52,7 +52,7 @@ void test("ChatSession builds system prompt + env + resume id and hands them to 
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const opts = { backend, systemPrompt: testPrompt, extraEnv: { BBX_TEST_FOO: "foo" }, skipBootstrap: true };
+  const opts = { backend, systemPrompt: testPrompt, extraEnv: { BBX_TEST_FOO: "foo" } };
   const session = new ChatSession(box.root, opts);
 
   await session.send("hello");
@@ -89,7 +89,7 @@ void test("When the fake emits the init system message with a sessionid, ChatSes
   const backend = createFakeChatBackend();
   const observed: string[] = [];
   async function recordId(id: string) { observed.push(id); }
-  const opts = { backend, systemPrompt: testPromptShort, onSessionIdAssigned: recordId, skipBootstrap: true };
+  const opts = { backend, systemPrompt: testPromptShort, onSessionIdAssigned: recordId };
   const session = new ChatSession(box.root, opts);
 
   await session.send("first message");
@@ -111,7 +111,7 @@ void test("When the fake emits the init system message with a sessionid, ChatSes
 
   // A new ChatSession in the same box picks up the persisted id:
 
-  const reloaded = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const reloaded = new ChatSession(box.root, { backend });
   t.check(reloaded.getSessionId(), "sess-xyz");
 });
 
@@ -161,7 +161,7 @@ void test("A full turn with an assistant text block + result event emits turn-te
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const opts = { backend, systemPrompt: plainTestPrompt, skipBootstrap: true };
+  const opts = { backend, systemPrompt: plainTestPrompt };
   const session = new ChatSession(box.root, opts);
 
   const turnTexts: string[] = [];
@@ -202,7 +202,7 @@ void test("If the run ends while a turn is in progress and messages are queued b
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const opts = { backend, systemPrompt: plainTestPrompt, skipBootstrap: true };
+  const opts = { backend, systemPrompt: plainTestPrompt };
   const session = new ChatSession(box.root, opts);
 
   // First message starts a turn; session goes busy
@@ -240,7 +240,7 @@ void test("Calling restart() ends the current run; the close handler then drains
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const opts = { backend, systemPrompt: plainTestPrompt, skipBootstrap: true };
+  const opts = { backend, systemPrompt: plainTestPrompt };
   const session = new ChatSession(box.root, opts);
 
   await session.send("hello");
@@ -269,7 +269,7 @@ void test("stop() is used for intentional shutdown (including resetSession).", a
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const opts = { backend, systemPrompt: plainTestPrompt, skipBootstrap: true };
+  const opts = { backend, systemPrompt: plainTestPrompt };
   const session = new ChatSession(box.root, opts);
 
   await session.send("hi");

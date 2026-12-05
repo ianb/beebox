@@ -39,7 +39,7 @@ async function makeChat(opts?: ChatSessionRegistryOptions) {
   const backend = createFakeChatBackend();
   const registry = new ChatSessionRegistry(box.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
     ...opts,
   });
   return {

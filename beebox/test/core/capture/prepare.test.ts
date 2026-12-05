@@ -131,7 +131,7 @@ async function configureBox(box: TmpBox, options?: { extraIgnore?: string; scrip
 function chatFor(box: TmpBox) {
   const registry = new ChatSessionRegistry(box.root, {
     backend: createFakeChatBackend(),
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
   const eventBus = createEventBus(box.root);
   return { registry, eventBus, close: () => { registry.shutdown(); eventBus.close(); } };

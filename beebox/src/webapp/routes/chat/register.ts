@@ -29,6 +29,7 @@ import type { LiveTaskEntry } from "../../../core/chat/message-types.js";
 import { ChatSessionRegistry } from "../../../core/chat/session/registry/core.js";
 import { wakeOnSettledSubagents } from "./subagent-wake.js";
 import type { ChatBackend } from "../../../services/claude-chat-types.js";
+import type { ChatBootstrap, ChatSessionOptions } from "../../../core/chat/session/options.js";
 import { getMostActive } from "../../../core/chat/session/history.js";
 import { runBackfillIfNeeded } from "../../../core/chat/session/backfill.js";
 import { reconcileChatHusks } from "../../../core/chat/husk.js";
@@ -76,6 +77,8 @@ interface RegisterChatRoutesOptions {
   prewarmChat?: boolean | undefined;
   /** Backend for every session this box creates; production omits it. */
   chatBackend?: ChatBackend | undefined;
+  /** Every session's pre-run step (`ChatSessionOptions.bootstrap`); null means none. */
+  chatBootstrap: ChatBootstrap | null;
 }
 
 /**
@@ -83,8 +86,25 @@ interface RegisterChatRoutesOptions {
  */
 export { resolveMobileSender } from "./helpers.js";
 
+/**
+ * Each session's options. Partial-message streaming is on so the per-turn SSE
+ * feed delivers token-level text deltas to the frontend; the chat machine and
+ * the speech queue pick them up live.
+ */
+function sessionOptions(sessionId: string | null, chatBootstrap: ChatBootstrap | null): ChatSessionOptions {
+  return {
+    includePartialMessages: true,
+    // A session with no id yet has made no choice, so it has no file: it
+    // follows the box default until someone picks a model for it, and only
+    // then does it get a file of its own.
+    modelFile: sessionId === null ? null : chatModelFileForSession(sessionId),
+    modelFileForSession: chatModelFileForSession,
+    ...(chatBootstrap === null ? {} : { bootstrap: chatBootstrap }),
+  };
+}
+
 export async function registerChatRoutes(options: RegisterChatRoutesOptions): Promise<void> {
-  const { server, boxRoot, eventBus, openaiAudio, prewarmChat, chatBackend } = options;
+  const { server, boxRoot, eventBus, openaiAudio, prewarmChat, chatBackend, chatBootstrap } = options;
   const devSurfaces = options.devSurfaces === true;
 
   // File-upload endpoint for chat attachments (writes to <boxRoot>/tmp/).
@@ -108,19 +128,9 @@ export async function registerChatRoutes(options: RegisterChatRoutesOptions): Pr
   server.addHook("onClose", () => maintenance);
 
   // Per-box registry of ChatSession instances, keyed by sessionId.
-  // Turn on partial-message streaming so the per-turn SSE feed delivers
-  // token-level text deltas to the frontend; the chat machine and the
-  // speech queue pick them up live.
   const registry = new ChatSessionRegistry(boxRoot, {
     ...(chatBackend !== undefined ? { backend: chatBackend } : {}),
-    buildSessionOptions: (sessionId) => ({
-      includePartialMessages: true,
-      // A session with no id yet has made no choice, so it has no file: it
-      // follows the box default until someone picks a model for it, and only
-      // then does it get a file of its own.
-      modelFile: sessionId === null ? null : chatModelFileForSession(sessionId),
-      modelFileForSession: chatModelFileForSession,
-    }),
+    buildSessionOptions: (sessionId) => sessionOptions(sessionId, chatBootstrap),
   });
   registry.startCleanup();
   if (prewarmChat === true) {

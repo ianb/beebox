@@ -34,7 +34,7 @@ void test("A composed send marks the turn; a typed send does not", async (t) => 
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt });
 
   await session.send({ text: "<typed>hello</typed>" });
   await waitForRuns(backend, { count: 1, timeoutMs: 2000 });

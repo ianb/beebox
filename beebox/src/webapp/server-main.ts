@@ -16,7 +16,8 @@
  * has no side effects — only running THIS file starts a server.
  */
 import path from "node:path";
-import { startServer, type BoxSpec } from "./server/app.js";
+import type { BoxSpec } from "./server/app.js";
+import { startServer } from "./server-production.js";
 import { loadEnv, serverEnvSchema } from "../lib/env.js";
 import { boxSlug } from "../lib/box-slug.js";
 

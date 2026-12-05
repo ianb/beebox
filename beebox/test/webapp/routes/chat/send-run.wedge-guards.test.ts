@@ -69,7 +69,7 @@ void test("The bound is 10 minutes in production — a cold engine spawn legitim
   });
   const box = await makeTmpBox();
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
 
   const errors = consoleLines(t, "error");
   let pinned = true;
@@ -103,7 +103,7 @@ void test("The route waits for the session to take the turn before it answers.",
   });
   const box = await makeTmpBox();
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
 
   const errors = consoleLines(t, "error");
   let admitLate: (() => void) | undefined;
@@ -146,7 +146,7 @@ void test("The watchdog is cleared the moment send() settles either way, so a tu
   });
   const box = await makeTmpBox();
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
 
   const capture = captureTurn(session, { turnId: "live-turn", releasePin: () => {} });
   startAckedRun({ send: async (_input, options) => { options?.onAdmitted?.(); return true; } }, {

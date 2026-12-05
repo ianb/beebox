@@ -25,15 +25,15 @@ export const SETUP_FILE = "store/chats/x/.beebox/current-session-setup.json";
 export const MAIN_FILE = "store/chats/x/.beebox/current-session-main.json";
 
 export function buildSetupOpts(backend: FakeChatBackend): ChatSessionOptions {
-  return { backend, systemPrompt: setupSystemPrompt, sessionFile: SETUP_FILE, skipBootstrap: true };
+  return { backend, systemPrompt: setupSystemPrompt, sessionFile: SETUP_FILE };
 }
 
 export function buildReopenSetupOpts(backend: FakeChatBackend): ChatSessionOptions {
-  return { backend, sessionFile: SETUP_FILE, skipBootstrap: true };
+  return { backend, sessionFile: SETUP_FILE };
 }
 
 export function buildReopenMainOpts(backend: FakeChatBackend): ChatSessionOptions {
-  return { backend, sessionFile: MAIN_FILE, skipBootstrap: true };
+  return { backend, sessionFile: MAIN_FILE };
 }
 
 export async function tick(): Promise<void> {

@@ -36,7 +36,7 @@ function makeRegistry(box: { root: string }, backend: ReturnType<typeof createFa
     backend,
     maxLiveProcesses: 2,
     idleTimeoutMs: 10_000,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
     now,
   });
 }

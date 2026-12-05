@@ -34,7 +34,7 @@ void test("A person's turn carries the hint; a composed turn does not.", async (
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt });
   await recordActivity(box.root, { user: null, entries: [
     { card: "Lab.figure.card", kind: "explored", detail: "add C", pendingChat: "p1" },
     { card: "Lab.figure.card", kind: "explored", detail: "add H", pendingChat: "p1" },
@@ -64,7 +64,7 @@ void test("A person's turn carries the hint; a composed turn does not.", async (
 void test("A held activity lock sends the turn without a hint.", async (t) => {
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt });
   t.teardown(async () => {
     try {
       session.stop();

@@ -55,7 +55,6 @@ void test("The flow:", async (t) => {
   const session = new ChatSession(box.root, {
     backend,
     systemPrompt: plainPrompt,
-    skipBootstrap: true,
   });
 
   const doneCount = { value: 0 };

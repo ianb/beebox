@@ -17,7 +17,6 @@
  */
 import * as fs from "node:fs";
 import { errnoCode, errorMessage } from "../../../../shared/error-guards.js";
-import { generateDocs } from "../../../docs-gen/generate/core.js";
 import { makeLog } from "../log.js";
 import { providerEnvAdditions } from "../../../provider-env/core.js";
 import type {
@@ -25,6 +24,7 @@ import type {
   ChatBackendRun,
   ChatBackendStartOptions,
 } from "../../../../services/claude-chat/core.js";
+import type { ChatBootstrap } from "../options.js";
 
 /**
  * Open-FD count above which a spawn is at risk. Warn with enough headroom below
@@ -102,7 +102,8 @@ function startBackendRun(
 export async function openChatRun(opts: {
   backend: ChatBackend;
   boxRoot: string;
-  skipBootstrap: boolean;
+  /** The docs step before the run, from the server; absent skips it. */
+  bootstrap: ChatBootstrap | undefined;
   startOptions: ChatBackendStartOptions;
   resumeSessionId: string | undefined;
   model: string | undefined;
@@ -113,8 +114,14 @@ export async function openChatRun(opts: {
   try {
     // Best-effort: a regen/commit failure here (e.g. a git-permission hiccup in
     // the template-sync commit) must not 500 the chat — log and proceed on-disk.
-    if (!opts.skipBootstrap) {
-      await generateDocs(opts.boxRoot).catch((e: unknown) => log("start", `generateDocs failed (continuing): ${e}`));
+    if (opts.bootstrap !== undefined) {
+      // One try around the call and the await: a provider that throws before
+      // returning a promise is logged the same as one that rejects.
+      try {
+        await opts.bootstrap(opts.boxRoot);
+      } catch (e) {
+        log("start", `bootstrap failed (continuing): ${errorMessage(e)}`);
+      }
     }
 
     log("start", "Starting SDK chat run");

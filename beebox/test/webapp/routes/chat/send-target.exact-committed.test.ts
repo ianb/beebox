@@ -26,7 +26,7 @@ void test("line 16", async (t) => {
   });
   const box = await makeTmpBox({ git: true });
   const backend = createFakeChatBackend();
-  const registry = new ChatSessionRegistry(box.root, { backend, buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }) });
+  const registry = new ChatSessionRegistry(box.root, { backend, buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }) });
   const ctx = { boxRoot: box.root, registry };
   const session = registry.createNew({ engine: "codex" });
   const id = "55555555-5555-4555-8555-555555555555";
