@@ -12,6 +12,7 @@
 
 import type { FastifyInstance } from "fastify";
 import { generateDocs } from "../core/docs-gen/generate/core.js";
+import type { BoxWork } from "../lib/box-maintenance/admission.js";
 import type { InternalServerOptions, ServerBuildOptions } from "./server-types.js";
 import * as app from "./server/app.js";
 
@@ -26,6 +27,6 @@ export async function startServer(options?: InternalServerOptions): Promise<void
   await app.startServer(withProductionDefaults(options ?? {}));
 }
 
-export async function createServer(options?: InternalServerOptions): Promise<FastifyInstance> {
-  return app.createServer(withProductionDefaults(options ?? {}));
+export async function createServer(options?: InternalServerOptions, startup?: ReadonlyMap<string, BoxWork>): Promise<FastifyInstance> {
+  return app.createServer(withProductionDefaults(options ?? {}), startup);
 }

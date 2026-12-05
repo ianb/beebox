@@ -1,6 +1,6 @@
 ---
 title: "Inject the chat run's docs bootstrap from the server entry points"
-status: draft
+status: active
 workstream: test-select-memory
 issues:
   - ../../../issues/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md
@@ -213,7 +213,7 @@ registry. All reach step 1.
 
 ## NOT in scope
 
-- The schema registry fan-in (option 1 for it, per the boxholder's choice).
+- The schema registry fan-in: the issue's lean was to leave it, and the boxholder has not ruled on it separately.
 - The remaining 40 tests that reach the command docs by other paths, for
   example `test/cli/commands/init.output.test.ts` through `runInit`
   (`src/cli/commands/init.ts:18`): real edges.
