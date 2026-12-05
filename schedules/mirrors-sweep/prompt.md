@@ -49,7 +49,7 @@ a test. If you would have to choose between behaviors, file an issue under
 Do not rewrite an interface or move a module across packages to remove a
 copy. File that as `issues/code-quality/` and continue.
 
-## Verify and leave the branch for review
+## Verify and land
 
 Commit each fix with its test, scoped to its paths, on this branch. Then run
 `pnpm -C beebox typecheck`, `pnpm -C beebox layout-check`, and `pnpm lint`
@@ -59,10 +59,19 @@ run the full suite or `test:changed`. When the test graph cannot be built,
 `test:changed` runs every test file, and on 2026-12-05 that filled this
 machine's memory.
 
-Do not land, merge, push, or force. The boxholder reviews the branch. A
-failure that `main` already has does not block your commits: rerun that check
-in the main checkout, and if it fails there in the same way, name it in your
-alert.
+Land with `bin/land` when these pass. A failure that `main` already has does
+not block: rerun that check in the main checkout, and if it fails there in the
+same way, land and name it in your alert. Landing `beebox/` deploys.
+
+Do not land, and alert `normal` with the question, when:
+
+- a check fails because of your change and you cannot fix it;
+- a fix would change behavior a person sees and the right behavior is not
+  clear (file the bug instead, as above);
+- `bin/land` refuses. The commits are safe on this branch, and next week's run
+  merges `main` and lands them.
+
+Never push or force.
 
 ## Finishing
 
@@ -75,11 +84,10 @@ bin/schedules alert --run <id> --title "<one line>" --message "<Markdown>" \
 
 The message starts with the outcome. Then list each group with one line: what
 you fixed, filed (with the issue path), or left as noise and why. Then say
-what is on the branch: commits and which checks passed.
+what happened to the branch: commits, checks, and whether it landed.
 
-- **fyi**: every group was noise, and the branch is unchanged.
-- **normal**: the branch has commits for review, a check failed and you
-  stopped, or you filed a bug.
+- **fyi**: the usual week. Fixes landed, or every group was noise.
+- **normal**: you stopped with a question (see above), or you filed a bug.
 - **important**: a drifted list causes harm now, such as an auth, access, or
   secret allowlist that misses an entry.
 
