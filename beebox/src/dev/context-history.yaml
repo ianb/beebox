@@ -14185,6 +14185,14 @@ dev-checkout:
       peak: 17090
       added: 5691
       turns: 4
+  dev-cl-animation-review:
+    - date: 2026-12-05T22:10:47.644Z
+      boxCommit: e31678161f76fe0c32ceb232b82e0451d425cfa8
+      repoCommit: e31678161f76fe0c32ceb232b82e0451d425cfa8
+      initial: 10994
+      peak: 14238
+      added: 3244
+      turns: 3
 auditbox-legacy:
   views-render-test-command:
     - date: 2026-10-09T22:33:03.009Z

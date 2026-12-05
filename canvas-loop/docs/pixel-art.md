@@ -95,6 +95,7 @@ recorder skipped as unchanged keep their time. `--fps` sets playback when the
 sketch steps by frame count rather than by `msg.t`. `--nearest` needs a
 whole-number `--scale`; without it the enlargement is smoothed and `--scale`
 may be fractional (0.5 halves). Quality 100, the default, is lossless; an
-opaque lossless run stores each frame as the pixels that changed. A run
-that ended in an error is refused. Frames of 10 ms or less print a warning:
+opaque lossless run stores each frame as the pixels that changed. A lower
+`--quality` is lossy, through libwebp's own animation encoder, and about
+the size `img2webp -lossy` writes. A run that ended in an error is refused. Frames of 10 ms or less print a warning:
 browsers show them for 100 ms, so lower `--fps`.
