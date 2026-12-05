@@ -154,7 +154,9 @@ function whySelected(input: {
   }
   for (const [entry, paths] of input.spawners) {
     const refs = input.spawnEdges?.get(entry) ?? new Set<string>();
-    for (const path of paths) add(entry, spawnReason(path, refs));
+    const deps = input.graph.tests.get(entry);
+    // An imported path already has its import reason; the spawn reason would repeat it.
+    for (const path of paths) if (deps?.has(path) !== true) add(entry, spawnReason(path, refs));
   }
   return why;
 }
@@ -254,8 +256,7 @@ export function spawnedSourceRefs(source: string): string[] {
 }
 
 /**
- * Test -> the source refs its child processes touch that its own imports do
- * NOT cover. Each is an extra edge for {@link selectTests}, so a spawner is
+ * Test -> the source refs its child processes touch. Each is an extra edge for {@link selectTests}, so a spawner is
  * selected by a change to what it spawns and by nothing else. (Until the
  * 2026-08-25 revision these were an `alwaysRun` SET, which cost ~10 files and
  * ~35s on every selected run whatever the change was.)
@@ -269,6 +270,12 @@ export function spawnedSourceRefs(source: string): string[] {
  * attributed to the tests that actually use it. Refs are compared by path tail
  * without extension, because a NodeNext specifier says `.js` where the file on
  * disk says `.ts`.
+ *
+ * A ref is kept even when the test also imports a file with the same tail:
+ * the tail match cannot tell `src/worker.ts` from
+ * `test/fixtures/src/worker.ts`, and dropping the ref would hide a change to
+ * the spawned script. A change the test imports anyway is already selected,
+ * and {@link whySelected} gives it the import reason only.
  */
 export function spawnerEdges(input: {
   graph: TestGraph;
@@ -283,7 +290,7 @@ export function spawnerEdges(input: {
       const contents = input.readFile(path);
       if (contents === null) continue;
       for (const ref of spawnedSourceRefs(contents)) {
-        if (!isCoveredByImports(ref, deps)) refs.add(ref);
+        refs.add(ref);
       }
     }
     if (refs.size > 0) edges.set(entry, refs);
@@ -351,14 +358,6 @@ export function refMatchesChange(input: {
   const tail = stripExtension(ref.replace(/^(?:\.\.?\/)+/, ""));
   if (tail === "") return false;
   return scoped.some((path) => stripExtension(path).endsWith(tail));
-}
-
-function isCoveredByImports(ref: string, deps: Set<string>): boolean {
-  if (ref.startsWith("bin/")) return false;
-  if (ref.includes(CLI_BUNDLE)) return false;
-  const tail = stripExtension(ref.replace(/^(?:\.\.?\/)+/, ""));
-  if (tail === "") return true;
-  return [...deps].some((dep) => stripExtension(dep).endsWith(tail));
 }
 
 function stripExtension(path: string): string {

@@ -39,5 +39,5 @@ failed graph build therefore starts a full-suite run on top of it.
 
 ## Related
 
-- [test:changed selects about 700 files](../../code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md)
+- [test:changed selects about 700 files](../code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md)
 - [ledger bookkeeping times out](2026-11-17-selected-tests-pass-but-ledger-bookkeeping-times-out.md)

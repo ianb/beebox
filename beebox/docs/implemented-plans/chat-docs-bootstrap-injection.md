@@ -3,7 +3,7 @@ title: "Inject the chat run's docs bootstrap from the server entry points"
 status: implemented
 workstream: test-select-memory
 issues:
-  - ../../../issues/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md
+  - ../../../issues/closed/code-quality/2026-12-01-test-changed-selects-700-files-for-narrow-changes.md
 ---
 # Inject the chat run's docs bootstrap from the server entry points
 
