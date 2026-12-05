@@ -6,7 +6,10 @@ labels: [schedules, duplication]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main session — evaluating PostHog's Coherence
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-05):** Resolved on worktree-mirrors-cleanup (9fbd58625..677d15f6e); cross-model review fixes in 042708101 and 40abf9972.
 
 PostHog's Coherence (`@posthog/coherence`, MIT) has a read-only analysis,
 `coherence query mirrors`. It reads the repo from git at HEAD and reports:

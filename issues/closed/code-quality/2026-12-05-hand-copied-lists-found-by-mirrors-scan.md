@@ -6,7 +6,10 @@ labels: [duplication]
 filed-by: agent
 discovered-by: agent
 discovered-in: main session — a Coherence Mirrors scan of the repo
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-05):** Resolved on worktree-mirrors-cleanup (9fbd58625..677d15f6e); cross-model review fixes in 042708101 and 40abf9972.
 
 A Coherence Mirrors scan (duplicated values and hand-kept lists) found these
 copies. Each was checked against the code. Fix each one by importing or
