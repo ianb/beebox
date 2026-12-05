@@ -133,7 +133,7 @@ const SHOWN_ERRORS = 5;
 /** Why the graph is empty, on stderr: the caller is about to run every test. */
 function reportHardFailure(failure: BuildFailure): void {
   console.error(
-    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is marked unresolved, so any change selects it`,
+    `test-graph: esbuild failed (${String(failure.errors.length)} errors); every test is marked unresolved`,
   );
   for (const error of failure.errors.slice(0, SHOWN_ERRORS)) {
     const where = error.location === null ? "" : `${error.location.file}:${String(error.location.line)}: `;
