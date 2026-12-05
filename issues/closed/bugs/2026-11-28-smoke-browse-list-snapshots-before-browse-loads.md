@@ -1,12 +1,15 @@
 ---
 title: "Smoke's browse-list step snapshots before the Browse card leaves Loading"
-workstream: unattached
+workstream: mirrors-cleanup
 area: bin
 labels: [smoke, flake]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261128-022101
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-05):** 4fb67533f: data-bbx-loading now counts pending lazy chunk loads (page-work.ts); fix is in the marker, not a wait in bin/smoke.
 
 The `browse-list` step in `bin/smoke.ts` opens `/browse` and takes one
 snapshot at once. When the Browse card still shows Loading, the step finds no
