@@ -75,3 +75,15 @@ None of the drivers above changed.
 Lean: option 2 for the docs chain, because most server tests never start a chat run,
 and option 1 for the schema registry until the ledger shows a cost worth
 option 3's misses.
+
+## Outcome (2026-12-05)
+
+The boxholder chose option 2 ("okay sure, 2"). It is done for the docs chain
+(`beebox/docs/plans/chat-docs-bootstrap-injection.md`): the chat run takes its
+docs step from the server, and a change to one command's docs selects 56 tests
+instead of 239.
+
+Still open: the schema registry. A change to `src/schemas/figure.ts` still
+selects 722 tests. Option 2 does not fit it, because every card-loading test
+really evaluates every schema. The remaining choice is option 1 (keep) or
+option 3 (treat the registry as a leaf and accept misses).
