@@ -181,3 +181,55 @@ test("test/manual is excluded, mirroring .taprc", async () => {
     },
   );
 });
+
+test("an import whose exports go unused is still an edge", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ['import { used } from "../src/mid.js";', "used();"].join("\n"),
+      "src/mid.ts": [
+        'import { leaf } from "./leaf.js";',
+        "export const used = () => 1;",
+        "export const unused = () => leaf();",
+      ].join("\n"),
+      "src/leaf.ts": "export const leaf = () => 2;\n",
+    },
+    (graph) => {
+      // Tree-shaking drops leaf.ts from a bundle of a.test.ts. The graph reads
+      // import records instead, so a change to leaf.ts still selects the test.
+      assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "src/mid.ts", "test/a.test.ts"]);
+    },
+  );
+});
+
+test("named imports through a package re-export still build", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ['import { parse } from "../src/syntax.js";', "parse();"].join("\n"),
+      "test/b.test.ts": ['import { parse } from "../src/syntax.js";', "parse();"].join("\n"),
+      "src/syntax.ts": 'export * from "some-package";\n',
+    },
+    (graph) => {
+      // esbuild's code splitting rejects this shape, which is why the build
+      // bundles one synthetic entry instead.
+      assert.deepEqual(graph.unresolved, new Set());
+      assert.deepEqual(depsOf(graph, "test/b.test.ts"), ["src/syntax.ts", "test/b.test.ts"]);
+    },
+  );
+});
+
+test("a failed build leaves every test unresolved and says why", async (t) => {
+  const errors = t.mock.method(console, "error", () => {});
+  await withFixture(
+    {
+      "test/bad.test.ts": "export const = ;\n",
+      "test/fine.test.ts": "export const fine = 1;\n",
+    },
+    (graph) => {
+      assert.equal(graph.tests.size, 0);
+      assert.deepEqual([...graph.unresolved].toSorted(), ["pkg/test/bad.test.ts", "pkg/test/fine.test.ts"]);
+      const printed = errors.mock.calls.map((call) => String(call.arguments[0])).join("\n");
+      assert.match(printed, /selection runs the full suite/);
+      assert.match(printed, /bad\.test\.ts:1:/);
+    },
+  );
+});

@@ -69,7 +69,7 @@ export function selectTests(input: {
    */
   spawnEdges?: Map<string, Set<string>>;
   /**
-   * The repo files bundled into `dist/cli.mjs` (test-graph.ts's
+   * The repo files bundled into `dist/cli.mjs` (test-cli-bundle.ts's
    * `cliBundleInputs`). Null/absent means unknown, and a `dist/cli.mjs` ref
    * then matches any `beebox/src/` change — fail open, since the bundle
    * is a superset of no-one-knows-what.
