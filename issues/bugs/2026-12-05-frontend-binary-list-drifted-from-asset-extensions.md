@@ -1,6 +1,6 @@
 ---
 title: "The frontend's binary-file list is a hand copy of the asset extension list and has drifted"
-workstream: unattached
+workstream: mirrors-cleanup
 area: beebox
 labels: [frontend, files]
 filed-by: agent

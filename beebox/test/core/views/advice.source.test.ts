@@ -33,7 +33,7 @@ void test("shared IME cases: the port agrees with the ESLint rule on every case"
     ...imeSafeEnterCases.valid.filter((code) => findings(code).length > 0),
     ...imeSafeEnterCases.invalid.filter((code) => findings(code).join(",") !== "enter-without-ime-check 1"),
   ];
-  t.check([imeSafeEnterCases.valid.length, imeSafeEnterCases.invalid.length, wrong], [31, 22, []]);
+  t.check([imeSafeEnterCases.valid.length, imeSafeEnterCases.invalid.length, wrong], [38, 23, []]);
 });
 
 void test("IME: parentheses do not change the decision", async (t) => {

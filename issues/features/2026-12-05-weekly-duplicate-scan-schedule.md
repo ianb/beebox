@@ -1,6 +1,6 @@
 ---
 title: "A weekly duplicate-list scan that reports only new drift"
-workstream: unattached
+workstream: mirrors-cleanup
 area: dev
 labels: [schedules, duplication]
 filed-by: agent

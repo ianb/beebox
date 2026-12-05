@@ -47,8 +47,7 @@ import type { BoxSpec, InternalServerOptions } from "./server-types.js";
 import { assertNever, invariant } from "../shared/invariant.js";
 import { AuthStoreUnavailableAtContextError } from "./local-users-errors.js";
 import { readFrontendBuild } from "./trpc/routers/build.js";
-
-const ASSET_EXTENSIONS = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map)$/i;
+import { STATIC_FILE_PATH } from "./static-file-path.js";
 
 /** Exported for the hub (`src/hub/server/core.ts`), which needs the same
  *  HTML-navigation-vs-API distinction when a proxied request is
@@ -82,7 +81,7 @@ function addBoxAuthHook(instance: FastifyInstance, box: BoxSpec): void {
     // check even when they end in an asset extension.
     const urlPath = request.url.split("?")[0];
     invariant(urlPath !== undefined, "String.split always returns at least one element");
-    if (!isApiUrl(urlPath) && ASSET_EXTENSIONS.test(urlPath)) {
+    if (!isApiUrl(urlPath) && STATIC_FILE_PATH.test(urlPath)) {
       return;
     }
     // Diagnostic API key bypass for read-only debug/health endpoints

@@ -30,6 +30,7 @@ import { verifyBrowseKey } from "../../core/browse-key.js";
 import type { CardSymbolData } from "../../shared/card-symbol.js";
 import { startupPhases } from "../../lib/startup-timing.js";
 import { serverSecret } from "../../lib/server-secrets.js";
+import { STATIC_FILE_PATH } from "../static-file-path.js";
 
 /** Body of `POST /api/push/resubscribe` — validated at the HTTP boundary. */
 const resubscribeBodySchema = z.object({
@@ -41,8 +42,6 @@ const resubscribeBodySchema = z.object({
     })
     .optional(),
 });
-
-const ASSET_EXTENSIONS = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map)$/i;
 
 /**
  * Allow Chrome extension origins to make credentialed requests. Adds the
@@ -360,7 +359,7 @@ export function registerSpaFallback(
     }
 
     // Check if this looks like a static asset request
-    if (ASSET_EXTENSIONS.test(url)) {
+    if (STATIC_FILE_PATH.test(url)) {
       return reply.status(404).send({ error: "Not found" });
     }
 
