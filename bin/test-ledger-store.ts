@@ -11,7 +11,7 @@
 
 import { appendFileSync, readFileSync, existsSync } from "node:fs";
 import { git, gitBranch, gitCommonDir } from "./lib/git.js";
-import { treeHash } from "./test-git.js";
+import { changedPaths, treeHash } from "./test-git.js";
 import { buildGraph } from "./test-graph.js";
 import { implicatedTests, isAccounted } from "./test-graph-query.js";
 import type { Tier } from "./test-locks.js";
@@ -177,5 +177,42 @@ export async function computeGraph(changed: string[]): Promise<GraphView | null>
   } catch (e) {
     console.warn(`test-ledger: graph unavailable, failures recorded as unknown (${String(e)})`);
     return null;
+  }
+}
+
+class LedgerTimeoutError extends Error {
+  constructor(ms: number, step: string) {
+    super(`ledger bookkeeping exceeded ${String(ms)}ms while ${step}; the test result above stands`);
+    this.name = "LedgerTimeoutError";
+  }
+}
+
+/**
+ * {@link recordRun} for a finished run, after reading the changed paths and the
+ * graph, within `ms`. A timeout rejects with the step that was running, so a
+ * missing record names its cause; the work itself is not canceled.
+ */
+export async function recordRunWithin(
+  ms: number,
+  run: Omit<Parameters<typeof recordRun>[0], "changed" | "graph">,
+): Promise<void> {
+  let step = "reading the changed paths";
+  let timer: NodeJS.Timeout | undefined;
+  const expiry = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new LedgerTimeoutError(ms, step)), ms);
+    timer.unref();
+  });
+  const work = async (): Promise<void> => {
+    const base = run.context.base;
+    const changed = changedPaths(base === null ? {} : { base });
+    step = "building the test graph (`node --import tsx bin/test-graph.ts --no-cache` times it)";
+    const graph = await computeGraph(changed);
+    step = "writing the record";
+    recordRun({ ...run, changed, graph });
+  };
+  try {
+    await Promise.race([work(), expiry]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
