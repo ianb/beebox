@@ -79,7 +79,7 @@ option 3's misses.
 ## Outcome (2026-12-05)
 
 The boxholder chose option 2 ("okay sure, 2"). It is done for the docs chain
-(`beebox/docs/plans/chat-docs-bootstrap-injection.md`): the chat run takes its
+(`beebox/docs/implemented-plans/chat-docs-bootstrap-injection.md`): the chat run takes its
 docs step from the server, and a change to one command's docs selects 56 tests
 instead of 239.
 
