@@ -1,12 +1,15 @@
 ---
 title: "The frontend's binary-file list is a hand copy of the asset extension list and has drifted"
-workstream: unattached
+workstream: mirrors-cleanup
 area: beebox
 labels: [frontend, files]
 filed-by: agent
 discovered-by: agent
 discovered-in: main session — a Coherence Mirrors scan of the repo
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-05):** Resolved on worktree-mirrors-cleanup (9fbd58625..677d15f6e); cross-model review fixes in 042708101 and 40abf9972.
 
 `beebox/src/frontend/src/lib/binary-files.ts` keeps its own `BINARY_EXTS`
 set (and an `IMAGE_EXTS` subset). `beebox/src/lib/asset-extensions.ts` keeps

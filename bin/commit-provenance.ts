@@ -36,6 +36,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { splitFrontmatter } from "../beebox/src/dev/doc-check/frontmatter.js";
 import { errnoCode, errorMessage } from "../beebox/src/shared/error-guards.js";
+import { ISSUE_CATEGORIES } from "../beebox/src/dev/doc-check/issue-categories.js";
 import { git, gitTopLevel } from "./lib/git.js";
 
 /** Active plans only — implemented plans are finished and unimplemented ones are parked/superseded. */
@@ -153,9 +154,9 @@ export function miscasedKeys(parsed: string): string[] {
  */
 export function issueFiles(issuesDir: string): Map<string, string> {
   const out = new Map<string, string>();
-  const openDirectories = new Set([
-    "bugs", "features", "code-quality", "docs-and-chores", "decisions", "exploration", "watch", "deferred",
-  ]);
+  // A deferred issue can be cited like any open one; closing moves it out of
+  // `deferred/` into its category, so `closed/deferred/` is never an issue path.
+  const openDirectories = new Set<string>([...ISSUE_CATEGORIES, "deferred"]);
   const isIssuePath = (rel: string): boolean => {
     const parts = rel.split(path.sep);
     if (parts.length === 2) return openDirectories.has(parts[0] ?? "");

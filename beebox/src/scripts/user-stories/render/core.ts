@@ -12,33 +12,10 @@
 import { loadRun } from "./load-run.js";
 import { staleStories } from "../staleness.js";
 import type { Story } from "./load-run.js";
+import { GROUP_TITLES, STORY_GROUPS, groupTitle } from "../groups.js";
 
 const GENERATED = process.env.CATALOG_DATE ?? "2026-08-21";
 const DATA_BASENAME = `${GENERATED}.jsonl`;
-
-const GROUP_TITLES: Record<string, string> = {
-  chat: "Chat",
-  capture: "Capture — getting content in",
-  cards: "Cards",
-  browse: "Browsing and organizing",
-  search: "Search",
-  connectors: "Connectors — Gmail, Calendar, Drive",
-  messaging: "Messaging out",
-  automation: "Automation",
-  knowledge: "What the agent knows",
-  publish: "Publishing",
-  admin: "Access and administration",
-  deploy: "Install, deploy, and box lifecycle",
-  mobile: "Mobile",
-  dev: "Developer and maintainer tooling",
-  other: "Other",
-};
-
-/** Order the document reads in: what a person does, before what an operator does. */
-const GROUP_ORDER = [
-  "chat", "capture", "browse", "cards", "search", "connectors", "messaging",
-  "automation", "knowledge", "publish", "mobile", "admin", "deploy", "dev", "other",
-];
 
 const AUDIENCE_TITLES: Record<string, string> = {
   "web-ui": "In the web app",
@@ -191,12 +168,12 @@ p();
 // Group × audience table
 p("| Capability | Total | Verified | Flagged |");
 p("|---|--:|--:|--:|");
-for (const g of GROUP_ORDER) {
+for (const g of STORY_GROUPS) {
   const inGroup = live.filter((s) => s.group === g);
   if (inGroup.length === 0) continue;
   const ok = inGroup.filter((s) => { const st = statusOf(s); return st === "verified" || st === "cleared"; }).length;
   const bad = inGroup.filter((s) => statusOf(s) === "flagged").length;
-  p(`| ${GROUP_TITLES[g] ?? g} | ${inGroup.length} | ${ok} | ${bad} |`);
+  p(`| ${GROUP_TITLES[g]} | ${inGroup.length} | ${ok} | ${bad} |`);
 }
 p(`| **Total** | **${live.length}** | **${counts.verified + counts.cleared}** | **${counts.flagged}** |`);
 p();
@@ -207,7 +184,7 @@ if (flaggedStories.length > 0) {
   p("## Flagged — worth a human glance");
   p();
   for (const s of flaggedStories) {
-    p(`- **${s.title}** (${GROUP_TITLES[s.group] ?? s.group}) — ${s.id}`);
+    p(`- **${s.title}** (${groupTitle(s.group)}) — ${s.id}`);
   }
   p();
 }
@@ -224,10 +201,10 @@ if (pageNotes.length > 0) {
 }
 
 // Body
-for (const g of GROUP_ORDER) {
+for (const g of STORY_GROUPS) {
   const inGroup = live.filter((s) => s.group === g);
   if (inGroup.length === 0) continue;
-  p(`## ${GROUP_TITLES[g] ?? g}`);
+  p(`## ${GROUP_TITLES[g]}`);
   p();
   for (const a of AUDIENCE_ORDER) {
     const inAudience = inGroup.filter((s) => s.audience === a);

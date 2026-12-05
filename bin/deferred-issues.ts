@@ -4,9 +4,8 @@ import * as path from "node:path";
 
 import { execa } from "execa";
 
-import {
-  ISSUE_CATEGORIES, parseFrontmatter, type IssueCategory,
-} from "../workstreams-app/src/server/main/issue-domain.js";
+import { parseFrontmatter } from "../workstreams-app/src/server/main/issue-domain.js";
+import { ISSUE_CATEGORIES, type IssueCategory } from "../beebox/src/dev/doc-check/issue-categories.js";
 import {
   buildBasenameLookup,
   repairFrontmatterPaths,

@@ -21,7 +21,7 @@
  */
 
 import { BACKEND_DEFAULT_VOICE, GEMINI_VOICES, type TtsBackend } from "../../shared/tts-backends.js";
-import { VOICE_MODELS } from "../../shared/voice-models.js";
+import { VOICE_MODELS, type VoiceModel } from "../../shared/voice-models.js";
 
 export type VoiceChoice =
   /** The backend serves the requested voice under that name. */
@@ -44,7 +44,7 @@ export type VoiceChoice =
  * keeps naming voices from `VOICE_MODELS` and no card migration is needed —
  * the translation happens at the seam.
  */
-const OPENAI_TO_GEMINI: Record<string, string> = {
+const OPENAI_TO_GEMINI: Record<VoiceModel, (typeof GEMINI_VOICES)[number]> = {
   onyx: "Enceladus",
   echo: "Umbriel",
   ash: "Algieba",

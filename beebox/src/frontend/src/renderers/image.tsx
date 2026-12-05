@@ -16,11 +16,10 @@ import { BboxOverlay } from "../components/ui/BboxOverlay";
 import { apiRawFileUrl, apiRawImageUrl, apiTransformedImageUrl, getApiBase } from "../api";
 import { resolveRelativePath } from "../lib/view-url";
 import { isTransformablePhotoPath } from "../lib/image-transform-url";
+import { isImageFileName } from "../lib/binary-files";
 import type { RendererEntry, RendererProps } from "../file-type-registry";
 import { friendlyDate } from "../components/ui/FriendlyDate";
 import { stringOrNull } from "@shared/optional-string";
-
-const RAW_IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|bmp|svg|ico)$/i;
 
 type Rotation = 0 | 90 | 180 | 270;
 
@@ -227,6 +226,6 @@ function RawImageRenderer({ data }: RendererProps) {
 }
 
 export const rawImageRenderer: RendererEntry = {
-  selector: { match: (path) => RAW_IMAGE_EXT.test(path) },
+  selector: { match: (path) => isImageFileName(path.split("/").pop() ?? "") },
   renderer: { name: "Image", Component: RawImageRenderer, priority: 30 },
 };

@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { execa } from "execa";
 
-import { ISSUE_CATEGORIES } from "./issue-domain.js";
+import { ISSUE_CATEGORIES } from "../../../../beebox/src/dev/doc-check/issue-categories.js";
 
 export type OverlayStatus = "added" | "modified" | "deleted" | "renamed";
 export interface OverlayEntry {
