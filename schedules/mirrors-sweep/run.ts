@@ -1,0 +1,281 @@
+/**
+ * The weekly Mirrors scan: hand-kept lists that copy another list, a type's
+ * members, or a folder's files, reported only when they are new since last week.
+ *
+ * The scan is PostHog's Coherence (`coherence query mirrors`), run read-only.
+ * Most of what it surfaces is noise: in the 2026-12-05 trial about 10–15% of
+ * the surfaced groups were worth acting on. So, as in `knip-sweep`, the run
+ * keeps last week's group keys in `$SCHEDULE_STATE_DIR/last-groups.txt` and
+ * hands off only groups that are new against it. The baseline is rewritten on
+ * every real run, so a group is news once; one the session declines stays
+ * quiet. The first run records the baseline and says so in an `fyi` alert.
+ *
+ * Coherence is not a workspace dependency. Its optional dependencies (pyright,
+ * a TypeScript language server, TypeScript 5.9) would be hoisted into every
+ * install. It runs with `npm exec` at a pinned version, with only the
+ * TypeScript compiler it needs to parse. Telemetry, update checks, and install
+ * scripts are off. It writes a `.coherence/` cache in the repository it scans,
+ * so it scans a throwaway `--no-checkout` clone of this checkout's HEAD; the
+ * reading comes from git objects, not the working tree. Nothing here runs
+ * `coherence hooks install` or `ci install`.
+ *
+ * To move to a newer Coherence: bump {@link COHERENCE_VERSION} to a release at
+ * least 7 days old (the repo's `minimumReleaseAge`), and delete the baseline
+ * file so the next run records a new one instead of reporting every group whose
+ * key the new version renders differently.
+ */
+
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { execa } from "execa";
+import { ensureDevTempRoot } from "../../bin/lib/dev-tmp.js";
+
+const COHERENCE_VERSION = "1.15.1";
+/** The parser Coherence's mirror reading needs; its other optional dependencies are left out. */
+const TYPESCRIPT_VERSION = "5.9.3";
+/** A handoff longer than this lists the first ones and says how many it left out. */
+const MAX_LISTED = 40;
+
+const SCHEDULE_DIR = import.meta.dirname;
+const REPO_ROOT = path.resolve(SCHEDULE_DIR, "..", "..");
+
+function refuse(message: string): never {
+  process.stderr.write(`mirrors-sweep: ${message}\n`);
+  process.exit(2);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function stringList(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+}
+
+interface Side {
+  file: string;
+  line: number;
+  name: string;
+  form: string;
+  members: number;
+}
+
+interface Finding {
+  a: Side;
+  b: Side;
+  verdict: string;
+  shared: number;
+  onlyA: string[];
+  onlyB: string[];
+  /** Members that reached one side in a later commit than the other. */
+  lagged: string[];
+  /** A commit that added a member to one side only, as "<member> to <side> in <commit> (<subject>)". */
+  missed: string[];
+}
+
+interface Group {
+  rank: number;
+  score: number;
+  findings: Finding[];
+}
+
+function side(value: unknown): Side {
+  if (!isRecord(value)) refuse("a finding side is not an object; has Coherence's JSON changed?");
+  const { file, line, name, form, members } = value;
+  if (typeof file !== "string" || typeof name !== "string") refuse("a finding side has no file or name");
+  return {
+    file,
+    line: typeof line === "number" ? line : 0,
+    name,
+    form: typeof form === "string" ? form : "?",
+    members: Array.isArray(members) ? members.length : 0,
+  };
+}
+
+function missedCommit(entry: Record<string, unknown>): string {
+  const text = (key: string): string => (typeof entry[key] === "string" ? entry[key] : "?");
+  return `${text("member")} to ${text("side").toUpperCase()} in ${text("commit")} (${text("subject")})`;
+}
+
+function finding(value: unknown): Finding {
+  if (!isRecord(value)) refuse("a finding is not an object");
+  const history = isRecord(value["history"]) ? value["history"] : {};
+  return {
+    a: side(value["a"]),
+    b: side(value["b"]),
+    verdict: typeof value["verdict"] === "string" ? value["verdict"] : "?",
+    shared: Array.isArray(value["shared"]) ? value["shared"].length : 0,
+    onlyA: stringList(value["onlyA"]),
+    onlyB: stringList(value["onlyB"]),
+    lagged: stringList(history["lagged"]),
+    missed: Array.isArray(history["missed"]) ? history["missed"].filter(isRecord).map(missedCommit) : [],
+  };
+}
+
+/** The surfaced groups: the ones past Coherence's own cutoff (3 shared names, score 20). */
+function surfacedGroups(report: unknown): Group[] {
+  if (!isRecord(report)) refuse("the report is not a JSON object");
+  const { groups, surfaced } = report;
+  if (!Array.isArray(groups) || !Array.isArray(surfaced)) refuse("the report has no groups or surfaced list");
+  const byRank = new Map<number, Group>();
+  for (const raw of groups) {
+    if (!isRecord(raw) || typeof raw["rank"] !== "number" || !Array.isArray(raw["findings"])) continue;
+    byRank.set(raw["rank"], {
+      rank: raw["rank"],
+      score: typeof raw["score"] === "number" ? raw["score"] : 0,
+      findings: raw["findings"].map(finding),
+    });
+  }
+  return surfaced.map((rank) => {
+    const group = typeof rank === "number" ? byRank.get(rank) : undefined;
+    if (group === undefined) refuse(`surfaced rank ${String(rank)} names no group`);
+    return group;
+  });
+}
+
+/**
+ * A group's identity across weeks: the lists it joins and the verdict on each
+ * pair. Line numbers, scores and ranks move with unrelated edits and are left
+ * out. A verdict is kept, so a copy that turns from `duplicate` to `drifted`
+ * is news again.
+ */
+function groupKey(group: Group): string {
+  const parts = group.findings.map((f) => [`${f.a.file}#${f.a.name}`, `${f.b.file}#${f.b.name}`].toSorted().join(" ~ ") + ` [${f.verdict}]`);
+  return [...new Set(parts)].toSorted().join(" | ");
+}
+
+function brief(names: string[]): string {
+  if (names.length === 0) return "none";
+  const shown = names.slice(0, 8).map((n) => `\`${n}\``).join(", ");
+  return names.length > 8 ? `${shown}, and ${String(names.length - 8)} more` : shown;
+}
+
+function location(s: Side): string {
+  return s.line > 0 ? `${s.file}:${String(s.line)}` : s.file;
+}
+
+function describe(group: Group): string {
+  const lines = [`### Group ${String(group.rank)} (score ${String(group.score)})`];
+  for (const f of group.findings) {
+    lines.push(
+      `- **${f.verdict}**, ${String(f.shared)} shared`,
+      `  - A: \`${location(f.a)}\` ${f.a.name} (${f.a.form}, ${String(f.a.members)})`,
+      `  - B: \`${location(f.b)}\` ${f.b.name} (${f.b.form}, ${String(f.b.members)})`,
+      `  - only in A: ${brief(f.onlyA)}; only in B: ${brief(f.onlyB)}`,
+    );
+    if (f.lagged.length > 0) lines.push(`  - reached one side later: ${brief(f.lagged)}`);
+    for (const missed of f.missed.slice(0, 3)) lines.push(`  - added to one side only: ${missed}`);
+    if (f.missed.length > 3) lines.push(`  - and ${String(f.missed.length - 3)} more one-sided additions`);
+  }
+  return lines.join("\n");
+}
+
+async function scan(): Promise<unknown> {
+  const work = await fs.mkdtemp(path.join(ensureDevTempRoot(), "mirrors-sweep-"));
+  try {
+    const clone = path.join(work, "repo");
+    await execa("git", ["clone", "--quiet", "--local", "--no-checkout", REPO_ROOT, clone]);
+    const head = await execa("git", ["-C", clone, "rev-parse", "--short", "HEAD"]);
+    console.log(`[mirrors-sweep] scanning ${head.stdout} with coherence ${COHERENCE_VERSION}`);
+    const result = await execa(
+      "npm",
+      [
+        "exec",
+        "--yes",
+        `--package=@posthog/coherence@${COHERENCE_VERSION}`,
+        `--package=typescript@${TYPESCRIPT_VERSION}`,
+        "--",
+        "coherence",
+        "query",
+        "mirrors",
+        "--json",
+      ],
+      {
+        cwd: clone,
+        reject: false,
+        env: {
+          COHERENCE_TELEMETRY: "0",
+          DO_NOT_TRACK: "1",
+          COHERENCE_NO_UPDATE_CHECK: "1",
+          COHERENCE_NO_WARM_UP: "1",
+          npm_config_omit: "optional",
+          npm_config_ignore_scripts: "true",
+          npm_config_update_notifier: "false",
+          npm_config_fund: "false",
+          npm_config_audit: "false",
+        },
+      },
+    );
+    if (result.exitCode !== 0) refuse(`coherence exited ${String(result.exitCode)}: ${result.stderr.slice(-2000)}`);
+    try {
+      return JSON.parse(result.stdout);
+    } catch (e) {
+      refuse(`coherence printed no JSON (${e instanceof Error ? e.message : String(e)}): ${result.stdout.slice(0, 500)}`);
+    }
+  } finally {
+    await fs.rm(work, { recursive: true, force: true });
+  }
+}
+
+const stateDir = process.env["SCHEDULE_STATE_DIR"];
+if (stateDir === undefined || stateDir === "") refuse("SCHEDULE_STATE_DIR is not set");
+const baselineFile = path.join(stateDir, "last-groups.txt");
+const dryRun = process.env["SCHEDULE_DRY_RUN"] === "1";
+const schedulesCli = path.join(REPO_ROOT, "bin", "schedules");
+
+const groups = surfacedGroups(await scan());
+const current = new Map(groups.map((g) => [groupKey(g), g]));
+console.log(`[mirrors-sweep] ${String(groups.length)} surfaced groups`);
+
+const previous = await fs.readFile(baselineFile, "utf8").then(
+  (text) => new Set(text.split("\n").filter((line) => line !== "")),
+  (e: NodeJS.ErrnoException) => (e.code === "ENOENT" ? null : refuse(`cannot read ${baselineFile}: ${e.message}`)),
+);
+
+async function recordBaseline(): Promise<void> {
+  // A dry run writes nothing, including the baseline, which would otherwise
+  // make the next real run report nothing new.
+  if (dryRun) {
+    console.log(`[mirrors-sweep] dry run: would record ${String(current.size)} groups as the baseline.`);
+    return;
+  }
+  await fs.writeFile(baselineFile, `${[...current.keys()].toSorted().join("\n")}\n`, "utf8");
+}
+
+if (previous === null) {
+  await recordBaseline();
+  await execa(
+    schedulesCli,
+    [
+      "alert",
+      "--priority",
+      "fyi",
+      "--title",
+      `Mirrors baseline recorded, ${String(current.size)} groups`,
+      "--message",
+      "First run of this schedule: the groups Coherence surfaces today are the baseline, and later runs hand off only new ones. Nothing was changed.",
+    ],
+    { stdout: "inherit", stderr: "inherit" },
+  );
+  process.exit(0);
+}
+
+const added = [...current].filter(([key]) => !previous.has(key)).map(([, group]) => group);
+await recordBaseline();
+if (added.length === 0) process.exit(0);
+
+const listed = added.slice(0, MAX_LISTED);
+const body = [
+  `Coherence's Mirrors scan surfaced ${String(added.length)} group${added.length === 1 ? "" : "s"} that were not in last week's report. Each group pairs lists whose names overlap; A and B are the two lists. A folder side lists its files.`,
+  "",
+  ...listed.map(describe),
+  "",
+  ...(added.length > listed.length ? [`${String(added.length - listed.length)} more new groups are not listed; this many usually means a scanner change, not new code.`, ""] : []),
+].join("\n");
+
+if (dryRun) console.log("[mirrors-sweep] dry run: the handoff below is printed, not recorded.");
+await execa(
+  schedulesCli,
+  ["handoff", "--title", `${String(added.length)} new Mirrors group${added.length === 1 ? "" : "s"}`, "--body", "-"],
+  { input: body, stdout: "inherit", stderr: "inherit" },
+);
