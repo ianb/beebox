@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/react-query";
 // trpcClient is shared with the non-React callers ON PURPOSE — a second
 // client instance restarts tRPC's per-client op numbering and collides
@@ -6,10 +6,11 @@ import { QueryClientProvider, useIsFetching, useIsMutating } from "@tanstack/rea
 // comment on trpcClient in trpc.ts before "simplifying" this.
 import { trpc, trpcClient } from "./client.js";
 import { queryClient } from "./query-client";
+import { pendingPageWork, subscribePageWork } from "../page-work";
 
 // Page-readiness signal for headless browser automation (bin/browse / agents).
 // `<body data-bbx-loading="true|false">` reflects whether any React Query
-// fetch or mutation is in flight. Starts "true" at module load so a
+// fetch or mutation, or a lazy view's chunk (`page-work.ts`), is in flight. Starts "true" at module load so a
 // snapshot taken before the first commit never sees a premature "false";
 // the indicator below flips it based on live query state.
 if (typeof document !== "undefined") {
@@ -42,7 +43,8 @@ function ClearRootClickTrap() {
 function QueryActivityIndicator() {
   const isFetching = useIsFetching();
   const isMutating = useIsMutating();
-  const active = isFetching + isMutating > 0;
+  const pageWork = useSyncExternalStore(subscribePageWork, pendingPageWork);
+  const active = isFetching + isMutating + pageWork > 0;
 
   useEffect(() => {
     if (active) {

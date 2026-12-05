@@ -13,6 +13,7 @@ import { StatusMessage } from "../components/ui/StatusMessage";
 import { ErrorText } from "../components/ui/ErrorText";
 import { Button } from "../components/ui/Button";
 import { Stack } from "../components/ui/Stack";
+import { trackPageWork } from "./page-work";
 
 /**
  * A lazy chunk failed to load. After a deploy replaces the hashed assets, a
@@ -58,7 +59,7 @@ function makeLazy<M, P extends object>(load: () => Promise<M>, options: { pick: 
   const Lazy = lazy(async () => {
     let Loaded: ComponentType<P>;
     try {
-      Loaded = options.pick(await load());
+      Loaded = options.pick(await trackPageWork(load()));
     } catch (e) {
       throw new LazyChunkLoadError(e);
     }
