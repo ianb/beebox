@@ -13,7 +13,8 @@
 // place only when its frame times add up to the loop's. sharp refuses to join
 // one image and can fold near-identical frames into a still; both cases write
 // whole lossy frames through the muxer here instead.
-import { renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import { AnimationError } from "../errors.js";
 
@@ -135,9 +136,12 @@ const MAX_PIECE_MS = 65_535;
 /** Scaled pixels, held frames' repeats included, past which sharp's decode would need more than about 1.2 GB. */
 const PIXEL_BUDGET = 300_000_000;
 
+/** How many frames sharp needs for a hold of `ms`. */
+export const holdPieces = (ms: number): number => Math.max(1, Math.ceil(ms / MAX_PIECE_MS));
+
 /** A hold split into equal pieces sharp accepts, summing to `ms`; never a long piece and a short remainder. */
 export function splitHold(ms: number): number[] {
-  const n = Math.max(1, Math.ceil(ms / MAX_PIECE_MS));
+  const n = holdPieces(ms);
   const base = Math.floor(ms / n);
   const extra = ms - base * n;
   return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0));
@@ -151,11 +155,12 @@ export function checkPixelBudget(o: { pieces: number; width: number; height: num
   if (pixels > PIXEL_BUDGET) throw new AnimationError({ detail: `a lossy export of ${o.pieces} frames at ${o.width}x${o.height} is ${Math.round(pixels / 1e6)} million pixels, over the ${PIXEL_BUDGET / 1e6} million the encoder can hold; lower --scale` });
 }
 
-/** Write `tmp` over `out` only now that it has passed its checks. */
+/** Write `tmp` over `out` only now that it has passed its checks; its size. */
 function settle(...args: [tmp: string, out: string]): number {
   const [tmp, out] = args;
+  const bytes = statSync(tmp).size;
   renameSync(tmp, out);
-  return statSync(out).size;
+  return bytes;
 }
 
 /** Each frame encoded whole and lossy, replacing the one before, through the hand muxer. */
@@ -178,14 +183,16 @@ export interface LossyResult {
 
 /** Write `o.out` as a lossy animated WebP of `o.frames`. */
 export async function encodeLossy(o: { frames: readonly LossyFrame[]; size: { width: number; height: number }; quality: number; out: string }): Promise<LossyResult> {
-  const tmp = `${o.out}.tmp-${process.pid}.webp`;
+  // Its own directory beside the destination: the rename stays on one volume, and cleanup removes only this export's file.
+  const work = mkdtempSync(join(dirname(o.out), ".animate-"));
+  const tmp = join(work, "animation.webp");
   try {
     if (o.frames.length < 2) {
       await wholeFrames({ ...o, tmp });
       return { shown: o.frames.length, bytes: settle(tmp, o.out), warnings: [] };
     }
+    checkPixelBudget({ pieces: sum(o.frames.map((f) => holdPieces(f.durationMs))), ...o.size });
     const pieces = o.frames.flatMap((f) => splitHold(f.durationMs).map((durationMs) => ({ png: f.png, durationMs })));
-    checkPixelBudget({ pieces: pieces.length, ...o.size });
     const { default: sharp } = await import("sharp");
     await sharp(pieces.map((p) => p.png), { join: { animated: true } })
       .webp({ quality: o.quality, loop: 0, delay: pieces.map((p) => p.durationMs), effort: 4 })
@@ -201,6 +208,6 @@ export async function encodeLossy(o: { frames: readonly LossyFrame[]; size: { wi
     if (Math.abs(got - want) > 1) throw new AnimationError({ detail: `the lossy encoder changed the loop's length from ${want} ms to ${got} ms (it rounds frames of 10 ms or less up); use --quality 100 or a lower --fps` });
     return { shown: meta.pages, bytes: settle(tmp, o.out), warnings: [] };
   } finally {
-    rmSync(tmp, { force: true });
+    rmSync(work, { recursive: true, force: true });
   }
 }

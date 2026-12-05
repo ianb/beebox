@@ -408,3 +408,18 @@ that plus 10% and have the same loop length. Frame counts may differ, since
 either encoder may merge frames; compare decoded pixels at the same times
 instead, and check for visible artifacts in a `cli sheet` of decoded frames
 from both the queue and the pan.
+
+## Acceptance results (2026-12-05)
+
+Measured with `scratch/sl-probe/bench.mts` (not tracked): each run scaled as
+`cli animate` scales it, the exact scaled frames encoded by `img2webp -lossy`
+with the same per-frame durations, and `cli animate --quality N` on the same
+run.
+
+| Run | `img2webp -lossy` | `cli animate` lossy | Ratio | Loop length | Mean color error vs source (of 255) |
+|---|---|---|---|---|---|
+| queue, 144 × 1200×800, q75, 24 fps | 3.87 MB | 3.67 MB | 0.949 | 6,000 ms both | 3.27 / 3.53 |
+| plates, 192 × 1600×467, q72, 12 fps | 5.69 MB | 5.44 MB | 0.957 | 16,000 ms both | 2.82 / 2.91 |
+
+Both are under the 10% allowance. A `cli sheet` of the decoded plates frames
+showed no visible artifacts.

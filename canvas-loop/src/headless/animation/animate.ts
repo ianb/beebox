@@ -12,7 +12,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import { AnimationError } from "../errors.js";
-import { type AnimFrame, encodeLossy, type LossyFrame, muxAnimation } from "./webp.js";
+import { type AnimFrame, checkPixelBudget, encodeLossy, holdPieces, type LossyFrame, muxAnimation } from "./webp.js";
 
 export interface AnimateOptions {
   readonly dir: string;
@@ -139,6 +139,8 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
       const last = kept.at(-1);
       if (repeat && last !== undefined && last.durationMs + ms <= MAX_DURATION_MS) kept[kept.length - 1] = { ...last, durationMs: last.durationMs + ms };
       else kept.push({ png: canvas.encodeSync("png"), durationMs: ms });
+      // refuse an export too large for the encoder before scaling and keeping more frames
+      checkPixelBudget({ pieces: kept.reduce((n, f) => n + holdPieces(f.durationMs), 0), width: canvas.width, height: canvas.height });
       prev = data;
       continue;
     }

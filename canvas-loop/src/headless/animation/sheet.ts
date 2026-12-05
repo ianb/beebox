@@ -39,10 +39,12 @@ export interface SheetResult {
 const GAP = 8;
 const MAX_WIDTH = 2000;
 const DEFAULT_COUNT = 8;
+const FONT = "14px sans-serif";
 
 /** `x,y,w,h` in whole pixels. */
 export function parseCrop(spec: string): Crop {
-  const parts = spec.split(",").map(Number);
+  const fields = spec.split(",");
+  const parts = fields.map((f) => (f.trim() === "" ? Number.NaN : Number(f)));
   const [x, y, w, h] = parts;
   if (parts.length !== 4 || x === undefined || y === undefined || w === undefined || h === undefined || !parts.every((n) => Number.isInteger(n)) || x < 0 || y < 0 || w < 1 || h < 1) {
     throw new AnimationError({ detail: `--crop must be x,y,w,h in whole pixels with a positive width and height, got "${spec}"` });
@@ -52,7 +54,7 @@ export function parseCrop(spec: string): Crop {
 
 /** `0,24,48`: frame numbers. */
 export function parseFrameList(spec: string): number[] {
-  const out = spec.split(",").map((s) => Number(s.trim()));
+  const out = spec.split(",").map((s) => (s.trim() === "" ? Number.NaN : Number(s)));
   if (out.length === 0 || !out.every((n) => Number.isInteger(n) && n >= 0)) throw new AnimationError({ detail: `--frames must be frame numbers separated by commas, got "${spec}"` });
   return out;
 }
@@ -66,9 +68,10 @@ export function captureFor(...args: [k: number, captures: readonly number[]]): n
 }
 
 /** The frames to show: the given list, or `count` evenly spaced, or every capture when there are fewer than that. */
-export function pickFrames(o: { frames?: readonly number[] | undefined; count?: number | undefined; total: number; captures: readonly number[] }): number[] {
+export function pickFrames(o: { frames?: readonly number[] | undefined; count?: number | undefined; total: number; captures: readonly number[]; failedAt?: number | undefined }): number[] {
   if (o.frames !== undefined) {
-    for (const k of o.frames) if (k >= o.total) throw new AnimationError({ detail: `frame ${k} is past the run's last frame: it has ${o.total} frames, 0 to ${o.total - 1}` });
+    const why = o.failedAt === undefined ? `it has ${o.total} frames, 0 to ${o.total - 1}` : `the run failed at frame ${o.failedAt}`;
+    for (const k of o.frames) if (k >= o.total) throw new AnimationError({ detail: `frame ${k} is past the run's last frame: ${why}` });
     return [...o.frames];
   }
   const count = o.count ?? DEFAULT_COUNT;
@@ -77,17 +80,23 @@ export function pickFrames(o: { frames?: readonly number[] | undefined; count?: 
   return [...new Set(Array.from({ length: count }, (_, i) => Math.floor((i * o.total) / count)))];
 }
 
-/** The run's captures (frame numbers with a PNG) and frame count: the transcript's, or the last capture + 1. */
-function readRun(dir: string): { captures: number[]; total: number } {
+/** The run's captures (frame numbers with a PNG) and frame count: the transcript's, or the last capture + 1; a failed run ends before the frame it failed on. */
+function readRun(dir: string): { captures: number[]; total: number; failedAt?: number } {
   const all = readdirSync(dir).flatMap((name) => {
     const m = /^frame-(\d+)\.png$/u.exec(name);
     return m === null ? [] : [Number(m[1])];
   });
   if (all.length === 0) throw new AnimationError({ detail: `${dir} has no frame-NNNN.png files` });
   const path = join(dir, "transcript.md");
-  const declared = existsSync(path) ? /^- frames: (\d+)$/mu.exec(readFileSync(path, "utf8"))?.[1] : undefined;
-  const total = declared === undefined ? Math.max(...all) + 1 : Number(declared);
-  return { captures: all.filter((n) => n < total).toSorted((a, b) => a - b), total };
+  const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+  const declared = /^- frames: (\d+)$/mu.exec(text)?.[1];
+  // The recorder writes a failure as its own paragraph (transcript.ts, formatError).
+  const lines = text.split("\n");
+  const failure = lines.map((l, i) => ((lines[i - 1] ?? "") === "" ? /^(?:frame (\d+): )?error in \w+: /u.exec(l) : null)).find((m) => m !== null);
+  const failedAt = failure === undefined ? undefined : Number(failure[1] ?? 0);
+  const total = Math.min(declared === undefined ? Math.max(...all) + 1 : Number(declared), failedAt ?? Infinity);
+  if (total < 1) throw new AnimationError({ detail: `the run failed before its first frame (${failure?.[0] ?? ""})` });
+  return { captures: all.filter((n) => n < total).toSorted((a, b) => a - b), total, ...(failedAt === undefined ? {} : { failedAt }) };
 }
 
 /** Columns for `n` cells: near square in cells, so the sheet keeps about the frame's aspect. */
@@ -101,21 +110,27 @@ export async function sheet(o: SheetOptions): Promise<SheetResult> {
   const name = (n: number): string => join(o.dir, `frame-${String(n).padStart(4, "0")}.png`);
   const first = await loadImage(readFileSync(name(cells[0]?.capture ?? 0)));
   const crop = o.crop ?? { x: 0, y: 0, w: first.width, h: first.height };
-  if (crop.x + crop.w > first.width || crop.y + crop.h > first.height) throw new AnimationError({ detail: `--crop ${crop.x},${crop.y},${crop.w},${crop.h} runs outside the ${first.width}x${first.height} frame` });
   const cols = columns(cells.length), rows = Math.ceil(cells.length / cols);
   const scale = o.scale ?? Math.min(1, (MAX_WIDTH - GAP * (cols + 1)) / (cols * crop.w));
-  const cw = Math.max(1, Math.round(crop.w * scale)), ch = Math.max(1, Math.round(crop.h * scale));
+  const iw = Math.max(1, Math.round(crop.w * scale)), ch = Math.max(1, Math.round(crop.h * scale));
+  const labels = cells.map((c) => (c.capture === c.frame ? String(c.frame) : `${c.frame} ← ${c.capture}`));
+  const measure = new Canvas(1, 1).getContext("2d");
+  measure.font = FONT;
+  // a cell is at least as wide as its label, so no label runs into the next cell
+  const cw = Math.max(iw, ...labels.map((l) => Math.ceil(measure.measureText(l).width) + 12));
   const canvas = new Canvas(cols * cw + (cols + 1) * GAP, rows * ch + (rows + 1) * GAP);
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "#808080";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.imageSmoothingQuality = "high";
-  ctx.font = "14px sans-serif";
+  ctx.font = FONT;
   for (const [i, cell] of cells.entries()) {
-    const image = cell.capture === cells[0]?.capture ? first : await loadImage(readFileSync(name(cell.capture)));
+    const file = name(cell.capture);
+    const image = cell.capture === cells[0]?.capture ? first : await loadImage(readFileSync(file));
+    if (crop.x + crop.w > image.width || crop.y + crop.h > image.height) throw new AnimationError({ detail: `--crop ${crop.x},${crop.y},${crop.w},${crop.h} runs outside ${file}, which is ${image.width}x${image.height}` });
     const x = GAP + (i % cols) * (cw + GAP), y = GAP + Math.floor(i / cols) * (ch + GAP);
-    ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y, cw, ch);
-    const label = cell.capture === cell.frame ? String(cell.frame) : `${cell.frame} ← ${cell.capture}`;
+    ctx.drawImage(image, crop.x, crop.y, crop.w, crop.h, x, y, iw, ch);
+    const label = labels[i] ?? "";
     ctx.fillStyle = "rgba(20, 20, 24, 0.8)";
     ctx.fillRect(x, y, ctx.measureText(label).width + 12, 22);
     ctx.fillStyle = "#ffffff";

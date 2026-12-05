@@ -129,7 +129,7 @@ test("a refused lossy export leaves the destination as it was and no temporary f
   writeFileSync(out, "keep");
   await assert.rejects(animate({ dir, out, quality: 75 }), /changed the loop's length from 15 ms/u);
   assert.equal(readFileSync(out, "utf8"), "keep");
-  assert.deepEqual(readdirSync(dir).filter((n) => n.includes(".tmp-")), []);
+  assert.deepEqual(readdirSync(dir).filter((n) => n.startsWith(".animate-")), []);
 });
 
 test("an export too large for the encoder's memory is refused before encoding", () => {

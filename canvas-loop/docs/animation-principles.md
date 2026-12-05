@@ -1,7 +1,7 @@
 # Animation principles
 <!-- Produced from canvas-loop/facts/animation-principles.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `cli sheet` to review motion; the liveliness rubric.
+Covers `cli sheet`; the liveliness rubric.
 
 Work in progress: add to this page after each animation session. A fact
 names the pattern, why it reads as alive, and the code or default to start
@@ -66,8 +66,9 @@ the body stops. `spring` and `jiggle` from `/motion` give both.
 ## Bodies
 
 - **One curve.** Bend a whole body along one curve (its line of action),
-  head included, and stretch it with its width divided by the square root
-  of the stretch, so it keeps its area.
+  head included, and narrow it as it stretches: dividing its width by the
+  stretch keeps its area exactly; dividing by the stretch's square root,
+  as the robot sketch did, gives a softer squash.
 - **A hop:** a wind-up squash (about 5 frames at 24 fps, `sy` down to
   0.8), a flight stretched along the motion, a landing squash that settles
   as above.
@@ -88,7 +89,7 @@ its place, so one loop is everyone moving up one place. `sway` from
 ## Review
 
 Review motion with `cli sheet <out> --count 8` (one image of eight evenly
-spaced frames) or `--frames 86,90,94,98` around a moment, and
+spaced frames; on a run that captured fewer, all its captures) or `--frames 86,90,94,98` around a moment, and
 `--crop x,y,w,h` for one region across frames. Then ask a fresh reviewer
 to judge it against this rubric, which finds what a correctness check
 misses: silhouette and line of action (pushed, or upright and neutral?);
