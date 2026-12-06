@@ -129,11 +129,28 @@ async function animateDir(...args: [dir: string | undefined, values: { out?: str
   console.log(`${r.out} — ${r.width}x${r.height}, ${r.frames} frames (${r.shown} distinct), ${(r.bytes / 1e6).toFixed(2)} MB`);
 }
 
-/** The commands that work on image files a run wrote (`zoom`, `animate`); false for any other command. */
-async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] }]): Promise<boolean> {
+/** `cli sheet <dir>`: chosen frames of the run side by side in one PNG (docs/animation-principles.md). */
+async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; frames?: string; count?: string; crop?: string }]): Promise<void> {
+  const [dir, values] = args;
+  if (dir === undefined) throw new CliError({ detail: "usage: cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]" });
+  const { parseCrop, parseFrameList, sheet } = await import("../animation/sheet.js");
+  const r = await sheet({
+    dir: resolve(dir),
+    out: resolve(values.out ?? join(dir, "sheet.png")),
+    frames: values.frames === undefined ? undefined : parseFrameList(values.frames),
+    count: values.count === undefined ? undefined : Number(values.count),
+    crop: values.crop === undefined ? undefined : parseCrop(values.crop),
+    scale: values.scale === undefined ? undefined : Number(values.scale),
+  });
+  console.log(`${r.out} — ${r.width}x${r.height}, frames ${r.cells.map((c) => (c.capture === c.frame ? c.frame : `${c.frame}←${c.capture}`)).join(" ")}`);
+}
+
+/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`); false for any other command. */
+async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] }]): Promise<boolean> {
   const [command, parsed] = args;
   if (command === "zoom") await zoomFile(parsed.positionals.slice(1));
   else if (command === "animate") await animateDir(parsed.positionals[1], parsed.values);
+  else if (command === "sheet") await sheetDir(parsed.positionals[1], parsed.values);
   else return false;
   return true;
 }
@@ -158,6 +175,8 @@ async function main(): Promise<void> {
       scale: { type: "string" },
       nearest: { type: "boolean" },
       quality: { type: "string" },
+      count: { type: "string" },
+      crop: { type: "string" },
       zoom: { type: "string", multiple: true },
       timing: { type: "boolean" },
       tiles: { type: "boolean" },
@@ -208,7 +227,7 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
     });
   }
   if (sketchArg === undefined) {

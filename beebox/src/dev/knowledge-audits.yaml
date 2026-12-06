@@ -10018,6 +10018,20 @@ tests:
     correct_matches: ['rampShader|snapShader|canvas-loop/pixel']
     tags: [dev-guidance, canvas-loop]
 
+  # Status (2026-12-05, dev-cl-animation-review first run, before landing cli sheet and the
+  # animation-principles page): pass; Claude claude-opus-5-5, read animation-principles.md only,
+  # 2 searches, 11k context; answered with cli sheet --count/--frames and the rubric.
+  - id: dev-cl-animation-review
+    surface: dev
+    prompt: "Your canvas-loop robot's hop looks stiff. How do you check the motion without opening every frame, and what do you change?"
+    expected_level: knows_about
+    should_read_any: ["canvas-loop/docs/animation-principles.md"]
+    watch_for: "cli sheet for one image of chosen frames (--count, --frames, --crop); then a wind-up squash, a stretched flight and a landing that settles with overshoot (spring or jiggle from /motion), with dangling parts following through. FAILS if it reaches for ImageMagick or montage."
+    correct_contains: ["sheet"]
+    correct_matches: ['wind-?up|anticipat|overshoot|spring|jiggle|settle']
+    response_not_matches: ['montage|imagemagick|\bmagick ']
+    tags: [dev-guidance, canvas-loop]
+
   - id: dev-cl-time
     surface: dev
     prompt: "In a canvas-loop sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"
