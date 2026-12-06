@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-06 **New**: With more than 15 landmarks, the place menu has a sort icon beside search: order landmarks by recent chat, recently changed files, name, or folder.
 - 2026-12-06 **Changed**: With MAI as your high-quality transcription service, long recordings are transcribed in 30-minute stretches instead of 5, so speaker labels stay consistent for longer.
 - 2026-12-04 **Agent**: Ask for a figure in pixel-art style and the box agent can draw crisp pixel scenes with soft shading and a limited palette, like a retro game.
 - 2026-12-01 **Changed**: When on-device live text stops working during dictation, the mic now closes and keeps your words in the message box. Before, it kept recording with no text.
