@@ -7,7 +7,7 @@ import { Canvas, loadImage } from "@napi-rs/canvas";
 import { fitCurve } from "../../core/fit-curve.js";
 import type { PathCommand, Vec2 } from "../../core/paint.js";
 import { PartmapError } from "../errors.js";
-import { signedArea, traceCracks, traceLoops } from "./contours.js";
+import { signedArea, traceLoops } from "./contours.js";
 import { dataModule } from "./data-module.js";
 import type { PartRecord, RigRecord } from "./data-module.js";
 import { checkPalette, parseLabels, rigOrder } from "./labels.js";
@@ -51,6 +51,8 @@ const DEFAULT_TOLERANCE = 60;
 const DEFAULT_MIN_AREA = 40;
 /** How far an outline may stray from the traced pixel boundary, in pixels. */
 const OUTLINE_TOLERANCE = 1.5;
+/** Loops enclosing fewer pixels than this stay as pixel-edge lines: a fit within the tolerance would round them away. */
+const SMALL_LOOP = 16;
 /** A part pixel this close (Manhattan distance) to its parent's pixels is on the joint. */
 const JOINT_REACH = 2;
 
@@ -153,28 +155,16 @@ function fittedArea(cmds: readonly PathCommand[]): number {
   return signedArea(pts);
 }
 
-const centroid = (loop: readonly Vec2[]): Vec2 => [loop.reduce((n, p) => n + p[0], 0) / loop.length, loop.reduce((n, p) => n + p[1], 0) / loop.length];
-
-/** The pixel-edge loop that stands for a traced loop: same winding, centroid within 2 px, nearest area. */
-function crackLoopFor(...args: [loop: readonly Vec2[], cracks: readonly (readonly Vec2[])[]]): readonly Vec2[] {
-  const [loop, cracks] = args;
-  const [cx, cy] = centroid(loop), want = signedArea(loop);
-  const near = cracks.filter((c) => Math.sign(signedArea(c)) === Math.sign(want) && Math.hypot(centroid(c)[0] - cx, centroid(c)[1] - cy) <= 2);
-  return near.toSorted((a, b) => Math.abs(signedArea(a) - want) - Math.abs(signedArea(b) - want))[0] ?? loop;
-}
-
 /**
- * One traced loop as path commands: the fitted curve, unless fitting changed the loop's winding or shrank its
- * area below half (a one-pixel hole fits to a zero-area cubic and would vanish from the fill); then the same
- * loop along the pixel edges, as lines, so the fill still covers exactly the mask's pixels there.
+ * One pixel-edge loop as path commands: the fitted curve, unless fitting changed the loop's winding or shrank
+ * its area below half (a one-pixel hole fits to a zero-area cubic and would vanish from the fill), or the
+ * loop is under SMALL_LOOP pixels; then the loop itself as lines, which fills exactly the mask's pixels.
  */
-function loopCommands(...args: [loop: readonly Vec2[], cracks: () => readonly (readonly Vec2[])[]]): PathCommand[] {
-  const [loop, cracks] = args;
+function loopCommands(loop: readonly Vec2[]): PathCommand[] {
   const traced = signedArea(loop), fitted = fitCurve(loop, { closed: true, tolerance: OUTLINE_TOLERANCE });
   const area = fittedArea(fitted);
-  if (fitted.length > 0 && Math.sign(area) === Math.sign(traced) && Math.abs(area) >= Math.abs(traced) / 2) return fitted;
-  const exact = crackLoopFor(loop, cracks());
-  return [...exact.map((p, k): PathCommand => [k === 0 ? "move" : "line", p[0], p[1]]), ["close"]];
+  if (Math.abs(traced) >= SMALL_LOOP && fitted.length > 0 && Math.sign(area) === Math.sign(traced) && Math.abs(area) >= Math.abs(traced) / 2) return fitted;
+  return [...loop.map((p, k): PathCommand => [k === 0 ? "move" : "line", p[0], p[1]]), ["close"]];
 }
 
 /** The part's outline in source pixels (every loop, holes included) and how many of the loops are holes. */
@@ -182,12 +172,11 @@ function outline(...args: [pixels: readonly number[], input: { w: number; box: B
   const [pixels, { w, box }] = args;
   const data = new Uint8Array(box.w * box.h);
   for (const i of pixels) data[(Math.floor(i / w) - box.y) * box.w + (i % w) - box.x] = 1;
-  const path: PathCommand[] = [], mask = { w: box.w, h: box.h, data };
-  let holes = 0, cracks: (readonly Vec2[])[] | undefined;
-  const lazyCracks = (): readonly (readonly Vec2[])[] => (cracks ??= traceCracks(mask));
-  for (const loop of traceLoops(mask)) {
+  const path: PathCommand[] = [];
+  let holes = 0;
+  for (const loop of traceLoops({ w: box.w, h: box.h, data })) {
     if (signedArea(loop) < 0) holes++;
-    for (const cmd of loopCommands(loop, lazyCracks)) path.push(shifted(cmd, box.x, box.y));
+    for (const cmd of loopCommands(loop)) path.push(shifted(cmd, box.x, box.y));
   }
   return { path, holes };
 }

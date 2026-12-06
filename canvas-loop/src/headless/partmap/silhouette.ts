@@ -10,6 +10,8 @@ import type { Grid } from "./pixels.js";
 const DIFFERS = 40;
 /** Side of each corner square sampled for the background, at most. */
 const CORNER = 8;
+/** Share of transparent pixels above which the picture counts as having an alpha channel worth comparing. */
+const MIN_TRANSPARENT = 0.01;
 
 function channelMedian(values: readonly number[]): number {
   const sorted = values.toSorted((a, b) => a - b);
@@ -26,18 +28,21 @@ function cornerPixels({ w, h }: Grid): number[] {
   return idx;
 }
 
-/** 1 where the picture differs from its background (the median color of the four corner squares). When most corner pixels are transparent, the opaque pixels are the picture instead. */
+/**
+ * 1 where the picture is drawn. A picture with real transparency (over 1% of its pixels under half alpha) is
+ * compared by alpha: the opaque pixels are the subject. Otherwise a pixel is drawn when its color differs from
+ * the background, the median color of the four corner squares.
+ */
 export function imageSilhouette(...args: [rgba: Uint8ClampedArray, grid: Grid]): Uint8Array {
   const [rgba, grid] = args;
   const n = grid.w * grid.h, out = new Uint8Array(n);
-  const corners = cornerPixels(grid);
-  const clear = corners.filter((i) => (rgba[i * 4 + 3] ?? 255) < 128).length * 2 > corners.length;
-  const px = corners.map((i) => rgbAt(rgba, i));
+  const opaque = (i: number): boolean => (rgba[i * 4 + 3] ?? 255) >= 128;
+  let clear = 0;
+  for (let i = 0; i < n; i++) if (!opaque(i)) clear++;
+  const byAlpha = clear > n * MIN_TRANSPARENT;
+  const px = cornerPixels(grid).map((i) => rgbAt(rgba, i));
   const bg: Rgb = [channelMedian(px.map((p) => p[0])), channelMedian(px.map((p) => p[1])), channelMedian(px.map((p) => p[2]))];
-  for (let i = 0; i < n; i++) {
-    const opaque = (rgba[i * 4 + 3] ?? 255) >= 128;
-    out[i] = opaque && (clear || distance(rgbAt(rgba, i), bg) > DIFFERS) ? 1 : 0;
-  }
+  for (let i = 0; i < n; i++) out[i] = opaque(i) && (byAlpha || distance(rgbAt(rgba, i), bg) > DIFFERS) ? 1 : 0;
   return out;
 }
 

@@ -291,3 +291,57 @@ test("parents named for only some parts are refused, with the rig rule in the me
   const m = fixture([200, 200], { ...FIGURE, labels: { body: { color: "#0000ff" }, arm: { color: "#ff0000" }, leg: { color: "#00ff00", parent: "body" } } });
   await assert.rejects(run(m), /at least two parts and a parent for every part but one/u);
 });
+
+/** Alpha of the filled outline at every pixel of the cutout's box, to compare with the cutout. */
+function outlineAlphas(...args: [path: readonly PathCommand[], size: [number, number]]): (x: number, y: number) => number {
+  const [path, [w, h]] = args;
+  const ctx = new Canvas(w, h).getContext("2d");
+  const p = new Path2D();
+  for (const c of path) {
+    if (c[0] === "move") p.moveTo(c[1], c[2]);
+    else if (c[0] === "line") p.lineTo(c[1], c[2]);
+    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "close") p.closePath();
+  }
+  ctx.fill(p, "nonzero");
+  return (x, y) => ctx.getImageData(x, y, 1, 1).data[3] ?? 0;
+}
+
+async function holeCase(...args: [holes: readonly [number, number, number, number][], probes: readonly [number, number][]]): Promise<void> {
+  const [holes, probes] = args;
+  const draw: Draw = (ctx) => {
+    ctx.fillStyle = "#0000ff";
+    ctx.fillRect(10, 10, 24, 24);
+    ctx.fillStyle = "#ffffff";
+    for (const [x, y, w, h] of holes) ctx.fillRect(x, y, w, h);
+  };
+  const m = fixture([50, 50], { image: draw, map: draw, labels: { tile: { color: "#0000ff" } } });
+  await run(m);
+  const alpha = outlineAlphas((await load(m)).PARTS["tile"]?.path ?? [], [50, 50]);
+  const piece = await loadImage(join(m.dir, "out", "piece-tile.png"));
+  const cut = new Canvas(24, 24).getContext("2d");
+  cut.drawImage(piece, 0, 0);
+  for (const [x, y] of probes) {
+    assert.equal(alpha(x, y), cut.getImageData(x - 10, y - 10, 1, 1).data[3], `pixel ${x},${y}`);
+  }
+}
+
+test("two one-pixel holes in a row each stay in the outline", async () => {
+  await holeCase([[20, 20, 1, 1], [22, 20, 1, 1]], [[20, 20], [22, 20], [21, 20], [15, 15]]);
+});
+
+test("a one-pixel hole touching a taller hole at a corner keeps both holes", async () => {
+  await holeCase([[20, 20, 1, 1], [21, 21, 1, 3]], [[20, 20], [21, 21], [21, 22], [21, 23], [20, 21], [21, 20]]);
+});
+
+test("an image with a black L along two edges of a transparent canvas matches its map", async () => {
+  const map = rects([["#0000ff", 0, 50, 60, 10], ["#0000ff", 50, 0, 10, 60]]);
+  const m = fixture([60, 60], { image: map, map, labels: { ell: { color: "#0000ff" } } });
+  const img = new Canvas(60, 60);
+  const ictx = img.getContext("2d");
+  ictx.fillStyle = "#000000";
+  ictx.fillRect(0, 50, 60, 10);
+  ictx.fillRect(50, 0, 10, 60);
+  writeFileSync(m.image, img.encodeSync("png"));
+  assert.equal((await run(m)).overlap, 1);
+});
