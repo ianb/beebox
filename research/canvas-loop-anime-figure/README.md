@@ -5,6 +5,7 @@
 | This page | An anime figure from a 3D model: body, joints, line fitting, hair, faces | Complete |
 | [drawing-from-references.md](drawing-from-references.md) | Familiar subjects with an image model in the loop: part maps, cut-paper redesigns, keyframes, in-betweens, separate layers, walk cycle | Complete |
 | [model-comparison.md](model-comparison.md) | Opus, Fable, Sol and Astra on perception, a heron print and a walk cycle | Complete |
+| [static-illustration-from-a-diagram.md](static-illustration-from-a-diagram.md) | A static poster four ways: hand-drawn with traced figures, a sketch plus a guided request, less guided requests; why under-instructed results look generated | Complete |
 
 ## An anime figure from a 3D model
 
