@@ -115,6 +115,22 @@ void test("a folder group holds deeper landmarks as well", (t) => {
   t.end();
 });
 
+// The header names the deepest folder all its landmarks share.
+void test("a folder header names the deepest shared folder", (t) => {
+  const shared = [
+    lm("_content/work", "Work"),
+    lm("_content/work/clients/a/x", "Ex"),
+    lm("_content/work/clients/a/y", "Why"),
+  ];
+  t.check(lines(orderLandmarks(shared, { order: "folder", latest: undefined })), [
+    "Work",
+    "  [clients/a/]",
+    "    Ex",
+    "    Why",
+  ]);
+  t.end();
+});
+
 // The stored order is per box; anything unknown reads as recent chat.
 void test("the stored order is per box and defaults to recent chat", (t) => {
   const store = new Map<string, string>();

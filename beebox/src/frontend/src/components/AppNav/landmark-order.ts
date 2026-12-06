@@ -88,6 +88,15 @@ function groupFolder(dir: string, nearest: string | null): string | null {
   return slash === -1 ? null : `${base}/${rest.slice(0, slash)}`;
 }
 
+/** The deepest folder that holds both `a` and `b`. */
+function commonFolder(a: string, b: string): string {
+  const aParts = a.split("/");
+  const bParts = b.split("/");
+  let i = 0;
+  while (i < aParts.length && i < bParts.length && aParts[i] === bParts[i]) i++;
+  return aParts.slice(0, i).join("/");
+}
+
 function folderOrder(landmarks: readonly SwitchLandmark[]): OrderedEntry[] {
   const sorted = landmarks.toSorted((a, b) => compareDirs(a.dir, b.dir) || a.path.localeCompare(b.path));
   const listed = new Set(sorted.filter((lm) => lm.dir !== "").map((lm) => lm.dir));
@@ -95,11 +104,17 @@ function folderOrder(landmarks: readonly SwitchLandmark[]): OrderedEntry[] {
   // header when two or more landmarks share it.
   const groupOf = new Map<string, string | null>();
   const groupSize = new Map<string, number>();
+  const groupShared = new Map<string, string>();
   for (const lm of sorted) {
     if (lm.dir === "") continue;
     const group = groupFolder(lm.dir, nearestLandmark(lm.dir, listed));
     groupOf.set(lm.dir, group);
-    if (group !== null) groupSize.set(group, (groupSize.get(group) ?? 0) + 1);
+    if (group === null) continue;
+    groupSize.set(group, (groupSize.get(group) ?? 0) + 1);
+    // The header names the deepest folder every member shares.
+    const parent = parentOf(lm.dir);
+    const shared = groupShared.get(group);
+    groupShared.set(group, shared === undefined ? parent : commonFolder(shared, parent));
   }
   const depthOf = new Map<string, number>();
   const headed = new Set<string>();
@@ -115,7 +130,7 @@ function folderOrder(landmarks: readonly SwitchLandmark[]): OrderedEntry[] {
     const grouped = group !== null && (groupSize.get(group) ?? 0) >= 2;
     if (grouped && !headed.has(group)) {
       headed.add(group);
-      out.push({ kind: "folder", key: group, label: relativeTo(group, nearest), depth: base });
+      out.push({ kind: "folder", key: group, label: relativeTo(groupShared.get(group) ?? group, nearest), depth: base });
     }
     const depth = grouped ? base + 1 : base;
     // Two cards in one dir share a depth; the first one sets it.
