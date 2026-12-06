@@ -51,7 +51,7 @@ Design questions:
   file-side membership, or die — decide.
 - **Ordering/grouping.** Centralized lists encode order; distributed metadata
   needs an ordering story (weight? name? the sort-modes issue
-  [2026-08-06](../../features/2026-08-06-landmark-list-sort-modes-used-name-tree.md) is
+  [2026-08-06](2026-08-06-landmark-list-sort-modes-used-name-tree.md) is
   adjacent and should be designed with this).
 - **Who writes it.** Agents on card creation (guide + knowledge audit), and
   `refresh-maps` reconciling stragglers.

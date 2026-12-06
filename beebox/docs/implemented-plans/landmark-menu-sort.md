@@ -1,9 +1,9 @@
 ---
 title: "Place menu: choose the landmark order"
-status: draft
+status: implemented
 workstream: landmark-sort
 issues:
-  - ../../../issues/features/2026-08-06-landmark-list-sort-modes-used-name-tree.md
+  - ../../../issues/closed/features/2026-08-06-landmark-list-sort-modes-used-name-tree.md
 ---
 # Place menu: choose the landmark order
 
