@@ -105,10 +105,9 @@ than 5 minutes.
 
 ## Smallest fix and budget
 
-The smallest fix: in the MAI arm of `transcribeAudioOpenRouter`, encode WAV
-or WebM input to Ogg Opus with an `ffmpeg` child, and give the MAI services
-an 1800 s limit. The same fix also handles the provider's error-in-a-200
-answer. One track.
+The smallest fix: in the HQ job, encode each MAI piece's PCM to Ogg Opus
+with an `ffmpeg` child, and give the MAI services an 1800 s limit. The same
+fix also handles the provider's error-in-a-200 answer. One track.
 
 Estimate: source and tests about 200 lines; authored docs about 30 lines
 (this plan aside); generated output none.
@@ -121,8 +120,8 @@ Estimate: source and tests about 200 lines; authored docs about 30 lines
   This plan compresses always for MAI: compression costs no accuracy
   (measurement 3), and one path is simpler than two.
 - Memory `feedback_minimal_concepts_prefer_primitives`: no new limit kind and
-  no per-service format field; the format decision stays inside the one arm
-  that needs it.
+  no per-service format field; the HQ job asks `isMaiHqService`, which
+  already exists.
 - `feedback_operational_simplicity_beats_percall_cost`: ffmpeg is already a
   required runtime tool (`src/core/tts/mp3-encoder.ts:6` "ffmpeg is a
   required runtime tool already"); no new dependency.
@@ -135,7 +134,10 @@ Estimate: source and tests about 200 lines; authored docs about 30 lines
   smaller function.
 - `src/core/transcription/dispatch/openrouter.ts:219` builds the JSON body
   with `input_audio: { data: params.audioBuffer.toString("base64"), format:
-  audioFormatToken(params.filename) }`. The encode goes right before it.
+  audioFormatToken(params.filename) }`, so a piece named `piece-N.ogg` is
+  sent as format `ogg` with no change there.
+- `src/core/voice-recording/hq-job/core.ts` wraps each piece's PCM in a WAV
+  header before `transcribePiece`. The encode replaces that step for MAI.
 - `src/shared/transcription-services.ts:41` `OPENROUTER_JSON_BODY` (300 s)
   and `:60` `MAI_DIARIZATION` (900 s); `:117-118` give them to `mai` and
   `mai-diarized`. `hqPieceSeconds` (`src/core/voice-recording/hq-job/pieces.ts:39`)
@@ -167,26 +169,28 @@ recording's PCM. The encoded Ogg Opus buffer exists only inside one request.
 
 ### Track 1: Opus for MAI, 1800 s pieces, error-in-200
 
-- **What.** (a) New `src/core/transcription/opus-encoder.ts`:
-  `encodeOggOpus(audio: Buffer, opts?: { command?: string }): Promise<Buffer>`
-  runs `ffmpeg -hide_banner -loglevel error -i pipe:0 -ac 1 -ar 16000 -c:a libopus
-  -b:a 24k -application voip -compression_level 5 -f ogg pipe:1`, collecting
-  stdout. Failure throws `OpusEncoderError implements TranscriptionError`,
-  `permanent: true`, `code: "opus_encode_failed"`. (b) In
-  `transcribeAudioOpenRouter`, for `isMaiHqService(variant)` with format
-  token `wav` or `webm`, send `encodeOggOpus(buffer)` as format `ogg`. Other
-  formats pass through, since MAI accepts them and MP4 cannot be read from a
-  pipe reliably. (c) `shapeOpenRouterResult`: a record with an `error`
-  object whose `code` is a number throws an `OpenRouterApiError` with that
-  status, so classification treats it like the HTTP status. (d)
+- **What.** (a) New `src/core/voice-recording/hq-job/opus-encoder.ts`:
+  `encodePcmToOggOpus(pcm: Buffer, opts?: { command?: string; deadlineMs?: number }): Promise<Buffer>`
+  runs `ffmpeg -f s16le -ar 16000 -ac 1 -i pipe:0 -c:a libopus -b:a 24k
+  -application voip -compression_level 5 -f ogg pipe:1`, collecting stdout.
+  Failure, or no exit within 180 s (the child is killed), throws
+  `OpusEncoderError implements TranscriptionError`, `permanent: true`,
+  `code: "opus_encode_failed"`. (b) In the HQ job, `encodePiece` sends a
+  MAI piece as `piece-N.ogg` from the PCM slice directly (no WAV copy), and
+  every other service's piece as WAV, as before. The encode runs inside the
+  attempt's `try`, so its failure is recorded like any other. The narration
+  route and the CLI are unchanged. (c) `shapeOpenRouterResult`: a record with
+  an `error` object whose `code` is a number throws an `OpenRouterApiError`
+  with that status, so classification treats it like the HTTP status. (d)
   `transcription-services.ts`: a new `MAI_OPENROUTER_OPUS` limit,
-  `kind: "seconds"`, `maxSeconds: 1800`, with the measurements in `source`;
-  `mai` and `mai-diarized` use it alone; `MAI_DIARIZATION` is deleted.
-  Whisper keeps `OPENROUTER_JSON_BODY` unchanged.
+  `kind: "seconds"`, `maxSeconds: 1800`, with the dated observations in
+  `source`; `mai` and `mai-diarized` use it alone; `MAI_DIARIZATION` is
+  deleted. Whisper keeps `OPENROUTER_JSON_BODY`, its `source` marked
+  historical for MAI.
 - **Why.** 300 s pieces restart speaker letters every 5 minutes and split
   context. Measurement 3 shows Opus costs nothing in accuracy, measurement 1
   that a 30-minute Opus piece is 6.7 MB and answers in about 30 s.
-- **Vocabulary lock-ins.** `encodeOggOpus`, `OpusEncoderError`,
+- **Vocabulary lock-ins.** `encodePcmToOggOpus`, `OpusEncoderError`,
   `MAI_OPENROUTER_OPUS`.
 - **Depends on.**
   - MAI accepts `format: "ogg"` with Opus content in a JSON body: measured
@@ -198,14 +202,17 @@ recording's PCM. The encoded Ogg Opus buffer exists only inside one request.
     `ffmpeg` (`docker/Dockerfile:107`), which is built with libopus;
     UNVERIFIED in the image itself, checked by the smoke test only for the
     binary (`docker/smoke-docker.sh:76`).
-  - Every caller of `transcribeAudioOpenRouter` for MAI: searched
-    `transcribeAudioHq(` in `src/`: the HQ job (`hq-job/core.ts:79`, always
-    WAV), the narration route (`webapp/routes/chat/audio-routes.ts:211`,
-    whatever the client uploads: iOS sends `segment.wav`,
-    `ios-app/BeeBox/Services/ChatAPI.swift:410`; the web frontend has no
-    caller, `grep transcribe-audio src/frontend` empty), and the CLI
-    (`cli/commands/chat/audio.ts:274`, a file or the last message's audio,
-    any format).
+  - Only the HQ job changes: searched `transcribeAudioHq(` in `src/`: the
+    HQ job (`hq-job/core.ts:79`), the narration route
+    (`webapp/routes/chat/audio-routes.ts:211`) and the CLI
+    (`cli/commands/chat/audio.ts:274`). The latter two keep sending what
+    they receive.
+  - Word timing survives Opus at the end of a long piece (call recordings
+    ask for words): the two 30-minute pieces of measurement 4 end at
+    1799.6 s and 1792.6 s, against reference turns ending at 1800.8 s and
+    1792.8 s; an end-to-end run of `encodePcmToOggOpus` and
+    `transcribeAudioOpenRouter` (`mai-diarized`, word timestamps) on minutes
+    30–60 returned its last word at 1799.9 s.
   - A resumed job keeps its stored, shorter piece length:
     `hq-job/core.ts:219` takes `Math.min(session.voice.hq.pieceSeconds, servicePieceSeconds)`.
 - **First implementation chunk.** All of (a)–(d) with their tests: one
@@ -219,8 +226,8 @@ body sits within a factor of 1.5 of a rejection that arrives as a closed
 connection, and the documentation says it should be rejected at 25 MB. Opus
 puts a 30-minute piece at 6.7 MB, under even the documented cap.
 
-Compressing only when a WAV piece would exceed a cap adds a second path that
-measurement 3 gives no reason for.
+Compressing only when a WAV piece would exceed 300 s adds a second path
+that measurement 3 gives no reason for: Opus and WAV score alike.
 
 ## Subplans
 
@@ -230,27 +237,30 @@ None.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| ffmpeg missing or exits nonzero | new: encoder test with a missing command | `OpusEncoderError`, permanent | Clear: HQ fails with the stderr tail |
+| ffmpeg missing, exits nonzero, or stalls | new: encoder test (missing command, `false`, `yes` past a 200 ms deadline) | `OpusEncoderError`, permanent | Clear: HQ fails with the message |
 | A 30-minute piece times out (524 in a 200 body) | new: shaper test | `OpenRouterApiError` status 524 → transient, same piece retried | Clear: `retrying` state with `upstreamStatus` |
 | ky's 120 s client timeout on a slow answer | existing behavior | network error → transient | Clear |
-| CLI passes `m4a`/`mp3`/`ogg`/`flac` | — | passed through as today | n/a |
-| CLI passes WebM (MAI rejects it today) | new: covered by the encoder's format rule | encoded to Ogg | Clear |
+| Several recordings encode at once (startup resume) | — | each child about 20–50 MB; a request now holds about 12 MB of Opus and base64 where a 300 s WAV piece held about 22 MB | n/a |
 
-> No critical gap. A persistent timeout on one 30-minute piece retries for up
-> to the 24 h bound rather than shortening; measurement 1 shows 30-minute
-> pieces answering in under 35 s, so this is accepted.
+> No critical gap. A persistent timeout on one 30-minute piece retries the
+> same piece for up to the 24 h bound rather than shortening, as a 524 on a
+> 300 s piece does today. A call transcript folds without that person's HQ
+> text after its own 30-minute wait (`core/chat/call-transcript/deliver/core.ts`),
+> so a long retry reaches the call late. Measurement 1 shows 30-minute pieces
+> answering in under 35 s; accepted, and reported to the boxholder as a
+> decision (shorten the piece on a repeated 524).
 
 ## Agent-flow / user-flow edge cases
 
 Walk: a 40-minute call recording with `mai-diarized`.
 1. `runHqJob` → `hqPieceSeconds("mai-diarized")` = 1800 (`pieces.ts:39`).
 2. `planPieces` → two pieces, 1800 s and 600 s.
-3. Each piece is wrapped in a WAV header (`hq-job/core.ts`) and passed to
-   `transcribeAudioHq` → `transcribeAudioOpenRouter`.
-4. Format token `wav` and a MAI variant → `encodeOggOpus` → about 5 MB →
-   JSON body with `format: "ogg"`.
-5. Two pieces join with `— part 1 of 2 —` markers and letters A, B as
-   before (`joinPieceTexts`).
+3. `encodePiece` encodes each piece's PCM to `piece-N.ogg` (about 5 MB for
+   the first) and passes it with `wordTimestamps: true` (a call) to
+   `transcribeAudioHq` → `transcribeAudioOpenRouter`, which sends format
+   `ogg`.
+4. Each piece returns words; `joinPieceWords` shifts the second piece's
+   words by 1800 s, and the call fold places them by time.
 Way out: an encoder failure fails the job permanently with the ffmpeg
 message; the recording's audio stays staged, as for any permanent failure.
 
@@ -283,16 +293,21 @@ No new agent-facing concept.
 
 ## What will hold this after it ships
 
-Unit tests: the shaper's error-in-200 case; `hqPieceSeconds` values for
-`mai` and `mai-diarized`; `encodeOggOpus` on a short real WAV (ffmpeg
-present in dev and CI, as for `mp3-encoder` tests) asserting an `OggS`
-header, and its missing-command failure.
+Unit tests: the shaper's error-in-200 case reaching `transient` with status
+524; `hqPieceSeconds` values for `mai` and `mai-diarized`; the HQ job sending
+one `piece-1.ogg` starting `OggS` for ten minutes on MAI; `encodePcmToOggOpus`
+on real PCM (ffmpeg present in dev and CI, as for `mp3-encoder` tests) and
+its three failures.
 
 ## Implementation order
 
 1. Encoder module and test.
-2. MAI arm encoding, error-in-200, limits, test updates, and doc comments
+2. HQ job encoding, error-in-200, limits, test updates, and doc comments
    that state 300 s for MAI (`openrouter.ts` header, `pieces.test.ts`).
+
+Cross-model plan review (codex gpt-6.2-sol, 2026-12-06) moved the encode
+from the OpenRouter arm into the HQ job, dropped the WebM transcode, and
+added the encoder deadline and the word-timing check.
 
 ## Rollout shape
 

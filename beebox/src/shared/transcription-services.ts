@@ -43,11 +43,12 @@ const OPENROUTER_JSON_BODY: HqLengthLimit = {
   maxSeconds: 300,
   route: "OpenRouter, base64 WAV in a JSON body",
   source:
-    "Measured 2026-09-10 with mai-diarized (plan:resilient-voice-recording, incident): 600 s of WAV "
-    + "(25.6 MB JSON) rejected with 400, ~6 min (~15 MB JSON) accepted. The binding limit is the body size. "
-    + "300 s (12.8 MB JSON) is the policy in production since. https://openrouter.ai/docs/guides/overview/multimodal/stt "
-    + "(read 2026-11-18): \"Multipart uploads are limited to 25 MB\"; \"On other providers, base64 JSON past the "
-    + "multipart cap is rejected\" (OpenAI and Groq excepted); \"The upstream provider timeout is 60 seconds\".",
+    "Measured 2026-09-10 with mai-diarized on MAI-Transcribe 2 (plan:resilient-voice-recording, incident): 600 s of WAV "
+    + "(25.6 MB JSON) rejected with 400, ~6 min (~15 MB JSON) accepted. 300 s (12.8 MB JSON) became the policy. "
+    + "Historical for MAI, which now sends Opus (MAI_OPENROUTER_OPUS); kept for the Whisper family, whose OpenRouter "
+    + "route was not remeasured. https://openrouter.ai/docs/guides/overview/multimodal/stt (read 2026-12-06): "
+    + "\"Multipart uploads are limited to 25 MB\"; base64 JSON past that is rejected except on OpenAI and Groq, which "
+    + "accept larger bodies; \"upstream providers time out after 60 seconds per request\".",
 };
 
 const OPENAI_DIRECT_UPLOAD: HqLengthLimit = {
@@ -57,17 +58,19 @@ const OPENAI_DIRECT_UPLOAD: HqLengthLimit = {
   source: "https://developers.openai.com/api/docs/guides/speech-to-text — \"File uploads are currently limited to 25 MB\".",
 };
 
-const MAI_DIARIZATION: HqLengthLimit = {
+const MAI_OPENROUTER_OPUS: HqLengthLimit = {
   kind: "seconds",
-  maxSeconds: 900,
-  route: "MAI-Transcribe-2 diarization",
+  maxSeconds: 1_800,
+  route: "OpenRouter, MAI-Transcribe 2.5, Ogg Opus 24 kbit/s in a JSON body",
   source:
-    "https://learn.microsoft.com/en-us/azure/ai-services/speech-service/mai-transcribe said in 2026-09 that diarized "
-    + "requests \"fail for recordings of about 15 minutes and longer\" (plan:resilient-voice-recording, Prior art). "
-    + "Read 2026-11-18: the page still says diarization \"Supports shorter recordings than transcription without "
-    + "diarization; see the note that follows this table\", but the note is gone, and the REST reference gives only "
-    + "the undiarized limit (\"shorter than 2 hours\", \"smaller than 250 MB\"). Unmeasured: the OpenRouter body "
-    + "limit stops a 15-minute WAV first, so this limit never binds today.",
+    "Measured 2026-12-06 with microsoft/mai-transcribe-2.5 on synthetic three-voice speech (plan:mai-compressed-pieces). "
+    + "WAV in JSON: 50.9 MB (1194 s) accepted, 76.5 MB (1794 s) dropped by the server after upload; the 2026-09-10 "
+    + "rejection at 25.6 MB no longer reproduces. Multipart: 28.8 MB rejected with 400 at the documented 25 MB cap. "
+    + "Opus 24 kbit/s: 30 min is 6.7 MB of JSON and answered in 8-34 s; 45-90 min answered in 60-68 s, and one "
+    + "90 min request returned a 524 timeout after 162 s. Diarization worked on 60 and 90 min. Word error rate and "
+    + "speaker labels on Opus 12-32 kbit/s differed from WAV only slightly on the same clips. Speaker accuracy per "
+    + "5-minute window was alike for 5- to 30-minute pieces and lower for 60. The binding limit is processing time, "
+    + "not size: 1800 s is the policy.",
 };
 
 const MISTRAL_DURATION: HqLengthLimit = {
@@ -114,8 +117,8 @@ const HQ_SERVICE_DEFINITIONS = [
   { id: "whisper-llm-mini", lengthLimits: [OPENAI_DIRECT_UPLOAD, OPENROUTER_JSON_BODY] },
   { id: "voxtral", lengthLimits: [MISTRAL_DURATION, MISTRAL_UPLOAD] },
   { id: "voxtral-diarized", lengthLimits: [MISTRAL_DURATION, MISTRAL_UPLOAD] },
-  { id: "mai", lengthLimits: [OPENROUTER_JSON_BODY] },
-  { id: "mai-diarized", lengthLimits: [OPENROUTER_JSON_BODY, MAI_DIARIZATION] },
+  { id: "mai", lengthLimits: [MAI_OPENROUTER_OPUS] },
+  { id: "mai-diarized", lengthLimits: [MAI_OPENROUTER_OPUS] },
 ] as const satisfies readonly { id: string; lengthLimits: readonly [HqLengthLimit, ...HqLengthLimit[]] }[];
 
 export type HqTranscriptionService = (typeof HQ_SERVICE_DEFINITIONS)[number]["id"];

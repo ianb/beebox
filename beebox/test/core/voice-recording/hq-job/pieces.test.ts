@@ -12,7 +12,7 @@ import "@ianbicking/tap-check/tap";
 import { HQ_TRANSCRIPTION_SERVICES } from "../../../../src/shared/transcription-services.js";
 import { planPieces, nextPieceSeconds, shorterPieceSeconds, hqPieceSeconds, joinPieceWords, HQ_PIECE_FLOOR_SECONDS, PCM_BYTES_PER_SECOND } from "../../../../src/core/voice-recording/hq-job/pieces.js";
 
-// The 300 s piece every OpenRouter-reachable service starts at.
+// The 300 s piece the Whisper family starts at through OpenRouter.
 const OPENROUTER_PIECE_SECONDS = 300;
 
 // ## A recording shorter than one piece is a single piece
@@ -89,7 +89,8 @@ void test("A half below the floor becomes the floor once", async (t) => {
 //
 // The Whisper family can go through OpenRouter, whose 300 s JSON-body limit is
 // smaller than OpenAI's direct 25 MB upload (781 s of WAV). MAI is OpenRouter
-// only. Voxtral is Mistral direct: 60 minutes (plan:transcription-length-limits).
+// only, sent as Ogg Opus, 30 minutes to a piece (plan:mai-compressed-pieces).
+// Voxtral is Mistral direct: 60 minutes (plan:transcription-length-limits).
 void test("Each service starts at the smallest of its length limits", async (t) => {
   t.check(HQ_TRANSCRIPTION_SERVICES.map((service) => [service, hqPieceSeconds(service)]), [
     ["whisper", 300],
@@ -97,8 +98,8 @@ void test("Each service starts at the smallest of its length limits", async (t) 
     ["whisper-llm-mini", 300],
     ["voxtral", 3600],
     ["voxtral-diarized", 3600],
-    ["mai", 300],
-    ["mai-diarized", 300],
+    ["mai", 1800],
+    ["mai-diarized", 1800],
   ]);
 });
 

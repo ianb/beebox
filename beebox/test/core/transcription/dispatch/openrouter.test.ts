@@ -219,3 +219,26 @@ void test("MAI's too-long-to-diarize code survives truncation", async (t) => {
   const error = await parseOpenRouterErrorResponse({ response });
   t.check(classifyHqError(extractHqErrorInput(error)), "piece-too-long");
 });
+
+// ## An error carried in a 200 response is read as its status
+//
+// Measured 2026-12-06: a 90-minute MAI request came back HTTP 200 with a 524
+// in the body (plan:mai-compressed-pieces). It is a provider timeout, so the
+// HQ job retries the same piece and records the status, rather than failing
+// on a response with no text.
+void test("An error carried in a 200 response is read as its status", async (t) => {
+  const envelope = { error: { message: "Provider returned 524", code: 524 } };
+  const error = await (async () => {
+    try {
+      shapeOpenRouterResult(envelope, { diarization: true, wordTimestamps: true });
+      return null;
+    } catch (e) {
+      return e;
+    }
+  })();
+  const input = extractHqErrorInput(error);
+  t.check({ input, classification: classifyHqError(input) }, {
+    input: { status: 524, body: '{"message":"Provider returned 524","code":524}', permanent: false },
+    classification: "transient",
+  });
+});

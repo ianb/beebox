@@ -34,17 +34,15 @@
  * sent as JSON were rejected with 400 in 3–4 s, before any transcription —
  * 19.2 MB WAV (~25.6 MB as base64 JSON) and 21.1 MB WAV (~28.2 MB JSON). A
  * ~6-minute recording (~15 MB JSON) succeeds. So the JSON path has a size
- * ceiling somewhere between those, not "no cap" — the earlier claim that only
- * the documented 25 MB multipart cap applied was wrong (the incident this
- * measurement traces to: `plan:resilient-voice-recording`, "The
- * incident this plan answers"). Every service that can route here carries a
- * 300 s limit (~9.6 MB WAV / ~12.8 MB JSON) in its `lengthLimits`
+ * ceiling, not "no cap" (the incident this measurement traces to:
+ * `plan:resilient-voice-recording`, "The incident this plan answers"). Each
+ * service that can route here carries a limit in its `lengthLimits`
  * (`shared/transcription-services.ts`), and the HQ job
  * (`core/voice-recording/hq-job/core.ts`) cuts pieces to it, to stay under
- * this ceiling. Multipart
- * would allow a longer piece under its documented 25 MB cap, but that's
- * unmeasured here (including whether the Azure diarization passthrough
- * survives a multipart body) — NOT in scope.
+ * this ceiling. Remeasured 2026-12-06 (`plan:mai-compressed-pieces`): the
+ * ceiling now lies between 51 and 76 MB of JSON, and multipart is capped at
+ * 25 MB. MAI pieces are sent as Ogg Opus, 30 minutes to a piece (about 6.7 MB
+ * of JSON); the Whisper family keeps 300 s of WAV.
  *
  * **The provider is not pinned, and does not need to be.** Unlike embeddings
  * and chat, OpenRouter's transcription request takes no `only`/`data_collection`
@@ -256,6 +254,7 @@ export function shapeOpenRouterResult(
   { diarization, wordTimestamps }: { diarization: boolean; wordTimestamps: boolean },
 ): TranscriptionResult | DetailedTranscriptionResult {
   if (!isRecord(body)) throw new OpenRouterTranscriptionShapeError({ missing: "object" });
+  throwIfErrorEnvelope(body);
   if (typeof body["text"] !== "string") {
     throw new OpenRouterTranscriptionShapeError({ missing: "text" });
   }
@@ -293,6 +292,23 @@ export function shapeOpenRouterResult(
   const labeledText = diarization ? buildDiarizedText(segments) : null;
   const text = labeledText ?? joinSegmentTexts(segments) ?? repairMissingSentenceSpaces(rawText);
   return { text, duration, language, ...(diarization && { diarized: labeledText !== null }) };
+}
+
+/**
+ * OpenRouter can answer HTTP 200 with an error in the body. Measured
+ * 2026-12-06: a 90-minute MAI request returned
+ * `{"error":{"message":"Provider returned 524","code":524}}` with status 200
+ * after 162 s. Treated as the status it names, so the HQ job retries a
+ * provider timeout instead of failing it as a malformed response.
+ */
+function throwIfErrorEnvelope(body: Record<string, unknown>): void {
+  const error = body["error"];
+  if (!isRecord(error) || typeof error["code"] !== "number") return;
+  const status = error["code"];
+  throw new OpenRouterApiError(
+    { status, statusText: "(error in a 200 response)", details: JSON.stringify(error) },
+    { permanent: isPermanentOpenRouterError(status), code: `http_${String(status)}`, cause: body },
+  );
 }
 
 /**
