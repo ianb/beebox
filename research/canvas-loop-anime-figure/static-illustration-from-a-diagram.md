@@ -21,6 +21,16 @@ Dated snapshot, 2026-12-06. Follows [drawing-from-references.md](drawing-from-re
 6. **Hand drawing still earns its cost** when a piece must move, be edited in place, stay exact (positions, data, small text), or match other hand-drawn work.
 7. **Figures by the image model fit best when it composes the whole picture.** Added into a finished hand-drawn scene, they came out small and separate; in B they were larger and part of the composition.
 
+## Input formats
+
+The same poster from six descriptions of its layout, each with the same style wording and the same title and key text (exhibit: `one-poster-from-six-input-formats`): a rendered PNG of the sketch sent as an image to edit, and, pasted into the request as text with no image, the sketch's SVG source, an HTML page with positioned boxes, a Mermaid flowchart, an ASCII-art layout, and a written description.
+
+- **Every format worked.** The image model read raw SVG, HTML, Mermaid and ASCII as layout instructions, and all six set the title and all six key items correctly.
+- **The rendered PNG gave the most faithful layout** (proportions, the tall picture area, where each thing sits) and the plainest, most restrained picture. The text sources came out alike and a little denser: what text leaves open, the model fills.
+- **SVG and HTML kept the layout** nearly as well as the PNG; ASCII and prose kept the rough arrangement.
+- **Mermaid has no positions,** so the model chose its own layout (title on top), but it turned the flowchart's edges into arrows: evaporation from the sea, transpiration from the forest to the cloud, runoff into the sea. A relationship format gives a diagram its arrows; a positional format gives it its layout.
+- Rendering to an image is not required, but it is the firmest control. A diagram kept as source (SVG, HTML, Mermaid) can be sent directly when exact layout matters less.
+
 ## Related: figures in a hand-drawn scene
 
 - Opus drawing figures by hand stayed naive (a stiff girl, a rosy cheek read as a nose, joints with lumps), even after a second pass built on gesture.
@@ -36,3 +46,4 @@ Dated snapshot, 2026-12-06. Follows [drawing-from-references.md](drawing-from-re
 | Regenerate from the diagram on change; attach the previous result for stability | Adopt |
 | Hand-drawn diagram with traced image-model figures (hybrid A) | Use only when the piece must be editable, animated or exact |
 | One-line requests | Reject for finished work |
+| Diagram as rendered image when layout must hold; as SVG, HTML or Mermaid source when it need not | Adopt |
