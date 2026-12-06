@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: contact sheets, good lossy animations, print-style and animation docs"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---

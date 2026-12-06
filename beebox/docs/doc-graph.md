@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-05T22:18:21Z
-Total documents: 764
+Generated: 2026-12-06T18:39:44Z
+Total documents: 766
 
 ## Issues
 
@@ -23,6 +23,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: color variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-figure-keys.review.md** — "Plan review — canvas-loop figure keys" (76 lines) · implementation review
 - **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-loop-sheet-lossy-docs.md** — "canvas-loop: contact sheets, good lossy animations, print-style and animation docs" (426 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-small-api-additions.md** — "canvas-loop: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-text-and-radii.subplan.md** — "canvas-loop: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
@@ -133,6 +134,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -221,6 +224,7 @@ Referenced by:
 - docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:48 (mention) — | Docs: canvas-loop AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
+- docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:51 (mention) — - Root `AGENTS.md`, dependencies: pin an old-enough version, `pnpm install
 - docs/implemented-plans/canvas-loop-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/capture-mode.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/card-front-material.md:45 (mention) — - Root `AGENTS.md`: no lint weakening or audit exemptions to pass. The
@@ -867,6 +871,7 @@ Referenced by:
 - docs/implemented-plans/canvas-loop-pixel-art.md:200 (mention) — `topic`, including the fidelity pass. `README.md` gains `cli animate` in the commands
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:69 (mention) — - **Authored docs:** about 1,500 lines (`TEA.md`, `BRUSHES.md`, `README.md`,
+- docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:177 (mention) — `README.md:98-100` gain the command.
 - docs/implemented-plans/canvas-loop-small-api-additions.md:258 (mention) — `README.md` (hand-written; `README.md:118-137`), not in the facts.
 - docs/implemented-plans/canvas-loop-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/cards-as-markdown-rfc.md:82 (mention) — - `README.md` — plain markdown, not a card
@@ -4931,6 +4936,7 @@ Title: "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc
 
 Referenced by:
 - docs/box/agent-changes.md:14 (mention) — - 2026-12-04 (1510042b5): New: canvas-loop figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported f
+- docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/canvas-loop-pixel-art.md`) wired a topic
 
 References:
 - → README.md (mention)
@@ -5042,6 +5048,15 @@ Referenced by:
 References:
 - → docs/plans/canvas-loop-images.md (mention)
 - → docs/plans/canvas-loop-box-figures.subplan.md (mention)
+
+#### docs/implemented-plans/canvas-loop-sheet-lossy-docs.md **[ORPHAN]**
+
+Title: "canvas-loop: contact sheets, good lossy animations, print-style and animation docs" | 426 lines | shipped history | implemented
+
+References:
+- → AGENTS.md (mention)
+- → docs/implemented-plans/canvas-loop-pixel-art.md (mention)
+- → README.md (mention)
 
 #### docs/implemented-plans/canvas-loop-small-api-additions.md **[ORPHAN]**
 
@@ -8436,6 +8451,7 @@ Title: "Remove Telegram" | 390 lines | shipped history | implemented
 Referenced by:
 - docs/plans/ios-companion-app.md:15 (mention) — When this plan was written, the lowest-hassle way to reach a box from a phone was the Telegram connector; it was removed
 - ../issues/closed/features/2026-10-11-remove-the-telegram-connector-and-chat-channel.md:11 (mention) — **Closed:** implemented on branch worktree-plugins-planning (commits titled "Remove Telegram: ..."; plan `beebox/docs/im
+- ../issues/exploration/2026-12-05-bluesky-connector-for-a-bot.md:53 (mention) — its plan (`beebox/docs/implemented-plans/remove-telegram.md`) for what it
 
 References:
 - → ../issues/closed/features/2026-10-11-remove-the-telegram-connector-and-chat-channel.md (frontmatter)
@@ -13509,14 +13525,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 
@@ -13612,6 +13635,7 @@ Referenced by:
 - docs/plans/scan-vision-claude.md:363 (mention) — `src/services/AGENTS.md` named-params + describe rules.
 - docs/testing/check.md:245 (mention) — in-memory fakes. The service layer is documented in `src/services/AGENTS.md`.
 - src/connectors/AGENTS.md:15 (mention) — See `src/services/AGENTS.md` for the full service layer documentation: interfaces, fakes, call logging, and testing patt
+- ../issues/exploration/2026-12-05-bluesky-connector-for-a-bot.md:20 (mention) — behind an injectable interface, as in `beebox/src/services/AGENTS.md`). A
 
 ### test/fixtures/gdoc-tabs/
 
