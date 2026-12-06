@@ -43,7 +43,7 @@ the choices that matter, such as a local (on-device) model.
   removed service need a migration. Old transcripts keep their recorded
   service name.
 - **Request size.** OpenRouter's body limit caps each request today
-  ([request size cap](../exploration/2026-12-06-openrouter-transcription-size-cap.md)).
+  ([request size cap](../closed/exploration/2026-12-06-openrouter-transcription-size-cap.md)).
 - **Superseded work.** [Move to Voxtral 3](2026-10-20-upgrade-transcription-to-voxtral-3.md)
   is probably superseded if Voxtral goes. Decide when this is planned.
 - **Language fit.** Some HN practitioners prefer Voxtral or Whisper for
