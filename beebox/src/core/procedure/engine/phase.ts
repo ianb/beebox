@@ -8,6 +8,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { getStatus, stageAll, commit, getHead, withBoxGitLock } from "../../../lib/git/core/operations.js";
 import { getRangeDiff } from "../../../lib/git-range.js";
+import { BOX_DIRS } from "../../../lib/paths/core.js";
 import { getBoxTime } from "../../../lib/time.js";
 import { runShell, CHECK_SKIP_CODE } from "../shell.js";
 import { evaluateInstructions } from "../engine-validate-model.js";
@@ -16,6 +17,17 @@ import type { InconclusiveReason } from "../../../shared/inconclusive.js";
 import type { CommandContext } from "../../command-runner.js";
 import type { ParsedPhase, ParsedStep, AgentFactory, ProcedureSeverity, ValidateStatus } from "../engine-types.js";
 import { errnoCode } from "../../../shared/error-guards.js";
+
+/**
+ * The instruction judge sees the step's diff minus what the engine itself
+ * writes while the step runs: the run's own procedure-run card and the usage
+ * session manifest. Those land in the step's commit range (git-clean commits
+ * them), and a judge told "touch nothing but X" failed real steps for them.
+ */
+const JUDGED_DIFF_PATHS = [
+  `:(exclude)${BOX_DIRS.procedureRuns}`,
+  `:(exclude)${BOX_DIRS.usage}`,
+];
 
 export interface PhaseShellResult {
   exitCode: number;
@@ -137,7 +149,7 @@ export async function executeValidation(
   if (phase.instructions.length > 0 && status !== "fail") {
     const diff =
       params.baseline && params.gitRef
-        ? await getRangeDiff(boxRoot, { range: `${params.baseline}..${params.gitRef}` })
+        ? await getRangeDiff(boxRoot, { range: `${params.baseline}..${params.gitRef}`, paths: JUDGED_DIFF_PATHS })
         : "";
     const verdict = await evaluateInstructions({
       boxRoot,
