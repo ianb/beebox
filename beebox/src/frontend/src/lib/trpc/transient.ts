@@ -107,6 +107,7 @@ export async function fetchFromBox(input: RequestInfo | URL, init?: RequestInit)
     throw e;
   }
   if (GATEWAY_STATUSES.has(response.status)) throw new BoxUnreachableError({ status: response.status });
+  // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: a listener may subscribe another, and Set iteration would call the new entry in the same pass
   for (const listener of [...answerListeners]) listener();
   if (response.body === null) return response;
   const { status, statusText, headers } = response;
