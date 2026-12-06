@@ -30,6 +30,9 @@ The same poster from six descriptions of its layout, each with the same style wo
 - **SVG and HTML kept the layout** nearly as well as the PNG; ASCII and prose kept the rough arrangement.
 - **Mermaid has no positions,** so the model chose its own layout (title on top), but it turned the flowchart's edges into arrows: evaporation from the sea, transpiration from the forest to the cloud, runoff into the sea. A relationship format gives a diagram its arrows; a positional format gives it its layout.
 - Rendering to an image is not required, but it is the firmest control. A diagram kept as source (SVG, HTML, Mermaid) can be sent directly when exact layout matters less.
+- **The image model never saw the source.** Codex sessions record the call: in every run the Codex agent read the request and wrote its own prose prompt for its image tool, translating SVG and HTML into coordinates ("cloud across x450–790 y140–260") and Mermaid into relationships ("a dotted rising arc from the forest toward the cloud represents 6 transpiration"). Nothing rendered the SVG or HTML; only the PNG run sent an image. So the format test measured the agent's translation as much as the image model.
+- **Editorial changes enter at that agent layer.** Unasked, the agents chose palettes ("navy, teal blue, forest green, ochre, vermilion"), added arrows and "scientifically correct" relationships, added transpiration dots above the trees, and in the PNG run moved marker 6 to the trees on their own judgment ("place 6 by trees"). The text stayed exact in all six (title, subtitle and every key item word for word; one PNG key item lost its bold), and no run added text to the picture.
+- To control what reaches the image model, read the agent's actual image prompt (in the Codex session record) or call the image API directly with a written prompt.
 
 ## Related: figures in a hand-drawn scene
 
