@@ -6,7 +6,10 @@ labels: [voice, transcription]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-transcription-size-cap — measuring MAI 2.5 formats over OpenRouter
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-06):** Fixed in c27582571 (plan:mai-compressed-pieces Track 2): WebM bound for MAI is transcoded to Ogg Opus.
 
 Measured 2026-12-06: `microsoft/mai-transcribe-2.5` over OpenRouter answers
 an Opus-in-WebM file with 400 `invalid_audio` (the provider cannot open the
