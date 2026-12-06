@@ -307,9 +307,10 @@ its three failures.
 - **What.** `transcodeToOggOpus(audio)` in the same encoder module decodes
   any container ffmpeg reads and encodes it with the Track 1 settings, with
   `-af asetpts=PTS-STARTPTS,aresample=async=1:first_pts=0`. In
-  `transcribeAudioOpenRouter`, `audioForModel` transcodes to Ogg when the
-  model is MAI and the file is WebM by its name (an unknown extension falls
-  back to `webm`) or by its EBML header, and sends `format: "ogg"`. Other
+  `transcribeAudioOpenRouter`, for MAI, `audioForModel` transcodes a file
+  that is WebM by its EBML header, or by its name (an unknown extension falls
+  back to `webm`) when its bytes are not Ogg, and sends `format: "ogg"`. An
+  Ogg file (`.opus` included) goes as `ogg` unchanged. Other
   formats and other models pass through. The encoder moves to
   `core/transcription/` because the dispatcher now uses it.
 - **Why.** `bbx chat retranscribe` and `POST /api/chat/transcribe-audio` pass a
@@ -325,7 +326,9 @@ its three failures.
   second. `asetpts=N/SR/TB` alone would also start at 0 but collapse a gap
   in the input's timestamps (4 s of timeline with 2 s of audio became 2 s),
   moving later word times; `aresample=async=1` fills the gap with silence.
-  The filter runs on production's ffmpeg 6.1.1.
+  The filter runs on production's ffmpeg 6.1.1. Gaps of about 80 ms or less
+  are not filled (`aresample`'s default threshold) and shift later words by
+  that much; accepted.
 - **Not handled.** A truncated WebM decodes as far as it goes and that part
   is transcribed, as Whisper would. Concurrent large uploads each hold their
   buffer while ffmpeg runs; the web frontend has no caller of the route and
@@ -341,8 +344,9 @@ Cross-model plan review (codex gpt-6.2-sol, 2026-12-06) moved the encode
 from the OpenRouter arm into the HQ job, dropped the WebM transcode, and
 added the encoder deadline and the word-timing check. The boxholder then
 asked for the WebM fix (Track 2, after Track 1). Its diff review (codex
-gpt-6.2-sol) added the gap filling and the EBML sniff; truncated input and
-an upload concurrency limit were declined, as above.
+gpt-6.2-sol, two rounds) added the gap filling, the EBML sniff, and Ogg
+passthrough; truncated input, an upload concurrency limit, and short gaps
+were declined, as above.
 
 ## Rollout shape
 

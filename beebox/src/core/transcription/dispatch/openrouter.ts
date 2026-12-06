@@ -190,27 +190,33 @@ export function audioFormatToken(filename: string): string {
   return AUDIO_FORMATS.has(ext) ? ext : "webm";
 }
 
+/** The EBML header every WebM and Matroska file begins with. */
+const EBML_MAGIC = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+/** The page marker every Ogg file begins with. */
+const OGG_MAGIC = Buffer.from("OggS", "latin1");
+
+function startsWith(audio: Buffer, magic: Buffer): boolean {
+  return audio.subarray(0, magic.length).equals(magic);
+}
+
 /**
  * The format token and bytes to send. MAI answers WebM with 400
  * `invalid_audio` (measured 2026-12-06; it takes ogg, opus, mp3, m4a, flac,
- * and wav), so a file bound for MAI is transcoded to Ogg Opus first when it
- * is WebM by its first bytes (whatever its name) or by its name (an unknown
- * extension falls back to `webm`). The HQ job's pieces are already WAV or Ogg
- * and pass through untouched.
+ * and wav), so for MAI the first bytes decide before the name does: WebM is
+ * transcoded to Ogg Opus whatever its name, Ogg (a `.opus` file included) is
+ * sent as `ogg` unchanged, and anything else whose name gives `webm` (an
+ * unknown extension falls back to it) is transcoded too. The HQ job's pieces
+ * are already WAV or Ogg and pass through untouched.
  */
-/** The EBML header every WebM and Matroska file begins with. */
-const EBML_MAGIC = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
-
-function startsWithEbml(audio: Buffer): boolean {
-  return audio.subarray(0, EBML_MAGIC.length).equals(EBML_MAGIC);
-}
-
 export async function audioForModel(
   variant: WhisperVariant | MaiHqService,
   { audio, filename }: { audio: Buffer; filename: string },
 ): Promise<{ data: Buffer; format: string }> {
   const format = audioFormatToken(filename);
-  if (isMaiHqService(variant) && (format === "webm" || startsWithEbml(audio))) return { data: await transcodeToOggOpus(audio), format: "ogg" };
+  if (!isMaiHqService(variant)) return { data: audio, format };
+  if (startsWith(audio, EBML_MAGIC)) return { data: await transcodeToOggOpus(audio), format: "ogg" };
+  if (startsWith(audio, OGG_MAGIC)) return { data: audio, format: "ogg" };
+  if (format === "webm") return { data: await transcodeToOggOpus(audio), format: "ogg" };
   return { data: audio, format };
 }
 

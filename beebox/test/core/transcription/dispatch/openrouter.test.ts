@@ -55,10 +55,13 @@ void test("OpenRouter wants a bare format token, not a MIME type, and derives no
 // (an unknown extension falls back to `webm`) or by its first bytes (the EBML
 // header, under any name) is transcoded to Ogg before a MAI request. Here the
 // "WebM" is not audio past its header, so reaching the transcoder shows as its
-// error. Whisper takes WebM as is, and MAI takes WAV as is.
+// error. Whisper takes WebM as is, and MAI takes WAV as is. An Ogg file named
+// `.opus` (whose name falls back to `webm`) is sent unchanged, not encoded a
+// second time.
 void test("WebM bound for MAI goes through the transcoder; everything else passes through", async (t) => {
   const bytes = Buffer.from("not audio");
   const ebml = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00]);
+  const ogg = Buffer.from("OggS\0", "latin1");
   const sent = async (variant: "mai" | "mai-diarized" | "whisper", file: { filename: string; audio: Buffer }) =>
     audioForModel(variant, file).then(
       (a) => `${a.format}${a.data === file.audio ? " (unchanged)" : ""}`,
@@ -71,6 +74,7 @@ void test("WebM bound for MAI goes through the transcoder; everything else passe
       whisperWebm: await sent("whisper", { filename: "voice.webm", audio: bytes }),
       maiWav: await sent("mai", { filename: "voice.wav", audio: bytes }),
       maiWebmBytesNamedWav: await sent("mai", { filename: "voice.wav", audio: ebml }),
+      maiOggNamedOpus: await sent("mai", { filename: "voice.opus", audio: ogg }),
     },
     {
       maiWebm: "OpusEncoderError",
@@ -78,6 +82,7 @@ void test("WebM bound for MAI goes through the transcoder; everything else passe
       whisperWebm: "webm (unchanged)",
       maiWav: "wav (unchanged)",
       maiWebmBytesNamedWav: "OpusEncoderError",
+      maiOggNamedOpus: "ogg (unchanged)",
     },
   );
 });
