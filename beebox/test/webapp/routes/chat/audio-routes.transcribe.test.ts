@@ -50,7 +50,7 @@ void test("mai is reachable only through OpenRouter, so with an empty secret sto
   const errors = consoleLines(t, "error");
   const res = await postClip(ctx);
   // The server log carries the same named failure:
-  t.check(errors(), ['[transcribe-audio] HQ transcription failed: HQ transcription service "mai" needs an OpenRouter key — MAI-Transcribe-2 is reachable no other way. Grant the "openrouter" secret to this box, or pick a different hqService.']);
+  t.check(errors(), ['[transcribe-audio] HQ transcription failed: HQ transcription service "mai" needs an OpenRouter key — MAI-Transcribe is reachable no other way. Grant the "openrouter" secret to this box, or pick a different hqService.']);
   t.check({ status: res.statusCode, code: bodyField(res.body, "code"), permanent: bodyField(res.body, "permanent"), namesTheSecret: /"openrouter"/.test(String(bodyField(res.body, "error"))) }, {
     status: 500,
     code: "missing_openrouter_key",

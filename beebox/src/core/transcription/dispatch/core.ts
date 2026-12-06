@@ -36,7 +36,7 @@ class MissingOpenRouterKeyError extends Error implements TranscriptionError {
   readonly code = "missing_openrouter_key";
   constructor({ service }: { service: MaiHqService }) {
     super(
-      `HQ transcription service "${service}" needs an OpenRouter key — MAI-Transcribe-2 is reachable no other way. `
+      `HQ transcription service "${service}" needs an OpenRouter key — MAI-Transcribe is reachable no other way. `
         + "Grant the \"openrouter\" secret to this box, or pick a different hqService.",
     );
     this.name = "MissingOpenRouterKeyError";

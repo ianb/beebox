@@ -513,7 +513,7 @@ has one, and reaches the same model through OpenRouter when it does not
 (`core/openrouter.ts`). Granting it lights up semantic search, audio
 questions, and the Whisper high-quality transcription pass without any further
 configuration. It also unlocks two HQ transcription services that exist only
-behind it — `mai` and `mai-diarized`, Microsoft's MAI-Transcribe-2, which the
+behind it — `mai` and `mai-diarized`, Microsoft's MAI-Transcribe 2.5, which the
 box can reach no other way and which is its only speaker-labelling option that
 does not need a Mistral key, and granting it changes nothing about a service that already has
 its own key.

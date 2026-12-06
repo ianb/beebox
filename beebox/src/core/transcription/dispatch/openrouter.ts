@@ -163,8 +163,8 @@ const OPENROUTER_STT_MODELS: Record<WhisperVariant | MaiHqService, OpenRouterStt
   whisper: { model: "openai/whisper-1", verbose: true },
   "whisper-llm": { model: "openai/gpt-4o-transcribe", verbose: false },
   "whisper-llm-mini": { model: "openai/gpt-4o-mini-transcribe", verbose: false },
-  mai: { model: "microsoft/mai-transcribe-2", verbose: true },
-  "mai-diarized": { model: "microsoft/mai-transcribe-2", verbose: true, diarize: AZURE_DIARIZATION },
+  mai: { model: "microsoft/mai-transcribe-2.5", verbose: true },
+  "mai-diarized": { model: "microsoft/mai-transcribe-2.5", verbose: true, diarize: AZURE_DIARIZATION },
 };
 
 /** Said once per process, not once per recording. */
