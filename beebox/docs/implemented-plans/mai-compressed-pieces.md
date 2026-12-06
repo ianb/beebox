@@ -1,9 +1,9 @@
 ---
 title: "MAI HQ pieces: Ogg Opus audio and 30-minute pieces"
-status: draft
+status: implemented
 workstream: transcription-size-cap
 issues:
-  - ../../../issues/exploration/2026-12-06-openrouter-transcription-size-cap.md
+  - ../../../issues/closed/exploration/2026-12-06-openrouter-transcription-size-cap.md
 ---
 # MAI HQ pieces: Ogg Opus audio and 30-minute pieces
 
@@ -12,7 +12,7 @@ encodes MAI audio to Ogg Opus before it is sent and raises the MAI piece
 length to 1800 s, from measurements taken on 2026-12-06.
 
 **Issues addressed:**
-[openrouter-transcription-size-cap](../../../issues/exploration/2026-12-06-openrouter-transcription-size-cap.md).
+[openrouter-transcription-size-cap](../../../issues/closed/exploration/2026-12-06-openrouter-transcription-size-cap.md).
 Related, not closed: `issues/features/2026-12-06-simplify-transcription-choices-around-mai.md`,
 `issues/features/2026-10-20-same-speaker-names-across-recordings.md` (longer
 pieces mean fewer speaker-letter restarts). Searched `issues/` for `opus`,

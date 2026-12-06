@@ -6,7 +6,10 @@ labels: [voice, transcription]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main session — after the switch to MAI-Transcribe 2.5 (2026-12-06)
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-06):** Measurements recorded in the issue and the plan; implemented in c27582571 and a010a6576 (Ogg Opus 24 kbit/s MAI pieces, 1800 s limit, 200-with-error-envelope transient, WebM transcoded).
 
 The HQ job cuts a recording into pieces and sends each as 16 kHz mono 16-bit
 WAV, base64-encoded in a JSON body
@@ -42,4 +45,4 @@ piece would pass the cap. The encoder must run on the production server (3
 cores, small memory). Raise the per-piece policy to what the measurements
 support, and record the evidence in the limit's `source` text.
 
-Related: [simplify transcription choices](../features/2026-12-06-simplify-transcription-choices-around-mai.md).
+Related: [simplify transcription choices](../../features/2026-12-06-simplify-transcription-choices-around-mai.md).
