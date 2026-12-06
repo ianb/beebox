@@ -39,9 +39,10 @@
  * service that can route here carries a limit in its `lengthLimits`
  * (`shared/transcription-services.ts`), and the HQ job
  * (`core/voice-recording/hq-job/core.ts`) cuts pieces to it, to stay under
- * this ceiling. Remeasured 2026-12-06 (`plan:mai-compressed-pieces`): the
- * ceiling now lies between 51 and 76 MB of JSON, and multipart is capped at
- * 25 MB. MAI pieces are sent as Ogg Opus, 30 minutes to a piece (about 6.7 MB
+ * this ceiling. Remeasured 2026-12-06 (`plan:mai-compressed-pieces`): 51 MB
+ * of JSON was accepted and a 76.5 MB request was dropped after upload, so the
+ * ceiling moved, but where it lies now is not established; multipart is
+ * capped at 25 MB. MAI pieces are sent as Ogg Opus, 30 minutes to a piece (about 6.7 MB
  * of JSON); the Whisper family keeps 300 s of WAV.
  *
  * **The provider is not pinned, and does not need to be.** Unlike embeddings

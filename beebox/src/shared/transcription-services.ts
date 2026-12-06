@@ -66,11 +66,11 @@ const MAI_OPENROUTER_OPUS: HqLengthLimit = {
     "Measured 2026-12-06 with microsoft/mai-transcribe-2.5 on synthetic three-voice speech (plan:mai-compressed-pieces). "
     + "WAV in JSON: 50.9 MB (1194 s) accepted, 76.5 MB (1794 s) dropped by the server after upload; the 2026-09-10 "
     + "rejection at 25.6 MB no longer reproduces. Multipart: 28.8 MB rejected with 400 at the documented 25 MB cap. "
-    + "Opus 24 kbit/s: 30 min is 6.7 MB of JSON and answered in 8-34 s; 45-90 min answered in 60-68 s, and one "
-    + "90 min request returned a 524 timeout after 162 s. Diarization worked on 60 and 90 min. Word error rate and "
+    + "Opus 24 kbit/s: 30 min is 6.7 MB of JSON and answered in 8-34 s; 60 min in 20-29 s; one 45 min request "
+    + "took 60 s; 90 min answered once in 68 s and once returned a 524 timeout after 162 s. Diarization worked on 60 and 90 min. Word error rate and "
     + "speaker labels on Opus 12-32 kbit/s differed from WAV only slightly on the same clips. Speaker accuracy per "
-    + "5-minute window was alike for 5- to 30-minute pieces and lower for 60. The binding limit is processing time, "
-    + "not size: 1800 s is the policy.",
+    + "5-minute window was alike for 5- to 30-minute pieces and lower for 60. Size no longer binds with Opus; "
+    + "processing time varies widely past 30 min, so 1800 s is the policy.",
 };
 
 const MISTRAL_DURATION: HqLengthLimit = {

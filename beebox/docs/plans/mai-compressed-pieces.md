@@ -38,18 +38,21 @@ the diarized cases `timestamp_granularities: ["word"]` with the
 | WAV 594 s, diarized | 25.4 MB JSON | 200 (the 2026-09-10 rejection does not reproduce) |
 | WAV 1194 s | 50.9 MB JSON | 200, 14.5 s (diarized: 96.5 s) |
 | WAV 1794 s | 76.5 MB JSON | connection closed by the server after the upload |
-| Opus 24 kbit/s, 30 / 60 min | 6.7 / 13.4 MB JSON | 200 in 8–34 s, diarized or not |
+| Opus 24 kbit/s, 30 min | 6.7 MB JSON | 200 in 8–34 s, diarized or not |
+| Opus 24 kbit/s, 60 min | 13.4 MB JSON | 200 in 20–29 s, diarized or not |
 | Opus 24 kbit/s, 45 min, diarized | 10.0 MB JSON | 200 in 60.4 s |
 | Opus 24 kbit/s, 90 min | 20.1 MB JSON | once HTTP 200 carrying `{"error":{"message":"Provider returned 524","code":524}}` after 162 s; once 200 in 67.7 s, diarized |
 | WAV 769 s, multipart | 24.6 MB file | 200 |
 | WAV 900 s, multipart | 28.8 MB file | 400 "Audio file exceeds the 25 MB multipart upload limit" |
 
-The JSON body has a ceiling between 51 and 76 MB, which OpenRouter does not
-document (its STT guide says base64 JSON past 25 MB is rejected for providers
-other than OpenAI and Groq). Multipart enforces exactly 25 MB. With Opus the
-body is far below both, and processing time binds first: 30-minute pieces
-answered in 8–34 s, 45 to 90-minute pieces in 60–68 s, and one 90-minute
-request ran into a 524 timeout.
+JSON bodies up to 51 MB were accepted, and a 76.5 MB body was dropped after
+upload. That suggests a size ceiling somewhere above 51 MB without locating
+it; OpenRouter does not document one (its STT guide says base64 JSON past
+25 MB is rejected for providers other than OpenAI and Groq). Multipart
+enforces exactly 25 MB. With Opus the body is far below both, and processing
+time is what varies: 30-minute pieces answered in 8–34 s, 60-minute ones in
+20–29 s, one 45-minute request in 60 s, and 90-minute ones once in 68 s and
+once with a 524 timeout.
 
 **2. Formats.** MAI accepts `ogg` (Opus), `opus`, `mp3`, `m4a`, `flac`, and
 `wav`. It rejects `webm` with 400 `invalid_audio` (the provider cannot open the file).

@@ -12,6 +12,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { errnoCode } from "../../../shared/error-guards.js";
 import type { TranscriptionError } from "../../transcription/dispatch/core.js";
 
 const FFMPEG_ARGS = [
@@ -28,7 +29,7 @@ const STDERR_TAIL_CHARS = 500;
 const ENCODE_DEADLINE_MS = 180_000;
 
 type OpusEncoderFailure =
-  | { kind: "spawn"; reason: string }
+  | { kind: "spawn"; reason: string; errno: string | undefined }
   | { kind: "deadline"; ms: number }
   | { kind: "exit"; code: number | null; stderr: string };
 
@@ -43,17 +44,24 @@ function describe(failure: OpusEncoderFailure): string {
   }
 }
 
+/** A spawn that fails for want of a missing or unrunnable binary fails the same way next time. */
+const PERMANENT_SPAWN_ERRNOS = new Set(["ENOENT", "EACCES"]);
+
 /**
- * ffmpeg could not be started, failed, or ran past its deadline. Permanent:
- * the same PCM through the same binary fails the same way, so the HQ job
- * stops and records the message instead of retrying for a day.
+ * ffmpeg could not be started, failed, or ran past its deadline. Permanent
+ * when the same PCM through the same binary would fail the same way, so the
+ * HQ job stops and records the message instead of retrying for a day. A
+ * spawn refused for want of resources (`EAGAIN`, `EMFILE`, `ENOMEM`, as when
+ * several recordings resume at startup) is transient: the job backs off and
+ * tries the piece again.
  */
 export class OpusEncoderError extends Error implements TranscriptionError {
-  readonly permanent = true;
+  readonly permanent: boolean;
   readonly code = "opus_encode_failed";
   constructor(failure: OpusEncoderFailure, options?: ErrorOptions) {
     super(`Opus encoder (ffmpeg) failed: ${describe(failure)}`, options);
     this.name = "OpusEncoderError";
+    this.permanent = failure.kind !== "spawn" || failure.errno === undefined || PERMANENT_SPAWN_ERRNOS.has(failure.errno);
   }
 }
 
@@ -66,30 +74,36 @@ export async function encodePcmToOggOpus(
   opts?: { command?: string; deadlineMs?: number },
 ): Promise<Buffer> {
   const child = spawn(opts?.command ?? "ffmpeg", FFMPEG_ARGS, { stdio: ["pipe", "pipe", "pipe"] });
+  // Listen for the child's `error` before anything else: a spawn that fails
+  // (ENOENT, EMFILE) emits it, and an unheard `error` crashes the process.
+  const exited = new Promise<{ error: Error } | { code: number | null }>((resolve) => {
+    child.once("error", (error) => { resolve({ error }); });
+    child.once("close", (code) => { resolve({ code }); });
+  });
   const out: Buffer[] = [];
   let stderr = "";
-  child.stdout.on("data", (data: Buffer) => { out.push(data); });
-  child.stderr.on("data", (data: Buffer) => {
-    stderr = (stderr + data.toString()).slice(-STDERR_TAIL_CHARS);
-  });
-  // Writes to a child that has died fail with EPIPE; the exit below reports it.
-  child.stdin.on("error", (e) => { console.debug("[hq-job] ffmpeg stdin closed early:", e.message); });
-
   const deadlineMs = opts?.deadlineMs ?? ENCODE_DEADLINE_MS;
   const state = { timedOut: false };
   const deadline = setTimeout(() => {
     state.timedOut = true;
     child.kill("SIGKILL");
   }, deadlineMs);
-
-  const exit = await new Promise<{ error: Error } | { code: number | null }>((resolve) => {
-    child.once("error", (error) => { resolve({ error }); });
-    child.once("close", (code) => { resolve({ code }); });
+  // A child that never started has no pipes to attach to.
+  if (child.pid !== undefined) {
+    child.stdout.on("data", (data: Buffer) => { out.push(data); });
+    child.stderr.on("data", (data: Buffer) => {
+      stderr = (stderr + data.toString()).slice(-STDERR_TAIL_CHARS);
+    });
+    // Writes to a child that has died fail with EPIPE; the exit below reports it.
+    child.stdin.on("error", (e) => { console.debug("[hq-job] ffmpeg stdin closed early:", e.message); });
     child.stdin.end(pcm);
-  });
+  }
+  const exit = await exited;
   clearTimeout(deadline);
 
-  if ("error" in exit) throw new OpusEncoderError({ kind: "spawn", reason: exit.error.message }, { cause: exit.error });
+  if ("error" in exit) {
+    throw new OpusEncoderError({ kind: "spawn", reason: exit.error.message, errno: errnoCode(exit.error) }, { cause: exit.error });
+  }
   if (state.timedOut) throw new OpusEncoderError({ kind: "deadline", ms: deadlineMs });
   if (exit.code !== 0) throw new OpusEncoderError({ kind: "exit", code: exit.code, stderr: stderr.trim() });
   return Buffer.concat(out);

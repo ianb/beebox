@@ -7,7 +7,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { encodePcmToOggOpus } from "../../../../src/core/voice-recording/hq-job/opus-encoder.js";
+import { encodePcmToOggOpus, OpusEncoderError } from "../../../../src/core/voice-recording/hq-job/opus-encoder.js";
 
 /** `seconds` of a 440 Hz tone as 16-bit little-endian mono 16 kHz PCM. */
 function tone(seconds: number) {
@@ -53,4 +53,14 @@ void test("A missing ffmpeg, a failing one, and a stuck one each fail permanentl
       stuck: "Opus encoder (ffmpeg) failed: no result within 200 ms (permanent: true)",
     },
   );
+});
+
+// ## A spawn refused for want of resources is transient
+//
+// Several recordings can resume at once after a restart. A spawn refused with
+// `EAGAIN` or `EMFILE` should back off and retry, not fail the recording for
+// good; a missing binary (`ENOENT`) stays permanent.
+void test("A spawn refused for want of resources is transient", async (t) => {
+  const permanent = (errno: string) => new OpusEncoderError({ kind: "spawn", reason: `spawn ffmpeg ${errno}`, errno }).permanent;
+  t.check({ EAGAIN: permanent("EAGAIN"), EMFILE: permanent("EMFILE"), ENOENT: permanent("ENOENT") }, { EAGAIN: false, EMFILE: false, ENOENT: true });
 });
