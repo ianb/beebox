@@ -82,7 +82,7 @@ async function readCommitted(boxRoot: string): Promise<LatestByPath> {
   // The log reads the resolved SHA, not HEAD, so a ref move during the read
   // cannot store one revision's data under another's hash.
   const read = git
-    .raw(["log", sha, "-n", String(COMMIT_LIMIT), "-z", "--no-renames", "--relative", "--name-only", `--format=${HEADER}%ct`, "--", ...PATHSPEC])
+    .raw(["log", sha, "-n", String(COMMIT_LIMIT), "-z", "--no-renames", "--diff-merges=combined", "--relative", "--name-only", `--format=${HEADER}%ct`, "--", ...PATHSPEC])
     .then(parseCommitLog);
   const entry: CommitCacheEntry = { sha, read };
   commitCache.set(boxRoot, entry);
@@ -102,14 +102,16 @@ export function parseStatusPaths(output: string): string[] {
 }
 
 async function readUncommitted(boxRoot: string, latest: LatestByPath): Promise<void> {
-  const output = await boxGit(boxRoot).raw(["status", "--porcelain=v1", "-z", "--no-renames", "-uall", "--", ...PATHSPEC]);
+  // No optional locks: a menu read must not take the index lock to refresh it.
+  const output = await boxGit(boxRoot).raw(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--no-renames", "-uall", "--", ...PATHSPEC]);
   await Promise.all(parseStatusPaths(output).filter(counts).map(async (file) => {
     try {
       const stat = await lstat(path.join(boxRoot, file));
       note(latest, { file, at: stat.mtimeMs });
     } catch (e) {
-      // A deleted file has no mtime to date the change by.
-      if (errnoCode(e) !== "ENOENT") throw e;
+      // A deleted file (or one whose directory became a file) has no mtime.
+      const code = errnoCode(e);
+      if (code !== "ENOENT" && code !== "ENOTDIR") throw e;
     }
   }));
 }

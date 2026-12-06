@@ -51,7 +51,11 @@ function compareDirs(a: string, b: string): number {
   const aParts = a.split("/");
   const bParts = b.split("/");
   for (let i = 0; i < Math.min(aParts.length, bParts.length); i++) {
-    const c = (aParts[i] ?? "").localeCompare(bParts[i] ?? "");
+    const aPart = aParts[i] ?? "";
+    const bPart = bParts[i] ?? "";
+    // Distinct names that collate equal still sort apart, so one folder's
+    // children never interleave with another's.
+    const c = aPart.localeCompare(bPart) || (aPart < bPart ? -1 : aPart > bPart ? 1 : 0);
     if (c !== 0) return c;
   }
   return aParts.length - bParts.length;
@@ -70,15 +74,32 @@ function relativeTo(dir: string, base: string | null): string {
   return dir.startsWith(`${root}/`) ? dir.slice(root.length + 1) : dir;
 }
 
+/**
+ * The folder a landmark is grouped under: the first folder below its nearest
+ * landmark (or below `_content`) on its path, when that folder is not the
+ * landmark's own dir. Every landmark under that folder shares it, however
+ * deep, so path order keeps the group contiguous.
+ */
+function groupFolder(dir: string, nearest: string | null): string | null {
+  const base = nearest ?? CONTENT_DIR;
+  if (!dir.startsWith(`${base}/`)) return null;
+  const rest = dir.slice(base.length + 1);
+  const slash = rest.indexOf("/");
+  return slash === -1 ? null : `${base}/${rest.slice(0, slash)}`;
+}
+
 function folderOrder(landmarks: readonly SwitchLandmark[]): OrderedEntry[] {
   const sorted = landmarks.toSorted((a, b) => compareDirs(a.dir, b.dir) || a.path.localeCompare(b.path));
   const listed = new Set(sorted.filter((lm) => lm.dir !== "").map((lm) => lm.dir));
-  // A group is a parent folder that is not a listed landmark itself.
+  // A group is a folder that is not a listed landmark itself; it gets a
+  // header when two or more landmarks share it.
+  const groupOf = new Map<string, string | null>();
   const groupSize = new Map<string, number>();
   for (const lm of sorted) {
-    const parent = parentOf(lm.dir);
-    if (lm.dir === "" || listed.has(parent) || parent === CONTENT_DIR || parent === "") continue;
-    groupSize.set(parent, (groupSize.get(parent) ?? 0) + 1);
+    if (lm.dir === "") continue;
+    const group = groupFolder(lm.dir, nearestLandmark(lm.dir, listed));
+    groupOf.set(lm.dir, group);
+    if (group !== null) groupSize.set(group, (groupSize.get(group) ?? 0) + 1);
   }
   const depthOf = new Map<string, number>();
   const headed = new Set<string>();
@@ -90,11 +111,11 @@ function folderOrder(landmarks: readonly SwitchLandmark[]): OrderedEntry[] {
     }
     const nearest = nearestLandmark(lm.dir, listed);
     const base = nearest === null ? 0 : (depthOf.get(nearest) ?? 0) + 1;
-    const parent = parentOf(lm.dir);
-    const grouped = (groupSize.get(parent) ?? 0) >= 2;
-    if (grouped && !headed.has(parent)) {
-      headed.add(parent);
-      out.push({ kind: "folder", key: parent, label: relativeTo(parent, nearest), depth: base });
+    const group = groupOf.get(lm.dir) ?? null;
+    const grouped = group !== null && (groupSize.get(group) ?? 0) >= 2;
+    if (grouped && !headed.has(group)) {
+      headed.add(group);
+      out.push({ kind: "folder", key: group, label: relativeTo(group, nearest), depth: base });
     }
     const depth = grouped ? base + 1 : base;
     // Two cards in one dir share a depth; the first one sets it.

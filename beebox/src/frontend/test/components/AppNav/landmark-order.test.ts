@@ -96,6 +96,25 @@ void test("a folder inside a landmark is named relative to that landmark", (t) =
   t.end();
 });
 
+// A landmark deeper inside a shared folder belongs to that folder's group
+// too, so it sits under the header rather than before it.
+void test("a folder group holds deeper landmarks as well", (t) => {
+  const deep = [
+    lm("_content/work", "Work"),
+    lm("_content/work/clients/a/alpha", "Alpha"),
+    lm("_content/work/clients/b", "Beta"),
+    lm("_content/work/clients/c", "Gamma"),
+  ];
+  t.check(lines(orderLandmarks(deep, { order: "folder", latest: undefined })), [
+    "Work",
+    "  [clients/]",
+    "    Alpha",
+    "    Beta",
+    "    Gamma",
+  ]);
+  t.end();
+});
+
 // The stored order is per box; anything unknown reads as recent chat.
 void test("the stored order is per box and defaults to recent chat", (t) => {
   const store = new Map<string, string>();

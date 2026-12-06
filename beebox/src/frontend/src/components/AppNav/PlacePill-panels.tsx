@@ -102,7 +102,9 @@ function useLandmarkOrder(boxSlug: string, landmarks: SwitchLandmark[] | null) {
     : activityError !== null ? { text: "Couldn\u2019t read file activity", busy: false }
       : activity.data === undefined ? { text: "Sorting by recent files\u2026", busy: true }
         : null;
-  return { large, order, chosen, choose, latest: activity.data?.latest, status };
+  // A failed refresh falls back to chat order rather than a stale file order.
+  const latest = activityError === null ? activity.data?.latest : undefined;
+  return { large, order, chosen, choose, latest, status };
 }
 
 /**
