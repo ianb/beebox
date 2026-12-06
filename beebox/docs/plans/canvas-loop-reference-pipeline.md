@@ -3,13 +3,13 @@ title: "canvas-loop: tools for drawing from image-model references"
 status: draft
 workstream: canvas-brushes
 issues:
-  - ../../../issues/features/2026-12-06-canvas-loop-ink-curve-fitter.md
+  - ../../../issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md
 ---
 # canvas-loop: tools for drawing from image-model references
 
 The canvas-brushes experiments (`research/canvas-loop-anime-figure/`) found one reliable way for an agent to put familiar figures into a canvas-loop sketch: an image model draws the subject and a color-coded part map of it, and code reads the map, cuts the pieces, measures the joints, and poses them. The experiments did that reading with throwaway Python scripts (`regions.py`, `extract.py`, `rig.py`) and hit the same bugs more than once. This plan puts it into canvas-loop: a `cli partmap` command that reads a part map into pieces (and, when the labels file names each part's parent, a rig), a pure curve fitter and pure pose helpers in `/geometry`, and a topic doc on the whole method, prompts included.
 
-**Issues addressed:** `issues/features/2026-12-06-canvas-loop-ink-curve-fitter.md` (the curve fitter). Searched the queue for "part map", "rig", "puppet", "reference", "image model", "trace": no other match.
+**Issues addressed:** `issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md` (the curve fitter). Searched the queue for "part map", "rig", "puppet", "reference", "image model", "trace": no other match.
 
 ## Design
 

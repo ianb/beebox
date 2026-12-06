@@ -1,7 +1,7 @@
 # Helper modules
 <!-- Produced from canvas-loop/facts/helpers.yaml at threshold topic; edit the base, not this file. -->
 
-Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
+Covers `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail`.
 
 ## The four modules
 
@@ -64,5 +64,24 @@ use them too.
   Give each creature its own `seed`. For a pose that changes at a known moment
   (an arm raised when an errand starts), ease into it with
   `spring(t - changedAt)` from `/motion`.
+
+## Curves from traced points, and posed figures
+
+More in **`/geometry`**, for outlines traced from images and figures cut into pieces:
+- `fitCurve(points, { closed?, tolerance?, reach?, cornerAngle? })`: dense
+  points (a traced outline, sampled data) as few smooth curves, path
+  commands for `v.path` or a clip. It splits where the outline really turns
+  (a turn above `cornerAngle` radians, default 0.9, judged `reach` pixels
+  before and after, default 14) and keeps every point within `tolerance`
+  pixels (default 2.5), so small bumps never become lines. Repeated points
+  are dropped; fewer than two points give no commands.
+- `poseRig(rig, { angles?, offset? })`: a figure made of pieces on a parent
+  tree (`{ id, parent, pivot }`, one piece with parent `null`) posed by
+  angles in radians, each relative to its parent and turning about its
+  pivot; the root turns about its own pivot, then everything moves by
+  `offset`. It returns the pieces in the rig's order, each with its matrix
+  for `v.at({ matrix })`; an empty pose leaves every piece in place. `blendPose(a, b, t)` blends two poses,
+  angles the shorter way round. In a checkout, `cli partmap` cuts a
+  figure from a part map and measures its rig.
 
 Example: [`creature`](../src/examples/creature-tea.ts) — walkers with a gait from distance, blinking and breathing, a hammer, and a tail.

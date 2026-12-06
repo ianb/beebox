@@ -25,16 +25,17 @@ const CANVAS_LOOP_DIR = join(PACKAGE_ROOT, "..", "canvas-loop");
 export const CANVAS_LOOP_TOPICS = [
   "contract", "input-messages", "input-hits", "input-params", "embed-html", "html-layer",
   "draw-basics", "draw-styles", "draw-shapes", "draw-text", "draw-layout", "draw-pictures", "draw-images", "stills",
-  "motion", "animation-principles", "helpers", "sound-voices", "sound-samples", "perf",
+  "motion", "animation-principles", "helpers", "references", "sound-voices", "sound-samples", "perf",
   "brush-strokes", "brush-gestures", "effects", "effect-shader", "pixel-art", "print-styles", "effect-glow", "light",
 ] as const;
 
 /**
  * Topics a box does not get. `embed-html` mounts a sketch in an HTML page the author writes; a box figure is
  * mounted by its default-export factory through `cl` (`card-figure.md`), which drops `inspect`, so the page-key
- * and page-control recipes would not work. Its index line is left out of `canvas-loop.md` too.
+ * and page-control recipes would not work. `references` needs a checkout's `cli partmap` and an image model, which a box
+ * does not have. Their index lines are left out of `canvas-loop.md` too.
  */
-const DEV_ONLY_TOPICS = new Set<string>(["embed-html"]);
+const DEV_ONLY_TOPICS = new Set<string>(["embed-html", "references"]);
 
 /** The box-docs file name of a canvas-loop doc (`start` or a topic). */
 export const canvasLoopBoxDoc = (name: string): string => (name === "start" ? "canvas-loop.md" : `canvas-loop-${name}.md`);

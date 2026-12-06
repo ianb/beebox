@@ -60,3 +60,11 @@ export class SheetError extends Error {
     super(`canvas-loop sheet: ${options.detail}`);
   }
 }
+
+/** Thrown when a part map cannot be read: a bad labels file, a palette whose colors are too close, a size mismatch, a label with no pixels, or a parent that does not touch its child. */
+export class PartmapError extends Error {
+  name = "PartmapError";
+  constructor(options: { detail: string }) {
+    super(`canvas-loop partmap: ${options.detail}`);
+  }
+}

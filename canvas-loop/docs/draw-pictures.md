@@ -23,6 +23,13 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
 }
 ```
 
+- A **version** is the key, the size (or that it has none), the `paper` and the values of `deps`. `body` runs
+  only when the version is new, and a new version is drawn again at every
+  scale it is placed at: changing `deps` costs a full draw (see
+  [Animating with pictures](#animating-with-pictures)). Put in `deps` everything the body reads that
+  can change: a color, a pose name, a param. `deps` are plain data (numbers,
+  strings, booleans, `null`, and arrays and objects of these) compared by
+  value. Leave `deps` out for a drawing that never changes.
 - **Size.** Leave `width` and `height` out and the picture sizes itself:
   its box is the box around everything its drawing paints, strokes, brush
   marks, blur, glow and shadow included. Draw it around a point that is

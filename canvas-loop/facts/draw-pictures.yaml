@@ -83,8 +83,8 @@
 
 - id: picture-versions
   kind: rule
-  tier: core
-  why: "deps decide when the body runs again; a wrong deps list is the picture mistake no type catches."
+  tier: topic
+  why: "deps decide when the body runs again; a wrong deps list is the picture mistake no type catches. Moved from core to topic 2026-12-06 to make room in start.md for the references index line: its evidence already names it a topic candidate (one break in stage E, fixed the next run), and the headless deps warnings in draw-pictures.md catch a wrong list."
   needs: ["picture-call"]
   evidence: ["diagnostic: stage E music box 2, a picture with a new version each frame and a picture stale against its deps; fixed in the next run. The only E build that broke it, so a candidate for topic under rule E, to test in a later batch"]
   source: TEA.md#pictures

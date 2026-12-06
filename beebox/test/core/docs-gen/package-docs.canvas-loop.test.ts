@@ -26,6 +26,9 @@ import {
 } from "../../../src/core/docs-gen/package-docs/canvas-loop-doc.js";
 import { engineDocEntries, engineDocs } from "../../../src/core/docs-gen/package-docs/core.js";
 
+/** The topics a box does not get (canvas-loop-doc.ts, DEV_ONLY_TOPICS). */
+const DEV_ONLY: (typeof CANVAS_LOOP_TOPICS)[number][] = ["embed-html", "references"];
+
 const CANVAS_LOOP = path.join(PACKAGE_ROOT, "..", "canvas-loop");
 const EXAMPLE_LINK = /]\((?:\.\.?\/)+src\/examples\/([\w-]+?)-tea(?:-events\.json|\.ts)\)/g;
 const BOX_LINK = /]\(canvas-loop-examples\.md#([\w-]+)\)/g;
@@ -77,8 +80,8 @@ void test("in the box docs, every link lands on a box doc and heading that exist
     }
     const source = file === "canvas-loop.md" ? "start" : file.slice("canvas-loop-".length, -".md".length);
     // A link into the checkout (README.md, src/) becomes plain text by design; any other lost link is a bug.
-    // The box's canvas-loop.md leaves out the dev-only embed-html index line and its one link.
-    const sourceText = read(`docs/${source}.md`).split("\n").filter((l) => !l.startsWith("- **embed-html**: ")).join("\n");
+    // The box's canvas-loop.md leaves out the dev-only topics' index lines and their links.
+    const sourceText = read(`docs/${source}.md`).split("\n").filter((l) => !DEV_ONLY.some((topic) => l.startsWith(`- **${topic}**: `))).join("\n");
     const kept = linked(sourceText, LINK).filter((l) => !l.startsWith("../") || l.startsWith("../src/examples/") || l === "../README.md#events-file");
     if (kept.length !== linked(content, LINK).length) dropped.push(file);
   }
@@ -101,8 +104,9 @@ void test("only canvas-loop.md is indexed; each topic file is exported with its 
     const holds = /: (.+?)\. Names: /u.exec(start.split("\n").find((l) => l.startsWith(`- **${topic}**: `)) ?? "")?.[1];
     return holds !== undefined && entries.get(canvasLoopBoxDoc(topic)) === `canvas-loop topic file, indexed in canvas-loop.md: ${holds}.`;
   });
-  // embed-html is dev-only: a box figure is mounted by its factory, not by a page (canvas-loop-doc.ts, DEV_ONLY_TOPICS).
-  t.check(CANVAS_LOOP_TOPICS.filter((topic) => !fromIndex.includes(topic)), ["embed-html"]);
-  t.check([...entries.keys()].filter((f) => f.includes("embed-html")), []);
-  t.check(linked(start, /(embed-html)/g), []);
+  // The dev-only topics: embed-html (a box figure is mounted by its factory, not by a page) and references (it needs a
+  // checkout's cli and an image model); canvas-loop-doc.ts, DEV_ONLY_TOPICS.
+  t.check(CANVAS_LOOP_TOPICS.filter((topic) => !fromIndex.includes(topic)), DEV_ONLY);
+  t.check([...entries.keys()].filter((f) => DEV_ONLY.some((topic) => f.includes(topic))), []);
+  t.check(linked(start, /(embed-html|references\.md)/g), []);
 });

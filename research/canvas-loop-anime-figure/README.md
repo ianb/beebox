@@ -35,7 +35,7 @@ Pictures from every round: the "Drawing-style tests" exhibit, `~/src/workstream-
 
 | Item | Disposition |
 |---|---|
-| Contour-to-ink-curve fitter as a canvas-loop helper | Later: [canvas-loop-ink-curve-fitter](../../issues/features/2026-12-06-canvas-loop-ink-curve-fitter.md) |
+| Contour-to-ink-curve fitter as a canvas-loop helper | Later: [canvas-loop-ink-curve-fitter](../../issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md) |
 | SDF body and hair code | Keep as reference only; specific to this experiment |
 | Anime faces by the agent | Reject for now; revisit only by copying a designed face's proportions onto the scan |
 | Tracing generated images | Reject |
