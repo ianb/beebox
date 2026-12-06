@@ -177,7 +177,7 @@ recording's PCM. The encoded Ogg Opus buffer exists only inside one request.
   runs `ffmpeg -f s16le -ar 16000 -ac 1 -i pipe:0 -c:a libopus -b:a 24k
   -application voip -compression_level 5 -f ogg pipe:1`, collecting stdout.
   Failure, or no exit within 180 s (the child is killed), throws
-  `OpusEncoderError implements TranscriptionError`, `permanent: true`,
+  `OpusEncoderError implements TranscriptionError` (permanent unless the spawn was refused for resources),
   `code: "opus_encode_failed"`. (b) In the HQ job, `encodePiece` sends a
   MAI piece as `piece-N.ogg` from the PCM slice directly (no WAV copy), and
   every other service's piece as WAV, as before. The encode runs inside the
@@ -240,7 +240,7 @@ None.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| ffmpeg missing, exits nonzero, or stalls | new: encoder test (missing command, `false`, `yes` past a 200 ms deadline) | `OpusEncoderError`, permanent | Clear: HQ fails with the message |
+| ffmpeg missing, exits nonzero, or stalls | new: encoder test (missing command, `false`, `yes` past a 200 ms deadline) | `OpusEncoderError`: permanent, except a spawn refused for resources (`EAGAIN`, `EMFILE`), which retries | Clear: HQ fails with the message |
 | A 30-minute piece times out (524 in a 200 body) | new: shaper test | `OpenRouterApiError` status 524 → transient, same piece retried | Clear: `retrying` state with `upstreamStatus` |
 | ky's 120 s client timeout on a slow answer | existing behavior | network error → transient | Clear |
 | Several recordings encode at once (startup resume) | — | each child about 20–50 MB; a request now holds about 12 MB of Opus and base64 where a 300 s WAV piece held about 22 MB | n/a |
