@@ -105,7 +105,7 @@
   kind: api
   tier: topic
   needs: [helpers-hash]
-  why: "canvas-brushes session 2026-12-06: fitting traced outlines with few curves between real corners was the largest gain in line quality, and posing cut-out pieces on measured joints made the silhouette puppets; both were rewritten per experiment (issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md, beebox/docs/plans/canvas-loop-reference-pipeline.md)."
+  why: "canvas-brushes session 2026-12-06: fitting traced outlines with few curves between real corners was the largest gain in line quality, and posing cut-out pieces on measured joints made the silhouette puppets; both were rewritten per experiment (issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md, beebox/docs/implemented-plans/canvas-loop-reference-pipeline.md)."
   source: new
   text: |
     More in **`/geometry`**, for outlines traced from images and figures cut into pieces:

@@ -123,7 +123,7 @@
   kind: api
   tier: topic
   needs: [references-method]
-  why: "the reading code the experiments rewrote in throwaway Python, now one tested command (beebox/docs/plans/canvas-loop-reference-pipeline.md, track C)."
+  why: "the reading code the experiments rewrote in throwaway Python, now one tested command (beebox/docs/implemented-plans/canvas-loop-reference-pipeline.md, track C)."
   source: new
   text: |
     `cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]`

@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-06T22:30:51Z
-Total documents: 767
+Generated: 2026-12-06T23:57:54Z
+Total documents: 769
 
 ## Issues
 
@@ -23,7 +23,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: color variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-figure-keys.review.md** — "Plan review — canvas-loop figure keys" (76 lines) · implementation review
 - **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-loop-sheet-lossy-docs.md** — "canvas-loop: contact sheets, good lossy animations, print-style and animation docs" (426 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-loop-reference-pipeline.md** — "canvas-loop: tools for drawing from image-model references" (116 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-small-api-additions.md** — "canvas-loop: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
 - **docs/implemented-plans/canvas-loop-text-and-radii.subplan.md** — "canvas-loop: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
@@ -135,6 +135,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -221,6 +223,7 @@ Referenced by:
 - docs/implemented-plans/browse-per-command-cost.md:43 (mention) — - Root `AGENTS.md`: "Write code in TypeScript; a `.js` or `.mjs` file is only a thin
 - docs/implemented-plans/canvas-loop-doc-staging.md:35 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
 - docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:48 (mention) — | Docs: canvas-loop AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
+- docs/implemented-plans/canvas-loop-reference-pipeline.md:28 (mention) — - `AGENTS.md`: "Write code in TypeScript." The experiments' Python (numpy, scipy, scikit-image) is ported; no Python dep
 - docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/canvas-loop-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
 - docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:51 (mention) — - Root `AGENTS.md`, dependencies: pin an old-enough version, `pnpm install
@@ -4942,6 +4945,15 @@ Referenced by:
 References:
 - → README.md (mention)
 
+#### docs/implemented-plans/canvas-loop-reference-pipeline.md **[ORPHAN]**
+
+Title: "canvas-loop: tools for drawing from image-model references" | 116 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md (frontmatter)
+- → AGENTS.md (mention)
+- → docs/implemented-plans/canvas-loop-sheet-lossy-docs.md (mention)
+
 #### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
 
 Title: "canvas-loop: draw returns its scene" | 1062 lines | shipped history | implemented
@@ -5050,9 +5062,12 @@ References:
 - → docs/plans/canvas-loop-images.md (mention)
 - → docs/plans/canvas-loop-box-figures.subplan.md (mention)
 
-#### docs/implemented-plans/canvas-loop-sheet-lossy-docs.md **[ORPHAN]**
+#### docs/implemented-plans/canvas-loop-sheet-lossy-docs.md
 
 Title: "canvas-loop: contact sheets, good lossy animations, print-style and animation docs" | 426 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/canvas-loop-reference-pipeline.md:29 (mention) — - canvas-loop precedent: pure helper modules are importable as values (`docs/helpers.md`); headless commands live in `sr
 
 References:
 - → AGENTS.md (mention)
@@ -7203,7 +7218,7 @@ References:
 
 #### docs/implemented-plans/landmark-menu-sort.md
 
-Title: "Place menu: choose the landmark order" | 342 lines | shipped history | implemented
+Title: "Place menu: choose the landmark order" | 351 lines | shipped history | implemented
 
 Referenced by:
 - ../issues/closed/features/2026-08-06-landmark-list-sort-modes-used-name-tree.md:59 (mention) — part of this request. Plan: `beebox/docs/implemented-plans/landmark-menu-sort.md`.
@@ -13545,14 +13560,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 

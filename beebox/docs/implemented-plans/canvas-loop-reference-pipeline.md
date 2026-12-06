@@ -1,6 +1,6 @@
 ---
 title: "canvas-loop: tools for drawing from image-model references"
-status: draft
+status: implemented
 workstream: canvas-brushes
 issues:
   - ../../../issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md
@@ -100,11 +100,11 @@ None.
 
 ## Knowledge audits
 
-The canvas-loop dev knowledge audit gets one entry: asked to put a generated character into a sketch and pose it, does an agent find `docs/references.md`, `cli partmap` and `/rig`? Run with `pnpm knowledge-audit run --dev --filter <id>` after the docs are produced.
+Not done at landing: the canvas-loop dev knowledge audit entry was not written or run. It would be one entry: asked to put a generated character into a sketch and pose it, does an agent find `docs/references.md`, `cli partmap` and `/rig`? Run with `pnpm knowledge-audit run --dev --filter <id>` after the docs are produced.
 
 ## What will hold this after it ships
 
-Unit tests for `fitCurve` (above cases), `poseRig` (a rotated parent with an offset child; an empty pose is the identity), `blendPose` (the short way round), and partmap (synthetic maps: a two-part figure with a known joint, a ring, a disconnected label, anti-aliased seams, a refused palette, a size mismatch); the facts tests and the box-docs topic test; the knowledge audit entry; one worked example in the doc, checked by rendering it.
+Unit tests for `fitCurve` (above cases), `poseRig` (a rotated parent with an offset child; an empty pose is the identity), `blendPose` (the short way round), and partmap (synthetic maps: a two-part figure with a known joint, a ring, a disconnected label, anti-aliased seams, a refused palette, a size mismatch); the facts tests and the box-docs topic test; the knowledge audit entry (not written). The worked example in the doc was checked by rendering a scratch sketch; no example is committed.
 
 ## Implementation order
 
