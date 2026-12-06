@@ -172,7 +172,7 @@ recording's PCM. The encoded Ogg Opus buffer exists only inside one request.
 
 ### Track 1: Opus for MAI, 1800 s pieces, error-in-200
 
-- **What.** (a) New `src/core/voice-recording/hq-job/opus-encoder.ts`:
+- **What.** (a) New `src/core/transcription/opus-encoder.ts`:
   `encodePcmToOggOpus(pcm: Buffer, opts?: { command?: string; deadlineMs?: number }): Promise<Buffer>`
   runs `ffmpeg -f s16le -ar 16000 -ac 1 -i pipe:0 -c:a libopus -b:a 24k
   -application voip -compression_level 5 -f ogg pipe:1`, collecting stdout.
@@ -205,11 +205,11 @@ recording's PCM. The encoded Ogg Opus buffer exists only inside one request.
     `ffmpeg` (`docker/Dockerfile:107`), which is built with libopus;
     UNVERIFIED in the image itself, checked by the smoke test only for the
     binary (`docker/smoke-docker.sh:76`).
-  - Only the HQ job changes: searched `transcribeAudioHq(` in `src/`: the
+  - Track 1 changes only the HQ job: searched `transcribeAudioHq(` in `src/`: the
     HQ job (`hq-job/core.ts:79`), the narration route
     (`webapp/routes/chat/audio-routes.ts:211`) and the CLI
     (`cli/commands/chat/audio.ts:274`). The latter two keep sending what
-    they receive.
+    they receive; Track 2 transcodes WebM from them for MAI.
   - Word timing survives Opus at the end of a long piece (call recordings
     ask for words): the two 30-minute pieces of measurement 4 end at
     1799.6 s and 1792.6 s, against reference turns ending at 1800.8 s and
@@ -302,6 +302,35 @@ one `piece-1.ogg` starting `OggS` for ten minutes on MAI; `encodePcmToOggOpus`
 on real PCM (ffmpeg present in dev and CI, as for `mp3-encoder` tests) and
 its three failures.
 
+### Track 2: WebM to MAI, transcoded
+
+- **What.** `transcodeToOggOpus(audio)` in the same encoder module decodes
+  any container ffmpeg reads and encodes it with the Track 1 settings, with
+  `-af asetpts=PTS-STARTPTS,aresample=async=1:first_pts=0`. In
+  `transcribeAudioOpenRouter`, `audioForModel` transcodes to Ogg when the
+  model is MAI and the file is WebM by its name (an unknown extension falls
+  back to `webm`) or by its EBML header, and sends `format: "ogg"`. Other
+  formats and other models pass through. The encoder moves to
+  `core/transcription/` because the dispatcher now uses it.
+- **Why.** `bbx chat retranscribe` and `POST /api/chat/transcribe-audio` pass a
+  browser recording (WebM) to the HQ service as is, and MAI refuses WebM.
+  The plan review had dropped this transcode as out of scope; the
+  boxholder asked for it on 2026-12-06 (issue
+  `2026-12-06-mai-rejects-webm-audio`).
+- **Measured 2026-12-06.** A Chrome `MediaRecorder` WebM (Opus, no duration
+  or cues) sent raw: 400 `invalid_audio`. Transcoded without `asetpts`, the
+  Ogg starts at −13 ms (the WebM track's codec delay) and MAI refuses it as
+  "Supported file format but file is malformed". Restamped from 0 it is
+  accepted, and both `mai` and `mai-diarized` transcribe it in under a
+  second. `asetpts=N/SR/TB` alone would also start at 0 but collapse a gap
+  in the input's timestamps (4 s of timeline with 2 s of audio became 2 s),
+  moving later word times; `aresample=async=1` fills the gap with silence.
+  The filter runs on production's ffmpeg 6.1.1.
+- **Not handled.** A truncated WebM decodes as far as it goes and that part
+  is transcribed, as Whisper would. Concurrent large uploads each hold their
+  buffer while ffmpeg runs; the web frontend has no caller of the route and
+  iOS sends WAV, so no limit is added.
+
 ## Implementation order
 
 1. Encoder module and test.
@@ -310,7 +339,10 @@ its three failures.
 
 Cross-model plan review (codex gpt-6.2-sol, 2026-12-06) moved the encode
 from the OpenRouter arm into the HQ job, dropped the WebM transcode, and
-added the encoder deadline and the word-timing check.
+added the encoder deadline and the word-timing check. The boxholder then
+asked for the WebM fix (Track 2, after Track 1). Its diff review (codex
+gpt-6.2-sol) added the gap filling and the EBML sniff; truncated input and
+an upload concurrency limit were declined, as above.
 
 ## Rollout shape
 

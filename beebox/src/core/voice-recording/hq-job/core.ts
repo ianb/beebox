@@ -39,7 +39,7 @@ import type { HqFailure, VoiceHqResult } from "../../capture/staging-schema.js";
 import { applyVoiceEvent } from "../voice-staging/core.js";
 import { planPieces, shorterPieceSeconds, joinPieceWords, hqPieceSeconds, PCM_BYTES_PER_SECOND } from "./pieces.js";
 import { classifyHqError } from "../classify.js";
-import { encodePcmToOggOpus } from "./opus-encoder.js";
+import { encodePcmToOggOpus } from "../../transcription/opus-encoder.js";
 import * as fs from "node:fs/promises";
 
 /** How long the job keeps retrying a transient/piece-too-long failure before giving up. */

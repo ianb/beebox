@@ -13,7 +13,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { shapeOpenRouterResult, audioFormatToken, parseOpenRouterErrorResponse } from "../../../../src/core/transcription/dispatch/openrouter.js";
+import { shapeOpenRouterResult, audioFormatToken, audioForModel, parseOpenRouterErrorResponse } from "../../../../src/core/transcription/dispatch/openrouter.js";
 import {
   HQ_TRANSCRIPTION_SERVICES,
   extractHqErrorInput,
@@ -47,6 +47,39 @@ void test("The MAI pair is not a fallback but a requirement — those two have n
 void test("OpenRouter wants a bare format token, not a MIME type, and derives nothing fr...", async (t) => {
   const tokens = ["voice.wav", "voice.MP3", "voice.mpga", "voice"].map(audioFormatToken);
   t.check(tokens.join(","), "wav,mp3,webm,webm");
+});
+
+// ## WebM bound for MAI goes through the transcoder; everything else passes through
+//
+// MAI refuses WebM (400 `invalid_audio`), so a file that is WebM by its name
+// (an unknown extension falls back to `webm`) or by its first bytes (the EBML
+// header, under any name) is transcoded to Ogg before a MAI request. Here the
+// "WebM" is not audio past its header, so reaching the transcoder shows as its
+// error. Whisper takes WebM as is, and MAI takes WAV as is.
+void test("WebM bound for MAI goes through the transcoder; everything else passes through", async (t) => {
+  const bytes = Buffer.from("not audio");
+  const ebml = Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00]);
+  const sent = async (variant: "mai" | "mai-diarized" | "whisper", file: { filename: string; audio: Buffer }) =>
+    audioForModel(variant, file).then(
+      (a) => `${a.format}${a.data === file.audio ? " (unchanged)" : ""}`,
+      (e: unknown) => (e instanceof Error ? e.name : String(e)),
+    );
+  t.check(
+    {
+      maiWebm: await sent("mai", { filename: "voice.webm", audio: bytes }),
+      maiDiarizedNoExtension: await sent("mai-diarized", { filename: "voice", audio: bytes }),
+      whisperWebm: await sent("whisper", { filename: "voice.webm", audio: bytes }),
+      maiWav: await sent("mai", { filename: "voice.wav", audio: bytes }),
+      maiWebmBytesNamedWav: await sent("mai", { filename: "voice.wav", audio: ebml }),
+    },
+    {
+      maiWebm: "OpusEncoderError",
+      maiDiarizedNoExtension: "OpusEncoderError",
+      whisperWebm: "webm (unchanged)",
+      maiWav: "wav (unchanged)",
+      maiWebmBytesNamedWav: "OpusEncoderError",
+    },
+  );
 });
 
 // ## Word timestamps win when they came back

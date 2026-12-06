@@ -1,6 +1,6 @@
 ---
 title: "MAI-Transcribe rejects WebM audio, which the CLI and narration routes can send it"
-workstream: unattached
+workstream: transcription-size-cap
 area: beebox
 labels: [voice, transcription]
 filed-by: agent
@@ -15,15 +15,16 @@ file). It accepts `ogg`, `opus`, `mp3`, `m4a`, `flac`, and `wav`.
 The HQ job always sends WAV or, for MAI, Ogg Opus, so it is not affected.
 Two other callers of `transcribeAudioHq` pass on whatever audio they get:
 
-- `bbx chat audio` (`beebox/src/cli/commands/chat/audio.ts`) with a file or
+- `bbx chat retranscribe` (`beebox/src/cli/commands/chat/audio.ts`) with a file or
   the last message's audio, which a browser recording stores as WebM.
 - `POST /api/chat/transcribe-audio`
   (`beebox/src/webapp/routes/chat/audio-routes.ts`). iOS uploads WAV; the
   web frontend has no caller today.
 
 A box with `mai` or `mai-diarized` as its HQ service gets a permanent 400
-for WebM on those paths. One fix: transcode WebM to Ogg Opus with ffmpeg in
-the MAI arm of `transcribeAudioOpenRouter`
-(`beebox/src/core/voice-recording/hq-job/opus-encoder.ts` takes PCM; WebM
-needs a decode step first). Unverified with a real browser recording; the
-test file was WebM made by ffmpeg.
+for WebM on those paths. A Chrome `MediaRecorder` WebM is refused the same
+way as one made by ffmpeg (checked 2026-12-06).
+
+Fix: `transcribeAudioOpenRouter` transcodes WebM bound for MAI to Ogg Opus
+(`beebox/src/core/transcription/opus-encoder.ts`, `transcodeToOggOpus`);
+`plan:mai-compressed-pieces` Track 2 has the measurements.

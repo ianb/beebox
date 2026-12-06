@@ -56,9 +56,11 @@
 import ky, { isHTTPError, type HTTPError } from "ky";
 import { isRecord } from "../../../shared/is-record.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { isMaiHqService } from "../../../shared/transcription-services.js";
 import { OPENROUTER_BASE_URL } from "../../openrouter.js";
 import { buildDiarizedText, joinSegmentTexts, labeledSpeakers, repairMissingSentenceSpaces } from "../voxtral-text.js";
 import { readUpstreamErrorBody, truncateUpstreamBody } from "../upstream-body.js";
+import { transcodeToOggOpus } from "../opus-encoder.js";
 import type {
   DetailedTranscriptionResult,
   TranscribeAudioParams,
@@ -188,6 +190,30 @@ export function audioFormatToken(filename: string): string {
   return AUDIO_FORMATS.has(ext) ? ext : "webm";
 }
 
+/**
+ * The format token and bytes to send. MAI answers WebM with 400
+ * `invalid_audio` (measured 2026-12-06; it takes ogg, opus, mp3, m4a, flac,
+ * and wav), so a file bound for MAI is transcoded to Ogg Opus first when it
+ * is WebM by its first bytes (whatever its name) or by its name (an unknown
+ * extension falls back to `webm`). The HQ job's pieces are already WAV or Ogg
+ * and pass through untouched.
+ */
+/** The EBML header every WebM and Matroska file begins with. */
+const EBML_MAGIC = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+
+function startsWithEbml(audio: Buffer): boolean {
+  return audio.subarray(0, EBML_MAGIC.length).equals(EBML_MAGIC);
+}
+
+export async function audioForModel(
+  variant: WhisperVariant | MaiHqService,
+  { audio, filename }: { audio: Buffer; filename: string },
+): Promise<{ data: Buffer; format: string }> {
+  const format = audioFormatToken(filename);
+  if (isMaiHqService(variant) && (format === "webm" || startsWithEbml(audio))) return { data: await transcodeToOggOpus(audio), format: "ogg" };
+  return { data: audio, format };
+}
+
 export async function transcribeAudioOpenRouter(
   apiKey: string,
   { variant, ...params }: TranscribeAudioParams & { variant: WhisperVariant | MaiHqService },
@@ -204,6 +230,7 @@ export async function transcribeAudioOpenRouter(
     );
   }
 
+  const audio = await audioForModel(variant, { audio: params.audioBuffer, filename: params.filename });
 
   let body: unknown;
   try {
@@ -215,7 +242,7 @@ export async function transcribeAudioOpenRouter(
         timeout: 120_000,
         json: {
           model,
-          input_audio: { data: params.audioBuffer.toString("base64"), format: audioFormatToken(params.filename) },
+          input_audio: { data: audio.data.toString("base64"), format: audio.format },
           response_format: verbose ? "verbose_json" : "json",
           // MAI returns segments — and so speaker labels — only when word
           // granularity is asked for, so diarization implies it.

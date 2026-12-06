@@ -1,8 +1,14 @@
 /**
- * One HQ piece's 16 kHz mono s16le PCM in, Ogg Opus out, for MAI-Transcribe
- * (`plan:mai-compressed-pieces`). At 24 kbit/s a 30-minute piece is about
- * 5 MB, where the same piece as WAV is 57.6 MB; measured 2026-12-06, MAI's
- * word error rate and speaker labels on Opus match WAV on the same clips.
+ * Audio in, mono Ogg Opus at 24 kbit/s out, for MAI-Transcribe
+ * (`plan:mai-compressed-pieces`). Two inputs:
+ *
+ * - An HQ piece's 16 kHz mono s16le PCM (`encodePcmToOggOpus`). At 24 kbit/s
+ *   a 30-minute piece is about 5 MB, where the same piece as WAV is 57.6 MB;
+ *   measured 2026-12-06, MAI's word error rate and speaker labels on Opus
+ *   match WAV on the same clips.
+ * - A whole file in a container MAI refuses (`transcodeToOggOpus`). Measured
+ *   2026-12-06, MAI answers WebM with 400 `invalid_audio`, and WebM is what a
+ *   browser recording stores.
  *
  * One `ffmpeg` child per piece. ffmpeg is a required runtime tool already
  * (`deploy/deploy.sh` checks it at deploy; `core/tts/mp3-encoder.ts` uses it
@@ -12,12 +18,22 @@
  */
 
 import { spawn } from "node:child_process";
-import { errnoCode } from "../../../shared/error-guards.js";
-import type { TranscriptionError } from "../../transcription/dispatch/core.js";
+import { errnoCode } from "../../shared/error-guards.js";
+import type { TranscriptionError } from "./dispatch/core.js";
 
-const FFMPEG_ARGS = [
-  "-hide_banner", "-loglevel", "error",
-  "-f", "s16le", "-ar", "16000", "-ac", "1", "-i", "pipe:0",
+const PCM_INPUT_ARGS = ["-f", "s16le", "-ar", "16000", "-ac", "1", "-i", "pipe:0"];
+/**
+ * ffmpeg probes the container; WebM/Matroska reads fine from a pipe. A WebM
+ * Opus track starts a few milliseconds before zero (its codec delay), and the
+ * Ogg written from it keeps that negative start, which MAI rejects as
+ * "Supported file format but file is malformed" (measured 2026-12-06).
+ * `asetpts` moves the start to zero; `aresample=async=1` fills any gap in the
+ * input's timestamps with silence, so word times after a gap still match the
+ * original file.
+ */
+const CONTAINER_INPUT_ARGS = ["-i", "pipe:0", "-af", "asetpts=PTS-STARTPTS,aresample=async=1:first_pts=0"];
+const OUTPUT_ARGS = [
+  "-vn", "-ac", "1",
   "-c:a", "libopus", "-b:a", "24k", "-application", "voip", "-compression_level", "5",
   "-f", "ogg", "pipe:1",
 ];
@@ -25,7 +41,7 @@ const FFMPEG_ARGS = [
 /** The longest tail of ffmpeg's stderr carried into an error. */
 const STDERR_TAIL_CHARS = 500;
 
-/** A piece that takes longer than this to encode is killed: something is wrong with the child, not the audio. */
+/** An encode that takes longer than this is killed: something is wrong with the child, not the audio. */
 const ENCODE_DEADLINE_MS = 180_000;
 
 type OpusEncoderFailure =
@@ -49,8 +65,9 @@ const PERMANENT_SPAWN_ERRNOS = new Set(["ENOENT", "EACCES"]);
 
 /**
  * ffmpeg could not be started, failed, or ran past its deadline. Permanent
- * when the same PCM through the same binary would fail the same way, so the
- * HQ job stops and records the message instead of retrying for a day. A
+ * when the same input through the same binary would fail the same way (a
+ * corrupt file included), so the HQ job stops and records the message
+ * instead of retrying for a day. A
  * spawn refused for want of resources (`EAGAIN`, `EMFILE`, as when
  * several recordings resume at startup) is transient: the job backs off and
  * tries the piece again.
@@ -65,15 +82,24 @@ export class OpusEncoderError extends Error implements TranscriptionError {
   }
 }
 
-/**
- * Encode `pcm` (16-bit little-endian mono 16 kHz) to one Ogg Opus buffer.
- * `command` and `deadlineMs` are test seams.
- */
-export async function encodePcmToOggOpus(
-  pcm: Buffer,
-  opts?: { command?: string; deadlineMs?: number },
-): Promise<Buffer> {
-  const child = spawn(opts?.command ?? "ffmpeg", FFMPEG_ARGS, { stdio: ["pipe", "pipe", "pipe"] });
+/** `command` and `deadlineMs` are test seams. */
+export interface OpusEncodeOptions {
+  command?: string;
+  deadlineMs?: number;
+}
+
+/** Encode `pcm` (16-bit little-endian mono 16 kHz) to one Ogg Opus buffer. */
+export async function encodePcmToOggOpus(pcm: Buffer, opts?: OpusEncodeOptions): Promise<Buffer> {
+  return runFfmpeg({ args: [...PCM_INPUT_ARGS, ...OUTPUT_ARGS], input: pcm }, opts);
+}
+
+/** Decode a whole audio file in any container ffmpeg reads, and encode it to one mono Ogg Opus buffer. */
+export async function transcodeToOggOpus(audio: Buffer, opts?: OpusEncodeOptions): Promise<Buffer> {
+  return runFfmpeg({ args: [...CONTAINER_INPUT_ARGS, ...OUTPUT_ARGS], input: audio }, opts);
+}
+
+async function runFfmpeg({ args, input }: { args: string[]; input: Buffer }, opts: OpusEncodeOptions | undefined): Promise<Buffer> {
+  const child = spawn(opts?.command ?? "ffmpeg", ["-hide_banner", "-loglevel", "error", ...args], { stdio: ["pipe", "pipe", "pipe"] });
   // Listen for the child's `error` before anything else: a spawn that fails
   // (ENOENT, EMFILE) emits it, and an unheard `error` crashes the process.
   const exited = new Promise<{ error: Error } | { code: number | null }>((resolve) => {
@@ -96,8 +122,8 @@ export async function encodePcmToOggOpus(
       stderr = (stderr + data.toString()).slice(-STDERR_TAIL_CHARS);
     });
     // Writes to a child that has died fail with EPIPE; the exit below reports it.
-    child.stdin.on("error", (e) => { console.debug("[hq-job] ffmpeg stdin closed early:", e.message); });
-    child.stdin.end(pcm);
+    child.stdin.on("error", (e) => { console.debug("[transcription] ffmpeg stdin closed early:", e.message); });
+    child.stdin.end(input);
   }
   const exit = await exited;
   clearTimeout(deadline);
