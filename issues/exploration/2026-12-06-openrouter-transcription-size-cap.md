@@ -1,6 +1,6 @@
 ---
 title: "Measure OpenRouter's transcription request cap, and fit longer pieces by compressing the audio"
-workstream: unattached
+workstream: transcription-size-cap
 area: beebox
 labels: [voice, transcription]
 filed-by: agent
