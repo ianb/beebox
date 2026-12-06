@@ -51,7 +51,7 @@ const PERMANENT_SPAWN_ERRNOS = new Set(["ENOENT", "EACCES"]);
  * ffmpeg could not be started, failed, or ran past its deadline. Permanent
  * when the same PCM through the same binary would fail the same way, so the
  * HQ job stops and records the message instead of retrying for a day. A
- * spawn refused for want of resources (`EAGAIN`, `EMFILE`, `ENOMEM`, as when
+ * spawn refused for want of resources (`EAGAIN`, `EMFILE`, as when
  * several recordings resume at startup) is transient: the job backs off and
  * tries the piece again.
  */
@@ -88,7 +88,8 @@ export async function encodePcmToOggOpus(
     state.timedOut = true;
     child.kill("SIGKILL");
   }, deadlineMs);
-  // A child that never started has no pipes to attach to.
+  // A child with no pid never started; its pipes may be missing, and its
+  // `error` already settles `exited`.
   if (child.pid !== undefined) {
     child.stdout.on("data", (data: Buffer) => { out.push(data); });
     child.stderr.on("data", (data: Buffer) => {
