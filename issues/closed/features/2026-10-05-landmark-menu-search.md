@@ -31,5 +31,5 @@ is long and the one you want is hard to find.
   text, then closes the menu.
 - An empty result shows a short "No landmarks match" line.
 
-Related: [landmark list sort modes](../../features/2026-08-06-landmark-list-sort-modes-used-name-tree.md)
+Related: [landmark list sort modes](2026-08-06-landmark-list-sort-modes-used-name-tree.md)
 changes the order of the same list.

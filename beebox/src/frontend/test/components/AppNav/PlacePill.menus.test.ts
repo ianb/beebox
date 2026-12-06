@@ -87,6 +87,28 @@ void test("The box row opens the box screen.", async (t) => {
   );
 });
 
+// ## The sort control comes with search
+//
+// More than 15 landmarks and the "Switch to" header offers search and a
+// sort button (plan:landmark-menu-sort); at 15 or fewer it offers neither,
+// and the list stays in recent-chat order. The boxholder lowered the
+// threshold from 20 to 15 on 2026-12-06.
+void test("The sort control appears only when search does.", async (t) => {
+  const controls = async (count: number) => {
+    const many = Array.from({ length: count }, (_, i) => ({
+      path: `p${i}/P.landmark.card`, dir: `p${i}`, label: `Place ${i}`, symbol: null, freshCount: 0,
+    }));
+    const html = await render(React.createElement(SwitchMenuBody, {
+      boxSlug: "test1", boxName: "Test box", currentDir: null, landmarks: many, landmarksFailed: false,
+      onRetryLandmarks: noop, problemCount: 0, onSelectLandmark: noop,
+    }));
+    // The header's controls, by id.
+    return [...html.matchAll(/id="(bbx-switch-menu-landmark-(?:order|search-toggle))"/g)].map((match) => match[1]);
+  };
+  t.check(await controls(15), []);
+  t.check(await controls(16), ["bbx-switch-menu-landmark-order", "bbx-switch-menu-landmark-search-toggle"]);
+});
+
 // ## Folder menu
 //
 // The folder menu is the directory, Search, Recent files on a chat page, and the

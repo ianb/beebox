@@ -301,3 +301,11 @@ test("readPlaceMenu: a navigation-kind popup renders landmark rows as buttons", 
     ["Box", "Porch rebuild"],
   );
 });
+
+test("readPlaceMenu: the sort control's buttons are not landmark rows", () => {
+  const snapshot = `${MENU_SNAPSHOT.split("- menuitem \"Box\"")[0]}- button "Sort landmarks" [ref=e4, id=bbx-switch-menu-landmark-order]
+- button "Recent chat" [ref=e7, id=bbx-switch-menu-landmark-order-chat]
+- menuitem "Box" [ref=e5]
+- menuitem "Acids & Bases" [ref=e6]`;
+  assert.deepEqual(readPlaceMenu(snapshot).landmarks.map((row) => row.label), ["Box", "Acids & Bases"]);
+});

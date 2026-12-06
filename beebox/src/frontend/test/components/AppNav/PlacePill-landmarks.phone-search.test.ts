@@ -13,7 +13,7 @@ import "@ianbicking/tap-check/tap";
 import { LandmarkList, type SwitchLandmark } from "../../../src/components/AppNav/PlacePill-landmarks.js";
 import { Menu } from "../../../src/components/ui/Menu.js";
 
-const landmarks: SwitchLandmark[] = Array.from({ length: 21 }, (_, i) => ({
+const landmarks: SwitchLandmark[] = Array.from({ length: 16 }, (_, i) => ({
   path: `place-${i}/Place.landmark.card`,
   dir: `place-${i}`,
   label: `Place ${i}`,
@@ -31,6 +31,9 @@ function list(searchOpen: boolean, options?: { shown?: SwitchLandmark[]; onCance
     onSelectLandmark: () => {},
     searchOpen,
     onCancelSearch: options?.onCancelSearch ?? (() => {}),
+    order: "chat",
+    latest: undefined,
+    orderStatus: null,
   });
 }
 
@@ -90,13 +93,13 @@ void test("on a phone, search opens as a named modal dialog focused on the field
   });
 });
 
-// Search is only offered over 20 landmarks. If the list shrinks while the
+// Search is only offered over 15 landmarks. If the list shrinks while the
 // dialog is open, the dialog goes away.
 void test("when the list shrinks below the search threshold, the dialog closes", async (t) => {
   phoneViewport(t);
   const view = await mount(list(true));
   const before = searchDialog()?.open ?? null;
-  await view.rerender(list(true, { shown: landmarks.slice(0, 20) }));
+  await view.rerender(list(true, { shown: landmarks.slice(0, 15) }));
   const after = searchDialog() !== null;
   await view.unmount();
 
