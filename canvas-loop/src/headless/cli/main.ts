@@ -133,7 +133,7 @@ async function animateDir(...args: [dir: string | undefined, values: { out?: str
 async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; frames?: string; count?: string; crop?: string }]): Promise<void> {
   const [dir, values] = args;
   if (dir === undefined) throw new CliError({ detail: "usage: cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]" });
-  const { parseCrop, parseFrameList, sheet } = await import("../animation/sheet.js");
+  const { borrowedNote, parseCrop, parseFrameList, sheet } = await import("../animation/sheet.js");
   const r = await sheet({
     dir: resolve(dir),
     out: resolve(values.out ?? join(dir, "sheet.png")),
@@ -143,6 +143,8 @@ async function sheetDir(...args: [dir: string | undefined, values: { out?: strin
     scale: values.scale === undefined ? undefined : Number(values.scale),
   });
   console.log(`${r.out} — ${r.width}x${r.height}, frames ${r.cells.map((c) => (c.capture === c.frame ? c.frame : `${c.frame}←${c.capture}`)).join(" ")}`);
+  const note = borrowedNote(r.cells);
+  if (note !== undefined) console.log(`note: ${note}`);
 }
 
 /** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`); false for any other command. */
