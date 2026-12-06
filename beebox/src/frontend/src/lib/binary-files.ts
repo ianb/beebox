@@ -7,22 +7,47 @@
  * renderer in `renderers/binary.tsx`.
  */
 
-const BINARY_EXTS = new Set<string>([
-  // Images
-  ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".svg", ".ico",
-  // Audio / video
-  ".mp3", ".m4a", ".mp4", ".wav", ".webm", ".ogg", ".aac", ".flac", ".mov",
-  // Documents
-  ".pdf",
-  ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
-  ".odt", ".ods", ".odp", ".rtf", ".epub", ".mobi",
-  // Archives
-  ".zip", ".tar", ".gz", ".tgz", ".bz2", ".7z", ".rar",
-  // Binaries / disk images
-  ".exe", ".dmg", ".iso", ".bin", ".so", ".dylib",
-]);
+import { ASSET_EXTENSIONS } from "../../../lib/asset-extensions.js";
 
-const IMAGE_EXTS = new Set<string>([".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".svg", ".ico"]);
+/** Binary types the asset list does not hold. They still must not open as text. */
+const NON_ASSET_BINARY_EXTS = [
+  "svg",
+  "ico",
+  "rtf",
+  "mobi",
+  "bz2",
+  "exe",
+  "dmg",
+  "iso",
+  "so",
+  "dylib",
+];
+
+/**
+ * Every asset extension is binary here, including `frozen` page snapshots,
+ * which are too large to show as text. Derived, so an extension added to
+ * {@link ASSET_EXTENSIONS} is never shown as text.
+ */
+const BINARY_EXTS = new Set<string>(
+  [...ASSET_EXTENSIONS, ...NON_ASSET_BINARY_EXTS].map((ext) => `.${ext}`),
+);
+
+/**
+ * Images an `<img>` shows in every supported browser. A subset of
+ * {@link BINARY_EXTS}; `heic`, `heif`, `tif` and `tiff` are binary but left
+ * out, because Chrome and Firefox do not render them.
+ */
+const IMAGE_EXTS = new Set<string>([
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".avif",
+  ".bmp",
+  ".svg",
+  ".ico",
+]);
 
 /**
  * Whether a file name has an image extension. Takes a name as stored, so `?`

@@ -1,5 +1,5 @@
 ---
-title: "Label the same speaker the same way across recordings, using Voxtral 3 speaker references"
+title: "Label the same speaker the same way across recordings: voice profiles kept in the box"
 workstream: unattached
 area: beebox
 needs: [design]
@@ -50,3 +50,37 @@ references today (`beebox/src/core/transcription/voxtral/request.ts`).
 Related: [listening/note mode](2026-08-29-listening-note-mode.md),
 [diarization as a capability](2026-08-31-request-diarization-as-capability-not-model.md),
 [move to Voxtral 3](2026-10-20-upgrade-transcription-to-voxtral-3.md).
+
+## Direction (2026-12-06, boxholder)
+
+The HQ pass is moving to MAI-Transcribe 2.5
+([simplify transcription choices](2026-12-06-simplify-transcription-choices-around-mai.md)),
+which labels speakers per request only and takes no speaker references. So
+identity across recordings becomes the box's own job, independent of the
+provider. The boxholder's decisions:
+
+- **Voice profiles stored in the box.** A speaker-embedding model (a small
+  ONNX model such as ECAPA-TDNN, WeSpeaker, or pyannote's embedding model) runs
+  on the box over each diarized segment, using MAI's word times. The box keeps
+  the vectors, probably with the person's card, and matches new segments by
+  similarity. A practitioner described this pipeline on Hacker News
+  (2026-12, MAI 2.5 thread): voice profiles of every speaker, stored as
+  vectors, to follow speakers across meetings and shared speakerphones.
+- **Trust.** The profiles are built from recordings made on the box and stay
+  in the box. The trust model is the group's use of the box. That answers the
+  consent question above for now.
+- **Suggestions, not certainty.** The match does not have to be perfect. It
+  offers the agent likely names ("Speaker 2 is probably Sam"), and the agent
+  and people correct it. A correction improves the profile.
+- **Not realtime.** This runs on the after-the-fact pass only.
+- **Pieces.** The HQ job sends long recordings in pieces
+  ([request size cap](../exploration/2026-12-06-openrouter-transcription-size-cap.md)),
+  and labels restart in each piece. Profiles also join speakers across the
+  pieces of one recording.
+
+The Voxtral 3 `speaker_references` approach above is superseded unless Voxtral
+stays.
+
+Use case: the agent listens to group discussions
+([listening/note mode](2026-08-29-listening-note-mode.md)) and knows who said
+what.

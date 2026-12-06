@@ -384,7 +384,7 @@ void test("The spawn gate alone is not enough:", async (t) => {
   const box = await boxWith({ openrouterModels: [kimi] });
   await grantKey(box.root);
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend });
   const errors: string[] = [];
   session.on("error", (e: Error) => errors.push(e.name));
   session.setModel(kimi.id);

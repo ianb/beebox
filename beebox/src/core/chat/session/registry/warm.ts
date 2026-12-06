@@ -38,7 +38,7 @@ async function probeStartOptions(opts: {
     ...opts.baseOptions,
     backend: opts.backend,
     sessionFile: null,
-    skipBootstrap: true,
+    bootstrap: undefined,
     ...(opts.coinedSessionId !== undefined
       ? { coinedSessionId: opts.coinedSessionId, initialSessionId: opts.coinedSessionId }
       : {}),

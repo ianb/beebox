@@ -10,6 +10,9 @@
 import type { AgentEngine } from "../../box/config.js";
 import type { ChatBackend } from "../../../services/claude-chat/core.js";
 
+/** A chat run's pre-start step, given the box root; see `ChatSessionOptions.bootstrap`. */
+export type ChatBootstrap = (boxRoot: string) => Promise<void>;
+
 /**
  * Configurable knobs for a ChatSession. All fields are optional — the
  * defaults match the pre-existing "main chat" behavior.
@@ -75,12 +78,11 @@ export interface ChatSessionOptions {
   /** Injectable backend — real by default; tests inject the fake. */
   backend?: ChatBackend;
   /**
-   * Skip the `generateDocs` bootstrap step inside `startRun`. Useful in
-   * tests where the box isn't a fully-initialized beebox, and in
-   * activity sessions where the host box's docs aren't relevant to the
-   * mode. Defaults to false (main chat behavior).
+   * The step a run takes before it starts the backend: regenerating the box's
+   * docs, in production. The server passes it in (`chatBootstrap`) so this
+   * module does not import the docs generator; absent means no step.
    */
-  skipBootstrap?: boolean;
+  bootstrap?: ChatBootstrap | undefined;
   /**
    * If true, forward `stream_event` partial-assistant messages from the
    * SDK out through the `message` event. Off by default — turn on when

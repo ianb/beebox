@@ -16,17 +16,13 @@ import { errorMessage } from "../../shared/error-guards.js";
 import { isRecord } from "../../shared/is-record.js";
 
 import { DISCOVERY_WORK } from "./work-dir.js";
+import { isStoryGroup } from "./groups.js";
 import { nonBlankString } from "../../shared/optional-string.js";
 
 const ROOT = resolve(import.meta.dirname, "../../../..");
 const BASE = DISCOVERY_WORK;
 const AREAS_DIR = join(BASE, "areas");
 
-const GROUPS = new Set([
-  "chat", "capture", "cards", "browse", "connectors", "messaging",
-  "automation", "search", "knowledge", "publish", "admin", "deploy",
-  "mobile", "dev", "other",
-]);
 const AUDIENCES = new Set(["web-ui", "agent-scripts", "operator"]);
 
 /** Every unit that must have produced at least a round-1 file. Mirrors discover.workflow.js. */
@@ -118,7 +114,7 @@ for (const file of files) {
     }
     seenIds.set(id, where);
 
-    if (!GROUPS.has(group)) fatal.push(`${where} (${id}): group "${group}" not in the vocabulary`);
+    if (!isStoryGroup(group)) fatal.push(`${where} (${id}): group "${group}" not in the vocabulary`);
     if (!AUDIENCES.has(audience)) fatal.push(`${where} (${id}): audience "${audience}" not in the vocabulary`);
     if (!story.toLowerCase().includes("i want")) {
       warn.push(`${where} (${id}): story text is not in "As a … I want … so that …" form`);

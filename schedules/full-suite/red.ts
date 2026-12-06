@@ -13,7 +13,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { execa } from "execa";
 
 import { parseTapFiles } from "../../bin/test-ledger-lib.js";
-import { buildGraph, cliBundleInputs } from "../../bin/test-graph.js";
+import { cliBundleInputs } from "../../bin/test-cli-bundle.js";
+import { buildGraph } from "../../bin/test-graph.js";
 import { spawnerEdges } from "../../bin/test-select-lib.js";
 import type { TestGraph } from "../../bin/test-graph-query.js";
 import { landingReachesFile, unbisectedFiles, type Batch } from "./attribution.js";

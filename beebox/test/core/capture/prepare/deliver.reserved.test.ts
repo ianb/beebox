@@ -25,7 +25,7 @@ const OTHER = "88888888-9999-4aaa-8bbb-cccccccccccc";
 function makeRegistry(box: TmpBox) {
   return new ChatSessionRegistry(box.root, {
     backend: createFakeChatBackend(),
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
 }
 

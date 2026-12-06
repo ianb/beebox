@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DOCUMENT_ROLES } from "../../../beebox/src/dev/doc-graph-data/document-roles.js";
+import { isIssueCategory } from "../../../beebox/src/dev/doc-check/issue-categories.js";
 
 export const issuePrioritySchema = z.enum([
   "important",
@@ -30,10 +31,17 @@ export const issueNextActionStateSchema = z.object({
 }).refine((state) => state.action !== undefined || state.message !== undefined, "next action needs an action or a message");
 export type IssueNextActionState = z.infer<typeof issueNextActionStateSchema>;
 export const issueVisibilitySchema = z.enum(["public", "private"]);
-export const issueRelPathSchema = z.string().regex(
-  /^(?:(?:closed\/)?(?:bugs|features|code-quality|docs-and-chores|decisions|exploration|watch)\/|deferred\/)[A-Za-z0-9][A-Za-z0-9._-]*\.md$/u,
-  "Invalid issue path",
-);
+const ISSUE_FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.md$/u;
+
+/** `<category>/<name>.md`, `closed/<category>/<name>.md`, or `deferred/<name>.md`. */
+function isIssueRelPath(relPath: string): boolean {
+  const parts = relPath.split("/");
+  if (!ISSUE_FILE_NAME.test(parts.at(-1) ?? "")) return false;
+  if (parts.length === 2) return parts[0] === "deferred" || isIssueCategory(parts[0] ?? "");
+  return parts.length === 3 && parts[0] === "closed" && isIssueCategory(parts[1] ?? "");
+}
+
+export const issueRelPathSchema = z.string().refine(isIssueRelPath, "Invalid issue path");
 
 /**
  * The issue viewer's path for a repository-relative one, or null when the path

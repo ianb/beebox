@@ -43,12 +43,11 @@ import { loginRedirect } from "./base-prefix.js";
 import type { EventBus } from "../core/event-bus/core.js";
 import { closeBoxWatcher } from "../core/box/file-watcher.js";
 import { ensureSchemaWatcher, closeSchemaWatcher } from "../core/schema-watcher.js";
-import type { BoxSpec, InternalServerOptions } from "./server-types.js";
+import type { BoxSpec, ServerBuildOptions } from "./server-types.js";
 import { assertNever, invariant } from "../shared/invariant.js";
 import { AuthStoreUnavailableAtContextError } from "./local-users-errors.js";
 import { readFrontendBuild } from "./trpc/routers/build.js";
-
-const ASSET_EXTENSIONS = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map)$/i;
+import { STATIC_FILE_PATH } from "./static-file-path.js";
 
 /** Exported for the hub (`src/hub/server/core.ts`), which needs the same
  *  HTML-navigation-vs-API distinction when a proxied request is
@@ -82,7 +81,7 @@ function addBoxAuthHook(instance: FastifyInstance, box: BoxSpec): void {
     // check even when they end in an asset extension.
     const urlPath = request.url.split("?")[0];
     invariant(urlPath !== undefined, "String.split always returns at least one element");
-    if (!isApiUrl(urlPath) && ASSET_EXTENSIONS.test(urlPath)) {
+    if (!isApiUrl(urlPath) && STATIC_FILE_PATH.test(urlPath)) {
       return;
     }
     // Diagnostic API key bypass for read-only debug/health endpoints
@@ -202,7 +201,7 @@ async function machineCredentials(boxRoot: string, headers: CreateFastifyContext
 interface BoxScopeDeps {
   box: BoxSpec;
   eventBus: EventBus;
-  options: InternalServerOptions;
+  options: ServerBuildOptions;
   frontendPath: string;
   frontendExists: boolean;
 }
@@ -356,7 +355,7 @@ async function registerBoxRoutes(instance: FastifyInstance, deps: BoxScopeDeps):
   await registerApiRoutes(instance, { boxRoot: box.boxRoot, eventBus, devSurfaces });
   await registerActionRoutes({ server: instance, boxRoot: box.boxRoot, eventBus });
   await registerHistoryRoutes(instance, box.boxRoot);
-  await registerChatRoutes({ server: instance, boxRoot: box.boxRoot, eventBus, openaiAudio: options.services?.openaiAudio, prewarmChat: options.prewarmChat, chatBackend: options.chatBackend, devSurfaces });
+  await registerChatRoutes({ server: instance, boxRoot: box.boxRoot, eventBus, openaiAudio: options.services?.openaiAudio, prewarmChat: options.prewarmChat, chatBackend: options.chatBackend, chatBootstrap: options.chatBootstrap, devSurfaces });
   registerPairingRoutes(instance, { boxRoot: box.boxRoot, boxSlug: box.slug });
   // Box admin (google/box-config) now lives in the `admin` tRPC router
   // behind ownerProcedure; only the OAuth redirect callback stays a raw route

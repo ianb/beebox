@@ -172,7 +172,7 @@ void test("resolveSessionAvailability answers resumable early for a chat that is
   const backend = createFakeChatBackend();
   const ghostRegistry = new ChatSessionRegistry(ghostBox.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
 
   const ghost = randomUUID();

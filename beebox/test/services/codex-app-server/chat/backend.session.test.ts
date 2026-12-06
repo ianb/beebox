@@ -33,7 +33,7 @@ async function sessionWith(t: Test, options: {
     ...(options.controlTimeoutMs === undefined ? {} : { controlTimeoutMs: options.controlTimeoutMs }),
   });
   const session = new ChatSession(box.root, {
-    backend, skipBootstrap: true, systemPrompt: async () => "test",
+    backend, systemPrompt: async () => "test",
     ...(options.initialSessionId === undefined ? {} : { initialSessionId: options.initialSessionId }),
     ...(options.now === undefined ? {} : { now: options.now }),
   });

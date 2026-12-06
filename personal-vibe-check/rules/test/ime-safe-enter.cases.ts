@@ -15,6 +15,14 @@ export const imeSafeEnterCases: { valid: string[]; invalid: string[] } = {
     "<input onKeyDown={(e) => { if (e.key === \"Process\") return; if (e.key === \"Enter\") submit(); }} />",
     // Activation elements: Enter activates, nothing is composed.
     "<span role=\"button\" onKeyDown={(e) => { if (e.key === \"Enter\") reveal(); }} />",
+    // One case per activation role, so the rule and its beebox port keep the same role set.
+    "<div role=\"link\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
+    "<div role=\"menuitem\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
+    "<div role=\"option\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
+    "<div role=\"tab\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
+    "<div role=\"switch\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
+    "<div role=\"checkbox\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
+    "<div role=\"radio\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
     "<button onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
     "<a href=\"/x\" onKeyDown={(e) => { if (e.key === \"Enter\") go(); }} />",
     // Enter with a required modifier.
@@ -57,6 +65,8 @@ export const imeSafeEnterCases: { valid: string[]; invalid: string[] } = {
     "const onKey = (e) => { if (e.key === \"Enter\") submit(); };\nfor (const onKey of keys) render(<input onKeyDown={onKey} />);",
   ],
   invalid: [
+    // A role that takes typed text is not an activation role.
+    "<div role=\"combobox\" onKeyDown={(e) => { if (e.key === \"Enter\") pick(); }} />",
     "<input onKeyDown={(e) => { if (e.key === \"Enter\") { e.preventDefault(); submit(); } }} />",
     "<input onKeyDown={(event) => { if (event.key === \"Enter\" && matches[0]) choose(matches[0]); }} />",
     "<input onKeyDown={(e) => { if (\"Enter\" === e.key) submit(); }} />",

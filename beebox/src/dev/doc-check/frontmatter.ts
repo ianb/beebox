@@ -2,11 +2,11 @@ import path from "node:path";
 import { parseYaml } from "../../lib/read-yaml.js";
 import { isRecord } from "../../shared/is-record.js";
 import { frontmatterFence } from "../../cards/frontmatter.js";
+import { isIssueCategory } from "./issue-categories.js";
 
 const PLAN_RE = /^beebox\/docs\/(plans|implemented-plans|unimplemented-plans)\/([^/]+\.md)$/;
-const ISSUE_CATEGORIES = ["bugs", "features", "code-quality", "docs-and-chores", "decisions", "exploration", "watch"] as const;
-const ISSUE_CATEGORY_SET = new Set<string>(ISSUE_CATEGORIES);
-const ISSUE_RE = /^issues\/(closed\/)?(?:bugs|features|code-quality|docs-and-chores|decisions|exploration|watch)\/[^/]+\.md$/;
+/** `issues/[closed/]<category>/<name>.md`; the category is checked with {@link isIssueCategory}. */
+const ISSUE_RE = /^issues\/(closed\/)?([^/]+)\/[^/]+\.md$/;
 const DEFERRED_ISSUE_RE = /^issues\/deferred\/[^/]+\.md$/;
 const PLAN_STATUSES = new Set(["draft", "active", "partial", "implemented", "superseded", "parked"]);
 const PLAN_STATUSES_BY_DIR: Readonly<Record<string, ReadonlySet<string>>> = {
@@ -117,7 +117,7 @@ function issueProblems(params: {
     if (!calendarDate(activateOn)) {
       out.push(`${rel}: deferred issues require activate-on as a valid YYYY-MM-DD date`);
     }
-    if (typeof category !== "string" || !ISSUE_CATEGORY_SET.has(category)) {
+    if (typeof category !== "string" || !isIssueCategory(category)) {
       out.push(`${rel}: deferred issues require a valid category`);
     }
   } else {
@@ -143,7 +143,8 @@ export function frontmatterProblems(params: {
 }): string[] {
   const { rel, source, exists } = params;
   const plan = PLAN_RE.exec(rel);
-  const issue = ISSUE_RE.exec(rel);
+  const issueMatch = ISSUE_RE.exec(rel);
+  const issue = issueMatch !== null && isIssueCategory(issueMatch[2] ?? "") ? issueMatch : null;
   const deferred = DEFERRED_ISSUE_RE.test(rel);
   if (!plan && !issue && !deferred) return [];
   if (plan && planIsExempt(plan[2] ?? "")) return [];

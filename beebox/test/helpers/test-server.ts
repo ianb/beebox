@@ -24,6 +24,7 @@ import type { FastifyInstance } from "fastify";
 import { scaffoldBoxRoot } from "../../src/core/box/package.js";
 import { createServer } from "../../src/webapp/server/app.js";
 import type { ChatBackend } from "../../src/services/claude-chat-types.js";
+import type { ChatBootstrap } from "../../src/core/chat/session/options.js";
 import { createEventBus, type EventBus } from "../../src/core/event-bus/core.js";
 import type { Services } from "../../src/services/container.js";
 import { annexNewBox } from "../../src/core/annex/new-box.js";
@@ -87,6 +88,11 @@ export interface TestServerOptions {
    * server builds the real one — which no route test should provoke.
    */
   chatBackend?: ChatBackend | undefined;
+  /**
+   * The step each chat run takes before it starts. Omit for none: production
+   * regenerates the box's docs here, which no route test needs.
+   */
+  chatBootstrap?: ChatBootstrap | undefined;
   /** Replace scan promotion work while route tests exercise HTTP validation. */
   scanPromoteRun?: ((boxRoot: string) => Promise<void>) | undefined;
 }
@@ -207,6 +213,7 @@ export async function createTestServer(opts?: TestServerOptions): Promise<TestSe
     devSurfaces: opts?.devSurfaces === true,
     frontendPath: TEST_FRONTEND_PATH,
     ...(opts?.chatBackend !== undefined ? { chatBackend: opts.chatBackend } : {}),
+    chatBootstrap: opts?.chatBootstrap ?? null,
     ...(opts?.scanPromoteRun !== undefined ? { scanPromoteRun: opts.scanPromoteRun } : {}),
   });
 
@@ -302,6 +309,7 @@ export async function createTwoBoxTestServer(opts?: TwoBoxTestServerOptions): Pr
     devSurfaces: opts?.devSurfaces === true,
     frontendPath: TEST_FRONTEND_PATH,
     ...(opts?.chatBackend !== undefined ? { chatBackend: opts.chatBackend } : {}),
+    chatBootstrap: null,
   });
 
   function makeFixtureBox({

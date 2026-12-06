@@ -80,7 +80,7 @@ void test("A sealed capture session resumes; a sealed voice session does not", a
   const backend = createFakeChatBackend();
   const registry = new ChatSessionRegistry(box.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
   const eventBus = createEventBus(box.root);
 
@@ -146,7 +146,7 @@ void test("A voice session with `hq.state: \"queued\"` resumes the HQ job", asyn
   const backend = createFakeChatBackend();
   const registry = new ChatSessionRegistry(box.root, {
     backend,
-    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt, skipBootstrap: true }),
+    buildSessionOptions: () => ({ systemPrompt: plainTestPrompt }),
   });
   const eventBus = createEventBus(box.root);
 

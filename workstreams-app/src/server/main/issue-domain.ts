@@ -5,10 +5,7 @@ import { resolveIssuePath } from "./issue-path.js";
 import { frontmatterFence } from "../../../../beebox/src/cards/frontmatter.js";
 import { markdownTitle } from "../../../../beebox/src/shared/leading-title-heading.js";
 
-export const ISSUE_CATEGORIES = [
-  "bugs", "features", "code-quality", "docs-and-chores", "decisions", "exploration", "watch",
-] as const;
-export type IssueCategory = (typeof ISSUE_CATEGORIES)[number];
+import { ISSUE_CATEGORIES } from "../../../../beebox/src/dev/doc-check/issue-categories.js";
 
 export type IssuePriority = "important" | "normal" | "uncategorized" | "backlog";
 export type ResearchState = "none" | "awaiting" | "researched";

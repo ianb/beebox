@@ -33,12 +33,12 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { execa } from "execa";
+import { isIssueCategory } from "../../beebox/src/dev/doc-check/issue-categories.js";
 
 /** The worktree the session ran in — NOT this script's directory, which is the
  *  main checkout the tick fired from. */
 const WORKTREE = process.cwd();
 
-const CATEGORIES = ["bugs", "features", "code-quality", "docs-and-chores", "decisions", "exploration", "watch"];
 
 /** Exactly the shape the prompt asks the agent to end with. */
 const TRIAGE_PATTERN = /^TRIAGE: (clean|issues\/[A-Za-z0-9._/-]+(?:, issues\/[A-Za-z0-9._/-]+)*)\.?$/u;
@@ -92,7 +92,7 @@ async function assertOpenIssuePath(issuePath: string): Promise<void> {
   const wellFormed = segments.length === 3
     && prefix === "issues"
     && category !== undefined
-    && CATEGORIES.includes(category)
+    && isIssueCategory(category)
     && file !== undefined
     && file !== "." && file !== ".."
     && file.endsWith(".md")

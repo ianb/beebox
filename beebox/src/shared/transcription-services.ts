@@ -100,7 +100,7 @@ const MISTRAL_UPLOAD: HqLengthLimit = {
  * - `voxtral`: Mistral's Voxtral non-streaming model.
  * - `voxtral-diarized`: Voxtral with diarization on — output is
  *   speaker-prefixed lines ("Speaker 0: …\nSpeaker 1: …").
- * - `mai`: Microsoft's MAI-Transcribe-2, over OpenRouter only.
+ * - `mai`: Microsoft's MAI-Transcribe 2.5, over OpenRouter only.
  * - `mai-diarized`: the same model with speaker labels, in the same
  *   speaker-prefixed shape `voxtral-diarized` produces.
  *

@@ -518,7 +518,7 @@ void test("wireAfterTurnTitling listens for a chat session's done and titles tha
   const huskB = await seed(box, { sessionId: B, entries: [user("b1", first), agent("b2", REPLY)] });
 
   const backend = createFakeChatBackend();
-  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt, skipBootstrap: true });
+  const session = new ChatSession(box.root, { backend, systemPrompt: plainTestPrompt });
   const reviewer = fakeReviewer("Saturday birthday dinner for eight");
   const titled: Array<{ sessionId: string; title: string }> = [];
   wireAfterTurnTitling(session, {

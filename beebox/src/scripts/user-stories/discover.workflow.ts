@@ -34,6 +34,8 @@ const ROOT = args && args.root;
 if (!ROOT) throw new WorkflowArgsError(ARGS_ERR.root);
 const OUT = `${ROOT}/user-stories-work/discovery`;
 
+// A copy of `groups.ts`, which this script cannot import; test/scripts/user-stories/groups.test.ts
+// fails when GROUPS or GROUP_DEFS names a different set.
 const GROUPS = [
   "chat", "capture", "cards", "browse", "connectors", "messaging",
   "automation", "search", "knowledge", "publish", "admin", "deploy",

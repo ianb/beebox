@@ -6,6 +6,7 @@
 // (or `pnpm test` at the repo root, which runs every bin/*.test.ts this way).
 
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { test } from "node:test";
 import { buildGraphFrom } from "./test-graph.js";
 import { fixture } from "./test-graph-fixture.js";
@@ -180,4 +181,111 @@ test("test/manual is excluded, mirroring .taprc", async () => {
       assert.deepEqual([...graph.tests.keys()], ["pkg/test/a.test.ts"]);
     },
   );
+});
+
+test("an import whose exports go unused is still an edge", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ['import { used } from "../src/mid.js";', "used();"].join("\n"),
+      "src/mid.ts": [
+        'import { leaf } from "./leaf.js";',
+        "export const used = () => 1;",
+        "export const unused = () => leaf();",
+      ].join("\n"),
+      "src/leaf.ts": "export const leaf = () => 2;\n",
+    },
+    (graph) => {
+      // Tree-shaking drops leaf.ts from a bundle of a.test.ts. The graph reads
+      // import records instead, so a change to leaf.ts still selects the test.
+      assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "src/mid.ts", "test/a.test.ts"]);
+    },
+  );
+});
+
+test("named imports through a package re-export still build", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ['import { parse } from "../src/syntax.js";', "parse();"].join("\n"),
+      "test/b.test.ts": ['import { parse } from "../src/syntax.js";', "parse();"].join("\n"),
+      "src/syntax.ts": 'export * from "some-package";\n',
+    },
+    (graph) => {
+      // esbuild's code splitting rejects this shape, which is why the build
+      // bundles one synthetic entry instead.
+      assert.deepEqual(graph.unresolved, new Set());
+      assert.deepEqual(depsOf(graph, "test/b.test.ts"), ["src/syntax.ts", "test/b.test.ts"]);
+    },
+  );
+});
+
+test("a failed build leaves every test unresolved and says why", async (t) => {
+  const errors = t.mock.method(console, "error", () => {});
+  await withFixture(
+    {
+      "test/bad.test.ts": "export const = ;\n",
+      "test/fine.test.ts": "export const fine = 1;\n",
+    },
+    (graph) => {
+      assert.equal(graph.tests.size, 0);
+      assert.deepEqual([...graph.unresolved].toSorted(), ["pkg/test/bad.test.ts", "pkg/test/fine.test.ts"]);
+      const printed = errors.mock.calls.map((call) => String(call.arguments[0])).join("\n");
+      assert.match(printed, /every test is marked unresolved/);
+      assert.match(printed, /bad\.test\.ts:1:/);
+    },
+  );
+});
+
+test("a computed import's matched files are edges", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ["const name = String(Date.now());", "await import(`../src/plugin-${name}.ts`);"].join("\n"),
+      "src/plugin-one.ts": 'import { leaf } from "./leaf.js";\nexport const one = leaf;\n',
+      "src/leaf.ts": "export const leaf = 1;\n",
+    },
+    (graph) => {
+      assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "src/plugin-one.ts", "test/a.test.ts"]);
+    },
+  );
+});
+
+test("a real file named like the synthetic entry keeps its own edges", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": 'import "../test-graph-entry.ts";\n',
+      "test/b.test.ts": "export const b = 1;\n",
+      "test-graph-entry.ts": 'import "./src/leaf.ts";\n',
+      "src/leaf.ts": "export const leaf = 1;\n",
+    },
+    (graph) => {
+      assert.deepEqual(depsOf(graph, "test/a.test.ts"), ["src/leaf.ts", "test-graph-entry.ts", "test/a.test.ts"]);
+    },
+  );
+});
+
+test("a bare computed import matches files in its own directory", async () => {
+  await withFixture(
+    {
+      "test/a.test.ts": ["const name = String(Date.now());", "await import(`../src/${name}.ts`);"].join("\n"),
+      "src/one.ts": "export const one = 1;\n",
+    },
+    (graph) => {
+      assert.ok(depsOf(graph, "test/a.test.ts").includes("src/one.ts"));
+    },
+  );
+});
+
+test("a computed import from outside the package root matches package files", async () => {
+  const fx = fixture({
+    "../bin/probe.test.ts": ["const name = String(Date.now());", "await import(`../pkg/src/schema-${name}.ts`);"].join("\n"),
+    "src/schema-a.ts": "export const a = 1;\n",
+  });
+  try {
+    const graph = await buildGraphFrom({ ...fx.config, entrypoints: [join(fx.root, "bin/probe.test.ts")] });
+    assert.deepEqual([...(graph.tests.get("bin/probe.test.ts") ?? [])].toSorted(), [
+      "bin/probe.test.ts",
+      "pkg/src/schema-a.ts",
+    ]);
+  } finally {
+    fx.cleanup();
+  }
 });

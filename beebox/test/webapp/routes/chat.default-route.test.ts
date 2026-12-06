@@ -15,7 +15,7 @@ import { silentEventBus } from "../../helpers/trpc-context.js";
 
 const boxRoot = await mkdtemp(join(tmpdir(), "bbx-chat-default-"));
 const server = Fastify();
-await registerChatRoutes({ server, boxRoot, eventBus: silentEventBus });
+await registerChatRoutes({ server, boxRoot, eventBus: silentEventBus, chatBootstrap: null });
 
 async function getDefaultSession() {
   const res = await server.inject({ method: "GET", url: "/api/chat/default" });

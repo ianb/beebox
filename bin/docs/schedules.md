@@ -110,7 +110,10 @@ It states:
   refuses (main checkout dirty or not on `main`, or the branch lacks current
   `main`), the commit is safe on the branch: alert and stop, and the next run
   merges `main` and lands again. A prompt that lets the session land its own work also
-  covers the inherited commits the briefing lists.
+  covers the inherited commits the briefing lists. Background sessions land
+  their own verified work by default; the prompt names the cases where the
+  session stops and asks the boxholder instead (an `alert` with the question),
+  such as a behavior choice or a failure it caused and cannot fix.
 
 The shared briefing already says the session is single-shot, so `prompt.md`
 need not repeat it.

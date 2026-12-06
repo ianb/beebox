@@ -108,6 +108,7 @@ async function restartOver(boxRoot: string, chatBackend: ChatBackend): Promise<R
     boxes: [{ slug: TEST_SLUG, boxRoot, eventBus }],
     openAccess: true,
     chatBackend,
+    chatBootstrap: null,
   });
   const recorded: string[] = [];
   eventBus.subscribe({

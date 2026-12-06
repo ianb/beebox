@@ -5,6 +5,7 @@
  */
 
 import type { ChatBackend } from "../services/claude-chat-types.js";
+import type { ChatBootstrap } from "../core/chat/session/options.js";
 import type { FastifyInstance } from "fastify";
 import type { Services } from "../services/container.js";
 import type { EventBus } from "../core/event-bus/core.js";
@@ -84,6 +85,14 @@ export interface InternalServerOptions extends ServerOptions {
    * Claude subprocess.
    */
   chatBackend?: ChatBackend | undefined;
+  /**
+   * The step every chat run on this server takes before it starts: in
+   * production, regenerating the box's docs. `null` means none. `app.ts`
+   * requires the key (see {@link ServerBuildOptions}); `server-production.ts`
+   * holds the one default. Passed in, not imported, so the test server's
+   * import graph does not reach the docs generator and every command's docs.
+   */
+  chatBootstrap?: ChatBootstrap | null | undefined;
   /** Replace scan promotion work in route tests while retaining lifecycle wiring. */
   scanPromoteRun?: ((boxRoot: string) => Promise<void>) | undefined;
   /**
@@ -100,6 +109,9 @@ export interface InternalServerOptions extends ServerOptions {
    */
   frontendPath?: string | undefined;
 }
+
+/** What `app.ts` builds a server from: the chat bootstrap is always decided. */
+export type ServerBuildOptions = InternalServerOptions & { chatBootstrap: ChatBootstrap | null };
 
 export interface ServerContext {
   boxRoot: string;
