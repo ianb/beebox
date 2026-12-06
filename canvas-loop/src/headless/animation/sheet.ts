@@ -43,6 +43,19 @@ const FONT = "14px sans-serif";
 /** The strip above each image that holds its label, so a label never covers the frame. */
 const LABEL_H = 22;
 
+/**
+ * A note for the cells that show an earlier capture (`48 ← 30`), saying why a frame can lack its own PNG
+ * and how to get one; undefined when every cell shows its own frame. A reader of `48 ← 30` otherwise
+ * takes the repeated image for an animation that stalled.
+ */
+export function borrowedNote(cells: readonly { frame: number; capture: number }[]): string | undefined {
+  const n = cells.filter((c) => c.capture !== c.frame).length;
+  if (n === 0) return undefined;
+  return `${n} of ${cells.length} frames have no PNG of their own and show the newest capture before them (frame ← capture). ` +
+    "`cli run` saves the first and last frames, every 30th frame by default (--every), and frames with a log or an event; " +
+    "a frame that draws the same pixels as the one before it writes no new PNG. To see every frame, run again with --every 1.";
+}
+
 /** `x,y,w,h` in whole pixels. */
 export function parseCrop(spec: string): Crop {
   const fields = spec.split(",");

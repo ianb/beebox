@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Canvas, loadImage } from "@napi-rs/canvas";
-import { captureFor, parseCrop, parseFrameList, pickFrames, sheet } from "../../../src/headless/animation/sheet.js";
+import { borrowedNote, captureFor, parseCrop, parseFrameList, pickFrames, sheet } from "../../../src/headless/animation/sheet.js";
 
 /** A run directory of 80 × 60 frames, each one solid gray level per given frame number; `frames` in the transcript when given. */
 function runDir(...args: [captures: readonly number[], frames?: number]): string {
@@ -30,6 +30,13 @@ test("frames: a given list, evenly spaced picks, or every capture when there are
   assert.deepEqual(pickFrames({ count: 8, total: 3, captures: [0, 1, 2] }), [0, 1, 2]);
   assert.throws(() => pickFrames({ frames: [5], total: 5, captures: [0] }), /frame 5 is past the run's last frame: it has 5 frames/u);
   assert.throws(() => pickFrames({ count: 0, total: 5, captures: [0] }), /--count/u);
+});
+
+test("a sheet with borrowed frames says why they lack a PNG and how to see each one", () => {
+  assert.equal(borrowedNote([{ frame: 0, capture: 0 }, { frame: 30, capture: 30 }]), undefined);
+  const note = borrowedNote([{ frame: 0, capture: 0 }, { frame: 32, capture: 30 }, { frame: 44, capture: 30 }]);
+  assert.match(note ?? "", /^2 of 3 frames have no PNG of their own/u);
+  assert.match(note ?? "", /--every 1/u);
 });
 
 test("a frame shows the newest capture at or before it", () => {
