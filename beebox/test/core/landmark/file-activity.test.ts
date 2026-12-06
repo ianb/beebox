@@ -122,6 +122,39 @@ void test("reads committed and uncommitted changes from a real repository", asyn
   });
 });
 
+// ## History rewritten under the cache
+//
+// A new HEAD that descends from the cached one reads only the new commits.
+// One that does not (a reset, a rebase) reads the history again, so a change
+// that no longer exists stops counting.
+void test("a rewritten history is read again, not merged into the cache", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await box.write("_content/garden/Garden.landmark.card", "---\nnavigation:\n  label: Garden\n---\n");
+  await box.write("_content/kitchen/Kitchen.landmark.card", "---\nnavigation:\n  label: Kitchen\n---\n");
+  await box.write("_content/garden/plan.md", "beds\n");
+  await box.write("_content/kitchen/menu.md", "soup\n");
+  commitAt(box, 1);
+  const dirs = ["_content/garden", "_content/kitchen"];
+  await readContentActivity(box.root);
+
+  await box.write("_content/garden/plan.md", "paths\n");
+  commitAt(box, 2);
+  t.check(fileActivityByLandmark(await readContentActivity(box.root), dirs), {
+    "_content/garden": ms(2),
+    "_content/kitchen": ms(1),
+  });
+
+  // Drop day 2 and commit a kitchen change instead.
+  execFileSync("git", ["reset", "-q", "--hard", "HEAD~1"], { cwd: box.root, stdio: "pipe" });
+  await box.write("_content/kitchen/menu.md", "stew\n");
+  commitAt(box, 3);
+  t.check(fileActivityByLandmark(await readContentActivity(box.root), dirs), {
+    "_content/garden": ms(1),
+    "_content/kitchen": ms(3),
+  });
+});
+
 // ## A box with no commits fails loudly
 //
 // The client shows a notice and keeps recent-chat order; a failure is not

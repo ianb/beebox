@@ -339,3 +339,12 @@ the order loads; Name sorts every row, folder depth counts distinct ancestors.
 
 Round 3 and later: the boxholder replaced the select with the sort icon
 (2026-12-06), and lowered the threshold from 20 to 15.
+
+Performance follow-up (2026-12-06), measured on a 17,000-commit, 151-landmark
+box: the uncommitted half reads tracked files only (`git status -uno`, 0.04 s
+instead of 0.45 s with untracked files listed), so a new file counts once it
+is committed; and when HEAD moves forward the cache reads only the new
+commits (`<old>..<new>`, about 0.03 s), falling back to a full read when
+history was rewritten. A repeat open now costs about 0.1 s; the first open
+after a server start still pays the full read, about 1.4 s, while the rows
+stay usable in chat order.
