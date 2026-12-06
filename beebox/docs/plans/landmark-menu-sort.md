@@ -36,10 +36,10 @@ search feature this control sits beside.
 ### Right place, right time
 
 The control appears in the "Switch to" header row, next to the search button,
-and only when that button appears (more than 20 landmarks). It is a small
+and only when that button appears (more than 15 landmarks; the boxholder lowered it from 20 on 2026-12-06). It is a small
 select labeled "Sort" with four options: **Recent chat** (default), **Recent
 files**, **Name**, **Folder**. The choice is remembered per box in this
-browser. With 20 or fewer landmarks there is no control and the list is in
+browser. With 15 or fewer landmarks there is no control and the list is in
 recent-chat order, whatever was stored before.
 
 - **Recent files**: landmarks whose content files changed most recently come
@@ -127,7 +127,8 @@ computed in the client); `LandmarkList` gains `order` and `fileActivity` props
 - Search threshold: `PlacePill-panels.tsx` `landmarks !== null && landmarks.length > 20`
   and `PlacePill-landmarks.tsx` `const searchable = landmarks !== null && landmarks.length > 20;`.
   Both are the same literal; this plan names it once (`LANDMARK_SEARCH_MIN`)
-  and uses it in both places and for the sort control.
+  and uses it in both places and for the sort control. The boxholder then
+  lowered it to 15 (2026-12-06), which moves search with it.
 - `SelectField` with `hideLabel`, `src/frontend/src/components/ui/fields/field.tsx:239`. Reused.
 - The switch menu is `<Menu kind="navigation">` (`PlacePill.tsx`), "a list of
   links, whose rows carry no menu role" (`Menu.tsx:44`), so a select inside it

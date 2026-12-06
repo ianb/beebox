@@ -14,13 +14,17 @@ import { SYSTEM_CARD_PATHS } from "@shared/system-card-paths";
  */
 
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MenuItem, MenuDivider } from "../ui/menu-item";
 import { Button } from "../ui/Button";
 import { Text } from "../ui/Text";
 import { href } from "../../lib/routing";
 import { withBase } from "../../api";
+import { trpc } from "../../lib/trpc/client";
+import { SelectField } from "../ui/fields/field";
 import { LandmarkList, type SwitchLandmark } from "./PlacePill-landmarks";
+import { isLargeLandmarkList, LANDMARK_ORDER_LABELS, LANDMARK_ORDERS, type LandmarkOrder } from "./landmark-order";
+import { readLandmarkOrder, writeLandmarkOrder } from "./landmark-order-pref";
 
 export type { SwitchLandmark } from "./PlacePill-landmarks";
 
@@ -63,6 +67,44 @@ interface SwitchMenuProps {
   onSelectLandmark: (dir: string) => void;
 }
 
+const ORDER_OPTIONS = LANDMARK_ORDERS.map((order) => ({ value: order, label: LANDMARK_ORDER_LABELS[order] }));
+
+function isOrder(value: string): value is LandmarkOrder {
+  return ORDER_OPTIONS.some((option) => option.value === value);
+}
+
+/**
+ * The chosen landmark order and, for "Recent files", the activity it sorts
+ * by. This body mounts only while the menu is open, so the activity query
+ * runs on open, never at rest, and refetches over its cached value on each
+ * later open (`plan:landmark-menu-sort`).
+ */
+function useLandmarkOrder(boxSlug: string, landmarks: SwitchLandmark[] | null) {
+  const [chosen, setChosen] = useState<LandmarkOrder>(() => readLandmarkOrder(boxSlug));
+  const large = isLargeLandmarkList(landmarks);
+  // A small list has no order control, so a stored choice does not apply.
+  const order: LandmarkOrder = large ? chosen : "chat";
+  // A stable key: the same set of dirs, whatever order the rows arrived in.
+  const dirs = useMemo(
+    () => (landmarks === null ? [] : [...new Set(landmarks.map((lm) => lm.dir))].toSorted()),
+    [landmarks],
+  );
+  const activity = trpc.landmarks.fileActivity.useQuery({ dirs }, { enabled: order === "files" && dirs.length > 0 });
+  const activityError = activity.error;
+  useEffect(() => {
+    if (activityError !== null) console.error("[app-bar] switch menu: landmarks.fileActivity failed:", activityError.message);
+  }, [activityError]);
+  const choose = (next: LandmarkOrder) => {
+    setChosen(next);
+    writeLandmarkOrder(boxSlug, next);
+  };
+  const status = order !== "files" ? null
+    : activityError !== null ? { text: "Couldn\u2019t read file activity", busy: false }
+      : activity.data === undefined ? { text: "Sorting by recent files\u2026", busy: true }
+        : null;
+  return { large, order, chosen, choose, latest: activity.data?.latest, status };
+}
+
 /**
  * The box row is a plain document navigation to the box screen, not a router
  * link: in a browser it loads the web box screen, and the native shell
@@ -74,6 +116,7 @@ export function SwitchMenuBody(props: SwitchMenuProps): ReactNode {
     onRetryLandmarks, problemCount, onSelectLandmark,
   } = props;
   const [searchOpen, setSearchOpen] = useState(false);
+  const order = useLandmarkOrder(boxSlug, landmarks);
   // The dialog's native keydown listener depends on this callback's identity.
   const cancelSearch = useCallback(() => setSearchOpen(false), []);
   const previousSearchOpen = useRef(searchOpen);
@@ -94,8 +137,20 @@ export function SwitchMenuBody(props: SwitchMenuProps): ReactNode {
         <Text as="span" size="xs" tone="muted" className="block">the places you jump to most</Text>
       </MenuItem>
       <MenuDivider />
-      <div className="flex items-center justify-between pr-2"><SectionHeader>Switch to</SectionHeader>
-        {landmarks !== null && landmarks.length > 20 ? (
+      <div className="flex items-center justify-between gap-1 pr-2"><SectionHeader>Switch to</SectionHeader>
+        {order.large ? (
+          <SelectField
+            id="bbx-switch-menu-landmark-order"
+            label="Sort landmarks"
+            hideLabel
+            className="ml-auto"
+            inputClassName="w-auto px-2 py-0.5 text-xs"
+            value={order.chosen}
+            options={ORDER_OPTIONS}
+            onChange={(value) => { if (isOrder(value)) order.choose(value); }}
+          />
+        ) : null}
+        {order.large ? (
           <Button
             id="bbx-switch-menu-landmark-search-toggle"
             intent="ghost"
@@ -117,6 +172,9 @@ export function SwitchMenuBody(props: SwitchMenuProps): ReactNode {
         onSelectLandmark={onSelectLandmark}
         searchOpen={searchOpen}
         onCancelSearch={cancelSearch}
+        order={order.order}
+        latest={order.latest}
+        orderStatus={order.status}
       />
       <ProblemRow count={problemCount} boxSlug={boxSlug} />
     </>

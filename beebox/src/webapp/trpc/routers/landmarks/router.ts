@@ -18,6 +18,7 @@ import { landmarkScanRelDir } from "../../../../core/landmark/root-dir.js";
 import { isListedLandmark } from "../../../../core/landmark/cascade.js";
 import type { SubtreeMemo } from "../../../../core/landmark/prominence-index.js";
 import { mapInBatches } from "../../../../lib/map-batched.js";
+import { fileActivityByLandmark, readContentActivity } from "../../../../core/landmark/file-activity.js";
 import {
   loadLandmarkPayload,
   loadLandmarkIdentity,
@@ -178,5 +179,18 @@ export const landmarksRouter = router({
       if (relPath === undefined) return { identity: null };
       const identity = await loadLandmarkIdentity(relPath, { boxRoot: ctx.boxRoot });
       return { identity: typeof identity === "string" ? null : identity };
+    }),
+
+  /**
+   * When each landmark's content files last changed, for the place menu's
+   * "Recent files" order (`core/landmark/file-activity.ts`). The client sends
+   * the dirs it already lists, so this reads git and no landmark cards. The
+   * dirs are only matched against file paths; nothing is read from them.
+   */
+  fileActivity: publicProcedure
+    .input(z.object({ dirs: z.array(boxRelativePathSchema).max(5000) }))
+    .query(async ({ ctx, input }): Promise<{ latest: Record<string, number> }> => {
+      const latest = await readContentActivity(ctx.boxRoot);
+      return { latest: fileActivityByLandmark(latest, input.dirs) };
     }),
 });
