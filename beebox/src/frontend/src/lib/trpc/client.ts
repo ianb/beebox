@@ -167,9 +167,10 @@ onBoxAnswered(() => { boxRecovery.release(); });
  * Three-way routing:
  * - Subscriptions go over the multiplexed WebSocket (`wsLink`), which gives
  *   auto-reconnect + `lastEventId` resume — the resilient real-time transport.
- * - `files.summarize` goes over POST (input in the body): it carries a long
- *   path list that overflows the GET URL limit (431) and would otherwise drag
- *   its batch-mates down with it.
+ * - `files.summarize` and `landmarks.fileActivity` go over POST (input in the
+ *   body): each carries a long path list that overflows the GET URL limit
+ *   (431, or "Input is too big for a single dispatch" from the capped link)
+ *   and would otherwise drag its batch-mates down with it.
  * - Everything else (queries/mutations) goes over the GET/POST batch, with a
  *   capped URL length so an oversized query can't poison its batch.
  *
@@ -192,6 +193,9 @@ onBoxAnswered(() => { boxRecovery.release(); });
  * `retry: false`: two layers would multiply. Subscriptions are not in this
  * branch; `wsLink` reconnects on its own.
  */
+/** Queries whose input is a long path list: sent over POST, see above. */
+const POST_QUERY_PATHS: ReadonlySet<string> = new Set(["files.summarize", "landmarks.fileActivity"]);
+
 function buildTrpcLink(): TRPCLink<AppRouter> {
   return splitLink({
     condition: (op) => op.type === "subscription",
@@ -207,7 +211,7 @@ function buildTrpcLink(): TRPCLink<AppRouter> {
         recovery: boxRecovery,
       }),
       splitLink({
-        condition: (op) => op.path === "files.summarize",
+        condition: (op) => POST_QUERY_PATHS.has(op.path),
         true: httpBatchStreamLink({ url: "/api/trpc", methodOverride: "POST", fetch: trpcFetch }),
         false: httpBatchStreamLink({ url: "/api/trpc", maxURLLength: TRPC_MAX_URL_LENGTH, fetch: trpcFetch }),
       }),
