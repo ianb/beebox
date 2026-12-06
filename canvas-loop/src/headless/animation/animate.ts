@@ -5,12 +5,14 @@
 // by `scale` (nearest-neighbor with `nearest`, which keeps pixel art hard), then
 // encoded. Lossless and opaque throughout: each frame after the first is a
 // delta, its unchanged pixels transparent, which keeps the file small.
-// Otherwise every frame is whole and replaces the one before.
+// Otherwise every lossless frame is whole and replaces the one before. A lossy
+// export (quality below 100) goes through libwebp's own animation encoder
+// (webp.ts).
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Canvas, loadImage } from "@napi-rs/canvas";
 import { AnimationError } from "../errors.js";
-import { type AnimFrame, muxAnimation } from "./webp.js";
+import { type AnimFrame, checkPixelBudget, encodeLossy, holdPieces, type LossyFrame, muxAnimation } from "./webp.js";
 
 export interface AnimateOptions {
   readonly dir: string;
@@ -118,7 +120,9 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
     return m === null ? [] : [Number(m[1])];
   });
   const runs = timeline(pngs, meta.frames);
+  const lossy = quality < 100;
   const frames: AnimFrame[] = [];
+  const kept: LossyFrame[] = [];
   let prev: Uint8ClampedArray | undefined;
   let size: { width: number; height: number } | undefined;
   let start = 0;
@@ -129,13 +133,24 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
     if (canvas.width !== size.width || canvas.height !== size.height) throw new AnimationError({ detail: `${file} is ${canvas.width}x${canvas.height} after scaling, but the first frame is ${size.width}x${size.height}` });
     const ms = durationMs(start, run.count, fps);
     start += run.count;
-    const last = frames.at(-1);
     // A frame the same as the one before (after scaling) only lengthens it.
-    if (last !== undefined && prev !== undefined && same(prev, data) && last.durationMs + ms <= MAX_DURATION_MS) {
+    const repeat = prev !== undefined && same(prev, data);
+    if (lossy) {
+      const last = kept.at(-1);
+      if (repeat && last !== undefined && last.durationMs + ms <= MAX_DURATION_MS) kept[kept.length - 1] = { ...last, durationMs: last.durationMs + ms };
+      else kept.push({ png: canvas.encodeSync("png"), durationMs: ms });
+      // refuse an export too large for the encoder before scaling and keeping more frames
+      // one retained frame is written whole, as one frame however long it holds; two or more go through sharp, split
+      checkPixelBudget({ pieces: kept.length < 2 ? kept.length : kept.reduce((n, f) => n + holdPieces(f.durationMs), 0), width: canvas.width, height: canvas.height });
+      prev = data;
+      continue;
+    }
+    const last = frames.at(-1);
+    if (repeat && last !== undefined && last.durationMs + ms <= MAX_DURATION_MS) {
       frames[frames.length - 1] = { ...last, durationMs: last.durationMs + ms };
       continue;
     }
-    const blend = prev !== undefined && quality === 100 && opaque(prev) && opaque(data);
+    const blend = prev !== undefined && opaque(prev) && opaque(data);
     if (blend && prev !== undefined) {
       const ctx = canvas.getContext("2d");
       const image = ctx.createImageData(canvas.width, canvas.height);
@@ -146,9 +161,13 @@ export async function animate(o: AnimateOptions): Promise<AnimateResult> {
     prev = data;
   }
   if (size === undefined) throw new AnimationError({ detail: "no frames" });
+  const short = (lossy ? kept : frames).filter((f) => f.durationMs < SHORTEST_KEPT_MS).length;
+  const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps`];
+  if (lossy) {
+    const r = await encodeLossy({ frames: kept, size, quality, out: o.out });
+    return { out: o.out, frames: meta.frames, shown: r.shown, bytes: r.bytes, ...size, warnings: [...warnings, ...r.warnings] };
+  }
   const bytes = muxAnimation(frames, size);
   writeFileSync(o.out, bytes);
-  const short = frames.filter((f) => f.durationMs < SHORTEST_KEPT_MS).length;
-  const warnings = short === 0 ? [] : [`${short} frame${short === 1 ? "" : "s"} last ${SHORTEST_KEPT_MS - 1} ms or less, which browsers show for 100 ms; lower --fps`];
   return { out: o.out, frames: meta.frames, shown: frames.length, bytes: bytes.length, ...size, warnings };
 }
