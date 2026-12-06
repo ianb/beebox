@@ -5,8 +5,8 @@
  * chosen.
  *
  * A change is a commit that touched a file under `_content/` (the newest
- * {@link COMMIT_LIMIT} commits are read) or an uncommitted change in the
- * working tree, dated by the file's mtime. View saves through `/api/files` do
+ * {@link COMMIT_LIMIT} commits are read, then each new commit as HEAD moves)
+ * or an uncommitted edit to a tracked file, dated by its mtime. View saves through `/api/files` do
  * not commit (`webapp/routes/api/register/files-write.ts`), so the working
  * tree is read as well. Landmark cards themselves do not count: the daily
  * `refresh-intentions` procedure commits intention edits to them, which is
@@ -74,16 +74,49 @@ interface CommitCacheEntry {
 /** One entry per box: the committed half only changes when HEAD moves. */
 const commitCache = new Map<string, CommitCacheEntry>();
 
+type Git = ReturnType<typeof boxGit>;
+
+/** The log reads a resolved SHA or range, never HEAD, so a ref move during the read cannot mislabel the data. */
+async function logPaths(git: Git, revision: string): Promise<LatestByPath> {
+  return parseCommitLog(await git.raw([
+    "log", revision, "-n", String(COMMIT_LIMIT), "-z", "--no-renames", "--diff-merges=combined",
+    "--relative", "--name-only", `--format=${HEADER}%ct`, "--", ...PATHSPEC,
+  ]));
+}
+
+async function isAncestor(git: Git, range: { from: string; to: string }): Promise<boolean> {
+  // `merge-base --is-ancestor` answers by exit code alone, which simple-git
+  // does not surface when stderr is empty; the merge base itself is the
+  // answer instead. A missing commit throws, and the caller reads in full.
+  try {
+    return (await git.raw(["merge-base", range.from, range.to])).trim() === range.from;
+  } catch (e) {
+    console.warn(`landmark file activity: merge-base ${range.from} ${range.to} failed; reading history in full:`, e);
+    return false;
+  }
+}
+
+/**
+ * When HEAD only moved forward, read just the new commits and fold them into
+ * the cached map: the full read (about 0.85 s on a 17,000-commit box) runs
+ * once per server process, not on every commit.
+ */
+async function readSince(git: Git, { base, from, to }: { base: Promise<LatestByPath>; from: string; to: string }): Promise<LatestByPath> {
+  if (!(await isAncestor(git, { from, to }))) return logPaths(git, to);
+  const [previous, added] = await Promise.all([base, logPaths(git, `${from}..${to}`)]);
+  const merged = new Map(previous);
+  for (const [file, at] of added) note(merged, { file, at });
+  return merged;
+}
+
 async function readCommitted(boxRoot: string): Promise<LatestByPath> {
   const git = boxGit(boxRoot);
   const sha = (await git.revparse(["HEAD"])).trim();
   const cached = commitCache.get(boxRoot);
   if (cached?.sha === sha) return cached.read;
-  // The log reads the resolved SHA, not HEAD, so a ref move during the read
-  // cannot store one revision's data under another's hash.
-  const read = git
-    .raw(["log", sha, "-n", String(COMMIT_LIMIT), "-z", "--no-renames", "--diff-merges=combined", "--relative", "--name-only", `--format=${HEADER}%ct`, "--", ...PATHSPEC])
-    .then(parseCommitLog);
+  const read = cached === undefined
+    ? logPaths(git, sha)
+    : readSince(git, { base: cached.read, from: cached.sha, to: sha });
   const entry: CommitCacheEntry = { sha, read };
   commitCache.set(boxRoot, entry);
   // A failure is not kept: the next open retries.
@@ -103,7 +136,10 @@ export function parseStatusPaths(output: string): string[] {
 
 async function readUncommitted(boxRoot: string, latest: LatestByPath): Promise<void> {
   // No optional locks: a menu read must not take the index lock to refresh it.
-  const output = await boxGit(boxRoot).raw(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--no-renames", "-uall", "--", ...PATHSPEC]);
+  // Tracked files only (`-uno`): listing untracked files walks the whole
+  // content tree, 0.45 s of the 0.49 s status cost on a large box. A new file
+  // counts once it is committed; edits to tracked files count at once.
+  const output = await boxGit(boxRoot).raw(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--no-renames", "-uno", "--", ...PATHSPEC]);
   await Promise.all(parseStatusPaths(output).filter(counts).map(async (file) => {
     try {
       const stat = await lstat(path.join(boxRoot, file));
