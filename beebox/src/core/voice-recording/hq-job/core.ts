@@ -29,7 +29,7 @@ import {
 } from "../../transcription/voxtral/core.js";
 import { readSessionLogTail } from "../../chat/session/log-tail.js";
 import { transcribeAudioHq, extractHqErrorInput, type WordTimestamp } from "../../transcription/dispatch/core.js";
-import type { HqTranscriptionService } from "../../../shared/transcription-services.js";
+import { isMaiHqService, type HqTranscriptionService } from "../../../shared/transcription-services.js";
 import {
   readStagingSession,
   resolveStagedFile,
@@ -39,6 +39,7 @@ import type { HqFailure, VoiceHqResult } from "../../capture/staging-schema.js";
 import { applyVoiceEvent } from "../voice-staging/core.js";
 import { planPieces, shorterPieceSeconds, joinPieceWords, hqPieceSeconds, PCM_BYTES_PER_SECOND } from "./pieces.js";
 import { classifyHqError } from "../classify.js";
+import { encodePcmToOggOpus } from "../../transcription/opus-encoder.js";
 import * as fs from "node:fs/promises";
 
 /** How long the job keeps retrying a transient/piece-too-long failure before giving up. */
@@ -82,6 +83,26 @@ async function realTranscribePiece(
     ...(result.diarized !== undefined && { diarized: result.diarized }),
     ...(opts.wordTimestamps && "words" in result && { words: result.words }),
   };
+}
+
+/**
+ * One piece as the file the service is sent. MAI gets Ogg Opus: about a twelfth
+ * of the WAV's size, so a 30-minute piece fits OpenRouter's request body with
+ * room to spare, at no measured cost in accuracy (`plan:mai-compressed-pieces`).
+ * Every other service gets WAV, as before. Inside the attempt's `try`, so an
+ * encoder failure is classified and recorded like any other.
+ */
+async function encodePiece(opts: {
+  service: HqTranscriptionService;
+  pcm: Buffer;
+  pieceNumber: number;
+}): Promise<{ audioBuffer: Buffer; filename: string }> {
+  const { service, pcm, pieceNumber } = opts;
+  if (isMaiHqService(service)) {
+    return { audioBuffer: await encodePcmToOggOpus(pcm), filename: `piece-${String(pieceNumber)}.ogg` };
+  }
+  const header = buildWavHeader({ sampleRate: 16_000, channels: 1, byteLength: pcm.length });
+  return { audioBuffer: Buffer.concat([Buffer.from(header), pcm]), filename: `piece-${String(pieceNumber)}.wav` };
 }
 
 export interface RunHqJobDeps {
@@ -264,12 +285,11 @@ async function runHqJobInner(deps: RunHqJobDeps): Promise<void> {
       emitStatus({ eventBus, session: { ...session, voice: started } });
 
       const pieceBytes = buffer.subarray(piece.startByte, piece.endByte);
-      const header = buildWavHeader({ sampleRate: 16_000, channels: 1, byteLength: pieceBytes.length });
-      const wavBuffer = Buffer.concat([Buffer.from(header), pieceBytes]);
 
       try {
+        const upload = await encodePiece({ service: hqRequest.service, pcm: pieceBytes, pieceNumber: pieceIndex + 1 });
         const result = await transcribePiece(
-          { audioBuffer: wavBuffer, filename: `piece-${String(pieceIndex + 1)}.wav`, boxRoot },
+          { ...upload, boxRoot },
           // A call recording is folded by word time (plan:chat-calls, Track F).
           { service: hqRequest.service, wordTimestamps: session.voice.call !== undefined },
         );

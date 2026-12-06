@@ -244,7 +244,9 @@ void test("hqRequest.requestedAt is checked before every attempt — including t
 // ## Diarized multi-piece results are relabeled per piece with part markers
 //
 // 20,000,000 bytes is three pieces at 300 s (9,600,000 + 9,600,000 + 800,000).
-// With no prior transcript, speaker letters start at A and advance per piece:
+// With no prior transcript, speaker letters start at A and advance per piece.
+// Whisper is here for its 300 s pieces; the scripted pieces say they are
+// diarized, which is all the join looks at:
 void test("20,000,000 bytes is three pieces at 300 s (9,600,000 + 9,600,000 + 800,000).", async (t) => {
   t.teardown(async () => {
     try {
@@ -255,7 +257,7 @@ void test("20,000,000 bytes is three pieces at 300 s (9,600,000 + 9,600,000 + 80
   });
   const run = await runJob({
     bytes: 20_000_000,
-    service: "mai-diarized",
+    service: "whisper",
     script: [
       { text: "Speaker 0: hi", diarized: true },
       { text: "Speaker 0: there", diarized: true },
@@ -275,7 +277,7 @@ Speaker 1B: there
 — part 3 of 3 —
 Speaker 1C: bye`,
       diarized: true,
-      service: "mai-diarized",
+      service: "whisper",
       pieces: 3,
     },
   });
@@ -370,36 +372,39 @@ void test("A call recording stores words timed across pieces", async (t) => {
 // ## Each service's length limit sets the piece length
 //
 // plan:transcription-length-limits. The job cuts pieces at the service's
-// length limit: 300 s through OpenRouter, 3600 s for Voxtral, which goes
-// direct to Mistral. This seam records the service and WAV size of each
-// request (a 44-byte header plus the piece's PCM).
+// length limit: 300 s for the Whisper family through OpenRouter, 1800 s for
+// MAI, 3600 s for Voxtral, which goes direct to Mistral. This seam records
+// the service, file name, size, and first four bytes of each request.
 const TEN_MINUTES = 32_000 * 600;
 function recordingTranscribe(script: ScriptEntry[]) {
-  const sent: { service: HqTranscriptionService; wavBytes: number }[] = [];
+  const sent: { service: HqTranscriptionService; filename: string; wavBytes: number; magic: string }[] = [];
   const next = scriptedTranscribe(script);
   const transcribePiece: TranscribePieceFn = async (params, opts) => {
-    sent.push({ service: opts.service, wavBytes: params.audioBuffer.length });
+    sent.push({ service: opts.service, filename: params.filename, wavBytes: params.audioBuffer.length, magic: params.audioBuffer.subarray(0, 4).toString("latin1") });
     return next(params, opts);
   };
   return { sent, transcribePiece };
 }
 
-// Ten minutes of diarized Voxtral is one request and one transcript, with no
-// part marker; the same recording on MAI is two 300 s requests.
-void test("Ten minutes of diarized Voxtral is one request; on MAI it is two", async (t) => {
+// Ten minutes is one request on Voxtral (a WAV: 44-byte header plus the PCM)
+// and on MAI (Ogg Opus, plan:mai-compressed-pieces), and two 300 s WAVs on
+// Whisper.
+void test("Ten minutes is one WAV on Voxtral, one Ogg Opus file on MAI, two WAVs on Whisper", async (t) => {
   const voxtral = recordingTranscribe([{ text: "Speaker 0: hi\nSpeaker 1: hello", diarized: true }]);
   const voxtralRun = await runJob({ bytes: TEN_MINUTES, service: "voxtral-diarized", script: voxtral.transcribePiece });
   t.teardown(() => voxtralRun.box.cleanup());
-  const mai = recordingTranscribe([{ text: "Speaker 0: hi", diarized: true }, { text: "Speaker 0: hello", diarized: true }]);
+  const mai = recordingTranscribe([{ text: "Speaker 0: hi", diarized: true }]);
   const maiRun = await runJob({ bytes: TEN_MINUTES, service: "mai-diarized", script: mai.transcribePiece });
   t.teardown(() => maiRun.box.cleanup());
-  t.check({ voxtral: voxtral.sent, text: voxtralRun.hq.state === "ready" ? voxtralRun.hq.result.text : null, mai: mai.sent }, {
-    voxtral: [{ service: "voxtral-diarized", wavBytes: 19_200_044 }],
+  const whisper = recordingTranscribe([{ text: "one" }, { text: "two" }]);
+  const whisperRun = await runJob({ bytes: TEN_MINUTES, service: "whisper", script: whisper.transcribePiece });
+  t.teardown(() => whisperRun.box.cleanup());
+  const maiSent = mai.sent.map(({ service, filename, magic, wavBytes }) => ({ service, filename, magic, underAMegabyte: wavBytes < 1_000_000 }));
+  t.check({ voxtral: voxtral.sent, text: voxtralRun.hq.state === "ready" ? voxtralRun.hq.result.text : null, mai: maiSent, whisper: whisper.sent.map((s) => s.wavBytes) }, {
+    voxtral: [{ service: "voxtral-diarized", filename: "piece-1.wav", wavBytes: 19_200_044, magic: "RIFF" }],
     text: "Speaker 1A: hi\nSpeaker 2A: hello",
-    mai: [
-      { service: "mai-diarized", wavBytes: 9_600_044 },
-      { service: "mai-diarized", wavBytes: 9_600_044 },
-    ],
+    mai: [{ service: "mai-diarized", filename: "piece-1.ogg", magic: "OggS", underAMegabyte: true }],
+    whisper: [9_600_044, 9_600_044],
   });
 });
 

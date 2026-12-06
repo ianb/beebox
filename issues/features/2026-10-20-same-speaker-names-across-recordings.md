@@ -74,7 +74,7 @@ provider. The boxholder's decisions:
   and people correct it. A correction improves the profile.
 - **Not realtime.** This runs on the after-the-fact pass only.
 - **Pieces.** The HQ job sends long recordings in pieces
-  ([request size cap](../exploration/2026-12-06-openrouter-transcription-size-cap.md)),
+  ([request size cap](../closed/exploration/2026-12-06-openrouter-transcription-size-cap.md)),
   and labels restart in each piece. Profiles also join speakers across the
   pieces of one recording.
 

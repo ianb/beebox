@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-06T18:39:44Z
+Generated: 2026-12-06T18:52:00Z
 Total documents: 766
 
 ## Issues
@@ -64,6 +64,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/input-extraction.review.md** — "Plan Engineering Review — input-extraction (codex cross-model pass)" (86 lines) · implementation review
 - **docs/implemented-plans/interrupted-chat-wake.md** — "An interrupted chat wakes itself to decide about its unfinished work" (180 lines) · shipped history · implemented
 - **docs/implemented-plans/local-password-auth.review.md** — "Cross-model review — local-password-auth (Codex, 2026-07-19)" (81 lines) · implementation review
+- **docs/implemented-plans/mai-compressed-pieces.md** — "MAI HQ pieces: Ogg Opus audio and 30-minute pieces" (354 lines) · shipped history · implemented
 - **docs/implemented-plans/markdoc-tags-plan.review-adapted-trial.md** — "Plan Engineering Review — Markdoc Tags Design" (138 lines) · shipped history · implemented
 - **docs/implemented-plans/markdoc-tags-plan.review.md** — "Plan Engineering Review — Markdoc Tags Design" (508 lines) · implementation review
 - **docs/implemented-plans/moved-card-forwarding.md** — "Follow a card after its path moves" (213 lines) · shipped history · implemented
@@ -134,8 +135,6 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -3183,7 +3182,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 51 lines | current reference
+Title: "What's new in Bee Box" | 52 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -7310,6 +7309,14 @@ References:
 - → docs/scan-upload-contract.md (mention)
 - → docs/plans/mac-app-shell.md (mention)
 - → docs/architecture/spirit.md (mention)
+
+#### docs/implemented-plans/mai-compressed-pieces.md **[ORPHAN]**
+
+Title: "MAI HQ pieces: Ogg Opus audio and 30-minute pieces" | 354 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/exploration/2026-12-06-openrouter-transcription-size-cap.md (frontmatter)
+- → ../issues/closed/exploration/2026-12-06-openrouter-transcription-size-cap.md (link)
 
 #### docs/implemented-plans/maintenance-live-tasks.md
 
@@ -13525,21 +13532,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 

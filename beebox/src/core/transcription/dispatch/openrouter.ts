@@ -34,17 +34,16 @@
  * sent as JSON were rejected with 400 in 3–4 s, before any transcription —
  * 19.2 MB WAV (~25.6 MB as base64 JSON) and 21.1 MB WAV (~28.2 MB JSON). A
  * ~6-minute recording (~15 MB JSON) succeeds. So the JSON path has a size
- * ceiling somewhere between those, not "no cap" — the earlier claim that only
- * the documented 25 MB multipart cap applied was wrong (the incident this
- * measurement traces to: `plan:resilient-voice-recording`, "The
- * incident this plan answers"). Every service that can route here carries a
- * 300 s limit (~9.6 MB WAV / ~12.8 MB JSON) in its `lengthLimits`
+ * ceiling, not "no cap" (the incident this measurement traces to:
+ * `plan:resilient-voice-recording`, "The incident this plan answers"). Each
+ * service that can route here carries a limit in its `lengthLimits`
  * (`shared/transcription-services.ts`), and the HQ job
  * (`core/voice-recording/hq-job/core.ts`) cuts pieces to it, to stay under
- * this ceiling. Multipart
- * would allow a longer piece under its documented 25 MB cap, but that's
- * unmeasured here (including whether the Azure diarization passthrough
- * survives a multipart body) — NOT in scope.
+ * this ceiling. Remeasured 2026-12-06 (`plan:mai-compressed-pieces`): 51 MB
+ * of JSON was accepted, so the 2026-09-10 rejection no longer reproduces; a
+ * 76.5 MB request was dropped after upload, cause unknown. Multipart is
+ * capped at 25 MB. MAI pieces are sent as Ogg Opus, 30 minutes to a piece (about 6.7 MB
+ * of JSON); the Whisper family keeps 300 s of WAV.
  *
  * **The provider is not pinned, and does not need to be.** Unlike embeddings
  * and chat, OpenRouter's transcription request takes no `only`/`data_collection`
@@ -57,9 +56,11 @@
 import ky, { isHTTPError, type HTTPError } from "ky";
 import { isRecord } from "../../../shared/is-record.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { isMaiHqService } from "../../../shared/transcription-services.js";
 import { OPENROUTER_BASE_URL } from "../../openrouter.js";
 import { buildDiarizedText, joinSegmentTexts, labeledSpeakers, repairMissingSentenceSpaces } from "../voxtral-text.js";
 import { readUpstreamErrorBody, truncateUpstreamBody } from "../upstream-body.js";
+import { transcodeToOggOpus } from "../opus-encoder.js";
 import type {
   DetailedTranscriptionResult,
   TranscribeAudioParams,
@@ -189,6 +190,36 @@ export function audioFormatToken(filename: string): string {
   return AUDIO_FORMATS.has(ext) ? ext : "webm";
 }
 
+/** The EBML header every WebM and Matroska file begins with. */
+const EBML_MAGIC = Buffer.from([0x1a, 0x45, 0xdf, 0xa3]);
+/** The page marker every Ogg file begins with. */
+const OGG_MAGIC = Buffer.from("OggS", "latin1");
+
+function startsWith(audio: Buffer, magic: Buffer): boolean {
+  return audio.subarray(0, magic.length).equals(magic);
+}
+
+/**
+ * The format token and bytes to send. MAI answers WebM with 400
+ * `invalid_audio` (measured 2026-12-06; it takes ogg, opus, mp3, m4a, flac,
+ * and wav), so for MAI the first bytes decide before the name does: WebM is
+ * transcoded to Ogg Opus whatever its name, Ogg (a `.opus` file included) is
+ * sent as `ogg` unchanged, and anything else whose name gives `webm` (an
+ * unknown extension falls back to it) is transcoded too. The HQ job's pieces
+ * are already WAV or Ogg and pass through untouched.
+ */
+export async function audioForModel(
+  variant: WhisperVariant | MaiHqService,
+  { audio, filename }: { audio: Buffer; filename: string },
+): Promise<{ data: Buffer; format: string }> {
+  const format = audioFormatToken(filename);
+  if (!isMaiHqService(variant)) return { data: audio, format };
+  if (startsWith(audio, EBML_MAGIC)) return { data: await transcodeToOggOpus(audio), format: "ogg" };
+  if (startsWith(audio, OGG_MAGIC)) return { data: audio, format: "ogg" };
+  if (format === "webm") return { data: await transcodeToOggOpus(audio), format: "ogg" };
+  return { data: audio, format };
+}
+
 export async function transcribeAudioOpenRouter(
   apiKey: string,
   { variant, ...params }: TranscribeAudioParams & { variant: WhisperVariant | MaiHqService },
@@ -205,6 +236,7 @@ export async function transcribeAudioOpenRouter(
     );
   }
 
+  const audio = await audioForModel(variant, { audio: params.audioBuffer, filename: params.filename });
 
   let body: unknown;
   try {
@@ -216,7 +248,7 @@ export async function transcribeAudioOpenRouter(
         timeout: 120_000,
         json: {
           model,
-          input_audio: { data: params.audioBuffer.toString("base64"), format: audioFormatToken(params.filename) },
+          input_audio: { data: audio.data.toString("base64"), format: audio.format },
           response_format: verbose ? "verbose_json" : "json",
           // MAI returns segments — and so speaker labels — only when word
           // granularity is asked for, so diarization implies it.
@@ -256,6 +288,7 @@ export function shapeOpenRouterResult(
   { diarization, wordTimestamps }: { diarization: boolean; wordTimestamps: boolean },
 ): TranscriptionResult | DetailedTranscriptionResult {
   if (!isRecord(body)) throw new OpenRouterTranscriptionShapeError({ missing: "object" });
+  throwIfErrorEnvelope(body);
   if (typeof body["text"] !== "string") {
     throw new OpenRouterTranscriptionShapeError({ missing: "text" });
   }
@@ -293,6 +326,23 @@ export function shapeOpenRouterResult(
   const labeledText = diarization ? buildDiarizedText(segments) : null;
   const text = labeledText ?? joinSegmentTexts(segments) ?? repairMissingSentenceSpaces(rawText);
   return { text, duration, language, ...(diarization && { diarized: labeledText !== null }) };
+}
+
+/**
+ * OpenRouter can answer HTTP 200 with an error in the body. Measured
+ * 2026-12-06: a 90-minute MAI request returned
+ * `{"error":{"message":"Provider returned 524","code":524}}` with status 200
+ * after 162 s. Treated as the status it names, so the HQ job retries a
+ * provider timeout instead of failing it as a malformed response.
+ */
+function throwIfErrorEnvelope(body: Record<string, unknown>): void {
+  const error = body["error"];
+  if (!isRecord(error) || typeof error["code"] !== "number") return;
+  const status = error["code"];
+  throw new OpenRouterApiError(
+    { status, statusText: "(error in a 200 response)", details: JSON.stringify(error) },
+    { permanent: isPermanentOpenRouterError(status), code: `http_${String(status)}`, cause: body },
+  );
 }
 
 /**
