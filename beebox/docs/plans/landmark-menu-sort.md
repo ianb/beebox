@@ -36,9 +36,11 @@ search feature this control sits beside.
 ### Right place, right time
 
 The control appears in the "Switch to" header row, next to the search button,
-and only when that button appears (more than 15 landmarks; the boxholder lowered it from 20 on 2026-12-06). It is a small
-select labeled "Sort" with four options: **Recent chat** (default), **Recent
-files**, **Name**, **Folder**. The choice is remembered per box in this
+and only when that button appears (more than 15 landmarks; the boxholder lowered it from 20 on 2026-12-06). It is a
+borderless sort icon that opens a row of four choices, each an icon with a
+word under it: a chat bubble for **Recent chat** (default), a clock for
+**Recent files**, "A–Z" for **Name**, "/a–z" for **Folder**. Picking one
+closes the row. The choice is remembered per box in this
 browser. With 15 or fewer landmarks there is no control and the list is in
 recent-chat order, whatever was stored before.
 
@@ -129,7 +131,8 @@ computed in the client); `LandmarkList` gains `order` and `fileActivity` props
   Both are the same literal; this plan names it once (`LANDMARK_SEARCH_MIN`)
   and uses it in both places and for the sort control. The boxholder then
   lowered it to 15 (2026-12-06), which moves search with it.
-- `SelectField` with `hideLabel`, `src/frontend/src/components/ui/fields/field.tsx:239`. Reused.
+- `Button` (`intent="ghost"`, icon-only) for the sort icon, as the search
+  button beside it already is (`PlacePill-panels.tsx`). Reused.
 - The switch menu is `<Menu kind="navigation">` (`PlacePill.tsx`), "a list of
   links, whose rows carry no menu role" (`Menu.tsx:44`), so a select inside it
   does not fight menu arrow-key handling.
@@ -218,8 +221,9 @@ were run against two real boxes (see Track A).
   described in the Design.
 - **Persistence:** `landmark-order-pref.ts`: key `landmark-menu-order:<boxSlug>`,
   read/write with try/catch, default `chat`, unknown values read as `chat`.
-- **UI:** `PlacePill-panels.tsx` header row: `SelectField hideLabel label="Sort landmarks"`
-  (`id="bbx-switch-menu-landmark-sort"`) before the search button, when
+- **UI:** `PlacePill-order.tsx`: `SortToggle` (`id="bbx-switch-menu-landmark-order"`)
+  in the header row before the search button, and `OrderChoices` (four
+  `aria-pressed` buttons) below the header while it is open, when
   `landmarks.length > LANDMARK_SEARCH_MIN`. `LandmarkList` takes the ordered
   rows; Folder rows get `padding-left` by depth (capped at 4 steps); depth is
   0 while a query is active.
@@ -228,7 +232,6 @@ were run against two real boxes (see Track A).
   effective order (above the threshold). Each mount refetches in the
   background over cached data. No idle prefetch.
 - **Depends on:** the threshold literals quoted above (both read by me).
-  `SelectField` renders a native `<select>` (`field.tsx:262`).
 - **First chunk:** `landmark-order.ts` + test.
 
 ## Could this be simpler?
@@ -332,3 +335,7 @@ menu instead of the first-open latch, no idle prefetch; cache keyed by the
 resolved SHA with rejected entries evicted; `-z` parsing and max timestamp;
 parent walk against a `Set` and a stable input key; rows stay usable while
 the order loads; Name sorts every row, folder depth counts distinct ancestors.
+
+
+Round 3 and later: the boxholder replaced the select with the sort icon
+(2026-12-06), and lowered the threshold from 20 to 15.
