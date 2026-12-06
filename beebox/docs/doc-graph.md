@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-06T18:52:00Z
-Total documents: 766
+Generated: 2026-12-06T21:39:16Z
+Total documents: 767
 
 ## Issues
 
@@ -135,6 +135,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -908,6 +910,7 @@ Referenced by:
 - ../research/aibrush/monotony-experiment.md:3 (link) — Dated 2026-11-23. This experiment tests candidate 1 of the [aibrush survey](README.md) (the monotony mirror) as a debug
 - ../research/backend-alternatives/2026-07-18-sdk-coupling-audit.md:7 (link) — architecture framing in the first-pass [README](README.md)). This is a code-reading
 - ../research/backend-alternatives/2026-07-18-synthesis.md:6 (link) — *2026-07-18. Supersedes the first-pass [README](README.md) analysis (kept as a record
+- ../research/canvas-loop-anime-figure/drawing-from-references.md:3 (link) — Dated snapshot, 2026-12-06. Follows the anime-figure notes ([README](README.md)). An agent (Opus 5.5) drew familiar subj
 - ../research/claude-elixir-phoenix/authoring-craft.md:3 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
 - ../research/claude-elixir-phoenix/enforcement-and-hooks.md:6 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
 - ../research/claude-elixir-phoenix/measurement.md:3 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
@@ -13532,14 +13535,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 
