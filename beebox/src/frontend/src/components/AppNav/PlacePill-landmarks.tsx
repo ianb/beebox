@@ -8,6 +8,7 @@ import { CardMark } from "../ui/CardMark";
 import { useIsomorphicLayoutEffect } from "../../hooks/use-isomorphic-layout-effect";
 import { isComposing } from "../../lib/ime";
 import { StatusMessage } from "../ui/StatusMessage";
+import { isLargeLandmarkList, orderLandmarks, type LandmarkOrder, type OrderedEntry } from "./landmark-order";
 
 /** One landmark row's data — the subset of `chat.byLandmark` this menu reads. */
 export interface SwitchLandmark {
@@ -24,6 +25,21 @@ export interface SwitchLandmark {
 function FreshCount({ count }: { count: number }) {
   if (count === 0) return null;
   return <span className="ml-auto shrink-0 text-xs text-warm-700 tabular-nums">{count}</span>;
+}
+
+/** Indent steps shown; deeper rows stay at this step so labels keep their room. */
+const MAX_INDENT = 4;
+
+function indentStyle(depth: number): { paddingLeft: string } | undefined {
+  return depth === 0 ? undefined : { paddingLeft: `${Math.min(depth, MAX_INDENT) * 0.875}rem` };
+}
+
+function FolderHeader({ label, depth }: { label: string; depth: number }) {
+  return (
+    <div className="px-3 pt-2 pb-0.5 text-xs text-warm-600 truncate" style={indentStyle(depth)}>
+      <span aria-hidden>📁 </span>{label}/
+    </div>
+  );
 }
 
 function handleSearchKeyDown(event: ReactKeyboardEvent<HTMLInputElement>, {
@@ -108,6 +124,9 @@ export function LandmarkList({
   onSelectLandmark,
   searchOpen,
   onCancelSearch,
+  order,
+  latest,
+  orderStatus,
 }: {
   landmarks: SwitchLandmark[] | null;
   failed: boolean;
@@ -117,12 +136,18 @@ export function LandmarkList({
   onSelectLandmark: (dir: string) => void;
   searchOpen: boolean;
   onCancelSearch: () => void;
+  /** The row order; the caller resolves it to `chat` on a small list. */
+  order: LandmarkOrder;
+  /** Newest file change by landmark dir, for the `files` order. */
+  latest: Readonly<Record<string, number>> | undefined;
+  /** One line above the rows while the order is loading or has failed. */
+  orderStatus: { text: string; busy: boolean } | null;
 }) {
   const [query, setQuery] = useState("");
   const queryRef = useRef("");
   const searchRef = useRef<HTMLInputElement>(null);
   const { mobileViewport, visibleViewport } = useSearchViewport(searchOpen);
-  const searchable = landmarks !== null && landmarks.length > 20;
+  const searchable = isLargeLandmarkList(landmarks);
 
   useIsomorphicLayoutEffect(() => {
     if (!searchOpen) {
@@ -143,9 +168,15 @@ export function LandmarkList({
     queryRef.current = value;
     setQuery(value);
   };
-  const visibleLandmarks = !searchable || normalizedQuery === ""
-    ? landmarks
-    : landmarks.filter((landmark) => `${landmark.label}\n${landmark.dir}`.toLocaleLowerCase().includes(normalizedQuery));
+  const ordered = orderLandmarks(landmarks, { order, latest });
+  // A query filters out parent rows and folders, so matches show flat, in order.
+  const entries: OrderedEntry[] = !searchable || normalizedQuery === ""
+    ? ordered
+    : ordered.flatMap((entry) => entry.kind === "landmark"
+      && `${entry.landmark.label}\n${entry.landmark.dir}`.toLocaleLowerCase().includes(normalizedQuery)
+      ? [{ ...entry, depth: 0 }]
+      : []);
+  const visibleLandmarks = entries.flatMap((entry) => (entry.kind === "landmark" ? [entry.landmark] : []));
 
   const searchField = searchable && searchOpen ? (
     <div className="px-3 py-2" role="none">
@@ -165,12 +196,15 @@ export function LandmarkList({
 
   const rows = (
     <>
-      {visibleLandmarks.map((landmark) => {
+      {orderStatus !== null ? <StatusMessage busy={orderStatus.busy} variant="menu">{orderStatus.text}</StatusMessage> : null}
+      {entries.map((entry) => {
+        if (entry.kind === "folder") return <FolderHeader key={`folder:${entry.key}`} label={entry.label} depth={entry.depth} />;
+        const { landmark, depth } = entry;
         const current = currentDir !== null && landmark.dir === currentDir;
         return (
           <MenuItem key={landmark.path} id={landmark === visibleLandmarks[0] ? "bbx-switch-menu-landmark-first" : undefined}
             onClick={() => onSelectLandmark(landmark.dir)} active={current}>
-            <span className="flex items-center gap-2 w-full">
+            <span className="flex items-center gap-2 w-full" style={indentStyle(depth)}>
               <CardMark symbol={landmark.symbol} size="sm" boxSlug={boxSlug} fallback="📍" />
               <span className={`min-w-0 truncate${current ? " font-semibold" : ""}`}>{landmark.label}</span>
               {current ? <span className="shrink-0 text-info-dark font-semibold" aria-hidden>✓</span> : null}

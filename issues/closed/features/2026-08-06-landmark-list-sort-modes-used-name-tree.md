@@ -1,11 +1,14 @@
 ---
-title: "Landmark list menu: switch ordering between used / name / tree (per-surface pref)"
-workstream: unknown
+title: "Place menu: choose the landmark order (recent chat / recent files / name / folder)"
+workstream: landmark-sort
 area: beebox
 filed-by: agent
 discovered-in: main session — boxholder
 priority: normal
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-06):** Place menu landmark sort (recent chat, recent files, name, folder) shipped in this branch's merge; the landmarks-page part of the old proposal was dropped at the boxholder's request.
 
 > **Job to be done:** *When I open the place menu to jump to another landmark's
 > chat, sometimes I'm reaching for the one I was just in (used), sometimes I know
@@ -45,3 +48,12 @@ can keep the menu on "used" while the page stays "tree" (its current fixed mode)
 ## Audit 2026-10-22
 
 Still unbuilt: neither the menu nor the page offers used, name, or tree ordering. Pointers drifted. The place menu is now `beebox/src/frontend/src/components/AppNav/PlacePill.tsx` with rows in `PlacePill-landmarks.tsx`. It no longer reads the full `chat.byLandmark` payload (see the comment at `PlacePill.tsx:36`). The landmark page is now `beebox/src/frontend/src/components/landmarks/LandmarksList.tsx`, not `pages/landmarks/LandmarksPage.tsx`.
+
+## Direction 2026-12-06 (boxholder)
+
+The boxholder replaced the used / name / tree list with four orders for the
+place menu: recent chat (today's order, stays the default), recent file
+activity, alphabetical, and by path ("landmarks that share a superdirectory
+will show up together, and grouped"). The sort control appears only when the
+menu also offers search (more than 20 landmarks). The landmarks page is not
+part of this request. Plan: `beebox/docs/implemented-plans/landmark-menu-sort.md`.

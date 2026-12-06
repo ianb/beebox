@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-06T21:39:16Z
+Generated: 2026-12-06T22:30:51Z
 Total documents: 767
 
 ## Issues
@@ -135,8 +135,6 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -1860,6 +1858,7 @@ Referenced by:
 - docs/implemented-plans/front-door.review.md:10 (mention) — (`docs/landmarks.md`), "Also here", the stock openers and their briefing
 - docs/implemented-plans/landmark-arrival.design.md:68 (link) — This changes one line of the current definition. [`landmarks.md`](../landmarks.md)
 - docs/implemented-plans/landmark-arrival.md:140 (mention) — Authored documentation: about 230 lines (`docs/landmarks.md` rendering,
+- docs/implemented-plans/landmark-menu-sort.md:54 (mention) — (`docs/landmarks.md`, "Who writes it"), which is not the person's activity.
 - docs/implemented-plans/nav-card.md:142 (mention) — links (see `docs/landmarks.md`).
 - docs/implemented-plans/open-chat-from-card.md:100 (mention) — `contextDir` chosen at the call site (`LandmarkSection.tsx:96`). `docs/landmarks.md` (per the
 - docs/implemented-plans/place-intention.md:48 (mention) — - **Line fails to parse** (multi-line, blank). The landmark fails lenient parse and shows as a parse warning on the Land
@@ -3185,7 +3184,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 52 lines | current reference
+Title: "What's new in Bee Box" | 53 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -7201,6 +7200,17 @@ References:
 - → docs/engineering-principles.md (mention)
 - → code-style.md (mention)
 - → docs/doc-graph.md (mention)
+
+#### docs/implemented-plans/landmark-menu-sort.md
+
+Title: "Place menu: choose the landmark order" | 342 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/features/2026-08-06-landmark-list-sort-modes-used-name-tree.md:59 (mention) — part of this request. Plan: `beebox/docs/implemented-plans/landmark-menu-sort.md`.
+
+References:
+- → ../issues/closed/features/2026-08-06-landmark-list-sort-modes-used-name-tree.md (frontmatter)
+- → docs/landmarks.md (mention)
 
 #### docs/implemented-plans/lazy-cli-commands.md
 
@@ -13535,21 +13545,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 

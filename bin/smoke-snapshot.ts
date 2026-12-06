@@ -155,6 +155,9 @@ export function readPlaceMenu(snapshot: string): PlaceMenuReading {
   const landmarks: LandmarkRow[] = [];
   if (start !== -1) {
     for (const line of lines.slice(start + 1)) {
+      // The sort control (PlacePill-order.tsx) renders its buttons below the
+      // header too; every control of the menu carries a bbx-switch-menu- id.
+      if (/\bid=bbx-switch-menu-/.test(line)) continue;
       // Rows are `menuitem` in a role="menu" popup and `button` in a
       // navigation-kind popup (link lists drop menu roles).
       const rawName = /\b(?:menuitem|button)\s+"([^"]*)"/.exec(line)?.[1];
