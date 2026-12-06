@@ -80,6 +80,15 @@ test("an open zigzag splits at its turn", () => {
   assert.deepEqual(ends.at(-1), [100, 100]);
 });
 
+test("a fit never strays far from its points, even when a refining step goes wrong", () => {
+  // these four points once gave a curve whose middle was hundreds of thousands of pixels away (a Newton
+  // step reversed the order of the two middle points and the fit still passed near each at its own parameter)
+  const pts: Vec2[] = [[14, 10], [20, 5], [15, 13], [19, 17]];
+  const { pts: curve } = sample(fitCurve(pts));
+  for (const q of curve) assert.ok(q[0] > 0 && q[0] < 40 && q[1] > -10 && q[1] < 30, `curve point ${q} is near the input`);
+  for (const p of pts) assert.ok(nearest(p, curve) <= 2.6, `point ${p} is on the curve`);
+});
+
 test("degenerate input gives no commands or a straight segment, never NaN", () => {
   assert.deepEqual(fitCurve([]), []);
   assert.deepEqual(fitCurve([[3, 3], [3, 3], [3, 3]], { closed: true }), []);

@@ -1,6 +1,6 @@
 // cli partmap: a part map read into pieces, outlines and a rig, from synthetic pictures.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,6 +9,7 @@ import { Canvas, loadImage, Path2D } from "@napi-rs/canvas";
 import type { SKRSContext2D } from "@napi-rs/canvas";
 import type { PathCommand } from "../../../src/core/paint.js";
 import { partmap, summary } from "../../../src/headless/partmap/cut-pieces.js";
+import { absorbSpecks } from "../../../src/headless/partmap/pixels.js";
 import type { PartmapResult } from "../../../src/headless/partmap/cut-pieces.js";
 
 type Draw = (ctx: SKRSContext2D) => void;
@@ -207,4 +208,86 @@ test("the summary warns when the map and the picture do not line up", async () =
   const m = fixture([200, 200], { image: rects([["#c08060", 0, 0, 100, 100]]), map: rects([["#0000ff", 60, 60, 100, 100]]), labels: { body: { color: "#0000ff" } } });
   const text = summary(await run(m)).join("\n");
   assert.match(text, /warning: the map's silhouette and the image's differ/u);
+});
+
+test("a one-pixel hole stays in the outline", async () => {
+  const draw: Draw = (ctx) => {
+    ctx.fillStyle = "#0000ff";
+    ctx.fillRect(10, 10, 24, 24);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(20, 20, 1, 1);
+  };
+  const m = fixture([50, 50], { image: draw, map: draw, labels: { tile: { color: "#0000ff" } } });
+  const r = await run(m);
+  assert.equal(r.parts[0]?.holes, 1);
+  const path = (await load(m)).PARTS["tile"]?.path ?? [];
+  const canvas = new Canvas(50, 50);
+  const ctx = canvas.getContext("2d");
+  const p = new Path2D();
+  for (const c of path) {
+    if (c[0] === "move") p.moveTo(c[1], c[2]);
+    else if (c[0] === "line") p.lineTo(c[1], c[2]);
+    else if (c[0] === "bezier") p.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "close") p.closePath();
+  }
+  ctx.fill(p, "nonzero");
+  assert.equal(ctx.getImageData(20, 20, 1, 1).data[3], 0, "the hole is empty");
+  assert.equal(ctx.getImageData(15, 15, 1, 1).data[3], 255);
+});
+
+test("a run that fails writes nothing into the output directory", async () => {
+  const three = rects([["#0000ff", 10, 10, 30, 30], ["#ff0000", 100, 10, 30, 30]]);
+  const m = fixture([200, 200], { image: three, map: three, labels: { a: { color: "#0000ff" }, b: { color: "#ff0000", parent: "a" } } });
+  const out = join(m.dir, "out");
+  mkdirSync(out);
+  await assert.rejects(run(m), /no pixel of "b"/u);
+  assert.deepEqual(readdirSync(out), []);
+});
+
+test("a piece keeps the source pixel's alpha", async () => {
+  const sq = rects([["#0000ff", 10, 10, 20, 20]]);
+  const m = fixture([50, 50], { image: sq, map: sq, labels: { sq: { color: "#0000ff" } } });
+  const half = new Canvas(50, 50);
+  const hctx = half.getContext("2d");
+  hctx.fillStyle = "rgba(200, 100, 50, 0.5)";
+  hctx.fillRect(10, 10, 1, 1);
+  hctx.fillStyle = "#c86432";
+  hctx.fillRect(11, 10, 19, 1);
+  hctx.fillRect(10, 11, 20, 19);
+  writeFileSync(m.image, half.encodeSync("png"));
+  await run(m);
+  const piece = await loadImage(join(m.dir, "out", "piece-sq.png"));
+  const c = new Canvas(20, 20);
+  c.getContext("2d").drawImage(piece, 0, 0);
+  const a = c.getContext("2d").getImageData(0, 0, 1, 1).data[3] ?? 0;
+  assert.ok(a > 100 && a < 150, `alpha ${a}`);
+  assert.equal(c.getContext("2d").getImageData(5, 5, 1, 1).data[3], 255);
+});
+
+test("an opaque subject touching the corner of a transparent picture still matches its map", async () => {
+  const map = rects([["#0000ff", 0, 0, 20, 20]]);
+  const m = fixture([60, 60], { image: map, map, labels: { sq: { color: "#0000ff" } } });
+  const img = new Canvas(60, 60);
+  const ictx = img.getContext("2d");
+  ictx.fillStyle = "#000000";
+  ictx.fillRect(0, 0, 20, 20);
+  writeFileSync(m.image, img.encodeSync("png"));
+  const r = await run(m);
+  assert.equal(r.overlap, 1);
+});
+
+test("specks only join parts that stay: AA.AB.BB with min-area 1 drops both specks", () => {
+  const cls = Int16Array.from([0, 0, -1, 0, 1, -1, 1, 1]);
+  absorbSpecks(cls, { grid: { w: 8, h: 1 }, minArea: 1 });
+  assert.deepEqual([...cls], [0, 0, -1, -1, -1, -1, 1, 1]);
+});
+
+test("colors exactly twice the tolerance apart are refused", async () => {
+  const m = fixture([50, 50], { ...FIGURE, labels: { pale: { color: "#ffff87" } } });
+  await assert.rejects(run(m), /"pale" \(#ffff87\) and white/u);
+});
+
+test("parents named for only some parts are refused, with the rig rule in the message", async () => {
+  const m = fixture([200, 200], { ...FIGURE, labels: { body: { color: "#0000ff" }, arm: { color: "#ff0000" }, leg: { color: "#00ff00", parent: "body" } } });
+  await assert.rejects(run(m), /at least two parts and a parent for every part but one/u);
 });

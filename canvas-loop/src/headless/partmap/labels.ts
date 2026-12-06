@@ -45,15 +45,15 @@ export function parseLabels(json: unknown): Label[] {
   return labels;
 }
 
-/** Refuse a palette (labels plus white) with two colors closer than twice the tolerance: a pixel could not be told to belong to one. */
+/** Refuse a palette (labels plus white) with two colors at most twice the tolerance apart (classification includes the boundary): a pixel could not be told to belong to one. */
 export function checkPalette(...args: [labels: readonly Label[], tolerance: number]): void {
   const [labels, tolerance] = args;
   const all = [...labels.map((l) => ({ name: `"${l.id}" (${l.hex})`, rgb: l.rgb })), { name: "white (#ffffff, the background)", rgb: WHITE }];
   for (const [i, a] of all.entries()) {
     for (const b of all.slice(i + 1)) {
       const d = distance(a.rgb, b.rgb);
-      if (d < 2 * tolerance) {
-        throw new PartmapError({ detail: `colors of ${a.name} and ${b.name} are ${d.toFixed(1)} apart, closer than 2 × tolerance (${2 * tolerance}); pick colors further apart or lower --tolerance` });
+      if (d <= 2 * tolerance) {
+        throw new PartmapError({ detail: `colors of ${a.name} and ${b.name} are ${d.toFixed(1)} apart, within 2 × tolerance (${2 * tolerance}) of each other; pick colors further apart or lower --tolerance` });
       }
     }
   }
@@ -61,7 +61,8 @@ export function checkPalette(...args: [labels: readonly Label[], tolerance: numb
 
 /**
  * The labels in rig order (parents before children, the root first), or undefined when no label names a
- * parent. Either no label names a parent or every label but one (the root) does.
+ * parent. A rig needs at least two parts and a parent named for every part but one (the root); naming
+ * parents any other way is an error.
  */
 export function rigOrder(labels: readonly Label[]): Label[] | undefined {
   const named = labels.filter((l) => l.parent !== undefined);
@@ -72,7 +73,7 @@ export function rigOrder(labels: readonly Label[]): Label[] | undefined {
   }
   const roots = labels.filter((l) => l.parent === undefined);
   if (roots.length !== 1) {
-    throw new PartmapError({ detail: `a rig needs a parent for every part but one (the root); ${roots.length} parts name none (${roots.map((r) => r.id).join(", ")}). Name a parent for each, or for none to skip the rig` });
+    throw new PartmapError({ detail: `a rig needs at least two parts and a parent for every part but one (the root); ${roots.length} parts name none (${roots.map((r) => r.id).join(", ")}). Name a parent for each, or for none to skip the rig` });
   }
   const order = [...roots];
   for (let i = 0; i < order.length; i++) {

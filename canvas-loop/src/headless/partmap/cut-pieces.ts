@@ -7,7 +7,7 @@ import { Canvas, loadImage } from "@napi-rs/canvas";
 import { fitCurve } from "../../core/fit-curve.js";
 import type { PathCommand, Vec2 } from "../../core/paint.js";
 import { PartmapError } from "../errors.js";
-import { signedArea, traceLoops } from "./contours.js";
+import { signedArea, traceCracks, traceLoops } from "./contours.js";
 import { dataModule } from "./data-module.js";
 import type { PartRecord, RigRecord } from "./data-module.js";
 import { checkPalette, parseLabels, rigOrder } from "./labels.js";
@@ -40,6 +40,8 @@ export interface PartmapResult {
   readonly out: string;
   readonly parts: readonly PartReport[];
   readonly unknown: number;
+  /** The rig's root part; undefined when no rig was written. */
+  readonly rigRoot: string | undefined;
   /** Intersection over union of the map's silhouette and the image's. */
   readonly overlap: number;
   readonly files: readonly string[];
@@ -131,16 +133,61 @@ function shifted(...args: [cmd: PathCommand, dx: number, dy: number]): PathComma
   }
 }
 
+/** Twice-sampled area of a fitted closed loop: each bezier is flattened to 8 segments. */
+function fittedArea(cmds: readonly PathCommand[]): number {
+  const pts: Vec2[] = [];
+  let cur: Vec2 = [0, 0];
+  for (const c of cmds) {
+    if (c[0] === "move" || c[0] === "line") {
+      cur = [c[1], c[2]];
+      pts.push(cur);
+    } else if (c[0] === "bezier") {
+      const [x0, y0] = cur;
+      for (let k = 1; k <= 8; k++) {
+        const t = k / 8, u = 1 - t;
+        pts.push([u ** 3 * x0 + 3 * u * u * t * c[1] + 3 * u * t * t * c[3] + t ** 3 * c[5], u ** 3 * y0 + 3 * u * u * t * c[2] + 3 * u * t * t * c[4] + t ** 3 * c[6]]);
+      }
+      cur = [c[5], c[6]];
+    }
+  }
+  return signedArea(pts);
+}
+
+const centroid = (loop: readonly Vec2[]): Vec2 => [loop.reduce((n, p) => n + p[0], 0) / loop.length, loop.reduce((n, p) => n + p[1], 0) / loop.length];
+
+/** The pixel-edge loop that stands for a traced loop: same winding, centroid within 2 px, nearest area. */
+function crackLoopFor(...args: [loop: readonly Vec2[], cracks: readonly (readonly Vec2[])[]]): readonly Vec2[] {
+  const [loop, cracks] = args;
+  const [cx, cy] = centroid(loop), want = signedArea(loop);
+  const near = cracks.filter((c) => Math.sign(signedArea(c)) === Math.sign(want) && Math.hypot(centroid(c)[0] - cx, centroid(c)[1] - cy) <= 2);
+  return near.toSorted((a, b) => Math.abs(signedArea(a) - want) - Math.abs(signedArea(b) - want))[0] ?? loop;
+}
+
+/**
+ * One traced loop as path commands: the fitted curve, unless fitting changed the loop's winding or shrank its
+ * area below half (a one-pixel hole fits to a zero-area cubic and would vanish from the fill); then the same
+ * loop along the pixel edges, as lines, so the fill still covers exactly the mask's pixels there.
+ */
+function loopCommands(...args: [loop: readonly Vec2[], cracks: () => readonly (readonly Vec2[])[]]): PathCommand[] {
+  const [loop, cracks] = args;
+  const traced = signedArea(loop), fitted = fitCurve(loop, { closed: true, tolerance: OUTLINE_TOLERANCE });
+  const area = fittedArea(fitted);
+  if (fitted.length > 0 && Math.sign(area) === Math.sign(traced) && Math.abs(area) >= Math.abs(traced) / 2) return fitted;
+  const exact = crackLoopFor(loop, cracks());
+  return [...exact.map((p, k): PathCommand => [k === 0 ? "move" : "line", p[0], p[1]]), ["close"]];
+}
+
 /** The part's outline in source pixels (every loop, holes included) and how many of the loops are holes. */
 function outline(...args: [pixels: readonly number[], input: { w: number; box: Box }]): { path: PathCommand[]; holes: number } {
   const [pixels, { w, box }] = args;
   const data = new Uint8Array(box.w * box.h);
   for (const i of pixels) data[(Math.floor(i / w) - box.y) * box.w + (i % w) - box.x] = 1;
-  const path: PathCommand[] = [];
-  let holes = 0;
-  for (const loop of traceLoops({ w: box.w, h: box.h, data })) {
+  const path: PathCommand[] = [], mask = { w: box.w, h: box.h, data };
+  let holes = 0, cracks: (readonly Vec2[])[] | undefined;
+  const lazyCracks = (): readonly (readonly Vec2[])[] => (cracks ??= traceCracks(mask));
+  for (const loop of traceLoops(mask)) {
     if (signedArea(loop) < 0) holes++;
-    for (const cmd of fitCurve(loop, { closed: true, tolerance: OUTLINE_TOLERANCE })) path.push(shifted(cmd, box.x, box.y));
+    for (const cmd of loopCommands(loop, lazyCracks)) path.push(shifted(cmd, box.x, box.y));
   }
   return { path, holes };
 }
@@ -152,7 +199,7 @@ function pieceImage(...args: [rgba: Uint8ClampedArray, input: { pixels: readonly
   const out = ctx.createImageData(box.w, box.h);
   for (const i of pixels) {
     const o = ((Math.floor(i / w) - box.y) * box.w + (i % w) - box.x) * 4;
-    out.data.set([rgba[i * 4] ?? 0, rgba[i * 4 + 1] ?? 0, rgba[i * 4 + 2] ?? 0, 255], o);
+    out.data.set([rgba[i * 4] ?? 0, rgba[i * 4 + 1] ?? 0, rgba[i * 4 + 2] ?? 0, rgba[i * 4 + 3] ?? 255], o);
   }
   ctx.putImageData(out, 0, 0);
   return canvas.encodeSync("png");
@@ -244,27 +291,28 @@ export async function partmap(options: PartmapOptions): Promise<PartmapResult> {
   requirePixels(labels, pixelsOf);
 
   const out = resolve(options.out ?? join(dirname(options.map), `${basename(options.map, extname(options.map))}-parts`));
-  mkdirSync(out, { recursive: true });
-  const records: PartRecord[] = [], reports: PartReport[] = [], files: string[] = [];
+  const records: PartRecord[] = [], reports: PartReport[] = [], pieces: [string, Buffer][] = [];
   const counts = new Map<number, number>();
   for (const c of components(cls, grid)) counts.set(c.part, (counts.get(c.part) ?? 0) + 1);
   for (const [k, l] of labels.entries()) {
     const pixels = pixelsOf[k] ?? [], box = boxOf(pixels, grid.w), { path, holes } = outline(pixels, { w: grid.w, box });
     records.push({ id: l.id, path, color: medianColor(img.rgba, pixels), box, area: pixels.length });
     reports.push({ id: l.id, pixels: pixels.length, components: counts.get(k) ?? 0, holes, pivot: undefined });
-    const file = join(out, `piece-${l.id}.png`);
-    writeFileSync(file, pieceImage(img.rgba, { pixels, w: grid.w, box }));
-    files.push(file);
+    pieces.push([join(out, `piece-${l.id}.png`), pieceImage(img.rgba, { pixels, w: grid.w, box })]);
   }
   const rig = order === undefined ? undefined : buildRig(order, { labels, cls, grid, pixelsOf });
-  const dataFile = join(out, "partmap-data.ts");
-  writeFileSync(dataFile, dataModule(records, rig));
-  files.push(dataFile);
+  const dataFile = join(out, "partmap-data.ts"), moduleText = dataModule(records, rig);
+  // Everything is built and checked; only now touch the output directory, so a failed run leaves it as it was.
+  mkdirSync(out, { recursive: true });
+  const files = [...pieces.map(([file]) => file), dataFile];
+  for (const [file, bytes] of pieces) writeFileSync(file, bytes);
+  writeFileSync(dataFile, moduleText);
   const mapSilhouette = Uint8Array.from(cls, (c) => (c >= 0 ? 1 : 0));
   return {
     out,
     parts: reports.map((r) => ({ ...r, pivot: rig?.find((p) => p.id === r.id)?.pivot })),
     unknown,
+    rigRoot: order?.[0]?.id,
     overlap: overlap(mapSilhouette, imageSilhouette(img.rgba, grid)),
     files,
   };
@@ -273,6 +321,7 @@ export async function partmap(options: PartmapOptions): Promise<PartmapResult> {
 /** The lines `cli partmap` prints. */
 export function summary(result: PartmapResult): string[] {
   const lines = [`${result.out} — ${result.parts.length} parts`];
+  lines.push(result.rigRoot === undefined ? "rig: none (written only when there are two or more parts and every part but one names a parent)" : `rig: written, root "${result.rigRoot}"`);
   for (const p of result.parts) {
     const pivot = p.pivot === undefined ? "" : `, pivot (${p.pivot[0]}, ${p.pivot[1]})`;
     lines.push(`  ${p.id}: ${p.pixels} px, ${p.components} component${p.components === 1 ? "" : "s"}, ${p.holes} hole${p.holes === 1 ? "" : "s"}${pivot}`);

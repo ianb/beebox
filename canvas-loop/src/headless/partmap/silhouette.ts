@@ -16,26 +16,27 @@ function channelMedian(values: readonly number[]): number {
   return sorted[Math.floor(sorted.length / 2)] ?? 255;
 }
 
-/** The background: the median color of the four corner squares. */
-function backgroundColor(...args: [rgba: Uint8ClampedArray, grid: Grid]): Rgb {
-  const [rgba, { w, h }] = args;
+/** The pixels of the four corner squares. */
+function cornerPixels({ w, h }: Grid): number[] {
   const s = Math.max(1, Math.min(CORNER, Math.floor(w / 4), Math.floor(h / 4)));
-  const px: Rgb[] = [];
+  const idx: number[] = [];
   for (const [x0, y0] of [[0, 0], [w - s, 0], [0, h - s], [w - s, h - s]] as const) {
-    for (let y = y0; y < y0 + s; y++) for (let x = x0; x < x0 + s; x++) px.push(rgbAt(rgba, y * w + x));
+    for (let y = y0; y < y0 + s; y++) for (let x = x0; x < x0 + s; x++) idx.push(y * w + x);
   }
-  return [channelMedian(px.map((p) => p[0])), channelMedian(px.map((p) => p[1])), channelMedian(px.map((p) => p[2]))];
+  return idx;
 }
 
-/** 1 where the picture differs from its background. A mostly transparent picture counts its opaque pixels instead. */
+/** 1 where the picture differs from its background (the median color of the four corner squares). When most corner pixels are transparent, the opaque pixels are the picture instead. */
 export function imageSilhouette(...args: [rgba: Uint8ClampedArray, grid: Grid]): Uint8Array {
   const [rgba, grid] = args;
   const n = grid.w * grid.h, out = new Uint8Array(n);
-  const corner = rgba[3] ?? 255;
-  const bg = backgroundColor(rgba, grid);
+  const corners = cornerPixels(grid);
+  const clear = corners.filter((i) => (rgba[i * 4 + 3] ?? 255) < 128).length * 2 > corners.length;
+  const px = corners.map((i) => rgbAt(rgba, i));
+  const bg: Rgb = [channelMedian(px.map((p) => p[0])), channelMedian(px.map((p) => p[1])), channelMedian(px.map((p) => p[2]))];
   for (let i = 0; i < n; i++) {
     const opaque = (rgba[i * 4 + 3] ?? 255) >= 128;
-    out[i] = opaque && (corner < 128 || distance(rgbAt(rgba, i), bg) > DIFFERS) ? 1 : 0;
+    out[i] = opaque && (clear || distance(rgbAt(rgba, i), bg) > DIFFERS) ? 1 : 0;
   }
   return out;
 }

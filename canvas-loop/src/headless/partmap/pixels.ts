@@ -110,14 +110,14 @@ export function components(...args: [cls: Int16Array, grid: Grid]): Component[] 
   return out;
 }
 
-/** The part (not the background) most of the 8-neighbors of these pixels belong to, other than their own; undefined when they touch none. */
-function mostTouched(...args: [cls: Int16Array, input: { grid: Grid; comp: Component }]): number | undefined {
-  const [cls, { grid, comp }] = args;
+/** The part (not the background) most of the 8-neighbors of these pixels belong to among the retained pixels, other than their own; undefined when they touch none. */
+function mostTouched(...args: [cls: Int16Array, input: { grid: Grid; comp: Component; kept: Uint8Array }]): number | undefined {
+  const [cls, { grid, comp, kept }] = args;
   const tally = new Map<number, number>();
   for (const i of comp.pixels) {
     for (const n of neighbors8(grid, i)) {
       const c = cls[n] ?? BACKGROUND;
-      if (c >= 0 && c !== comp.part) tally.set(c, (tally.get(c) ?? 0) + 1);
+      if (c >= 0 && c !== comp.part && kept[n] === 1) tally.set(c, (tally.get(c) ?? 0) + 1);
     }
   }
   let best: number | undefined, bestN = 0;
@@ -127,17 +127,21 @@ function mostTouched(...args: [cls: Int16Array, input: { grid: Grid; comp: Compo
 
 /**
  * Give each component of at most `minArea` pixels (other than its part's largest) to the part it touches
- * most, or to the background when it touches none. Returns how many components moved.
+ * most among the components that stay, or to the background when it touches none (a speck never joins
+ * another speck that is itself dropped). Returns how many components moved.
  */
 export function absorbSpecks(...args: [cls: Int16Array, input: { grid: Grid; minArea: number }]): number {
   const [cls, { grid, minArea }] = args;
   const comps = components(cls, grid);
   const largest = new Map<number, number>();
   for (const c of comps) largest.set(c.part, Math.max(largest.get(c.part) ?? 0, c.pixels.length));
+  const isSpeck = (c: Component): boolean => c.pixels.length <= minArea && c.pixels.length !== largest.get(c.part);
+  const kept = new Uint8Array(cls.length);
+  for (const comp of comps) if (!isSpeck(comp)) for (const i of comp.pixels) kept[i] = 1;
   let moved = 0;
   for (const comp of comps) {
-    if (comp.pixels.length > minArea || comp.pixels.length === largest.get(comp.part)) continue;
-    const target = mostTouched(cls, { grid, comp }) ?? BACKGROUND;
+    if (!isSpeck(comp)) continue;
+    const target = mostTouched(cls, { grid, comp, kept }) ?? BACKGROUND;
     for (const i of comp.pixels) cls[i] = target;
     moved++;
   }

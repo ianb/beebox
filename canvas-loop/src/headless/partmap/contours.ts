@@ -92,3 +92,62 @@ export function traceLoops(mask: Mask): Vec2[][] {
   }
   return loops;
 }
+
+const CORNER_KEY = 1 << 16;
+const cornerKey = (...args: [x: number, y: number]): number => args[1] * CORNER_KEY + args[0];
+const cornerPoint = (key: number): Vec2 => [key % CORNER_KEY, Math.floor(key / CORNER_KEY)];
+
+/** Directed pixel-edge segments of the boundary (foreground on the right), by start corner. */
+function crackEdges(mask: Mask): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  const add = (...e: [a: number, b: number]): void => void out.set(e[0], [...(out.get(e[0]) ?? []), e[1]]);
+  for (let y = 0; y < mask.h; y++) {
+    for (let x = 0; x < mask.w; x++) {
+      if (at(mask, x, y) === 0) continue;
+      if (at(mask, x, y - 1) === 0) add(cornerKey(x, y), cornerKey(x + 1, y));
+      if (at(mask, x + 1, y) === 0) add(cornerKey(x + 1, y), cornerKey(x + 1, y + 1));
+      if (at(mask, x, y + 1) === 0) add(cornerKey(x + 1, y + 1), cornerKey(x, y + 1));
+      if (at(mask, x - 1, y) === 0) add(cornerKey(x, y + 1), cornerKey(x, y));
+    }
+  }
+  return out;
+}
+
+/** Among the edges leaving a corner, the one that turns most to the right of the way we came (it hugs the foreground pixel on our right). */
+function takeEdge(...args: [edges: Map<number, number[]>, input: { at: number; from: number | undefined }]): number | undefined {
+  const [edges, { at: corner, from }] = args;
+  const options = edges.get(corner) ?? [];
+  if (options.length === 0) return undefined;
+  const [cx, cy] = cornerPoint(corner), [fx, fy] = from === undefined ? [cx - 1, cy] : cornerPoint(from);
+  const [dx, dy] = [cx - fx, cy - fy];
+  const turn = (to: number): number => {
+    const [tx, ty] = cornerPoint(to);
+    return (tx - cx) * -dy + (ty - cy) * dx;
+  };
+  const best = options.toSorted((a, b) => turn(b) - turn(a))[0];
+  edges.set(corner, options.filter((o) => o !== best));
+  return best;
+}
+
+/**
+ * The same loops as `traceLoops` along the pixel edges instead of through edge midpoints: the polygons cover
+ * exactly the mask's pixels (a one-pixel hole is a unit square), at the price of staircase corners.
+ */
+export function traceCracks(mask: Mask): Vec2[][] {
+  const edges = crackEdges(mask);
+  const loops: Vec2[][] = [];
+  for (const start of [...edges.keys()]) {
+    for (let first = takeEdge(edges, { at: start, from: undefined }); first !== undefined; first = takeEdge(edges, { at: start, from: undefined })) {
+      const loop: Vec2[] = [cornerPoint(start)];
+      let prev = start, cur: number | undefined = first;
+      while (cur !== undefined && cur !== start) {
+        loop.push(cornerPoint(cur));
+        const following: number | undefined = takeEdge(edges, { at: cur, from: prev });
+        prev = cur;
+        cur = following;
+      }
+      loops.push(loop);
+    }
+  }
+  return loops;
+}

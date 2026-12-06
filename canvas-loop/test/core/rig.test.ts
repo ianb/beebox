@@ -58,3 +58,11 @@ test("blending goes the shorter way round", () => {
   assert.equal(mid.angles?.c, 0.5);
   assert.deepEqual(mid.offset, [5, 10]);
 });
+
+test("a piece named like an object property still gets its angle, or none", () => {
+  const rig: RigPiece[] = [{ id: "constructor", parent: null, pivot: [0, 0] }, { id: "toString", parent: "constructor", pivot: [10, 0] }];
+  for (const { matrix } of poseRig(rig, { angles: {} })) for (const v of matrix) assert.ok(Number.isFinite(v));
+  const mid = blendPose({ angles: { toString: 1 } }, { angles: {} }, 0.5);
+  assert.equal(mid.angles?.toString, 0.5);
+  assert.equal(Object.hasOwn(mid.angles ?? {}, "constructor"), false);
+});

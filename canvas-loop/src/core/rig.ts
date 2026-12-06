@@ -56,12 +56,19 @@ export function poseRig<P extends RigPiece>(rig: readonly P[], pose: RigPose): {
       if (parent === undefined) throw new SketchUsageError({ detail: `poseRig: "${piece.id}" names a parent "${parentId}" that is not in the rig` });
       base = place(parent, [...seen, piece.id]);
     }
-    const m = compose(base, turnAbout(piece.pivot, pose.angles?.[piece.id] ?? 0));
+    const m = compose(base, turnAbout(piece.pivot, angleOf(pose, piece.id)));
     placed.set(piece.id, m);
     return m;
   };
   return rig.map((piece) => ({ piece, matrix: place(piece, []) }));
 }
+
+/** A pose's angle for a piece, 0 when it has none (only its own entries: a piece named `constructor` is not inherited). */
+const angleOf = (pose: RigPose, id: string): number => {
+  const angles = pose.angles;
+  const a = angles !== undefined && Object.hasOwn(angles, id) ? angles[id] : undefined;
+  return typeof a === "number" ? a : 0;
+};
 
 /** The angle between `a` and `b`, `t` of the way, going the shorter way round. */
 const blendAngle = (...args: [a: number, b: number, t: number]): number => {
@@ -74,8 +81,8 @@ const blendAngle = (...args: [a: number, b: number, t: number]): number => {
 export function blendPose(...args: [a: RigPose, b: RigPose, t: number]): RigPose {
   const [a, b, t] = args;
   const ids = new Set([...Object.keys(a.angles ?? {}), ...Object.keys(b.angles ?? {})]);
-  const angles: Record<string, number> = {};
-  for (const id of ids) angles[id] = blendAngle(a.angles?.[id] ?? 0, b.angles?.[id] ?? 0, t);
+  // built from entries, so every id (even `__proto__`) is an own property
+  const angles: Record<string, number> = Object.fromEntries([...ids].map((id) => [id, blendAngle(angleOf(a, id), angleOf(b, id), t)]));
   const oa = a.offset ?? [0, 0], ob = b.offset ?? [0, 0];
   return { angles, offset: [oa[0] + (ob[0] - oa[0]) * t, oa[1] + (ob[1] - oa[1]) * t] };
 }

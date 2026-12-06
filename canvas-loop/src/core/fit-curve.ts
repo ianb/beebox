@@ -80,6 +80,9 @@ function reparam(...args: [p: readonly Vec2[], c: Cubic, u: readonly number[]]):
   });
 }
 
+/** Whether parameters only go up (repeated points were dropped, so equal neighbors mean a step went wrong). */
+const increasing = (u: readonly number[]): boolean => u.every((t, i) => i === 0 || t > num(u, i - 1));
+
 /** Cubics through a run of points, split where the error is worst until every point is within `tol`. */
 function fitRun(...args: [p: readonly Vec2[], tol: number, t1In?: Vec2, t2In?: Vec2]): Cubic[] {
   const [p, tol, t1In, t2In] = args;
@@ -92,11 +95,15 @@ function fitRun(...args: [p: readonly Vec2[], tol: number, t1In?: Vec2, t2In?: V
   }
   let u = chordParams(p), c = generate(p, u, t1, t2), e = maxError(p, c, u);
   for (let it = 0; e.err >= tol && it < 6 && e.err < tol * 4; it++) {
-    u = reparam(p, c, u);
+    const nu = reparam(p, c, u);
+    // a Newton step that puts the points out of order describes a different curve (one that can loop far
+    // away and still pass near each point at its own parameter): keep the last fit and split instead
+    if (!increasing(nu)) break;
+    u = nu;
     c = generate(p, u, t1, t2);
     e = maxError(p, c, u);
   }
-  if (e.err < tol) return [c];
+  if (e.err < tol && increasing(u)) return [c];
   const s = Math.max(1, Math.min(p.length - 2, e.at)), tc = unit(sub(pt(p, s - 1), pt(p, s + 1)));
   return [...fitRun(p.slice(0, s + 1), tol, t1, tc), ...fitRun(p.slice(s), tol, mul(tc, -1), t2)];
 }

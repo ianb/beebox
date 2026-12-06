@@ -89,8 +89,9 @@ optionally, its parent: `{ "body": { "color": "#0000FF" }, "arm": { "color": "#F
 It writes `piece-<id>.png` (the image's pixels inside the part, cropped to
 its box) and `partmap-data.ts`, a module a sketch imports: per part its
 outline as path commands in source pixels (holes included), its median
-color in the image, its box and area, and, when every part but one names
-a parent, `RIG`, each part's pivot where it meets its parent. It stops on
+color in the image, its box and area, and, when there are two parts or
+more and every part but one names a parent, `RIG`: each part's pivot is
+the middle of the pixels where it touches its parent (within two pixels). It stops on
 images of different sizes, a label color within twice the tolerance of
 another (or of white), a label with no pixels, or a named parent the part
 does not touch. It prints each part's pixels, pieces and holes, and the
