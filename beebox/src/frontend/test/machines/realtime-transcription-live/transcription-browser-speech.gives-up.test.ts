@@ -94,6 +94,7 @@ function segment() {
   const talk = (ms: number) => {
     for (let elapsed = 0; elapsed < ms; elapsed += 200) {
       mic.level = elapsed % 1000 === 800 ? 0.3 : 0.9;
+      // oxlint-disable-next-line unicorn/no-useless-spread -- snapshot: a tick may give up, and the cleanup's splice would cut the pass short
       for (const tick of [...ticks]) tick();
     }
   };
