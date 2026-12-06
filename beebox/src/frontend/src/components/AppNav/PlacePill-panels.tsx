@@ -21,9 +21,9 @@ import { Text } from "../ui/Text";
 import { href } from "../../lib/routing";
 import { withBase } from "../../api";
 import { trpc } from "../../lib/trpc/client";
-import { SelectField } from "../ui/fields/field";
 import { LandmarkList, type SwitchLandmark } from "./PlacePill-landmarks";
-import { isLargeLandmarkList, LANDMARK_ORDER_LABELS, LANDMARK_ORDERS, type LandmarkOrder } from "./landmark-order";
+import { isLargeLandmarkList, type LandmarkOrder } from "./landmark-order";
+import { OrderChoices, SortToggle } from "./PlacePill-order";
 import { readLandmarkOrder, writeLandmarkOrder } from "./landmark-order-pref";
 
 export type { SwitchLandmark } from "./PlacePill-landmarks";
@@ -65,12 +65,6 @@ interface SwitchMenuProps {
   onRetryLandmarks: () => void;
   problemCount: number;
   onSelectLandmark: (dir: string) => void;
-}
-
-const ORDER_OPTIONS = LANDMARK_ORDERS.map((order) => ({ value: order, label: LANDMARK_ORDER_LABELS[order] }));
-
-function isOrder(value: string): value is LandmarkOrder {
-  return ORDER_OPTIONS.some((option) => option.value === value);
 }
 
 /**
@@ -119,6 +113,7 @@ export function SwitchMenuBody(props: SwitchMenuProps): ReactNode {
   } = props;
   const [searchOpen, setSearchOpen] = useState(false);
   const order = useLandmarkOrder(boxSlug, landmarks);
+  const [choicesOpen, setChoicesOpen] = useState(false);
   // The dialog's native keydown listener depends on this callback's identity.
   const cancelSearch = useCallback(() => setSearchOpen(false), []);
   const previousSearchOpen = useRef(searchOpen);
@@ -140,18 +135,7 @@ export function SwitchMenuBody(props: SwitchMenuProps): ReactNode {
       </MenuItem>
       <MenuDivider />
       <div className="flex items-center justify-between gap-1 pr-2"><SectionHeader>Switch to</SectionHeader>
-        {order.large ? (
-          <SelectField
-            id="bbx-switch-menu-landmark-order"
-            label="Sort landmarks"
-            hideLabel
-            className="ml-auto"
-            inputClassName="w-auto px-2 py-0.5 text-xs"
-            value={order.chosen}
-            options={ORDER_OPTIONS}
-            onChange={(value) => { if (isOrder(value)) order.choose(value); }}
-          />
-        ) : null}
+        {order.large ? <span className="ml-auto"><SortToggle open={choicesOpen} onToggle={() => setChoicesOpen((open) => !open)} /></span> : null}
         {order.large ? (
           <Button
             id="bbx-switch-menu-landmark-search-toggle"
@@ -165,6 +149,9 @@ export function SwitchMenuBody(props: SwitchMenuProps): ReactNode {
           />
         ) : null}
       </div>
+      {order.large && choicesOpen ? (
+        <OrderChoices order={order.chosen} onChoose={(next) => { order.choose(next); setChoicesOpen(false); }} />
+      ) : null}
       <LandmarkList
         landmarks={landmarks}
         failed={landmarksFailed}

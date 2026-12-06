@@ -90,7 +90,7 @@ void test("The box row opens the box screen.", async (t) => {
 // ## The sort control comes with search
 //
 // More than 15 landmarks and the "Switch to" header offers search and a
-// sort select (plan:landmark-menu-sort); at 15 or fewer it offers neither,
+// sort button (plan:landmark-menu-sort); at 15 or fewer it offers neither,
 // and the list stays in recent-chat order. The boxholder lowered the
 // threshold from 20 to 15 on 2026-12-06.
 void test("The sort control appears only when search does.", async (t) => {
@@ -102,14 +102,11 @@ void test("The sort control appears only when search does.", async (t) => {
       boxSlug: "test1", boxName: "Test box", currentDir: null, landmarks: many, landmarksFailed: false,
       onRetryLandmarks: noop, problemCount: 0, onSelectLandmark: noop,
     }));
-    const select = /<select[^>]*id="bbx-switch-menu-landmark-order"[^>]*>(.*?)<\/select>/.exec(html)?.[1];
-    return {
-      search: html.includes('id="bbx-switch-menu-landmark-search-toggle"'),
-      sort: select === undefined ? null : [...select.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]),
-    };
+    // The header's controls, by id.
+    return [...html.matchAll(/id="(bbx-switch-menu-landmark-(?:order|search-toggle))"/g)].map((match) => match[1]);
   };
-  t.check(await controls(15), { search: false, sort: null });
-  t.check(await controls(16), { search: true, sort: ["Recent chat", "Recent files", "Name", "Folder"] });
+  t.check(await controls(15), []);
+  t.check(await controls(16), ["bbx-switch-menu-landmark-order", "bbx-switch-menu-landmark-search-toggle"]);
 });
 
 // ## Folder menu
