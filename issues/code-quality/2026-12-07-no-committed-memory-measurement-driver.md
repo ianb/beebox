@@ -14,8 +14,10 @@ process tree above a memory limit, and report peak RSS. Neither was kept. On
 a machine that is already swapping, an unguarded run can take the machine
 down; a peer session once had to kill such a run.
 
-A committed `bin/` watchdog (run a command, kill the tree above N MB, print
-peak RSS) would make the next measurement safe and quick.
+`beebox/src/cli/commands/figure/guarded-child.ts:83` already samples memory,
+refuses or stops a figure child, and records the peak, but only for figure
+runs. A general `bin/` driver (run a command, kill the tree above N MB, print
+peak RSS) would lower the risk of the next measurement and save the rebuild.
 
 Evidence (coding-feedback entries):
 

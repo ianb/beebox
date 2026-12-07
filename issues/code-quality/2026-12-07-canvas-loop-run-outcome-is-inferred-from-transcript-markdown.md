@@ -8,11 +8,14 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261207-025811
 ---
 
-A headless run's `transcript.md` is the only record of whether the run
-failed and at which frame. `src/headless/animation/animate.ts` and
-`src/headless/animation/sheet.ts` find the failure with a paragraph
-heuristic over the rendered Markdown. A quoted log line can fool it, and a
-review fix in this area introduced a regression in that detection.
+The recorder knows a run's errors in memory (`RunResult.errors`,
+`canvas-loop/src/headless/recorder/frame-recorder.ts:20`), but the persisted
+`transcript.md` carries them only as prose. `src/headless/animation/animate.ts`
+and `src/headless/animation/sheet.ts` read that file and find the failure with
+a paragraph heuristic. A sketch log such as
+`console.log("prefix\n\nframe 5: error in draw: example")` makes `animate`
+reject the run and `sheet` treat frame 5 as the failure point. A review fix in
+this area also introduced a regression in that detection.
 
 A structured outcome written by the recorder, such as a `- failed: frame N`
 header line in `transcript.md` or a `run.json` beside it, would let these

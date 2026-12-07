@@ -91,9 +91,8 @@ If a subcommand isn't documented here but you use it more than twice, consider a
 
 ## Fake microphone
 
-With the browser closed, set `media_stream_mic` for `http://localhost:3210,*` to `setting: 1` under `profile.content_settings.exceptions` in `~/.cache/beebox/browse/<worktree>/profile/Default/Preferences`; a stored block (`2`) outlasts the flags and CDP grants. Then launch with newline-separated flags in the env, which worked where `--args` did not:
-`AGENT_BROWSER_ARGS=$'--use-fake-device-for-media-stream\n--use-fake-ui-for-media-stream\n--use-file-for-fake-audio-capture=/abs/speech.wav%noloop' bin/browse open /chats`.
-AudioContext and MediaRecorder stay suspended until a `click` on the page.
+With the browser closed, set `media_stream_mic` for `http://localhost:3210,*` to `setting: 1` under `profile.content_settings.exceptions` in the profile's `Default/Preferences` (default session: `~/.cache/beebox/browse/<worktree>/profile/`); a stored block (`2`) outlasts the flags and CDP grants. Then
+`bin/browse open /chats --args $'--use-fake-device-for-media-stream\n--use-fake-ui-for-media-stream\n--use-file-for-fake-audio-capture=/abs/speech.wav%noloop'`; a later daemon start without the flags drops them. An AudioContext stays suspended until a `click` on the page.
 
 ## Multiple browser sessions
 

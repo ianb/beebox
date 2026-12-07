@@ -11,13 +11,15 @@ discovered-in: worktree-retrospective — retrospective 20261207-025811
 `canvas-loop/facts/PRODUCE.md` has an agent write `start.md` and each
 `docs/<name>.md` from the facts files. Most topic text is the facts' `text`
 used verbatim, yet sessions write a throwaway script for that step each
-time. Only the facts tests check the result, so finish cannot verify drift
-between the facts and the produced docs mechanically. `start.md`'s
-15,000-character cap also has no tool that reports the remaining budget, so
-sessions trimmed index lines by hand over several rounds.
+time. `canvas-loop/test/docs/facts.test.ts` checks that published
+identifiers appear in the produced docs and fails when `start.md` passes its
+cap, but a prose change that keeps every identifier passes, and a passing run
+does not report how much of the 15,000-character budget is left, so sessions
+trimmed index lines by hand over several rounds.
 
-A committed producer for the verbatim part, and a check that the produced
-docs match the facts, would make both steps one command.
+A committed producer for the verbatim part, with a check that verbatim facts
+appear unchanged and a remaining-budget line, would make both steps one
+command.
 
 Evidence (coding-feedback entries):
 
