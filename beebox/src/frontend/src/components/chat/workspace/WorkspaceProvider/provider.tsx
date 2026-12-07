@@ -18,6 +18,7 @@ import { trpc } from "../../../../lib/trpc/client";
 import type { ConversationTarget } from "@shared/chat-composer-binding";
 import { SYSTEM_CARD_PATHS } from "@shared/system-card-paths";
 import { pickArrivalQuestion, useDismissOnClose } from "../../../questions/question-close";
+import { useAgentOpens } from "./agent-opens";
 
 declare module "@tanstack/history" { interface HistoryState { bbxWorkspace?: WorkspaceHistoryEntry; bbxWorkspaceRevealConversation?: boolean; bbxConversationOverlay?: boolean } }
 const Workspace = createContext<ReturnType<typeof useWorkspaceController> | null>(null);
@@ -296,7 +297,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
   return { state, store, mobile, projection, transcriptVisible, ready, displayReady, dispatch, open,
     cancelArrival: store.cancelArrival,
     handoffBrowseDetail: (input: BrowseDetailHandoff) => performBrowseDetailHandoff({ ...input, store, viewport, dispatch }), restoreCards, updateTarget, retargetCard, adopt, activate, tabsForPane,
-    notice,
+    notice, ...useAgentOpens({ store, viewport, projectHistory }),
     activeView: projection.foregroundPath ? state.tabs[projection.foregroundPath] ?? null : null,
     onZoomView: (view: { target: ViewTarget; label: string }) => open(view.target, { label: view.label }),
     onSelectTab: (path: string) => dispatch({ type: "selectTab", path, at: Date.now(), viewport }),

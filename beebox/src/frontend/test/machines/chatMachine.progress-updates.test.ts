@@ -75,6 +75,7 @@ function describe(entries: SessionEntry[]): string[] {
   return groupIntoParts(entries).map((g) => {
     if (g.kind === "text") return `${g.proseHidden ? "callouts only" : "text"}: ${g.text}`;
     if (g.kind === "update") return `update: ${g.text}`;
+    if (g.kind === "opened") return `opened: ${g.target} · ${g.why}`;
     const parts = g.parts.map((p) => {
       switch (p.type) {
         case "tools": return `tools(${p.tools.length})`;

@@ -6,6 +6,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
 - 2026-12-06 **Changed**: Buttons under an interactive figure, such as "Measure next wavelength" and "Start over", now sit side by side on one line instead of stacking as narrow wrapped boxes.
+- 2026-12-06 **Agent**: The chat agent can open a card beside the chat, at a section if it names one. A row in the chat shows which card it opened and why.
 - 2026-12-06 **New**: With more than 15 landmarks, the place menu has a sort icon beside search: order landmarks by recent chat, recently changed files, name, or folder.
 - 2026-12-06 **Changed**: With MAI as your high-quality transcription service, long recordings are transcribed in 30-minute stretches instead of 5, so speaker labels stay consistent for longer.
 - 2026-12-04 **Agent**: Ask for a figure in pixel-art style and the box agent can draw crisp pixel scenes with soft shading and a limited palette, like a retro game.
