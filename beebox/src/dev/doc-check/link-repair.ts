@@ -122,13 +122,14 @@ function redepthCandidates(pathPart: string, ctx: DecideContext): readonly strin
 
 // Decide the fate of one link target, given the source file's directory and
 // the lookup context. `leave` covers non-file, external, absolute, anchor-only,
-// repo-escaping, and already-resolving targets.
+// query-only (`?tab=t.0`, the same document with a query), repo-escaping, and
+// already-resolving targets.
 // A non-`.md` target (`../src/foo.ts`) is matched by its path below the
 // leading `../` segments, which keeps more of the path than a basename does;
 // it is only considered when `suffixMatches` is supplied.
 function decideLink(target: string, ctx: DecideContext): LinkDecision {
   const { pathPart, anchor } = splitAnchor(target);
-  if (!pathPart || pathPart.startsWith("#") || pathPart.startsWith("/") || hasUriScheme(pathPart)) return { kind: "leave" };
+  if (!pathPart || pathPart.startsWith("#") || pathPart.startsWith("?") || pathPart.startsWith("/") || hasUriScheme(pathPart)) return { kind: "leave" };
   const markdown = pathPart.endsWith(".md");
   if (!markdown && (ctx.suffixMatches === undefined || pathPart.endsWith("/") || /\s/.test(pathPart))) return { kind: "leave" };
 

@@ -165,6 +165,17 @@ void test("A moved file's own links to non-.md files are re-depthed by their pat
   );
 });
 
+// ## A query-only link points at the same document and is left alone
+//
+// `[tab](?tab=t.0)` keeps the current document and changes its query (a Google
+// Docs tab link in a gdoc fixture). It names no file, so it is neither broken
+// nor repairable; reporting it failed every `doc-check --fix` run.
+void test("A query-only link points at the same document and is left alone", async (t) => {
+  const tree = ["beebox/test/fixtures/doc.md"];
+  const fix = (content: string) => repairLinks({ fromRel: "beebox/test/fixtures/doc.md", content, fileExists: (p) => tree.includes(p), basenameLookup: buildBasenameLookup(tree), suffixMatches: buildSuffixMatcher(tree) });
+  t.check(fix("[tab](?tab=t.0)"), { content: "[tab](?tab=t.0)", rewrites: [], unfixable: [] });
+});
+
 // ## A single-segment suffix needs a second segment or a ../ hop to count as a match
 void test("A single-segment suffix needs a second segment or a ../ hop to count as a match", async (t) => {
   const fix = (content: string, tracked: string[]) =>
