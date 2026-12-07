@@ -281,7 +281,8 @@ None: no sub-question needs its own design step.
 | Person edits before HQ lands | voice-edit test | edit kept, HQ dropped | silent (by design: their edit wins) |
 | Conversation switched during the wait | voice-edit test | HQ write dropped; with no live text, a toast says the transcript arrived after leaving | clear; the words are not recovered (open question) |
 | Two stops with live text paused, second HQ first | voice-edit test | HQ writes ordered by stop (`createVoiceSendSequencer`) | clear |
-| "turn off the microphone" dictated, then Esc | voice-edit test | strip only after a spoken stop (`matchedPhrase`) | clear |
+| "turn off the microphone" dictated, then Esc | voice-edit test | strip only after a spoken stop (`matchedPhrase`), only at the end | clear |
+| HQ-only stop, then a live-text stop in the same draft | no | second's HQ swap skipped (draft no longer equals its insert) | silent; live text kept, accepted |
 | HQ returns blank text | voice-edit test | treated as fallback | clear |
 | Stop during `connecting` | browser check | CANCEL, nothing recorded | clear |
 | Tab closes during the wait | no | composer draft holds live text; recording on box 7 days | silent; accepted, same as a voice send |
@@ -338,6 +339,15 @@ in `connecting` with a parked send left it re-arming; a held Enter on the mic
 clicked it; two HQ-only stops could land out of order and an older wait could
 overwrite the status. Surfaced, not fixed: HQ-only words after a conversation
 switch (toast; recovery is the open question above).
+
+Round 2 (verification): round-1 fixes hold. Fixed: the spoken-stop strip
+now removes the phrase only at the very end of the HQ text
+(`withoutSpokenStop`); a send keyword after "microphone off" keeps the mic
+closed; a held Enter on the mic is consumed in the idle gap too; a new stop
+clears an older wait's status line. Accepted: an HQ-only stop and a live-text
+stop interleaved in one draft can leave the second's live text unswapped by
+its HQ text (nothing lost; span tracking would be new machinery for a rare
+ordering), and stops in different chats share one HQ write queue per tab.
 
 ## Knowledge audits
 

@@ -116,11 +116,12 @@ export function dispatchKeyword(
       // the tag already in the transcript differs. A spoken stop already
       // parked this segment for editing: a later send keyword does not turn
       // it into a send.
+      // A "microphone off" already heard keeps the mic closed.
       if (pendingSendRef.current?.purpose === "edit") break;
       pendingSendRef.current = {
         processedTranscript: keyword.processedTranscript,
         matchedPhrase: keyword.matchedPhrase,
-        closeMic: keyword.action === "sendClose",
+        closeMic: keyword.action === "sendClose" || pendingSendRef.current?.closeMic === true,
         purpose: "send",
       };
       send({ type: "STOP" });

@@ -112,6 +112,13 @@ void test("a spoken 'microphone off' at the end of the HQ text is dropped, and a
   t.check({ ended: ended.input, alone: [alone.input, alone.toasts] }, { ended: "Book the room.", alone: ["", []] });
 });
 
+// Only the phrase at the very end is the command that ended the segment.
+void test("a spoken stop removes only the trailing phrase, and keeps HQ text that does not end with it", async (t) => {
+  const earlier = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq("Say microphone off to stop. Microphone, off.") });
+  const reworded = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq("Book the room. Mic off.") });
+  t.check({ earlier: earlier.input, reworded: reworded.input }, { earlier: "Say microphone off to stop.", reworded: "Book the room. Mic off." });
+});
+
 // After Esc or the stop button the same words are dictation, not a command.
 void test("after a key or control stop, words like 'turn off the microphone' stay", async (t) => {
   const result = await stop({ input: "", text: "", outcome: hq("Please turn off the microphone before rebooting.") });

@@ -9,7 +9,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { joinTranscript, newMessageId } from "../../InteractiveChat-helpers";
-import { detectKeyword, stripKeywordTags } from "../../../../lib/audio/speech-keywords";
 import { HQ_WAIT_BUDGET_MS, hqStatusLine, type HqProgress, type HqWaitOutcome } from "../../../../lib/audio/hq-wait";
 import type { PendingRecording } from "../../../../lib/audio/voice-stager";
 import type { HqFailure } from "../../../../lib/audio/hq-wait";
@@ -48,14 +47,24 @@ export interface DictationEditOpts {
   onStatus: (line: string | null) => void;
 }
 
+/** A word compared without case or punctuation ("Off." matches "off"). */
+function bareWord(word: string): string {
+  return word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+}
+
 /**
- * HQ text without the spoken "microphone off" that ended the segment. Only
- * for a spoken stop: after a key or control the same words are dictation.
+ * HQ text without the spoken stop phrase that ended the segment: only its
+ * words at the very end, so the same words said earlier stay. After a key or
+ * control stop (`matchedPhrase` ""), nothing is removed. HQ text that does
+ * not end with the phrase is kept whole.
  */
-function withoutSpokenStop(text: string, matchedPhrase: string): string {
-  if (matchedPhrase === "") return text;
-  const detected = detectKeyword(text);
-  return detected?.action === "micOff" ? stripKeywordTags(detected.processedTranscript) : text;
+export function withoutSpokenStop(text: string, matchedPhrase: string): string {
+  const phrase = matchedPhrase.split(/\s+/).map(bareWord).filter((word) => word !== "");
+  if (phrase.length === 0) return text;
+  const words = text.trim().split(/\s+/);
+  const tail = words.slice(-phrase.length).map(bareWord);
+  if (words.length < phrase.length || tail.join(" ") !== phrase.join(" ")) return text;
+  return words.slice(0, -phrase.length).join(" ");
 }
 
 export async function runDictationEdit(opts: DictationEditOpts, deps: DictationEditDeps): Promise<void> {
@@ -144,6 +153,8 @@ export function useDictationEdit(opts: {
   const runEdit = useCallback((intent: Extract<VoiceIntent, { kind: "edit" }>) => {
     const stopMark = {};
     latestRef.current = stopMark;
+    // An older wait no longer owns the line; this stop sets its own, if it waits.
+    setStatus(null);
     const conversation = conversationRef.current;
     void runDictationEdit({
       text: intent.text, matchedPhrase: intent.matchedPhrase, recording: intent.recording, inputStore,
