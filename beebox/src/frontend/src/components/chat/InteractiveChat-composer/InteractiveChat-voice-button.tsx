@@ -7,21 +7,17 @@
 import { MicrophoneIcon } from "./icons";
 import { unlockAudioContext } from "../../../lib/audio/context";
 import { NarrationMicIcon } from "../InteractiveChat-controls";
-import type { TranscriptionHandle } from "./view";
 
 /** The round 56px frame of the composer's voice, attach and menu buttons (also used by `view.tsx`). */
 export const CIRCLE_BTN = "flex items-center justify-center w-14 h-14 rounded-full flex-shrink-0";
 
 export function VoiceToggleButton({
-  voicePaused, isTranscribing, narrationEnabled, transcription, onStopDictation, setInput, clearDraft, onUnpause, onVoice, includeControlId,
+  voicePaused, isTranscribing, narrationEnabled, onStopForEdit, onUnpause, onVoice, includeControlId,
 }: {
   voicePaused: boolean;
   isTranscribing: boolean;
   narrationEnabled: boolean;
-  transcription: TranscriptionHandle;
-  onStopDictation: () => void;
-  setInput: React.Dispatch<React.SetStateAction<string>>;
-  clearDraft: () => void;
+  onStopForEdit: () => void;
   onUnpause: () => void;
   onVoice: () => void;
   includeControlId?: boolean;
@@ -53,14 +49,9 @@ export function VoiceToggleButton({
         if (voicePaused) {
           onUnpause();
         } else if (isTranscribing) {
-          // Stop recording, preserve transcript into input for editing. It's
-          // now editable typed text, not voice — drop the dictation draft so
-          // it can't resurface later as a phantom "Recovered dictation".
-          onStopDictation();
-          const text = transcription.transcript;
-          transcription.cancel();
-          if (text) setInput((existing) => (existing ? existing + " " + text : text));
-          clearDraft();
+          // Stop and keep: the words go to the composer to edit, and the
+          // recording gets its HQ pass (voice-edit.ts).
+          onStopForEdit();
         } else {
           unlockAudioContext();
           onVoice();

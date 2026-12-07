@@ -19,7 +19,7 @@ import { segmentCapturing } from "../../machines/transcription-events";
 export function MobileTextareaRow({
   isTranscribing, transcription, targetBusy, sendDisabledReason,
   handleSend, handleCancelTranscription, clearDraft,
-  onStopDictation, onVoiceSegmentSend,
+  onStopForEdit, editStatus, onVoiceSegmentSend,
   onPaste, onDrop, includeControlIds,
 }: ComposerRowProps & {
   /** Omit authored addresses when rendered repeatedly in a development gallery. */
@@ -49,6 +49,7 @@ export function MobileTextareaRow({
         setInput={setInput}
         isTranscribing={isTranscribing}
         transcript={transcription.transcript}
+        editStatus={editStatus}
         onPaste={onPaste}
         onDrop={onDrop}
       />
@@ -57,23 +58,13 @@ export function MobileTextareaRow({
           <CloseButton
             id={hasControlIds ? "bbx-composer-dictation-cancel-mobile" : undefined}
             onClick={handleCancelTranscription}
-            label="Cancel dictation (Esc)"
+            label="Discard dictation"
             ink
             className="flex-shrink-0"
           />
           <DictationEditButton
             id={hasControlIds ? "bbx-composer-dictation-edit-mobile" : undefined}
-            onClick={() => {
-              onStopDictation();
-              const text = transcription.transcript;
-              if (text) setInput((existing) => (existing ? existing + " " + text : text));
-              // stop() only ever resolves (state-machine bookkeeping, no I/O
-              // that can fail) -- its resolved transcript isn't needed here
-              // since we already read `transcription.transcript` above.
-              void transcription.stop();
-              // Now editable typed text, not voice — drop the dictation draft.
-              clearDraft();
-            }}
+            onClick={onStopForEdit}
           />
         </>
       ) : null}

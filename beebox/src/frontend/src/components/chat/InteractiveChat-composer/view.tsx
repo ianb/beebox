@@ -12,7 +12,7 @@ import { MenuItem } from "../../ui/menu-item";
 import { ShareLocationMenuItem } from "./ShareLocationMenuItem";
 import { ScreenshotMenuItem } from "./ScreenshotMenuItem";
 import { CIRCLE_BTN, VoiceToggleButton } from "./InteractiveChat-voice-button";
-import { MicStatus } from "./MicStatus";
+import { EditHqStatus, MicStatus } from "./MicStatus";
 import { joinTranscript, routeComposerSend, spokenTextStart } from "../InteractiveChat-helpers";
 import { useInputValue, useInputStore } from "../input-store";
 import { ComposerTextarea } from "./ComposerTextarea";
@@ -44,7 +44,7 @@ export interface TranscriptionHandle {
 
 const SEND_PATH = "M5 10l7-7m0 0l7 7m-7-7v18";
 
-/** "Edit before sending": stops dictation and moves its transcript into the text. Shared by the desktop and mobile rows. */
+/** "Edit before sending": stops dictation and keeps its words in the text to edit. Shared by the desktop and mobile rows. */
 export function DictationEditButton({ id, onClick }: { id: string | undefined; onClick: () => void }) {
   return (
     <button type="button"
@@ -108,7 +108,7 @@ export function ComposerSendButton({
 function DesktopComposerRow({
   textareaRef, input, setInput, isTranscribing, transcription, targetBusy, sendDisabledReason,
   handleKeyDown, handleSend, handleCancelTranscription, clearDraft,
-  onStopDictation, onVoiceSegmentSend, onPaste, onDrop, includeControlIds,
+  onStopForEdit, editStatus, onVoiceSegmentSend, onPaste, onDrop, includeControlIds,
 }: ComposerRowProps & {
   textareaRef: React.RefObject<HTMLTextAreaElement>;
   input: string;
@@ -127,6 +127,7 @@ function DesktopComposerRow({
         setInput={setInput}
         isTranscribing={isTranscribing}
         transcript={transcription.transcript}
+        editStatus={editStatus}
         onKeyDown={handleKeyDown}
         onPaste={onPaste}
         onDrop={onDrop}
@@ -136,20 +137,13 @@ function DesktopComposerRow({
           <CloseButton
             id={includeControlIds ? "bbx-composer-dictation-cancel" : undefined}
             onClick={handleCancelTranscription}
-            label="Cancel dictation (Esc)"
+            label="Discard dictation"
             ink
             className="flex-shrink-0"
           />
           <DictationEditButton
             id={includeControlIds ? "bbx-composer-dictation-edit" : undefined}
-            onClick={() => {
-              onStopDictation();
-              const text = transcription.transcript;
-              transcription.cancel();
-              if (text) setInput((existing) => (existing ? existing + " " + text : text));
-              // Now editable typed text, not voice — drop the dictation draft.
-              clearDraft();
-            }}
+            onClick={onStopForEdit}
           />
         </>
       ) : null}
@@ -194,7 +188,7 @@ function DesktopComposerRow({
 export function ChatInputArea({
   textareaRef, isTranscribing, transcription, targetBusy, sendDisabledReason,
   handleKeyDown, handleSend, handleCancelTranscription, clearDraft,
-  onKeyboard, onVoice, onStopDictation, onVoiceSegmentSend,
+  onKeyboard, onVoice, onStopForEdit, editStatus, onVoiceSegmentSend,
   voicePaused, onUnpause, hideMobile,
   onPaste, onDrop, onAddFiles, addFiles, onEnterCapture, captureEnabled, captureDisabledReason,
   narrationEnabled, includeControlIds, label,
@@ -241,6 +235,8 @@ export function ChatInputArea({
             degraded={transcription.state === "reconnecting"}
             livePaused={transcription.state === "recordingLocal"}
           />
+        ) : editStatus !== null ? (
+          <EditHqStatus line={editStatus} />
         ) : null}
         {/* Add menu: capture mode, add files, screenshot, share location. */}
         <Menu
@@ -314,7 +310,8 @@ export function ChatInputArea({
           handleSend={handleSend}
           handleCancelTranscription={handleCancelTranscription}
           clearDraft={clearDraft}
-          onStopDictation={onStopDictation}
+          onStopForEdit={onStopForEdit}
+          editStatus={editStatus}
           onVoiceSegmentSend={onVoiceSegmentSend}
           onPaste={onPaste}
           onDrop={onDrop}
@@ -342,10 +339,7 @@ export function ChatInputArea({
           voicePaused={voicePaused}
           isTranscribing={isTranscribing}
           narrationEnabled={narrationEnabled}
-          transcription={transcription}
-          onStopDictation={onStopDictation}
-          setInput={setInput}
-          clearDraft={clearDraft}
+          onStopForEdit={onStopForEdit}
           onUnpause={onUnpause}
           onVoice={onVoice}
           includeControlId={hasControlIds}

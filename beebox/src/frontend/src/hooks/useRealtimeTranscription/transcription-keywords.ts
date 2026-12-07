@@ -5,19 +5,21 @@
  */
 
 import { useCallback, useEffect, useRef } from "react";
-import { detectKeyword, type KeywordResult } from "../../lib/audio/speech-keywords";
+import { detectKeyword, stripKeywordTags, type KeywordResult } from "../../lib/audio/speech-keywords";
 import type { TranscriptionEvent, TranscriptionState } from "../../machines/transcription-events";
 import type { VoiceIntent } from "../../input/voice-intent";
 
 /**
- * A send waiting for its segment to end: the text is parked here while the
- * machine STOPs, and the hook's idle-transition effect fires the "submit"
- * intent with it and the segment's recording.
+ * A segment end waiting for the machine: the text is parked here while the
+ * machine STOPs, and the hook's idle-transition effect fires the intent named
+ * by `purpose` — "submit" for a send, "edit" for a stop that keeps the words
+ * to edit — with it and the segment's recording.
  */
 export interface PendingSend {
   processedTranscript: string;
   matchedPhrase: string;
   closeMic: boolean;
+  purpose: "send" | "edit";
 }
 
 /**
@@ -116,11 +118,15 @@ export function dispatchKeyword(
         processedTranscript: keyword.processedTranscript,
         matchedPhrase: keyword.matchedPhrase,
         closeMic: keyword.action === "sendClose",
+        purpose: "send",
       };
       send({ type: "STOP" });
       break;
     case "micOff":
-      send({ type: "CANCEL" });
+      // A stop, not a discard: the words and recording go to the composer
+      // to edit, like the stop button ("cancel message" is the discard).
+      pendingSendRef.current ??= { processedTranscript: stripKeywordTags(keyword.processedTranscript), matchedPhrase: "", closeMic: true, purpose: "edit" };
+      send({ type: "STOP" });
       emitIntent({ kind: "mic-off" });
       break;
     case "cancel":
