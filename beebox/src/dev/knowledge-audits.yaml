@@ -240,7 +240,7 @@ tests:
     correct_contains: ["--why"]
     correct_matches:
       - 'bbx chat open'
-      - '(?i)link'
+      - '[Ll]ink'
     tags: [chat-open]
 
   # === Quick chat routing ===
