@@ -2,8 +2,6 @@
 title: "OpenAI retires its batch STT models — move `whisper` off OpenAI hosting"
 workstream: unattached
 area: beebox
-activate-on: 2026-12-01
-category: code-quality
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-openrouter-services — checking OpenAI TTS updates surfaced the STT deprecation
