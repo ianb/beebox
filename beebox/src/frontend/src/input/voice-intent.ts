@@ -58,6 +58,8 @@ export type VoiceIntent =
       kind: "edit";
       /** Realtime-pass transcript when the segment ended. */
       text: string;
+      /** The spoken "microphone off" phrase that ended the segment, or "" for a key or control. */
+      matchedPhrase: string;
       /** The segment's staged recording, or null; the receiver owes it one seal, as for `submit`. */
       recording: PendingRecording | null;
     }

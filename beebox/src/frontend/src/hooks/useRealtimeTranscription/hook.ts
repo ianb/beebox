@@ -180,7 +180,7 @@ function useSegmentEnd(opts: {
     consumedRef.current = true;
     handedOffRef.current = recording;
     if (pending.purpose === "edit") {
-      onVoiceIntent({ kind: "edit", text: pending.processedTranscript, recording });
+      onVoiceIntent({ kind: "edit", text: pending.processedTranscript, matchedPhrase: pending.matchedPhrase, recording });
       return;
     }
     onVoiceIntent({
@@ -342,18 +342,20 @@ export function useRealtimeTranscription(
 
   const stopForEdit = useCallback((): boolean => {
     if (state === "idle") return false;
+    if (pendingSendRef.current !== null) {
+      // A send already parked goes ahead, with the mic closed.
+      pendingSendRef.current = { ...pendingSendRef.current, closeMic: true };
+    } else if (state !== "connecting") {
+      pendingSendRef.current = { processedTranscript: transcript, matchedPhrase: "", closeMic: true, purpose: "edit" };
+    }
     if (state === "connecting") {
-      // The machine takes no STOP here (only CANCEL) and has recorded nothing.
+      // The machine takes no STOP here (only CANCEL) and has recorded nothing;
+      // the return to idle still fires a parked send.
       keywordSpotting.reset();
       send({ type: "CANCEL" });
-      return true;
+    } else if (segmentCapturing(state)) {
+      send({ type: "STOP" });
     }
-    if (pendingSendRef.current !== null) {
-      pendingSendRef.current = { ...pendingSendRef.current, closeMic: true };
-      return true;
-    }
-    pendingSendRef.current = { processedTranscript: transcript, matchedPhrase: "", closeMic: true, purpose: "edit" };
-    if (segmentCapturing(state)) send({ type: "STOP" });
     return true;
   }, [state, transcript, send, keywordSpotting]);
 

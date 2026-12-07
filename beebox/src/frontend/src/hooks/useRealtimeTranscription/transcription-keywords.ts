@@ -113,7 +113,10 @@ export function dispatchKeyword(
     case "sendCheckpoint":
       // `closeMic` controls re-arming. A checkpoint, and "clean up and send"
       // (HQ is every send's pass now), are plain sends on the client — only
-      // the tag already in the transcript differs.
+      // the tag already in the transcript differs. A spoken stop already
+      // parked this segment for editing: a later send keyword does not turn
+      // it into a send.
+      if (pendingSendRef.current?.purpose === "edit") break;
       pendingSendRef.current = {
         processedTranscript: keyword.processedTranscript,
         matchedPhrase: keyword.matchedPhrase,
@@ -124,8 +127,12 @@ export function dispatchKeyword(
       break;
     case "micOff":
       // A stop, not a discard: the words and recording go to the composer
-      // to edit, like the stop button ("cancel message" is the discard).
-      pendingSendRef.current ??= { processedTranscript: stripKeywordTags(keyword.processedTranscript), matchedPhrase: "", closeMic: true, purpose: "edit" };
+      // to edit, like the stop button ("cancel message" is the discard). Its
+      // phrase rides along so the HQ text can drop it. A send already parked
+      // goes ahead, with the mic closed.
+      pendingSendRef.current = pendingSendRef.current === null
+        ? { processedTranscript: stripKeywordTags(keyword.processedTranscript), matchedPhrase: keyword.matchedPhrase, closeMic: true, purpose: "edit" }
+        : { ...pendingSendRef.current, closeMic: true };
       send({ type: "STOP" });
       emitIntent({ kind: "mic-off" });
       break;

@@ -279,7 +279,9 @@ None: no sub-question needs its own design step.
 | HQ fails or times out, live text present | voice-edit test | live text stays | clear (text visible) |
 | HQ fails, no live text | voice-edit test | toast; permanent → notice | clear |
 | Person edits before HQ lands | voice-edit test | edit kept, HQ dropped | silent (by design: their edit wins) |
-| Conversation switched during the wait | no (guard is one comparison) | HQ write dropped | silent; live text already in that chat's draft |
+| Conversation switched during the wait | voice-edit test | HQ write dropped; with no live text, a toast says the transcript arrived after leaving | clear; the words are not recovered (open question) |
+| Two stops with live text paused, second HQ first | voice-edit test | HQ writes ordered by stop (`createVoiceSendSequencer`) | clear |
+| "turn off the microphone" dictated, then Esc | voice-edit test | strip only after a spoken stop (`matchedPhrase`) | clear |
 | HQ returns blank text | voice-edit test | treated as fallback | clear |
 | Stop during `connecting` | browser check | CANCEL, nothing recorded | clear |
 | Tab closes during the wait | no | composer draft holds live text; recording on box 7 days | silent; accepted, same as a voice send |
@@ -316,7 +318,10 @@ Way out: Esc or stop → `handleStopForEdit` → `stopForEdit` → idle →
 
 ## Open design questions
 
-None open. Decided under the handoff's authorization and reported to the
+- Recovering HQ-only words after a conversation switch (the toast names the
+  loss; the recording stays staged 7 days). Lean: leave until it happens.
+
+None other open. Decided under the handoff's authorization and reported to the
 boxholder: spoken "microphone off" now keeps the recording (Track 2).
 
 ## Plan review
@@ -325,6 +330,14 @@ Codex `gpt-6.2-sol`, round 1 (2026-12-06): eight findings, all adopted —
 conversation binding and no blind append across chats, `connecting` stop,
 parked-send re-arm, held Esc, blank HQ, mobile Edit, spoken mic-off, and a
 real-key browser check. ARIA shortcut attributes cut on its advice.
+
+Diff review, Codex `gpt-6.2-sol` (2026-12-06): six findings. Fixed: the
+"microphone off" strip ran after any stop (now only a spoken stop, by its
+`matchedPhrase`); a send keyword could overwrite a parked spoken stop; a stop
+in `connecting` with a parked send left it re-arming; a held Enter on the mic
+clicked it; two HQ-only stops could land out of order and an older wait could
+overwrite the status. Surfaced, not fixed: HQ-only words after a conversation
+switch (toast; recovery is the open question above).
 
 ## Knowledge audits
 

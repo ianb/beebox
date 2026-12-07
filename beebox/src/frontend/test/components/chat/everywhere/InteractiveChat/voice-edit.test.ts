@@ -10,6 +10,7 @@ import "@ianbicking/tap-check/tap";
 import { runDictationEdit, type DictationEditDeps } from "../../../../../src/components/chat/everywhere/InteractiveChat/voice-edit.js";
 import type { HqWaitOutcome } from "../../../../../src/lib/audio/hq-wait.js";
 import type { InputStore } from "../../../../../src/components/chat/input-store.js";
+import { createVoiceSendSequencer } from "../../../../../src/lib/audio/voice-send-sequencer.js";
 
 function inputStore(initial: string): InputStore {
   let text = initial;
@@ -37,6 +38,8 @@ async function stop(opts: {
   during?: (store: InputStore) => void;
   stillHere?: boolean;
   recording?: boolean;
+  /** The spoken stop phrase; omitted for a key or control. */
+  matchedPhrase?: string;
 }) {
   const store = inputStore(opts.input);
   const seals: unknown[] = [];
@@ -54,6 +57,7 @@ async function stop(opts: {
     pendingChunks: () => 0,
     toastError: (message) => toasts.push(message),
     recordHqFailureNotice: ({ failure }) => notices.push(failure.code),
+    sequencer: createVoiceSendSequencer(),
   };
   const recording = opts.recording === false ? null : {
     recordingId: "rec-1",
@@ -61,7 +65,7 @@ async function stop(opts: {
     discard: () => { seals.push("discard"); },
   };
   await runDictationEdit({
-    text: opts.text, recording, inputStore: store, clearDraft: () => { cleared += 1; },
+    text: opts.text, matchedPhrase: opts.matchedPhrase ?? "", recording, inputStore: store, clearDraft: () => { cleared += 1; },
     sessionId: "s-1", stillHere: () => opts.stillHere !== false,
     onStatus: (line) => statuses.push(line),
   }, deps);
@@ -92,16 +96,26 @@ void test("an edit made during the wait stays; with no live text the HQ words ar
 
 // The composer store outlives a conversation switch: the HQ words must not
 // land in another chat's draft.
-void test("after the chat that stopped is gone, the HQ text is not written", async (t) => {
-  const result = await stop({ input: "", text: "", outcome: hq(DIARIZED), stillHere: false });
-  t.check({ input: result.input, toasts: result.toasts }, { input: "", toasts: [] });
+void test("after the chat that stopped is gone, the HQ text is not written, and HQ-only words say so", async (t) => {
+  const hqOnly = await stop({ input: "", text: "", outcome: hq(DIARIZED), stillHere: false });
+  const withLive = await stop({ input: "", text: "book the rum", outcome: hq("Book the room."), stillHere: false });
+  t.check({ hqOnly: [hqOnly.input, hqOnly.toasts], withLive: [withLive.input, withLive.toasts] }, {
+    hqOnly: ["", ["A stopped recording's transcript arrived after you left that chat"]],
+    withLive: ["book the rum", []],
+  });
 });
 
 // The spoken stop is in the recording, so the HQ text holds it too.
 void test("a spoken 'microphone off' at the end of the HQ text is dropped, and alone leaves nothing", async (t) => {
-  const ended = await stop({ input: "", text: "book the room", outcome: hq("Book the room. Microphone off.") });
-  const alone = await stop({ input: "", text: "", outcome: hq("Microphone off.") });
+  const ended = await stop({ input: "", text: "book the room", matchedPhrase: "microphone off", outcome: hq("Book the room. Microphone off.") });
+  const alone = await stop({ input: "", text: "", matchedPhrase: "microphone off", outcome: hq("Microphone off.") });
   t.check({ ended: ended.input, alone: [alone.input, alone.toasts] }, { ended: "Book the room.", alone: ["", []] });
+});
+
+// After Esc or the stop button the same words are dictation, not a command.
+void test("after a key or control stop, words like 'turn off the microphone' stay", async (t) => {
+  const result = await stop({ input: "", text: "", outcome: hq("Please turn off the microphone before rebooting.") });
+  t.check(result.input, "Please turn off the microphone before rebooting.");
 });
 
 void test("with no HQ text: live text stays; no live text toasts, and a permanent failure records its notice", async (t) => {
@@ -124,4 +138,33 @@ void test("with no HQ text: live text stays; no live text toasts, and a permanen
 void test("a stop before the mic went live puts the text in without an HQ wait", async (t) => {
   const result = await stop({ input: "Earlier.", text: "", outcome: hq(DIARIZED), recording: false });
   t.check({ input: result.input, seals: result.seals, statuses: result.statuses }, { input: "Earlier.", seals: [], statuses: [] });
+});
+
+// Two stops with live text paused: the second's HQ pass finishing first must
+// not put its words ahead of the first's.
+void test("HQ-only words from two stops land in the order spoken", async (t) => {
+  const store = inputStore("");
+  const sequencer = createVoiceSendSequencer();
+  const resolvers: Array<(outcome: HqWaitOutcome) => void> = [];
+  let ids = 0;
+  const deps: DictationEditDeps = {
+    awaitHq: () => new Promise((resolve) => { resolvers.push(resolve); }),
+    newId: () => `edit-${String(++ids)}`, pendingChunks: () => 0,
+    toastError: () => {}, recordHqFailureNotice: () => {}, sequencer,
+  };
+  const run = (recordingId: string) => runDictationEdit({
+    text: "", matchedPhrase: "", recording: { recordingId, seal: () => {}, discard: () => {} }, inputStore: store,
+    clearDraft: () => {}, sessionId: "s-1", stillHere: () => true, onStatus: () => {},
+  }, deps);
+  const first = run("rec-1");
+  const second = run("rec-2");
+  const [resolveFirst, resolveSecond] = resolvers;
+  if (resolveFirst === undefined || resolveSecond === undefined) throw new Error("both waits should be running");
+  resolveSecond(hq("Second."));
+  // One event-loop turn: the second stop has its HQ text and would write now if unordered.
+  await new Promise((resolve) => { setImmediate(resolve); });
+  t.check(store.get(), "");
+  resolveFirst(hq("First."));
+  await Promise.all([first, second]);
+  t.check(store.get(), "First. Second.");
 });

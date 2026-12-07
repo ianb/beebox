@@ -14,6 +14,7 @@ import { HQ_WAIT_BUDGET_MS, hqStatusLine, type HqProgress, type HqWaitOutcome } 
 import type { PendingRecording } from "../../../../lib/audio/voice-stager";
 import type { HqFailure } from "../../../../lib/audio/hq-wait";
 import type { InputStore } from "../../input-store";
+import { createVoiceSendSequencer, type VoiceSendSequencer } from "../../../../lib/audio/voice-send-sequencer";
 import type { VoiceIntent } from "../../../../input/voice-intent";
 import { awaitHq } from "../../../../lib/audio/await-hq";
 import { pendingChunkCount } from "../../../../lib/audio/voice-staging-queue/queue";
@@ -28,10 +29,14 @@ export interface DictationEditDeps {
   pendingChunks: (recordingId: string) => number;
   toastError: (message: string) => void;
   recordHqFailureNotice: (opts: { service: string | null; failure: HqFailure }) => void;
+  /** Orders the HQ writes by stop, so two stopped segments land in the order spoken. */
+  sequencer: VoiceSendSequencer;
 }
 
 export interface DictationEditOpts {
   text: string;
+  /** The spoken stop phrase that ended the segment, "" for a key or control. */
+  matchedPhrase: string;
   recording: PendingRecording | null;
   inputStore: InputStore;
   clearDraft: () => void;
@@ -43,14 +48,18 @@ export interface DictationEditOpts {
   onStatus: (line: string | null) => void;
 }
 
-/** HQ text without a trailing spoken "microphone off", which ended the segment. */
-function withoutMicOff(text: string): string {
+/**
+ * HQ text without the spoken "microphone off" that ended the segment. Only
+ * for a spoken stop: after a key or control the same words are dictation.
+ */
+function withoutSpokenStop(text: string, matchedPhrase: string): string {
+  if (matchedPhrase === "") return text;
   const detected = detectKeyword(text);
   return detected?.action === "micOff" ? stripKeywordTags(detected.processedTranscript) : text;
 }
 
 export async function runDictationEdit(opts: DictationEditOpts, deps: DictationEditDeps): Promise<void> {
-  const { text, recording, inputStore, clearDraft, sessionId, stillHere, onStatus } = opts;
+  const { text, recording, inputStore, clearDraft, sessionId } = opts;
   const base = inputStore.get();
   const inserted = joinTranscript(base, text);
   inputStore.set(inserted);
@@ -59,6 +68,19 @@ export async function runDictationEdit(opts: DictationEditOpts, deps: DictationE
   if (recording === null) return;
   const id = deps.newId();
   recording.seal({ emissionId: id, hq: { emissionId: id, sessionId } });
+  const slot = deps.sequencer.reserve();
+  try {
+    await finishWithHq({ ...opts, recording, base, inserted, id, slot }, deps);
+  } finally {
+    slot.release();
+  }
+}
+
+async function finishWithHq(
+  opts: DictationEditOpts & { recording: PendingRecording; base: string; inserted: string; id: string; slot: { turn: () => Promise<void> } },
+  deps: DictationEditDeps,
+): Promise<void> {
+  const { text, matchedPhrase, recording, inputStore, stillHere, onStatus, base, inserted, id, slot } = opts;
   const liveBlank = text.trim() === "";
   onStatus(hqStatusLine({ kind: "status", hq: { state: "queued" } }, { uploading: true, now: Date.now() }));
   let outcome: HqWaitOutcome;
@@ -72,9 +94,15 @@ export async function runDictationEdit(opts: DictationEditOpts, deps: DictationE
   } finally {
     onStatus(null);
   }
-  if (!stillHere()) return;
+  await slot.turn();
   const heard = outcome.kind === "hq" ? outcome.result.text.trim() : "";
-  const hqText = withoutMicOff(heard).trim();
+  const hqText = withoutSpokenStop(heard, matchedPhrase).trim();
+  if (!stillHere()) {
+    // Not into another chat's draft. With no live text these were the only
+    // words: say so rather than drop them silently.
+    if (liveBlank && hqText !== "") deps.toastError("A stopped recording's transcript arrived after you left that chat");
+    return;
+  }
   if (hqText !== "") {
     if (liveBlank) inputStore.set((current) => joinTranscript(current, hqText));
     else if (inputStore.get() === inserted) inputStore.set(joinTranscript(base, hqText));
@@ -91,6 +119,7 @@ export async function runDictationEdit(opts: DictationEditOpts, deps: DictationE
 const REAL_DEPS: DictationEditDeps = {
   awaitHq, newId: newMessageId, pendingChunks: pendingChunkCount,
   toastError: (message) => toastError(message), recordHqFailureNotice,
+  sequencer: createVoiceSendSequencer(),
 };
 
 /**
@@ -109,19 +138,19 @@ export function useDictationEdit(opts: {
   const conversationRef = useRef<string | undefined | null>(conversationKey);
   useEffect(() => { conversationRef.current = conversationKey; });
   useEffect(() => () => { conversationRef.current = null; }, []);
-  const [status, setStatus] = useState<{ token: object; line: string } | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
+  // Only the latest stop's wait reports status; each stop is marked by a fresh object.
+  const latestRef = useRef<object | null>(null);
   const runEdit = useCallback((intent: Extract<VoiceIntent, { kind: "edit" }>) => {
-    const token = {};
+    const stopMark = {};
+    latestRef.current = stopMark;
     const conversation = conversationRef.current;
     void runDictationEdit({
-      text: intent.text, recording: intent.recording, inputStore,
+      text: intent.text, matchedPhrase: intent.matchedPhrase, recording: intent.recording, inputStore,
       clearDraft: () => clearDraftRef.current(), sessionId: sessionIdRef.current,
       stillHere: () => conversationRef.current === conversation,
-      onStatus: (line) => setStatus((current) => {
-        if (line !== null) return { token, line };
-        return current?.token === token ? null : current;
-      }),
+      onStatus: (line) => { if (latestRef.current === stopMark) setStatus(line); },
     }, REAL_DEPS).catch((error: unknown) => toastError("Stopped dictation not transcribed", { cause: error }));
   }, [inputStore, clearDraftRef, sessionIdRef]);
-  return { runEdit, editStatus: status?.line ?? null };
+  return { runEdit, editStatus: status };
 }

@@ -205,6 +205,17 @@ void test("Enter with the mic on sends from the focused mic button and keeps the
   t.check({ prevented: event.defaultPrevented, submits: log.submits }, { prevented: true, submits: [false] });
 });
 
+// Held Enter repeats the keydown; each repeat would click the focused mic.
+void test("a held Enter on the mic sends once and never clicks it", async (t) => {
+  const { log, Harness } = setup(DICTATING, {});
+  const view = await mount(h(Harness));
+  t.teardown(() => view.unmount());
+  el("bbx-composer-mic").focus();
+  const first = key(el("bbx-composer-mic"), { key: "Enter" });
+  const repeat = key(el("bbx-composer-mic"), { key: "Enter", repeat: true });
+  t.check({ prevented: [first.defaultPrevented, repeat.defaultPrevented], submits: log.submits }, { prevented: [true, true], submits: [false] });
+});
+
 /**
  * Whether dictation's document listener would stop on this Escape, read as it
  * reaches the document. `before` runs on the target first (a control that

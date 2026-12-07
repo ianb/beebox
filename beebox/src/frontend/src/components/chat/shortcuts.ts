@@ -140,7 +140,13 @@ export function useChatShortcuts(opts: {
         else current.ensureComposerVisibleRef.current();
         return;
       }
-      if (!current.isTranscribing || !isVoiceSendEnter(event)) return;
+      if (!current.isTranscribing) return;
+      // A held Enter on the mic: its repeats would click it, which stops.
+      if (event.key === "Enter" && event.repeat && event.target instanceof Element && isMicButton(event.target)) {
+        event.preventDefault();
+        return;
+      }
+      if (!isVoiceSendEnter(event)) return;
       event.preventDefault();
       if (current.sendDisabledReason !== undefined) return;
       const { state, transcript, submitSegment } = current.transcription;
