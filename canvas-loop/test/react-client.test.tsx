@@ -153,3 +153,21 @@ test("a controlled text param's box shows a new value the host sets", async () =
     root.unmount();
   });
 });
+
+// ── the control panel: triggers as one row of buttons ─────────────────
+
+const triggerRows = { measure: { type: "trigger", label: "Measure next wavelength" }, reset: { type: "trigger", label: "Start over" } } as const;
+const splitRows = { measure: { type: "trigger" }, speed: { type: "number", default: 1, min: 0, max: 2 }, reset: { type: "trigger" } } as const;
+
+test("neighboring triggers share one button row; a slider between them splits the row", async () => {
+  const rowsOf = async (decl: typeof triggerRows | typeof splitRows): Promise<string[][]> => {
+    const { root, host } = await mountInto(React.createElement(SketchFigure, { module: { init: countingInit, update, draw, params: decl }, showControls: true, gpu }));
+    const rows = [...host.querySelectorAll(".cl-trigger-row")].map((row) => [...row.querySelectorAll("button")].map((b) => b.textContent));
+    act(() => {
+      root.unmount();
+    });
+    return rows;
+  };
+  assert.deepEqual(await rowsOf(triggerRows), [["Measure next wavelength", "Start over"]], "two neighboring triggers: one row, in declaration order");
+  assert.equal((await rowsOf(splitRows)).length, 2, "a slider between two triggers keeps declaration order: two rows");
+});
