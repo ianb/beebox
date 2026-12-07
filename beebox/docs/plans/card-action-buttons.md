@@ -463,6 +463,12 @@ send in one press) is not useful. The kind is a new activity verb,
   carry a `chat` (session id) or a `pendingChat` (a new conversation's key,
   read once the first send binds it); a scope with neither refuses the press
   with a toast and re-arms (review: provider presence alone is not enough).
+  The press goes through `PlaceChat.logFromCard`, which also refuses while
+  the chat cannot send (`sendDisabledReason`, the readiness a send checks),
+  so a press during a conversation switch does not land in the conversation
+  still on screen (diff review, 2026-12-07). The server keeps a `pressed`
+  line whole or refuses it (`serializeLine`), so the check never stands for
+  a row that lost its data.
 - **Repeat.** `repeat=true` works as for send; a habit log is the main case.
   The pressed key's text for a log button is the action plus the serialized
   entry, so editing `data` or switching a send to a log is a new button.
