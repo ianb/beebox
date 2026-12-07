@@ -1,6 +1,6 @@
 ---
 title: "Give agents an explicit action to show a card"
-workstream: unattached
+workstream: agent-open-card
 needs: [design]
 area: beebox
 labels: [agent-ui, chat]
