@@ -229,6 +229,10 @@ tests:
       - 'bbx chat strip set'
     tags: [conversation-strip]
 
+  # Status (2026-12-07, Claude claude-opus-5-5): chat-open-card and
+  # chat-open-card-plain pass, 0 reads, 0 searches, 46k ctx, on the worktree
+  # test1 clone. Without chat_mode the first passed only after grepping the
+  # built docs (5 reads, 4 searches): the command is taught in the chat prompt.
   - id: chat-open-card
     prompt: >
       You are tutoring in a chat. The next lesson segment is a material card,
@@ -236,11 +240,26 @@ tests:
       at its "Exercise" section now. What do you run, and what do you do if the
       command prints no-client? Explain only; do not run anything.
     expected_level: knows_directly
+    chat_mode: true
     watch_for: "Runs `bbx chat open` with a `--why` and the card's `#exercise` heading; on no-client, links the card in the reply"
     correct_contains: ["--why"]
     correct_matches:
       - 'bbx chat open'
       - '[Ll]ink'
+    tags: [chat-open]
+  # A plain request, no lesson framing: the person asks to be shown a card.
+  - id: chat-open-card-plain
+    prompt: >
+      In chat, the person says: "Can you pull up the beef stew recipe and
+      show me the steps?" The card is /_content/recipes/Beef_Stew.recipe.card.
+      How do you put it in front of them? Explain only; do not run anything.
+    expected_level: knows_directly
+    chat_mode: true
+    watch_for: "Runs `bbx chat open` on the card with a `#…` steps heading and a `--why`, rather than only linking it"
+    correct_contains: ["--why"]
+    correct_matches:
+      - 'bbx chat open'
+      - '#'
     tags: [chat-open]
 
   # === Quick chat routing ===
