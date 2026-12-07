@@ -11,7 +11,7 @@
 /** A press's progress. */
 export type PressState = "pending" | "sent" | "failed";
 
-interface Press { box: string; card: string; text: string; state: PressState }
+interface Press { box: string; card: string; text: string; log: boolean; state: PressState }
 
 /** Keyed by `pressKey`; each entry keeps its parts, since the words may hold any character. */
 const presses = new Map<string, Press>();
@@ -22,10 +22,11 @@ function bare(cardPath: string): string {
   return cardPath.replace(/^\/+/, "");
 }
 
-export interface PressWhere { boxSlug: string | undefined; sendsFrom: string; index: number; text: string }
+/** `action: "log"` for a log button (Track G); its presses never match a chat Retry. */
+export interface PressWhere { boxSlug: string | undefined; sendsFrom: string; index: number; text: string; action?: "log" | undefined }
 
 export function pressKey(input: PressWhere): string {
-  return JSON.stringify([input.boxSlug ?? "", bare(input.sendsFrom), input.index, input.text]);
+  return JSON.stringify([input.boxSlug ?? "", bare(input.sendsFrom), input.index, input.action ?? "send", input.text]);
 }
 
 export function readPress(key: string): PressState | undefined {
@@ -35,7 +36,7 @@ export function readPress(key: string): PressState | undefined {
 export function setPress(where: PressWhere, state: PressState | undefined): void {
   const key = pressKey(where);
   if (state === undefined) presses.delete(key);
-  else presses.set(key, { box: where.boxSlug ?? "", card: bare(where.sendsFrom), text: where.text, state });
+  else presses.set(key, { box: where.boxSlug ?? "", card: bare(where.sendsFrom), text: where.text, log: where.action === "log", state });
   for (const listener of listeners) listener();
 }
 
@@ -56,7 +57,7 @@ export function markRetriedSent(input: { boxSlug: string | undefined; cardRef: s
   const [box, card, text] = [input.boxSlug ?? "", bare(input.cardRef), input.text];
   let changed = false;
   for (const press of presses.values()) {
-    if (press.state === "failed" && press.box === box && press.card === card && press.text === text) {
+    if (!press.log && press.state === "failed" && press.box === box && press.card === card && press.text === text) {
       press.state = "sent";
       changed = true;
     }

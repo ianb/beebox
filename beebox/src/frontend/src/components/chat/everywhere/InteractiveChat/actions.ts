@@ -18,6 +18,8 @@ import { unlockAudioContext } from "../../../../lib/audio/context";
 import { href, toSearch } from "../../../../lib/routing";
 import { newMessageId } from "../../InteractiveChat-helpers";
 import { toastError } from "../../../ui/toast-store";
+import { useActivityRecorder } from "../../../../lib/activity/scope";
+import type { ActivityReport, RecordOutcome } from "../../../../lib/activity/page-queue";
 import { useTranscriptAutoscroll } from "../../../../hooks/useTranscriptAutoscroll";
 import { submitTypedDraft } from "../../conversation/typed-submit";
 import type { InputStore } from "../../input-store";
@@ -123,6 +125,15 @@ export function useChatActions(opts: ChatActionsOpts) {
       press,
     ),
     [sendDisabledReason, captureEmissionDispatch],
+  );
+
+  // A card's log button (Track G): refused while the chat cannot send, so a
+  // press mid-switch does not land in the conversation still on screen.
+  const recordActivity = useActivityRecorder();
+  const handleLogFromCard = useCallback(
+    (report: ActivityReport): Promise<RecordOutcome | "no-chat"> =>
+      sendDisabledReason !== undefined ? Promise.resolve("no-chat") : recordActivity(report),
+    [sendDisabledReason, recordActivity],
   );
 
   // Paste and drop take WHATEVER files came with the event, not just images:
@@ -248,7 +259,7 @@ export function useChatActions(opts: ChatActionsOpts) {
   const undeliveredVerbs = useUndeliveredVerbs({ captureEmissionDispatch, send, sessionId });
 
   return {
-    handleSend, handleSendFromCard, handlePaste, handleDrop,
+    handleSend, handleSendFromCard, handleLogFromCard, handlePaste, handleDrop,
     handleInterrupt, handleNewSession, handleStopProcess, handleRestartProcess,
     handleCompactSession, handleLoadOlder, handleKeyDown, undeliveredVerbs,
   };

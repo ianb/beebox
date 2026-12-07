@@ -113,11 +113,13 @@ void test("Log-button problems are reported by validate.", async (t) => {
     problems('{% button action="lg" %}Water{% /button %}'),
     problems('{% button action="log" message="x" %}Water{% /button %}'),
     problems("{% button data={a: 1} %}Water{% /button %}"),
+    problems('{% button action="log" repeat="true" %}Water{% /button %}'),
     problems(`{% button action="log" data={note: "${"x".repeat(3100)}"} %}Water{% /button %}`),
   ], [
     ['button-action: {% button %} action= is "send" (the default) or "log"'],
     ['button-message-on-log: {% button action="log" %} records data=, not message='],
     ['button-data-on-send: {% button %} data= needs action="log"; a sent button uses message='],
+    ["attribute-type-invalid: Attribute 'repeat' must be type of 'Boolean'", "button-repeat: {% button %} repeat= is true or false, unquoted: repeat=true"],
     ['button-log-too-large: {% button action="log" %} is too large to log: keep the label under 200 characters and data small'],
   ]);
 });

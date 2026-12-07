@@ -97,11 +97,11 @@ void test("cardButtonTitle for a log button: what it logs, and how the press wen
     cardButtonTitle({ ...water, state: "failed", pressable: true }),
     cardButtonTitle({ label: "Done", text: "unused", logs: { button: "Done" }, state: "ready", pressable: true }),
   ], [
-    "Logs: event drink, ml 250",
+    'Logs: {"event":"drink","ml":250}',
     "Logging",
     "Logged",
-    "Logs: event drink, ml 250",
-    "Couldn't confirm it was logged. Logs: event drink, ml 250",
+    'Logs: {"event":"drink","ml":250}',
+    'Couldn\'t confirm it was logged. Logs: {"event":"drink","ml":250}',
     "Logs this press",
   ]);
 });
@@ -145,6 +145,11 @@ void test("markRetriedSent turns matching failed presses sent, and nothing else.
   markRetriedSent({ boxSlug: "a", cardRef: "/_content/R.doc.card", text: "Next" });
   markRetriedSent({ boxSlug: "a", cardRef: "/_content/R.doc.card", text: "A\nB" });
   t.check(presses.map((where) => readPress(pressKey(where))), ["sent", "failed", "failed", "sent"]);
+  // A log button is never settled by a chat Retry, even with the same words.
+  const log = { boxSlug: "a", sendsFrom: "_content/R.doc.card", index: 0, text: "Next", action: "log" as const };
+  setPress(log, "failed");
+  markRetriedSent({ boxSlug: "a", cardRef: "/_content/R.doc.card", text: "Next" });
+  t.check(readPress(pressKey(log)), "failed");
 });
 
 // ## Which presses are the same button
@@ -157,7 +162,7 @@ void test("pressKey separates boxes, cards, and same-worded buttons.", async (t)
     { boxSlug: "a", sendsFrom: "L.doc.card", index: 1 },
     { boxSlug: "b", sendsFrom: "L.doc.card", index: 0 },
   ].map((where) => pressKey({ ...where, text: "Next" }));
-  t.check(keys, ['["a","L.doc.card",0,"Next"]', '["a","L.doc.card",1,"Next"]', '["b","L.doc.card",0,"Next"]']);
+  t.check(keys, ['["a","L.doc.card",0,"send","Next"]', '["a","L.doc.card",1,"send","Next"]', '["b","L.doc.card",0,"send","Next"]']);
 });
 
 function renderBody(src: string, opts: { sendsFrom: string | null; chat: PlaceChat | null }): string {
@@ -169,7 +174,7 @@ function renderBody(src: string, opts: { sendsFrom: string | null; chat: PlaceCh
   );
 }
 
-const chat: PlaceChat = { contextDir: "", showsOwnOpeners: false, busy: false, sendFromCard: () => Promise.resolve("sent") };
+const chat: PlaceChat = { contextDir: "", showsOwnOpeners: false, busy: false, sendFromCard: () => Promise.resolve("sent"), logFromCard: () => Promise.resolve("logged") };
 
 // ## Rendered
 //
@@ -195,7 +200,7 @@ void test("A ready button shows its plain label and, when it differs, the messag
 void test("A log button shows what it logs; a button with a markup problem is inert.", async (t) => {
   t.check(
     buttons(renderBody('{% button action="log" data={event: "drink", ml: 250} %}Water{% /button %} {% button action="lg" %}Oops{% /button %}', { sendsFrom: "_content/Habits.doc.card", chat })),
-    ["ready | Logs: event drink, ml 250 | Water", "invalid | This button&#x27;s markup has an error | Oops"],
+    ["ready | Logs: {&quot;event&quot;:&quot;drink&quot;,&quot;ml&quot;:250} | Water", "invalid | This button&#x27;s markup has an error | Oops"],
   );
 });
 

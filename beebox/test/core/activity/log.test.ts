@@ -57,7 +57,7 @@ void test("A bad entry is dropped, the rest of the batch is kept.", async (t) =>
   t.check((await readActivity(box.root)).map((l) => `${String(l.seq)} ${l.card}`), ["1 A.view.card", "2 C.view.card"]);
   t.check(warnings(), [
     "[activity] dropped entry 1: Too small: expected string to have >=1 characters",
-    "[activity] dropped entry 2: Invalid option: expected one of \"scrolled\"|\"navigated\"|\"explored\"|\"modified\"",
+    "[activity] dropped entry 2: Invalid option: expected one of \"scrolled\"|\"navigated\"|\"explored\"|\"modified\"|\"pressed\"",
     "[activity] dropped entry 3: Invalid input: expected object, received string",
   ]);
 });
@@ -81,6 +81,28 @@ void test("A long line is shortened: detail first, then activity.", async (t) =>
     { seq: 3, detail: 2, activity: { n: 1 }, truncated: undefined },
   ]);
   t.check(lineBytes(activityLogPath(box.root)).map((n) => n < 4000), [true, true, true]);
+});
+
+// ## A card log-button press is kept whole or refused
+//
+// Its payload is the point (plan:card-action-buttons, Track G): a press that
+// would lose its `activity` is not written, so the box answers 0 and the
+// button says it was not logged instead of showing a check.
+void test("A pressed entry that does not fit whole is refused; one that fits is kept whole.", async (t) => {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const accepted = await recordActivity(box.root, {
+    user: null,
+    entries: [
+      { card: "Habits.doc.card", kind: "pressed", detail: "Water", activity: { button: "Water", data: { note: "x".repeat(5000) } } },
+      { card: "Habits.doc.card", kind: "pressed", detail: "Water", activity: { button: "Water", data: { ml: 250 } } },
+    ],
+  });
+  const lines = await readActivity(box.root);
+  t.check({ accepted, lines: lines.map((l) => ({ seq: l.seq, kind: l.kind, activity: l.activity, truncated: l.truncated })) }, {
+    accepted: 1,
+    lines: [{ seq: 1, kind: "pressed", activity: { button: "Water", data: { ml: 250 } }, truncated: undefined }],
+  });
 });
 
 // ## Rotation keeps the sequence going and the reader reads both files

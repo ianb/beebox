@@ -161,8 +161,9 @@ Which is the limiting reagent?
   `message=`, and a sent button no `data=`. The activity log keeps roughly
   the last one to two months; for a lasting record, write totals onto a
   card.
-- You receive the press as `<card-message ref="/the card">words</card-message>`
-  inside the person's `<typed>` message.
+- You receive a sent press (the default action) as
+  `<card-message ref="/the card">words</card-message>` inside the person's
+  `<typed>` message; a log press arrives only as activity (above).
 - Buttons work in a card's body, beside a chat. In your chat replies, and on
   published pages, they show disabled. A button is not a link: to send the
   person somewhere, use a link.

@@ -98,6 +98,9 @@ function buttonProblems(node: Node, label: string): ValidationError[] {
   if (label === "") problem("button-empty", "{% button %} needs a label: {% button %}Next{% /button %}");
   const message: unknown = node.attributes["message"];
   if (typeof message === "string" && message.trim() === "") problem("button-blank-message", "{% button %} message= is blank; remove it to send the label");
+  const repeat: unknown = node.attributes["repeat"];
+  if (repeat !== undefined && typeof repeat !== "boolean") problem("button-repeat", "{% button %} repeat= is true or false, unquoted: repeat=true");
+  if (message !== undefined && typeof message !== "string") problem("button-message", '{% button %} message= is quoted text: message="I finished"');
   const action: unknown = node.attributes["action"];
   if (action !== undefined && action !== "send" && action !== "log") problem("button-action", '{% button %} action= is "send" (the default) or "log"');
   const log = action === "log";

@@ -13,7 +13,7 @@ const OPENERS = ["Who has what right now?", "Log a new loan"];
 const send = () => Promise.resolve("sent" as const);
 
 function chat(contextDir: string | null, showsOwnOpeners: boolean) {
-  return { contextDir, showsOwnOpeners, busy: false, sendFromCard: send };
+  return { contextDir, showsOwnOpeners, busy: false, sendFromCard: send, logFromCard: () => Promise.resolve("logged" as const) };
 }
 
 // ## Outside a chat there is nowhere to send

@@ -9,12 +9,15 @@ import type { RecordOutcome } from "../../lib/activity/page-queue";
 import type { PressState } from "./card-presses";
 import { isRecord } from "@shared/is-record";
 
-/** The words a log press's hover shows, from what it records: "Logs: event drink, ml 250", or the press alone. */
+/**
+ * The words a log press's hover shows, from what it records: the data as
+ * JSON (`Logs: {"event":"drink","ml":250}`), exactly what the agent reads,
+ * types and field boundaries included; or the press alone.
+ */
 export function logPreview(activity: Record<string, unknown>): string {
   const data = isRecord(activity["data"]) ? activity["data"] : {};
   if (Object.keys(data).length === 0) return "Logs this press";
-  const parts = Object.entries(data).map(([name, value]) => `${name} ${typeof value === "string" ? value : JSON.stringify(value)}`);
-  return `Logs: ${parts.join(", ")}`;
+  return `Logs: ${JSON.stringify(data)}`;
 }
 
 /**

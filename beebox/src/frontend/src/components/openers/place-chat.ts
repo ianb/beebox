@@ -16,6 +16,7 @@
  *   chat instead.
  */
 
+import type { ActivityReport, RecordOutcome } from "../../lib/activity/page-queue";
 import { createContext } from "react";
 import type { CardPress, CardSendOutcome } from "./card-send";
 
@@ -33,6 +34,13 @@ export interface PlaceChat {
   busy: boolean;
   /** Send a press from a card (a button, an opener) as the person's message, marked with its card. */
   sendFromCard: (press: CardPress) => Promise<CardSendOutcome>;
+  /**
+   * Record a card's log-button press in this chat's activity log and report
+   * the box's answer (Track G). `no-chat` while the chat cannot send, the same
+   * readiness a send checks, so a press during a conversation switch never
+   * lands in the conversation being left.
+   */
+  logFromCard: (report: ActivityReport) => Promise<RecordOutcome | "no-chat">;
 }
 
 /** Null outside a chat (a standalone page such as the box screen). */

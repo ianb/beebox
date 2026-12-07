@@ -276,12 +276,12 @@ function ComposerRegion(props: ChatBodyProps) {
  * token does not re-render the cards that read it.
  */
 function usePlaceChat(props: ChatBodyProps): PlaceChat {
-  const { effectiveContextDir: contextDir, unstarted, messages, isStreaming, processBusy, showAgentWorking, actions: { handleSendFromCard: sendFromCard } } = props;
+  const { effectiveContextDir: contextDir, unstarted, messages, isStreaming, processBusy, showAgentWorking, actions: { handleSendFromCard: sendFromCard, handleLogFromCard: logFromCard } } = props;
   const showsOwnOpeners = unstarted && messages.length === 0 && !isStreaming;
   // A turn, not `isStreaming`: that also covers a background history resync
   // (every socket reconnect), which used to gray the openers out each time.
   const busy = showAgentWorking || processBusy;
-  return useMemo(() => ({ contextDir, showsOwnOpeners, busy, sendFromCard }), [contextDir, showsOwnOpeners, busy, sendFromCard]);
+  return useMemo(() => ({ contextDir, showsOwnOpeners, busy, sendFromCard, logFromCard }), [contextDir, showsOwnOpeners, busy, sendFromCard, logFromCard]);
 }
 
 /** The live reply stopped arriving while the box is still working on it. */

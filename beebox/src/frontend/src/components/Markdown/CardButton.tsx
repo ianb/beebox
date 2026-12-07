@@ -33,7 +33,7 @@ import type { CardSendOutcome } from "../openers/card-send";
 import { pressKey, readPress, setPress, subscribePresses, type PressState } from "../openers/card-presses";
 import { logOutcomeNotice, logPressText, logPreview, pressAfterLog } from "../openers/card-log";
 import { useMarkdownRender } from "../../lib/markdown-render";
-import { useActivityRecorder, usePaneCard } from "../../lib/activity/scope";
+import { usePaneCard } from "../../lib/activity/scope";
 import { logActivityOf } from "@shared/markdoc-config/tags/button";
 import { toastError } from "../ui/toast-store";
 
@@ -137,12 +137,12 @@ export function CardButton({ label, text, index, block, repeat, action, data, in
   const { sendsFrom, boxSlug } = useMarkdownRender();
   const chat = useContext(PlaceChatContext);
   const paneCard = usePaneCard();
-  const record = useActivityRecorder();
   const shown = label ?? "";
   const logs = action === "log" ? logActivityOf(shown, data) : undefined;
   const sends = logs !== undefined ? logPressText(logs) : text ?? shown;
   const mode = { repeat: repeat === true, log: logs !== undefined };
-  const key = sendsFrom === null ? null : pressKey({ boxSlug, sendsFrom, index: index ?? 0, text: sends });
+  const pressAction = logs !== undefined ? "log" as const : undefined;
+  const key = sendsFrom === null ? null : pressKey({ boxSlug, sendsFrom, index: index ?? 0, text: sends, action: pressAction });
   const read = () => (key === null ? undefined : readPress(key));
   const press = useSyncExternalStore(subscribePresses, read, read);
   const state = cardButtonState({ sendsFrom, hasChat: chat !== null, label: shown, text: sends, press, invalid });
@@ -151,11 +151,11 @@ export function CardButton({ label, text, index, block, repeat, action, data, in
   const onClick = () => {
     if (key === null || chat === null || sendsFrom === null) return;
     if (!canPress(cardButtonState({ sendsFrom, hasChat: true, label: shown, text: sends, press: readPress(key), invalid }), mode)) return;
-    const where = { boxSlug, sendsFrom, index: index ?? 0, text: sends };
+    const where = { boxSlug, sendsFrom, index: index ?? 0, text: sends, action: pressAction };
     setPress(where, "pending");
     if (logs !== undefined) {
       const report = { card: sendsFrom, kind: "pressed" as const, detail: shown, activity: logs, ...(paneCard !== null && paneCard !== sendsFrom ? { via: paneCard } : {}) };
-      void record(report).then((outcome) => {
+      void chat.logFromCard(report).then((outcome) => {
         const notice = logOutcomeNotice(outcome);
         if (notice !== null) toastError(notice);
         setPress(where, pressAfterLog(outcome));
