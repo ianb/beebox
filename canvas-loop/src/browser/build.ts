@@ -59,6 +59,7 @@ body {
 .range-holder { display: flex; align-items: center; gap: 8px; }
 .range-holder input { flex: 1; }
 .param-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: #93c5fd; }
+.trigger-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .trigger-btn { background: #3b2a5a; color: #e9d5ff; border: 1px solid #5b3fa0; border-radius: 6px; padding: 5px 12px; cursor: pointer; font: inherit; }
 .trigger-btn:hover { background: #4a357099; }
 select, input[type="range"] { accent-color: #2563eb; }
