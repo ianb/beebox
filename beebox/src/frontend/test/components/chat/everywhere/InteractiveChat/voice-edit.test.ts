@@ -115,8 +115,15 @@ void test("a spoken 'microphone off' at the end of the HQ text is dropped, and a
 // Only the phrase at the very end is the command that ended the segment.
 void test("a spoken stop removes only the trailing phrase, and keeps HQ text that does not end with it", async (t) => {
   const earlier = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq("Say microphone off to stop. Microphone, off.") });
-  const reworded = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq("Book the room. Mic off.") });
-  t.check({ earlier: earlier.input, reworded: reworded.input }, { earlier: "Say microphone off to stop.", reworded: "Book the room. Mic off." });
+  const reworded = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq("Book the room. Stop the mic.") });
+  const notAStop = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq("Book the room. Thanks.") });
+  const diarized = await stop({ input: "", text: "", matchedPhrase: "Microphone off.", outcome: hq(`${DIARIZED}\nSpeaker A: Microphone off.`) });
+  t.check({ earlier: earlier.input, reworded: reworded.input, notAStop: notAStop.input, diarized: diarized.input }, {
+    earlier: "Say microphone off to stop.",
+    reworded: "Book the room.",
+    notAStop: "Book the room. Thanks.",
+    diarized: `${DIARIZED}\nSpeaker A:`,
+  });
 });
 
 // After Esc or the stop button the same words are dictation, not a command.

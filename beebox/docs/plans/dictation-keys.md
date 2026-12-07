@@ -349,6 +349,12 @@ stop interleaved in one draft can leave the second's live text unswapped by
 its HQ text (nothing lost; span tracking would be new machinery for a rare
 ordering), and stops in different chats share one HQ write queue per tab.
 
+Round 3 (verification): fixes 1, 3 and 5 hold. The end-only strip had
+flattened line breaks (diarized text has one per speaker); it now cuts by
+position, and a reworded stop ("Stop the mic.") is removed when the keyword
+matcher finds it at the very end. A diarized spoken stop can leave an empty
+trailing speaker label; accepted (visible, editable).
+
 ## Knowledge audits
 
 No new agent-facing concept.

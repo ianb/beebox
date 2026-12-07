@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { detectKeyword, stripKeywordTags } from "../../../../lib/audio/speech-keywords";
 import { joinTranscript, newMessageId } from "../../InteractiveChat-helpers";
 import { HQ_WAIT_BUDGET_MS, hqStatusLine, type HqProgress, type HqWaitOutcome } from "../../../../lib/audio/hq-wait";
 import type { PendingRecording } from "../../../../lib/audio/voice-stager";
@@ -53,18 +54,24 @@ function bareWord(word: string): string {
 }
 
 /**
- * HQ text without the spoken stop phrase that ended the segment: only its
- * words at the very end, so the same words said earlier stay. After a key or
- * control stop (`matchedPhrase` ""), nothing is removed. HQ text that does
- * not end with the phrase is kept whole.
+ * HQ text without the spoken stop that ended the segment, removed only at
+ * the very end so the same words said earlier stay: the phrase live text
+ * matched, else any "microphone off" wording the keyword matcher finds there.
+ * The rest keeps its line breaks (diarized text has one per speaker). After
+ * a key or control stop (`matchedPhrase` ""), nothing is removed.
  */
 export function withoutSpokenStop(text: string, matchedPhrase: string): string {
   const phrase = matchedPhrase.split(/\s+/).map(bareWord).filter((word) => word !== "");
   if (phrase.length === 0) return text;
-  const words = text.trim().split(/\s+/);
-  const tail = words.slice(-phrase.length).map(bareWord);
-  if (words.length < phrase.length || tail.join(" ") !== phrase.join(" ")) return text;
-  return words.slice(0, -phrase.length).join(" ");
+  const words = [...text.matchAll(/\S+/g)];
+  const cut = words.at(-phrase.length);
+  if (cut !== undefined && words.slice(-phrase.length).map((m) => bareWord(m[0])).join(" ") === phrase.join(" ")) {
+    return text.slice(0, cut.index).trimEnd();
+  }
+  // A reworded stop ("Mic off."): only when the matcher's tag ends the text.
+  const detected = detectKeyword(text);
+  if (detected?.action !== "micOff" || !/<mic-off\b[^<>]*\/>\s*$/.test(detected.processedTranscript)) return text;
+  return stripKeywordTags(detected.processedTranscript);
 }
 
 export async function runDictationEdit(opts: DictationEditOpts, deps: DictationEditDeps): Promise<void> {
