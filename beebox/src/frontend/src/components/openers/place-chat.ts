@@ -17,9 +17,13 @@
  */
 
 import { createContext } from "react";
-import type { OpenerSendOutcome } from "./opener-send";
+import type { CardPress, CardSendOutcome } from "./card-send";
 
-/** The chat a place page is shown beside, provided by the chat around its workspace. */
+/**
+ * The chat a card is shown beside, provided by the chat around its workspace
+ * (the workspace panes and the transcript). A place page reads it for its
+ * openers; any card's `{% button %}` reads it to send (plan:card-action-buttons).
+ */
 export interface PlaceChat {
   /** The chat's bound place: a logical landmark dir (`""` for the root), or null when it has none. */
   contextDir: string | null;
@@ -27,11 +31,11 @@ export interface PlaceChat {
   showsOwnOpeners: boolean;
   /** The chat is working on a turn; the page's openers wait for it. */
   busy: boolean;
-  /** Send an opener as the person's message; "rejected" leaves the draft and the buttons as they were. */
-  sendOpener: (text: string) => OpenerSendOutcome;
+  /** Send a press from a card (a button, an opener) as the person's message, marked with its card. */
+  sendFromCard: (press: CardPress) => Promise<CardSendOutcome>;
 }
 
-/** Null outside a chat (a card opened on its own page). */
+/** Null outside a chat (a standalone page such as the box screen). */
 export const PlaceChatContext = createContext<PlaceChat | null>(null);
 
 export interface StartSomething {

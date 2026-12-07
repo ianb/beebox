@@ -1,0 +1,108 @@
+// # A `{% button %}` in a card
+//
+// plan:card-action-buttons. The button sends from the card whose body it is
+// in, to the chat beside it. Its state comes from where it is and what
+// happened to its press; the frontend tests run under plain Node, so the rules
+// live in pure functions (`cardButtonState`, `pressAfterSend`, `pressKey`) and
+// the rendered markup is checked through `renderToStaticMarkup`.
+
+import { test } from "tap";
+import "@ianbicking/tap-check/tap";
+import Markdoc from "@markdoc/markdoc";
+import * as React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { markdocConfig } from "../../../../shared/markdoc-config/tags/core.js";
+import { CardButton, canPress, cardButtonState, pressAfterSend, pressKey } from "../../../src/components/Markdown/CardButton.js";
+import { MarkdownRenderContext, type MarkdownRender } from "../../../src/lib/markdown-render.js";
+import { PlaceChatContext, type PlaceChat } from "../../../src/components/openers/place-chat.js";
+
+globalThis.React = React;
+// eslint-disable-next-line import-x/no-named-as-default-member -- named import fails under Node ESM; default-member access is the runtime-correct form for this CJS module
+const { parse, transform, renderers } = Markdoc;
+
+// ## Where the button can send
+//
+// A press is remembered first; otherwise a blank text, Markdown that is not a
+// card body, and a card with no chat beside it each leave the button inert.
+void test("cardButtonState: a press wins, then blank, then no card, then no chat.", async (t) => {
+  const base = { sendsFrom: "_content/Lesson.doc.card", hasChat: true, text: "Next", press: undefined };
+  t.check([
+    cardButtonState(base),
+    cardButtonState({ ...base, press: "pending" }),
+    cardButtonState({ ...base, press: "sent", hasChat: false }),
+    cardButtonState({ ...base, text: "  " }),
+    cardButtonState({ ...base, sendsFrom: null }),
+    cardButtonState({ ...base, hasChat: false }),
+  ], ["ready", "pending", "sent", "empty", "no-card", "no-chat"]);
+});
+
+// ## What a settled send leaves
+//
+// Only a send that dispatched nothing re-arms the button. A failed send stays
+// latched: Retry in the chat's failed-sends list reuses its message id, and a
+// fresh press would not.
+void test("pressAfterSend: refused forgets the press; sent and failed stay.", async (t) => {
+  t.check((["sent", "failed", "refused"] as const).map(pressAfterSend), ["sent", "failed", undefined]);
+});
+
+// ## Once, or on every press
+//
+// A button sends once. A `repeat` button (a log item) can be pressed again
+// once its last press has settled, sent or failed; never while one is pending.
+void test("canPress: ready always; sent or failed only for a repeat button; pending never.", async (t) => {
+  const states = ["ready", "pending", "sent", "failed", "no-chat"] as const;
+  t.check({ once: states.map((s) => canPress(s, false)), repeat: states.map((s) => canPress(s, true)) }, {
+    once: [true, false, false, false, false],
+    repeat: [true, false, true, true, false],
+  });
+});
+
+// ## Which presses are the same button
+//
+// Box, card, place in the card, and text: two `Next` buttons in one card are
+// two buttons, and the same card path in another box is another button.
+void test("pressKey separates boxes, cards, and same-worded buttons.", async (t) => {
+  const keys = [
+    { boxSlug: "a", sendsFrom: "L.doc.card", index: 0 },
+    { boxSlug: "a", sendsFrom: "L.doc.card", index: 1 },
+    { boxSlug: "b", sendsFrom: "L.doc.card", index: 0 },
+  ].map((where) => pressKey({ ...where, text: "Next" }));
+  t.check(keys, ["a\nL.doc.card\n0\nNext", "a\nL.doc.card\n1\nNext", "b\nL.doc.card\n0\nNext"]);
+});
+
+function renderBody(src: string, opts: { sendsFrom: string | null; chat: PlaceChat | null }): string {
+  const render: MarkdownRender = { onNavigate: () => {}, basePath: undefined, boxSlug: "test", onJumpToQuote: undefined, openImageLink: undefined, cardPath: null, sendsFrom: opts.sendsFrom };
+  return renderToStaticMarkup(
+    React.createElement(PlaceChatContext.Provider, { value: opts.chat },
+      React.createElement(MarkdownRenderContext.Provider, { value: render },
+        renderers.react(transform(parse(src), markdocConfig), React, { components: { CardButton } }))),
+  );
+}
+
+const chat: PlaceChat = { contextDir: "", showsOwnOpeners: false, busy: false, sendFromCard: () => Promise.resolve("sent") };
+
+// ## Rendered
+//
+// The label is plain text. A button that sends more than its label says shows
+// the message as its hover text; an inert one says why it is inert.
+/** Each button as `state | hover text | visible label`. */
+function buttons(html: string): string[] {
+  return [...html.matchAll(/<button\b([^>]*)>([\S\s]*?)<\/button>/g)].map((m) => {
+    const attrs = m[1] ?? "";
+    const title = /title="([^"]*)"/.exec(attrs)?.[1] ?? "";
+    const state = /data-card-button="([^"]*)"/.exec(attrs)?.[1] ?? "";
+    return `${state} | ${title} | ${(m[2] ?? "").replace(/<[^>]*>/g, "")}`;
+  });
+}
+
+void test("A ready button shows its plain label and, when it differs, the message on hover.", async (t) => {
+  t.check(
+    buttons(renderBody('{% button message="I finished the stoichiometry section" %}**Done**{% /button %} {% button %}Next{% /button %}', { sendsFrom: "_content/Lesson.doc.card", chat })),
+    ["ready | I finished the stoichiometry section | Done", "ready |  | Next"],
+  );
+});
+
+void test("Outside a card body, or with no chat, the button is disabled with a reason.", async (t) => {
+  t.check(buttons(renderBody("{% button %}Next{% /button %}", { sendsFrom: null, chat })), ["no-card | Buttons send from cards | Next"]);
+  t.check(buttons(renderBody("{% button %}Next{% /button %}", { sendsFrom: "_content/Lesson.doc.card", chat: null })), ["no-chat | Open this card beside a chat to use its buttons | Next"]);
+});

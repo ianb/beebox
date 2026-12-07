@@ -7,29 +7,31 @@
 // The frontend tests run under plain Node with no DOM, so what a click does
 // lives in `clickOpener` — a plain function the button's `onClick` calls — and is
 // tested directly. The contracts that matter: the sent text is the opener
-// verbatim; one accepted click is all there is (the buttons disable on send, so
-// an impatient double-click can't queue two turns); a rejected click (a
-// draft in the composer, say) leaves the buttons enabled; and a place page's
-// standing openers re-arm once the chat beside them has taken the send.
+// verbatim; the set latches before the send settles, so an impatient
+// double-click can't queue two turns; a click that dispatched nothing (the chat
+// could not send yet) re-arms it; and a place page's standing openers re-arm
+// once the chat beside them has taken the send, but not while a click is still
+// waiting on its receipt (plan:card-action-buttons).
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ChatOpeners, clickOpener, latchAfterChatChange, openersDisabled } from "../../../src/components/openers/ChatOpeners.js";
+import type { CardSendOutcome } from "../../../src/components/openers/card-send.js";
 
 globalThis.React = React;
 
 function markup(openers: string[]): string {
   return renderToStaticMarkup(
-    React.createElement(ChatOpeners, { openers, onSendOpener: () => "accepted" as const }),
+    React.createElement(ChatOpeners, { openers, onSendOpener: () => Promise.resolve("sent" as const) }),
   );
 }
 
 /** A standalone stand-in for the component's `sent` state; `sent()` reads it. */
-function clicker(onSendOpener: (text: string) => "accepted" | "rejected") {
+function clicker(onSendOpener: (text: string) => Promise<CardSendOutcome>) {
   let sent = false;
-  const click = (text: string) => clickOpener({ alreadySent: sent, markSent: () => { sent = true; }, onSendOpener }, text);
+  const click = (text: string) => clickOpener({ alreadySent: () => sent, setSent: (value) => { sent = value; }, onSendOpener }, text);
   return Object.assign(click, { sent: () => sent });
 }
 
@@ -44,8 +46,8 @@ void test("The agent removes the openers once the box is in regular use, and the
 // ## Clicking an opener sends that opener's text, verbatim
 void test("Clicking an opener sends that opener's text, verbatim", async (t) => {
   const sent: string[] = [];
-  const click = clicker((text) => { sent.push(text); return "accepted"; });
-  t.check(click("Show me what changed today."), true);
+  const click = clicker(async (text) => { sent.push(text); return "sent"; });
+  t.check(await click("Show me what changed today."), "sent");
 
   t.check(sent, [
     "Show me what changed today.",
@@ -54,43 +56,52 @@ void test("Clicking an opener sends that opener's text, verbatim", async (t) => 
 
 // ## A second click sends nothing
 //
-// Two turns from one impatient double-click was the failure mode; the first send
-// latches the whole set off, so the second click is a no-op rather than a second
-// message.
-void test("Two turns from one impatient double-click was the failure mode; the first sen...", async (t) => {
+// Two turns from one impatient double-click was the failure mode; the first
+// click latches the whole set before its send settles, so a second click while
+// it is in flight, or after, is a no-op rather than a second message.
+void test("Two turns from one impatient double-click was the failure mode; the first cli...", async (t) => {
   const sent: string[] = [];
-  const click = clicker((text) => { sent.push(text); return "accepted"; });
-  t.check(click("What can you do?"), true);
+  let settle: (outcome: CardSendOutcome) => void = () => {};
+  const click = clicker((text) => { sent.push(text); return new Promise((resolve) => { settle = resolve; }); });
+  const first = click("What can you do?");
+  t.check(await click("What can you do?"), null);
+  settle("sent");
+  t.check(await first, "sent");
 
-  t.check(click("What can you do?"), false);
-
-  t.check(click("Let me tell you what this box is for."), false);
+  t.check(await click("Let me tell you what this box is for."), null);
 
   t.check(sent, [
     "What can you do?",
   ]);
 });
 
-// ## A rejected click leaves the buttons enabled
+// A send the box did not accept stays latched: it is in the chat's
+// failed-sends list, whose Retry reuses its message id.
+void test("A failed send stays latched.", async (t) => {
+  const click = clicker(async () => "failed");
+  t.check(await click("Log a new loan"), "failed");
+  t.check(click.sent(), true);
+});
+
+// ## A refused click re-arms the buttons
 //
-// The send can refuse: the composer holds a draft, or the chat is still choosing
-// its conversation. The set is marked sent only after the send accepts, so a
-// refused click does not disable the openers, and the next click (after the
-// person clears the draft) is tried again.
+// The send can refuse before dispatching anything: the chat is still choosing
+// its conversation. Nothing was sent, so the set re-arms and the next click is
+// tried again.
 void test("The send can refuse:", async (t) => {
   const attempts: string[] = [];
-  let draft = "half a thought";
-  const click = clicker((text) => { attempts.push(text); return draft === "" ? "accepted" : "rejected"; });
-  t.check(click("Log a new loan"), false);
+  let ready = false;
+  const click = clicker(async (text) => { attempts.push(text); return ready ? "sent" : "refused"; });
+  t.check(await click("Log a new loan"), "refused");
 
   t.check(click.sent(), false);
 
-  draft = "";
-  t.check(click("Log a new loan"), true);
+  ready = true;
+  t.check(await click("Log a new loan"), "sent");
 
   t.check(click.sent(), true);
 
-  t.check(click("Log a new loan"), false);
+  t.check(await click("Log a new loan"), null);
 
   t.check(attempts, [
     "Log a new loan",
@@ -108,16 +119,19 @@ void test("The send can refuse:", async (t) => {
 // busy and idle. While the chat is busy with the turn, the buttons stay disabled,
 // which covers the double click.
 void test("On an empty chat the latch never needs to clear:", async (t) => {
-  t.check(latchAfterChatChange({ sent: true, standing: true }), false);
+  t.check(latchAfterChatChange({ sent: true, standing: true, inFlight: false }), false);
 
-  t.check(latchAfterChatChange({ sent: true, standing: false }), true);
+  t.check(latchAfterChatChange({ sent: true, standing: false, inFlight: false }), true);
+
+  // A click still waiting on its receipt stays latched through the change.
+  t.check(latchAfterChatChange({ sent: true, standing: true, inFlight: true }), true);
 });
 
 // So a place-page opener goes from sent, to busy, to usable again:
 void test("So a place-page opener goes from sent, to busy, to usable again:", async (t) => {
   const afterClick = { sent: true, busy: false };
-  const chatPicksItUp = { sent: latchAfterChatChange({ sent: afterClick.sent, standing: true }), busy: true };
-  const turnEnds = { sent: latchAfterChatChange({ sent: chatPicksItUp.sent, standing: true }), busy: false };
+  const chatPicksItUp = { sent: latchAfterChatChange({ sent: afterClick.sent, standing: true, inFlight: false }), busy: true };
+  const turnEnds = { sent: latchAfterChatChange({ sent: chatPicksItUp.sent, standing: true, inFlight: false }), busy: false };
   t.check([afterClick, chatPicksItUp, turnEnds].map(openersDisabled), [
     true,
     true,
@@ -127,6 +141,6 @@ void test("So a place-page opener goes from sent, to busy, to usable again:", as
 
 // The empty chat's set stays disabled through the same changes.
 void test("The empty chat's set stays disabled through the same changes.", async (t) => {
-  const chatPicksItUp = { sent: latchAfterChatChange({ sent: true, standing: false }), busy: false };
+  const chatPicksItUp = { sent: latchAfterChatChange({ sent: true, standing: false, inFlight: false }), busy: false };
   t.check(openersDisabled(chatPicksItUp), true);
 });

@@ -105,6 +105,8 @@ export interface ChatBodyProps {
    * a resumed session and for a place that lists none.
    */
   openers: string[];
+  /** The landmark card the openers come from; an opener's message is marked with it (plan:card-action-buttons). */
+  openersLandmark: string | null;
   /** The conversation was created for this tab and has no committed turn (`ResolvedConversation.unstarted`). */
   unstarted: boolean;
 }

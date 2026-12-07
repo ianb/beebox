@@ -405,7 +405,8 @@ void test("A Markdown page and an authored HTML page for the same path is an err
 
 // Box Markdoc tags render to app components, which a static page cannot show.
 // A task-list item becomes a plain disabled checkbox labelled by its text.
-// `redacted` content is omitted entirely, inline or block. Any other box tag
+// A card button becomes a disabled button showing its label: there is no chat
+// to send to (plan:card-action-buttons). `redacted` content is omitted entirely, inline or block. Any other box tag
 // fails prepare.
 void test("Box Markdoc tags render to app components, which a static page cannot show.", async (t) => {
   const box = await makeTmpBox();
@@ -422,12 +423,15 @@ void test("Box Markdoc tags render to app components, which a static page cannot
     "A whole hidden paragraph.",
     "{% /redacted %}",
     "",
+    '{% button message="I finished the quiz" %}**Done**{% /button %}',
+    "",
   ].join("\n"));
   const result = await preparePublication({ boxRoot: box.root, card: CARD }, { ownerEmail: null });
   const index = result.ok ? await readFile(path.join(result.prepared.stagedDir, "index.html"), "utf-8") : result.message;
   t.check(index, any(String).includes('<label><input type="checkbox" disabled="" checked="">Tent</label>'));
   t.check(index, any(String).includes('<label><input type="checkbox" disabled="">Stove</label>'));
   t.check(index, not(any(String).includes("<Task")));
+  t.check(index, any(String).includes('<p><button type="button" disabled="">Done</button></p>'));
 
   t.check(index, any(String).includes("The answer is ."));
 

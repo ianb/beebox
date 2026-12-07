@@ -46,6 +46,7 @@ import { SourceInline, SourceBlock } from "./Source";
 import { RedactedInline, RedactedBlock } from "./Redacted";
 import { TodoInline, TodoBlock } from "./Todo";
 import { SeeAlso } from "./SeeAlso";
+import { CardButton } from "./CardButton";
 import { IncludeFile } from "./IncludeFile";
 import { MathFormula } from "./Math";
 import { MarkdownRenderContext, useMarkdownRender, type MarkdownRender } from "../../lib/markdown-render";
@@ -329,6 +330,7 @@ const MARKDOWN_COMPONENTS: Readonly<Record<string, MarkdownComponent>> = {
   TodoInline: cast(TodoInline),
   TodoBlock: cast(TodoBlock),
   SeeAlso: cast(SeeAlso),
+  CardButton: cast(CardButton),
   IncludeFile: cast(IncludeFile),
   MathFormula: cast(MathFormula),
   UnknownTagInline: cast(UnknownTagInline),
@@ -365,6 +367,8 @@ interface MarkdownProps {
    * body (chat, commit messages, a body excerpt): no locators, no controls.
    */
   card?: { path: string; bodyLineOffset: number };
+  /** The card a `{% button %}` sends from; only card-body renderers pass it (`MarkdownRender.sendsFrom`). */
+  sendsFrom?: string;
   /**
    * This Markdown is the card's document, so its headings fill the card's
    * contents menu (`CardContents/CardContentsMenu.tsx`), through
@@ -402,8 +406,7 @@ export function Markdown({
   onNavigate,
   basePath,
   onJumpToQuote,
-  card,
-  outline,
+  card, outline, sendsFrom,
 }: MarkdownProps) {
   prose = prose ?? false;
   const boxSlug = useBoxSlug();
@@ -434,8 +437,8 @@ export function Markdown({
     return merged;
   }, [components]);
   const render = useMemo<MarkdownRender>(
-    () => ({ onNavigate, basePath, boxSlug, onJumpToQuote, openImageLink, cardPath }),
-    [onNavigate, basePath, boxSlug, onJumpToQuote, openImageLink, cardPath],
+    () => ({ onNavigate, basePath, boxSlug, onJumpToQuote, openImageLink, cardPath, sendsFrom: sendsFrom ?? null }),
+    [onNavigate, basePath, boxSlug, onJumpToQuote, openImageLink, cardPath, sendsFrom],
   );
 
   usePublishOutline(outline === true ? tree : null);

@@ -98,7 +98,7 @@ export function MarkdownInline({ children, onNavigate, basePath }: {
   const openImageLink = useOptionalLightbox()?.openFromElement;
   const pieces = useMemo(() => inlineOnlyPieces(children), [children]);
   const render = useMemo<MarkdownRender>(
-    () => ({ onNavigate, basePath, boxSlug, onJumpToQuote: undefined, openImageLink, cardPath: null }),
+    () => ({ onNavigate, basePath, boxSlug, onJumpToQuote: undefined, openImageLink, cardPath: null, sendsFrom: null }),
     [onNavigate, basePath, boxSlug, openImageLink],
   );
   return (

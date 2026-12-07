@@ -3,8 +3,9 @@
  *
  * A fresh box's chat used to open on a bare "start a conversation" line: the
  * first move sat entirely on the person at the moment they knew least. These
- * buttons carry the place's openers, and clicking one sends it through the same
- * path as typing it and pressing enter.
+ * buttons carry the place's openers, and clicking one sends it as the person's
+ * message, marked as coming from the place's landmark card — the same send as
+ * a card's `{% button %}` (plan:card-action-buttons, `card-send.ts`).
  *
  * The list is the box agent's to curate, so rendering nothing is the ordinary
  * case for a box in regular use — the caller keeps its plain empty-state line
@@ -16,28 +17,30 @@
  * later, once the first message lands. A place page keeps its openers beside a
  * started chat as standing shortcuts (`standing`), so there the set re-arms
  * when the chat beside it changes state, and stays disabled while that chat is
- * busy with a turn. A rejected click (a draft in the composer) leaves the set
- * enabled.
+ * busy with a turn. A click latches the set before the send settles; a click
+ * that dispatched nothing (the chat could not send yet) re-arms it.
  */
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button } from "../ui/Button";
-import type { OpenerSendOutcome } from "./opener-send";
+import type { CardSendOutcome } from "./card-send";
 
 /**
  * What a click on an opener does, as a plain function so the once-only rule is
- * testable without a DOM (the frontend tests run under plain Node). Returns
- * whether the send happened. The set is marked sent only after the send
- * accepts, so a rejected click leaves it enabled.
+ * testable without a DOM (the frontend tests run under plain Node). The set is
+ * latched before the send settles, so a double click cannot send twice; a send
+ * that dispatched nothing (`refused`) re-arms it. Resolves to the outcome, or
+ * null when the set was already latched.
  */
-export function clickOpener(
-  deps: { alreadySent: boolean; markSent: () => void; onSendOpener: (text: string) => OpenerSendOutcome },
+export async function clickOpener(
+  deps: { alreadySent: () => boolean; setSent: (sent: boolean) => void; onSendOpener: (text: string) => Promise<CardSendOutcome> },
   text: string,
-): boolean {
-  if (deps.alreadySent) return false;
-  if (deps.onSendOpener(text) === "rejected") return false;
-  deps.markSent();
-  return true;
+): Promise<CardSendOutcome | null> {
+  if (deps.alreadySent()) return null;
+  deps.setSent(true);
+  const outcome = await deps.onSendOpener(text);
+  if (outcome === "refused") deps.setSent(false);
+  return outcome;
 }
 
 /**
@@ -46,8 +49,10 @@ export function clickOpener(
  * or its turn ended (idle), and `busy` covers the turn itself. A once-only set
  * stays sent.
  */
-export function latchAfterChatChange(input: { sent: boolean; standing: boolean }): boolean {
-  return input.standing ? false : input.sent;
+export function latchAfterChatChange(input: { sent: boolean; standing: boolean; inFlight: boolean }): boolean {
+  // A send still waiting on its receipt keeps the set latched through the
+  // change, so a turn ending cannot unlock a click that has not settled.
+  return input.standing && !input.inFlight ? false : input.sent;
 }
 
 /** Whether the opener buttons are disabled: after a send, and while the chat beside a standing set is busy. */
@@ -61,17 +66,20 @@ export function ChatOpeners({
   standing,
 }: {
   openers: string[];
-  /** Send one opener as the person's message; "rejected" leaves the set enabled. */
-  onSendOpener: (text: string) => OpenerSendOutcome;
+  /** Send one opener as the person's message, marked with the place's landmark; "refused" re-arms the set. */
+  onSendOpener: (text: string) => Promise<CardSendOutcome>;
   /** Standing shortcuts beside a started chat (the place page); absent, one send disables the set for good. */
   standing?: { busy: boolean };
 }): ReactNode {
   const [sent, setSent] = useState(false);
+  const [inFlight, setInFlight] = useState(false);
+  // Read by a second click that lands before React re-renders with `sent`.
+  const clickedRef = useRef(false);
   const busy = standing?.busy ?? false;
   const [seenBusy, setSeenBusy] = useState(busy);
   if (busy !== seenBusy) {
     setSeenBusy(busy);
-    setSent(latchAfterChatChange({ sent, standing: standing !== undefined }));
+    setSent(latchAfterChatChange({ sent, standing: standing !== undefined, inFlight }));
   }
   if (openers.length === 0) return null;
   const disabled = openersDisabled({ sent, busy });
@@ -85,7 +93,11 @@ export function ChatOpeners({
           className="text-left"
           disabled={disabled}
           onClick={() => {
-            clickOpener({ alreadySent: sent, markSent: () => setSent(true), onSendOpener }, opener);
+            if (clickedRef.current) return;
+            clickedRef.current = true;
+            setInFlight(true);
+            void clickOpener({ alreadySent: () => sent, setSent, onSendOpener }, opener)
+              .finally(() => { clickedRef.current = false; setInFlight(false); });
           }}
         >
           {opener}

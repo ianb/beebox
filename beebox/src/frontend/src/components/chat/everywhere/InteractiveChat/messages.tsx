@@ -10,7 +10,7 @@
 
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, memo } from "react";
 import { EmptyChat } from "../../EmptyChat";
-import type { OpenerSendOutcome } from "../../../openers/opener-send";
+import type { CardSendOutcome } from "../../../openers/card-send";
 import { useParams } from "@tanstack/react-router";
 import type { SessionEntry, SessionContentBlock } from "../../../../api";
 import { extractChatImages, type MessageGroup, type OnZoomView, type ReplaySpeechOptions } from "../../ChatMessages/view";
@@ -167,7 +167,7 @@ function MessageListInner({
    */
   openers: string[];
   /** Send an opener as the person's message — the typed-and-entered path. */
-  onSendOpener: (text: string) => OpenerSendOutcome;
+  onSendOpener: (text: string) => Promise<CardSendOutcome>;
   /** Resend and Discard on an undelivered message of the person's own. */
   undeliveredVerbs: UndeliveredVerbs;
 }) {

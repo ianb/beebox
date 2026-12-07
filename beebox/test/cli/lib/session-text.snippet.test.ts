@@ -41,3 +41,10 @@ void test("A message that is only a selection has no words of the user's own, so
 void test("A Decide for me handoff names the chat for the question", async (t) => {
   t.check(extractSnippet("<question-handoff doc=\"_bookkeeping/questions/Talks_Guide.question.card\" title=\"Which talks &amp; why?\">\nFigure out the question at _bookkeeping/questions/Talks_Guide.question.card, which the person handed to you from the question card. Use the figure-it-out skill.\n</question-handoff>", 80), "Decide for me: Which talks & why?");
 });
+
+// A card button's press or an opener (plan:card-action-buttons) is the
+// person's message: the snippet keeps its words, decoded, without the marker
+// or the card path.
+void test("A card message keeps its decoded words and drops the marker.", async (t) => {
+  t.check(extractSnippet("<typed user=\"boxholder\"><card-message ref=\"/_content/Lesson.doc.card\">Read &amp; try &lt;3</card-message></typed>", 80), "Read & try <3");
+});
