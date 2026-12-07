@@ -136,18 +136,36 @@ function SelectRow(props: { model: Extract<ControlModel, { kind: "select" }>; on
   );
 }
 
-function TriggerRow(props: { model: Extract<ControlModel, { kind: "trigger" }>; onTrigger: ParamControlsProps["onTrigger"]; disabled: boolean }): JSX.Element {
-  const { model } = props;
+type TriggerModel = Extract<ControlModel, { kind: "trigger" }>;
+
+/** Neighboring triggers as one wrapping row of buttons at their natural width (not in the label column). */
+function TriggerRow(props: { models: readonly TriggerModel[]; onTrigger: ParamControlsProps["onTrigger"]; disabled: boolean }): JSX.Element {
   return (
-    <div className="cl-param-row">
-      <button type="button" className="cl-trigger-btn" disabled={props.disabled} title={model.hint} onClick={() => props.onTrigger(model.name)}>
-        {model.label}
-      </button>
+    <div className="cl-trigger-row">
+      {props.models.map((model) => (
+        <button key={model.name} type="button" className="cl-trigger-btn" disabled={props.disabled} title={model.hint} onClick={() => props.onTrigger(model.name)}>
+          {model.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-function ControlRow(props: { model: ControlModel; onParam: ParamControlsProps["onParam"]; onTrigger: ParamControlsProps["onTrigger"]; disabled: boolean }): JSX.Element {
+/** The models in order, with each run of neighboring triggers gathered into one group. */
+function groupTriggers(models: readonly ControlModel[]): (Exclude<ControlModel, TriggerModel> | TriggerModel[])[] {
+  const out: (Exclude<ControlModel, TriggerModel> | TriggerModel[])[] = [];
+  for (const model of models) {
+    if (model.kind !== "trigger") out.push(model);
+    else {
+      const last = out.at(-1);
+      if (Array.isArray(last)) last.push(model);
+      else out.push([model]);
+    }
+  }
+  return out;
+}
+
+function ControlRow(props: { model: Exclude<ControlModel, TriggerModel>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
   const { model } = props;
   switch (model.kind) {
     case "number":
@@ -158,8 +176,6 @@ function ControlRow(props: { model: ControlModel; onParam: ParamControlsProps["o
       return <SelectRow model={model} onParam={props.onParam} disabled={props.disabled} />;
     case "text":
       return <TextRow model={model} onParam={props.onParam} disabled={props.disabled} />;
-    case "trigger":
-      return <TriggerRow model={model} onTrigger={props.onTrigger} disabled={props.disabled} />;
   }
 }
 
@@ -172,9 +188,13 @@ export function ParamControls(props: ParamControlsProps): JSX.Element {
   }
   return (
     <div className="cl-params">
-      {models.map((model) => (
-        <ControlRow key={model.name} model={model} onParam={props.onParam} onTrigger={props.onTrigger} disabled={props.disabled ?? false} />
-      ))}
+      {groupTriggers(models).map((item) =>
+        Array.isArray(item) ? (
+          <TriggerRow key={`triggers-${item[0]?.name ?? ""}`} models={item} onTrigger={props.onTrigger} disabled={props.disabled ?? false} />
+        ) : (
+          <ControlRow key={item.name} model={item} onParam={props.onParam} disabled={props.disabled ?? false} />
+        ),
+      )}
     </div>
   );
 }

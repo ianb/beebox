@@ -54,6 +54,7 @@ import { registerChatLastAudioRoutes } from "./last-audio-routes.js";
 import { registerChatAudioReviewRoutes } from "./audio-review-routes.js";
 import { registerChatScreenshotRoutes } from "./screenshot-routes.js";
 import { registerChatUiRoutes } from "./ui-routes.js";
+import { registerChatOpenRoutes } from "./open-routes.js";
 import { registerChatStripRoutes } from "./strip-routes.js";
 import { chatModelFileForSession } from "../../../core/chat/session/state.js";
 import { wireAfterTurnTitling } from "../../../core/chat/review/after-turn.js";
@@ -312,6 +313,7 @@ export async function registerChatRoutes(options: RegisterChatRoutesOptions): Pr
   registerChatAudioReviewRoutes(ctx);
   registerChatScreenshotRoutes(ctx);
   registerChatUiRoutes(ctx);
+  registerChatOpenRoutes(ctx);
   registerChatStripRoutes(ctx);
 
   // Surface session-id assignments as SSE events so a tab waiting on a

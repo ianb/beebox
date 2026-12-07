@@ -32,6 +32,7 @@ import type { ChatEvent } from "../../../../machines/chat-types";
 import type { LiveTaskEntry, TaskEvent } from "./background-tasks";
 import type { CaptureLiveStatus } from "../../capture-bubble";
 import type { ScreenshotRequest } from "./screenshot-request-handler";
+import type { OpenCardRequest } from "./open-card-request-handler";
 import { recordChatSendEnvironmentEvent } from "../../../../lib/chat-send-diagnostics";
 import { noteTriggerChanged } from "./trigger-status-store";
 
@@ -107,6 +108,8 @@ interface SecondaryEventDeps {
   onCaptureStatus: (data: { stagingId: string; status: CaptureLiveStatus }) => void;
   /** The agent asked this session's tab for a screenshot (`bbx chat screenshot`). */
   onScreenshotRequest: (request: ScreenshotRequest) => void;
+  /** The agent asked this session's tab to open a card (`bbx chat open`). */
+  onOpenCardRequest: (request: OpenCardRequest) => void;
   /** Written by the two audio-review events; read by `UserMessage`'s badges. */
   audioOverlayStore: AudioOverlayStore;
 }
@@ -117,7 +120,7 @@ interface SecondaryEventDeps {
  * main dispatcher to keep each handler's branching legible.
  */
 function handleSecondaryEvent(event: RealtimeEvent, deps: SecondaryEventDeps): void {
-  const { sessionId, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, audioOverlayStore } = deps;
+  const { sessionId, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore } = deps;
   const capture = busEventData(event, "capture-status");
   if (capture) {
     // `sessionId` on the event is null until delivery, so we don't filter by
@@ -187,6 +190,13 @@ function handleSecondaryEvent(event: RealtimeEvent, deps: SecondaryEventDeps): v
     });
     return;
   }
+  const openCard = busEventData(event, "open-card-request");
+  if (openCard) {
+    // The box agent ran `bbx chat open`. The handler matches this view's
+    // session exactly and acts only while the page is visible.
+    onOpenCardRequest(openCard);
+    return;
+  }
   const features = busEventData(event, "chat-features-changed");
   if (features) {
     applyFeaturesChange({ data: features, currentSessionId: sessionId, setFeatures: setChatFeatures });
@@ -212,12 +222,13 @@ export function useChatWs(opts: {
   resyncTasks: () => void;
   onCaptureStatus: (data: { stagingId: string; status: CaptureLiveStatus }) => void;
   onScreenshotRequest: (request: ScreenshotRequest) => void;
+  onOpenCardRequest: (request: OpenCardRequest) => void;
   /** Called immediately before assignment rewrites the fresh-chat URL. */
   onSessionAssignment?: (sessionId: string) => void;
   /** Written by the two audio-review events; read by `UserMessage`'s badges. */
   audioOverlayStore: AudioOverlayStore;
 }) {
-  const { sessionId, sessionInput, boxSlug, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, onCaptureStatus, onScreenshotRequest, onSessionAssignment, audioOverlayStore } = opts;
+  const { sessionId, sessionInput, boxSlug, currentUser, isStreaming, send, fetchSchedules, setChatFeatures, onTaskEvent, onTaskLevel, resyncTasks, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, onSessionAssignment, audioOverlayStore } = opts;
   const ensureReservation = useBoxConversation()?.ensureReservation;
   const navigate = useNavigate();
   const search = useSearch({ strict: false });
@@ -338,9 +349,9 @@ export function useChatWs(opts: {
         if (!forSession(discarded.sessionId, sessionId)) return;
         send({ type: "MESSAGE_DISCARDED", messageId: discarded.messageId });
       } else {
-        handleSecondaryEvent(event, { sessionId, sessionInput, isStreaming, send, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, audioOverlayStore });
+        handleSecondaryEvent(event, { sessionId, sessionInput, isStreaming, send, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore });
       }
-    }, [fetchSchedules, send, currentUser, sessionId, sessionInput, isStreaming, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, audioOverlayStore]),
+    }, [fetchSchedules, send, currentUser, sessionId, sessionInput, isStreaming, setChatFeatures, onTaskEvent, onTaskLevel, onCaptureStatus, onScreenshotRequest, onOpenCardRequest, audioOverlayStore]),
   });
 
   // Update the URL when the machine learns the assigned session id. It learns
