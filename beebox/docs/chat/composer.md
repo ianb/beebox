@@ -233,8 +233,9 @@ read-only showing the live transcript, with Discard (✕) / Edit (✎) / Send
 controls. All mic status lives in the `MicStatus` floating above the voice
 button: live volume bars (flat = no audio reaching the recorder, e.g. wrong
 mic selected) over a rotating voice-keyword hint, filtered to actions valid
-for the current text — only `"mic off"` until words arrive — and, on desktop,
-"Enter sends · Esc stops". In `reconnecting`
+for the current text — only `"mic off"` until words arrive. Off the phone
+layout, "Enter sends · Esc stops" rotates in second, and also alternates with
+"spoken commands unavailable" while live text is paused. In `reconnecting`
 (network or mic recovery in flight) the bars turn amber and a "recovering…"
 chip replaces the hint: moving amber bars = network blip (mic still hears
 you), flat amber bars = the mic itself is gone.
