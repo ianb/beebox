@@ -168,8 +168,9 @@ constructors are `createTypedEmission` and the voice constructor in
   standing on the place page, where they re-arm after the chat's turn
   (`ChatOpeners.tsx`, `latchAfterChatChange`). Standing openers are repeated
   actions ("Log a harvest"); the boxholder's second-press rule was stated for
-  card buttons. Open for the boxholder (see Open design questions); a pending
-  press stays latched across a busy change either way.
+  card buttons. The boxholder then made repetition an option (`repeat=true`),
+  which is what a standing opener already is; a pending press stays latched
+  across a busy change.
 - Memory "Minimize invented concepts": the marker nests inside the existing
   `<typed>` shell, the way `<user-selection>` does, instead of adding a fourth
   shell tag that nine readers would have to learn.
@@ -239,7 +240,7 @@ adopted.
 ## Ontology
 
 - **card button** (new): a `{% button %}` tag in a Markdown body. Identified
-  by its card path, source line, and label text. Not a link: it never navigates. Points at
+  by its card path, index in the card, and text. Not a link: it never navigates. Points at
   the card it sits in.
 - **label** (new): the tag's children, flattened, shown on the button.
 - **message** (new attribute, optional): the text the press sends; absent,
@@ -254,7 +255,7 @@ adopted.
 - **PlaceChat** (existing, `place-chat.ts:24`): "the chat a card is shown
   beside". Member `sendOpener` becomes `sendFromCard`.
 - **pressed set** (new, client memory): buttons pressed in this page load,
-  keyed by box, card path, source line, and text; each pending or sent. Not
+  keyed by box, card path, index, and text; each pending, sent, or failed. Not
   persisted.
 
 ## Tracks / scope
@@ -272,21 +273,21 @@ adopted.
   `button-empty` ("{% button %} needs a label") when the flattened label is
   blank, and `button-blank-message` when `message` is present but blank.
   `transform`:
-  `new Tag("CardButton", { label, text, line, col, block: !node.inline }, [])`,
+  `new Tag("CardButton", { label, text, index, block: !node.inline, repeat? }, [])`,
   where `label` is the flattened, trimmed label, `text` is the trimmed
-  `message` or else `label`, and `line` is `node.lines[0]` (the
-  source line, as `makeHeadingNode` reads it, `core.ts:83-84`). One component
+  `message` or else `label`, and `index` is the button's document-order
+  occurrence in the transform pass (Markdoc gives a tag its lines but no
+  column, checked). `repeat=true` (Boolean attribute) lets each press send
+  again once the last one settled. One component
   name for inline and block (`see-also` precedent, `core.ts:273-280`).
   `label` comes from a small flattener of its own over the inline nodes: text
   and inline code content, soft breaks as spaces; markup (bold, links) keeps
   only its words. The button renders `label` as plain text, not the
   children, in the app and on published pages, so a link inside a label never
   navigates. When `text` differs from `label`, the button's `title` is
-  `text`. The key also carries `col`, the tag's start column
-  from `node.location` (verified in chunk 1; fallback: document-order index
-  within the line), so two `Next` buttons on one line are separate.
-- **Vocabulary lock-ins:** tag `button`, attribute `message`, component
-  `CardButton`.
+  `text`. Two `Next` buttons on one line get separate indexes.
+- **Vocabulary lock-ins:** tag `button`, attributes `message` and `repeat`,
+  component `CardButton`.
 - **Depends on:** `flattenNodes` returns `{ text }` for a node list
   (`core.ts:227`, `flattenNodes(node.children).text`). Markdoc reports
   `validate` results through `bbx validate` (`core.ts:51-53`, the module
@@ -361,7 +362,7 @@ adopted.
   only card-body renderers pass; `basePath` stays for link resolution, so a
   place's intention line or a commit body has no send surface. The pressed set
   is a module store
-  (`useSyncExternalStore`) keyed by box slug, card path, source line, column, and text,
+  (`useSyncExternalStore`) keyed by box slug, card path, index, and text,
   so two same-worded buttons in one card are separate and another box's card
   at the same path is not affected. Each key is `pending`, `sent`, or
   `failed`; a press refused before dispatch deletes it. A pure `cardButtonState({ cardPath, chat, text, press })`
@@ -383,10 +384,11 @@ adopted.
 - **Direction:** `UserMessageText` matches
   `<card-message\b([^>]*)>([\S\s]*?)<\/card-message>`; renders the decoded text
   and, after it, a small muted line "from <card name>" (`displayName(ref)`).
-  The line is a button that opens the card. The navigation callback reaches
-  `UserMessage` but neither `UserEntryContent` branch forwards it
-  (`user-message/view.tsx:225`, `:262`); thread it through. Build the target
-  from the decoded literal path (leading `/` dropped once), not through the
+  The line is a button that opens the card through `useWorkspace().open`,
+  as the trigger notice's "Open <card>" does
+  (`InteractiveChat/TriggerNotice.tsx:13-19`), so no callback is threaded
+  through the user-row components. The target is built from the decoded
+  literal path (leading `/` dropped once) with `cardTarget`, not through the
   Markdown href resolver, which reads `#` as a fragment
   (`lib/view-url.ts:162`). `session-text.ts` unwraps the tag to its text, so
   a chat started by an opener is titled by the opener's words; the unwrapped
@@ -495,9 +497,11 @@ is sent; present, shown on hover and in the transcript); the press goes to the c
 workspace; outside a chat or a card the button renders disabled; published
 pages render it disabled.
 
-Open, for the boxholder: should place-page openers follow the second-press
-rule too? Lean: no, keep them standing shortcuts; it is a one-line change
-either way, and this plan ships the existing behavior until they say.
+Settled by the boxholder (2026-12-06): sending once and sending on every
+press are both valid, as an option. A button sends once; `repeat=true` makes
+each press send again once the last one settled (a log item). Place-page
+openers are standing shortcuts, the repeat case; empty-chat openers send
+once.
 
 ## Knowledge audits
 

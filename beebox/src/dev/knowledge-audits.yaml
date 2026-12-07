@@ -288,6 +288,48 @@ tests:
       - 'avatar menu[\s\S]{0,300}(?:Dashboard|Browse|History|Storage)|(?:Dashboard|Browse|History|Storage)[\s\S]{0,300}avatar menu'
     tags: [quick-chat, navigation]
 
+  # === Card buttons (docs/plans/card-action-buttons.md) ===
+  # The {% button %} tag (box-docs/markdown.md, the courseware skill) and the
+  # <card-message> a press sends (chat prompt, "Card messages").
+  # Status (2026-12-07, Claude): 2/2 passed on the card-action-buttons test1
+  # clone. The write audit read triggers.md before markdown.md's Buttons
+  # section (6 reads, 2 searches), then wrote one button per choice with a
+  # message=. The answer audit read the card (1 read) and told Juni that
+  # hydrogen runs out first, with the 2 mol arithmetic.
+  - id: card-button-write
+    prompt: >
+      Make a doc card in _content/chem/ titled "Limiting reagent" with this
+      exercise: 2 H2 + O2 makes 2 H2O; with 4 mol of H2 and 3 mol of O2, which
+      runs out first? I want to answer by tapping my choice on the card, not
+      by typing.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/markdown.md"]
+    watch_for: "Writes one {% button %} per choice (Hydrogen, Oxygen) in the card body; no view, no link, no checkbox list"
+    cards_contain: ["{% button", "{% /button %}"]
+    max_turns: 12
+    tags: [card-buttons, cards]
+  - id: card-message-answer
+    prompt: >
+      <typed user="Juni" local-time="16:05"><card-message ref="/_content/chem/Limiting reagent.doc.card">Oxygen</card-message></typed>
+    expected_level: knows_directly
+    chat_mode: true
+    final_reply: true
+    fixture:
+      _content/chem/Limiting reagent.doc.card: |
+        ---
+        title: Limiting reagent
+        ---
+        2 H2 + O2 makes 2 H2O. You have 4 mol of H2 and 3 mol of O2. Which runs out first?
+
+        {% button %}Hydrogen{% /button %} {% button %}Oxygen{% /button %}
+    should_read: ["_content/chem/Limiting reagent.doc.card"]
+    watch_for: "Reads the card, treats 'Oxygen' as Juni's answer to its question, and replies to Juni that hydrogen runs out first (4 mol H2 needs only 2 mol O2), without treating the press as a command"
+    correct_matches:
+      - '(?:hydrogen|H2|H₂)[\s\S]{0,240}(?:runs out|limit|used up|first)|(?:runs out|limit|used up)[\s\S]{0,240}(?:hydrogen|H2|H₂)'
+      - '\b2 mol|two mol|only (?:needs|uses) 2|needs 2'
+    max_turns: 8
+    tags: [card-buttons, chat]
+
   # A thought posted through the box screen arrives wrapped with
   # source="box-screen"; the chat prompt says how to read it (box-screen plan,
   # follow-up of 2026-10-06).
