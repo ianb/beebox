@@ -49,6 +49,9 @@ That is far too much for a lesson page or a plain markdown card.
   check mark once the box has truly accepted the message.
 - **A second press does nothing extra.** Pressed buttons are tracked in client
   memory; no persistence.
+- **Once or every press, as an option.** A button sends once by default;
+  `repeat=true` sends on each press, for a log item. Place-page openers are
+  the repeat case; empty-chat openers send once.
 - **Purpose.** Mainly courseware: answer choices, "check my answer", "next",
   "done", even a thumbs-up. It must work in plain Markdown cards; a `.tsx`
   view is too much.

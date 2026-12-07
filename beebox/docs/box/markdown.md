@@ -125,6 +125,34 @@ fence's first line:
 ```
 ````
 
+## Buttons
+
+`{% button %}` puts a button in a card. A press sends the button's words to
+the chat beside the card, as the person's message, marked with the card it
+came from. Use it where the person answers or reports on the card itself:
+answer choices on an exercise, "Check my answer", "Next", "Done with this
+section", a thumbs-up.
+
+```markdown {% process=false %}
+Which is the limiting reagent?
+{% button %}Hydrogen{% /button %} {% button %}Oxygen{% /button %}
+
+{% button message="I finished the stoichiometry section" %}Done{% /button %}
+
+{% button repeat=true %}I drank a glass of water{% /button %}
+```
+
+- The label is what the button shows and sends. `message=` sends more than
+  the label says; the person sees that text on hover and in the chat, the
+  same text you receive.
+- A button sends once. `repeat=true` sends again on each press, for something
+  logged each time.
+- You receive the press as `<card-message ref="/the card">words</card-message>`
+  inside the person's `<typed>` message.
+- Buttons work in a card's body, beside a chat. In your chat replies, and on
+  published pages, they show disabled. A button is not a link: to send the
+  person somewhere, use a link.
+
 ## Not supported
 
 - Headings underlined with `===` or `---`. Use `#`.
