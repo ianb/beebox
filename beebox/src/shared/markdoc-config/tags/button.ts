@@ -27,11 +27,24 @@ import type { Config, Node, Schema, ValidationError } from "@markdoc/markdoc";
 // eslint-disable-next-line import-x/no-named-as-default-member -- named import fails under Node ESM; default-member access is the runtime-correct form for this CJS module
 const { Tag } = Markdoc;
 
-/** The label's words: text and inline code content; markup keeps only its words; breaks become spaces. */
+/**
+ * The label's words: text and inline code content; markup keeps only its
+ * words; breaks become spaces. Math keeps its TeX with delimiters, as a
+ * heading's slug text does (`heading-ids.ts`), so `$x^2$` and `$2x$` stay
+ * different answers. `redacted` content is left out: the label is plain text
+ * that reaches published pages, which omit it.
+ */
 export function buttonLabelText(nodes: readonly Node[]): string {
   const parts: string[] = [];
   const walk = (list: readonly Node[]): void => {
     for (const node of list) {
+      if (node.type === "tag" && node.tag === "redacted") continue;
+      if (node.type === "tag" && node.tag === "math") {
+        const tex: unknown = node.attributes["tex"];
+        const delimiter = node.attributes["display"] === true ? "$$" : "$";
+        if (typeof tex === "string") parts.push(`${delimiter}${tex}${delimiter}`);
+        continue;
+      }
       if (node.type === "text" || node.type === "code") {
         const content = node.attributes["content"];
         if (typeof content === "string") parts.push(content);

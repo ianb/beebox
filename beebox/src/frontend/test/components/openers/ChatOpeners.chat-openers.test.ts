@@ -17,7 +17,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ChatOpeners, clickOpener, latchAfterChatChange, openersDisabled } from "../../../src/components/openers/ChatOpeners.js";
+import { ChatOpeners, clickOpener, latchAfterChatChange, latchAfterSettle, openersDisabled } from "../../../src/components/openers/ChatOpeners.js";
 import type { CardSendOutcome } from "../../../src/components/openers/card-send.js";
 
 globalThis.React = React;
@@ -137,6 +137,17 @@ void test("So a place-page opener goes from sent, to busy, to usable again:", as
     true,
     false,
   ]);
+});
+
+// A standing set re-arms when its send settles, even after the turn went busy
+// and idle while the send was in flight (the latch held through both changes);
+// a once-only set keeps its latch.
+void test("Settling re-arms a standing set and leaves a once-only set latched.", async (t) => {
+  const busyThenIdleInFlight = latchAfterChatChange({ sent: latchAfterChatChange({ sent: true, standing: true, inFlight: true }), standing: true, inFlight: true });
+  t.check([
+    latchAfterSettle({ sent: busyThenIdleInFlight, standing: true }),
+    latchAfterSettle({ sent: true, standing: false }),
+  ], [false, true]);
 });
 
 // The empty chat's set stays disabled through the same changes.

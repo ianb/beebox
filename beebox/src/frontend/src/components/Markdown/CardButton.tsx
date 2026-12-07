@@ -26,10 +26,8 @@ import { Spinner } from "../ui/Spinner";
 import { VisuallyHidden } from "../ui/VisuallyHidden";
 import { PlaceChatContext } from "../openers/place-chat";
 import type { CardSendOutcome } from "../openers/card-send";
+import { pressKey, readPress, setPress, subscribePresses, type PressState } from "../openers/card-presses";
 import { useMarkdownRender } from "../../lib/markdown-render";
-
-/** A press's progress, remembered for this page load. */
-export type PressState = "pending" | "sent" | "failed";
 
 export type CardButtonState = "ready" | PressState | "no-card" | "no-chat" | "empty";
 
@@ -38,10 +36,14 @@ export function canPress(state: CardButtonState, repeat: boolean): boolean {
   return state === "ready" || (repeat && (state === "sent" || state === "failed"));
 }
 
-/** What the button is now, from where it is and what happened to its press. */
-export function cardButtonState(input: { sendsFrom: string | null; hasChat: boolean; text: string; press: PressState | undefined }): CardButtonState {
+/**
+ * What the button is now, from where it is and what happened to its press. A
+ * button with no visible label stays inert even when `message=` has words: a
+ * press must never send something the person could not see on the button.
+ */
+export function cardButtonState(input: { sendsFrom: string | null; hasChat: boolean; label: string; text: string; press: PressState | undefined }): CardButtonState {
   if (input.press !== undefined) return input.press;
-  if (input.text.trim() === "") return "empty";
+  if (input.label.trim() === "" || input.text.trim() === "") return "empty";
   if (input.sendsFrom === null) return "no-card";
   if (!input.hasChat) return "no-chat";
   return "ready";
@@ -62,23 +64,15 @@ const DISABLED_REASON: Record<Exclude<CardButtonState, "ready">, string> = {
   "empty": "This button has no label",
 };
 
-/** The pressed set: module memory, cleared by a reload (boxholder decision, no persistence). */
-const presses = new Map<string, PressState>();
-const listeners = new Set<() => void>();
-
-function setPress(key: string, state: PressState | undefined): void {
-  if (state === undefined) presses.delete(key);
-  else presses.set(key, state);
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
-}
-
-export function pressKey(input: { boxSlug: string | undefined; sendsFrom: string; index: number; text: string }): string {
-  return [input.boxSlug ?? "", input.sendsFrom, String(input.index), input.text].join("\n");
+/**
+ * The hover text: the message when it differs from the label, while the button
+ * can still send it (a `repeat` button keeps showing it after a press);
+ * otherwise why the button is inert or how its press went.
+ */
+export function cardButtonTitle(input: { state: CardButtonState; pressable: boolean; label: string; text: string }): string | undefined {
+  if (input.pressable) return input.text === input.label ? undefined : input.text;
+  if (input.state === "ready") return undefined;
+  return DISABLED_REASON[input.state];
 }
 
 function StatusMark({ state }: { state: CardButtonState }): ReactNode {
@@ -102,14 +96,14 @@ export function CardButton({ label, text, index, block, repeat }: CardButtonProp
   const shown = label ?? "";
   const sends = text ?? shown;
   const key = sendsFrom === null ? null : pressKey({ boxSlug, sendsFrom, index: index ?? 0, text: sends });
-  const read = () => (key === null ? undefined : presses.get(key));
-  const press = useSyncExternalStore(subscribe, read, read);
-  const state = cardButtonState({ sendsFrom, hasChat: chat !== null, text: sends, press });
+  const read = () => (key === null ? undefined : readPress(key));
+  const press = useSyncExternalStore(subscribePresses, read, read);
+  const state = cardButtonState({ sendsFrom, hasChat: chat !== null, label: shown, text: sends, press });
   const pressable = canPress(state, repeat === true);
-  const title = state === "ready" ? (sends === shown ? undefined : sends) : DISABLED_REASON[state];
+  const title = cardButtonTitle({ state, pressable, label: shown, text: sends });
   const onClick = () => {
     if (key === null || chat === null || sendsFrom === null) return;
-    if (!canPress(cardButtonState({ sendsFrom, hasChat: true, text: sends, press: presses.get(key) }), repeat === true)) return;
+    if (!canPress(cardButtonState({ sendsFrom, hasChat: true, label: shown, text: sends, press: readPress(key) }), repeat === true)) return;
     setPress(key, "pending");
     void chat.sendFromCard({ text: sends, cardRef: sendsFrom }).then(
       (outcome) => { setPress(key, pressAfterSend(outcome)); },

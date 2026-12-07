@@ -12,7 +12,8 @@ import Markdoc from "@markdoc/markdoc";
 import * as React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { markdocConfig } from "../../../../shared/markdoc-config/tags/core.js";
-import { CardButton, canPress, cardButtonState, pressAfterSend, pressKey } from "../../../src/components/Markdown/CardButton.js";
+import { CardButton, canPress, cardButtonState, cardButtonTitle, pressAfterSend } from "../../../src/components/Markdown/CardButton.js";
+import { markRetriedSent, pressKey, readPress, setPress } from "../../../src/components/openers/card-presses.js";
 import { MarkdownRenderContext, type MarkdownRender } from "../../../src/lib/markdown-render.js";
 import { PlaceChatContext, type PlaceChat } from "../../../src/components/openers/place-chat.js";
 
@@ -25,15 +26,17 @@ const { parse, transform, renderers } = Markdoc;
 // A press is remembered first; otherwise a blank text, Markdown that is not a
 // card body, and a card with no chat beside it each leave the button inert.
 void test("cardButtonState: a press wins, then blank, then no card, then no chat.", async (t) => {
-  const base = { sendsFrom: "_content/Lesson.doc.card", hasChat: true, text: "Next", press: undefined };
+  const base = { sendsFrom: "_content/Lesson.doc.card", hasChat: true, label: "Next", text: "Next", press: undefined };
   t.check([
     cardButtonState(base),
     cardButtonState({ ...base, press: "pending" }),
     cardButtonState({ ...base, press: "sent", hasChat: false }),
     cardButtonState({ ...base, text: "  " }),
+    // A blank label with a message still must not send words the person never saw.
+    cardButtonState({ ...base, label: " " }),
     cardButtonState({ ...base, sendsFrom: null }),
     cardButtonState({ ...base, hasChat: false }),
-  ], ["ready", "pending", "sent", "empty", "no-card", "no-chat"]);
+  ], ["ready", "pending", "sent", "empty", "empty", "no-card", "no-chat"]);
 });
 
 // ## What a settled send leaves
@@ -55,6 +58,36 @@ void test("canPress: ready always; sent or failed only for a repeat button; pend
     once: [true, false, false, false, false],
     repeat: [true, false, true, true, false],
   });
+});
+
+// ## Hover text
+//
+// While a press can send, the hover text is the message when it differs from
+// the label (a repeat button keeps it after a press); otherwise it says why the
+// button is inert or how its press went.
+void test("cardButtonTitle: message while pressable, status otherwise.", async (t) => {
+  const done = { label: "Done", text: "I finished exercise 3" };
+  t.check([
+    cardButtonTitle({ ...done, state: "ready", pressable: true }),
+    cardButtonTitle({ ...done, state: "sent", pressable: true }),
+    cardButtonTitle({ ...done, state: "sent", pressable: false }),
+    cardButtonTitle({ label: "Next", text: "Next", state: "ready", pressable: true }),
+  ], ["I finished exercise 3", "I finished exercise 3", "Sent", undefined]);
+});
+
+// ## A Retry that goes through settles the press
+//
+// The chat's failed-sends Retry knows the card and words, not the button's
+// index; it settles every failed press with those, in that box only.
+void test("markRetriedSent turns matching failed presses sent, and nothing else.", async (t) => {
+  const keys = [
+    { boxSlug: "a", index: 0, text: "Next" },
+    { boxSlug: "a", index: 1, text: "Back" },
+    { boxSlug: "b", index: 0, text: "Next" },
+  ].map((where) => pressKey({ ...where, sendsFrom: "_content/R.doc.card" }));
+  for (const key of keys) setPress(key, "failed");
+  markRetriedSent({ boxSlug: "a", cardRef: "/_content/R.doc.card", text: "Next" });
+  t.check(keys.map(readPress), ["sent", "failed", "failed"]);
 });
 
 // ## Which presses are the same button

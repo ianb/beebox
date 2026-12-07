@@ -47,7 +47,7 @@ export function CommentaryView({ data, onNavigate }: RendererProps) {
       <CapturedPageMeta sourceUrl={sourceUrl} frozenUrl={frozenUrl} capturedAt={capturedAt} />
       <div className="min-w-0" data-card-section="body">
         {body !== undefined && body.trim() !== "" ? (
-          <Markdown prose="block" onNavigate={onNavigate} onJumpToQuote={onJumpToQuote} basePath={data.path}>{body}</Markdown>
+          <Markdown prose="block" onNavigate={onNavigate} onJumpToQuote={onJumpToQuote} basePath={data.path} sendsFrom={data.path}>{body}</Markdown>
         ) : (
           <Text as="div" tone="subtle" className="italic">No commentary yet.</Text>
         )}

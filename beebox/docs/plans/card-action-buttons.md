@@ -106,8 +106,8 @@ could not have typed. No learned trust is stored.
   which the box deduplicates; a fresh press would not.
 - **Nothing was sent** (no conversation yet, the chat disabled): toast, and
   the button stays ready.
-- **Malformed tag** (blank label): `bbx validate` and card lint report it,
-  and the renderer shows the button disabled.
+- **Malformed tag** (blank label, even with a `message=`): `bbx validate`
+  and card lint report it, and the renderer shows the button disabled.
 
 ### Walkthrough
 
@@ -429,7 +429,8 @@ None.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | Button rendered outside a card (chat reply, commit body) | Track D state test | Disabled, titled | Clear |
-| Box refuses the send (409, network) | Track C test with a rejected receipt | Toast, re-arm, failed-sends row with Retry | Clear |
+| Box refuses the send (409, network) | Track C test with a rejected receipt | Toast, button marked not sent (stays latched), failed-sends row with Retry | Clear |
+| Retry from the failed-sends row goes through | `markRetriedSent` test | The matching failed press turns sent | Clear |
 | Failed press retried after reload | Track B pending-sends round trip | `fromCard` kept in the stored emission | Clear |
 | Undelivered press resent | Track C resend test | Resent with `fromCard` | Clear |
 | Card shown with no chat (standalone page) | Track D state test | Disabled, titled | Clear |

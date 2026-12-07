@@ -51,10 +51,6 @@ export function stripSpeechWrappers(text: string): string {
   // snippet or husk title built from it would read as the document, not the
   // question asked about it.
   out = out.replace(/<user-selection\b[^>]*>[\S\s]*?<\/user-selection>/g, "");
-  // A card button's press or an opener (plan:card-action-buttons) is the
-  // person's message: keep its words, decoded, so a chat an opener started is
-  // titled by the opener.
-  out = unwrapCardMessages(out);
   // Drop the trailing <attachments> block: `[file#N]: _tmp/…` lines are the
   // machine half of an attachment, not words the user typed — left in, a
   // chat's title became "…<attachments> [image#1]: _tmp/2026-…png".
@@ -74,6 +70,11 @@ export function stripSpeechWrappers(text: string): string {
   // (retro, chat review, --dialogue-only) wants clean human text, not the
   // agent-facing marker.
   out = out.replace(/<\/?unsure\b[^>]*>/g, "");
+  // A card button's press or an opener (plan:card-action-buttons) is the
+  // person's message: keep its words, so a chat an opener started is titled by
+  // the opener. Decoded last, so words such as "<typed>" survive the
+  // tag stripping above.
+  out = unwrapCardMessages(out);
   return out;
 }
 

@@ -425,6 +425,8 @@ void test("Box Markdoc tags render to app components, which a static page cannot
     "",
     '{% button message="I finished the quiz" %}**Done**{% /button %}',
     "",
+    "{% button %}Answer: {% redacted %}the key{% /redacted %}{% /button %}",
+    "",
   ].join("\n"));
   const result = await preparePublication({ boxRoot: box.root, card: CARD }, { ownerEmail: null });
   const index = result.ok ? await readFile(path.join(result.prepared.stagedDir, "index.html"), "utf-8") : result.message;
@@ -432,6 +434,8 @@ void test("Box Markdoc tags render to app components, which a static page cannot
   t.check(index, any(String).includes('<label><input type="checkbox" disabled="">Stove</label>'));
   t.check(index, not(any(String).includes("<Task")));
   t.check(index, any(String).includes('<p><button type="button" disabled="">Done</button></p>'));
+  t.check(index, any(String).includes('<p><button type="button" disabled="">Answer:</button></p>'));
+  t.check(index, not(any(String).includes("the key")));
 
   t.check(index, any(String).includes("The answer is ."));
 

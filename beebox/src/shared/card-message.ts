@@ -11,8 +11,12 @@
 
 import { decodeXmlAttr } from "./self-note.js";
 
-/** One marker anywhere in a text: group 1 is the attribute text, group 2 the escaped words. */
-export const CARD_MESSAGE_PATTERN = /<card-message\b([^>]*)>([\S\s]*?)<\/card-message>/g;
+/**
+ * One marker anywhere in a text: group 1 is the attribute text, group 2 the
+ * escaped words. The words are XML-escaped, so they hold no `<`: a body that
+ * does is not one marker.
+ */
+export const CARD_MESSAGE_PATTERN = /<card-message\b([^>]*)>([^<]*)<\/card-message>/g;
 
 const REF_ATTR = /\bref="([^"]*)"/;
 
@@ -33,7 +37,7 @@ export function cardMessageParts(attrs: string, body: string): CardMessage {
  * null. A message that mentions a marker inside other words is not a press.
  */
 export function wholeCardMessage(body: string): CardMessage | null {
-  const match = /^\s*<card-message\b([^>]*)>([\S\s]*?)<\/card-message>\s*$/.exec(body);
+  const match = /^\s*<card-message\b([^>]*)>([^<]*)<\/card-message>\s*$/.exec(body);
   if (match === null) return null;
   return cardMessageParts(match[1] ?? "", match[2] ?? "");
 }

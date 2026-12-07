@@ -47,4 +47,7 @@ void test("A Decide for me handoff names the chat for the question", async (t) =
 // or the card path.
 void test("A card message keeps its decoded words and drops the marker.", async (t) => {
   t.check(extractSnippet("<typed user=\"boxholder\"><card-message ref=\"/_content/Lesson.doc.card\">Read &amp; try &lt;3</card-message></typed>", 80), "Read & try <3");
+  // Decoded after the shell tags are stripped, so a literal "<typed>" in the
+  // words survives.
+  t.check(extractSnippet("<typed><card-message ref=\"/L.doc.card\">Use &lt;typed&gt;</card-message></typed>", 80), "Use <typed>");
 });

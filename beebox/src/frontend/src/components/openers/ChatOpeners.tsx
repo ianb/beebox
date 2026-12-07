@@ -55,6 +55,16 @@ export function latchAfterChatChange(input: { sent: boolean; standing: boolean; 
   return input.standing && !input.inFlight ? false : input.sent;
 }
 
+/**
+ * The sent latch once a click's send settles. A standing set re-arms (it is
+ * the repeat case; `busy` keeps it disabled through the turn); a once-only set
+ * keeps what the click left. Without this, a turn that went busy and idle
+ * while the send was still in flight left the standing set disabled for good.
+ */
+export function latchAfterSettle(input: { sent: boolean; standing: boolean }): boolean {
+  return input.standing ? false : input.sent;
+}
+
 /** Whether the opener buttons are disabled: after a send, and while the chat beside a standing set is busy. */
 export function openersDisabled(input: { sent: boolean; busy: boolean }): boolean {
   return input.sent || input.busy;
@@ -97,7 +107,11 @@ export function ChatOpeners({
             clickedRef.current = true;
             setInFlight(true);
             void clickOpener({ alreadySent: () => sent, setSent, onSendOpener }, opener)
-              .finally(() => { clickedRef.current = false; setInFlight(false); });
+              .finally(() => {
+                clickedRef.current = false;
+                setInFlight(false);
+                setSent((current) => latchAfterSettle({ sent: current, standing: standing !== undefined }));
+              });
           }}
         >
           {opener}

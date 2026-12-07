@@ -131,7 +131,7 @@ export function BrowserTaskView({ data, onNavigate }: RendererProps) {
             {start !== null ? <Text as="p" size="sm">Start at <ExternalLink href={start}>{start}</ExternalLink></Text> : null}
             {limit !== null ? <Text as="p" size="sm">Bound: {limit}</Text> : null}
             {watermark !== null ? <Text as="p" size="sm">Watermark: <Text as="span" mono>{watermark}</Text></Text> : null}
-            <Markdown onNavigate={onNavigate} basePath={data.path}>{body}</Markdown>
+            <Markdown onNavigate={onNavigate} basePath={data.path} sendsFrom={data.path}>{body}</Markdown>
           </Stack>
         </Accordion>
 

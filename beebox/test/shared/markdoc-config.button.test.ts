@@ -12,6 +12,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import Markdoc from "@markdoc/markdoc";
 import { markdocConfig } from "../../src/shared/markdoc-config/tags/core.js";
+import { createMarkdownParser } from "../../src/shared/markdoc-config/parse/core.js";
 
 // eslint-disable-next-line import-x/no-named-as-default-member -- named import fails under Node ESM; default-member access is the runtime-correct form for this CJS module
 const { parse, transform, renderers, validate } = Markdoc;
@@ -32,6 +33,21 @@ void test("The label is flattened to plain words and is what a press sends.", as
   t.check(
     render("Pick one: {% button %}**B** `0.5 mol`{% /button %}"),
     '<article><p>Pick one: <CardButton label="B 0.5 mol" text="B 0.5 mol" index="0" block="false"></CardButton></p></article>',
+  );
+});
+
+// Math keeps its TeX, so two math answers stay two answers (the app parses
+// with math on); `redacted` words stay out of the label, which published
+// pages show as plain text.
+void test("Math keeps its TeX in the label; redacted words are left out.", async (t) => {
+  const math = createMarkdownParser({ linkify: false, math: true });
+  t.check(
+    renderers.html(transform(math.parse("{% button %}Rate $x^2${% /button %} {% button %}Rate $2x${% /button %}"), markdocConfig)),
+    '<article><p><CardButton label="Rate $x^2$" text="Rate $x^2$" index="0" block="false"></CardButton> <CardButton label="Rate $2x$" text="Rate $2x$" index="1" block="false"></CardButton></p></article>',
+  );
+  t.check(
+    render("{% button %}Answer {% redacted %}forty-two{% /redacted %}{% /button %}"),
+    '<article><p><CardButton label="Answer" text="Answer" index="0" block="false"></CardButton></p></article>',
   );
 });
 
