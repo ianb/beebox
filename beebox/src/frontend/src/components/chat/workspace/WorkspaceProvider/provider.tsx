@@ -297,7 +297,7 @@ function useWorkspaceController({ target: conversationTarget, unresolved, unstar
   return { state, store, mobile, projection, transcriptVisible, ready, displayReady, dispatch, open,
     cancelArrival: store.cancelArrival,
     handoffBrowseDetail: (input: BrowseDetailHandoff) => performBrowseDetailHandoff({ ...input, store, viewport, dispatch }), restoreCards, updateTarget, retargetCard, adopt, activate, tabsForPane,
-    notice, ...useAgentOpens({ store, storedIdentity, tabs: state.tabs, viewport, projectHistory }),
+    notice, ...useAgentOpens({ store, viewport, projectHistory }),
     activeView: projection.foregroundPath ? state.tabs[projection.foregroundPath] ?? null : null,
     onZoomView: (view: { target: ViewTarget; label: string }) => open(view.target, { label: view.label }),
     onSelectTab: (path: string) => dispatch({ type: "selectTab", path, at: Date.now(), viewport }),

@@ -109,7 +109,7 @@ void test("an ack after no-client is refused", async (t) => {
 // ## The full loop
 //
 // The broadcast carries the canonical path with the agent's query and fragment
-// kept, and the one-line reason. The tab acks, opens, and answers where the card landed.
+// kept. The tab acks, opens, and answers where the card landed.
 void test("a visible tab opens the card and says where", async (t) => {
   const ctx = await serverWithCard(t);
   const got = captureRequest(ctx);
@@ -133,10 +133,9 @@ void test("a visible tab opens the card and says where", async (t) => {
     payload: { shown: true, placement: "foreground", channel: "ios-native" },
   });
   const res = await longPoll;
-  t.check({ event: { target: event.target, why: event.why, session: event.session }, ack, answer, second, res }, {
+  t.check({ event: { target: event.target, session: event.session }, ack, answer, second, res }, {
     event: {
       target: "/_content/lessons/Electron_Shells.doc.card?viewState=%7B%22step%22%3A2%7D#exercise",
-      why: "the exercise we're about to do",
       session: "s1",
     },
     ack: { statusCode: 200, body: { ok: true } },
@@ -144,7 +143,8 @@ void test("a visible tab opens the card and says where", async (t) => {
     second: { statusCode: 404, body: { error: "unknown-request" } },
     res: {
       statusCode: 200,
-      body: { shown: "/_content/lessons/Electron_Shells.doc.card?viewState=%7B%22step%22%3A2%7D#exercise", placement: "beside-chat", channel: "web-desktop" },
+      // The reason comes back one line, for the chat to show with the open.
+      body: { shown: "/_content/lessons/Electron_Shells.doc.card?viewState=%7B%22step%22%3A2%7D#exercise", placement: "beside-chat", channel: "web-desktop", why: "the exercise we're about to do" },
     },
   });
 });

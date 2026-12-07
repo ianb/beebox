@@ -2,7 +2,8 @@
  * `bbx chat open <card> --why "<reason>"` — open an existing card in front of
  * the person, beside the chat, through their visible chat client
  * (`plan:agent-open-card`). The client opens it as if they had clicked a link
- * to it, keeps keyboard focus where it was, and shows the reason under the card.
+ * to it and keeps keyboard focus where it was. The chat shows the open, with
+ * the reason, as its own row in the reply, read from this command's output.
  *
  * The target takes the chat-link form: `#<heading id>` or `#/Section/Path`
  * scrolls to a place, `?viewState=<percent-encoded JSON>` sets a view's state.
@@ -14,6 +15,7 @@
 import { Command } from "commander";
 
 import { isRecord } from "../../../shared/is-record.js";
+import { formatCardOpenResult } from "../../../shared/open-card-request.js";
 import { resolveChatSessionId } from "../../../core/chat/session/id-file.js";
 import { loopbackHeaders } from "../../lib/loopback-headers.js";
 
@@ -29,9 +31,15 @@ const LINK_INSTEAD = "link the card in your reply instead";
 export function openOutcomeLine(status: number, parsed: unknown): { ok: boolean; line: string } {
   const bag = isRecord(parsed) ? parsed : {};
   if (status === 200 && typeof bag["shown"] === "string") {
-    const where = bag["placement"] === "foreground" ? "in front of the chat" : "beside the chat";
-    const channel = typeof bag["channel"] === "string" ? ` (${bag["channel"]})` : "";
-    return { ok: true, line: `shown ${where}: ${bag["shown"]}${channel}` };
+    return {
+      ok: true,
+      line: formatCardOpenResult({
+        target: bag["shown"],
+        placement: bag["placement"] === "foreground" ? "foreground" : "beside-chat",
+        channel: typeof bag["channel"] === "string" ? bag["channel"] : "unknown",
+        why: typeof bag["why"] === "string" ? bag["why"] : "",
+      }),
+    };
   }
   const error = typeof bag["error"] === "string" ? bag["error"] : "";
   switch (error) {
@@ -51,9 +59,9 @@ export function openOutcomeLine(status: number, parsed: unknown): { ok: boolean;
 }
 
 export const openCommand = new Command("open")
-  .description("Open an existing card beside the chat on the person's screen, with your reason shown under it")
+  .description("Open an existing card beside the chat on the person's screen; the chat shows the open with your reason")
   .argument("<card>", "Box path of the card, as in a chat link: /_content/Lesson.doc.card, …#heading-id, …?viewState=<JSON>")
-  .requiredOption("--why <reason>", "One line shown under the card: why it is open (\"the exercise we're about to do\")")
+  .requiredOption("--why <reason>", "One line shown in the chat with the open: why it is open (\"the exercise we're about to do\")")
   .option("--session <id>", "Target chat session ID (defaults to BBX_CHAT_SESSION_ID)")
   .option("--timeout <seconds>", "How long to wait for the client to confirm (default 15)")
   .action(async (card: string, options: OpenOptions) => {

@@ -42,3 +42,21 @@ export const openCardAnswerSchema = z.union([
 
 export type OpenCardAnswer = z.infer<typeof openCardAnswerSchema>;
 export type OpenCardShown = z.infer<typeof openCardShownSchema>;
+
+/**
+ * What `bbx chat open` prints when a client confirmed the open. The chat
+ * reads these lines back out of the tool result (`parseCardOpenResult`) to show
+ * the open as its own row in the reply, so the two must agree.
+ */
+export function formatCardOpenResult(shown: { target: string; placement: OpenPlacement; channel: string; why: string }): string {
+  const where = shown.placement === "foreground" ? "in front of the chat" : "beside the chat";
+  return `shown ${where}: ${shown.target} (${shown.channel})\nwhy: ${shown.why}`;
+}
+
+/** A confirmed open, read from a tool result; null when the text is not one. */
+export function parseCardOpenResult(text: string): { target: string; why: string } | null {
+  const shown = /^shown (?:beside|in front of) the chat: (.+) \([\w-]+\)$/m.exec(text);
+  const why = /^why: (.+)$/m.exec(text);
+  if (shown?.[1] === undefined || why?.[1] === undefined) return null;
+  return { target: shown[1], why: why[1].trim() };
+}

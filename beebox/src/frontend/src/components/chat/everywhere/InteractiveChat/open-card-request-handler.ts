@@ -2,7 +2,7 @@
  * Browser side of an agent-initiated `bbx chat open` (`plan:agent-open-card`).
  *
  * The server broadcasts a transient `open-card-request` carrying the target
- * chat session, the card, the agent's one-line reason, and a deadline. A tab
+ * chat session, the card, and a deadline. A tab
  * acts only when it holds exactly that session and the page is visible: a
  * background browser tab is not a screen the person is looking at, and its
  * `shown` would be false.
@@ -31,7 +31,6 @@ export interface OpenCardRequest {
   requestId: string;
   session: string;
   target: string;
-  why: string;
   expiresAt: string;
 }
 
@@ -46,8 +45,8 @@ export interface OpenCardDeps {
   channel: () => ChatChannel;
   /** The conversation the workspace is showing now (the store's identity). */
   workspaceIdentity: () => string;
-  /** Open the card without moving focus, record the reason, and say where it landed. */
-  open: (target: ViewTarget, why: string) => OpenPlacement;
+  /** Open the card without moving focus and say where it landed. */
+  open: (target: ViewTarget) => OpenPlacement;
   post: (requestId: string, body: OpenCardAnswer) => Promise<OpenPostOutcome>;
 }
 
@@ -83,7 +82,7 @@ export async function fulfillOpenCardRequest(request: OpenCardRequest, deps: Ope
   }
   let placement: OpenPlacement;
   try {
-    placement = deps.open(target, request.why);
+    placement = deps.open(target);
   } catch (e) {
     await deps.post(request.requestId, { failed: errorMessage(e) });
     return;
@@ -116,7 +115,7 @@ export async function postOpenCardAnswer(requestId: string, body: OpenCardAnswer
  */
 export function useOpenCardRequests(
   viewSession: string | null,
-  workspace: { openForAgent: (target: ViewTarget, why: string) => OpenPlacement; workspaceIdentity: () => string },
+  workspace: { openForAgent: (target: ViewTarget) => OpenPlacement; workspaceIdentity: () => string },
 ): (request: OpenCardRequest) => void {
   const workspaceRef = useRef(workspace);
   useEffect(() => { workspaceRef.current = workspace; });
@@ -127,7 +126,7 @@ export function useOpenCardRequests(
       nowMs: () => Date.now(),
       channel: currentChatChannel,
       workspaceIdentity: () => workspaceRef.current.workspaceIdentity(),
-      open: (cardTarget, why) => workspaceRef.current.openForAgent(cardTarget, why),
+      open: (cardTarget) => workspaceRef.current.openForAgent(cardTarget),
       post: postOpenCardAnswer,
     }).catch((e: unknown) => { console.warn(`[open-card] request handling failed: ${errorMessage(e)}`); });
   }, [viewSession]);

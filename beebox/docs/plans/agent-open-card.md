@@ -10,7 +10,7 @@ issues:
 The chat agent can link a card but cannot put it in front of the person. This
 plan adds `bbx chat open <card> --why "<reason>"`: the person's live chat
 client opens the card beside the chat, as if they had clicked a link to it,
-and shows the reason in one line under the card. The command reports what
+and the chat shows the open, with the reason, as a row in the reply. The command reports what
 happened (`shown`, `no-client`, `timeout`, `failed`, or a refusal).
 
 **Issues addressed:** `issues/features/2026-09-08-agent-show-card-action.md`.
@@ -67,7 +67,7 @@ drops the least-recently-active one that is not in front, as for a click
 row) the new card takes the focused pane (`state-model.ts:193`,
 `state-reducer.ts:40`): the person's card is a tab behind it, reached by
 leaving focus. That is the same as a click, and a learner who chats from
-focus layout wants the next exercise there; the note says why it changed. On a phone it makes
+focus layout wants the next exercise there; the opened row in the chat says why it changed. On a phone it makes
 the card the foreground view (`state-reducer.ts:42`). The composer stays on
 screen there, and the Chat button and Back return to the transcript (seen in
 the mobile workspace, 2026-12-06). The rule is the same one a click on a chat
@@ -84,7 +84,7 @@ for a click and wrong for an agent: the person may be typing.
   about to do"). The `bbx chat open` call stays in the turn's tool record.
 - **Risks:** "It should feel like a place". A place where things move without
   you is not yours. Guards: the open adds a tab by the same rule as a click.
-  It does not take keyboard focus. Only a tab the person can see acts. The note says why and has a dismiss control. The agent
+  It does not take keyboard focus. Only a tab the person can see acts. A row in the reply, where the open happened, says which card and why. The agent
   guidance limits opens to cards the conversation is about to use.
 
 ### Trust
@@ -110,7 +110,7 @@ an open. That is deferred until someone asks for it.
 - The card is a pending question card: closing its tab is "Later", as when
   the person opens it from a link. No special case.
 - The open threw in the client: `failed: <reason>`.
-- A wrong guess (the agent opens a card the person did not want): the note says
+- A wrong guess (the agent opens a card the person did not want): the opened row says
   why, and they close the tab or say so in the chat in their own words.
 
 ### Walkthrough
@@ -123,7 +123,7 @@ an open. That is deferred until someone asks for it.
 4. The server checks the card exists and broadcasts an `open-card-request` to
    tabs. Mateo's tab holds this session and is visible. It acks; the server
    accepts the ack (200). The tab rechecks expiry, opens the card through
-   `workspace.open` without moving focus, records the note, and answers
+   `workspace.open` without moving focus, and answers
    `shown` with placement `beside-chat`.
 5. Mateo sees the figure become the active tab in the card pane, with "Opened
    from chat · the exercise we're about to do" under it. His cursor is still
@@ -134,8 +134,8 @@ an open. That is deferred until someone asks for it.
 7. Mateo's next message carries `open-card` in the snapshot
    (`features.ts:220`). That is where his attention was at send time, not a
    receipt: he may have gone back to another card.
-8. Way out: Mateo dismisses the note (×), or closes the tab. Reloading the page
-   drops the note; the tab stays (workspace state is stored, the note is not).
+8. Way out: Mateo closes the tab. The row stays in the reply, as the record of
+   the open; its card name opens the card again.
 
 ## Smallest fix and budget
 
@@ -196,7 +196,7 @@ gains one optional field. It has ~6 callers in the frontend; none change.
   (`path?param=…#fragment`).
 - **Channel**, `lib/chat-channel.ts:40` `currentChatChannel()`. Reuse in the answer.
 - **Card pane render**, `WorkspaceCanvas/view.tsx:65-90` (`WorkspaceCard`): tab
-  row, then `role="tabpanel"`. The note goes after the tabpanel.
+  row, then `role="tabpanel"`. Unchanged: the reason shows in the chat, not on the card.
 
 ## Prior art (external)
 
@@ -211,16 +211,19 @@ No decision here depends on an external premise. The mechanism is internal
 - **target**: the chat-link form of a box file, `path[?params][#fragment]`. The
   server checks the path. The client parses the whole string with `parseViewUrl`.
   Existing noun: `ViewTarget` (`lib/view-url.ts`).
-- **why**: one line, 1–200 characters, required. Shown in the open note. Not
-  stored in the card or the transcript beyond the tool call. Required because
+- **why**: one line, 1–200 characters, required. Shown in the opened row. Not
+  stored in the card; it lives in the transcript as the command's output. Required because
   the boxholder asked for a "why" and an unexplained view change is the
   James situation; reviewer (codex) argued for optional — flagged to the
   boxholder.
-- **open note**: the line under an agent-opened card (below the sheet, so the tab row stays joined to it), "Opened from chat · <why>".
-  Keyed by workspace identity (the conversation) and card path, held in
-  memory in the workspace provider. Shown only while that tab exists in that
-  conversation's workspace; dropped when the tab leaves (close, eviction).
-  Not part of `WorkspaceState` and not persisted.
+- **opened row** (boxholder, 2026-12-06: "open should show up prominently in
+  the chat … not hidden or folded in"; "I don't think it needs the message on
+  the bottom"): a row in the reply where the open happened, "Opened <card
+  title> · <why>". The client reads it from the tool result: `bbx chat open`
+  prints `shown …` and `why: …` (`formatCardOpenResult`), and
+  `assistant-parts.ts` parses that (`parseCardOpenResult`) into an `opened`
+  group that ends the activity group before it. Only a confirmed open makes a
+  row; anything else stays a folded step. Shown even with prose hidden.
 - **place and state in the target** (boxholder, 2026-12-06: "you need to be
   able to set state. Or... scroll to a heading in Markdown"): the target takes
   the chat-link form, so `#<heading id>` or `#/Section/Path` scrolls to that
@@ -273,7 +276,7 @@ No decision here depends on an external premise. The mechanism is internal
 - **First chunk:** `resolveExistingCard` factored out of `strip.ts` (strip tests
   still pass), the event schema, the route, its test file.
 
-### Track 2: client handler, open without focus, open note
+### Track 2: client handler, open without focus, opened row
 
 - **What:** a handler in `InteractiveChat/open-card-request-handler.ts`. It
   acts only when the session matches, the request has not expired, and
@@ -288,25 +291,23 @@ No decision here depends on an external premise. The mechanism is internal
 - **Why:** the tab holding the chat is the only place that can open a card.
 - **Direction:** `useChatWs` gets an `onOpenCardRequest` callback, made by
   `useOpenCardRequests(sessionId, workspace)` in the handler file.
-  `WorkspaceProvider/agent-opens.ts` (`useAgentOpens`) adds `openForAgent`,
-  `workspaceIdentity`, `openNoteFor` and `dismissOpenNote` to the workspace
-  context. `openForAgent` normalizes the target as `open` does, dispatches the
+  `WorkspaceProvider/agent-opens.ts` (`useAgentOpens`) adds `openForAgent`
+  and `workspaceIdentity` to the workspace context. `openForAgent` normalizes the target as `open` does, dispatches the
   same `openCard` action through the store's own dispatch (which moves no
   keyboard focus, as arrival does, `provider.tsx` `arriveAtPlace`), writes the
-  same history entry, records the note, and reads placement from the
+  same history entry, and reads placement from the
   resulting projection: `foreground` when no transcript is visible (phone
-  layout, or desktop focus layout), else `beside-chat`. Notes are keyed by
-  identity and path, and pruned when their tab leaves. `WorkspaceCard`
-  renders `OpenNote` below the sheet, on the desk, so the tab row stays joined
-  to the card. It is a `role="note"` line with the text and a "Dismiss"
-  button (`id="bbx-open-note-dismiss-<pane>"`).
-- **Vocabulary lock-ins:** note text "Opened from chat · <why>".
+  layout, or desktop focus layout), else `beside-chat`. The chat's
+  `CardOpenedRow` renders the `opened` group: an icon, "Opened", the card
+  title as a button that opens it again, and the reason.
+- **Vocabulary lock-ins:** row text "Opened <title> · <why>"; result lines
+  `shown <where>: <target> (<channel>)` and `why: <reason>`.
 - **Depends on:** `resolveContentTarget` (`view-url.ts:162-169`) splits
   `ref.path`, query and `#fragment` (`parseViewUrl` does not split `#`);
   `provider.tsx:256-263` and `:242-251` (quoted above);
   `WorkspaceCanvas/view.tsx:74-90` layout; `ws.ts:109,120` callback pattern.
 - **First chunk:** the pure decision `openCardAnswer` (match/expiry → act or
-  ignore) with its test, then the provider hint and the note.
+  ignore) with its test, then the provider hint and the opened row.
 
 ### Track 3: agent guidance
 
@@ -333,7 +334,7 @@ more state is added. And it does nothing in a background turn with the tab
 closed, with no signal. The CLI costs one route pair, and both halves copy an
 existing shape.
 
-Simpler on the client: skip the note. That fails the boxholder's "why" and the
+Simpler on the client: skip the opened row. That fails the boxholder's "why" and the
 James situation: the view changes and nothing says why.
 
 ## Subplans
@@ -366,9 +367,9 @@ Walk (desktop, card already beside the chat), hops: CLI POST →
 `open-routes.ts` resolve → `emitTransient("open-card-request")` → WS →
 `ws.ts` dispatch → `onOpenCardRequest` → ack POST → `workspace.open(…,
 {focus:false})` → reducer `openCard` adds tab to pane opposite transcript
-(`state-model.ts:196`) → `setOpenNote` → answer POST → pending resolves →
-200 → CLI prints `shown`. Way out: dismiss (note gone), close tab
-(`onCloseTab` clears note), reload (note gone, tab kept).
+(`state-model.ts:196`) → answer POST → pending resolves → 200 → CLI prints
+`shown` and `why` → tool result in the transcript → `groupIntoParts` makes
+an `opened` group → `CardOpenedRow`. Way out: close the tab; the row stays.
 
 - **Wrong tag / wrong field:** `bbx chat strip set` vs `bbx chat open`. The
   prompt paragraph puts them side by side: strip is a walk-through bar, open is
@@ -382,9 +383,8 @@ Walk (desktop, card already beside the chat), hops: CLI POST →
 - **Validation error UX:** one line per outcome, each naming the next step.
   ADDRESSED (Track 1).
 - **Partial migration:** none; new surface.
-- **Stored state that never clears:** the open note. Cleared by dismiss, tab
-  close, reload; replaced by a later agent open of the same card. Not cleared
-  by switching tabs (the note stays with its card). ADDRESSED.
+- **Stored state that never clears:** none. The opened row is the
+  transcript's own record of the tool call. ADDRESSED.
 
 ## NOT in scope
 
@@ -423,8 +423,8 @@ it. Run before landing.
   `src/frontend/test/components/chat/everywhere/InteractiveChat/open-card-request-handler.test.ts`
   (session, visibility, refused ack, hidden or switched after the ack, a
   throwing open, the `#fragment` and `viewState` parse).
-- Note scoping: `src/frontend/test/components/chat/workspace/WorkspaceProvider/agent-opens.test.ts`.
-- Focus kept in the composer, placement, and the note's layout: verified in
+- Opened row from the tool result, and no row for a failed open: `src/frontend/test/components/chat/assistant-parts.card-opened.test.ts`.
+- Focus kept in the composer, placement, and the opened row: verified in
   the browser (no provider-level harness exists) and shown in the exhibit.
 
 ## Implementation order
@@ -432,7 +432,7 @@ it. Run before landing.
 1. `resolveExistingCard` refactor + strip tests (commit).
 2. Event schema, `open-routes.ts`, registration, route tests (commit).
 3. CLI `bbx chat open` + wiring in `chat/command.ts` (commit).
-4. Client handler, provider hint and notes, `OpenNote`, ws/shell wiring,
+4. Client handler, provider hint, opened row, ws/shell wiring,
    handler test (commit).
 5. Guidance: prompt paragraph, `agent-changes.md`, courseware line, knowledge
    audit entry; `pnpm lint:guide` (commit).

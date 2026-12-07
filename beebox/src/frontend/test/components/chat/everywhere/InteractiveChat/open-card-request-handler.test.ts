@@ -22,13 +22,12 @@ const request: OpenCardRequest = {
   requestId: "00000000-0000-0000-0000-000000000001",
   session: "s1",
   target: "/_content/lessons/Electron_Shells.doc.card?viewState=%7B%22step%22%3A2%7D#exercise-2",
-  why: "the exercise we're about to do",
   expiresAt: "2026-12-06T15:00:15Z",
 };
 
 interface Run {
   posts: OpenCardAnswer[];
-  opened: { target: ViewTarget; why: string }[];
+  opened: ViewTarget[];
 }
 
 /** Run one request against a fake tab; `visibleAfterAck` models the page being hidden during the ack. */
@@ -41,9 +40,9 @@ async function run(opts: { session?: string | null; visible?: boolean; visibleAf
     nowMs: () => NOW,
     channel: () => "web-desktop",
     workspaceIdentity: () => (acked && opts.switchedAfterAck === true ? "chat-b" : "chat-a"),
-    open: (target, why) => {
+    open: (target) => {
       if (opts.openThrows === true) throw new Error("workspace not ready");
-      result.opened.push({ target, why });
+      result.opened.push(target);
       return "beside-chat";
     },
     post: async (_id, body) => {
@@ -66,10 +65,7 @@ async function run(opts: { session?: string | null; visible?: boolean; visibleAf
 void test("a visible tab on the session acks, opens, and says where", async (t) => {
   t.check(await run({}), {
     posts: [{ ack: true }, { shown: true, placement: "beside-chat", channel: "web-desktop" }],
-    opened: [{
-      target: { path: "_content/lessons/Electron_Shells.doc.card", viewer: null, params: {}, viewState: { step: 2 }, fragment: "exercise-2" },
-      why: "the exercise we're about to do",
-    }],
+    opened: [{ path: "_content/lessons/Electron_Shells.doc.card", viewer: null, params: {}, viewState: { step: 2 }, fragment: "exercise-2" }],
   });
 });
 

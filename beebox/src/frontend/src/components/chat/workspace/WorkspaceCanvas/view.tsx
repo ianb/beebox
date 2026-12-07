@@ -11,7 +11,6 @@ import { cardTypeFromName } from "@shared/card-name";
 import { CardVisibilityProvider } from "../../everywhere/card-context/context";
 import { useWorkspace } from "../WorkspaceProvider/provider";
 import { PaneScope } from "./PaneScope";
-import { OpenNote } from "./OpenNote";
 import { WorkspaceControls, RestoreCardsControl } from "./WorkspaceControls";
 import { isWorkspacePdf } from "./pdf-pane-view";
 import { workspacePanelId, workspaceTabId } from "../address";
@@ -89,8 +88,6 @@ function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCall
         {fileView}
       </PaneScope></CardVisibilityProvider></MaterialContext.Provider>
     </div>
-    {/* Below the sheet, on the desk: the tab row stays joined to the card. */}
-    {visible ? <OpenNote path={tab.target.path} pane={pane} /> : null}
     {/* Always mounted so a screen reader hears the text appear. Out of flow:
         the tab strip measures its row, and a child there would resize it. */}
     {visible ? <WorkspaceUpdating editing={editing} /> : null}

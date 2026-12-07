@@ -82,7 +82,7 @@ function canonicalTarget(path: string, ref: { query?: string | undefined; fragme
   return `${path}${query}${fragment}`;
 }
 
-function respondToOutcome(reply: FastifyReply, { outcome, path }: { outcome: PendingOutcome<OpenCardFulfillment>; path: string }): unknown {
+function respondToOutcome(reply: FastifyReply, { outcome, path, why }: { outcome: PendingOutcome<OpenCardFulfillment>; path: string; why: string }): unknown {
   switch (outcome.status) {
     case "no-client":
     case "none":
@@ -96,7 +96,7 @@ function respondToOutcome(reply: FastifyReply, { outcome, path }: { outcome: Pen
         case "failed":
           return reply.status(502).send({ error: "failed", reason: fulfillment.reason });
         case "shown":
-          return reply.status(200).send({ shown: path, placement: fulfillment.shown.placement, channel: fulfillment.shown.channel });
+          return reply.status(200).send({ shown: path, placement: fulfillment.shown.placement, channel: fulfillment.shown.channel, why });
         default:
           return assertNever(fulfillment);
       }
@@ -158,7 +158,6 @@ export function registerChatOpenRoutes(ctx: ChatRoutesContext): void {
       requestId,
       session,
       target: shownTarget,
-      why,
       expiresAt,
     });
 
@@ -177,7 +176,7 @@ export function registerChatOpenRoutes(ctx: ChatRoutesContext): void {
       reply.hijack();
       return reply;
     }
-    return respondToOutcome(reply, { outcome: result, path: shownTarget });
+    return respondToOutcome(reply, { outcome: result, path: shownTarget, why });
   });
 
   server.post<{ Params: { requestId: string }; Body: unknown }>("/api/chat/open/:requestId", async (request, reply) => {
