@@ -60,9 +60,8 @@ A comment mode in Clerk that works on any page:
 - **Screenshots.** Image size and how many per message. The screenshot shows
   what the boxholder saw, which matters when the render differs from the
   source.
-- **Overlap with Comment.** One mode or two. Comment-on-capture and
-  comment-to-route might become one action whose destination depends on
-  whether the page is the box's own.
+- **Overlap with Comment.** Settled below: two flows. What stays open is
+  how the two are named and shown so a person picks the right one.
 
 Related: [host real websites from a box](2026-10-20-host-real-websites-from-a-box.md),
 [Clerk send sorted like quick chat](2026-10-15-clerk-send-to-box-sorted-like-quick-chat.md),
