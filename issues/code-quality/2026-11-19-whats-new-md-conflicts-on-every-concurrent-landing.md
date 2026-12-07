@@ -39,3 +39,9 @@ kept both; asks for a per-line file) and
 `chat-turn-speed/20261122T224322Z-landed.md` (the conflict arrived during
 preflight; main moved again during a 24-minute `test:changed`, forcing a second
 merge and re-land).
+
+## 2026-12-07 re-encounter
+
+Two more landings stopped on a top-of-list conflict in whats-new.md, each
+resolved by keeping both lines: `canvas-brushes/20261207T044026Z-landed.md`
+and `dictation-keys/20261207T052843Z-landed.md`.

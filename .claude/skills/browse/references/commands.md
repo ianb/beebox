@@ -65,16 +65,7 @@ First request to a worktree spins up Vite + a `bbx engine hub` (~4s cold); the h
 
 ## Screenshots — what the sidecar buys
 
-Every `bin/browse screenshot` writes `<image>.json`:
-
-```json
-{
-  "url": "http://localhost:3210/nav-refactor/test1/chats",
-  "title": "Chats — Bee Box",
-  "timestamp": "2026-05-26T22:58:26.388Z",
-  "takenInWorktree": "nav-refactor"
-}
-```
+Every `bin/browse screenshot` writes `<image>.json` with `url`, `title`, `timestamp`, and `takenInWorktree`.
 
 Report the sidecar's URL when a screenshot shows a visible error; it identifies
 where the user can reproduce it. Do not dismiss the failure as out of scope.
@@ -98,9 +89,11 @@ node_modules/agent-browser/bin/agent-browser-darwin-arm64 <command> --help     #
 
 If a subcommand isn't documented here but you use it more than twice, consider adding a typed wrapper at `browse/packages/agent-browser-typed/src/commands/`.
 
-## Verifying upstream hasn't drifted
+## Fake microphone
 
-`pnpm --filter browse verify-help` (or in `browse/`, `pnpm verify-help`) compares checked-in `--help` snapshots at `browse/packages/agent-browser-typed/help/` against the installed binary. On drift, it reports per-command diffs and exits non-zero. **Treat any drift as a signal to also update the typed declarations** in `browse/packages/agent-browser-typed/src/commands/` — flags may have been added, removed, or renamed. After updating types, run `pnpm verify-help --update` to refresh the snapshots in the same commit.
+With the browser closed, set `media_stream_mic` for `http://localhost:3210,*` to `setting: 1` under `profile.content_settings.exceptions` in `~/.cache/beebox/browse/<worktree>/profile/Default/Preferences`; a stored block (`2`) outlasts the flags and CDP grants. Then launch with newline-separated flags in the env, which worked where `--args` did not:
+`AGENT_BROWSER_ARGS=$'--use-fake-device-for-media-stream\n--use-fake-ui-for-media-stream\n--use-file-for-fake-audio-capture=/abs/speech.wav%noloop' bin/browse open /chats`.
+AudioContext and MediaRecorder stay suspended until a `click` on the page.
 
 ## Multiple browser sessions
 
