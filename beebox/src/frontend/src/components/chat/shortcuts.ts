@@ -1,18 +1,21 @@
 /**
- * Page-wide chat keys, listened for on the document like the dictation Escape
- * in voice.ts:
+ * Page-wide chat keys, listened for on the document:
  *
  * - Ctrl+L (the Control key on every platform; Cmd+L stays the browser's)
  *   adds a page text selection to the message, as the top bar's "Select
  *   content" button does, then focuses the composer.
  * - Enter while the mic is live sends the spoken message and keeps the mic
  *   on, like the spoken "send message" without its keyword hint.
+ * - Escape while the mic is live stops it and keeps what was said
+ *   (`useDictationEscape`, mounted by voice.ts: it is not tied to
+ *   `useChatShortcuts`'s `enabled`).
  */
 
 import { useEffect, useRef } from "react";
 import { captureSelectedText } from "../SelectionCapture";
 import { isComposing } from "../../lib/ime";
 import { joinTranscript } from "./InteractiveChat-helpers";
+import { escapeLayerOpen } from "../../lib/escape-layers";
 import type { TranscriptionState } from "../../hooks/useRealtimeTranscription/hook";
 
 /** Shown on the composer and the selection button (`aria-keyshortcuts`). */
@@ -35,7 +38,7 @@ const OVERLAY = "dialog, [role='dialog'], [role='alertdialog'], [aria-modal='tru
  * pointer-opened menu can leave focus on the body or the composer, so the
  * check is on the document, not on the key's target.
  */
-function overlayOpen(doc: Document): boolean {
+export function overlayOpen(doc: Document): boolean {
   return doc.querySelector(OVERLAY) !== null;
 }
 
@@ -52,10 +55,16 @@ function visibleComposer(doc: Document): HTMLTextAreaElement | null {
   return null;
 }
 
+/** The composer's mic button (`data-mic` on every `VoiceToggleButton`), where focus stays after a click starts dictation. */
+function isMicButton(element: Element): boolean {
+  return element instanceof HTMLButtonElement && element.hasAttribute("data-mic");
+}
+
 /**
  * Whether an Enter keydown belongs to the mic send: plain Enter, from the
- * composer or with nothing focused (the body). Any other focused element —
- * a button, a field, a menu — keeps its own Enter.
+ * composer, the mic button, or with nothing focused (the body). Taking it
+ * from the mic button stops its click, which would end the dictation. Any
+ * other focused element — a button, a field, a menu — keeps its own Enter.
  */
 function isVoiceSendEnter(event: KeyboardEvent): boolean {
   if (event.key !== "Enter" || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return false;
@@ -63,7 +72,32 @@ function isVoiceSendEnter(event: KeyboardEvent): boolean {
   const target = event.target;
   if (!(target instanceof Element) || overlayOpen(target.ownerDocument)) return false;
   if (target === target.ownerDocument.body || target === target.ownerDocument.documentElement) return true;
-  return isComposerInput(target);
+  return isComposerInput(target) || isMicButton(target);
+}
+
+/**
+ * Whether an Escape keydown stops dictation. Not when an open layer owns
+ * Escape: one opened after the mic started listens after this and is still
+ * on the escape-layer stack; one opened before consumed the key already
+ * (`defaultPrevented`); `overlayOpen` catches a dialog or menu outside both
+ * hooks. Not a held key's repeats, whose first press may have closed a menu.
+ */
+export function isDictationStopEscape(event: KeyboardEvent): boolean {
+  if (event.key !== "Escape" || event.repeat || event.defaultPrevented || isComposing(event)) return false;
+  const doc = event.target instanceof Node ? (event.target.ownerDocument ?? document) : document;
+  return !escapeLayerOpen() && !overlayOpen(doc);
+}
+
+/** While `active`, Escape on the page calls `onStop` (see `isDictationStopEscape`). */
+export function useDictationEscape(active: boolean, onStop: () => void): void {
+  useEffect(() => {
+    if (!active) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isDictationStopEscape(event)) onStop();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [active, onStop]);
 }
 
 /**
@@ -104,6 +138,12 @@ export function useChatShortcuts(opts: {
         // A closed phone typing row opens and focuses itself.
         if (textarea !== null) textarea.focus();
         else current.ensureComposerVisibleRef.current();
+        return;
+      }
+      // A held Enter on the mic: its repeats would click it, stopping the
+      // dictation, or starting one in the gap before a send re-arms it.
+      if (event.key === "Enter" && event.repeat && event.target instanceof Element && isMicButton(event.target)) {
+        event.preventDefault();
         return;
       }
       if (!current.isTranscribing || !isVoiceSendEnter(event)) return;

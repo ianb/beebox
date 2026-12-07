@@ -229,11 +229,12 @@ composer with fabricated props. Behavior is documented from the code.
 #### Recording (`isTranscribing`)
 
 Mic button becomes a **red stop square** ("Stop recording"). The textarea goes
-read-only showing the live transcript, with Cancel (✕) / Edit (✎) / Send
+read-only showing the live transcript, with Discard (✕) / Edit (✎) / Send
 controls. All mic status lives in the `MicStatus` floating above the voice
 button: live volume bars (flat = no audio reaching the recorder, e.g. wrong
 mic selected) over a rotating voice-keyword hint, filtered to actions valid
-for the current text — only `"mic off"` until words arrive. In `reconnecting`
+for the current text — only `"mic off"` until words arrive — and, on desktop,
+"Enter sends · Esc stops". In `reconnecting`
 (network or mic recovery in flight) the bars turn amber and a "recovering…"
 chip replaces the hint: moving amber bars = network blip (mic still hears
 you), flat amber bars = the mic itself is gone.
@@ -246,7 +247,19 @@ the dictation):
 
 ![desktop recording listening](composer/desktop-recording-empty.png)
 
-→ **Cancel/Esc** (`STOP_DICTATION`) · **keyword send** (`KEYWORD_SEND` → commit
+Keys while recording (`shortcuts.ts`): **Enter** sends and keeps the mic on,
+from the composer, the mic button, or the page. **Esc** stops, unless a menu or
+dialog is open, in which case it only closes that.
+
+Stopping never drops what was said. The stop square, Edit, Esc and the spoken
+"microphone off" all stop to edit (`voice-edit.ts`): the live text goes into
+the composer, and the recording is sealed with an HQ request, as a send's is.
+The HQ text replaces the live text if you have not changed it yet; with live
+text paused (no live text) it fills the composer when it arrives. The
+placeholder reads "Transcribing recording…" and a status line shows above the
+mic while it waits. Only ✕ (and the spoken "cancel message") discards.
+
+→ **Discard/Edit/stop/Esc** (`STOP_DICTATION`) · **keyword send** (`KEYWORD_SEND` → commit
 → keep recording) · speech queued while recording → **pausedForSpeech**.
 
 #### Paused for speech (`voicePaused`)
@@ -255,7 +268,7 @@ Mic button is a **pulsing mic with a pause badge** ("Resume recording (stops
 speech)") — the mic is the action (tap to get it back), the badge is the state —
 and the **Stop speaking** speaker-x shows. Reached when the agent speaks while
 you were recording — the mic is held (it records silence) and TTS plays. The
-transcript and its Cancel/Edit/Send controls stay.
+transcript and its Discard/Edit/Send controls stay.
 
 ![desktop paused](composer/desktop-paused.png)
 
@@ -322,11 +335,11 @@ Speaking — Stop-speaking speaker-x + plain mic:
 |---|---|---|---|---|
 | idle | idle | — | — | mic; Send (T→enabled) |
 | idle | idle | — | St | mic; **Stop agent** |
-| idle | recording | — | — | **stop-square**; Cancel/Edit/Send |
+| idle | recording | — | — | **stop-square**; Discard/Edit/Send |
 | idle | recording | — | St | stop-square + **Stop agent** (post-voice-send, agent replying) |
 | speaking | idle | playing | — | mic; **Stop speaking** |
 | speaking | idle | playing | St | mic; **Stop speaking** + **Stop agent** (mid-stream speech) |
-| pausedForSpeech | recording (held) | playing | — | **mic + pause badge**; **Stop speaking**; Cancel/Edit/Send |
+| pausedForSpeech | recording (held) | playing | — | **mic + pause badge**; **Stop speaking**; Discard/Edit/Send |
 | pausedForSpeech | recording (held) | playing | St | mic + pause badge; Stop speaking + Stop agent |
 
 × narration (badge + mic-bubble icon) and × muted (mute icon; forces TTS off)
@@ -349,7 +362,7 @@ overlay the rows above, except where excluded below.
   states exist only to coordinate active playback.
 - **typed-input-enabled Send while recording** — during transcription the
   textarea is read-only and shows the transcript, not editable input; Send for
-  typed text is replaced by the Cancel/Edit/Send transcription controls.
+  typed text is replaced by the Discard/Edit/Send transcription controls.
 - **mobile inline textarea while idle** — below `sm` the textarea only mounts in
   `typingMode` or while transcribing; otherwise the bar is icon-only.
 

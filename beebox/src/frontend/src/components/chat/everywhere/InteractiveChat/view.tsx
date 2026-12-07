@@ -187,7 +187,7 @@ function ComposerRegion(props: ChatBodyProps) {
     model, voice, recoveredDictation, expiredAttachmentsNotice, attach, selections, actions, isStreaming, processBusy, textareaRef,
     typingMode, setTypingMode, typingLocked, setTypingLocked, onVoiceSegmentSend, onEnterCapture, captureEnabled, captureDisabledReason,
   } = props;
-  const { transcription, isTranscribing, voicePaused, stopDictation, clearDraft, handleCancelTranscription, startVoice, unpauseVoice } = voice;
+  const { transcription, isTranscribing, voicePaused, handleStopForEdit, editStatus, clearDraft, handleCancelTranscription, startVoice, unpauseVoice } = voice;
   const { fileInput, removeAttachment, removeFileAttachment, retryFileUpload, handleAddFiles, addFiles } = attach;
   // Subscribed here, not at the InteractiveChat root — a paste/upload must
   // only re-render this composer region, not the companion view pane
@@ -230,7 +230,8 @@ function ComposerRegion(props: ChatBodyProps) {
           clearDraft={clearDraft}
           onKeyboard={() => setTypingMode(true)}
           onVoice={startVoice}
-          onStopDictation={stopDictation}
+          onStopForEdit={handleStopForEdit}
+          editStatus={editStatus}
           onVoiceSegmentSend={onVoiceSegmentSend}
           voicePaused={voicePaused}
           onUnpause={unpauseVoice}
@@ -253,7 +254,10 @@ function ComposerRegion(props: ChatBodyProps) {
           handleSend={handleSend}
           handleCancelTranscription={handleCancelTranscription}
           clearDraft={clearDraft}
-          onStopDictation={stopDictation}
+          // The phone row shows only while dictating or typing: Edit opens
+          // typing so the stopped words stay on screen to edit.
+          onStopForEdit={() => { setTypingMode(true); handleStopForEdit(); }}
+          editStatus={editStatus}
           onVoiceSegmentSend={onVoiceSegmentSend}
           onPaste={handlePaste}
           onDrop={handleDrop}

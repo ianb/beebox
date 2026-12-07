@@ -8,7 +8,8 @@ import { KeywordHint } from "./KeywordHint";
  * so it rides the voice button, not the chat text. The parent supplies a
  * `relative` container.
  *
- * This is the home of ALL mic status. Faces, in priority order:
+ * This is the home of ALL mic status, and of the keys that end dictation
+ * (shortcuts.ts, voice.ts). Faces, in priority order:
  * - `degraded` (the microphone was lost and is being re-acquired): the bars
  *   turn amber and a "recovering…" chip replaces the keyword hint.
  * - `livePaused` (recording and staging to the box, but no live text — the
@@ -32,6 +33,21 @@ export function MicStatus({ hasText, degraded, livePaused }: { hasText: boolean;
       ) : (
         <KeywordHint hasText={hasText} />
       )}
+      {/* Desktop only, with the desktop composer row: a phone has no keys. */}
+      <div className="hidden sm:block text-xs text-warm-700 bg-warm-50 px-1.5 py-0.5 rounded whitespace-nowrap">
+        Enter sends · Esc stops
+      </div>
+    </div>
+  );
+}
+
+/** In MicStatus's place after a stop: the stopped dictation's HQ pass, until its text arrives. */
+export function EditHqStatus({ line }: { line: string }) {
+  return (
+    <div className="absolute bottom-full right-0 mb-1 pointer-events-none">
+      <div role="status" className="text-xs text-warm-700 bg-warm-50 px-1.5 py-0.5 rounded whitespace-nowrap">
+        {line}
+      </div>
     </div>
   );
 }

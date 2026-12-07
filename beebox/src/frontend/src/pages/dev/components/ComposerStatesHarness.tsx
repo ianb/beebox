@@ -160,7 +160,8 @@ export function ComposerSpecimen({ spec, includeControlIds, showHeader, material
       clearDraft={noop}
       onKeyboard={noop}
       onVoice={noop}
-      onStopDictation={noop}
+      onStopForEdit={noop}
+      editStatus={null}
       onVoiceSegmentSend={noop}
       voicePaused={spec.voicePaused}
       onUnpause={noop}
@@ -181,7 +182,8 @@ export function ComposerSpecimen({ spec, includeControlIds, showHeader, material
       handleSend={noop}
       handleCancelTranscription={noop}
       clearDraft={noop}
-      onStopDictation={noop}
+      onStopForEdit={noop}
+      editStatus={null}
       onVoiceSegmentSend={noop}
       includeControlIds={includeControlIds}
     />

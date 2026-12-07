@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-06 **Changed**: Stopping dictation (stop button, Esc, or "microphone off") keeps your words in the message box, with the better transcript once ready. Enter sends even when the mic button has focus.
 - 2026-12-06 **Changed**: Buttons under an interactive figure, such as "Measure next wavelength" and "Start over", now sit side by side on one line instead of stacking as narrow wrapped boxes.
 - 2026-12-06 **Agent**: The chat agent can open a card beside the chat, at a section if it names one. A row in the chat shows which card it opened and why.
 - 2026-12-06 **New**: With more than 15 landmarks, the place menu has a sort icon beside search: order landmarks by recent chat, recently changed files, name, or folder.
