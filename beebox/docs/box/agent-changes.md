@@ -11,6 +11,7 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-12-06 (bfd1661a5): New: `bbx chat open <card> --why "<reason>"` shows a card beside the chat; `#heading` and `?viewState=` work. Anything but `shown`: link it instead.
 - 2026-12-04 (1510042b5): New: canvas-loop figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `@ianbicking/canvas-loop/pixel`. See `canvas-loop-pixel-art.md`.
 - 2026-11-30 (da248383f): New: a canvas-loop figure's fixed backdrop, such as a map's ground, is a `stills` export; `bbx figure stills <card>` builds its tiles after each edit. See `canvas-loop-stills.md`.
 - 2026-11-30 (da248383f): `bbx figure run` keeps an image per `snapshot` frame (else the last), not every 30th; `--out` and `bbx figure diff` compare runs. `bbx browser` cannot draw figures. See `card-figure.md`.
