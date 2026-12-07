@@ -26,8 +26,9 @@ change the base, then produce again. Fields and tiers:
      file (`[helpers.md](helpers.md)`); at `index` it was a section of the
      retired TEA.md or BRUSHES.md.
    - At most 15,000 characters (Claude Code shows a 2 KB preview of a Bash
-     output over about 30,000). To make room, move a core fact to `index` or
-     `topic` with the evidence in its `why`.
+     output over about 30,000). To make room, first shorten index lines'
+     "what the file holds"; then move a core fact to `index` or `topic`
+     with the evidence in its `why`.
 4. **Threshold `topic`:** write one `docs/<name>.md` per facts file from its
    `index` and `topic` facts, in base order, under headings you choose.
 5. **Text.** Use each fact's `text` verbatim where it reads well in place.
