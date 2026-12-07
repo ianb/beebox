@@ -67,3 +67,16 @@ A comment mode in Clerk that works on any page:
 Related: [host real websites from a box](2026-10-20-host-real-websites-from-a-box.md),
 [Clerk send sorted like quick chat](2026-10-15-clerk-send-to-box-sorted-like-quick-chat.md),
 [modify this view from the context menu](2026-10-08-modify-this-view-from-the-context-menu.md).
+
+## Direction (2026-12-07, boxholder)
+
+- **Routing by landmark.** A landmark can claim URLs: "send comments on URLs
+  like X to me." A comment on a matching page goes into that landmark's chat
+  automatically. This extends triage, which already sorts incoming items to
+  the right place.
+- **No pointers back to the box.** Published identifiers do not name the box.
+  Page metadata is mostly anchors, so a comment is not left without context.
+  Its exact shape needs design.
+- **Separate from Comment.** Clerk's existing Comment ingests material to work
+  with in the box. Comment mode is feedback on a public site. The two flows
+  stay distinct, and the UI must make the difference clear.
