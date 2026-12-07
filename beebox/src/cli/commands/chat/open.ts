@@ -2,7 +2,7 @@
  * `bbx chat open <card> --why "<reason>"` — open an existing card in front of
  * the person, beside the chat, through their visible chat client
  * (`plan:agent-open-card`). The client opens it as if they had clicked a link
- * to it, keeps keyboard focus where it was, and shows the reason above the card.
+ * to it, keeps keyboard focus where it was, and shows the reason under the card.
  *
  * The target takes the chat-link form: `#<heading id>` or `#/Section/Path`
  * scrolls to a place, `?viewState=<percent-encoded JSON>` sets a view's state.
@@ -51,9 +51,9 @@ export function openOutcomeLine(status: number, parsed: unknown): { ok: boolean;
 }
 
 export const openCommand = new Command("open")
-  .description("Open an existing card beside the chat on the person's screen, with your reason shown above it")
+  .description("Open an existing card beside the chat on the person's screen, with your reason shown under it")
   .argument("<card>", "Box path of the card, as in a chat link: /_content/Lesson.doc.card, …#heading-id, …?viewState=<JSON>")
-  .requiredOption("--why <reason>", "One line shown above the card: why it is open (\"the exercise we're about to do\")")
+  .requiredOption("--why <reason>", "One line shown under the card: why it is open (\"the exercise we're about to do\")")
   .option("--session <id>", "Target chat session ID (defaults to BBX_CHAT_SESSION_ID)")
   .option("--timeout <seconds>", "How long to wait for the client to confirm (default 15)")
   .action(async (card: string, options: OpenOptions) => {

@@ -10,7 +10,7 @@ issues:
 The chat agent can link a card but cannot put it in front of the person. This
 plan adds `bbx chat open <card> --why "<reason>"`: the person's live chat
 client opens the card beside the chat, as if they had clicked a link to it,
-and shows the reason in one line above the card. The command reports what
+and shows the reason in one line under the card. The command reports what
 happened (`shown`, `no-client`, `timeout`, `failed`, or a refusal).
 
 **Issues addressed:** `issues/features/2026-09-08-agent-show-card-action.md`.
@@ -126,7 +126,7 @@ an open. That is deferred until someone asks for it.
    `workspace.open` without moving focus, records the note, and answers
    `shown` with placement `beside-chat`.
 5. Mateo sees the figure become the active tab in the card pane, with "Opened
-   from chat · the exercise we're about to do" above it. His cursor is still
+   from chat · the exercise we're about to do" under it. His cursor is still
    in the composer.
 6. The command prints `shown beside the chat: /_content/chem/material/Electron_Shells.figure.card`.
    The tutor's reply says "It's open. Start with shell 2." On a phone-width
@@ -183,8 +183,9 @@ gains one optional field. It has ~6 callers in the frontend; none change.
   (`matchesRequestSession`, `isRequestExpired`). Reuse.
 - **Workspace open**, `provider.tsx:256-263`: `open(incoming, hint)` builds an
   `openCard` action and dispatches it. `dispatch` focuses the card panel when
-  the effect is not `none` (`provider.tsx:242-251`). Extend `open`'s hint with
-  `focus?: false`. `InteractiveChat` always has a workspace:
+  the effect is not `none` (`provider.tsx:242-251`); the store's own dispatch
+  does not, which is how arrival leaves the cursor in the composer. The
+  agent open uses the store's dispatch. `InteractiveChat` always has a workspace:
   `shell.tsx:241` `invariant(tabs, "InteractiveChat requires WorkspaceProvider")`.
 - **Ref resolution**, `src/core/chat/strip.ts:65-76` `resolveStripCard`:
   `parseRef` → `resolveRefPath` → `containWithinBox` → `realpathContained` →
@@ -195,7 +196,7 @@ gains one optional field. It has ~6 callers in the frontend; none change.
   (`path?param=…#fragment`).
 - **Channel**, `lib/chat-channel.ts:40` `currentChatChannel()`. Reuse in the answer.
 - **Card pane render**, `WorkspaceCanvas/view.tsx:65-90` (`WorkspaceCard`): tab
-  row, then `role="tabpanel"`. The note goes between them.
+  row, then `role="tabpanel"`. The note goes after the tabpanel.
 
 ## Prior art (external)
 
@@ -215,7 +216,7 @@ No decision here depends on an external premise. The mechanism is internal
   the boxholder asked for a "why" and an unexplained view change is the
   James situation; reviewer (codex) argued for optional — flagged to the
   boxholder.
-- **open note**: the line above an agent-opened card, "Opened from chat · <why>".
+- **open note**: the line under an agent-opened card (below the sheet, so the tab row stays joined to it), "Opened from chat · <why>".
   Keyed by workspace identity (the conversation) and card path, held in
   memory in the workspace provider. Shown only while that tab exists in that
   conversation's workspace; dropped when the tab leaves (close, eviction).
@@ -276,23 +277,29 @@ No decision here depends on an external premise. The mechanism is internal
 
 - **What:** a handler in `InteractiveChat/open-card-request-handler.ts`. It
   acts only when the session matches, the request has not expired, and
-  `document.visibilityState === "visible"`. It posts the ack and continues
-  only on a 200 (a 404 means the server already settled, e.g. `no-client`).
-  It rechecks expiry, calls
-  `workspace.open(resolveContentTarget(undefined, target), { label: path, focus: false })`,
-  sets the note, and posts `{shown, placement, channel}`. A throw posts
-  `{failed}`. Two visible tabs on one session both open the card; the first
-  answer wins.
+  `document.visibilityState === "visible"`. It records the workspace's
+  conversation identity, posts the ack, and continues only on a 200 (a 404
+  means the server already settled, e.g. `no-client`). It rechecks expiry,
+  visibility and the identity (the person may have switched conversations
+  during the ack), opens `resolveContentTarget(undefined, target)`, and posts
+  `{shown, placement, channel}`. A throw, or a changed page or conversation,
+  posts `{failed}`. Two visible tabs on one session both open the card; the
+  first answer wins.
 - **Why:** the tab holding the chat is the only place that can open a card.
-- **Direction:** `useChatWs` gets an `onOpenCardRequest` callback.
-  `shell.tsx` supplies it from `useWorkspace()`. `provider.tsx`: `open`
-  accepts `focus?: false` and passes it to `dispatch`, which skips the focus
-  `requestAnimationFrame`. It also gains `openNotes: ReadonlyMap<string,string>`,
-  `setOpenNote(path, why)` and `dismissOpenNote(path)`, keyed by the store's
-  identity. A note whose path is not in `state.tabs` is not rendered and is
-  pruned on the next state change. `WorkspaceCard` renders `OpenNote` between the tab row
-  and the tabpanel when a note exists. It is a `role="note"` line with the
-  text and a "Dismiss" button (`id="bbx-open-note-dismiss"`).
+- **Direction:** `useChatWs` gets an `onOpenCardRequest` callback, made by
+  `useOpenCardRequests(sessionId, workspace)` in the handler file.
+  `WorkspaceProvider/agent-opens.ts` (`useAgentOpens`) adds `openForAgent`,
+  `workspaceIdentity`, `openNoteFor` and `dismissOpenNote` to the workspace
+  context. `openForAgent` normalizes the target as `open` does, dispatches the
+  same `openCard` action through the store's own dispatch (which moves no
+  keyboard focus, as arrival does, `provider.tsx` `arriveAtPlace`), writes the
+  same history entry, records the note, and reads placement from the
+  resulting projection: `foreground` when no transcript is visible (phone
+  layout, or desktop focus layout), else `beside-chat`. Notes are keyed by
+  identity and path, and pruned when their tab leaves. `WorkspaceCard`
+  renders `OpenNote` below the sheet, on the desk, so the tab row stays joined
+  to the card. It is a `role="note"` line with the text and a "Dismiss"
+  button (`id="bbx-open-note-dismiss-<pane>"`).
 - **Vocabulary lock-ins:** note text "Opened from chat · <why>".
 - **Depends on:** `resolveContentTarget` (`view-url.ts:162-169`) splits
   `ref.path`, query and `#fragment` (`parseViewUrl` does not split `#`);
@@ -309,7 +316,7 @@ No decision here depends on an external premise. The mechanism is internal
   and a knowledge-audit entry.
 - **Direction (prompt text):** "`bbx chat open <card> --why "<reason>"` opens
   an existing card beside the chat, as if the person clicked a link to it, with
-  your reason shown above it. Use it for a card the conversation is about to
+  your reason shown under it. Use it for a card the conversation is about to
   use (the exercise, the figure you are explaining) or one the person asked to
   see; otherwise link it. It prints `shown`; anything else means it is not on
   screen, so link it in your reply."
@@ -412,11 +419,13 @@ it. Run before landing.
   `ui-routes.test.ts`. Covers 403, 400, 422, `no-client`, `shown`, `failed`,
   and first-wins.
 - `resolveExistingCard`: covered by the existing `test/core/chat/strip.test.ts`.
-- Client decision: a pure `openCardAnswer`-style function tested in
-  `src/frontend/test/components/chat/everywhere/open-card-request.test.ts`.
-- Provider `focus: false` and the note: a component-level test if the
-  workspace tests have a harness for `open` (they test the reducer, not the
-  provider); otherwise verified in the browser and shown in the exhibit.
+- Client handler, with injected network and workspace:
+  `src/frontend/test/components/chat/everywhere/InteractiveChat/open-card-request-handler.test.ts`
+  (session, visibility, refused ack, hidden or switched after the ack, a
+  throwing open, the `#fragment` and `viewState` parse).
+- Note scoping: `src/frontend/test/components/chat/workspace/WorkspaceProvider/agent-opens.test.ts`.
+- Focus kept in the composer, placement, and the note's layout: verified in
+  the browser (no provider-level harness exists) and shown in the exhibit.
 
 ## Implementation order
 
@@ -446,3 +455,13 @@ report placement, not only channel (#8); notes scoped to the conversation and
 the tab's life (#9); `open-card` is attention, not a receipt (#10). Kept with
 reason: the required `--why` and the note (#1), flagged to the boxholder; the
 open in desktop focus layout (#3), as a click does.
+
+Round 2, codex gpt-6.2-sol on the diff (`scratch/cross-model/agent-open-card-diff.r1.md`,
+not committed). Fixed: a conversation switch during the ack could land the
+card in the other conversation (identity recheck); the server validated the
+first of repeated `viewState` values while the browser applies the last;
+`openForAgent` skipped Browse target normalization; the request deadline used
+the simulated box clock. Accepted as a limitation: re-opening the exact
+heading a card already holds does not scroll again (`useFragmentJump.ts`
+documents this for clicks; fixing it needs a per-open token through
+`ViewTarget`). Flagged to the boxholder.

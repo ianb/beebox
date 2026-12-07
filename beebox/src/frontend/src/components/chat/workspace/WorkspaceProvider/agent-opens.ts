@@ -1,6 +1,6 @@
 /**
  * Cards the chat agent opened (`bbx chat open`, `plan:agent-open-card`): the
- * open itself, and the agent's reason shown above each card until the person
+ * open itself, and the agent's reason shown under each card until the person
  * dismisses it or the tab goes.
  *
  * Reasons are keyed by conversation (the store's identity) and path, so one
@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import type { OpenPlacement } from "@shared/open-card-request";
 import type { ViewTarget } from "../../../../lib/view-url";
+import { normalizeBrowseTarget } from "../../../../lib/browse-card-state";
 import { workspaceOpenShouldReplace } from "../history";
 import type { SidecarTab } from "../../sidecar-tabs";
 import { projectWorkspace } from "../state-model.js";
@@ -60,7 +61,8 @@ export function useAgentOpens(input: {
      * entry as `open`), but through the store's own dispatch, which moves no
      * keyboard focus, as arrival does. Returns where the card landed.
      */
-    openForAgent(target: ViewTarget, why: string): OpenPlacement {
+    openForAgent(incoming: ViewTarget, why: string): OpenPlacement {
+      const target = normalizeBrowseTarget(incoming);
       const before = store.get();
       store.dispatch({ type: "openCard", target, label: target.path, at: Date.now(), viewport });
       projectHistory(workspaceOpenShouldReplace({ before, after: store.get(), viewport }));
@@ -68,6 +70,7 @@ export function useAgentOpens(input: {
       setNotes((old) => new Map(old).set(key, why));
       return projectWorkspace(store.get(), viewport).transcript === null ? "foreground" : "beside-chat";
     },
+    workspaceIdentity: (): string => store.getIdentity(),
     dismissOpenNote(path: string): void {
       setNotes((old) => without(old, [noteKey(storedIdentity, path)]));
     },

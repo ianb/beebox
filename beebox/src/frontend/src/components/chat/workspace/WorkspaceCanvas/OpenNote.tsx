@@ -1,5 +1,5 @@
 /**
- * The line above a card the chat agent opened (`bbx chat open`,
+ * The line under a card the chat agent opened (`bbx chat open`,
  * `plan:agent-open-card`): why the view changed, in the agent's words, and a
  * way to put it away. The card itself is the person's to close or leave.
  */

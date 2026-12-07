@@ -26,7 +26,6 @@
 
 import type { FastifyReply } from "fastify";
 import { z } from "zod";
-import { getBoxTime } from "../../../lib/time.js";
 import { assertNever } from "../../../shared/invariant.js";
 import { verifyAgentBearer } from "../../../core/agent/token.js";
 import { createPendingBrowserRequests, type PendingOutcome } from "../../../core/pending-browser-request.js";
@@ -65,8 +64,9 @@ const requestBodySchema = z
 /** The `viewState` query value of a target, when it has one that is not valid view state. */
 function invalidViewState(query: string | undefined): string | null {
   if (query === undefined) return null;
-  const raw = new URLSearchParams(query).get("viewState");
-  if (raw === null) return null;
+  // The browser applies the last `viewState` entry (`parseViewQuery`), so that is the one to check.
+  const raw = new URLSearchParams(query).getAll("viewState").at(-1);
+  if (raw === undefined) return null;
   try {
     if (validateViewState(JSON.parse(raw))) return null;
   } catch (_e) {
@@ -129,7 +129,7 @@ export function registerChatOpenRoutes(ctx: ChatRoutesContext): void {
     if (why === "" || why.length > OPEN_REASON_MAX_CHARS) {
       return reply.status(400).send({
         error: "bad-why",
-        message: `--why must be a reason of 1-${OPEN_REASON_MAX_CHARS} characters, shown to the person above the card`,
+        message: `--why must be a reason of 1-${OPEN_REASON_MAX_CHARS} characters, shown to the person under the card`,
       });
     }
 
@@ -149,7 +149,9 @@ export function registerChatOpenRoutes(ctx: ChatRoutesContext): void {
     const requestedTimeout = parsed.data.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const timeoutMs = Math.min(Math.max(requestedTimeout, MIN_TIMEOUT_MS), MAX_TIMEOUT_MS);
     const { requestId, outcome } = pendingRequests.create({ timeoutMs, ackGraceMs: ACK_WINDOW_MS });
-    const expiresAt = new Date(getBoxTime(boxRoot).getTime() + timeoutMs).toISOString();
+    // Wall-clock, as the pending timers and the browser's `Date.now()` are: a
+    // simulated box clock (`BBX_TIME`) must not expire the request on arrival.
+    const expiresAt = new Date(Date.now() + timeoutMs).toISOString();
     // `shown` echoes the whole target, so the agent sees its place and state were sent.
     const shownTarget = canonicalTarget(card.value.path, ref);
     eventBus.emitTransient("open-card-request", {

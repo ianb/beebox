@@ -71,11 +71,14 @@ void test("refusals name what is wrong", async (t) => {
   const missing = await openRequest(ctx, { session: "s1", target: "/_content/lessons/Gone.doc.card", why: "x" });
   const notCard = await openRequest(ctx, { session: "s1", target: "/_content/lessons/notes.md", why: "x" });
   const badState = await openRequest(ctx, { session: "s1", target: `${CARD}?viewState=%7Bnope`, why: "x" });
-  t.check({ blank, missing, notCard, badState }, {
-    blank: { statusCode: 400, body: { error: "bad-why", message: "--why must be a reason of 1-200 characters, shown to the person above the card" } },
+  // The browser applies the last of repeated values, so the last is the one checked.
+  const repeated = await openRequest(ctx, { session: "s1", target: `${CARD}?viewState=%7B%22step%22%3A2%7D&viewState=oops`, why: "x" });
+  t.check({ blank, missing, notCard, badState, repeated }, {
+    blank: { statusCode: 400, body: { error: "bad-why", message: "--why must be a reason of 1-200 characters, shown to the person under the card" } },
     missing: { statusCode: 422, body: { error: "not-found", message: "no card at /_content/lessons/Gone.doc.card" } },
     notCard: { statusCode: 422, body: { error: "not-a-card", message: "/_content/lessons/notes.md is not a card" } },
     badState: { statusCode: 422, body: { error: "bad-view-state", message: "viewState is not a JSON object of view state: {nope" } },
+    repeated: { statusCode: 422, body: { error: "bad-view-state", message: "viewState is not a JSON object of view state: oops" } },
   });
 });
 

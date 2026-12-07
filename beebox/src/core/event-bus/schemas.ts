@@ -127,7 +127,7 @@ export const eventSchemas = {
    * The chat agent asked the visible tab holding a specific chat session to
    * open an existing card (`bbx chat open`). `target` is the card's canonical
    * path plus any `?query` and `#fragment` the agent gave; `why` is the
-   * one-line reason shown above the card. Transient: a replayed request would
+   * one-line reason shown under the card. Transient: a replayed request would
    * re-open a card the moment has passed. `expiresAt` is the ISO deadline.
    */
   "open-card-request": z.object({

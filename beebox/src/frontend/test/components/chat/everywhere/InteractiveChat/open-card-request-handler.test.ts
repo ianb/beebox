@@ -32,7 +32,7 @@ interface Run {
 }
 
 /** Run one request against a fake tab; `visibleAfterAck` models the page being hidden during the ack. */
-async function run(opts: { session?: string | null; visible?: boolean; visibleAfterAck?: boolean; ack?: OpenPostOutcome; openThrows?: boolean }): Promise<Run> {
+async function run(opts: { session?: string | null; visible?: boolean; visibleAfterAck?: boolean; switchedAfterAck?: boolean; ack?: OpenPostOutcome; openThrows?: boolean }): Promise<Run> {
   const result: Run = { posts: [], opened: [] };
   let acked = false;
   const deps: OpenCardDeps = {
@@ -40,6 +40,7 @@ async function run(opts: { session?: string | null; visible?: boolean; visibleAf
     visible: () => (acked ? opts.visibleAfterAck ?? opts.visible ?? true : opts.visible ?? true),
     nowMs: () => NOW,
     channel: () => "web-desktop",
+    workspaceIdentity: () => (acked && opts.switchedAfterAck === true ? "chat-b" : "chat-a"),
     open: (target, why) => {
       if (opts.openThrows === true) throw new Error("workspace not ready");
       result.opened.push({ target, why });
@@ -98,9 +99,12 @@ void test("an ack the server refused stops the open", async (t) => {
 // ## After the ack, every way out answers
 //
 // Once acked, silence would read as `timeout`; a reason is better.
-void test("hidden during the ack, or a throwing open, is reported as failed", async (t) => {
-  t.check({ hiddenAfterAck: await run({ visibleAfterAck: false }), throws: await run({ openThrows: true }) }, {
+//
+// A switch to another conversation during the ack must not put the card there.
+void test("hidden or switched during the ack, or a throwing open, is reported as failed", async (t) => {
+  t.check({ hiddenAfterAck: await run({ visibleAfterAck: false }), switched: await run({ switchedAfterAck: true }), throws: await run({ openThrows: true }) }, {
     hiddenAfterAck: { posts: [{ ack: true }, { failed: "the page was hidden before the card could open" }], opened: [] },
+    switched: { posts: [{ ack: true }, { failed: "the person switched to another conversation before the card could open" }], opened: [] },
     throws: { posts: [{ ack: true }, { failed: "workspace not ready" }], opened: [] },
   });
 });

@@ -10,7 +10,7 @@
 import { z } from "zod";
 import { CHAT_CHANNELS } from "./chat-channel.js";
 
-/** Longest reason shown above an opened card. One line in a pane. */
+/** Longest reason shown under an opened card. One line in a pane. */
 export const OPEN_REASON_MAX_CHARS = 200;
 
 /**

@@ -44,6 +44,8 @@ export interface OpenCardDeps {
   visible: () => boolean;
   nowMs: () => number;
   channel: () => ChatChannel;
+  /** The conversation the workspace is showing now (the store's identity). */
+  workspaceIdentity: () => string;
   /** Open the card without moving focus, record the reason, and say where it landed. */
   open: (target: ViewTarget, why: string) => OpenPlacement;
   post: (requestId: string, body: OpenCardAnswer) => Promise<OpenPostOutcome>;
@@ -60,11 +62,18 @@ export function openCardRequestApplies(
 /** Ack, open, answer. Resolves when the tab has said everything it will say. */
 export async function fulfillOpenCardRequest(request: OpenCardRequest, deps: OpenCardDeps): Promise<void> {
   if (!openCardRequestApplies(request, { viewSession: deps.viewSession, visible: deps.visible(), nowMs: deps.nowMs() })) return;
+  const identity = deps.workspaceIdentity();
   if ((await deps.post(request.requestId, { ack: true })) !== "delivered") return;
   // The ack round trip took time; the page may have been hidden or the deadline passed meanwhile.
   if (isRequestExpired(request.expiresAt, deps.nowMs())) return;
   if (!deps.visible()) {
     await deps.post(request.requestId, { failed: "the page was hidden before the card could open" });
+    return;
+  }
+  // The person may have switched conversations while the ack was in flight;
+  // the card must not land in the other one.
+  if (deps.workspaceIdentity() !== identity) {
+    await deps.post(request.requestId, { failed: "the person switched to another conversation before the card could open" });
     return;
   }
   const target = resolveContentTarget(undefined, request.target);
@@ -107,17 +116,18 @@ export async function postOpenCardAnswer(requestId: string, body: OpenCardAnswer
  */
 export function useOpenCardRequests(
   viewSession: string | null,
-  openForAgent: (target: ViewTarget, why: string) => OpenPlacement,
+  workspace: { openForAgent: (target: ViewTarget, why: string) => OpenPlacement; workspaceIdentity: () => string },
 ): (request: OpenCardRequest) => void {
-  const openRef = useRef(openForAgent);
-  useEffect(() => { openRef.current = openForAgent; });
+  const workspaceRef = useRef(workspace);
+  useEffect(() => { workspaceRef.current = workspace; });
   return useCallback((request: OpenCardRequest) => {
     void fulfillOpenCardRequest(request, {
       viewSession,
       visible: () => document.visibilityState === "visible",
       nowMs: () => Date.now(),
       channel: currentChatChannel,
-      open: (cardTarget, why) => openRef.current(cardTarget, why),
+      workspaceIdentity: () => workspaceRef.current.workspaceIdentity(),
+      open: (cardTarget, why) => workspaceRef.current.openForAgent(cardTarget, why),
       post: postOpenCardAnswer,
     }).catch((e: unknown) => { console.warn(`[open-card] request handling failed: ${errorMessage(e)}`); });
   }, [viewSession]);

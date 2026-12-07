@@ -308,7 +308,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     onTaskLevel: backgroundTasks.onTaskLevel,
     resyncTasks: backgroundTasks.resync,
     onCaptureStatus: applyCaptureStatus,
-    onScreenshotRequest: screenshots.onScreenshotRequest, onOpenCardRequest: useOpenCardRequests(sessionId, tabs.openForAgent),
+    onScreenshotRequest: screenshots.onScreenshotRequest, onOpenCardRequest: useOpenCardRequests(sessionId, tabs),
     shellManaged: true,
     audioOverlayStore,
   });
