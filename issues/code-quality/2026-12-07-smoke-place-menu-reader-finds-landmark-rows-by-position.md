@@ -1,5 +1,5 @@
 ---
-title: "The smoke walk finds place-menu landmark rows by position, so each new menu control breaks it"
+title: "The smoke walk has no landmark-row selector, so a new control below the place menu header can count as a landmark"
 workstream: unattached
 area: bin
 labels: [smoke]
@@ -14,7 +14,7 @@ whose id starts `bbx-switch-menu-`. Rows have no marker of their own, so the
 reader has broken each time the menu changed shape: nav-card entries above the
 header (its doc comment at `:146`), a menu role change, and most recently the
 sort control from `PlacePill-order.tsx`, which smoke counted as a landmark
-until the skip at `:159` was added.
+until the skip at `:160` was added.
 
 If each landmark row carried a shared DOM id prefix, the reader could select
 rows by it and ignore every other control.
