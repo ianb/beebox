@@ -1,9 +1,9 @@
 ---
 title: "The chat agent opens a card for the person: bbx chat open"
-status: draft
+status: implemented
 workstream: agent-open-card
 issues:
-  - ../../../issues/features/2026-09-08-agent-show-card-action.md
+  - ../../../issues/closed/features/2026-09-08-agent-show-card-action.md
 ---
 # The chat agent opens a card for the person: `bbx chat open`
 
