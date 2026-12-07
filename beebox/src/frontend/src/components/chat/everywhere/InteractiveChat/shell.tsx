@@ -47,6 +47,7 @@ import { lazyOverlay } from "../../../../lib/lazy-component";
 import { captureModeForRequest } from "../../../../lib/capture-intent";
 import type { CaptureExit } from "../../../../pages/capture/useCaptureSession/hook";
 import { useScreenshotRequests } from "./screenshot-request-handler";
+import { useOpenCardRequests } from "./open-card-request-handler";
 import { useNativeBridges } from "./use-native-bridge";
 import { useWorking } from "../../../DocumentTitle";
 import { ErrorText } from "../../../ui/ErrorText";
@@ -307,7 +308,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     onTaskLevel: backgroundTasks.onTaskLevel,
     resyncTasks: backgroundTasks.resync,
     onCaptureStatus: applyCaptureStatus,
-    onScreenshotRequest: screenshots.onScreenshotRequest,
+    onScreenshotRequest: screenshots.onScreenshotRequest, onOpenCardRequest: useOpenCardRequests(sessionId, tabs.openForAgent),
     shellManaged: true,
     audioOverlayStore,
   });

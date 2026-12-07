@@ -11,6 +11,7 @@ import { cardTypeFromName } from "@shared/card-name";
 import { CardVisibilityProvider } from "../../everywhere/card-context/context";
 import { useWorkspace } from "../WorkspaceProvider/provider";
 import { PaneScope } from "./PaneScope";
+import { OpenNote } from "./OpenNote";
 import { WorkspaceControls, RestoreCardsControl } from "./WorkspaceControls";
 import { isWorkspacePdf } from "./pdf-pane-view";
 import { workspacePanelId, workspaceTabId } from "../address";
@@ -75,6 +76,7 @@ function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCall
         onSelectTab={handleSelectTab} onCloseTab={handleCloseTab} onTogglePin={handleTogglePin} closeLabel={closeLabel} />
       <WorkspaceControls pane={pane} pdfPath={workspacePdf ? tab.target.path : undefined} />
     </div> : null}
+    {visible ? <OpenNote path={tab.target.path} pane={pane} /> : null}
     <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, focused, identities })} tabIndex={0} aria-hidden={!visible} aria-busy={editing || undefined} data-bbx-scan="exclude"
       data-card-content={themedSurface ? "card" : "neutral"}
       className="bbx-interface-card-desk flex-1 min-h-0 overflow-auto"

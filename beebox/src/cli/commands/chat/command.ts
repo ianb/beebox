@@ -16,6 +16,7 @@ import { loopbackHeaders } from "../../lib/loopback-headers.js";
 import { getLastAudioCommand, askAboutAudioCommand, retranscribeCommand } from "./audio.js";
 import { uiCommand } from "./ui.js";
 import { stripCommand } from "./strip.js";
+import { openCommand } from "./open.js";
 import { activityCommand } from "./activity.js";
 import { triggerCommand } from "./trigger/command.js";
 
@@ -301,6 +302,7 @@ export const chatCommand = new Command("chat")
   .addCommand(screenshotCommand)
   .addCommand(uiCommand)
   .addCommand(stripCommand)
+  .addCommand(openCommand)
   .addCommand(getLastAudioCommand)
   .addCommand(askAboutAudioCommand)
   .addCommand(retranscribeCommand)
