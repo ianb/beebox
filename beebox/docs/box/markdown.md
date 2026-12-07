@@ -145,8 +145,22 @@ Which is the limiting reagent?
 - The label is what the button shows and sends. `message=` sends more than
   the label says; the person sees that text on hover and in the chat, the
   same text you receive.
-- A button sends once. `repeat=true` sends again on each press, for something
-  logged each time.
+- A button sends once. `repeat=true` sends again on each press.
+- `action="log"` records the press instead of sending a message: a habit
+  tick, a step done that needs no reply. Add structured `data=` for what
+  the press means; the person sees it on hover.
+
+  ```markdown {% process=false %}
+  {% button action="log" repeat=true data={event: "drink", ml: 250} %}Glass of water{% /button %}
+  ```
+
+  The press is an activity entry of kind `pressed`, with `{ button: "Glass
+  of water", data: {…} }` as its activity. You see a count in the next
+  message's `<activity>` and the entries with `bbx chat activity`; an armed
+  trigger can react as it lands (`triggers.md`). A log button takes no
+  `message=`, and a sent button no `data=`. The activity log keeps roughly
+  the last one to two months; for a lasting record, write totals onto a
+  card.
 - You receive the press as `<card-message ref="/the card">words</card-message>`
   inside the person's `<typed>` message.
 - Buttons work in a card's body, beside a chat. In your chat replies, and on

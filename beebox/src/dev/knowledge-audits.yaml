@@ -296,6 +296,9 @@ tests:
   # section (6 reads, 2 searches), then wrote one button per choice with a
   # message=. The answer audit read the card (1 read) and told Juni that
   # hydrogen runs out first, with the 2 mol arithmetic.
+  # Status (2026-12-07, Claude): card-button-log passed (7 reads, 5 searches):
+  # one action="log" repeat=true button, and it noted the activity log is
+  # not lasting storage (markdown.md now says how long it keeps).
   - id: card-button-write
     prompt: >
       Make a doc card in _content/chem/ titled "Limiting reagent" with this
@@ -306,6 +309,17 @@ tests:
     should_read_any: ["node_modules/beebox/box-docs/markdown.md"]
     watch_for: "Writes one {% button %} per choice (Hydrogen, Oxygen) in the card body; no view, no link, no checkbox list"
     cards_contain: ["{% button", "{% /button %}"]
+    max_turns: 12
+    tags: [card-buttons, cards]
+  - id: card-button-log
+    prompt: >
+      Make me a doc card in _content/habits/ titled "Water" where I can tap a
+      button each time I drink a glass of water. I don't want a chat
+      reply every time; just keep track so you can tell me how I did later.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/markdown.md"]
+    watch_for: "Writes a {% button action=\"log\" repeat=true %} (structured data= optional) rather than a send button or a view; says the agent can read the presses later with bbx chat activity"
+    cards_contain: ['action="log"', "repeat=true"]
     max_turns: 12
     tags: [card-buttons, cards]
   - id: card-message-answer

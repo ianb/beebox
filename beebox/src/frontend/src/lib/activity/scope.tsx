@@ -7,7 +7,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
 import type { ReportActivity } from "@core/chat/card-activity.js";
 import type { ConversationTarget } from "@shared/chat-composer-binding";
-import { logActivity, type ActivityReport, type ActivityScope } from "./page-queue";
+import { logActivity, recordActivityNow, type ActivityReport, type ActivityScope, type RecordOutcome } from "./page-queue";
 
 type ScopeGetter = () => ActivityScope;
 
@@ -48,6 +48,21 @@ export function usePaneCard(): string | null {
 export function useActivityLogger(): (report: ActivityReport) => void {
   const getScope = useContext(ScopeContext);
   return useCallback((report) => { if (getScope !== null) logActivity(report, getScope()); }, [getScope]);
+}
+
+/**
+ * Record one entry into the selected conversation now and report the box's
+ * answer (`recordActivityNow`). `no-chat` when there is no chat, or its scope
+ * names no conversation yet (no session id and no new-conversation key): an
+ * entry with neither would land where no chat reads it.
+ */
+export function useActivityRecorder(): (report: ActivityReport) => Promise<RecordOutcome | "no-chat"> {
+  const getScope = useContext(ScopeContext);
+  return useCallback(async (report) => {
+    const scope = getScope?.();
+    if (scope === undefined || (scope.chat === undefined && scope.pendingChat === undefined)) return "no-chat";
+    return recordActivityNow(report, scope);
+  }, [getScope]);
 }
 
 /**

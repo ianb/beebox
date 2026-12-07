@@ -12090,6 +12090,14 @@ test1:
       peak: 45771
       added: 221
       turns: 3
+  card-button-log:
+    - date: 2026-12-07T05:42:47.833Z
+      boxCommit: dd1cfcdbc33c7d02228ba55115a5cc247f7df7fb
+      repoCommit: c0d086f0763448e115a54c6920d8b4f72d40b5a1
+      initial: 34485
+      peak: 48751
+      added: 14266
+      turns: 15
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

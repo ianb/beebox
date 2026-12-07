@@ -11,11 +11,12 @@
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import Markdoc from "@markdoc/markdoc";
+import type { RenderableTreeNode } from "@markdoc/markdoc";
 import { markdocConfig } from "../../src/shared/markdoc-config/tags/core.js";
 import { createMarkdownParser } from "../../src/shared/markdoc-config/parse/core.js";
 
 // eslint-disable-next-line import-x/no-named-as-default-member -- named import fails under Node ESM; default-member access is the runtime-correct form for this CJS module
-const { parse, transform, renderers, validate } = Markdoc;
+const { parse, transform, renderers, validate, Tag } = Markdoc;
 
 function render(src: string): string {
   return renderers.html(transform(parse(src), markdocConfig));
@@ -75,6 +76,50 @@ void test("repeat=true is carried to the component; absent, nothing is.", async 
     render("{% button repeat=true %}Glass of water{% /button %}"),
     '<article><p><CardButton label="Glass of water" text="Glass of water" index="0" block="false" repeat="true"></CardButton></p></article>',
   );
+});
+
+// ## `action="log"` records structured data instead of sending
+//
+// Track G. The component gets `action` and the author's `data` object; a
+// problem `validate` would report renders the button inert (`invalid`) and
+// never falls back to a send, since cards render without validating.
+void test("A log button carries its action and data; a misspelled action is inert, not a send.", async (t) => {
+  /** The first CardButton's attributes in a rendered tree. */
+  const tag = (src: string): Record<string, unknown> | null => {
+    const find = (node: RenderableTreeNode): Record<string, unknown> | null => {
+      if (!Tag.isTag(node)) return null;
+      if (node.name === "CardButton") return node.attributes;
+      for (const child of node.children) {
+        const found = find(child);
+        if (found !== null) return found;
+      }
+      return null;
+    };
+    return find(transform(parse(src), markdocConfig));
+  };
+  t.check([
+    tag('{% button action="log" data={event: "drink", ml: 250} repeat=true %}Water{% /button %}'),
+    tag('{% button action="lg" %}Water{% /button %}'),
+    tag('{% button message="Done" data={a: 1} %}Done{% /button %}'),
+  ], [
+    { label: "Water", text: "Water", index: 0, block: false, repeat: true, action: "log", data: { event: "drink", ml: 250 } },
+    { label: "Water", text: "Water", index: 0, block: false, invalid: true },
+    { label: "Done", text: "Done", index: 0, block: false, invalid: true },
+  ]);
+});
+
+void test("Log-button problems are reported by validate.", async (t) => {
+  t.check([
+    problems('{% button action="lg" %}Water{% /button %}'),
+    problems('{% button action="log" message="x" %}Water{% /button %}'),
+    problems("{% button data={a: 1} %}Water{% /button %}"),
+    problems(`{% button action="log" data={note: "${"x".repeat(3100)}"} %}Water{% /button %}`),
+  ], [
+    ['button-action: {% button %} action= is "send" (the default) or "log"'],
+    ['button-message-on-log: {% button action="log" %} records data=, not message='],
+    ['button-data-on-send: {% button %} data= needs action="log"; a sent button uses message='],
+    ['button-log-too-large: {% button action="log" %} is too large to log: keep the label under 200 characters and data small'],
+  ]);
 });
 
 // ## Same-worded buttons stay separate

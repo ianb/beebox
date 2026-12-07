@@ -286,8 +286,9 @@ adopted.
   children, in the app and on published pages, so a link inside a label never
   navigates. When `text` differs from `label`, the button's `title` is
   `text`. Two `Next` buttons on one line get separate indexes.
-- **Vocabulary lock-ins:** tag `button`, attributes `message` and `repeat`,
-  component `CardButton`.
+- **Vocabulary lock-ins:** tag `button`, attributes `message`, `repeat`,
+  `action` (`send`, `log`) and `data`, component `CardButton`, activity
+  kind `pressed`.
 - **Depends on:** `flattenNodes` returns `{ text }` for a node list
   (`core.ts:227`, `flattenNodes(node.children).text`). Markdoc reports
   `validate` results through `bbx validate` (`core.ts:51-53`, the module
@@ -408,6 +409,86 @@ adopted.
   pages), `box-docs/publishing.md:109` (buttons render disabled), the
   courseware skill (buttons in lesson and exercise material; answer choices,
   "check my answer", "done").
+
+### Track G — `action="log"`: a press that logs and sends nothing
+
+Boxholder (2026-12-06): a button can log a structured event instead of
+sending a message; "each button action needs a type"; sequencing (log and
+send in one press) is not useful. The kind is a new activity verb,
+`pressed`; the author's own category goes in `data`.
+
+- **What the person sees.** The same button, spinner, and check. The button
+  sends no chat message. The agent sees the press in the next message's
+  `<activity entries="N">` count and reads it with `bbx chat activity`. An
+  armed trigger evaluates it through the existing path once activity settles
+  (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
+  doing, wanted, not the button's. The hover text
+  shows what is logged ("Logs: drink water, ml 250"), so the person can see
+  what the agent will see (the transparency rule for `message=`).
+- **Tag.** `action` attribute, `send` (default) or `log` (Markdoc `matches`).
+  `data` attribute, an object (Markdoc `Object` type), only with `log`.
+  Validation: `message=` with `log` and `data=` with `send` are errors
+  (`button-message-on-log`, `button-data-on-send`). The transform passes
+  `action: "log"` and `data` to `CardButton` only when set. The transform
+  runs the same checks as `validate` (cards render without validating): an
+  unknown `action`, either wrong pairing, or an entry too big for one log
+  line renders the button inert ("This button's markup has an error"),
+  never falling back to a send.
+- **Entry.** `{ card: <sendsFrom>, kind: "pressed", detail: <label>,
+  activity: { button: <label>, data?: <data> } }`, with `via` set to the
+  companion-pane card when the button renders under another card, as
+  `useCardActivityReporter` does (`lib/activity/scope.tsx:58`).
+- **Kind.** `pressed` joins `ACTIVITY_KINDS` (`shared/card-activity-kinds.ts`)
+  as the most consequential verb: the person chose to tell the box something.
+  Views may report it too. The view guide's kind list (`core/views/doc/core.ts:259`)
+  and the chat prompt's activity paragraph name it.
+- **Receipt.** The page queue (`lib/activity/page-queue.ts`) is best-effort:
+  batched, no per-entry answer, a batch dropped after a minute of failures
+  (boxholder, 2026-11-13). A check needs a real answer, so a log press calls
+  `activity.record` itself with one entry, built and scoped at click time,
+  with a 30 s timeout. It does not flush the queue first: a flush can
+  resolve on timeout with a write in flight, so it buys no real ordering,
+  and a press landing a moment before a queued scroll costs nothing (review,
+  2026-12-07). `recordActivity` returns the count written
+  (`core/activity/log.ts:121`): 1 is logged (check); 0 is not logged (toast,
+  the button re-arms). A thrown or timed-out request is uncertain: the write
+  may have landed. The button shows "!" with "Couldn't confirm it was
+  logged" and stays pressable, so the person decides whether to press again
+  (a duplicate-free retry would need an event id and server dedup; not
+  built).
+- **Where it works.** It needs the chat's activity scope
+  (`ActivityScopeProvider`, `InteractiveChat/shell.tsx:328`); without it the
+  button is disabled, "Open this card beside a chat to use its buttons", the
+  same state as a send button with no chat. At click time the scope must
+  carry a `chat` (session id) or a `pendingChat` (a new conversation's key,
+  read once the first send binds it); a scope with neither refuses the press
+  with a toast and re-arms (review: provider presence alone is not enough).
+- **Repeat.** `repeat=true` works as for send; a habit log is the main case.
+  The pressed key's text for a log button is the action plus the serialized
+  entry, so editing `data` or switching a send to a log is a new button.
+  Failed-send Retry matching is unaffected (it matches send words).
+- **Size.** `data` rides in the entry's `activity`; a line over the log's
+  limit drops `activity` and is marked `truncated` (`core/activity/entry.ts`),
+  which would put a check on an event that lost its payload. So the tag
+  caps the entry: the label at 200 characters and `label` plus `data`
+  serialized at 3000 bytes (UTF-8), under the 4000-byte line with room for
+  the server's stamps. Over the cap, `validate` reports
+  `button-log-too-large` and the button renders inert.
+- **Retention.** The activity log rotates at 30 days or 8 MB and keeps one
+  rotated file, so presses last roughly one to two months. The Buttons doc
+  says so and points to writing totals onto a card for a lasting record (the
+  audit agent raised it unprompted).
+- **Rollback (accepted).** An older build parses log lines with the old kind
+  list, so after a rollback it skips a trailing `pressed` line when it
+  recovers the last `seq` (`core/activity/log.ts`) and may reuse that number;
+  the reader then keeps one of the two rows. Reachable only by rolling back
+  after a log press; the worst outcome is one hidden activity row.
+- **Agent knowledge.** docs/box/markdown.md Buttons section: `action="log"`,
+  `data=`, when to choose it (record without interrupting: a habit tick, a
+  step done that needs no reply). docs/box/triggers.md: a button press is an
+  activity entry with kind `pressed`. Knowledge audit `card-button-log`: asked
+  for a card to tick off glasses of water without chatting, the agent writes
+  `action="log"` with `repeat=true`.
 
 ## Could this be simpler?
 

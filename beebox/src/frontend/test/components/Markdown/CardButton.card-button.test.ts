@@ -14,6 +14,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { markdocConfig } from "../../../../shared/markdoc-config/tags/core.js";
 import { CardButton, canPress, cardButtonState, cardButtonTitle, pressAfterSend } from "../../../src/components/Markdown/CardButton.js";
 import { markRetriedSent, pressKey, readPress, setPress } from "../../../src/components/openers/card-presses.js";
+import { logOutcomeNotice, logPressText, pressAfterLog } from "../../../src/components/openers/card-log.js";
 import { MarkdownRenderContext, type MarkdownRender } from "../../../src/lib/markdown-render.js";
 import { PlaceChatContext, type PlaceChat } from "../../../src/components/openers/place-chat.js";
 
@@ -55,10 +56,16 @@ void test("pressAfterSend: refused forgets the press; sent and failed stay.", as
 // A button sends once. A `repeat` button (a log item) can be pressed again
 // once its last press has settled, sent or failed; never while one is pending.
 void test("canPress: ready always; sent or failed only for a repeat button; pending never.", async (t) => {
-  const states = ["ready", "pending", "sent", "failed", "no-chat"] as const;
-  t.check({ once: states.map((s) => canPress(s, false)), repeat: states.map((s) => canPress(s, true)) }, {
-    once: [true, false, false, false, false],
-    repeat: [true, false, true, true, false],
+  const states = ["ready", "pending", "sent", "failed", "no-chat", "invalid"] as const;
+  t.check({
+    once: states.map((s) => canPress(s, { repeat: false, log: false })),
+    repeat: states.map((s) => canPress(s, { repeat: true, log: false })),
+    // A log press with no answer may or may not have landed; the person can press again.
+    onceLog: states.map((s) => canPress(s, { repeat: false, log: true })),
+  }, {
+    once: [true, false, false, false, false, false],
+    repeat: [true, false, true, true, false, false],
+    onceLog: [true, false, false, true, false, false],
   });
 });
 
@@ -75,6 +82,52 @@ void test("cardButtonTitle: message while pressable, status otherwise.", async (
     cardButtonTitle({ ...done, state: "sent", pressable: false }),
     cardButtonTitle({ label: "Next", text: "Next", state: "ready", pressable: true }),
   ], ["I finished exercise 3", "I finished exercise 3", "Sent", undefined]);
+});
+
+// A log button says what it logs whenever it can be pressed, the same data the
+// agent reads; after an unconfirmed press it says so too.
+void test("cardButtonTitle for a log button: what it logs, and how the press went.", async (t) => {
+  const logs = { button: "Water", data: { event: "drink", ml: 250 } };
+  const water = { label: "Water", text: "unused", logs };
+  t.check([
+    cardButtonTitle({ ...water, state: "ready", pressable: true }),
+    cardButtonTitle({ ...water, state: "pending", pressable: false }),
+    cardButtonTitle({ ...water, state: "sent", pressable: false }),
+    cardButtonTitle({ ...water, state: "sent", pressable: true }),
+    cardButtonTitle({ ...water, state: "failed", pressable: true }),
+    cardButtonTitle({ label: "Done", text: "unused", logs: { button: "Done" }, state: "ready", pressable: true }),
+  ], [
+    "Logs: event drink, ml 250",
+    "Logging",
+    "Logged",
+    "Logs: event drink, ml 250",
+    "Couldn't confirm it was logged. Logs: event drink, ml 250",
+    "Logs this press",
+  ]);
+});
+
+// ## A log press settles from the box's answer
+//
+// Written is a check. No answer is "!" and stays pressable. An answer that
+// wrote nothing, or no conversation to log into, forgets the press, with a
+// toast saying why.
+void test("pressAfterLog and logOutcomeNotice by outcome.", async (t) => {
+  const outcomes = ["logged", "uncertain", "not-logged", "no-chat"] as const;
+  t.check(outcomes.map((o) => [pressAfterLog(o), logOutcomeNotice(o)]), [
+    ["sent", null],
+    ["failed", null],
+    [undefined, "Not logged: the box did not record it"],
+    [undefined, "Not logged: this chat is not ready yet"],
+  ]);
+});
+
+// Its pressed-set words carry what it records, so editing `data` makes a new
+// button rather than one already checked.
+void test("logPressText changes with the data.", async (t) => {
+  t.check([logPressText({ button: "Water", data: { ml: 250 } }), logPressText({ button: "Water", data: { ml: 500 } })], [
+    'log\n{"button":"Water","data":{"ml":250}}',
+    'log\n{"button":"Water","data":{"ml":500}}',
+  ]);
 });
 
 // ## A Retry that goes through settles the press
@@ -136,6 +189,13 @@ void test("A ready button shows its plain label and, when it differs, the messag
   t.check(
     buttons(renderBody('{% button message="I finished the stoichiometry section" %}**Done**{% /button %} {% button %}Next{% /button %}', { sendsFrom: "_content/Lesson.doc.card", chat })),
     ["ready | I finished the stoichiometry section | Done", "ready |  | Next"],
+  );
+});
+
+void test("A log button shows what it logs; a button with a markup problem is inert.", async (t) => {
+  t.check(
+    buttons(renderBody('{% button action="log" data={event: "drink", ml: 250} %}Water{% /button %} {% button action="lg" %}Oops{% /button %}', { sendsFrom: "_content/Habits.doc.card", chat })),
+    ["ready | Logs: event drink, ml 250 | Water", "invalid | This button&#x27;s markup has an error | Oops"],
   );
 });
 

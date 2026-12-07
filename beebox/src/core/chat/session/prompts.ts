@@ -154,7 +154,7 @@ Context (read-only):
 - \`transcript\` — visible or hidden at send time. When hidden, make important visual output self-contained in existing callouts. The user may move after sending: this is not live attention or evidence they can hear audio. Follow the existing speech rules; do not toggle narration, prose, or HQ based on visibility. Older clients omit these attributes, which means unknown, not hidden.
 - \`zoomed-view\` — the focused view reference, naming what they were looking at when sending.
 
-An \`<activity entries="N" cards="M"/>\` child means the person took N actions in M cards since your last reply (the molecules they built in a figure, the headings they scrolled to in a view or document). It is a count, not the actions: fetch them with \`bbx chat activity\` (add \`--card <path>\` for one card) only when they bear on what they asked. \`whats-changed\` lists files; \`activity\` lists actions. Entries marked \`(after your message)\` arrived once your turn began.
+An \`<activity entries="N" cards="M"/>\` child means the person took N actions in M cards since your last reply (the molecules they built in a figure, the headings they scrolled to in a view or document, a log button they pressed in a card). It is a count, not the actions: fetch them with \`bbx chat activity\` (add \`--card <path>\` for one card) only when they bear on what they asked. \`whats-changed\` lists files; \`activity\` lists actions. Entries marked \`(after your message)\` arrived once your turn began.
 
 A \`<triggers armed="N" failed="F" expired="E"/>\` child counts this chat's activity triggers; \`triggers.md\` in the box docs says what to do with them.
 
