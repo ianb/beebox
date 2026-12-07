@@ -203,12 +203,8 @@ function controlFor(deps: { model: ControlModel; onParam: ControlDeps["onParam"]
       return row(model, { control: selectInput({ model, onParam: deps.onParam, prefix }), prefix });
     case "text":
       return row(model, { control: textInput({ model, onParam: deps.onParam, prefix }), prefix });
-    case "trigger": {
-      const wrap = document.createElement("div");
-      wrap.className = `${prefix}param-row`;
-      wrap.append(triggerButton({ model, onTrigger: deps.onTrigger, prefix }));
-      return wrap;
-    }
+    case "trigger":
+      return triggerButton({ model, onTrigger: deps.onTrigger, prefix });
   }
 }
 
@@ -229,8 +225,21 @@ export function buildControls(deps: ControlDeps): HTMLElement {
     panel.append(empty);
     return panel;
   }
+  // Neighboring triggers share one wrapping row of buttons at their natural width (not the label column).
+  let triggers: HTMLElement | undefined;
   for (const model of models) {
-    panel.append(controlFor({ model, onParam: deps.onParam, onTrigger: deps.onTrigger, prefix }));
+    const control = controlFor({ model, onParam: deps.onParam, onTrigger: deps.onTrigger, prefix });
+    if (model.kind !== "trigger") {
+      triggers = undefined;
+      panel.append(control);
+      continue;
+    }
+    if (triggers === undefined) {
+      triggers = document.createElement("div");
+      triggers.className = `${prefix}trigger-row`;
+      panel.append(triggers);
+    }
+    triggers.append(control);
   }
   return panel;
 }

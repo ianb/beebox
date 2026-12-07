@@ -26,3 +26,8 @@ export function pushEscapeLayer(): EscapeLayer {
     },
   };
 }
+
+/** Whether any layer that takes Escape is open (dictation's Escape yields to it). */
+export function escapeLayerOpen(): boolean {
+  return layers.length > 0;
+}

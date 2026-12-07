@@ -104,7 +104,8 @@ side, where the course already exists.)
 
 - The **course guide** is the \`*.course.card\` in the parent directory — read it first.
 - Follow the **\`*.lesson-plan.card\`** here, in order: each segment is \`interactive\`
-  (conduct it live, in chat) or \`material\` (open the card it refs under \`material/\`).
+  (conduct it live, in chat) or \`material\` (put the card it refs under \`material/\`
+  in front of the learner with \`bbx chat open <card> --why "<what it is for>"\`).
 - Read the **\`*.progress.card\`** before starting, and **update it with evidence** as
   you go — every level needs what the learner actually said or did (no anonymous
   ratings).

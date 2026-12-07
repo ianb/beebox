@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-06T23:57:54Z
-Total documents: 769
+Generated: 2026-12-07T12:12:46Z
+Total documents: 771
 
 ## Issues
 
@@ -11,6 +11,7 @@ These documents are not referenced by any other document.
 
 - **deploy/launchd/README.md** — "Local box backup with launchd" (36 lines)
 - **docs/implemented-plans/acknowledgements-backfill.md** — "Acknowledgements backfill: credit adopted external ideas" (319 lines) · shipped history · implemented
+- **docs/implemented-plans/agent-open-card.md** — "The chat agent opens a card for the person: bbx chat open" (468 lines) · shipped history · implemented
 - **docs/implemented-plans/architectural-review.review.md** — "Plan Engineering Review — architectural-review (codex cross-model pass)" (99 lines) · implementation review
 - **docs/implemented-plans/attach-guard-bin-text.md** — "Attach-scope guard: annex unknown binaries, keep large text in git, name HEIC mail attachments" (181 lines) · shipped history · implemented
 - **docs/implemented-plans/authored-view-history-state.md** — "Browser-like history state for authored views" (211 lines) · shipped history · implemented
@@ -43,6 +44,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/credential-env-table.review.md** — "Plan review — credential-env-table" (74 lines) · implementation review
 - **docs/implemented-plans/deck-theme.md** — "Deck system and card theme" (186 lines) · shipped history · implemented
 - **docs/implemented-plans/delivered-user-message-codec.md** — "Exhaustive delivered-user-message codec" (171 lines) · shipped history · implemented
+- **docs/implemented-plans/dictation-keys.md** — "Dictation keys: Enter, Esc, and stop that keeps the recording" (386 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-lifecycle-clarity.md** — "Make current documentation and historical records distinguishable" (125 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-move-and-issue-close.review.md** — "Plan review: doc-move-and-issue-close" (49 lines) · implementation review
 - **docs/implemented-plans/doc-structure-cards.md** — "Documentation structured like code: cards" (162 lines) · shipped history · implemented
@@ -135,8 +137,6 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
-- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
-- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -193,7 +193,7 @@ Referenced by:
 - docs/box-layout.md:9 (mention) — A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoo
 - docs/box-work.md:14 (mention) — inherits this repo's `AGENTS.md`. `bbx engine init` refuses a nested target
 - docs/box-work.md:28 (link) — for that change ([behavioral notes](../AGENTS.md#behavioral-notes)). At a
-- docs/box/agent-changes.md:50 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
+- docs/box/agent-changes.md:51 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
 - docs/cards/schemas.md:365 (mention) — 5. The agent guide is `@`-included in `AGENTS.md`, so agents always see the card type list
 - docs/cards/validation.md:32 (mention) — A box `AGENTS.md` size warning appears once per file and size tier in each
 - docs/design/extensibility.md:33 (mention) — prompts), don't build it. Small additions — an `AGENTS.md` file with custom
@@ -1512,6 +1512,7 @@ Referenced by:
 - docs/implemented-plans/activity-triggers.md:209 (mention) — - `beebox/docs/engineering-principles.md` §4 (never silent): a failing trigger
 - docs/implemented-plans/agent-browsing-owner.md:32 (mention) — - `docs/engineering-principles.md` #8 *One way to do each thing* — identity is
 - docs/implemented-plans/agent-field-tests.md:37 (mention) — - `beebox/docs/engineering-principles.md` — traced by number below;
+- docs/implemented-plans/agent-open-card.md:161 (mention) — - `docs/engineering-principles.md` 4 (resilient and never silent): every
 - docs/implemented-plans/american-spelling.md:76 (mention) — (`beebox/docs/engineering-principles.md:127`).
 - docs/implemented-plans/annex-at-init.md:169 (mention) — **Principle 4 — resilient AND never silent** (`docs/engineering-principles.md:49`):
 - docs/implemented-plans/architectural-review-followups.md:11 (mention) — principles (`../engineering-principles.md`) and the same execution model
@@ -1888,6 +1889,7 @@ References:
 - → docs/implemented-plans/card-prominence.md (mention)
 - → docs/implemented-plans/front-door.md (mention)
 - → docs/triage.md (mention)
+- → docs/plans/card-action-buttons.md (mention)
 - → docs/questions.md (mention)
 - → docs/implemented-plans/place-intention.md (mention)
 - → docs/implemented-plans/top-nav-ia.md (mention)
@@ -1921,6 +1923,7 @@ Referenced by:
 - docs/chat/quick-chat.md:79 (link) — [mobile contract §5.11](../mobile-contract.md).
 - docs/client-debug-log.md:54 (mention) — timestamp (that's still receipt time). See `docs/mobile-contract.md` §5.7 for the
 - docs/guides.md:53 (link) — | Mobile contract: what the native apps and a box agree on | [mobile-contract](mobile-contract.md) |
+- docs/implemented-plans/agent-open-card.md:401 (mention) — surface is touched (`beebox/docs/mobile-contract.md` unchanged).
 - docs/implemented-plans/chat-calls.md:166 (mention) — restores `.playback`). Both are recorded in `docs/mobile-contract.md`.
 - docs/implemented-plans/chat-image-files.md:143 (mention) — says `_tmp/` (`docs/mobile-contract.md:880-881`), so every `[file#N]` line
 - docs/implemented-plans/chat-presence.md:111 (mention) — note in `docs/mobile-contract.md` that presence rides web visibility (~5).
@@ -2915,7 +2918,7 @@ References:
 
 #### docs/box/agent-changes.md
 
-Title: "What changed for box agents" | 52 lines | current reference
+Title: "What changed for box agents" | 53 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:145 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
@@ -2955,7 +2958,7 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:32 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
+- docs/box/agent-changes.md:33 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
 #### docs/box/history.md
@@ -2991,24 +2994,30 @@ Referenced by:
 
 #### docs/box/markdown.md
 
-Title: "Markdown in card bodies" | 142 lines | current reference
+Title: "Markdown in card bodies" | 185 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:27 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
+- docs/box/agent-changes.md:28 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
+- docs/box/triggers.md:52 (mention) — `pressed`, `markdown.md`). A trigger sees only what the view or figure logged, so
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
+- docs/plans/card-action-buttons.md:407 (mention) — `prompts.ts` (how to read a `<card-message>`), `box-docs/markdown.md`
 - src/core/agent-guide/guide.md:267 (mention) — `markdown.md` for body line breaks, HTML, footnotes, math. Each type's
 - ../issues/closed/bugs/2026-10-02-markdown-line-breaks-and-html-undefined-for-agents.md:11 (mention) — > Closed: implemented on branch worktree-markdown-expressiveness (merge commit in `git log`). Diverges from the proposal
 - ../issues/closed/docs-and-chores/2026-10-02-agent-guide-over-word-budget.md:18 (mention) — `docs/box/markdown.md`).
 - ../issues/closed/features/2026-11-10-published-pages-render-tex-math.md:20 (mention) — `beebox/docs/box/markdown.md` ("Math") tells agents this.
+- ../issues/features/2026-12-06-action-buttons-in-any-card.md:59 (mention) — answer a `<card-message>` (box-docs `markdown.md`, the courseware guidance,
+
+References:
+- → docs/box/triggers.md (mention)
 
 #### docs/box/phone-photos.md
 
 Title: "Add iPhone photos through an Apple Photos album" | 28 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:41 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
+- docs/box/agent-changes.md:42 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
 - docs/box/what-you-could-do.md:44 (mention) — setup](phone-photos.md).
 - docs/implemented-plans/doc-structure-media.md:72 (mention) — `docs/box/phone-photos.md` (box-facing), the card format's attachment rules.
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
@@ -3039,13 +3048,14 @@ References:
 
 #### docs/box/publishing.md
 
-Title: "Publishing a site from this box" | 626 lines | current reference
+Title: "Publishing a site from this box" | 627 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:51 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
+- docs/box/agent-changes.md:52 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
 - docs/implemented-plans/publication-card-home.md:165 (mention) — - `docs/box/publishing.md`: rewrite sections at lines 14, 80, 82, 129, 542 and 645. One example card plus `static/`; the
 - docs/publishing.md:5 (link) — [`docs/box/publishing.md`](box/publishing.md); this page covers server custody,
 - docs/unimplemented-plans/temporal-everywhere.md:537 (mention) — `docs/box/publishing.md:416` (*`new Date().getFullYear()`* →
+- ../issues/bugs/2026-12-07-redacted-text-in-heading-ids-and-page-titles.md:16 (mention) — out (`docs/box/publishing.md`: "`redacted` content is left out").
 - ../issues/closed/features/2026-10-02-static-publications-render-markdown.md:11 (mention) — Closed: implemented on branch worktree-static-markdown-publish (commits db822652d, 407ea84bf, 058ab8a32). Open questions
 - ../issues/features/2026-10-20-host-real-websites-from-a-box.md:24 (link) — [Publishing](../../beebox/docs/box/publishing.md) serves a `publication`
 - ../issues/features/2026-11-28-publish-a-figure-as-a-site.md:14 (mention) — - Before the move, the map was a single-file HTML page of 3.8 MB built by a dev-repo script. A file over 1 MB in `static
@@ -3072,7 +3082,7 @@ Title: "Writing Box-Local Schemas" | 319 lines | current reference
 Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:291 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
-- docs/box/agent-changes.md:49 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
+- docs/box/agent-changes.md:50 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
 - docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3104,7 +3114,7 @@ Title: "Todos" | 105 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:150 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
-- docs/box/agent-changes.md:44 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
+- docs/box/agent-changes.md:45 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
 - docs/glossary.md:87 (mention) — **now / later** — The two states of an open todo a person sees: *now* (past its `due`, past its `start`, or undated) and
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
@@ -3140,7 +3150,7 @@ Title: "Tricks" | 138 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:139 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
-- docs/box/agent-changes.md:24 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
+- docs/box/agent-changes.md:25 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
 - docs/box/schemas.md:248 (mention) — **Imports.** Schema and view code (a trick keeps its own packages; see `tricks.md`) may only import from the beebox libr
 - docs/implemented-plans/agent-guide-spec.md:621 (mention) — | trick auto-commit and trailer | 6 | `tricks.md` | 5 |
 - docs/implemented-plans/box-agents-md.md:347 (mention) — (`docs/box-guidance.md`, `docs/box-layout.md`, `docs/box/tricks.md`), the
@@ -3152,12 +3162,18 @@ Referenced by:
 
 #### docs/box/triggers.md
 
-Title: "Activity triggers" | 167 lines | current reference
+Title: "Activity triggers" | 168 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:29 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/agent-changes.md:30 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/markdown.md:160 (mention) — trigger can react as it lands (`triggers.md`). A log button takes no
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
+- docs/plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
+- ../issues/features/2026-12-06-action-buttons-in-any-card.md:15 (mention) — `reportActivity`, read by an armed trigger (`beebox/box-docs/triggers.md`).
+
+References:
+- → docs/box/markdown.md (mention)
 
 #### docs/box/what-you-could-do.md
 
@@ -3187,7 +3203,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 53 lines | current reference
+Title: "What's new in Bee Box" | 57 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3381,12 +3397,13 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 375 lines | current reference
+Title: "Composer" | 389 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
 - docs/chat/sessions.md:17 (link) — counterpart to the [composer](composer.md) machine docs — the park/drain/evict/queue
 - docs/implemented-plans/architectural-review.md:184 (mention) — docs in sync (`docs/chat/composer.md`). xstate's home; not to be
+- docs/implemented-plans/dictation-keys.md:87 (mention) — of authored docs (`docs/chat/composer.md`), no generated output.
 - docs/implemented-plans/doc-structure-chat.md:73 (mention) — | `composer-input-machine.md` + `composer-states.md` (+ `composer-states/` images) | `chat/composer.md` (+ `chat/compose
 - docs/implemented-plans/docs-reorg.gap-analysis.md:121 (mention) — 10. `docs/chat/composer.md` leads with an unshipped 5-state
 - docs/implemented-plans/live-gap-marker.md:108 (mention) — `docs/chat/composer.md`.
@@ -4071,6 +4088,7 @@ Title: "A changelog for the box agent, written by a curator and kept short" | 26
 
 Referenced by:
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
+- docs/implemented-plans/agent-open-card.md:315 (mention) — (`prompts.ts`, the `strip` paragraph). Plus an `agent-changes.md` entry, a
 - docs/implemented-plans/canvas-loop-text-and-radii.subplan.md:43 (mention) — agent-changes.md. About 120 lines.
 - docs/implemented-plans/figure-check.md:207 (mention) — (`src/templates/builtins/starters.ts:155-156`). An `agent-changes.md` entry.
 - docs/implemented-plans/whats-new.md:131 (mention) — `_content/docs/generated/whats-new.md`. Not `agent-changes.md`, whose bar is
@@ -4134,6 +4152,16 @@ References:
 - → docs/box/prominence.md (mention)
 - → docs/box/tricks.md (mention)
 - → docs/connectors.md (mention)
+
+#### docs/implemented-plans/agent-open-card.md **[ORPHAN]**
+
+Title: "The chat agent opens a card for the person: bbx chat open" | 468 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/features/2026-09-08-agent-show-card-action.md (frontmatter)
+- → docs/engineering-principles.md (mention)
+- → docs/implemented-plans/agent-changes.md (mention)
+- → docs/mobile-contract.md (mention)
 
 #### docs/implemented-plans/agent-self-view.md
 
@@ -4897,7 +4925,7 @@ References:
 Title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:18 (mention) — - 2026-11-28 (ca7c820a4): New: a canvas-loop figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over t
+- docs/box/agent-changes.md:19 (mention) — - 2026-11-28 (ca7c820a4): New: a canvas-loop figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over t
 - ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
 
 References:
@@ -4939,7 +4967,7 @@ Referenced by:
 Title: "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc" | 362 lines | shipped history | implemented
 
 Referenced by:
-- docs/box/agent-changes.md:14 (mention) — - 2026-12-04 (1510042b5): New: canvas-loop figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported f
+- docs/box/agent-changes.md:15 (mention) — - 2026-12-04 (1510042b5): New: canvas-loop figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported f
 - docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/canvas-loop-pixel-art.md`) wired a topic
 
 References:
@@ -6049,6 +6077,13 @@ References:
 - → ../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md (frontmatter)
 - → AGENTS.md (mention)
 - → docs/install/developer.md (mention)
+
+#### docs/implemented-plans/dictation-keys.md **[ORPHAN]**
+
+Title: "Dictation keys: Enter, Esc, and stop that keeps the recording" | 386 lines | shipped history | implemented
+
+References:
+- → docs/chat/composer.md (mention)
 
 #### docs/implemented-plans/direct-chat-load.md
 
@@ -10341,7 +10376,7 @@ References:
 Title: "canvas-loop motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
 
 Referenced by:
-- docs/box/agent-changes.md:26 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`,
+- docs/box/agent-changes.md:27 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`,
 - docs/plans/canvas-loop-sketch-helpers.md:11 (mention) — Four more pure helper modules for canvas-loop sketches, importable as values like `@ianbicking/canvas-loop/motion` (plan
 - ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/canvas-loop-motion.md
 - ../research/canvas-loop-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `canvas-loop-motion.md` (the draft plan). Date
@@ -10447,6 +10482,19 @@ References:
 - → docs/implemented-plans/retire-doctest.md (mention)
 - → docs/media/assets.md (link)
 - → docs/mobile-contract.md (mention)
+
+#### docs/plans/card-action-buttons.md
+
+Title: "Action buttons in any card" | 629 lines | proposal | draft
+
+Referenced by:
+- docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
+- ../issues/features/2026-12-06-action-buttons-in-any-card.md:62 (link) — Plan: [card-action-buttons](../../beebox/docs/plans/card-action-buttons.md).
+
+References:
+- → ../issues/features/2026-12-06-action-buttons-in-any-card.md (frontmatter)
+- → docs/box/markdown.md (mention)
+- → docs/box/triggers.md (mention)
 
 #### docs/plans/change-based-test-selection.md
 
@@ -11885,7 +11933,7 @@ References:
 - → ../issues/features/2026-09-08-landmark-scoped-pinned-card-baseline.md (link)
 - → ../issues/features/2026-09-08-review-queue-hierarchical-progress.md (link)
 - → ../issues/features/2026-09-08-saved-card-sets-cross-landmark.md (link)
-- → ../issues/features/2026-09-08-agent-show-card-action.md (link)
+- → ../issues/closed/features/2026-09-08-agent-show-card-action.md (link)
 - → ../issues/features/2026-09-08-card-links-show-open-state.md (link)
 - → ../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md (link)
 - → docs/testing.md (mention)
@@ -13560,21 +13608,14 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/dist/earcons/
-
-#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
-
-Title: "Earcon sources & attribution" | 23 lines
-
-No references in or out.
-
 ### src/frontend/public/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+#### src/frontend/public/earcons/SOURCES.md
 
 Title: "Earcon sources & attribution" | 23 lines
 
-No references in or out.
+Referenced by:
+- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
 
 ### src/frontend/src/components/chat/
 

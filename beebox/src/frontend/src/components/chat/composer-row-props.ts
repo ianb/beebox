@@ -17,7 +17,10 @@ export interface ComposerRowProps {
   handleCancelTranscription: () => void;
   /** Drops the persisted dictation draft when transcript is moved to input or sent. */
   clearDraft: () => void;
-  onStopDictation: () => void;
+  /** Stop dictation and keep its words to edit (the recording gets its HQ pass). */
+  onStopForEdit: () => void;
+  /** A stopped dictation's HQ wait, as a status line; null when none runs. */
+  editStatus: string | null;
   onVoiceSegmentSend: VoiceSegmentSend;
   onPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   onDrop?: (e: React.DragEvent<HTMLTextAreaElement>) => void;

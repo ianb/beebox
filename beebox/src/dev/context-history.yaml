@@ -12098,6 +12098,22 @@ test1:
       peak: 48751
       added: 14266
       turns: 15
+  chat-open-card:
+    - date: 2026-12-07T04:35:44.521Z
+      boxCommit: 254fd8ac29a063c488c9b8e71e233b05511aa892
+      repoCommit: 6853bca1871255f35cfc816145886044ceaf985f
+      initial: 45561
+      peak: 45561
+      added: 0
+      turns: 2
+  chat-open-card-plain:
+    - date: 2026-12-07T04:35:44.521Z
+      boxCommit: 254fd8ac29a063c488c9b8e71e233b05511aa892
+      repoCommit: 6853bca1871255f35cfc816145886044ceaf985f
+      initial: 45547
+      peak: 45547
+      added: 0
+      turns: 2
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

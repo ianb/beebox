@@ -55,7 +55,7 @@ Rules it would need: fire at most once, only for the newest message (not on
 history replay), only when the target is or can be open beside the chat, and
 a way for the person to turn it off.
 
-Related: [an explicit action to show a card](2026-09-08-agent-show-card-action.md),
+Related: [an explicit action to show a card](../closed/features/2026-09-08-agent-show-card-action.md),
 [card links show open state](2026-09-08-card-links-show-open-state.md),
 [inline delivery markup for speech](../exploration/2026-10-20-tts-inline-delivery-markup.md).
 

@@ -5,19 +5,21 @@
  */
 
 import { useCallback, useEffect, useRef } from "react";
-import { detectKeyword, type KeywordResult } from "../../lib/audio/speech-keywords";
+import { detectKeyword, stripKeywordTags, type KeywordResult } from "../../lib/audio/speech-keywords";
 import type { TranscriptionEvent, TranscriptionState } from "../../machines/transcription-events";
 import type { VoiceIntent } from "../../input/voice-intent";
 
 /**
- * A send waiting for its segment to end: the text is parked here while the
- * machine STOPs, and the hook's idle-transition effect fires the "submit"
- * intent with it and the segment's recording.
+ * A segment end waiting for the machine: the text is parked here while the
+ * machine STOPs, and the hook's idle-transition effect fires the intent named
+ * by `purpose` — "submit" for a send, "edit" for a stop that keeps the words
+ * to edit — with it and the segment's recording.
  */
 export interface PendingSend {
   processedTranscript: string;
   matchedPhrase: string;
   closeMic: boolean;
+  purpose: "send" | "edit";
 }
 
 /**
@@ -111,16 +113,28 @@ export function dispatchKeyword(
     case "sendCheckpoint":
       // `closeMic` controls re-arming. A checkpoint, and "clean up and send"
       // (HQ is every send's pass now), are plain sends on the client — only
-      // the tag already in the transcript differs.
+      // the tag already in the transcript differs. A spoken stop already
+      // parked this segment for editing: a later send keyword does not turn
+      // it into a send.
+      // A "microphone off" already heard keeps the mic closed.
+      if (pendingSendRef.current?.purpose === "edit") break;
       pendingSendRef.current = {
         processedTranscript: keyword.processedTranscript,
         matchedPhrase: keyword.matchedPhrase,
-        closeMic: keyword.action === "sendClose",
+        closeMic: keyword.action === "sendClose" || pendingSendRef.current?.closeMic === true,
+        purpose: "send",
       };
       send({ type: "STOP" });
       break;
     case "micOff":
-      send({ type: "CANCEL" });
+      // A stop, not a discard: the words and recording go to the composer
+      // to edit, like the stop button ("cancel message" is the discard). Its
+      // phrase rides along so the HQ text can drop it. A send already parked
+      // goes ahead, with the mic closed.
+      pendingSendRef.current = pendingSendRef.current === null
+        ? { processedTranscript: stripKeywordTags(keyword.processedTranscript), matchedPhrase: keyword.matchedPhrase, closeMic: true, purpose: "edit" }
+        : { ...pendingSendRef.current, closeMic: true };
+      send({ type: "STOP" });
       emitIntent({ kind: "mic-off" });
       break;
     case "cancel":

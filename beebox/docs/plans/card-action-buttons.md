@@ -15,7 +15,7 @@ card buttons share one markup, one send path, and one transcript display.
 **Issues addressed:** `issues/features/2026-12-06-action-buttons-in-any-card.md`.
 Searched the queue for `button`, `opener`, `card-message`, `quick reply`, and
 `reportActivity`: related but separate are
-`issues/features/2026-09-08-agent-show-card-action.md` (the agent shows a card;
+`issues/closed/features/2026-09-08-agent-show-card-action.md` (the agent shows a card;
 the agent-open-card workstream builds it) and
 `issues/features/2026-08-30-chat-input-everywhere.md`. No duplicate.
 

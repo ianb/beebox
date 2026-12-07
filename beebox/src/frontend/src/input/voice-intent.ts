@@ -1,7 +1,9 @@
 /**
  * VoiceIntent — the four spoken commands the realtime-transcription
  * keyword spotter recognizes (plan:input-extraction, chunk 5;
- * vocabulary locked in as `submit | cancel | mic-off | erase`). The feeder
+ * vocabulary locked in as `submit | cancel | mic-off | erase`), plus `edit`,
+ * a segment stopped to edit (the stop control, Escape, or "microphone off";
+ * plan:dictation-keys). The feeder
  * (`useRealtimeTranscription`) emits these through one `onVoiceIntent`
  * handler instead of four separate callbacks; the input side
  * (`InteractiveChat-voice.ts`) switches on `kind` and maps each intent to
@@ -51,6 +53,15 @@ export type VoiceIntent =
        * consumer's job, not this shape's.
        */
       words: readonly FinalWord[] | null;
+    }
+  | {
+      kind: "edit";
+      /** Realtime-pass transcript when the segment ended. */
+      text: string;
+      /** The spoken "microphone off" phrase that ended the segment, or "" for a key or control. */
+      matchedPhrase: string;
+      /** The segment's staged recording, or null; the receiver owes it one seal, as for `submit`. */
+      recording: PendingRecording | null;
     }
   | { kind: "cancel" }
   | { kind: "mic-off" }

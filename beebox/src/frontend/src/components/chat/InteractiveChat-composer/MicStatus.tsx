@@ -1,5 +1,6 @@
 import { VolumeIndicator } from "./VolumeIndicator";
-import { KeywordHint } from "./KeywordHint";
+import { KeywordHint, LivePausedHint } from "./KeywordHint";
+import { useMobileChatViewport } from "../everywhere/use-mobile-card-navigation";
 
 /**
  * Floating status cluster above the composer's record/stop button while the
@@ -8,7 +9,9 @@ import { KeywordHint } from "./KeywordHint";
  * so it rides the voice button, not the chat text. The parent supplies a
  * `relative` container.
  *
- * This is the home of ALL mic status. Faces, in priority order:
+ * This is the home of ALL mic status. Off the phone layout the hint's
+ * rotation includes the keys (Enter sends, Esc stops; shortcuts.ts). Faces,
+ * in priority order:
  * - `degraded` (the microphone was lost and is being re-acquired): the bars
  *   turn amber and a "recovering…" chip replaces the keyword hint.
  * - `livePaused` (recording and staging to the box, but no live text — the
@@ -17,6 +20,7 @@ import { KeywordHint } from "./KeywordHint";
  *   The bars stay green: the recording itself is fine.
  */
 export function MicStatus({ hasText, degraded, livePaused }: { hasText: boolean; degraded: boolean; livePaused: boolean }) {
+  const phone = useMobileChatViewport();
   return (
     <div className="absolute bottom-full right-0 mb-1 flex flex-col items-end gap-1 pointer-events-none">
       <VolumeIndicator degraded={degraded} />
@@ -27,11 +31,23 @@ export function MicStatus({ hasText, degraded, livePaused }: { hasText: boolean;
       ) : livePaused ? (
         <div role="status" className="text-xs text-warning-dark bg-warning-50/90 px-1.5 py-0.5 rounded text-right">
           <div className="whitespace-nowrap">Recording · live text paused</div>
-          <div className="whitespace-nowrap text-warm-700">spoken commands unavailable</div>
+          <LivePausedHint keys={!phone} />
         </div>
       ) : (
-        <KeywordHint hasText={hasText} />
+        // The key hint rotates in off the phone layout: a phone has no keys.
+        <KeywordHint hasText={hasText} keys={!phone} />
       )}
+    </div>
+  );
+}
+
+/** In MicStatus's place after a stop: the stopped dictation's HQ pass, until its text arrives. */
+export function EditHqStatus({ line }: { line: string }) {
+  return (
+    <div className="absolute bottom-full right-0 mb-1 pointer-events-none">
+      <div role="status" className="text-xs text-warm-700 bg-warm-50 px-1.5 py-0.5 rounded whitespace-nowrap">
+        {line}
+      </div>
     </div>
   );
 }

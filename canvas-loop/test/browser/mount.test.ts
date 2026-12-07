@@ -462,3 +462,23 @@ test("a restart from the transport reports the reset params to the host", async 
   assert.deepEqual(reported, [3, 1], "the host hears the change, then the declared default the restart restored");
   handle.dispose();
 });
+
+test("the panel puts neighboring triggers in one button row; a slider between them splits the row", async () => {
+  const rowsOf = async (params: Record<string, unknown>): Promise<string[][]> => {
+    const mount = new FakeElement("div");
+    const { module } = makeModule();
+    const teardown = mountSketch(asHTMLElement(mount), { module: { ...module, params }, gpu: fakeGpu() });
+    await settle();
+    const panel = mount.find((el) => el.className === "cl-params");
+    const rows = (panel?.children ?? []).filter((el) => el.className === "cl-trigger-row").map((row) => row.children.map((b) => b.textContent));
+    teardown();
+    return rows;
+  };
+  assert.deepEqual(
+    await rowsOf({ measure: { type: "trigger", label: "Measure next wavelength" }, reset: { type: "trigger", label: "Start over" } }),
+    [["Measure next wavelength", "Start over"]],
+    "two neighboring triggers: one row, in declaration order",
+  );
+  const split = await rowsOf({ measure: { type: "trigger" }, speed: { type: "number", min: 0, max: 2, default: 1 }, reset: { type: "trigger" } });
+  assert.equal(split.length, 2, "a slider between two triggers keeps declaration order: two rows");
+});

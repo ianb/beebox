@@ -96,6 +96,14 @@ export interface UseRealtimeTranscriptionResult {
    * segment's recording. Returns false when nothing is recording.
    */
   submitSegment: (opts: { closeMic: boolean }) => boolean;
+  /**
+   * End the segment and keep it to edit: the idle-transition effect fires an
+   * "edit" intent with the text and the recording, which the receiver seals
+   * with an HQ request. A send already parked keeps going but closes the mic.
+   * During `connecting` nothing is captured yet, so the start is cancelled.
+   * Returns false when nothing is recording.
+   */
+  stopForEdit: () => boolean;
   cancel: () => void;
   /**
    * Hold the open segment while speech plays (`true`), recording silence so
@@ -152,7 +160,7 @@ function useSegmentEnd(opts: {
   useEffect(() => {
     const sub = actorRef.on("maxDurationReached", () => {
       if (pendingSendRef.current !== null) return;
-      pendingSendRef.current = { processedTranscript: transcriptRef.current, matchedPhrase: "", closeMic: false };
+      pendingSendRef.current = { processedTranscript: transcriptRef.current, matchedPhrase: "", closeMic: false, purpose: "send" };
     });
     return () => sub.unsubscribe();
   }, [actorRef, pendingSendRef]);
@@ -171,6 +179,10 @@ function useSegmentEnd(opts: {
     if (!onVoiceIntent) return;
     consumedRef.current = true;
     handedOffRef.current = recording;
+    if (pending.purpose === "edit") {
+      onVoiceIntent({ kind: "edit", text: pending.processedTranscript, matchedPhrase: pending.matchedPhrase, recording });
+      return;
+    }
     onVoiceIntent({
       kind: "submit",
       text: pending.processedTranscript,
@@ -320,12 +332,32 @@ export function useRealtimeTranscription(
       processedTranscript: transcript,
       matchedPhrase: "",
       closeMic: opts.closeMic,
+      purpose: "send",
     };
     // `connecting`/`finalizing`: nothing to stop yet, or a stop is already in
     // flight — the idle-transition effect fires the parked send either way.
     if (segmentCapturing(state)) send({ type: "STOP" });
     return true;
   }, [state, transcript, send]);
+
+  const stopForEdit = useCallback((): boolean => {
+    if (state === "idle") return false;
+    if (pendingSendRef.current !== null) {
+      // A send already parked goes ahead, with the mic closed.
+      pendingSendRef.current = { ...pendingSendRef.current, closeMic: true };
+    } else if (state !== "connecting") {
+      pendingSendRef.current = { processedTranscript: transcript, matchedPhrase: "", closeMic: true, purpose: "edit" };
+    }
+    if (state === "connecting") {
+      // The machine takes no STOP here (only CANCEL) and has recorded nothing;
+      // the return to idle still fires a parked send.
+      keywordSpotting.reset();
+      send({ type: "CANCEL" });
+    } else if (segmentCapturing(state)) {
+      send({ type: "STOP" });
+    }
+    return true;
+  }, [state, transcript, send, keywordSpotting]);
 
   // Cross-tab mic mutex: while a session is active, claim the mic (yielding
   // it in any other same-origin tab) and yield it back if another tab later
@@ -359,6 +391,7 @@ export function useRealtimeTranscription(
     start,
     stop,
     submitSegment,
+    stopForEdit,
     cancel,
     hold,
     dismissError,

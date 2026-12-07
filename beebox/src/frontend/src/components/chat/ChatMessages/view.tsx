@@ -18,6 +18,7 @@ import { ActivityGroup } from "./activity-rendering";
 import { MarkdownContent, type OnZoomView } from "../markdown-rendering";
 import { countSpeech, type SelfNoteInfo } from "../message-parsing";
 import { groupIntoParts } from "../assistant-parts";
+import { CardOpenedRow } from "./CardOpenedRow";
 import type { SpeechSegmentState } from "../../../machines/speech-segment-states";
 
 export interface ReplaySpeechOptions {
@@ -266,6 +267,9 @@ export function AssistantMessage({
                   onZoomView={onZoomView}
                 />
               )
+            ) : group.kind === "opened" ? (
+              // Shown even with prose off: the person's view changed, and this says why.
+              <CardOpenedRow key={i} target={group.target} why={group.why} onZoomView={onZoomView} />
             ) : !showProse ? null : group.kind === "update" ? (
               <p key={i} className="my-1 text-sm text-card-soft whitespace-pre-wrap">{group.text}</p>
             ) : (

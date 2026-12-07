@@ -81,7 +81,7 @@ Plan: [card-action-buttons](../../beebox/docs/plans/card-action-buttons.md).
   including the iOS app and published pages, where there is no chat (render
   disabled, or hide).
 
-Related: [agent opens a card](2026-09-08-agent-show-card-action.md) (the
+Related: [agent opens a card](../closed/features/2026-09-08-agent-show-card-action.md) (the
 reverse direction: the agent puts a card in front of the person; the
 agent-open-card workstream is building it),
 [activity triggers](../../beebox/box-docs/triggers.md),

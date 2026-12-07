@@ -28,8 +28,8 @@ function textareaClasses({ mobile, isTranscribing }: { mobile: boolean; isTransc
 }
 
 export function ComposerTextarea({
-  id, mobile, textareaRef, input, setInput, isTranscribing, transcript, onKeyDown, onPaste, onDrop,
-}: Pick<ComposerRowProps, "isTranscribing" | "onPaste" | "onDrop"> & {
+  id, mobile, textareaRef, input, setInput, isTranscribing, transcript, editStatus, onKeyDown, onPaste, onDrop,
+}: Pick<ComposerRowProps, "isTranscribing" | "editStatus" | "onPaste" | "onDrop"> & {
   /** The row's control address: the two rows can be in the DOM at once, so each has its own. */
   id: string | undefined;
   /** The phone row: two lines tall, and Enter inserts a newline (no keydown handler). */
@@ -61,7 +61,7 @@ export function ComposerTextarea({
       onPaste={onPaste}
       onDrop={onDrop}
       readOnly={isTranscribing}
-      placeholder={isTranscribing ? "Listening..." : "Type a message..."}
+      placeholder={isTranscribing ? "Listening..." : editStatus !== null ? "Transcribing recording..." : "Type a message..."}
       className={textareaClasses({ mobile, isTranscribing })}
     />
   );

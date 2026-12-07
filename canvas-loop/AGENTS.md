@@ -66,7 +66,8 @@ in `toTeaModule` (`src/headless/tea-load.ts`: CLI, `examples:check`,
 `bbx figure run`), `coerceModule` (`src/browser/coerce-module.ts`),
 `src/react/SketchFigure/figure/view.tsx`, and a box figure's default-export
 factory (`beebox/src/schemas/figure.ts`); the static check is
-`src/headless/sketch-types.ts`. To exercise the shipped declarations and
+`src/headless/sketch-types.ts`. A new runtime export from a helper subpath goes
+in that subpath's list in `test/exports/motion.test.ts` once it keeps no state and needs no capability. To exercise the shipped declarations and
 helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 
 ## GPU
