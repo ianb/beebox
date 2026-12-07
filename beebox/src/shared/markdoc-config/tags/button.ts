@@ -52,6 +52,9 @@ export function buttonLabelText(nodes: readonly Node[]): string {
         parts.push(" ");
       } else {
         walk(node.children);
+        // A block (a paragraph of a block button) ends with a space, so
+        // "First" and "Second" in two paragraphs do not join.
+        if (!node.inline) parts.push(" ");
       }
     }
   };

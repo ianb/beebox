@@ -42,9 +42,11 @@ export function canPress(state: CardButtonState, repeat: boolean): boolean {
  * press must never send something the person could not see on the button.
  */
 export function cardButtonState(input: { sendsFrom: string | null; hasChat: boolean; label: string; text: string; press: PressState | undefined }): CardButtonState {
-  if (input.press !== undefined) return input.press;
+  // Checked before a remembered press: a card edited since the press must not
+  // let a repeat button send words its label no longer shows.
   if (input.label.trim() === "" || input.text.trim() === "") return "empty";
   if (input.sendsFrom === null) return "no-card";
+  if (input.press !== undefined) return input.press;
   if (!input.hasChat) return "no-chat";
   return "ready";
 }
@@ -58,7 +60,8 @@ export function pressAfterSend(outcome: CardSendOutcome): PressState | undefined
 const DISABLED_REASON: Record<Exclude<CardButtonState, "ready">, string> = {
   "pending": "Sending",
   "sent": "Sent",
-  "failed": "Not sent: use Retry in the chat",
+  // The failed-sends row with Retry may be gone (discarded), so no instruction.
+  "failed": "Not sent",
   "no-card": "Buttons send from cards",
   "no-chat": "Open this card beside a chat to use its buttons",
   "empty": "This button has no label",
@@ -99,15 +102,16 @@ export function CardButton({ label, text, index, block, repeat }: CardButtonProp
   const read = () => (key === null ? undefined : readPress(key));
   const press = useSyncExternalStore(subscribePresses, read, read);
   const state = cardButtonState({ sendsFrom, hasChat: chat !== null, label: shown, text: sends, press });
-  const pressable = canPress(state, repeat === true);
+  const pressable = chat !== null && canPress(state, repeat === true);
   const title = cardButtonTitle({ state, pressable, label: shown, text: sends });
   const onClick = () => {
     if (key === null || chat === null || sendsFrom === null) return;
     if (!canPress(cardButtonState({ sendsFrom, hasChat: true, label: shown, text: sends, press: readPress(key) }), repeat === true)) return;
-    setPress(key, "pending");
+    const where = { boxSlug, sendsFrom, index: index ?? 0, text: sends };
+    setPress(where, "pending");
     void chat.sendFromCard({ text: sends, cardRef: sendsFrom }).then(
-      (outcome) => { setPress(key, pressAfterSend(outcome)); },
-      () => { setPress(key, "failed"); },
+      (outcome) => { setPress(where, pressAfterSend(outcome)); },
+      () => { setPress(where, "failed"); },
     );
   };
   const button = (

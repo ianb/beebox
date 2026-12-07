@@ -51,6 +51,14 @@ void test("Math keeps its TeX in the label; redacted words are left out.", async
   );
 });
 
+// Paragraphs of a block button stay separate words.
+void test("A block button's paragraphs join with a space.", async (t) => {
+  t.check(
+    render("{% button %}\nFirst\n\nSecond\n{% /button %}"),
+    '<article><CardButton label="First Second" text="First Second" index="0" block="true"></CardButton></article>',
+  );
+});
+
 // ## `message` sends more than the label says
 void test("message= is the text sent; the label stays what the button shows.", async (t) => {
   t.check(

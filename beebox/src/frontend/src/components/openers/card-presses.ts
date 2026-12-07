@@ -11,7 +11,10 @@
 /** A press's progress. */
 export type PressState = "pending" | "sent" | "failed";
 
-const presses = new Map<string, PressState>();
+interface Press { box: string; card: string; text: string; state: PressState }
+
+/** Keyed by `pressKey`; each entry keeps its parts, since the words may hold any character. */
+const presses = new Map<string, Press>();
 const listeners = new Set<() => void>();
 
 /** The card path without leading slashes: buttons know it bare, messages carry it as `/path`. */
@@ -19,17 +22,20 @@ function bare(cardPath: string): string {
   return cardPath.replace(/^\/+/, "");
 }
 
-export function pressKey(input: { boxSlug: string | undefined; sendsFrom: string; index: number; text: string }): string {
-  return [input.boxSlug ?? "", bare(input.sendsFrom), String(input.index), input.text].join("\n");
+export interface PressWhere { boxSlug: string | undefined; sendsFrom: string; index: number; text: string }
+
+export function pressKey(input: PressWhere): string {
+  return JSON.stringify([input.boxSlug ?? "", bare(input.sendsFrom), input.index, input.text]);
 }
 
 export function readPress(key: string): PressState | undefined {
-  return presses.get(key);
+  return presses.get(key)?.state;
 }
 
-export function setPress(key: string, state: PressState | undefined): void {
+export function setPress(where: PressWhere, state: PressState | undefined): void {
+  const key = pressKey(where);
   if (state === undefined) presses.delete(key);
-  else presses.set(key, state);
+  else presses.set(key, { box: where.boxSlug ?? "", card: bare(where.sendsFrom), text: where.text, state });
   for (const listener of listeners) listener();
 }
 
@@ -41,16 +47,17 @@ export function subscribePresses(listener: () => void): () => void {
 /**
  * A Retry from the failed-sends list went through: the failed press that sent
  * these words from this card is now sent. The retry does not know which
- * same-worded button it came from, so every failed one matching is settled;
- * they sent the same message.
+ * same-worded button it came from, so every failed one matching is settled:
+ * they sent the same words from the same card, and the person sees the
+ * message arrive once (accepted after review; tying the retry to its message
+ * id would need the press to carry the id through the chat's send list).
  */
 export function markRetriedSent(input: { boxSlug: string | undefined; cardRef: string; text: string }): void {
   const [box, card, text] = [input.boxSlug ?? "", bare(input.cardRef), input.text];
   let changed = false;
-  for (const [key, state] of presses) {
-    const [kBox, kCard, , kText] = key.split("\n");
-    if (state === "failed" && kBox === box && kCard === card && kText === text) {
-      presses.set(key, "sent");
+  for (const press of presses.values()) {
+    if (press.state === "failed" && press.box === box && press.card === card && press.text === text) {
+      press.state = "sent";
       changed = true;
     }
   }

@@ -31,12 +31,14 @@ void test("cardButtonState: a press wins, then blank, then no card, then no chat
     cardButtonState(base),
     cardButtonState({ ...base, press: "pending" }),
     cardButtonState({ ...base, press: "sent", hasChat: false }),
+    // A remembered press does not outlive the card losing its label.
+    cardButtonState({ ...base, press: "sent", label: "" }),
     cardButtonState({ ...base, text: "  " }),
     // A blank label with a message still must not send words the person never saw.
     cardButtonState({ ...base, label: " " }),
     cardButtonState({ ...base, sendsFrom: null }),
     cardButtonState({ ...base, hasChat: false }),
-  ], ["ready", "pending", "sent", "empty", "empty", "no-card", "no-chat"]);
+  ], ["ready", "pending", "sent", "empty", "empty", "empty", "no-card", "no-chat"]);
 });
 
 // ## What a settled send leaves
@@ -80,14 +82,16 @@ void test("cardButtonTitle: message while pressable, status otherwise.", async (
 // The chat's failed-sends Retry knows the card and words, not the button's
 // index; it settles every failed press with those, in that box only.
 void test("markRetriedSent turns matching failed presses sent, and nothing else.", async (t) => {
-  const keys = [
+  const presses = [
     { boxSlug: "a", index: 0, text: "Next" },
     { boxSlug: "a", index: 1, text: "Back" },
     { boxSlug: "b", index: 0, text: "Next" },
-  ].map((where) => pressKey({ ...where, sendsFrom: "_content/R.doc.card" }));
-  for (const key of keys) setPress(key, "failed");
+    { boxSlug: "a", index: 2, text: "A\nB" },
+  ].map((where) => ({ ...where, sendsFrom: "_content/R.doc.card" }));
+  for (const where of presses) setPress(where, "failed");
   markRetriedSent({ boxSlug: "a", cardRef: "/_content/R.doc.card", text: "Next" });
-  t.check(keys.map(readPress), ["sent", "failed", "failed"]);
+  markRetriedSent({ boxSlug: "a", cardRef: "/_content/R.doc.card", text: "A\nB" });
+  t.check(presses.map((where) => readPress(pressKey(where))), ["sent", "failed", "failed", "sent"]);
 });
 
 // ## Which presses are the same button
@@ -100,7 +104,7 @@ void test("pressKey separates boxes, cards, and same-worded buttons.", async (t)
     { boxSlug: "a", sendsFrom: "L.doc.card", index: 1 },
     { boxSlug: "b", sendsFrom: "L.doc.card", index: 0 },
   ].map((where) => pressKey({ ...where, text: "Next" }));
-  t.check(keys, ["a\nL.doc.card\n0\nNext", "a\nL.doc.card\n1\nNext", "b\nL.doc.card\n0\nNext"]);
+  t.check(keys, ['["a","L.doc.card",0,"Next"]', '["a","L.doc.card",1,"Next"]', '["b","L.doc.card",0,"Next"]']);
 });
 
 function renderBody(src: string, opts: { sendsFrom: string | null; chat: PlaceChat | null }): string {
