@@ -58,3 +58,9 @@ Day speed's step and range are the sketch's declaration, not the panel's.
 3. **Sketch fix.** Give Thimble Quay's day speed a finer step and a mark at 1, or a range of 0–2.
 
 A clock control for an hour param is a maybe. Leave it out unless the controls in 2 leave it wanting.
+
+## Update (2026-12-06)
+
+Triggers now share one wrapping row at their natural width (commit `c84f91f9e`, `cl-trigger-row`): "Show what to click" and the course figures' "Measure next wavelength" no longer wrap in the 96 px label column. The rest of change 1 remains.
+
+The boxholder, on a chemistry course figure: "Sometime we should make these controls more customizable and thus ideally prettier. They are pretty unkept right now." So besides better defaults, a sketch or the box may want a say in how its panel looks: per-control styling, placement, or drawing its own controls over the canvas (`v.control`, and the HTML layer in `issues/features/2026-11-24-figure-html-layer-around-canvas.md`).
