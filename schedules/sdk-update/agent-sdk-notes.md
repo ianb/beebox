@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.336`, Codex `0.173.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.337`, Codex `0.174.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -44,8 +44,8 @@ Codex entries here are labeled as such; they carry their own pin.
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
   to `0.3.332` / `0.172.0` on 2026-11-26. Agent SDK to `0.3.333` on 2026-12-02, `0.3.334` on 2026-12-03; both
   families to `0.3.335` / `0.173.0` on 2026-12-04; Agent SDK to `0.3.336` on
-  2026-12-05. Next: Codex `0.174.0` (2026-12-06T02:05Z), `0.3.337`
-  (2026-12-06T17:11Z). Codex memory v2
+  2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Nothing
+  newer is published. Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -81,7 +81,7 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
-### Codex 0.174.0 — pending (published 2026-12-04T02:05Z)
+### Codex 0.174.0 — APPLIED 2026-12-06 (published 2026-12-04T02:05Z)
 
 `codex exec` honors configured approvals for new chats and inherits the saved
 policy when resuming or forking, declining requests that need interactive
@@ -89,10 +89,10 @@ approval (beebox runs `approvalPolicy: "never"`); read-only chats keep their
 restrictions across resumes; Linux sandboxes enforce rules through symlinks;
 interrupting during startup keeps the accepted prompt. New: `codex --cloud`,
 reasoning-summary choice, tabbed `/status`.
-- **Action:** Settled path; takeable 2026-12-06T02:05Z.
+- **Action:** Applied 2026-12-06; the deploy gate passed on `codex-cli 0.174.0`.
 - **Sources:** [rust-v0.174.0](https://github.com/openai/codex/releases/tag/rust-v0.174.0)
 
-### 0.3.337 / Claude Code 2.1.337 — pending (published 2026-12-04T17:11Z)
+### 0.3.337 / Claude Code 2.1.337 — APPLIED 2026-12-06 (published 2026-12-04T17:11Z)
 
 - **SDK, behavior change for auto mode only:** a run with an action auto mode
   could not check now ends `is_error: true` and throws
@@ -106,7 +106,7 @@ reasoning-summary choice, tabbed `/status`.
   path like `tests/eval`; `/loop` tasks no longer run twice after forking an
   open session; `--allowedTools` with old tool names no longer stops launch (a
   2.1.333 regression).
-- **Action:** Settled path; takeable 2026-12-06T17:11Z.
+- **Action:** Applied 2026-12-06. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.337, `pnpm -C beebox test` (16,587 pass, 3 fail, 8 skip on a quiet host; the known card-shot os error 35 and the filed `figure-gpu.test.ts`).
 - **Sources:** [SDK 0.3.337](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03337), [Claude Code 2.1.337](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21337)
 
 ### 0.3.336 / Claude Code 2.1.336 — APPLIED 2026-12-05 (published 2026-12-03T18:12Z)
