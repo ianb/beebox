@@ -139,8 +139,14 @@ function MessageListRegion(props: ChatBodyProps) {
   const {
     tabs, model, voice, actions, messages, groups, modelMarkers, isStreaming, streamText, streamTools,
     debugView, currentUserEmail, currentUserName, snapshot, totalEntries, loadingOlder, sendSignal, captureSignal, liveTurnId,
-    captureBubbles, captureVerbs, audioOverlayStore, openers,
+    captureBubbles, captureVerbs, audioOverlayStore, openers, openersLandmark,
   } = props;
+  const { handleSendFromCard } = actions;
+  // An opener is a press on the place's landmark card (plan:card-action-buttons).
+  const sendOpener = useCallback(
+    (text: string) => handleSendFromCard({ text, cardRef: openersLandmark ?? "" }),
+    [handleSendFromCard, openersLandmark],
+  );
   const { onZoomView } = tabs;
   const { speechPlayback, handleStopSpeech, handleSkipSpeech, handleReplaySpeech, pendingHq, sendHqLive } = voice;
   const { handleLoadOlder } = actions;
@@ -175,7 +181,7 @@ function MessageListRegion(props: ChatBodyProps) {
       captureVerbs={captureVerbs}
       audioOverlayStore={audioOverlayStore}
       openers={openers}
-      onSendOpener={actions.handleSendOpener}
+      onSendOpener={sendOpener}
       undeliveredVerbs={actions.undeliveredVerbs}
       />
     </ChatRenderProfiler>
@@ -274,12 +280,12 @@ function ComposerRegion(props: ChatBodyProps) {
  * token does not re-render the cards that read it.
  */
 function usePlaceChat(props: ChatBodyProps): PlaceChat {
-  const { effectiveContextDir: contextDir, unstarted, messages, isStreaming, processBusy, showAgentWorking, actions: { handleSendOpener: sendOpener } } = props;
+  const { effectiveContextDir: contextDir, unstarted, messages, isStreaming, processBusy, showAgentWorking, actions: { handleSendFromCard: sendFromCard, handleLogFromCard: logFromCard } } = props;
   const showsOwnOpeners = unstarted && messages.length === 0 && !isStreaming;
   // A turn, not `isStreaming`: that also covers a background history resync
   // (every socket reconnect), which used to gray the openers out each time.
   const busy = showAgentWorking || processBusy;
-  return useMemo(() => ({ contextDir, showsOwnOpeners, busy, sendOpener }), [contextDir, showsOwnOpeners, busy, sendOpener]);
+  return useMemo(() => ({ contextDir, showsOwnOpeners, busy, sendFromCard, logFromCard }), [contextDir, showsOwnOpeners, busy, sendFromCard, logFromCard]);
 }
 
 /** The live reply stopped arriving while the box is still working on it. */

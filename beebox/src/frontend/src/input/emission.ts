@@ -77,6 +77,13 @@ export interface Emission {
   readonly hqText?: true;
   /** Server-resolved HQ backend; present only with `hqText`. */
   readonly hqService?: string;
+  /**
+   * Sent by pressing a card's `{% button %}` or a place's opener
+   * (plan:card-action-buttons): the box path of that card, with a leading
+   * `/`. The assembler wraps the text in `<card-message ref="…">`. Only a
+   * typed emission sets it.
+   */
+  readonly fromCard?: { readonly ref: string };
 }
 
 /**
@@ -113,9 +120,11 @@ interface TypedEmissionInput {
   images: readonly ChatImageAttachment[];
   files: readonly EmissionFile[];
   selections: readonly SelectionItem[];
+  /** See `Emission.fromCard`. */
+  fromCard?: { ref: string };
 }
 
-/** A typed-composer emission (the desktop/mobile textarea send). */
+/** A typed-composer emission (the desktop/mobile textarea send), or a card button's press. */
 export function createTypedEmission(input: TypedEmissionInput): Emission {
   return {
     id: newMessageId(),
@@ -125,6 +134,7 @@ export function createTypedEmission(input: TypedEmissionInput): Emission {
     files: input.files,
     selections: input.selections,
     diarized: false,
+    ...(input.fromCard === undefined ? {} : { fromCard: { ref: input.fromCard.ref } }),
   };
 }
 

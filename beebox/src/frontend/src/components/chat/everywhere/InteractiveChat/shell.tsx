@@ -77,7 +77,7 @@ function useChatBinding(params: {
   sessionId: string | null;
   unstarted: boolean;
   contextDir: string | undefined;
-}): { contextDir: string | null; openers: string[] } {
+}): { contextDir: string | null; openers: string[]; openersLandmark: string | null } {
   const query = trpc.chat.directoryFor.useQuery(
     { sessionId: params.sessionId ?? "" },
     { enabled: Boolean(params.sessionId) },
@@ -86,7 +86,7 @@ function useChatBinding(params: {
   const contextDir = params.contextDir ?? queried ?? null;
   const placeQuery = trpc.landmarks.forDir.useQuery({ dir: contextDir ?? "" }, { enabled: params.unstarted && contextDir !== null });
   const landmark = params.unstarted ? placeQuery.data?.landmark ?? null : null;
-  return { contextDir, openers: landmark?.openers ?? [] };
+  return { contextDir, openers: landmark?.openers ?? [], openersLandmark: landmark?.path ?? null };
 }
 
 interface InteractiveChatProps {
@@ -209,7 +209,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
     input: { sessionInput, contextDir, startEngine, startModel, initial }, onSessionAssignment,
   });
   const { messages, pendingMessages, streamText, streamTools, error, replyLost, sessionId, processRunning, processBusy, totalEntries, liveTurnId } = snapshot.context;
-  const { contextDir: effectiveContextDir, openers } = useChatBinding({ sessionId, unstarted, contextDir });
+  const { contextDir: effectiveContextDir, openers, openersLandmark } = useChatBinding({ sessionId, unstarted, contextDir });
   const isStreaming = snapshot.matches("streaming") || snapshot.matches("refreshing"); const getActivityScope = useChatActivityScope({ sessionId, target, lastSentId }); // a new conversation's activity carries the page's key for it
   // First-load milestones: the conversation chosen, then its history shown (not the placeholder's).
   useConversationLoadMarks(conversationSelection?.kind === "ready", snapshot.matches("loading"));
@@ -378,7 +378,7 @@ export function InteractiveChat({ sessionInput, unstarted, contextDir, startEngi
       onEnterCapture={() => setCaptureMode(true)} captureEnabled={!usesNativeShell} captureDisabledReason={sessionId === null ? "Send a message first" : undefined}
       screenshots={screenshots}
       audioOverlayStore={audioOverlayStore}
-      openers={openers} unstarted={unstarted}
+      openers={openers} openersLandmark={openersLandmark} unstarted={unstarted}
       />
       <ChatModeOverlays captureMode={captureMode} usesNativeShell={usesNativeShell} sessionId={sessionId} onExitCapture={exitCapture} />
     </ActivityScopeProvider></InputStoreProvider>

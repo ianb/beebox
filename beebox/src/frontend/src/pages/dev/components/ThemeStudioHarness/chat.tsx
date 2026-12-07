@@ -84,7 +84,7 @@ function ChatCard({ card, cardStock }: { card: string; cardStock: string }) {
 export function StudioConversation({ card, cardStock }: { card: string; cardStock: string }) {
   return <section aria-label="Conversation styling sample" className="min-w-0">
     <div className="flex py-4">
-      <EmptyChat openers={["Plan the seed exchange"]} onSendOpener={() => "accepted"} />
+      <EmptyChat openers={["Plan the seed exchange"]} onSendOpener={() => Promise.resolve("sent" as const)} />
     </div>
     <div className="space-y-2 pb-4">
       <LoadOlderHeader hasOlder loadingOlder={false} onLoadOlder={noop} />

@@ -27,7 +27,7 @@ void test("Entries are stamped with the signed-in user; a bad one is dropped.", 
   t.check(await readActivity(box.root), [
     { seq: 1, at: isoDate(), user: "juni@example.com", card: "Lab.figure.card", kind: "explored", detail: "add C", chat: "s1", afterMessage: "m1", clientAt: "2026-11-13T10:00:00.000Z" },
   ]);
-  t.check(warnings(), ["[activity] dropped entry 1: Invalid option: expected one of \"scrolled\"|\"navigated\"|\"explored\"|\"modified\""]);
+  t.check(warnings(), ["[activity] dropped entry 1: Invalid option: expected one of \"scrolled\"|\"navigated\"|\"explored\"|\"modified\"|\"pressed\""]);
 });
 
 void test("An empty batch and an unauthenticated caller are refused.", async (t) => {

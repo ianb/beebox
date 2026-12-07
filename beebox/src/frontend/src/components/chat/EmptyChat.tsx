@@ -1,5 +1,5 @@
 import { ChatOpeners } from "../openers/ChatOpeners";
-import type { OpenerSendOutcome } from "../openers/opener-send";
+import type { CardSendOutcome } from "../openers/card-send";
 import { useQuestionInFront } from "../questions/question-tab";
 import { useCardIdentities } from "../../hooks/useCardIdentities";
 import { displayName } from "../../lib/display-name";
@@ -13,7 +13,7 @@ import { displayName } from "../../lib/display-name";
  */
 export function EmptyChat({ openers, onSendOpener }: {
   openers: string[];
-  onSendOpener: (text: string) => OpenerSendOutcome;
+  onSendOpener: (text: string) => Promise<CardSendOutcome>;
 }) {
   const question = useQuestionInFront();
   const identities = useCardIdentities(question === null ? [] : [question]);

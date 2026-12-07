@@ -48,8 +48,11 @@ budget:
   # Raised 2026-11-09 to the test1 clone measurement: +62 guide words for
   # LANDMARKS. `landmarks.intention` (docs/implemented-plans/place-intention.md, Track C);
   # the rest is drift from merges since 2026-11-01.
+  # Raised 2026-12-07 (always_loaded_words +111) for the chat prompt's card-message
+  # section and the log-button sentence (docs/implemented-plans/card-action-buttons.md), on top
+  # of the agent-open-card prompt text merged the same day.
   guide_words: 6025
-  always_loaded_words: 11861
+  always_loaded_words: 11972
   uncited_words_per_section: 60
 
 lint:

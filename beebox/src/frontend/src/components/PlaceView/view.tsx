@@ -167,7 +167,9 @@ export function PlacePage({ cardPath, payload, body, rootCounts, onRetryCounts, 
   const sections = placeSections(payload);
   const folder = parentDir(cardPath);
   const start = startSomething({ payloadDir: payload.dir, openers: payload.openers, chat });
-  const handleSendOpener = chat?.sendOpener;
+  const sendFromCard = chat?.sendFromCard;
+  // An opener is a press on this landmark card (plan:card-action-buttons).
+  const handleSendOpener = sendFromCard === undefined ? undefined : (text: string) => sendFromCard({ text, cardRef: payload.path });
   return (
     <div className="flex flex-col gap-6" {...bbxSource(["card", payload.path], ["dir", parentDir(cardPath)])}>
       {heading === true ? (
@@ -181,7 +183,7 @@ export function PlacePage({ cardPath, payload, body, rootCounts, onRetryCounts, 
 
       {body !== undefined && body.trim() !== "" ? (
         <div data-place-section="summary">
-          <Markdown prose="block" onNavigate={onNavigate} basePath={cardPath} components={CARD_EMBED_COMPONENTS}>{body}</Markdown>
+          <Markdown prose="block" onNavigate={onNavigate} basePath={cardPath} sendsFrom={cardPath} components={CARD_EMBED_COMPONENTS}>{body}</Markdown>
         </div>
       ) : null}
 

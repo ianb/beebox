@@ -49,6 +49,8 @@
  *    `ref` → `sourceRef` rename as `source`. Renders footnote-style
  *    regardless of inline/block, so the transform emits a single
  *    `SeeAlso` tag rather than an Inline/Block split.
+ *  - `button` — an action in a card body: a press sends its label (or its
+ *    `message`) to the chat beside the card (`./button.ts`).
  *
  * Add new tags here. Use Markdoc's `attributes` schema for typed/validated
  * attributes — `Markdoc.validate(ast, config)` then catches misuse at parse
@@ -63,6 +65,7 @@ import { TODO_STATUSES, todoAssignedWarning, validateTodoAttributes } from "../.
 import { stampedLocator } from "../../todo-locators.js";
 import { flattenNodes } from "../../todo-text.js";
 import { unknownTag } from "./unknown-tag.js";
+import { button } from "./button.js";
 import { footnoteTags, imageNode, makeHtmlTag } from "./html-schema.js";
 import { stringOrNull } from "../../optional-string.js";
 import { HeadingIds } from "../heading-ids.js";
@@ -316,6 +319,7 @@ export const markdocConfig: Config = {
     "unknown-tag": unknownTag,
     todo,
     "see-also": seeAlso,
+    button,
     html: makeHtmlTag({ paragraph: "p" }),
     ...footnoteTags,
   },

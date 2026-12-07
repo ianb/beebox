@@ -37,10 +37,10 @@ export interface ActivityScope {
 /** What a reporter supplies; the scope and time are added. */
 export type ActivityReport = Pick<ActivityEntryInput, "card" | "kind"> & Partial<Pick<ActivityEntryInput, "via" | "detail" | "activity">>;
 
-/** Queue one entry, stamped with the scope and the page's time. Never throws. */
-export function logActivity(report: ActivityReport, scope: ActivityScope): void {
+/** One entry from a report, stamped with the scope and the page's time. */
+function activityEntry(report: ActivityReport, scope: ActivityScope): ActivityEntryInput {
   const { card, kind, via, detail, activity } = report;
-  queue().push({
+  return {
     card, kind,
     ...(via !== undefined ? { via } : {}),
     ...(detail !== undefined ? { detail } : {}),
@@ -49,7 +49,36 @@ export function logActivity(report: ActivityReport, scope: ActivityScope): void 
     ...(scope.pendingChat !== undefined ? { pendingChat: scope.pendingChat } : {}),
     ...(scope.afterMessage !== undefined ? { afterMessage: scope.afterMessage } : {}),
     clientAt: new Date(boxNow()).toISOString(),
-  });
+  };
+}
+
+/** Queue one entry, stamped with the scope and the page's time. Never throws. */
+export function logActivity(report: ActivityReport, scope: ActivityScope): void {
+  queue().push(activityEntry(report, scope));
+}
+
+/**
+ * How one confirmed record went: `logged` (the box wrote it), `not-logged`
+ * (the box answered and wrote nothing), or `uncertain` (no answer: the write
+ * may or may not have landed).
+ */
+export type RecordOutcome = "logged" | "not-logged" | "uncertain";
+
+/**
+ * Record one entry now, outside the queue, and report what the box answered.
+ * For a deliberate press that shows a check only once the box has it
+ * (plan:card-action-buttons, Track G). Not ordered against queued entries.
+ * Never rejects.
+ */
+export async function recordActivityNow(report: ActivityReport, scope: ActivityScope): Promise<RecordOutcome> {
+  try {
+    const { accepted } = await trpcClient.activity.record.mutate(
+      { entries: [activityEntry(report, scope)] }, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    return accepted === 1 ? "logged" : "not-logged";
+  } catch (error) {
+    console.warn("activity: a press was not confirmed", error);
+    return "uncertain";
+  }
 }
 
 /** Send what is queued; resolves when empty or after `timeoutMs`. Never rejects. */
