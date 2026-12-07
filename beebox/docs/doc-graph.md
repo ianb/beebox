@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-07T04:32:03Z
-Total documents: 769
+Generated: 2026-12-07T05:28:27Z
+Total documents: 770
 
 ## Issues
 
@@ -44,6 +44,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/credential-env-table.review.md** — "Plan review — credential-env-table" (74 lines) · implementation review
 - **docs/implemented-plans/deck-theme.md** — "Deck system and card theme" (186 lines) · shipped history · implemented
 - **docs/implemented-plans/delivered-user-message-codec.md** — "Exhaustive delivered-user-message codec" (171 lines) · shipped history · implemented
+- **docs/implemented-plans/dictation-keys.md** — "Dictation keys: Enter, Esc, and stop that keeps the recording" (386 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-lifecycle-clarity.md** — "Make current documentation and historical records distinguishable" (125 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-move-and-issue-close.review.md** — "Plan review: doc-move-and-issue-close" (49 lines) · implementation review
 - **docs/implemented-plans/doc-structure-cards.md** — "Documentation structured like code: cards" (162 lines) · shipped history · implemented
@@ -3190,7 +3191,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 54 lines | current reference
+Title: "What's new in Bee Box" | 56 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3384,12 +3385,13 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 375 lines | current reference
+Title: "Composer" | 388 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
 - docs/chat/sessions.md:17 (link) — counterpart to the [composer](composer.md) machine docs — the park/drain/evict/queue
 - docs/implemented-plans/architectural-review.md:184 (mention) — docs in sync (`docs/chat/composer.md`). xstate's home; not to be
+- docs/implemented-plans/dictation-keys.md:87 (mention) — of authored docs (`docs/chat/composer.md`), no generated output.
 - docs/implemented-plans/doc-structure-chat.md:73 (mention) — | `composer-input-machine.md` + `composer-states.md` (+ `composer-states/` images) | `chat/composer.md` (+ `chat/compose
 - docs/implemented-plans/docs-reorg.gap-analysis.md:121 (mention) — 10. `docs/chat/composer.md` leads with an unshipped 5-state
 - docs/implemented-plans/live-gap-marker.md:108 (mention) — `docs/chat/composer.md`.
@@ -6063,6 +6065,13 @@ References:
 - → ../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md (frontmatter)
 - → AGENTS.md (mention)
 - → docs/install/developer.md (mention)
+
+#### docs/implemented-plans/dictation-keys.md **[ORPHAN]**
+
+Title: "Dictation keys: Enter, Esc, and stop that keeps the recording" | 386 lines | shipped history | implemented
+
+References:
+- → docs/chat/composer.md (mention)
 
 #### docs/implemented-plans/direct-chat-load.md
 

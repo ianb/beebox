@@ -1,6 +1,6 @@
 ---
 title: "Dictation keys: Enter, Esc, and stop that keeps the recording"
-status: draft
+status: implemented
 workstream: dictation-keys
 issues: []
 ---
