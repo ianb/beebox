@@ -1,5 +1,5 @@
 ---
-title: "canvas-loop produced docs are assembled by hand, with no drift check against the facts"
+title: "canvas-loop produced docs are assembled by hand, with no automated prose fidelity check"
 workstream: unattached
 area: canvas-loop
 labels: [docs, tooling]
