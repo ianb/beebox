@@ -13,7 +13,7 @@ export function OpenNote({ path, pane }: { path: string; pane: PaneId }) {
   if (workspace === null || why === null) return null;
   return (
     <div role="note" data-open-note={path}
-      className="bbx-chat-meta-material flex shrink-0 items-start gap-2 border-l-2 border-warm-300 bg-warm-50/60 px-3 py-1.5 text-sm text-card-soft">
+      className="bbx-chat-meta-material mx-[var(--bbx-desk-gutter,12px)] mb-3 mt-2 flex shrink-0 items-start gap-2 rounded border-l-2 border-warm-300 bg-warm-50 px-3 py-1.5 text-sm text-card-soft">
       <p className="min-w-0 flex-1 break-words">
         <span className="text-[0.6875rem] uppercase tracking-wider">Opened from chat</span>
         <span aria-hidden="true"> · </span>

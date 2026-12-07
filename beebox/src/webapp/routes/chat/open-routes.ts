@@ -150,10 +150,12 @@ export function registerChatOpenRoutes(ctx: ChatRoutesContext): void {
     const timeoutMs = Math.min(Math.max(requestedTimeout, MIN_TIMEOUT_MS), MAX_TIMEOUT_MS);
     const { requestId, outcome } = pendingRequests.create({ timeoutMs, ackGraceMs: ACK_WINDOW_MS });
     const expiresAt = new Date(getBoxTime(boxRoot).getTime() + timeoutMs).toISOString();
+    // `shown` echoes the whole target, so the agent sees its place and state were sent.
+    const shownTarget = canonicalTarget(card.value.path, ref);
     eventBus.emitTransient("open-card-request", {
       requestId,
       session,
-      target: canonicalTarget(card.value.path, ref),
+      target: shownTarget,
       why,
       expiresAt,
     });
@@ -173,7 +175,7 @@ export function registerChatOpenRoutes(ctx: ChatRoutesContext): void {
       reply.hijack();
       return reply;
     }
-    return respondToOutcome(reply, { outcome: result, path: card.value.path });
+    return respondToOutcome(reply, { outcome: result, path: shownTarget });
   });
 
   server.post<{ Params: { requestId: string }; Body: unknown }>("/api/chat/open/:requestId", async (request, reply) => {

@@ -139,7 +139,10 @@ void test("a visible tab opens the card and says where", async (t) => {
     ack: { statusCode: 200, body: { ok: true } },
     answer: { statusCode: 200, body: { ok: true } },
     second: { statusCode: 404, body: { error: "unknown-request" } },
-    res: { statusCode: 200, body: { shown: CARD, placement: "beside-chat", channel: "web-desktop" } },
+    res: {
+      statusCode: 200,
+      body: { shown: "/_content/lessons/Electron_Shells.doc.card?viewState=%7B%22step%22%3A2%7D#exercise", placement: "beside-chat", channel: "web-desktop" },
+    },
   });
 });
 

@@ -76,7 +76,6 @@ function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCall
         onSelectTab={handleSelectTab} onCloseTab={handleCloseTab} onTogglePin={handleTogglePin} closeLabel={closeLabel} />
       <WorkspaceControls pane={pane} pdfPath={workspacePdf ? tab.target.path : undefined} />
     </div> : null}
-    {visible ? <OpenNote path={tab.target.path} pane={pane} /> : null}
     <div role="tabpanel" id={workspacePanelId(tab.target.path)} {...panelName({ path: tab.target.path, visible, focused, identities })} tabIndex={0} aria-hidden={!visible} aria-busy={editing || undefined} data-bbx-scan="exclude"
       data-card-content={themedSurface ? "card" : "neutral"}
       className="bbx-interface-card-desk flex-1 min-h-0 overflow-auto"
@@ -90,6 +89,8 @@ function WorkspaceCard({ tab, pane, visible, editing, onAddSelection }: CardCall
         {fileView}
       </PaneScope></CardVisibilityProvider></MaterialContext.Provider>
     </div>
+    {/* Below the sheet, on the desk: the tab row stays joined to the card. */}
+    {visible ? <OpenNote path={tab.target.path} pane={pane} /> : null}
     {/* Always mounted so a screen reader hears the text appear. Out of flow:
         the tab strip measures its row, and a child there would resize it. */}
     {visible ? <WorkspaceUpdating editing={editing} /> : null}
