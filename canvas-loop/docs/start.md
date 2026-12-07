@@ -118,13 +118,6 @@ a still part costs nothing to keep.
   coordinates. `v.place(picture, x, y, { opacity?, blend?, erase?,
   material?, tint?, multiply? }?)` puts the body's (0, 0) at (x, y), under
   the scopes around it.
-- A **version** is the key, the size (or that it has none), the `paper` and the values of `deps`. `body` runs
-  only when the version is new, and a new version is drawn again at every
-  scale it is placed at: changing `deps` costs a full draw (see
-  [draw-pictures.md](draw-pictures.md)). Put in `deps` everything the body reads that
-  can change: a color, a pose name, a param. `deps` are plain data (numbers,
-  strings, booleans, `null`, and arrays and objects of these) compared by
-  value. Leave `deps` out for a drawing that never changes.
 - Call `v.picture` in every `draw` that places it: it returns the kept
   version without running `body`. A `Picture` from an earlier frame is
   refused at `place`. Versions not asked for stay kept for a while (within a
@@ -171,7 +164,8 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 - **stills**: when a large still backdrop is slow: frame shape, contents, image. Names: `stills` export, `v.still`, `under: true` → [stills.md](stills.md)
 - **motion**: closed-form motion in seconds, springs, `TICKS_PER_SECOND`, easing names, animating from a click. Names: `@ianbicking/canvas-loop/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit` → [motion.md](motion.md)
 - **animation-principles**: work in progress: lively motion, settles, hops, loops, review. Names: `cli sheet`; the liveliness rubric → [animation-principles.md](animation-principles.md)
-- **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
+- **helpers**: value modules and signatures. Names: `/random`: `rng(seed)`, `hash`, `noise1`; `/geometry`: `polar`, `ring`, `wobble`, `twoBone`, vectors, point-in-shape tests, `segmentIntersection`, `fitCurve`, `poseRig`; `/color`: `oklch`, `mix`, `shift`, `toSrgb`; `/creature`: `gait`, `blink`, `breath`, `strike`, `trail` → [helpers.md](helpers.md)
+- **references**: familiar figures from image-model pictures: when, the method, checks, requests, posing. Names: `cli partmap` (pieces, outlines and a rig from a part map); prompts for the image model → [references.md](references.md)
 - **sound-voices**: which sound suits an event, voice kinds and fields, instruments. Names: an optional `sound(model, p)` export returning voices; `note` voices on `marimba`, `bell`, `kalimba`, `epiano`, `pad`; `u.scaleNote(step, { root, scale })`; `pluck`, `tone`, `noise` → [sound-voices.md](sound-voices.md)
 - **sound-samples**: recorded sound names; voice rules: ids, start frames, the budget, headless `sound.wav`. Names: `sample` voices by `name` (`ding`, `click`, `open`, `knock`, about 30 more); voice `id` and `at` → [sound-samples.md](sound-samples.md)
 - **perf**: open it when a run is slow or a cost warning prints: timing, work counters, same-drawing warnings, effect cost, faint marks, debug flags. Names: `--timing --ratio 2`, `--scene`, `--outline`, `--zoom`, `cli diff`, `cli perf` → [perf.md](perf.md)

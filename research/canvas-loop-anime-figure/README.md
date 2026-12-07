@@ -5,6 +5,7 @@
 | This page | An anime figure from a 3D model: body, joints, line fitting, hair, faces | Complete |
 | [drawing-from-references.md](drawing-from-references.md) | Familiar subjects with an image model in the loop: part maps, cut-paper redesigns, keyframes, in-betweens, separate layers, walk cycle | Complete |
 | [model-comparison.md](model-comparison.md) | Opus, Fable, Sol and Astra on perception, a heron print and a walk cycle | Complete |
+| [static-illustration-from-a-diagram.md](static-illustration-from-a-diagram.md) | A static poster four ways: hand-drawn with traced figures, a sketch plus a guided request, less guided requests; why under-instructed results look generated | Complete |
 
 ## An anime figure from a 3D model
 
@@ -34,7 +35,7 @@ Pictures from every round: the "Drawing-style tests" exhibit, `~/src/workstream-
 
 | Item | Disposition |
 |---|---|
-| Contour-to-ink-curve fitter as a canvas-loop helper | Later: [canvas-loop-ink-curve-fitter](../../issues/features/2026-12-06-canvas-loop-ink-curve-fitter.md) |
+| Contour-to-ink-curve fitter as a canvas-loop helper | Later: [canvas-loop-ink-curve-fitter](../../issues/closed/features/2026-12-06-canvas-loop-ink-curve-fitter.md) |
 | SDF body and hair code | Keep as reference only; specific to this experiment |
 | Anime faces by the agent | Reject for now; revisit only by copying a designed face's proportions onto the scan |
 | Tracing generated images | Reject |

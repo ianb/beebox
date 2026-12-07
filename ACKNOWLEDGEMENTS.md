@@ -22,6 +22,12 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 - **What we took:** Its lexer reads a canvas-loop popup's Markdown (CommonMark with GFM tables, strikethrough and task lists) into tokens; canvas-loop builds the DOM and the headless readout from them itself, without marked's renderer.
 - **Where it landed:** `canvas-loop/package.json` (pinned dependency); `canvas-loop/src/scene/html/markdown.ts`.
 
+### Automatic curve fitting, by Philip J. Schneider
+
+- **Source:** "An Algorithm for Automatically Fitting Digitized Curves", Graphics Gems, 1990 (published algorithm)
+- **What we took:** Fitting dense points with cubic Béziers by least squares, Newton reparameterization, and splitting where the error is worst; canvas-loop splits at real corners first.
+- **Where it landed:** `canvas-loop/src/core/fit-curve.ts`
+
 ### Karplus–Strong string synthesis, by Kevin Karplus and Alex Strong
 
 - **Source:** "Digital Synthesis of Plucked-String and Drum Timbres", Computer Music Journal 7(2), 1983 (published algorithm)

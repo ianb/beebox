@@ -147,12 +147,31 @@ async function sheetDir(...args: [dir: string | undefined, values: { out?: strin
   if (note !== undefined) console.log(`note: ${note}`);
 }
 
-/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`); false for any other command. */
-async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] }]): Promise<boolean> {
+/** `cli partmap <image> <map> --labels <file>`: a part map read into piece PNGs, outlines and a rig (docs/references.md). */
+async function partmapFiles(...args: [positionals: readonly string[], values: { labels?: string; out?: string; tolerance?: string; "min-area"?: string }]): Promise<void> {
+  const [[image, map], values] = [args[0], args[1]];
+  if (image === undefined || map === undefined || values.labels === undefined) {
+    throw new CliError({ detail: "usage: cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]" });
+  }
+  const { partmap, summary } = await import("../partmap/cut-pieces.js");
+  const result = await partmap({
+    image,
+    map,
+    labels: values.labels,
+    out: values.out,
+    tolerance: values.tolerance === undefined ? undefined : Number(values.tolerance),
+    minArea: values["min-area"] === undefined ? undefined : Number(values["min-area"]),
+  });
+  for (const line of summary(result)) console.log(line);
+}
+
+/** The commands that work on image files a run wrote (`zoom`, `animate`, `sheet`, `partmap`); false for any other command. */
+async function imageCommand(...args: [command: string | undefined, parsed: { positionals: string[]; values: Parameters<typeof animateDir>[1] & Parameters<typeof sheetDir>[1] & Parameters<typeof partmapFiles>[1] }]): Promise<boolean> {
   const [command, parsed] = args;
   if (command === "zoom") await zoomFile(parsed.positionals.slice(1));
   else if (command === "animate") await animateDir(parsed.positionals[1], parsed.values);
   else if (command === "sheet") await sheetDir(parsed.positionals[1], parsed.values);
+  else if (command === "partmap") await partmapFiles(parsed.positionals.slice(1), parsed.values);
   else return false;
   return true;
 }
@@ -179,6 +198,9 @@ async function main(): Promise<void> {
       quality: { type: "string" },
       count: { type: "string" },
       crop: { type: "string" },
+      labels: { type: "string" },
+      tolerance: { type: "string" },
+      "min-area": { type: "string" },
       zoom: { type: "string", multiple: true },
       timing: { type: "boolean" },
       tiles: { type: "boolean" },
@@ -229,7 +251,7 @@ async function main(): Promise<void> {
   const sketchArg = parsed.positionals[1];
   if (command !== "run") {
     throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
+      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png] | cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
     });
   }
   if (sketchArg === undefined) {
