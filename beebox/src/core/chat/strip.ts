@@ -62,10 +62,14 @@ export function stripRefusalMessage(ref: string, detail: StripRefusalDetail): st
   }
 }
 
-export async function resolveStripCard(
+/**
+ * An existing card in the box, named by a ref (`bbx chat strip set`, `bbx chat
+ * open`). Only the ref's path counts; a query or fragment is the caller's.
+ */
+export async function resolveExistingCard(
   boxRoot: string,
-  { ref, metas }: { ref: string; metas: readonly StripViewCandidate[] },
-): Promise<Result<StripCard, StripRefusalDetail>> {
+  ref: string,
+): Promise<Result<StripCard, { refusal: "not-found" | "not-a-card" }>> {
   const rel = resolveRefPath({ fromPath: undefined, ref: parseRef(ref).path, kind: "write-target" });
   if (rel === null) return err({ refusal: "not-found" });
   const type = typeFromFilename(rel);
@@ -74,8 +78,18 @@ export async function resolveStripCard(
   if (contained === null) return err({ refusal: "not-found" });
   const safe = await realpathContained(boxRoot, contained);
   if (safe === null || !(await isFile(join(boxRoot, safe)))) return err({ refusal: "not-found" });
+  return ok({ path: `/${rel}`, type });
+}
+
+export async function resolveStripCard(
+  boxRoot: string,
+  { ref, metas }: { ref: string; metas: readonly StripViewCandidate[] },
+): Promise<Result<StripCard, StripRefusalDetail>> {
+  const card = await resolveExistingCard(boxRoot, ref);
+  if (!card.ok) return card;
+  const { type } = card.value;
   if (!isBuiltinStripType(type) && stripViewFor(metas, type) === null) {
     return err({ refusal: "not-strip-capable", type, capableTypes: stripCapableTypes(metas) });
   }
-  return ok({ path: `/${rel}`, type });
+  return card;
 }
