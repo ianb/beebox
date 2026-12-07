@@ -7,7 +7,10 @@ labels: [chat, cards, agent-ui]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main session — courseware use, "how does a person say they finished a card"
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-07):** Implemented in this branch: {% button %} send, repeat=, message=, action=log with data=. Open follow-up: touchscreen preview of what a button sends (hover title has no touch equivalent).
 
 A person reading a card often needs to tell the agent something about it: "I
 finished this section", "check my answer", "next exercise". Today the only
@@ -59,7 +62,7 @@ That is far too much for a lesson page or a plain markdown card.
   answer a `<card-message>` (box-docs `markdown.md`, the courseware guidance,
   the chat prompt), checked by a knowledge audit.
 
-Plan: [card-action-buttons](../../beebox/docs/plans/card-action-buttons.md).
+Plan: [card-action-buttons](../../../beebox/docs/implemented-plans/card-action-buttons.md).
 
 ## Questions (as filed; the decisions above settle the first four)
 
@@ -81,8 +84,8 @@ Plan: [card-action-buttons](../../beebox/docs/plans/card-action-buttons.md).
   including the iOS app and published pages, where there is no chat (render
   disabled, or hide).
 
-Related: [agent opens a card](../closed/features/2026-09-08-agent-show-card-action.md) (the
+Related: [agent opens a card](2026-09-08-agent-show-card-action.md) (the
 reverse direction: the agent puts a card in front of the person; the
 agent-open-card workstream is building it),
-[activity triggers](../../beebox/box-docs/triggers.md),
-[chat input everywhere](2026-08-30-chat-input-everywhere.md).
+[activity triggers](../../../beebox/box-docs/triggers.md),
+[chat input everywhere](../../features/2026-08-30-chat-input-everywhere.md).

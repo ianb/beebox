@@ -1,9 +1,9 @@
 ---
 title: "Action buttons in any card"
-status: draft
+status: implemented
 workstream: card-action-buttons
 issues:
-  - ../../../issues/features/2026-12-06-action-buttons-in-any-card.md
+  - ../../../issues/closed/features/2026-12-06-action-buttons-in-any-card.md
 ---
 # Action buttons in any card
 

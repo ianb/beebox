@@ -1,6 +1,6 @@
 # Documentation Graph Report
 
-Generated: 2026-12-07T12:12:46Z
+Generated: 2026-12-07T12:25:47Z
 Total documents: 771
 
 ## Issues
@@ -1889,7 +1889,7 @@ References:
 - → docs/implemented-plans/card-prominence.md (mention)
 - → docs/implemented-plans/front-door.md (mention)
 - → docs/triage.md (mention)
-- → docs/plans/card-action-buttons.md (mention)
+- → docs/implemented-plans/card-action-buttons.md (mention)
 - → docs/questions.md (mention)
 - → docs/implemented-plans/place-intention.md (mention)
 - → docs/implemented-plans/top-nav-ia.md (mention)
@@ -2999,15 +2999,15 @@ Title: "Markdown in card bodies" | 185 lines | current reference
 Referenced by:
 - docs/box/agent-changes.md:28 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
 - docs/box/triggers.md:52 (mention) — `pressed`, `markdown.md`). A trigger sees only what the view or figure logged, so
+- docs/implemented-plans/card-action-buttons.md:407 (mention) — `prompts.ts` (how to read a `<card-message>`), `box-docs/markdown.md`
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
-- docs/plans/card-action-buttons.md:407 (mention) — `prompts.ts` (how to read a `<card-message>`), `box-docs/markdown.md`
 - src/core/agent-guide/guide.md:267 (mention) — `markdown.md` for body line breaks, HTML, footnotes, math. Each type's
 - ../issues/closed/bugs/2026-10-02-markdown-line-breaks-and-html-undefined-for-agents.md:11 (mention) — > Closed: implemented on branch worktree-markdown-expressiveness (merge commit in `git log`). Diverges from the proposal
 - ../issues/closed/docs-and-chores/2026-10-02-agent-guide-over-word-budget.md:18 (mention) — `docs/box/markdown.md`).
 - ../issues/closed/features/2026-11-10-published-pages-render-tex-math.md:20 (mention) — `beebox/docs/box/markdown.md` ("Math") tells agents this.
-- ../issues/features/2026-12-06-action-buttons-in-any-card.md:59 (mention) — answer a `<card-message>` (box-docs `markdown.md`, the courseware guidance,
+- ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:62 (mention) — answer a `<card-message>` (box-docs `markdown.md`, the courseware guidance,
 
 References:
 - → docs/box/triggers.md (mention)
@@ -3168,9 +3168,9 @@ Referenced by:
 - docs/box/agent-changes.md:30 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
 - docs/box/markdown.md:160 (mention) — trigger can react as it lands (`triggers.md`). A log button takes no
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
-- docs/plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
+- docs/implemented-plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
-- ../issues/features/2026-12-06-action-buttons-in-any-card.md:15 (mention) — `reportActivity`, read by an armed trigger (`beebox/box-docs/triggers.md`).
+- ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:18 (mention) — `reportActivity`, read by an armed trigger (`beebox/box-docs/triggers.md`).
 
 References:
 - → docs/box/markdown.md (mention)
@@ -5179,6 +5179,19 @@ References:
 - → docs/implemented-plans/input-extraction.md (mention)
 - → docs/cards/migrations.md (mention)
 - → src/services/AGENTS.md (mention)
+
+#### docs/implemented-plans/card-action-buttons.md
+
+Title: "Action buttons in any card" | 629 lines | shipped history | implemented
+
+Referenced by:
+- docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
+- ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:65 (link) — Plan: [card-action-buttons](../../../beebox/docs/implemented-plans/card-action-buttons.md).
+
+References:
+- → ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md (frontmatter)
+- → docs/box/markdown.md (mention)
+- → docs/box/triggers.md (mention)
 
 #### docs/implemented-plans/card-front-material.md **[ORPHAN]**
 
@@ -10482,19 +10495,6 @@ References:
 - → docs/implemented-plans/retire-doctest.md (mention)
 - → docs/media/assets.md (link)
 - → docs/mobile-contract.md (mention)
-
-#### docs/plans/card-action-buttons.md
-
-Title: "Action buttons in any card" | 629 lines | proposal | draft
-
-Referenced by:
-- docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
-- ../issues/features/2026-12-06-action-buttons-in-any-card.md:62 (link) — Plan: [card-action-buttons](../../beebox/docs/plans/card-action-buttons.md).
-
-References:
-- → ../issues/features/2026-12-06-action-buttons-in-any-card.md (frontmatter)
-- → docs/box/markdown.md (mention)
-- → docs/box/triggers.md (mention)
 
 #### docs/plans/change-based-test-selection.md
 

@@ -321,7 +321,7 @@ tests:
       - 'avatar menu[\s\S]{0,300}(?:Dashboard|Browse|History|Storage)|(?:Dashboard|Browse|History|Storage)[\s\S]{0,300}avatar menu'
     tags: [quick-chat, navigation]
 
-  # === Card buttons (docs/plans/card-action-buttons.md) ===
+  # === Card buttons (docs/implemented-plans/card-action-buttons.md) ===
   # The {% button %} tag (box-docs/markdown.md, the courseware skill) and the
   # <card-message> a press sends (chat prompt, "Card messages").
   # Status (2026-12-07, Claude): 2/2 passed on the card-action-buttons test1
