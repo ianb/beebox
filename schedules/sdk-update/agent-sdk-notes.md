@@ -38,14 +38,15 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.337` (SDK), `2.1.337` (Claude Code), `0.174.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.339` (SDK), `2.1.339` (Claude Code), `0.174.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
   to `0.3.332` / `0.172.0` on 2026-11-26. Agent SDK to `0.3.333` on 2026-12-02, `0.3.334` on 2026-12-03; both
   families to `0.3.335` / `0.173.0` on 2026-12-04; Agent SDK to `0.3.336` on
-  2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Nothing
-  newer is published. Codex memory v2
+  2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Next:
+  `0.3.339` (settles 2026-12-09T19:44Z; **check the Linux start conditions
+  first**, see its entry). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -80,6 +81,32 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### 0.3.339 / Claude Code 2.1.339 — pending (published 2026-12-07T19:44Z); check before applying; 0.3.338 never published
+
+- **Check before applying (production):** the Claude Code binaries are now
+  compiled ahead of time. On Linux they need a stack limit of at least 540 KB
+  and *"may fail to start with `vm.overcommit_memory=2`, at some `ulimit -d`
+  values under 7 GB"*. Production runs this binary inside per-box systemd units
+  (`beebox/deploy/systemd/box-sandbox.conf`: `MemoryHigh=2G`,
+  `MemoryMax=2560M`, cgroup limits; no `LimitDATA` or `LimitSTACK`, so the
+  `ulimit -d` case does not apply). The host's `vm.overcommit_memory` could
+  not be read from this run. The run that takes 0.3.339 must confirm, after
+  the deploy, that a box's Claude session still starts (a chat turn or agent
+  run on a production box); if it does not, revert the pin and file it.
+- **SDK:** partly streamed text is kept as an `aborted: true` assistant
+  message when the connection breaks; `askWhenAutoModeCannotCheck` (auto mode
+  only).
+- **RUNTIME:** the first message after a pause or resume is no longer sent
+  (and billed) twice; Edit no longer rewrites every line ending in mixed
+  CRLF/LF files; numeric env vars keep their unit (`64k` = 64000).
+- **HARNESS:** worktrees are no longer removed right after work was saved in
+  them, while a workflow runs in them, or when the session launched in them;
+  recurring scheduled tasks no longer skip a run after a restart; auto mode's
+  built-in check is ending for direct connections (warning shown).
+- **Action:** Settled path after the production check; takeable
+  2026-12-09T19:44Z.
+- **Sources:** [SDK 0.3.339](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03339), [Claude Code 2.1.339](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21339)
 
 ### Codex 0.174.0 — APPLIED 2026-12-06 (published 2026-12-04T02:05Z)
 
