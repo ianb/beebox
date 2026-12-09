@@ -82,7 +82,7 @@ function nulList(output: string): string[] {
 function assertClean(): void {
   const staged = nulList(git(ROOT, ["diff", "--cached", "--name-only", "-z"]));
   const trial = previousPin() === "local";
-  const dirty = trial ? [] : nulList(git(ROOT, ["status", "--porcelain", "-z", "--untracked-files=all", "--", "dapple"])).map((line) => line.slice(3));
+  const dirty = trial ? [] : nulList(execFileSync("git", ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "dapple"], { cwd: ROOT, encoding: "utf8" })).map((line) => line.slice(3));
   const blocking = [...new Set([...staged.filter((p) => !trial || !p.startsWith("dapple/")), ...dirty])];
   if (blocking.length > 0) throw new DirtyCopyError(blocking);
 }
