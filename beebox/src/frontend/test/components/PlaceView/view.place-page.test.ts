@@ -67,7 +67,7 @@ function sections(html: string) {
   return [...html.matchAll(/data-place-section="([^"]*)"/g)].map((m) => m[1]);
 }
 
-const startedLending: PlaceChat = { contextDir: "_content/lending", showsOwnOpeners: false, busy: false, sendOpener: () => "accepted" };
+const startedLending: PlaceChat = { contextDir: "_content/lending", showsOwnOpeners: false, busy: false, sendFromCard: () => Promise.resolve("sent" as const), logFromCard: () => Promise.resolve("logged" as const) };
 
 // ## An empty place says so and offers its folder
 //
@@ -253,7 +253,7 @@ void test("While that chat is busy with a turn, the openers wait:", async (t) =>
 // kept (the 2026-10-09 walks read "The open chat is in another place." as an
 // error).
 void test("The button says what it does, and the line under it says the current chat is...", async (t) => {
-  const html = await render({ payload: payload() }, { contextDir: "", showsOwnOpeners: false, busy: false, sendOpener: () => "accepted" });
+  const html = await render({ payload: payload() }, { contextDir: "", showsOwnOpeners: false, busy: false, sendFromCard: () => Promise.resolve("sent" as const), logFromCard: () => Promise.resolve("logged" as const) });
   t.check(({ sections: sections(html), goTo: sectionText(html, "go-to") }), {
     sections: [
       "go-to",

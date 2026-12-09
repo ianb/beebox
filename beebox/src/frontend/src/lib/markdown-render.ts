@@ -31,6 +31,12 @@ export interface MarkdownRender {
   openImageLink: ((element: HTMLElement, options: OpenFromElementOptions) => boolean) | undefined;
   /** The card whose body this is, so a todo finds its plate state; null outside a card body. */
   cardPath: string | null;
+  /**
+   * The card a `{% button %}` in this body sends from (plan:card-action-buttons);
+   * null where buttons are inert (chat replies, commit messages, a place's
+   * intention line, outside text such as a web page's saved body).
+   */
+  sendsFrom: string | null;
 }
 
 export const MarkdownRenderContext = createContext<MarkdownRender | null>(null);

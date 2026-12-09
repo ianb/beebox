@@ -125,6 +125,49 @@ fence's first line:
 ```
 ````
 
+## Buttons
+
+`{% button %}` puts a button in a card. A press sends the button's words to
+the chat beside the card, as the person's message, marked with the card it
+came from. Use it where the person answers or reports on the card itself:
+answer choices on an exercise, "Check my answer", "Next", "Done with this
+section", a thumbs-up.
+
+```markdown {% process=false %}
+Which is the limiting reagent?
+{% button %}Hydrogen{% /button %} {% button %}Oxygen{% /button %}
+
+{% button message="I finished the stoichiometry section" %}Done{% /button %}
+
+{% button repeat=true %}I drank a glass of water{% /button %}
+```
+
+- The label is what the button shows and sends. `message=` sends more than
+  the label says; the person sees that text on hover and in the chat, the
+  same text you receive.
+- A button sends once. `repeat=true` sends again on each press.
+- `action="log"` records the press instead of sending a message: a habit
+  tick, a step done that needs no reply. Add structured `data=` for what
+  the press means; the person sees it on hover.
+
+  ```markdown {% process=false %}
+  {% button action="log" repeat=true data={event: "drink", ml: 250} %}Glass of water{% /button %}
+  ```
+
+  The press is an activity entry of kind `pressed`, with `{ button: "Glass
+  of water", data: {…} }` as its activity. You see a count in the next
+  message's `<activity>` and the entries with `bbx chat activity`; an armed
+  trigger can react as it lands (`triggers.md`). A log button takes no
+  `message=`, and a sent button no `data=`. The activity log keeps roughly
+  the last one to two months; for a lasting record, write totals onto a
+  card.
+- You receive a sent press (the default action) as
+  `<card-message ref="/the card">words</card-message>` inside the person's
+  `<typed>` message; a log press arrives only as activity (above).
+- Buttons work in a card's body, beside a chat. In your chat replies, and on
+  published pages, they show disabled. A button is not a link: to send the
+  person somewhere, use a link.
+
 ## Not supported
 
 - Headings underlined with `===` or `---`. Use `#`.

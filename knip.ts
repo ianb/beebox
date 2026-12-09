@@ -142,6 +142,11 @@ const config: KnipConfig = {
     "pgrep",
     // maintenance/controller.ts resolves a box owner's home with `getent passwd`.
     "getent",
+    // transcription/opus-encoder.ts transcodes with the system ffmpeg (a
+    // declared runtime dependency of the server image); its test runs ffmpeg
+    // and checks the output with ffprobe.
+    "ffmpeg",
+    "ffprobe",
     // box-backup/restic.ts runs the system restic.
     "restic",
     // bin/precommit-security.ts and bin/lib/schedules-lint.ts run the system

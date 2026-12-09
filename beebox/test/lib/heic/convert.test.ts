@@ -3,9 +3,9 @@
 // `lib/heic/convert.ts` decodes a HEIC with libheif-js and encodes WebP with
 // sharp; `lib/heic/intake.ts` is what each upload writer calls.
 //
-// Fixtures in `test/fixtures/heif/` are synthetic, 96×48, red left and blue
-// right. `red-blue-exif.heic` was made with macOS `sips -s format heic` from a
-// sharp-written JPEG carrying EXIF Make "TestCam", DateTimeOriginal
+// Fixtures in `test/fixtures/heif/` are synthetic, red left and blue right,
+// 96×48 except the tiled one. `red-blue-exif.heic` was made with macOS
+// `sips -s format heic` from a sharp-written JPEG carrying EXIF Make "TestCam", DateTimeOriginal
 // "2024:05:06 07:08:09" and GPS latitude/longitude. `red-blue-exif-rotated.heic`
 // is the same file with its `irot` byte set to 1 (90° counter-clockwise) and
 // its EXIF Orientation set to 8, as a camera stores a portrait photo.
@@ -104,6 +104,21 @@ void test("Too many pixels refuses; too long a side scales down", async (t) => {
   await t.check(convertHeicToWebp(source, { maxPixels: 100 }).catch((e: unknown) => e instanceof HeicConversionError ? e.problem : e), "tooLarge");
   const scaled = await convertHeicToWebp(source, { maxSide: 48 });
   t.check([scaled.width, scaled.height], [48, 24]);
+});
+
+// ## A tiled photo converts
+//
+// A phone stores a large photo as a grid of 512-pixel tiles, one `iref`
+// reference per tile; a 12 MP iPhone photo has 48. libheif refuses more than
+// 16 unless its security limits are lifted. `red-blue-20-tiles.heic` is a
+// 2560×2048 red-and-blue JPEG saved by macOS `sips -s format heic`, which
+// tiles it 5×4.
+void test("A photo stored as more than 16 tiles converts", async (t) => {
+  const converted = await convertHeicToWebp(fixture("red-blue-20-tiles.heic"));
+  t.check(
+    { width: converted.width, height: converted.height, colors: await colorsAt(converted.bytes, [[100, 1000], [2400, 1000]]) },
+    { width: 2560, height: 2048, colors: ["red", "blue"] },
+  );
 });
 
 // ## What a writer stores

@@ -307,3 +307,19 @@ void test("The recovery envelope is what a rejected send is retried from, so it 
   open(storage).stage(withPath, chatBinding);
   t.check(open(storage).getSnapshot(), [{ emission: withPath, binding: chatBinding, status: "recovered", reason: INTERRUPTED }]);
 });
+
+// ## A card press keeps its card through the recovery copy
+//
+// plan:card-action-buttons. A rejected press is retried from this envelope, so
+// it has to carry `fromCard`, or the retry goes out as plain typed text. A row
+// saved before the field existed still loads.
+void test("A card press keeps fromCard through the recovery copy; an older row still loads.", async (t) => {
+  const storage = memoryStorage();
+  const press: Emission = { ...typed("press-1", "Next"), fromCard: { ref: "/_content/Lesson.doc.card" } };
+  open(storage).stage(press, chatBinding);
+  open(storage).stage(typed("old-1", "hello"), chatBinding);
+  t.check(open(storage).getSnapshot(), [
+    { emission: press, binding: chatBinding, status: "recovered", reason: INTERRUPTED },
+    { emission: typed("old-1", "hello"), binding: chatBinding, status: "recovered", reason: INTERRUPTED },
+  ]);
+});

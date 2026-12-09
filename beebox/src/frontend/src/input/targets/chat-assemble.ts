@@ -122,9 +122,14 @@ export function assembleChatMessage(
   // voice message, HQ included: a marker can arrive in the prefix from an
   // earlier segment folded into the composer.
   const markedText = emission.origin === "voice" ? wrapLiveGapMarkers(confidenceMarked) : confidenceMarked;
-  const body = applySelections(markedText, {
-    selections: [...emission.selections],
-  });
+  // A card button's press (plan:card-action-buttons): the words are the card's,
+  // not the person's typing, so they are escaped like a selection's text, and
+  // the marker names the card. It nests inside `<typed>` the way
+  // `<user-selection>` does, so attribution and delivery stay a typed message's.
+  // A press never reads the composer, so it has no selections to fold in.
+  const body = emission.fromCard === undefined
+    ? applySelections(markedText, { selections: [...emission.selections] })
+    : `<card-message ref="${escapeAttr(emission.fromCard.ref)}">${escapeText(markedText)}</card-message>`;
 
   // Trust note (Track I): the outer <typed>/<speech> body is deliberately NOT
   // escaped/fenced. It is first-party owner input (the trust root, not an

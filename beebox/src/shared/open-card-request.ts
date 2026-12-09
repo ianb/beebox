@@ -18,7 +18,7 @@ export const OPEN_REASON_MAX_CHARS = 200;
  * card in a pane next to the conversation. `foreground`: the phone layout,
  * the card in front of the conversation.
  */
-export const OPEN_PLACEMENTS = ["beside-chat", "foreground"] as const;
+const OPEN_PLACEMENTS = ["beside-chat", "foreground"] as const;
 export type OpenPlacement = (typeof OPEN_PLACEMENTS)[number];
 
 /** A reason as shown: one line, trimmed. Empty means none was given. */
@@ -26,7 +26,7 @@ export function normalizeOpenReason(raw: string): string {
   return raw.replaceAll(/\s+/g, " ").trim();
 }
 
-export const openCardShownSchema = z
+const openCardShownSchema = z
   .object({
     shown: z.literal(true),
     placement: z.enum(OPEN_PLACEMENTS),

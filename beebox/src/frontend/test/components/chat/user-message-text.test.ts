@@ -87,3 +87,16 @@ void test("A selection pill names its document like the rest of the app", async 
   t.check(pillTitle(render('<user-selection ref="notes/my_file.pdf" pos="p1">quoted</user-selection>')), "&quot;quoted&quot; — my_file.pdf — p1");
   t.check(pillTitle(render('<user-selection pos="p1">quoted</user-selection>')), "&quot;quoted&quot; — chat — p1");
 });
+
+// ## A card press shows its words and the card it came from
+//
+// plan:card-action-buttons. The row is the person's (they pressed it), but it
+// says where the words came from: the decoded text the agent received, then a
+// "from" line naming the card. Outside a workspace (this test) the name is
+// plain text; inside one it is a button that opens the card.
+void test("A card message renders its decoded words and a from line naming the card.", async (t) => {
+  await t.checkText(
+    render('<typed local-time="14:23"><card-message ref="/_content/courses/Lesson 3.doc.card">I balanced it &amp; checked</card-message></typed>'),
+    "<span class=\"bbx-chat-card-message\" data-card-message=\"_content/courses/Lesson 3.doc.card\"><span>I balanced it &amp; checked</span><span class=\"block mt-1 text-xs opacity-80\">from <span>Lesson 3</span></span></span>",
+  );
+});

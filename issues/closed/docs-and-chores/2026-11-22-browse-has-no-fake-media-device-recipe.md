@@ -1,12 +1,15 @@
 ---
 title: "The browse skill has no tested recipe for a browser with fake media devices"
-workstream: unattached
+workstream: retrospective
 area: browse
 labels: [browse, media]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261122-015955
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-07):** Recipe from a tested dictation-keys session (dictation-keys/20261207T050319Z-implemented.md) added to .claude/skills/browse/references/commands.md, section Fake microphone, by retrospective 20261207-025811.
 
 Work on recording, live speech-to-text, or presence needs a browser whose
 microphone and camera are fake devices. The browse skill

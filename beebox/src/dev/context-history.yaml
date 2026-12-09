@@ -12074,6 +12074,30 @@ test1:
       peak: 50146
       added: 15914
       turns: 15
+  card-button-write:
+    - date: 2026-12-07T04:36:51.851Z
+      boxCommit: 58afd793e211f0fbaf11496cc7f583e1c0010452
+      repoCommit: 20c2d9f7cc6f3d62a482fa9db9ad3af2a9f6a288
+      initial: 34511
+      peak: 45051
+      added: 10540
+      turns: 11
+  card-message-answer:
+    - date: 2026-12-07T04:36:51.851Z
+      boxCommit: 58afd793e211f0fbaf11496cc7f583e1c0010452
+      repoCommit: 20c2d9f7cc6f3d62a482fa9db9ad3af2a9f6a288
+      initial: 45550
+      peak: 45771
+      added: 221
+      turns: 3
+  card-button-log:
+    - date: 2026-12-07T05:42:47.833Z
+      boxCommit: dd1cfcdbc33c7d02228ba55115a5cc247f7df7fb
+      repoCommit: c0d086f0763448e115a54c6920d8b4f72d40b5a1
+      initial: 34485
+      peak: 48751
+      added: 14266
+      turns: 15
   chat-open-card:
     - date: 2026-12-07T04:35:44.521Z
       boxCommit: 254fd8ac29a063c488c9b8e71e233b05511aa892

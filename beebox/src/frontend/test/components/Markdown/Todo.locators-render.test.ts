@@ -87,7 +87,7 @@ void test("locator is not a declared attribute, so a hand-written one is dropped
 void test("Rendered with the todo components, each todo's element names its locator, whi...", async (t) => {
   const ast = parse(body);
   stampLocators(assignLocators(ast, 4));
-  const render = { onNavigate: () => {}, basePath: undefined, boxSlug: undefined, onJumpToQuote: undefined, openImageLink: undefined, cardPath: "Porch.doc.card" };
+  const render = { onNavigate: () => {}, basePath: undefined, boxSlug: undefined, onJumpToQuote: undefined, openImageLink: undefined, cardPath: "Porch.doc.card", sendsFrom: null };
   const html = renderToStaticMarkup(React.createElement(MarkdownRenderContext.Provider, { value: render },
     renderers.react(transform(ast, markdocConfig), React, { components: { TodoInline, TodoBlock } })));
   t.check([...html.matchAll(/data-todo-locator="([^"]*)"/g)].map((m) => m[1]).join(" "), "7 7#2 9");

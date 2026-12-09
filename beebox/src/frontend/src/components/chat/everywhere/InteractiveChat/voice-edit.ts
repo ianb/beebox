@@ -60,7 +60,7 @@ function bareWord(word: string): string {
  * The rest keeps its line breaks (diarized text has one per speaker). After
  * a key or control stop (`matchedPhrase` ""), nothing is removed.
  */
-export function withoutSpokenStop(text: string, matchedPhrase: string): string {
+function withoutSpokenStop(text: string, matchedPhrase: string): string {
   const phrase = matchedPhrase.split(/\s+/).map(bareWord).filter((word) => word !== "");
   if (phrase.length === 0) return text;
   const words = [...text.matchAll(/\S+/g)];

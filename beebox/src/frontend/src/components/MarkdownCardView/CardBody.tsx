@@ -122,6 +122,7 @@ export function CardBody({
               outline
               onNavigate={onNavigate}
               basePath={data.path}
+              sendsFrom={data.path}
               // Inline figure embeds: `![](…figure.card)` renders the figure in place.
               components={markdown?.components ?? CARD_EMBED_COMPONENTS}
               {...(markdown === undefined ? {} : { tags: markdown.tags })}

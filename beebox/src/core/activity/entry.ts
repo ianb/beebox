@@ -51,9 +51,17 @@ export function validEntries(raw: readonly unknown[]): ActivityEntryInput[] {
 
 /**
  * Serialize under `MAX_LINE_BYTES`: shorten `detail`, then drop `activity`,
- * then drop `detail`, marking `truncated`. Null when even that does not fit.
+ * then drop `detail`, marking `truncated`. Null when even that does not fit,
+ * and for a `pressed` line that does not fit whole.
  */
 export function serializeLine(line: ActivityLine): string | null {
+  // A card log button's press (`pressed`) is its payload: confirming a line
+  // that lost it would put a check on data the box never kept. It fits whole
+  // or is refused, and the button says it was not logged.
+  if (line.kind === "pressed") {
+    const text = JSON.stringify(line);
+    return Buffer.byteLength(text) < MAX_LINE_BYTES ? `${text}\n` : null;
+  }
   const candidates: ActivityLine[] = [line];
   const detail = line.detail === undefined ? undefined : truncateTitle(line.detail, MAX_DETAIL_CHARS);
   const { activity: _activity, detail: _detail, ...bare } = line;

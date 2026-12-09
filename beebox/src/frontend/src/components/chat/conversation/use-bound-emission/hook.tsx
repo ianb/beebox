@@ -15,6 +15,7 @@ import { PendingHqSends } from "./PendingHqSends";
 import type { ConversationControllerPool } from "../controller-pool/pool";
 import { useBoxConversation } from "../../everywhere/conversation-context/context";
 import { trpc } from "../../../../lib/trpc/client";
+import { markRetriedSent } from "../../../openers/card-presses";
 
 export interface EmissionDispatch {
   (emission: Emission): Promise<Receipt>;
@@ -205,7 +206,11 @@ export function useBoundEmission(opts: {
       onRetry={async (row) => {
         // A restart since the refusal forgets the box's reservation; this tab's receipt restores it.
         if (row.binding.target.kind === "session") await conversation?.ensureReservation(row.binding.target.sessionId);
-        await capture(row.binding)(row.emission);
+        const receipt = await capture(row.binding)(row.emission);
+        // A card press that went through on Retry stops showing as not sent.
+        if (receipt.disposition !== "rejected" && row.emission.fromCard !== undefined) {
+          markRetriedSent({ boxSlug: pool.boxSlug, cardRef: row.emission.fromCard.ref, text: row.emission.text });
+        }
       }}
       onRestore={(row) => { applyRestorePlan(emissionStore.editor, planRestore(emissionStore.get(), row.emission)); }} />}
   </>;

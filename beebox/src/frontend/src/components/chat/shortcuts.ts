@@ -38,7 +38,7 @@ const OVERLAY = "dialog, [role='dialog'], [role='alertdialog'], [aria-modal='tru
  * pointer-opened menu can leave focus on the body or the composer, so the
  * check is on the document, not on the key's target.
  */
-export function overlayOpen(doc: Document): boolean {
+function overlayOpen(doc: Document): boolean {
   return doc.querySelector(OVERLAY) !== null;
 }
 

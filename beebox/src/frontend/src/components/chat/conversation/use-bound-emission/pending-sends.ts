@@ -66,6 +66,8 @@ const emissionSchema = z.object({
   // A legacy row's `hqFallback` is stripped with the other unknown keys: a
   // voice emission without `hqText` is live text either way.
   spokenStart: z.number().optional(), hqText: z.literal(true).optional(), hqService: z.string().optional(),
+  // A card button's press: without it a retried press would go out as plain typed text.
+  fromCard: z.object({ ref: z.string() }).optional(),
 });
 // PendingConversationSend is also the live store API; bind its storage schema
 // to that domain type so either side fails typecheck if their fields drift.
