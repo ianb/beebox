@@ -8,7 +8,8 @@
 //
 // Upstream's standalone files stay out of the copy (UPSTREAM_ONLY): a nested
 // pnpm-workspace.yaml makes pnpm treat dapple/ as a workspace of its own and
-// prunes the monorepo's install. The pin's tree is upstream's tree without them.
+// prunes the monorepo's install. The public site's build and pieces (site/,
+// gallery/) are upstream's alone. The pin's tree is upstream's tree without them.
 //
 // It refuses to start with anything staged or with uncommitted changes in
 // dapple/ (they would be lost or swept into its commit), except after a local
@@ -29,7 +30,7 @@ import { PIN_PATH, UPSTREAM_URL, type Pin } from "./dapple-pin-check.js";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const COPY = path.join(ROOT, "dapple");
 /** Top-level upstream entries the monorepo copy leaves out. */
-const UPSTREAM_ONLY = new Set([".github", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);
+const UPSTREAM_ONLY = new Set([".github", "gallery", "pnpm-lock.yaml", "pnpm-workspace.yaml", "site"]);
 
 class DirtyCopyError extends Error {
   constructor(readonly paths: string[]) {
