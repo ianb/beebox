@@ -264,10 +264,12 @@ authored part is the migration.
   Prose in boxes (chat, notes, Markdown bodies) keeps the old name. Leftovers
   exit 2 with their paths for the repair agent: a figure card naming the old
   runtime whose frontmatter does not parse, and box code or CSS using a style
-  hook by its old prefix. No code reads the old runtime id or specifier: the
-  deploy's migration sweep converts production boxes before they serve again;
-  local boxes convert at the hourly convergence pass, except worktree clones,
-  which need `bbx engine migrate --apply`. Dry run on the local boxes: 2, 74,
+  hook by its old prefix. No code reads the old runtime id or specifier. The
+  deploy's migration sweep converts production boxes during the deploy; a box
+  whose migration fails or leaves work is still reopened (the existing
+  availability policy), and its leftovers go to repair. Local boxes convert at
+  the hourly convergence pass; managed worktree clones and worktree-owned
+  boxes are excluded and need `bbx engine migrate --apply`. Dry run on the local boxes: 2, 74,
   61 and 2 files; applied to a copy of the worktree test box, the converted
   figure card validates.
 - **Known gap (not new):** a packed install (`npm pack` tarball) cannot run
@@ -326,7 +328,7 @@ None.
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
 | An agent edits the pinned copy by hand | Track 3 test | the check refuses the commit, names the update command | clear |
-| A local pin (`"commit": "local"`) reaches `main` | Track 3/4 tests | check refuses; finish preflight runs it | clear |
+| A local pin (`"commit": "local"`) reaches `main` | Track 3 tests | pre-commit and `bin/land` refuse it | clear |
 | An update pins a commit not pushed upstream | Track 4 test | refused | clear |
 | Upstream breaks the monorepo (an API change) | monorepo tests after update | the update commit is ordinary: tests run on it before landing | clear |
 | Upstream builds only inside the monorepo (a monorepo-only import crept in) | upstream CI | CI fails upstream | clear |
@@ -395,8 +397,9 @@ Track 6 rewrote the existing audits' library name with the rest of the text.
 
 ## What will hold this after it ships
 
-- Track 3's check: a pure function with three-case unit tests, run on every
-  commit and at finish.
+- Track 3's check: a pure function with unit tests, run by pre-commit and by
+  `bin/land`. It trusts that the pin's commit has the pin's tree;
+  `bin/dapple-update` derives both from upstream.
 - Upstream CI: proves the library builds and tests alone, on every push.
 - The monorepo's existing figure and smoke tests run on every update commit.
 - Track 6: the migration's test, and `--verify` on each box after rollout.
@@ -416,5 +419,6 @@ Track 6 rewrote the existing audits' library name with the rest of the text.
 
 Tracks 1–3 land in the monorepo with no behavior change. The cutover is one
 landing: upstream created and pushed, then one update commit whose tree
-equals the old directory, plus the `AGENTS.md` rule. Rolling back is
-deleting `UPSTREAM` (the check goes inactive) and editing in place again.
+equals the old directory, plus the `AGENTS.md` rule. Rolling back means
+changing the check (it refuses deleting `UPSTREAM` once `main` has one), then
+deleting the pin and editing in place again.

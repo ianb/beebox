@@ -25,8 +25,12 @@ const NEW_SPECIFIER = "@ianb/dapple";
  */
 const SPECIFIER = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bdeclare\s+module\s+)(["'])@ianbicking\/canvas-loop((?:\/[\w.-]+)*)\2/g;
 
-/** The old figure CSS hooks (`--cl-card-paper`, `.cl-figure`, `data-cl-keys`), renamed `dapple-`. */
-const OLD_HOOK = /--cl-[a-z]|\.cl-[a-z]|\bdata-cl-[a-z]|["'`]cl-[a-z]/;
+/**
+ * The old figure style hooks (`--cl-card-paper`, `.cl-figure`, a `cl-figure`
+ * class-list token, `data-cl-keys`), now `dapple-`. Only the library's own
+ * hook names count, so an unrelated `.cl-client-list` is not flagged.
+ */
+const OLD_HOOK = /(?:--|\.|\bdata-|[\s"'`])cl-(?:figure|stage|canvas|card|button|btn|keys|params?|html|popup|under|trigger|text|toolbar|error|overlay|aspect)\b/;
 
 export type CardPlan =
   | { kind: "unchanged" }

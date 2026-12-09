@@ -7,7 +7,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { planFigureCard, planSource } from "../../../src/scripts/migrate/dapple-rename/plan.js";
+import { planFigureCard, planSource, usesOldHook } from "../../../src/scripts/migrate/dapple-rename/plan.js";
 import { runDappleRename } from "../../../src/scripts/migrate/dapple-rename/run.js";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 
@@ -65,6 +65,12 @@ void test("A box converts once and verifies.", async (t) => {
 // A malformed figure card naming the old runtime, and box CSS using an old
 // style hook, are left for the repair agent with their paths; the valid card
 // and the `.mjs` helper beside them are still converted.
+void test("Only the library's own style hook names are leftovers.", (t) => {
+  t.check(usesOldHook("<div className=\"frame cl-figure\" />"), true);
+  t.check(usesOldHook(".cl-client-list { color: red; }"), false);
+  t.end();
+});
+
 void test("Leftover work exits 2 with its paths; the rest converts.", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
