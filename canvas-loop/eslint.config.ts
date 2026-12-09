@@ -1,4 +1,4 @@
-import { vibeCheck } from "@ianbicking/personal-vibe-check/eslint";
+import { vibeCheck } from "./src/lint/preset.ts";
 // Self-host the TEA plugin through the package's own "./eslint" export (the
 // exports map, not a relative path) — proving the subpath resolves.
 import teaPlugin from "@ianbicking/canvas-loop/eslint";

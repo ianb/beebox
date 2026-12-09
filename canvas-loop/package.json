@@ -68,7 +68,7 @@
   },
   "scripts": {
     "cli": "../bin/with-gpu node --import tsx src/headless/cli/main.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p src/browser/tsconfig.json && tsc --noEmit -p src/react/tsconfig.json && tsc --noEmit -p src/dev-demo/tsconfig.json && tsc --noEmit -p src/exports/tsconfig.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/browser/tsconfig.json && tsc --noEmit -p src/react/tsconfig.json && tsc --noEmit -p src/dev-demo/tsconfig.json && tsc --noEmit -p src/exports/tsconfig.json && tsc --noEmit -p src/lint/tsconfig.json",
     "lint": "eslint .",
     "test": "TSX_TSCONFIG_PATH=src/react/tsconfig.json node --import tsx --test --test-timeout=120000 \"test/**/!(*.gpu).test.ts\" \"test/**/*.test.tsx\" && TSX_TSCONFIG_PATH=src/react/tsconfig.json ../bin/with-gpu node --import tsx --test --test-timeout=120000 --test-concurrency=1 \"test/**/*.gpu.test.ts\"",
     "build:playground": "node --import tsx src/browser/build.ts",
@@ -91,7 +91,6 @@
     }
   },
   "devDependencies": {
-    "@ianbicking/personal-vibe-check": "workspace:*",
     "@types/node": "^24.0.0",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
@@ -99,12 +98,21 @@
     "@webgpu/types": "0.1.74",
     "esbuild": "0.25.12",
     "eslint": "^9.39.2",
+    "eslint-plugin-default": "1.1.0",
+    "eslint-plugin-error": "1.3.0",
+    "eslint-plugin-import-x": "4.16.2",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-security": "3.0.1",
+    "eslint-plugin-unicorn": "63.0.0",
     "linkedom": "^0.18.12",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "sharp": "0.35.3",
     "tsx": "^4.23.15",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "8.59.4"
   },
   "license": "MIT"
 }

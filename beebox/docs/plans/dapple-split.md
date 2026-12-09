@@ -1,6 +1,6 @@
 ---
 title: "Break canvas-loop out as its own repo (dapple), examples included"
-status: draft
+status: active
 workstream: canvas-brushes
 issues: []
 ---
