@@ -1,5 +1,6 @@
 /**
- * Hourly full-suite run on pinned `main`; mechanism D of
+ * Nightly full-suite run on pinned `main` (an hourly tick that runs only
+ * inside `NIGHT_WINDOW`); mechanism D of
  * plan:change-based-test-selection. It runs in a detached
  * worktree, triages red files, bisects only landings that can reach the
  * failing file through the import graph, and files issues from the main
@@ -22,7 +23,7 @@ import { appendLedgerRecord, readRecords } from "../../bin/test-ledger.js";
 import { hashFileset, ledgerPaths } from "../../bin/test-ledger-lib.js";
 import { acquireFullRun, lockDir } from "../../bin/test-locks.js";
 import type { Batch } from "./attribution.js";
-import { TIERS, batchExit, completionMarker, tierProducedResults, workstreamOf } from "./lib.js";
+import { NIGHT_WINDOW, TIERS, batchExit, completionMarker, inNightWindow, tierProducedResults, workstreamOf } from "./lib.js";
 import { batchSlowdown, durationHistories, runIsUntrusted } from "./trust.js";
 import { readBatch } from "./batch.js";
 import { holdCondition, raiseCondition, report, resolveAll } from "./reporting.js";
@@ -134,6 +135,11 @@ async function markComplete(input: { batch: Batch; runs: SuiteRun[] }): Promise<
 
 async function main(): Promise<void> {
   await assertMainCheckout();
+  if (!DRY_RUN && !inNightWindow(new Date())) {
+    process.stdout.write(`full-suite: outside the ${String(NIGHT_WINDOW.startHour)}:00–${String(NIGHT_WINDOW.endHour)}:00 window; skipping.\n`);
+    await report(["done"]);
+    return;
+  }
   const batch = await readBatch();
   const pending = DRY_RUN ? {} : await readPending();
 
