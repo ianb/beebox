@@ -89,3 +89,20 @@ while the AX tree at `draft-theme` has that heading. A re-run walked clean.
 
 Artifacts: `beebox/test/tours/.artifacts/card-themes/2026-12-02T22-33-19-256Z/`,
 `beebox/test/tours/.artifacts/system-themes/2026-12-02T22-34-36-986Z/`.
+
+## 2026-12-09 (tour check run 20261209-162419)
+
+Same two misses at both viewports, after the theme-tour fixtures were
+installed:
+
+- `card-themes`: "saved stock persists after returning to Properties"
+  fails at `saved-post-it`, and both passes abort there with
+  `Could not resolve button "Use default"`. The `saved-post-it` screenshot
+  shows "Use default" on screen with the "Change" disclosure open.
+- `system-themes`: heading "System theme" (level 4) and button "Use box
+  default" not found on the landmark Properties face. The screenshot shows
+  that face without a System theme section.
+
+Artifacts: `beebox/test/tours/.artifacts/card-themes/2026-12-09T22-33-35-581Z/`
+and `beebox/test/tours/.artifacts/system-themes/2026-12-09T22-34-26-278Z/`.
+No landing this week changed the Properties face.
