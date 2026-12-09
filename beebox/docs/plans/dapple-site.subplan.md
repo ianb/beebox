@@ -25,6 +25,18 @@ No design section: the site is outside the box and changes nothing a box
 user meets. What it shows is the boxholder's pick of finished pieces. The
 page rules below cover what a visitor sees when a page cannot run.
 
+## As built (2026-12-09)
+
+The boxholder's feedback took the first release past the smallest version:
+each piece has its own page, `gallery/<slug>.html` (a bar, the live sketch
+or its still, and the piece's `about.md` rendered from Markdown). The
+gallery shows that page in a dialog over the grid and puts the page's URL
+in the address bar, so a page opened alone looks the same. The "custom
+gallery page shell" deferred below is therefore built. Call of Cthulhu is a
+page piece with its own build script. Code lives on the `site` branch of
+ianb/dapple; publishing (merge to `main`, enabling Pages) waits for the
+boxholder's yes.
+
 ## Smallest fix and budget
 
 First release (cross-model review, 2026-12-09): a hand-written front page,
