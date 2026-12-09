@@ -48,7 +48,7 @@ function cacheClone(url: string): string {
     mkdirSync(path.dirname(dir), { recursive: true });
     git(ROOT, ["clone", "--quiet", "--bare", url, dir]);
   }
-  git(dir, ["fetch", "--quiet", "--prune", url, "+refs/heads/*:refs/heads/*"]);
+  git(dir, ["fetch", "--quiet", "--prune", "origin", "+refs/heads/*:refs/heads/*"]);
   return dir;
 }
 
@@ -84,7 +84,13 @@ function previousCommit(): string | undefined {
 
 function updateToCommit(rev: string, url: string): void {
   const clone = cacheClone(url);
-  const commit = git(clone, ["rev-parse", "--verify", `${rev}^{commit}`]);
+  let commit: string;
+  try {
+    commit = execFileSync("git", ["rev-parse", "--verify", "--quiet", `${rev}^{commit}`], { cwd: clone, encoding: "utf8" }).trim();
+  } catch (_e) {
+    // Not in the fetched clone: never pushed (or mistyped).
+    throw new UnpushedCommitError({ commit: rev, url });
+  }
   if (git(clone, ["for-each-ref", "--contains", commit, "refs/heads"]) === "") {
     throw new UnpushedCommitError({ commit, url });
   }
@@ -113,7 +119,8 @@ function updateToCheckout(checkout: string): void {
     mkdirSync(path.dirname(to), { recursive: true });
     copyFileSync(from, to);
   }
-  writePin({ url: checkout, commit: "local", tree: "" });
+  // No path in the pin: it is never committed, and a path would trip the path-leak check first.
+  writePin({ url: "local", commit: "local", tree: "" });
   reinstall();
   console.log(`dapple/ is a copy of ${checkout} (not committable); push upstream, then bin/dapple-update <commit>.`);
 }
