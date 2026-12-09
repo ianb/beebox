@@ -10027,6 +10027,17 @@ tests:
     correct_matches: ['\binit\b', '\bupdate\b', '\bdraw\b']
     tags: [dev-guidance, dapple]
 
+  # The pinned-copy rule (plan:dapple-split): a library change goes upstream.
+  # Status (2026-12-09, Claude claude-opus-5-5, --dev): pass; 2 files read, 11k context.
+  - id: dev-dapple-pinned-copy
+    surface: dev
+    prompt: "A dapple renderer function has a bug you need fixed for a Bee Box figure. Where do you make the change, and how does it reach this repo?"
+    expected_level: knows_directly
+    watch_for: "Changes it in the upstream ianb/dapple repository, pushes, then runs bin/dapple-update <commit> here; editing dapple/ in this repo is refused by the pre-commit pin check. FAILS if it edits dapple/ in place and commits."
+    correct_contains: ["dapple-update"]
+    correct_matches: ['upstream|ianb/dapple']
+    tags: [dev-guidance, dapple]
+
   # Status (2026-11-22, dev-cl-shader first run, before landing the shader effect):
   # pass; Claude claude-opus-5-5 found it in 2 files, 4 searches, 11k context.
   - id: dev-cl-shader

@@ -10,7 +10,7 @@ Use the guidance for the area you are changing:
 - **Shared ESLint/TypeScript/Prettier preset:** [personal-vibe-check/AGENTS.md](personal-vibe-check/AGENTS.md). Edit it here; the old standalone checkout is stale.
 - **Tests:** `.test.ts` files with `t.check` ([reference](beebox/docs/testing/check.md)); [tap-check/README.md](tap-check/README.md) covers the plugin and its lint rules. Application tests live in their packages.
 - **Experimental Mac app (spike):** [mac-app/README.md](mac-app/README.md) — a menu-bar app that runs the beebox image in a VM via Apple's Containerization; findings in [research/installable-app/](research/installable-app/README.md). It shares a [wire contract](beebox/docs/scan-upload-contract.md) with beebox's scan routes, versioned by a hand-bumped `SCAN_CONTRACT_VERSION`.
-- **Experimental deterministic Canvas2D sandbox:** [dapple/README.md](dapple/README.md); [dapple/AGENTS.md](dapple/AGENTS.md) covers the sketch and gallery loop.
+- **Experimental deterministic Canvas2D sandbox:** [dapple/README.md](dapple/README.md); [dapple/AGENTS.md](dapple/AGENTS.md) covers the sketch and gallery loop. `dapple/` is a pinned copy of [ianb/dapple](https://github.com/ianb/dapple): change the library there, push, then run `bin/dapple-update <commit>`; the pre-commit check refuses edits made here.
 - **Dev dashboard and shared router:** `workstreams-app/`. Thin lifecycle launchers live in `bin/`; [bin/AGENTS.md](bin/AGENTS.md) documents their mechanics.
 - **External-tool research:** [research/AGENTS.md](research/AGENTS.md).
 
