@@ -1,5 +1,5 @@
 ---
-title: "Break canvas-loop out as its own repo (dapple), with a separate examples repo"
+title: "Break canvas-loop out as its own repo (dapple), examples included"
 status: draft
 workstream: canvas-brushes
 issues: []
@@ -39,7 +39,7 @@ ordinary files at the path everything already reads.
 
 **Chosen design:** that, plus what makes the new repository build on its own
 (Tracks 1–2), the copy mechanics (Tracks 3–4), the cutover (Track 5), and
-later the rename (Track 6) and a minimal examples repository (Track 7).
+later the rename (Track 6) and a minimal examples folder (Track 7).
 
 **Estimate** (additions plus deletions):
 
@@ -49,7 +49,7 @@ later the rename (Track 6) and a minimal examples repository (Track 7).
 | Tracks 3–4, pinned copy, guard | 250–350 | 120 | none |
 | Track 5, cutover | 50 | 80 | none |
 | Track 6, rename | depends on the scope chosen; see the track | | |
-| Track 7, examples repo | 200–300, in its own repo | 60 | built pages |
+| Track 7, examples folder | 200–300, upstream | 60 | built pages |
 
 Track 6 at its full scope (new directory, new package name, new box-doc
 names) is a **BIG CHANGE** on mechanical churn: 513 backticked
@@ -152,7 +152,7 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
 - **update** — one run of `bin/dapple-update <rev>`: fetch, replace the
   pinned copy, write the pin, commit. Not a sync in either direction; nothing
   flows from the monorepo to upstream.
-- **examples repo** — `ianb/dapple-examples`: showcase sketches. Not the
+- **examples** — `examples/` in `ianb/dapple`: showcase sketches. Not the
   library's own `src/examples` (documented examples, which stay upstream).
 - **runtime id** — a figure card's `runtime:` value (`FigureRuntime`). Not
   the package name; stays `canvas-loop`.
@@ -249,7 +249,8 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
 
 - **What:**
   1. `git filter-repo --subdirectory-filter canvas-loop` on a fresh clone;
-     add upstream-only files (README saying where it is developed, LICENSE,
+     add upstream-only files (README saying where it is developed, an MIT
+     LICENSE file matching `canvas-loop/package.json`'s `"license": "MIT"`,
      `.gitattributes` with the two fixture lines from the monorepo's
      `.gitattributes:11-12`, a pinned toolchain via `packageManager` and
      `engines`, the standalone lockfile made in that clean checkout, the
@@ -266,7 +267,8 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
      "canvas-loop/ is a pinned copy; change it upstream".
 - **Depends on:** the monorepo is public (`gh repo view ianb/beebox`:
   `"visibility":"PUBLIC"`), so the extracted history exposes nothing new;
-  `ianb/dapple` does not exist yet (`gh repo view`: "Could not resolve").
+  `ianb/dapple` exists, public and empty, created by the boxholder
+  2026-12-08; pushing to it still needs the boxholder's yes.
 - **First chunk:** step 1 into a scratch directory; check the commit count
   (486 commits touch `canvas-loop`) and that its tree equals
   `HEAD:canvas-loop`; nothing pushed.
@@ -303,15 +305,23 @@ the old directory name keeps confusing agents. The runtime id stays
 `canvas-loop` in every scope: a card migration for one enum value buys
 nothing a person sees.
 
-### Track 7 — the examples repository (minimal first)
+### Track 7 — examples in the dapple repository (minimal first)
 
-- **What:** `ianb/dapple-examples` with the sketches the boxholder picks
-  from a candidate list, a README, upstream pinned as a git submodule, and one
-  build command that writes a page per sketch (`cli page --out`, Track 2)
-  plus a still. No hosted site yet.
+- **What:** an `examples/` folder in `ianb/dapple` (boxholder decision,
+  2026-12-08; one repository, so the examples always build against the
+  library beside them) with the sketches the boxholder picks from a
+  candidate list, a README, and one build command that writes a page per
+  sketch (`cli page --out`, Track 2) plus a still. Commit sketch sources and
+  small assets only; pages and stills are build output, never committed.
+  Size: the library's tracked files are about 10 MB and its extracted
+  history about 11 MB; a sketch is 10–40 KB, so about 30 examples add 1–2 MB.
+  Large assets (photos, audio, fonts) are the signal to reconsider a
+  separate repository. No hosted site yet. Upstream CI builds every example
+  page on each push.
 - **Then, if the boxholder wants a gallery:** an index of stills, each
-  linking to its live page, served by a Cloudflare Pages project from
-  committed built files (rendering needs a GPU; Pages' builders have none).
+  linking to its live page, built on this machine (stills need a GPU;
+  Pages' builders have none) and uploaded to a Cloudflare Pages project by
+  direct upload, so built files stay out of git.
   A page that cannot mount (no `navigator.gpu`, or a mount failure,
   `canvas-loop/src/browser/live-page.ts:73`) shows its still and a note. The
   address is a boxholder decision.
