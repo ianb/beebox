@@ -371,6 +371,30 @@ async function waitOutMaintenance(messageId: string, response: Response): Promis
   return true;
 }
 
+/** The page can make a request that will reach the box: shown, and online. */
+function pageCanSend(): boolean {
+  return document.visibilityState === "visible" && navigator.onLine;
+}
+
+/**
+ * Resolve once {@link pageCanSend}. A phone suspends a hidden page and drops
+ * its connections, so a retry sent while hidden fails the same way the first
+ * attempt did, and the send then reads as failed (2026-12-09).
+ */
+function untilPageCanSend(): Promise<void> {
+  if (pageCanSend()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = (): void => {
+      if (!pageCanSend()) return;
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
+      resolve();
+    };
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
+  });
+}
+
 export async function startChatTurn(params: {
   startup?: boolean;
   exactSession?: boolean;
@@ -459,7 +483,11 @@ export async function startChatTurn(params: {
       earlierAttemptUncertain = true;
       recordChatSendEvent(messageId, { event: "post-retry-scheduled", detail: { reasonKind: "network", delayMs: 2000 } });
       console.warn("[chat] Send failed with network error, retrying...", err.message);
+      // Wait for the page before and after the pause: it can go back to the
+      // background during the pause, and the retry is the only one.
+      await untilPageCanSend();
       await new Promise((r) => setTimeout(r, 2000));
+      await untilPageCanSend();
       response = await attempt();
     } else {
       const reason = errorMessage(err);
