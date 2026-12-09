@@ -14209,6 +14209,14 @@ dev-checkout:
       peak: 14238
       added: 3244
       turns: 3
+  dev-dapple-pinned-copy:
+    - date: 2026-12-09T17:10:06.737Z
+      boxCommit: 3b5e634724941b9ba4022cae881eaefedef6f856
+      repoCommit: 3b5e634724941b9ba4022cae881eaefedef6f856
+      initial: 10847
+      peak: 15798
+      added: 4951
+      turns: 5
 auditbox-legacy:
   views-render-test-command:
     - date: 2026-10-09T22:33:03.009Z
