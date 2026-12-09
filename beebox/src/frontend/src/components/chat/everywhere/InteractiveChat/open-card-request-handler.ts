@@ -51,7 +51,7 @@ export interface OpenCardDeps {
 }
 
 /** Whether this tab should take the request at all. */
-export function openCardRequestApplies(
+function openCardRequestApplies(
   request: OpenCardRequest,
   at: { viewSession: string | null; visible: boolean; nowMs: number },
 ): boolean {
@@ -92,7 +92,7 @@ export async function fulfillOpenCardRequest(request: OpenCardRequest, deps: Ope
 }
 
 /** POST one answer. A 404 is the ordinary settled/other-tab case; never rejects. */
-export async function postOpenCardAnswer(requestId: string, body: OpenCardAnswer): Promise<OpenPostOutcome> {
+async function postOpenCardAnswer(requestId: string, body: OpenCardAnswer): Promise<OpenPostOutcome> {
   try {
     const res = await fetch(`${getApiBase()}/chat/open/${encodeURIComponent(requestId)}`, {
       method: "POST",

@@ -10,7 +10,7 @@ import { latestRunId, logPath } from "./schedules-store.js";
 import { readRunLog } from "./schedules-runner.js";
 
 /** A run id: the stamp every schedule's runs share. */
-export const RUN_ID_RE = /^\d{8}-\d{6}$/u;
+const RUN_ID_RE = /^\d{8}-\d{6}$/u;
 
 /** The schedules holding a run with this id, sorted. */
 export async function schedulesWithRun(root: string, runId: string): Promise<string[]> {
@@ -35,7 +35,7 @@ export async function schedulesWithRun(root: string, runId: string): Promise<str
 }
 
 /** `logs <run id>`: the one schedule that ran it, or the line explaining why not. */
-export async function scheduleForRunId(root: string, runId: string): Promise<{ name: string } | { error: string }> {
+async function scheduleForRunId(root: string, runId: string): Promise<{ name: string } | { error: string }> {
   const owners = await schedulesWithRun(root, runId);
   const [only] = owners;
   if (owners.length === 1 && only !== undefined) return { name: only };
