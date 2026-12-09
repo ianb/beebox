@@ -48,3 +48,24 @@ void test("A retry waits for the page to be shown, even when it hides again duri
   const turn = await sending;
   t.check({ posts, turnId: turn.turnId }, { posts: ["hidden", "visible"], turnId: "turn-1" });
 });
+
+// A connection can also drop after the box answered, while the page reads the
+// answer. That read fails with the same TypeError, so it gets the same retry
+// with the same message id, and the box deduplicates the second POST:
+void test("A lost answer body is retried like a lost request", async (t) => {
+  const realFetch = globalThis.fetch;
+  const ids: unknown[] = [];
+  globalThis.fetch = async (_url, init) => {
+    ids.push(JSON.parse(String(init?.body))["messageId"]);
+    if (ids.length === 1) {
+      // A browser rejects the read with TypeError ("Load failed" in Safari);
+      // happy-dom's own stream error is a DOMException, so the read is stubbed.
+      return Object.assign(new Response(null, { status: 200 }), { json: () => Promise.reject(new TypeError("Load failed")) });
+    }
+    return new Response(JSON.stringify({ deduplicated: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  t.teardown(() => { globalThis.fetch = realFetch; });
+
+  const turn = await startChatTurn({ session: "00000000-0000-4000-8000-000000000001", message: "hi", messageId: "m-body" });
+  t.check({ ids, turn }, { ids: ["m-body", "m-body"], turn: { deduplicated: true } });
+});

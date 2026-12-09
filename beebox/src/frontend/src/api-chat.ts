@@ -473,12 +473,17 @@ export async function startChatTurn(params: {
     return response;
   };
 
-  let response: Response;
+  // The body is read inside the retry boundary: a connection that drops after
+  // the headers (a page going to the background) rejects the read with the
+  // same TypeError as a failed fetch, and the box may have recorded the send.
+  // A malformed body is a SyntaxError and is not retried.
+  const attemptAndRead = async (): Promise<unknown> => (await attempt()).json();
+  let body: unknown;
   try {
-    response = await attempt();
+    body = await attemptAndRead();
   } catch (err) {
     // Retry once on network errors (not HTTP errors — those already threw above).
-    // fetch() throws TypeError on network failure.
+    // fetch() and a body read throw TypeError on network failure.
     if (err instanceof TypeError) {
       earlierAttemptUncertain = true;
       recordChatSendEvent(messageId, { event: "post-retry-scheduled", detail: { reasonKind: "network", delayMs: 2000 } });
@@ -488,7 +493,7 @@ export async function startChatTurn(params: {
       await untilPageCanSend();
       await new Promise((r) => setTimeout(r, 2000));
       await untilPageCanSend();
-      response = await attempt();
+      body = await attemptAndRead();
     } else {
       const reason = errorMessage(err);
       recordChatSendEvent(messageId, { event: "post-error", detail: { reasonKind: chatSendReasonKind(reason) } });
@@ -496,7 +501,7 @@ export async function startChatTurn(params: {
     }
   }
 
-  const parsed = chatTurnStartSchema.safeParse(await response.json());
+  const parsed = chatTurnStartSchema.safeParse(body);
   if (!parsed.success) {
     recordChatSendEvent(messageId, { event: "post-error", detail: { reasonKind: "malformed-response" } });
     const detail = `Chat send returned a malformed response: ${parsed.error.message}`;
