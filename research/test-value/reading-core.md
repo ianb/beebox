@@ -235,7 +235,7 @@ Source: `src/schemas.ts` `getCardTypes`, `templates-registry.ts`, `schemas/intak
 - Intake job ×2 (default priority; `connector` + `low`) — R2 (job-card format the reactor reads) + R8 (key order); the second is R1 for the optional `connector` line.
 - Webpage ×2 — R2; second R1 (optional `siteName`/`frozen` emitted only when set).
 - Figure `safeParse(...).success` → true; missing `entry` → false — R7 (zod required field) / R5.
-- Figure template p5js text — R2+R8. Canvas-loop params text — W2 ("`size` … warning on every mount"), R1.
+- Figure template p5js text — R2+R8. Dapple params text — W2 ("`size` … warning on every mount"), R1.
 - "The generated card validates against the schema" `parsed.fields.runtime` → "three" — R1 (template/schema agreement) but a weak projection (the parse not throwing is the claim; one field is checked).
 - Why: yes 5, partly 3, no 4. Weak: 2.
 - Counts: W2 2, W3 11 | R1 5, R2 5, R5 3, R6 1, R7 1, R8 3.

@@ -36,7 +36,7 @@ the checklist lives. Opening the skill is the least attractive of its options.
 `bbx-guide-schemas` and `bbx-guide-testing` have the same shape.
 
 Description lengths across `.claude/skills/*/SKILL.md`, longest first:
-`canvas-loop-sketch` 574, `bbx-prompt-review` 536, `bbx-guide-schemas` 519,
+`dapple-sketch` 574, `bbx-prompt-review` 536, `bbx-guide-schemas` 519,
 `bbx-context` 490, `launch-worktree-session` 460, `bbx-guide-testing` 446,
 `bbx-debug` 438, `bbx-codehealth` 433, `bbx-guide-api` 410, `bbx-frontend` 394,
 `bbx-migration` 393, `codex` 335, `skill-creator` 333, `bbx-plan` 293,

@@ -54,14 +54,14 @@ modules.
 | `personal-vibe-check/rules/test/restrict-component-classes.test.mjs` | 370 |
 | `personal-vibe-check/rules/restrict-component-classes.mjs` | 301 |
 | `personal-vibe-check/bin/vibe-init.mjs` | 250 |
-| `canvas-loop/src/eslint/index.mjs` | 215 |
+| `dapple/src/eslint/index.mjs` | 215 |
 | `beebox/src/frontend/eslint.config.mjs` | 175 |
 | `beebox/scripts/build-cli.mjs` | 133 |
 | `personal-vibe-check/bin/vibe-check.mjs` | 128 |
 | `beebox/eslint.config.mjs` | 102 |
-| `canvas-loop/test/tea-lint.test.mjs` | 78 |
+| `dapple/test/tea-lint.test.mjs` | 78 |
 
-`canvas-loop/src/eslint/index.mjs` is a published subpath export, so check how
+`dapple/src/eslint/index.mjs` is a published subpath export, so check how
 consumers resolve it before moving.
 
 ## Why the preset is the one worth doing first

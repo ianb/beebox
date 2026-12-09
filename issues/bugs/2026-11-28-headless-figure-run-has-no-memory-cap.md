@@ -8,11 +8,11 @@ discovered-by: human
 discovered-in: worktree-canvas-brushes — a figure card on production failed to load its module and a chat message stayed queued (2026-11-28)
 ---
 
-On production (3.8 GB RAM, 4 GB swap, 3 cores), a headless render of a large canvas-loop figure (350 frames) grew to 1.4 GB resident. The box hit its cgroup `MemoryHigh` (2G) with swap capped at 512M, so it never reached `MemoryMax`. Every process in the box sat in reclaim for an hour, and chat turns and figure module requests stalled.
+On production (3.8 GB RAM, 4 GB swap, 3 cores), a headless render of a large dapple figure (350 frames) grew to 1.4 GB resident. The box hit its cgroup `MemoryHigh` (2G) with swap capped at 512M, so it never reached `MemoryMax`. Every process in the box sat in reclaim for an hour, and chat turns and figure module requests stalled.
 
 ## Shipped
 
-`bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and stops the child when the box nears `memory.high`. `run-one` refuses a call that did not come from `runFigureJob`. See [canvas-loop memory plan](../../beebox/docs/plans/canvas-loop-memory.md) (Outcome section). The guard is best-effort and was tested only against fake cgroup trees, not a live Linux cgroup.
+`bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and stops the child when the box nears `memory.high`. `run-one` refuses a call that did not come from `runFigureJob`. See [dapple memory plan](../../beebox/docs/plans/dapple-memory.md) (Outcome section). The guard is best-effort and was tested only against fake cgroup trees, not a live Linux cgroup.
 
 ## Open human decisions
 

@@ -23,6 +23,7 @@ import {
   TIERS,
   batchExit,
   bisect,
+  inNightWindow,
   bisectStep,
   classifyFailure,
   completionMarker,
@@ -46,6 +47,14 @@ import { renderEnvironmentAlert } from "./alerts.js";
 
 const log = (entries: Array<[string, string]>): string =>
   entries.map(([commit, subject]) => `${commit}${FS}${subject}${RS}`).join("\n");
+
+test("the suite runs only from 2:00 to 6:00 local time", () => {
+  const at = (hour: number, minute: number): boolean => inNightWindow(new Date(2026, 11, 9, hour, minute));
+  assert.deepEqual(
+    [at(1, 59), at(2, 0), at(5, 59), at(6, 0), at(14, 0)],
+    [false, true, true, false, false],
+  );
+});
 
 test("parseLandings reads the first-parent log, oldest first", () => {
   const raw = log([

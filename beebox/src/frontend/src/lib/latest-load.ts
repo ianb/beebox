@@ -1,5 +1,5 @@
 /**
- * The figure module's request token (plan:canvas-loop-tiles, Track 3): a
+ * The figure module's request token (plan:dapple-tiles, Track 3): a
  * figure reloads its module on mount, on an edit and on a reconnect, and the
  * loads can finish out of order. Only the latest load may set the module, the
  * notice or the loading state, so a module never runs beside still images

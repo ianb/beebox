@@ -684,7 +684,7 @@ candidate to reuse.
   the principles) and splits by unit; `src/server/` likewise.
   `workstreams-app/test/` already mirrors and adopts rule 8's file-for-file
   form.
-- **`beebox-clerk/`, `scan-uploader/`, `agent-doctest/`, `canvas-loop/`**:
+- **`beebox-clerk/`, `scan-uploader/`, `agent-doctest/`, `dapple/`**:
   the rules apply; none has a directory over 31 files today, and
   `scan-uploader/src` is one file by contract (single-file client). No action
   from this plan.

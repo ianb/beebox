@@ -1,6 +1,6 @@
 # Oil stroke rendering: how tools and papers make paint read as paint
 
-Dated snapshot, 2026-11-23. Research for canvas-loop's oil brush (plan `beebox/docs/plans/canvas-loop-oil-paint-effects.md`, workstream canvas-brushes), after prototype round 3 (`scratch/oil-plan/round3/NOTES.md`). The boxholder's verdict on round 3: "definitely better, but not better enough". This note surveys how tools and papers render thick oil strokes. It tests one hypothesis with an offline experiment: a shared color-and-height canvas lit once is the missing piece. It ends with a ranked recommendation for the next prototype.
+Dated snapshot, 2026-11-23. Research for dapple's oil brush (plan `beebox/docs/plans/dapple-oil-paint-effects.md`, workstream canvas-brushes), after prototype round 3 (`scratch/oil-plan/round3/NOTES.md`). The boxholder's verdict on round 3: "definitely better, but not better enough". This note surveys how tools and papers render thick oil strokes. It tests one hypothesis with an offline experiment: a shared color-and-height canvas lit once is the missing piece. It ends with a ranked recommendation for the next prototype.
 
 All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with URL and license. Most tool images are copyrighted and kept as reference only.
 
@@ -103,7 +103,7 @@ Ranking for our case, judged from the reference, the tools and the experiment:
 
 ## Candidates and cost
 
-S is a few days in the prototype, M about a week, L more than a week. Files are under `canvas-loop/src/`.
+S is a few days in the prototype, M about a week, L more than a week. Files are under `dapple/src/`.
 
 | # | Technique | What it buys against the reference | Cost | Files |
 |---|---|---|---|---|
@@ -178,7 +178,7 @@ The relief strength and the height function are as in round 3, rescaled to 0.2â€
 - Seams: render the demo with a tile boundary through it and run `cli diff` against a single-layer render.
 - A second frame still redraws nothing.
 
-**Plan impact.** This revises Track 2 of `canvas-loop-oil-paint-effects.md`. Relief moves from "baked per stroke" to "height per tile, lit at the tile". The plan's "Could this be simpler?" objection to a shared height field rested on lit groups re-lowering every frame. A fixed-light pass at tile time avoids that. Track 1 (paint body) is unchanged apart from the blunt-end retune.
+**Plan impact.** This revises Track 2 of `dapple-oil-paint-effects.md`. Relief moves from "baked per stroke" to "height per tile, lit at the tile". The plan's "Could this be simpler?" objection to a shared height field rested on lit groups re-lowering every frame. A fixed-light pass at tile time avoids that. Track 1 (paint body) is unchanged apart from the blunt-end retune.
 
 ## Dispositions
 

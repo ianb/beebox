@@ -218,7 +218,7 @@ sees a half-copied source tree, and rollback becomes a symlink switch.
   and switches inside activation.
 - **Direction:**
   1. One `SHIPPED` array names the members (`personal-vibe-check tap-check
-     canvas-loop beebox package.json pnpm-workspace.yaml .npmrc
+     dapple beebox package.json pnpm-workspace.yaml .npmrc
      pnpm-lock.yaml patches`). The upload loop and `prepare` both read it.
      Stale stage entries (`agent-doctest` today) are no longer copied into
      the live tree. (`browse`, `site` and `workstreams-app` in `/opt/beebox`

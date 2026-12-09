@@ -284,7 +284,7 @@ reading behavior and must not open a composer unless asked.
 the pure functions; the static render in `boot.container.doctest.md` shows the
 toggle for a store scope and not for `apps/`. There is no DOM
 implementation available to this package's tests (`linkedom` is declared only
-by `canvas-loop`), so the heading lookup and the click path are checked by hand
+by `dapple`), so the heading lookup and the click path are checked by hand
 (see What will hold this).
 
 ### Track 4 — Docs

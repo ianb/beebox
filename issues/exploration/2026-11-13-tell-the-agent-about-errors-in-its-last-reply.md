@@ -45,7 +45,7 @@ The developer re-raised this after a real case. A chat reply opened a lesson
 plan whose figure did not run. The figure card showed "This figure is being
 updated. It will be back soon." That text suggests a migration will fix the
 figure, but nothing was running and nothing would run: a figure written for
-the earlier canvas-loop stays broken until an agent rewrites it. The agent
+the earlier dapple stays broken until an agent rewrites it. The agent
 that wrote the reply never learned of the failure.
 
 New direction from the developer:

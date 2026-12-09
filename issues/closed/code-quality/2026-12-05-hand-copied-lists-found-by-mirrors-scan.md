@@ -67,5 +67,5 @@ deriving from one source, or record why the copy differs on purpose.
   the original. `overview.md` embeds the SVGs under `figures/`.
 
 Not actionable from the same scan: exhaustive `switch (n.kind)` visitors in
-`canvas-loop/src/gpu/`, per-tool tables keyed by tool name, and generated
+`dapple/src/gpu/`, per-tool tables keyed by tool name, and generated
 files that copy their source.

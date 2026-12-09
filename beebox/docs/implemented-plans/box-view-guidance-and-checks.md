@@ -639,7 +639,7 @@ a composition check and 0 uses of Temporal.
 ### Track 5 — The motion bullet, after the global reduced-motion rule
 
 - **What.** Shorten `files.ts:225-226` to: "Animation driven by script
-  (`requestAnimationFrame`, a canvas loop, a timer) stops when
+  (`requestAnimationFrame`, a dapple, a timer) stops when
   `matchMedia("(prefers-reduced-motion: reduce)").matches`. The app stops
   CSS animations and transitions for a person who asks for reduced motion."
 - **Why.** The sibling plan `ui-primitives-dedup` adds a global

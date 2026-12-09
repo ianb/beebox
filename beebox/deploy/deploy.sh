@@ -534,9 +534,9 @@ RSYNC_OPTS=(-az --delete
 # Sync monorepo packages FROM THE BUILD CHECKOUT. These are pnpm workspace
 # members linked via `workspace:*` deps, so they must all be present alongside
 # beebox on the server for the root `pnpm install` to resolve.
-# personal-vibe-check, tap-check and canvas-loop are devDeps of beebox (the
+# personal-vibe-check, tap-check and dapple are devDeps of beebox (the
 # server install is non-prod because the runtime uses tsx, itself a devDep).
-# canvas-loop is also inlined into dist/cli.mjs (`bbx figure run`); syncing it
+# dapple is also inlined into dist/cli.mjs (`bbx figure run`); syncing it
 # keeps the frozen workspace install resolvable and the tsx fallback working.
 # browse/agent-browser-typed are deliberately NOT synced — they're dev-only
 # tooling and a partial workspace installs fine (pnpm ignores absent members).
@@ -547,7 +547,7 @@ RSYNC_OPTS=(-az --delete
 # workspace-root files below, and patches/. The server builds each release
 # from exactly this list (deploy-releases `prepare`), so an entry the stage
 # still holds from an older deploy never reaches the live tree.
-SHIPPED_DIRS=(personal-vibe-check tap-check canvas-loop beebox)
+SHIPPED_DIRS=(personal-vibe-check tap-check dapple beebox)
 SHIPPED_FILES=(package.json pnpm-workspace.yaml .npmrc pnpm-lock.yaml)
 SHIPPED=("${SHIPPED_DIRS[@]}" "${SHIPPED_FILES[@]}" patches)
 for repo in "${SHIPPED_DIRS[@]}"; do

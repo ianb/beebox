@@ -1,6 +1,6 @@
 // Logs, stacking up: printers bolted to a bicycle feed tapes that fold into neat stacks, ready to be fetched.
 // It loops: tapes scroll out, folds settle on the stacks, wheels turn, robots carry stacks to the shelves.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 
 export const canvas = { width: 2250, height: 900 };
 

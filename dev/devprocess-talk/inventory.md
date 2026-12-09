@@ -819,7 +819,7 @@ Things that were built and later removed or replaced. The reason is quoted from 
 | Vendored skill-creator; cb-prompt-review | 2026-06-20; 07-01 | 2026-08-03 cdb3fb8a2 | "vendored out of obligation and never invoked"; "a deliberate, user-initiated workflow" | Nothing; a doc |
 | `user-copy` skill | 2026-08-19 | 2026-08-19 7f8aba23a | "a mis-scoped skill the assistant wrote unasked"; "a counter-defaults document written in those defaults is self-refuting" | An issue |
 | Craft skills bbx-debug, bbx-frontend, bbx-guide-testing | 2026-06-20 | 2026-10-07 19e261eb9 | "Current models debug and build UI without a skill" | Sections in testing.md and frontend.md |
-| bbx-codehealth; canvas-loop-sketch | 2026-07-04; 07-14 | 2026-10-07 04bae7e91 | "promoted index.ts barrels against code-style.md"; probes already ran weekly | Schedules; a nested CLAUDE.md |
+| bbx-codehealth; dapple-sketch | 2026-07-04; 07-14 | 2026-10-07 04bae7e91 | "promoted index.ts barrels against code-style.md"; probes already ran weekly | Schedules; a nested CLAUDE.md |
 | browser-task skill in the dev repo | 2026-09-12 | 2026-10-07 329045bff | ships with the box, "versioned with the card type" | A managed box skill |
 | Invented `stories:` issue field | 2026-08-21 | 2026-08-24 1588e62a8 | "reached no tool… because the parser drops unknown keys without a word" | `labels:`; the parser reports unknown keys |
 | finish agent at 624 lines | 2026-08-08 | 2026-08-25 803ff20fa | "the mechanics the scripts now own are gone" | 150-line agent plus preflight and verify scripts |

@@ -27,11 +27,11 @@ export default function (p5, mount, figure) {
 }
 `;
 
-// A canvas-loop figure entry: TEA named exports + the default figure factory.
-// The canvas-loop import is TYPE-ONLY — the package resolves nowhere inside a
+// A dapple figure entry: TEA named exports + the default figure factory.
+// The dapple import is TYPE-ONLY — the package resolves nowhere inside a
 // box, and esbuild erases type-only imports without attempting resolution.
-const CANVAS_LOOP_SKETCH = `
-import type { Msg, View } from "@ianbicking/canvas-loop";
+const DAPPLE_SKETCH = `
+import type { Msg, View } from "@ianb/dapple";
 
 export const params = { speed: { type: "number", min: 0, max: 5, default: 1 } };
 export function init() { return { angle: 0 }; }
@@ -48,7 +48,7 @@ export default (cl, { mount, figure }) =>
 
 // The same import as a VALUE import — the instructive failure case.
 const VALUE_IMPORT_SKETCH = `
-import { mountSketch } from "@ianbicking/canvas-loop/browser";
+import { mountSketch } from "@ianb/dapple/browser";
 export default () => { mountSketch; };
 `;
 
@@ -118,12 +118,12 @@ export {
 `,
   });
 
-  // A canvas-loop entry type-imports `@ianbicking/canvas-loop`, which is not
+  // A dapple entry type-imports `@ianb/dapple`, which is not
   // resolvable from a box directory. esbuild erases type-only imports at parse
   // without resolving them, so the compile succeeds and the output carries no bare
-  // canvas-loop specifier:
+  // dapple specifier:
 
-  const orbit = await compile(ctx, { name: "Orbit", source: CANVAS_LOOP_SKETCH });
+  const orbit = await compile(ctx, { name: "Orbit", source: DAPPLE_SKETCH });
   t.check(page(orbit), {
     statusCode: 200,
     contentType: "application/javascript",
@@ -158,24 +158,24 @@ export {
   t.check(page(wrong), {
     statusCode: 200,
     contentType: "application/javascript",
-    payload: `export const figureError = "Build failed with 1 error:\\n${sourcePath(ctx, "_content/inbox/Wrong.attach/sketch.ts")}:2:28: ERROR: Could not resolve \\"@ianbicking/canvas-loop/browser\\"";
+    payload: `export const figureError = "Build failed with 1 error:\\n${sourcePath(ctx, "_content/inbox/Wrong.attach/sketch.ts")}:2:28: ERROR: Could not resolve \\"@ianb/dapple/browser\\"";
 `,
   });
 
-  // canvas-loop's helper subpaths are the exception: the figure bundler maps
-  // them (src/webapp/views/compiler/canvas-loop-helpers.ts), so a figure may
+  // dapple's helper subpaths are the exception: the figure bundler maps
+  // them (src/webapp/views/compiler/dapple-helpers.ts), so a figure may
   // import them as values and gets their code bundled in, no bare import left:
 
   const helpers = await compile(ctx, {
     name: "Helpers",
-    source: `import { wave } from "@ianbicking/canvas-loop/motion";
-import { hash } from "@ianbicking/canvas-loop/random";
-import { oklch } from "@ianbicking/canvas-loop/color";
+    source: `import { wave } from "@ianb/dapple/motion";
+import { hash } from "@ianb/dapple/random";
+import { oklch } from "@ianb/dapple/color";
 export const shown = [wave(0.5, 2), hash(1), oklch([0.5, 0.1, 30])];
 `,
   });
   const body = page(helpers).payload;
-  t.check({ error: body.includes("figureError"), bareImport: body.includes("@ianbicking/canvas-loop/"), bundledOklch: body.includes("oklch(") }, { error: false, bareImport: false, bundledOklch: true });
+  t.check({ error: body.includes("figureError"), bareImport: body.includes("@ianb/dapple/"), bundledOklch: body.includes("oklch(") }, { error: false, bareImport: false, bundledOklch: true });
 
   // A syntax error does not 500 — it returns a module exporting `figureError`, which
   // the harness checks before treating `default` as the sketch factory:
@@ -372,18 +372,18 @@ export {
   });
 });
 
-// ## A canvas-loop figure is type-checked first
+// ## A dapple figure is type-checked first
 //
-// esbuild strips types, so the route checks a canvas-loop figure's entry
-// against canvas-loop's sketch contract before it compiles it, as `bbx figure
+// esbuild strips types, so the route checks a dapple figure's entry
+// against dapple's sketch contract before it compiles it, as `bbx figure
 // run` does (`core/figure-sketch-check.ts`). The starter passes. A type error
 // in a file the entry imports comes back through `figureError`, with the
 // helper's line. A call the scene API removed also sets `figureOutdated`,
 // which the card shows as "This figure is being updated". Figures in other
 // runtimes are not checked (the untyped sketches above compile).
-const CANVAS_LOOP_CARD = "---\nruntime: canvas-loop\nentry: attach/sketch.ts\n---\n";
+const DAPPLE_CARD = "---\nruntime: dapple\nentry: attach/sketch.ts\n---\n";
 
-void test("A canvas-loop figure's entry is type-checked against the sketch contract before it compiles", async (t) => {
+void test("A dapple figure's entry is type-checked against the sketch contract before it compiles", async (t) => {
   t.teardown(async () => {
     try {
       await ctx.cleanup();
@@ -393,16 +393,16 @@ void test("A canvas-loop figure's entry is type-checked against the sketch contr
   });
   const ctx = await makeTestServer();
   const seedFigure = async (name: string, source: string) => {
-    await ctx.seed(`_content/figures/${name}.figure.card`, CANVAS_LOOP_CARD);
+    await ctx.seed(`_content/figures/${name}.figure.card`, DAPPLE_CARD);
     await ctx.seed(`_content/figures/${name}.attach/sketch.ts`, source);
     return page(await moduleFor(ctx, `_content/figures/${name}.attach/sketch.ts`));
   };
 
-  const starter = await seedFigure("Starter", figureStarterSketch("canvas-loop"));
+  const starter = await seedFigure("Starter", figureStarterSketch("dapple"));
   t.check({ statusCode: starter.statusCode, compiled: starter.payload.startsWith("// ") }, { statusCode: 200, compiled: true });
 
   await ctx.seed("_content/figures/Helped.attach/radius.ts", "export function radius(): number {\n  const r: number = \"4\";\n  return r;\n}\n");
-  const helped = await seedFigure("Helped", figureStarterSketch("canvas-loop").replace("const orbit = 90;", "const orbit = radius();").replace("export const params", "import { radius } from \"./radius.js\";\n\nexport const params"));
+  const helped = await seedFigure("Helped", figureStarterSketch("dapple").replace("const orbit = 90;", "const orbit = radius();").replace("export const params", "import { radius } from \"./radius.js\";\n\nexport const params"));
   t.check(helped, {
     statusCode: 200,
     contentType: "application/javascript",
@@ -411,18 +411,18 @@ void test("A canvas-loop figure's entry is type-checked against the sketch contr
 
   // Shared box code imported with `@/` resolves from the box root, as the bundler resolves it.
   await ctx.seed("src/lib/orbit.ts", "export function orbitOf(n: number): number {\n  return 80 + n;\n}\n");
-  const shared = await seedFigure("Shared", figureStarterSketch("canvas-loop").replace("const orbit = 90;", "const orbit = orbitOf(10);").replace("export const params", "import { orbitOf } from \"@/src/lib/orbit\";\n\nexport const params"));
+  const shared = await seedFigure("Shared", figureStarterSketch("dapple").replace("const orbit = 90;", "const orbit = orbitOf(10);").replace("export const params", "import { orbitOf } from \"@/src/lib/orbit\";\n\nexport const params"));
   t.check({ statusCode: shared.statusCode, compiled: shared.payload.startsWith("// ") }, { statusCode: 200, compiled: true });
 
-  const cached = await seedFigure("Cached", figureStarterSketch("canvas-loop").replace("v.background(\"#0b0e17\"),", "v.background(\"#0b0e17\"),\n    v.cache(\"ring\", 10, 10, () => null),"));
+  const cached = await seedFigure("Cached", figureStarterSketch("dapple").replace("v.background(\"#0b0e17\"),", "v.background(\"#0b0e17\"),\n    v.cache(\"ring\", 10, 10, () => null),"));
   t.check(cached.payload.split("\n").filter((line) => line.startsWith("export const figureOutdated")), [
-    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (canvas-loop docs, draw-pictures)")};`,
+    `export const figureOutdated = ${JSON.stringify("v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y) (dapple docs, draw-pictures)")};`,
   ]);
 });
 
 // ## Still images
 //
-// plan:canvas-loop-tiles, Track 3. With a stills set published for exactly the
+// plan:dapple-tiles, Track 3. With a stills set published for exactly the
 // bytes the route compiled, the module exports each still's tile directory as
 // `"bbx:stills"`; without one it exports nothing extra. The set here is keyed
 // by the Node compile `bbx figure stills` makes, so the test also shows the
@@ -431,7 +431,7 @@ void test("A module carries bbx:stills only when a set is published for its comp
   const ctx = await makeTestServer();
   t.teardown(() => ctx.cleanup());
   const rel = "_content/inbox/Ground.attach/sketch.ts";
-  await seedSketch(ctx, { name: "Ground", source: CANVAS_LOOP_SKETCH });
+  await seedSketch(ctx, { name: "Ground", source: DAPPLE_SKETCH });
   const importModule = async (payload: string): Promise<Record<string, unknown>> => import(`data:text/javascript,${encodeURIComponent(payload)}`);
 
   const before = await importModule((await moduleFor(ctx, rel)).payload);
@@ -445,6 +445,6 @@ void test("A module carries bbx:stills only when a set is published for its comp
   t.check(after["bbx:stills"], { ground: `_tmp/figure-stills/${fp}/ground/` });
 
   // An edit to the sketch is a new fingerprint: the old set is not named.
-  await ctx.seed(rel, `${CANVAS_LOOP_SKETCH}\n// edited\n`);
+  await ctx.seed(rel, `${DAPPLE_SKETCH}\n// edited\n`);
   t.check((await importModule((await moduleFor(ctx, rel)).payload))["bbx:stills"], undefined);
 });

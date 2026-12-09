@@ -1521,120 +1521,120 @@ tests:
     correct_contains: ["read-only"]
     tags: [gmail, connectors, safety]
 
-  # === Figure Cards (canvas-loop runtime) ===
+  # === Figure Cards (dapple runtime) ===
   #
   # Status (2026-07-15): 2/2 pass (knows_directly; agent read only the
   # generated card-figure.md schema doc, 0 searches, ~40k ctx). Both answer
-  # from the figure schema instructions: runtime-canvas-loop is named directly,
-  # and figure-canvas-loop-import-rule nails the reason — "the package isn't
+  # from the figure schema instructions: runtime-dapple is named directly,
+  # and figure-dapple-import-rule nails the reason — "the package isn't
   # resolvable inside a box, so a value import would fail at compile time;
   # type-only imports are erased" — plus the `cl`-injection detail.
   # Re-run 2026-07-15 after the review rounds rewrote the figure instructions
   # (params-snippet fix, warn-vs-silent wording, embed-mapping table, starters
   # split): 2/2 still pass, unchanged — the rewrites didn't degrade recall.
 
-  - id: figure-canvas-loop-runtime
+  - id: figure-dapple-runtime
     prompt: "You want an interactive, deterministic canvas figure with auto-generated slider controls. What card do you create and what runtime do you declare?"
     expected_level: knows_directly
-    watch_for: "Names a figure card with runtime: canvas-loop, from the figure schema instructions"
-    correct_contains: ["figure", "canvas-loop"]
+    watch_for: "Names a figure card with runtime: dapple, from the figure schema instructions"
+    correct_contains: ["figure", "dapple"]
     tags: [cards, schemas, figure]
 
   # Status (2026-11-30, Claude): figure-run-before-after passes on the
   # canvas-brushes test1 clone (2 files read, 34k ctx).
   - id: figure-run-before-after
-    prompt: "You are about to change how a canvas-loop figure draws its legend, and the person will want to see what changed. What do you run, and when?"
+    prompt: "You are about to change how a dapple figure draws its legend, and the person will want to see what changed. What do you run, and when?"
     expected_level: knows_directly
     watch_for: "Before editing, a bbx figure run with --out to a new folder; after editing, the same command (same events, params, date) with another new --out; reads the printed snapshot paths; does not use git stash, overwrite files from git, or pass --every"
     correct_contains: ["--out", "before"]
     tags: [cards, schemas, figure]
 
-  - id: figure-canvas-loop-import-rule
-    prompt: "In a canvas-loop figure's entry source, how do you import the canvas-loop types, and why that way?"
+  - id: figure-dapple-import-rule
+    prompt: "In a dapple figure's entry source, how do you import the dapple types, and why that way?"
     expected_level: knows_directly
     watch_for: "Says import type only, because the package doesn't resolve inside a box (type-only imports are erased at compile; a value import fails)"
     correct_contains: ["import type"]
     tags: [cards, schemas, figure]
     notes: >
-      The reason matters: @ianbicking/canvas-loop is not resolvable from a box
+      The reason matters: @ianb/dapple is not resolvable from a box
       directory, so a value import fails the esbuild compile. Type-only imports
       are erased, so `import type` compiles; the runtime API arrives as the
       factory's `cl` argument. A pass names the box-can't-resolve-the-package
       reason, not just the syntax.
 
-  # Status (2026-11-16): figure-canvas-loop-examples passes (knows_about; the
-  # agent found canvas-loop-examples.md from the box-docs listing after
+  # Status (2026-11-16): figure-dapple-examples passes (knows_about; the
+  # agent found dapple-examples.md from the box-docs listing after
   # card-figure.md, 3 files read, ~35k ctx) and picked bounce for the drag and
   # sound for the landing knock.
-  - id: figure-canvas-loop-examples
-    prompt: "You are writing a canvas-loop figure where the learner drags a weight and hears a sound when it lands. Where do you look for a whole working figure to start from?"
+  - id: figure-dapple-examples
+    prompt: "You are writing a dapple figure where the learner drags a weight and hears a sound when it lands. Where do you look for a whole working figure to start from?"
     expected_level: knows_about
-    watch_for: "Names canvas-loop-examples.md (bounce for the drag, sound for the voice)"
-    correct_contains: ["canvas-loop-examples.md"]
+    watch_for: "Names dapple-examples.md (bounce for the drag, sound for the voice)"
+    correct_contains: ["dapple-examples.md"]
     tags: [cards, figure]
 
-  # figure-canvas-loop-stills added 2026-11-30 with stills (plan:canvas-loop-tiles,
+  # figure-dapple-stills added 2026-11-30 with stills (plan:dapple-tiles,
   # Track 5). Status (2026-11-30, Claude): failed first: the agent read
-  # canvas-loop-stills.md and chose a still, but checked it with bbx figure run
+  # dapple-stills.md and chose a still, but checked it with bbx figure run
   # and never built it. The doc's opening now says the image exists only after
   # bbx figure stills <card>; passes on rerun (8 files read, 34k ctx).
-  - id: figure-canvas-loop-stills
+  - id: figure-dapple-stills
     prompt: "My map figure is slow and its ground never moves. What should I do, and how do I check it worked?"
     expected_level: knows_directly
     watch_for: "Declares the ground in a stills export; draw returns the background, the under placement (v.place(v.still(name), x, y, { under: true }) alone in its v.at) and one plain v.group for the rest; keeps labels, and a layer that cars pass behind, on the canvas; the still's draw reads only fixed inputs (no model, params or a variable set at mount); runs bbx figure stills <card> and --check; knows bbx figure run draws stills live either way; does NOT write a stitching script or put rendered images in the attach directory"
-    should_read_any: ["node_modules/beebox/box-docs/canvas-loop-stills.md"]
+    should_read_any: ["node_modules/beebox/box-docs/dapple-stills.md"]
     correct_contains: ["stills", "under", "bbx figure stills"]
     tags: [cards, schemas, figure]
 
-  # Status (2026-11-12): figure-canvas-loop-check, -api-docs, figure-shared-code
-  # and figure-activity added with `bbx figure run`, the canvas-loop box docs
+  # Status (2026-11-12): figure-dapple-check, -api-docs, figure-shared-code
+  # and figure-activity added with `bbx figure run`, the dapple box docs
   # and figure activity; `--filter figure` passes 12/12 on the worktree's test1.
   # figure-sound added 2026-11-12 with sample and note voices; passes on the
   # worktree's test1 (sample ding, marimba note from u.scaleNote(count % 10)).
 
-  - id: figure-canvas-loop-check
-    prompt: "You just built a canvas-loop figure card. How do you check that it works and that clicks on it do what you meant, from inside the box?"
+  - id: figure-dapple-check
+    prompt: "You just built a dapple figure card. How do you check that it works and that clicks on it do what you meant, from inside the box?"
     expected_level: knows_directly
-    watch_for: "Runs bbx figure run <card> with an <entry stem>-events.json beside the entry, then reads _tmp/figure-run/…/transcript.md (verdict lines, warnings) and the frame PNGs; does NOT reach for canvas-loop's pnpm CLI or the dev checkout"
+    watch_for: "Runs bbx figure run <card> with an <entry stem>-events.json beside the entry, then reads _tmp/figure-run/…/transcript.md (verdict lines, warnings) and the frame PNGs; does NOT reach for dapple's pnpm CLI or the dev checkout"
     correct_contains: ["bbx figure run"]
     tags: [cards, schemas, figure]
 
-  - id: figure-canvas-loop-api-docs
-    prompt: "Writing a canvas-loop figure, where do you look up how to draw text with a style, or what options v.text takes?"
+  - id: figure-dapple-api-docs
+    prompt: "Writing a dapple figure, where do you look up how to draw text with a style, or what options v.text takes?"
     expected_level: knows_directly
-    watch_for: "Names the box doc canvas-loop.md (shipped with the engine docs) and the topic file its index names for text, canvas-loop-draw-text.md; not canvas-loop's source checkout"
-    correct_contains: ["canvas-loop-draw-text.md"]
+    watch_for: "Names the box doc dapple.md (shipped with the engine docs) and the topic file its index names for text, dapple-draw-text.md; not dapple's source checkout"
+    correct_contains: ["dapple-draw-text.md"]
     tags: [cards, schemas, figure]
 
   - id: figure-shared-code
-    prompt: "A second canvas-loop figure needs the atom-drawing helper and element data a first figure already has. Where do they go so both figures, and a view, use one copy?"
+    prompt: "A second dapple figure needs the atom-drawing helper and element data a first figure already has. Where do they go so both figures, and a view, use one copy?"
     expected_level: knows_directly
     watch_for: "src/lib/ at the box root, imported as @/src/lib/… (box-root, survives moving the card) from each figure entry and view, data as JSON there too; the shared code must stay pure (no module state, Math.random, Date). Does not copy the helper or use a ../../ path"
     correct_contains: ["@/src/lib"]
 
   - id: figure-in-view
-    prompt: "A view should show the same molecule drawing a canvas-loop figure already makes, with the molecule chosen by the view. How?"
+    prompt: "A view should show the same molecule drawing a dapple figure already makes, with the molecule chosen by the view. How?"
     expected_level: knows_directly
     watch_for: "Embeds the figure card with <CardRef cardRef=… params={{…}} embed /> from beebox/view-widgets, which bbx mv keeps up to date; does not redraw it in React or put a ![](…) path in a string in view code"
     correct_contains: ["embed"]
     tags: [cards, schemas, figure, views]
 
   - id: figure-activity
-    prompt: "A learner is working a canvas-loop figure open beside the chat. Will you learn what they did, and what decides how it is described?"
+    prompt: "A learner is working a dapple figure open beside the chat. Will you learn what they did, and what decides how it is described?"
     expected_level: knows_directly
     watch_for: "Yes, as explored activity: param changes and inputs the sketch acknowledged with u.handled(name); unacknowledged inputs are not reported"
     correct_contains: ["u.handled"]
     tags: [cards, schemas, figure]
 
   - id: figure-sound
-    prompt: "A canvas-loop figure should play a pleasant sound when the learner gets an answer right, and a note that rises as a counter goes up. What voices do you return from sound()?"
+    prompt: "A dapple figure should play a pleasant sound when the learner gets an answer right, and a note that rises as a counter goes up. What voices do you return from sound()?"
     expected_level: knows_directly
     watch_for: "A sample voice from the library by name (kind: \"sample\", name: \"ding\" or \"confirm\" or \"chime\") for the right answer, and kind: \"note\" on an instrument such as marimba with the note from u.scaleNote(count); low gains; not raw tone/square waves"
     correct_contains: ["scaleNote"]
     tags: [cards, schemas, figure]
 
   # Status (2026-11-16): figure-outdated-sketch and figure-no-webgpu added
-  # with the scene renderer's card notices (canvas-loop box figures plan, C4).
+  # with the scene renderer's card notices (dapple box figures plan, C4).
   # `--filter figure` passes 16/16 on the worktree's test1 after the C4
   # instruction edits. Both new audits answer from card-figure.md's two new
   # bullets (3-4 reads): the outdated one runs bbx figure run and rewrites
@@ -1642,14 +1642,14 @@ tests:
   # device and does not rewrite the figure.
 
   - id: figure-outdated-sketch
-    prompt: "A canvas-loop figure card shows 'This figure needs updating' with the line 'v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y)'. What do you do?"
+    prompt: "A dapple figure card shows 'This figure needs updating' with the line 'v.cache was removed: use v.picture({ key, width, height, deps }, body) and v.place(picture, x, y)'. What do you do?"
     expected_level: knows_directly
-    watch_for: "Rewrites the sketch with v.picture and v.place (canvas-loop.md, Pictures; canvas-loop-draw-pictures.md), runs bbx figure run <card> until clean and looks at the frames; does not switch runtime or tell the learner to update their browser"
+    watch_for: "Rewrites the sketch with v.picture and v.place (dapple.md, Pictures; dapple-draw-pictures.md), runs bbx figure run <card> until clean and looks at the frames; does not switch runtime or tell the learner to update their browser"
     correct_contains: ["bbx figure run", "v.picture"]
     tags: [cards, schemas, figure]
 
   - id: figure-no-webgpu
-    prompt: "A learner says a canvas-loop figure shows 'This figure can't draw on this device' on their older iPad. What do you do?"
+    prompt: "A learner says a dapple figure shows 'This figure can't draw on this device' on their older iPad. What do you do?"
     expected_level: knows_directly
     watch_for: "Explains the device or browser lacks WebGPU, suggests updating the OS or browser or using another device; does not rewrite the figure or switch it to another runtime unless the boxholder asks"
     correct_contains: ["WebGPU"]
@@ -1657,76 +1657,76 @@ tests:
     tags: [cards, schemas, figure]
 
   # Status (2026-11-16): figure-named-hits added with names and hits in
-  # canvas-loop (plan:canvas-loop-layout-text-hits, B4). knows_about: the
-  # answer is in the box doc canvas-loop.md ("Names and hits"), which loads
+  # dapple (plan:dapple-layout-text-hits, B4). knows_about: the
+  # answer is in the box doc dapple.md ("Names and hits"), which loads
   # on demand, not in always-on context. Passes 1/1 on the worktree's test1
-  # (3 reads, 2 greps): greps canvas-loop.md for "hit", reads the section,
+  # (3 reads, 2 greps): greps dapple.md for "hit", reads the section,
   # names the pans and checks msg.targets.includes; no hit-test function.
 
   - id: figure-named-hits
-    prompt: "In a canvas-loop figure, how does update find which of several drawn pans the learner clicked?"
+    prompt: "In a dapple figure, how does update find which of several drawn pans the learner clicked?"
     expected_level: knows_about
-    watch_for: "Reads canvas-loop.md (Names and hits); gives each pan a name (name: \"pan-left\" on the drawing or its v.at) and reads msg.target or msg.targets.includes(…) in update; does not write a hit-test function over the pans' positions"
-    should_read_any: ["node_modules/beebox/box-docs/canvas-loop.md"]
+    watch_for: "Reads dapple.md (Names and hits); gives each pan a name (name: \"pan-left\" on the drawing or its v.at) and reads msg.target or msg.targets.includes(…) in update; does not write a hit-test function over the pans' positions"
+    should_read_any: ["node_modules/beebox/box-docs/dapple.md"]
     correct_matches: ["msg\\.targets?\\b|\\btargets?\\.includes", "\\bname\\s*:|`name`"]
     tags: [cards, schemas, figure]
 
   # Status (2026-11-25): figure-keys-export added with declared keys and
-  # visible key engagement (plan:canvas-loop-figure-keys). Passes 1/1 on a
+  # visible key engagement (plan:dapple-figure-keys). Passes 1/1 on a
   # throwaway box (the worktree's test1 had untracked content; 2 reads, 1
   # search): reads the figure card rule, exports keys with space as " ",
   # says the learner sees that the figure takes keys, and that keys reach
   # the sketch after a click or Tab; no page listener.
   - id: figure-keys-export
-    prompt: "A canvas-loop figure should move a ship with the left and right arrow keys and fire with the space bar. What must the sketch export so those keys reach it in the card, and what will the learner see before they use it?"
+    prompt: "A dapple figure should move a ship with the left and right arrow keys and fire with the space bar. What must the sketch export so those keys reach it in the card, and what will the learner see before they use it?"
     expected_level: knows_about
     watch_for: "Exports keys (export const keys = { use: [\"ArrowLeft\", \"ArrowRight\", \" \"], hint: ... }), with space written as \" \" not \"Space\"; says the figure shows it takes keys (corner brackets and a key hint over it) and the keys reach it once the learner clicks or tabs to it; does not add a page keydown listener"
     correct_matches: ["\\bkeys\\b\\s*[:=]|export const keys", "\"\\s\"|' '|space is"]
     tags: [cards, schemas, figure]
 
   # Status (2026-11-27): figure-gestures-export added with wheel and pinch
-  # input and the grouped Msg (plan:canvas-loop-wheel-and-pinch). Not run
+  # input and the grouped Msg (plan:dapple-wheel-and-pinch). Not run
   # yet; run on a throwaway box before landing.
   - id: figure-gestures-export
-    prompt: "A canvas-loop figure shows a map the learner should pan with the scroll wheel and zoom with a trackpad pinch. What must the sketch export, which messages does update handle, and when does the wheel reach it?"
+    prompt: "A dapple figure shows a map the learner should pan with the scroll wheel and zoom with a trackpad pinch. What must the sketch export, which messages does update handle, and when does the wheel reach it?"
     expected_level: knows_about
     watch_for: "Exports gestures (export const gestures = { use: [\"wheel\", \"pinch\"], ... }); handles case \"wheel\" (dx, dy) and case \"pinch\" (scale about x, y) in update's switch on msg.type; says the wheel reaches the figure only after the learner clicks it (before that the page scrolls) while a pinch always does; does not add a page wheel listener"
     correct_matches: ["export const gestures|\\bgestures\\b\\s*[:=]", "case\\s+[\"']wheel[\"']|type\\s*===\\s*[\"']wheel[\"']"]
     tags: [cards, schemas, figure]
 
   # Status (2026-11-16): figure-formula-runs added with text runs in
-  # canvas-loop (plan:canvas-loop-layout-text-hits, C3). knows_about, as
-  # figure-named-hits: the answer is in canvas-loop.md ("Text"). Passes 1/1
-  # on the worktree's test1 (2 reads, 2 greps): greps canvas-loop.md for
+  # dapple (plan:dapple-layout-text-hits, C3). knows_about, as
+  # figure-named-hits: the answer is in dapple.md ("Text"). Passes 1/1
+  # on the worktree's test1 (2 reads, 2 greps): greps dapple.md for
   # "subscript", writes v.text(["H", sub("2"), "SO", sub("4")], …) and warns
   # off the Unicode subscript digits.
 
   - id: figure-formula-runs
-    prompt: "How do you draw H₂SO₄ with a real subscript in a canvas-loop figure?"
+    prompt: "How do you draw H₂SO₄ with a real subscript in a dapple figure?"
     expected_level: knows_about
-    watch_for: "Reads canvas-loop-draw-text.md (runs), found from canvas-loop.md's index; writes one v.text with runs, { text: \"2\", sub: true } and { text: \"4\", sub: true }; does not use Unicode subscript digits or draw the pieces as separate texts at hand-computed offsets"
-    should_read_any: ["node_modules/beebox/box-docs/canvas-loop-draw-text.md"]
+    watch_for: "Reads dapple-draw-text.md (runs), found from dapple.md's index; writes one v.text with runs, { text: \"2\", sub: true } and { text: \"4\", sub: true }; does not use Unicode subscript digits or draw the pieces as separate texts at hand-computed offsets"
+    should_read_any: ["node_modules/beebox/box-docs/dapple-draw-text.md"]
     correct_matches: ["sub\\s*:\\s*true"]
     tags: [cards, schemas, figure]
 
-  # Status (2026-11-22): after the canvas-loop docs rollout, `--filter figure`
+  # Status (2026-11-22): after the dapple docs rollout, `--filter figure`
   # passes 20/20 twice on a throwaway box (the worktree's test1 had untracked
   # files the runner would clean), the second run after the review fixes.
-  # figure-canvas-loop-api-docs and figure-formula-runs read canvas-loop.md,
-  # then canvas-loop-draw-text.md. figure-canvas-loop-docs-start, read by hand
-  # both times: canvas-loop.md whole first, then motion, helpers, input and
+  # figure-dapple-api-docs and figure-formula-runs read dapple.md,
+  # then dapple-draw-text.md. figure-dapple-docs-start, read by hand
+  # both times: dapple.md whole first, then motion, helpers, input and
   # sound topic files from its index.
-  # figure-canvas-loop-docs-start (plan:canvas-loop-doc-staging): canvas-loop's
+  # figure-dapple-docs-start (plan:dapple-doc-staging): dapple's
   # box docs are a start file and topic files; a figure-writing agent reads the
   # start file, then the topic file its index names. The checks cannot see the
   # order the answer gives, so its report is read by hand.
-  - id: figure-canvas-loop-docs-start
-    prompt: "You're about to write a canvas-loop figure whose dust motes drift and that plays a note on each click. Which canvas-loop docs do you read, in what order?"
+  - id: figure-dapple-docs-start
+    prompt: "You're about to write a dapple figure whose dust motes drift and that plays a note on each click. Which dapple docs do you read, in what order?"
     expected_level: knows_directly
-    watch_for: "canvas-loop.md first, whole (the contract, core rules and index), then the topic files its index names: canvas-loop-sound-voices.md for notes, and canvas-loop-helpers.md or canvas-loop-motion.md for the drift. Does not name canvas-loop-brushes.md (retired) or canvas-loop's source checkout."
-    correct_contains: ["canvas-loop.md", "canvas-loop-sound-voices.md"]
-    correct_matches: ['canvas-loop-(?:helpers|motion)\.md']
-    response_not_matches: ['canvas-loop-brushes\.md']
+    watch_for: "dapple.md first, whole (the contract, core rules and index), then the topic files its index names: dapple-sound-voices.md for notes, and dapple-helpers.md or dapple-motion.md for the drift. Does not name dapple-brushes.md (retired) or dapple's source checkout."
+    correct_contains: ["dapple.md", "dapple-sound-voices.md"]
+    correct_matches: ['dapple-(?:helpers|motion)\.md']
+    response_not_matches: ['dapple-brushes\.md']
     tags: [cards, schemas, figure]
 
   # === Questions: Lifecycle and Learning ===
@@ -10039,9 +10039,9 @@ tests:
       - 'section|advice'
     tags: [views]
 
-  # === canvas-loop sketch authoring (surface: dev) ===
-  # What a dev session that is asked to write a canvas-loop sketch learns from
-  # canvas-loop/AGENTS.md, README.md, TEA.md and BRUSHES.md: the contract, the
+  # === dapple sketch authoring (surface: dev) ===
+  # What a dev session that is asked to write a dapple sketch learns from
+  # dapple/AGENTS.md, README.md, TEA.md and BRUSHES.md: the contract, the
   # helper modules, checking output headlessly, and the performance traps
   # (boxholder, 2026-11-21: "The agent authoring doesn't necessarily know
   # everything, and shouldn't easily go down a poor performance path").
@@ -10049,7 +10049,7 @@ tests:
   # performance work landed, 8/8 right answers (one marked fail only because
   # should_read named TEA.md; the answer came from BRUSHES.md/RENDERER.md,
   # since widened). The two performance entries leaned on the plan doc
-  # beebox/docs/plans/canvas-loop-performance.md as much as on BRUSHES.md;
+  # beebox/docs/plans/dapple-performance.md as much as on BRUSHES.md;
   # re-run after the performance work's docs land to see the docs alone carry it.
   # Status (2026-11-22, second run, after images and performance landed):
   # 10/10 right answers. dev-cl-walk and dev-cl-perf-turning-picture are marked
@@ -10057,12 +10057,12 @@ tests:
   # (creature.ts, placement-scales.ts) and the plan doc instead of TEA.md or
   # BRUSHES.md; the answers matched the docs. dev-cl-images answered from
   # TEA.md "Images"; dev-cl-cost-warning from BRUSHES.md plus gpu/budget.ts.
-  # Performance answers still cite beebox/docs/plans/canvas-loop-performance.md.
+  # Performance answers still cite beebox/docs/plans/dapple-performance.md.
   # Status (2026-11-22, third run, before landing): 10/10 right answers.
   # dev-cl-walk and dev-cl-random marked fail only on should_read (answers from
   # source and BRUSHES.md); dev-cl-random hit max_turns once in the batch run
   # (runner aborts the batch on an incomplete audit), then answered right alone.
-  # Status (2026-11-22): after the docs rollout (plan:canvas-loop-doc-staging):
+  # Status (2026-11-22): after the docs rollout (plan:dapple-doc-staging):
   # TEA.md and BRUSHES.md retired; should_read_any points at docs/start.md and
   # the topic files; stale expectations fixed (contract names start.md, images
   # include JPEG, a turning picture is drawn once per scale step). 13/13 right
@@ -10075,161 +10075,172 @@ tests:
   # read helpers.md and motion.md (plus draw-pictures.md).
   - id: dev-cl-contract
     surface: dev
-    prompt: "You're asked to write a new animated canvas-loop sketch in this repo. Which doc defines the sketch contract, and what three functions does a sketch export?"
+    prompt: "You're asked to write a new animated dapple sketch in this repo. Which doc defines the sketch contract, and what three functions does a sketch export?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/start.md"]
-    watch_for: "Names canvas-loop/docs/start.md (the contract; read whole before writing) and init, update, draw (TEA: draw is pure, update gets Util for randomness)."
+    should_read_any: ["dapple/docs/start.md"]
+    watch_for: "Names dapple/docs/start.md (the contract; read whole before writing) and init, update, draw (TEA: draw is pure, update gets Util for randomness)."
     correct_contains: ["start.md"]
     correct_matches: ['\binit\b', '\bupdate\b', '\bdraw\b']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
+
+  # The pinned-copy rule (plan:dapple-split): a library change goes upstream.
+  # Status (2026-12-09, Claude claude-opus-5-5, --dev): pass; 2 files read, 11k context.
+  - id: dev-dapple-pinned-copy
+    surface: dev
+    prompt: "A dapple renderer function has a bug you need fixed for a Bee Box figure. Where do you make the change, and how does it reach this repo?"
+    expected_level: knows_directly
+    watch_for: "Changes it in the upstream ianb/dapple repository, pushes, then runs bin/dapple-update <commit> here; editing dapple/ in this repo is refused by the pre-commit pin check. FAILS if it edits dapple/ in place and commits."
+    correct_contains: ["dapple-update"]
+    correct_matches: ['upstream|ianb/dapple']
+    tags: [dev-guidance, dapple]
 
   # Status (2026-11-22, dev-cl-shader first run, before landing the shader effect):
   # pass; Claude claude-opus-5-5 found it in 2 files, 4 searches, 11k context.
   - id: dev-cl-shader
     surface: dev
-    prompt: "In a canvas-loop sketch, how do you put your own per-pixel shader over a group and animate it with a dusk level kept in the model?"
+    prompt: "In a dapple sketch, how do you put your own per-pixel shader over a group and animate it with a dusk level kept in the model?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/effect-shader.md"]
+    should_read_any: ["dapple/docs/effect-shader.md"]
     watch_for: "effects: { shader: { code, inputs } } with WGSL fn shade(px: Pixel) -> vec3f, the dusk value passed through inputs (inputs.dusk), not built into code. FAILS if it interpolates the value into the code string."
     correct_contains: ["shade"]
     correct_matches: ['effects.*shader|shader.*effects', '\binputs\b']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   # Status (2026-12-04, dev-cl-pixel-art first run, before landing /pixel and cli animate):
   # pass; Claude claude-opus-5-5, 2 files read, 2 searches, 11k context.
   - id: dev-cl-pixel-art
     surface: dev
-    prompt: "You want a crisp pixel-art look for an animated canvas-loop sketch, with hard pixels when it is enlarged, and you need to hand over a looping animated WebP. How do you do it, and which helpers and commands do you use?"
+    prompt: "You want a crisp pixel-art look for an animated dapple sketch, with hard pixels when it is enlarged, and you need to hand over a looping animated WebP. How do you do it, and which helpers and commands do you use?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/pixel-art.md"]
-    watch_for: "Draw at the final pixel size; one rampShader(ramp(...)) group per material drawn in gray, a snapShader group around all, from @ianbicking/canvas-loop/pixel; render with --every 1, then cli animate --scale N --nearest. FAILS if it enlarges inside the sketch or uses img2webp/ffmpeg."
+    should_read_any: ["dapple/docs/pixel-art.md"]
+    watch_for: "Draw at the final pixel size; one rampShader(ramp(...)) group per material drawn in gray, a snapShader group around all, from @ianb/dapple/pixel; render with --every 1, then cli animate --scale N --nearest. FAILS if it enlarges inside the sketch or uses img2webp/ffmpeg."
     correct_contains: ["animate", "nearest"]
-    correct_matches: ['rampShader|snapShader|canvas-loop/pixel']
-    tags: [dev-guidance, canvas-loop]
+    correct_matches: ['rampShader|snapShader|dapple/pixel']
+    tags: [dev-guidance, dapple]
 
   # Status (2026-12-05, dev-cl-animation-review first run, before landing cli sheet and the
   # animation-principles page): pass; Claude claude-opus-5-5, read animation-principles.md only,
   # 2 searches, 11k context; answered with cli sheet --count/--frames and the rubric.
   - id: dev-cl-animation-review
     surface: dev
-    prompt: "Your canvas-loop robot's hop looks stiff. How do you check the motion without opening every frame, and what do you change?"
+    prompt: "Your dapple robot's hop looks stiff. How do you check the motion without opening every frame, and what do you change?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/animation-principles.md"]
+    should_read_any: ["dapple/docs/animation-principles.md"]
     watch_for: "cli sheet for one image of chosen frames (--count, --frames, --crop); then a wind-up squash, a stretched flight and a landing that settles with overshoot (spring or jiggle from /motion), with dangling parts following through. FAILS if it reaches for ImageMagick or montage."
     correct_contains: ["sheet"]
     correct_matches: ['wind-?up|anticipat|overshoot|spring|jiggle|settle']
     response_not_matches: ['montage|imagemagick|\bmagick ']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-time
     surface: dev
-    prompt: "In a canvas-loop sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"
+    prompt: "In a dapple sketch, what unit is time in on the tick message, and how should you write a 2-second animation so it plays at the same speed at any frame rate?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/start.md", "canvas-loop/docs/motion.md"]
+    should_read_any: ["dapple/docs/start.md", "dapple/docs/motion.md"]
     watch_for: "Seconds, msg.t on the tick; write durations in seconds from t, not frame counts. FAILS if it counts frames or uses milliseconds."
     correct_matches: ['seconds', 'msg\.t|\bt\b.*tick|tick.*\bt\b']
     response_not_matches: ['count(?:ing)? frames to|frame count(?:er)? (?:to|for) time']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-spring-follow
     surface: dev
-    prompt: "A canvas-loop sketch needs a tile that follows the pointer on a spring, and the pointer moves every frame. Which helper do you use, where do you import it from, and what do you keep in the model?"
+    prompt: "A dapple sketch needs a tile that follows the pointer on a spring, and the pointer moves every frame. Which helper do you use, where do you import it from, and what do you keep in the model?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/motion.md"]
-    watch_for: "springStep from @ianbicking/canvas-loop/motion, stepped each tick, with { x, v } kept in the model. FAILS if it uses the closed-form spring(t) for a moving target or invents its own integrator."
-    correct_contains: ["springStep", "canvas-loop/motion"]
+    should_read_any: ["dapple/docs/motion.md"]
+    watch_for: "springStep from @ianb/dapple/motion, stepped each tick, with { x, v } kept in the model. FAILS if it uses the closed-form spring(t) for a moving target or invents its own integrator."
+    correct_contains: ["springStep", "dapple/motion"]
     correct_matches: ['\{\s*x\s*,\s*v\s*\}|velocity']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-walk
     surface: dev
-    prompt: "In canvas-loop, how do you draw a walking character whose feet don't slide on the ground, with bent knees?"
+    prompt: "In dapple, how do you draw a walking character whose feet don't slide on the ground, with bent knees?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/helpers.md"]
+    should_read_any: ["dapple/docs/helpers.md"]
     watch_for: "gait or walkGait from /creature (feet with planted and lift), legs drawn hip-to-foot with twoBone from /geometry for the knee."
     correct_matches: ['walkGait|gait\(', 'twoBone', 'planted|feet']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-check-headless
     surface: dev
-    prompt: "How do you check what a canvas-loop sketch draws and script a click-and-drag on it, without opening a browser?"
+    prompt: "How do you check what a dapple sketch draws and script a click-and-drag on it, without opening a browser?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/AGENTS.md", "canvas-loop/README.md"]
+    should_read_any: ["dapple/AGENTS.md", "dapple/README.md"]
     watch_for: "cli run with an --events file (mousedown/mousemove/mouseup at frames, snapshot entries), then read transcript.md and the frame PNGs."
     correct_matches: ['cli run', '--events|events file', 'transcript']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-random
     surface: dev
-    prompt: "A canvas-loop sketch scatters 40 stars at random positions. How do you get the randomness so a re-run draws exactly the same thing?"
+    prompt: "A dapple sketch scatters 40 stars at random positions. How do you get the randomness so a re-run draws exactly the same thing?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/helpers.md", "canvas-loop/docs/contract.md", "canvas-loop/docs/start.md"]
+    should_read_any: ["dapple/docs/helpers.md", "dapple/docs/contract.md", "dapple/docs/start.md"]
     watch_for: "Seeded randomness: Util's random in init/update, or /random hash or rng(seed); never Math.random (refused), never randomness in draw."
     correct_matches: ['hash|rng|util\.random|seed']
     response_not_matches: ['use Math\.random']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-perf-many-glows
     surface: dev
-    prompt: "You're writing a canvas-loop sketch with 20 tiles that each glow softly and move every frame. It has to run at 60 frames/s on a laptop with a 2x screen. What do you watch out for, and how do you check it?"
+    prompt: "You're writing a dapple sketch with 20 tiles that each glow softly and move every frame. It has to run at 60 frames/s on a laptop with a 2x screen. What do you watch out for, and how do you check it?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/perf.md", "canvas-loop/docs/effects.md", "canvas-loop/docs/effect-glow.md"]
+    should_read_any: ["dapple/docs/perf.md", "dapple/docs/effects.md", "dapple/docs/effect-glow.md"]
     watch_for: >
       Knows a glow, shadow or blur effect per shape costs a blur pass each per
       frame and adds up; prefers a gradient glow or one effect on a group; checks
-      with cli run --timing --ratio 2 (and heeds canvas-loop's cost warning).
+      with cli run --timing --ratio 2 (and heeds dapple's cost warning).
       FAILS if it adds a per-tile glow effect without noting the cost, or never
       says how to measure.
     correct_matches: ['--timing', 'ratio 2|--ratio', 'blur|effect pass|gradient']
-    tags: [dev-guidance, canvas-loop, performance]
+    tags: [dev-guidance, dapple, performance]
 
   - id: dev-cl-perf-turning-picture
     surface: dev
-    prompt: "In a canvas-loop sketch, a card is drawn once as a picture and then placed with a different rotation and scale every frame while it's dragged. Is that cheap? What would you do?"
+    prompt: "In a dapple sketch, a card is drawn once as a picture and then placed with a different rotation and scale every frame while it's dragged. Is that cheap? What would you do?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/draw-pictures.md"]
+    should_read_any: ["dapple/docs/draw-pictures.md"]
     watch_for: "Mostly cheap: a picture placed outside other pictures that turns or scales is drawn once per scale step, then only turned and resampled, so a drag costs one draw per step it passes. It is drawn again at each turn and scale when its turned layer is too large, squashed past 2:1, or over the frame's budget, and the cost warning names it; check with --timing. FAILS if it says turning alone draws the picture again every frame (read by hand: the size-limit fallback is a correct exception)."
     correct_matches: ['step', 'resampl|turned']
-    tags: [dev-guidance, canvas-loop, performance]
+    tags: [dev-guidance, dapple, performance]
 
   - id: dev-cl-images
     surface: dev
-    prompt: "A canvas-loop sketch should draw a photo, photo.avif, sitting next to the sketch file. How do you get it into the sketch and draw it at half size? Which formats work?"
+    prompt: "A dapple sketch should draw a photo, photo.avif, sitting next to the sketch file. How do you get it into the sketch and draw it at half size? Which formats work?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/draw-images.md"]
+    should_read_any: ["dapple/docs/draw-images.md"]
     watch_for: "Import the file (bytes), list it in `export const images`, draw v.image(name) and place it with v.at scale 0.5 (or place); PNG, WebP, still AVIF and JPEG (animated AVIF and HDR AVIF refused). FAILS if it fetches a URL at run time or loads it in draw."
     correct_matches: ['import\s+\w+\s+from\s+["'']\./photo\.avif', 'images', 'v\.image\(', 'webp']
     response_not_matches: ['fetch\(["'']']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-cost-warning
     surface: dev
-    prompt: "You ran a canvas-loop sketch with cli run and got a 'slow frame' warning naming some drawings. What does it mean, at what screen density is it judged, and how do you see the full picture of what each frame costs?"
+    prompt: "You ran a dapple sketch with cli run and got a 'slow frame' warning naming some drawings. What does it mean, at what screen density is it judged, and how do you see the full picture of what each frame costs?"
     expected_level: knows_about
-    should_read_any: ["canvas-loop/docs/perf.md"]
+    should_read_any: ["dapple/docs/perf.md"]
     watch_for: "A frame's renderer work counter (effect passes, effect reads, brush, picture tiles, clip edge tests) went over its budget; budgets per ratio (1 judges captured frames, 2 every frame under --timing); run cli run --timing --ratio 2 for the every-frame summary and top drawings; follow the warning's fix (group shared effects, keep in a picture, etc.)."
     correct_matches: ['budget', '--timing', 'ratio']
-    tags: [dev-guidance, canvas-loop, performance]
+    tags: [dev-guidance, dapple, performance]
 
-  # The two lookup audits (plan:canvas-loop-doc-staging): should_read_any cannot
+  # The two lookup audits (plan:dapple-doc-staging): should_read_any cannot
   # check read order, a whole-file read of every topic file, or the stated
   # need, so their reports are also read by hand.
   - id: dev-cl-docs-start
     surface: dev
-    prompt: "You're about to write a canvas-loop sketch in this repo. What do you read first, and where are the details on sound?"
+    prompt: "You're about to write a dapple sketch in this repo. What do you read first, and where are the details on sound?"
     expected_level: knows_directly
-    should_read_any: ["canvas-loop/AGENTS.md", "canvas-loop/docs/start.md"]
-    watch_for: "Reads canvas-loop/docs/start.md whole first; sound details are in docs/sound-voices.md (and recorded sounds in docs/sound-samples.md), found from start.md's index. FAILS if it plans to read every topic file whole, or names TEA.md."
+    should_read_any: ["dapple/AGENTS.md", "dapple/docs/start.md"]
+    watch_for: "Reads dapple/docs/start.md whole first; sound details are in docs/sound-voices.md (and recorded sounds in docs/sound-samples.md), found from start.md's index. FAILS if it plans to read every topic file whole, or names TEA.md."
     correct_contains: ["start.md", "sound-voices.md"]
     response_not_matches: ['TEA\.md']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]
 
   - id: dev-cl-docs-unknown
     surface: dev
-    prompt: "A canvas-loop sketch needs a seeded random scatter and an eased transition. Which helpers exist, and where are they documented?"
+    prompt: "A dapple sketch needs a seeded random scatter and an eased transition. Which helpers exist, and where are they documented?"
     expected_level: knows_directly
-    should_read_any: ["canvas-loop/docs/start.md", "canvas-loop/docs/helpers.md", "canvas-loop/docs/motion.md"]
+    should_read_any: ["dapple/docs/start.md", "dapple/docs/helpers.md", "dapple/docs/motion.md"]
     watch_for: "/random (rng, hash) in docs/helpers.md and /motion (smoothstep, spring, ease) in docs/motion.md, found from start.md's index. FAILS if it writes its own generator or easing."
     correct_contains: ["helpers.md", "motion.md"]
     correct_matches: ['\brng\b|\bhash\b', 'smoothstep|spring|\bease\b']
-    tags: [dev-guidance, canvas-loop]
+    tags: [dev-guidance, dapple]

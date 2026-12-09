@@ -1,6 +1,6 @@
-# PixiJS features for canvas-loop
+# PixiJS features for dapple
 
-Dated snapshot, 2026-11-22. A survey of PixiJS v8 for features canvas-loop could adopt. It replaces a shallower survey of the same date (commit `ec54e7c2f`), which cited no PixiJS pages; that survey's account of the PixiJS builds is kept below. Three passes mined the PixiJS docs, one each for drawing and text, effects and rendering, and interaction and application. Each pass judged canvas-loop's status from `canvas-loop/docs/`. Every `missing` or `partial` row that made a ranked list was then checked against `canvas-loop/src/`, and corrected where the code differed. Evidence of use comes from the five PixiJS builds of the [head-to-head](../canvas-loop-head-to-head/README.md), in `~/src/workstream-exhibits/canvas-brushes/head-to-head/builds/<piece>/pixi/src/main.ts`, and the judge notes in `results/judge-*.md` beside them.
+Dated snapshot, 2026-11-22. A survey of PixiJS v8 for features dapple could adopt. It replaces a shallower survey of the same date (commit `ec54e7c2f`), which cited no PixiJS pages; that survey's account of the PixiJS builds is kept below. Three passes mined the PixiJS docs, one each for drawing and text, effects and rendering, and interaction and application. Each pass judged dapple's status from `dapple/docs/`. Every `missing` or `partial` row that made a ranked list was then checked against `dapple/src/`, and corrected where the code differed. Evidence of use comes from the five PixiJS builds of the [head-to-head](../dapple-head-to-head/README.md), in `~/src/workstream-exhibits/canvas-brushes/head-to-head/builds/<piece>/pixi/src/main.ts`, and the judge notes in `results/judge-*.md` beside them.
 
 ## Summary
 
@@ -35,17 +35,17 @@ The agents used a small part of PixiJS. Four of five builds used only `Applicati
 
 No build used masks, `cacheAsTexture`, render groups, `GraphicsContext`, `ParticleContainer`, meshes, `Assets`, the accessibility plugin, pixi-filters or `@pixi/layout`. The judges suggested three that the agents missed: `GraphicsContext` sharing (physics), a creature-local `hitArea` (character), and `FillGradient` (character, dusk).
 
-**What made dusk look good**, from its report and the code: washes baked once at 2× with a light blur, then recolored by multiplying tints rather than repainted; additive glow sprites for lights; and a full-stage paper filter whose displaced and neighbor reads give wandering, darkened edges. canvas-loop has the first three in another form (pictures, `blend: "add"`, wash `edges` and `bleed`). It lacks a multiplying tint and neighbor reads in an author's shader. The boxholder rated canvas-loop's dusk level with or above PixiJS's, viewed live.
+**What made dusk look good**, from its report and the code: washes baked once at 2× with a light blur, then recolored by multiplying tints rather than repainted; additive glow sprites for lights; and a full-stage paper filter whose displaced and neighbor reads give wandering, darkened edges. dapple has the first three in another form (pictures, `blend: "add"`, wash `edges` and `bleed`). It lacks a multiplying tint and neighbor reads in an author's shader. The boxholder rated dapple's dusk level with or above PixiJS's, viewed live.
 
 ## Area tables
 
-Merged from the three mining passes. Status key: has / partial / missing / n/a. Cost: S / M / L. A bare doc name (`draw-shapes.md`) is under `canvas-loop/docs/`; a `src/` path is under `canvas-loop/`. "Verified" or "corrected" in a status cell marks a check against the source. Unmarked rows carry the pass's docs-only judgement.
+Merged from the three mining passes. Status key: has / partial / missing / n/a. Cost: S / M / L. A bare doc name (`draw-shapes.md`) is under `dapple/docs/`; a `src/` path is under `dapple/`. "Verified" or "corrected" in a status cell marks a check against the source. Unmarked rows carry the pass's docs-only judgement.
 
 ### Drawing and text
 
 Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `https://pixijs.download/release/docs`; S = `https://github.com/pixijs/pixijs/blob/dev/src/scene`.
 
-| # | Feature | PixiJS URL | What it does | canvas-loop status | Adoption note |
+| # | Feature | PixiJS URL | What it does | dapple status | Adoption note |
 |---|---|---|---|---|---|
 | 1 | `moveTo` / `lineTo` path | A/scene.GraphicsContext.html | Build open or closed paths segment by segment | has: draw-shapes.md `["move"]`, `["line"]` | none |
 | 2 | `quadraticCurveTo` | A/scene.GraphicsContext.html | Quadratic Bezier segment | has: draw-shapes.md `["quad", ...]` | none |
@@ -73,7 +73,7 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 24 | `containsPoint`, `bounds` | A/scene.GraphicsContext.html | Hit test and bounds of geometry | partial: `v.bounds(drawing)` (draw-layout.md); hits by `name` (start.md "Names and hits"); no arbitrary point-in-shape query in `update` | A pure `pointInPolygon` in `/geometry` for hit math in update. Small |
 | 25 | `clone`, shared context (many Graphics, one geometry) | G/graphics | Reuse geometry cheaply | has: pictures (start.md "Pictures", draw-pictures.md) | none |
 | 26 | `cacheAsTexture()` / `generateTexture()` | G/graphics | Flatten into a texture so it blends as one unit | has: `v.group` layer + `v.picture` (draw-layout.md, draw-pictures.md) | none |
-| 27 | `batchMode`, `customShader`, `autoGarbageCollect`, `destroy`, `unload`, `clear` | A/scene.GraphicsContext.html | Renderer/resource management | n/a: retained-mode lifecycle; canvas-loop frames are rebuilt, effects have `shader` (effect-shader.md) | none |
+| 27 | `batchMode`, `customShader`, `autoGarbageCollect`, `destroy`, `unload`, `clear` | A/scene.GraphicsContext.html | Renderer/resource management | n/a: retained-mode lifecycle; dapple frames are rebuilt, effects have `shader` (effect-shader.md) | none |
 | 28 | `SmoothGraphics` | G/graphics | Shader anti-aliased graphics without MSAA | n/a: renderer detail | none |
 | 29 | Fill with color/alpha | A/scene.StrokeStyle.html (FillStyle) | Flat color and `alpha` | has: draw-styles.md `fill`, CSS `rgb()`/`oklch()` with alpha | none |
 | 30 | Stroke `width` | A/scene.StrokeStyle.html | Line width | has: draw-styles.md `weight` | none |
@@ -81,13 +81,13 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 32 | Stroke `cap` | A/scene.StrokeStyle.html | butt / round / square | has: draw-styles.md `cap` | none |
 | 33 | Stroke `join` | A/scene.StrokeStyle.html | miter / round / bevel | has: draw-styles.md `join` | none |
 | 34 | Stroke `miterLimit` | A/scene.StrokeStyle.html | Limit miter spike length (default 10) | missing (not in the draw-styles.md key table) | Prevents spikes on sharp polygons; Canvas2D has it. Small |
-| 35 | Stroke `pixelLine` | A/scene.StrokeStyle.html | Crisp 1px line aligned to pixels at any scale | missing | Value for diagrams/graphs and grids at scale; hairlines in canvas-loop go through weight 1 and blur at fractional positions. Small-medium |
+| 35 | Stroke `pixelLine` | A/scene.StrokeStyle.html | Crisp 1px line aligned to pixels at any scale | missing | Value for diagrams/graphs and grids at scale; hairlines in dapple go through weight 1 and blur at fractional positions. Small-medium |
 | 36 | Dashed strokes | (not in Pixi v8 core; community) | Dash pattern | partial (verified): `dash` exists; `dashPolys(poly, dash)` in `src/scene/geometry/dash.ts` takes no phase, so no `dashOffset` | Add `dashOffset` (marching ants, lines drawn in over time). Small |
 | 37 | Stroke with gradient/pattern fill | A/scene.StrokeStyle.html (`fill`) | Stroke painted by gradient or pattern | has: draw-styles.md "`stroke`: CSS color or gradient handle" | none |
 | 38 | `FillGradient` linear (start/end, colorStops) | A/scene.FillGradient.html | Linear gradient | has: draw-shapes.md `v.linearGradient` | none |
 | 39 | `FillGradient` radial with two circles (`center`, `innerRadius`, `outerCenter`, `outerRadius`) | A/scene.FillGradient.html | Two-circle radial (offset focus, rings, spotlight cones) | partial (verified): the `RadialGradient` data has two circles, but the recorder rejects an off-center one (`src/scene/recorder/style.ts:50`) and the renderer passes one center (`src/gpu/paint.ts:42`) | Offset highlight on spheres. Small-medium: a `focus` argument and a shader change |
 | 40 | `FillGradient` `rotation`, `scale`, `transform` on radial | A/scene.FillGradient.html | Oriented/scaled radial | partial: `ellipseGradient` covers axis-aligned only; `v.at` transforms apply | Rotated ellipse glow via `v.at` already works; low |
-| 41 | Gradient `textureSpace` local vs global | A/scene.FillGradient.html | Gradient coordinates normalized to each shape (0..1) vs world space | partial: canvas-loop gradient coordinates are absolute in the `at` scope (draw-shapes.md); no shape-relative mode | Medium value: one reusable style `{fill: grad}` that fits any shape size. Emulate with `at` today. Small |
+| 41 | Gradient `textureSpace` local vs global | A/scene.FillGradient.html | Gradient coordinates normalized to each shape (0..1) vs world space | partial: dapple gradient coordinates are absolute in the `at` scope (draw-shapes.md); no shape-relative mode | Medium value: one reusable style `{fill: grad}` that fits any shape size. Emulate with `at` today. Small |
 | 42 | `addColorStop(offset, color)` | A/scene.FillGradient.html | Build stops incrementally | has: stops list `[offset, color]` (draw-shapes.md) | none |
 | 43 | Conic / sweep gradient | (Canvas2D `createConicGradient`; not in Pixi) | Angular color sweep | missing | Color wheels, pie fades, dials; not in Pixi but a gap to note. Small-medium |
 | 44 | `FillPattern(texture, repetition)` | A/scene.FillPattern.html | Texture as repeating fill, `setTransform`, `textureSpace` default global | missing (images via `v.place`; paper grain is separate, brush-gestures.md `v.paper`) | High-medium: hatch/dot/plaid fills for charts and clothing from a `v.picture` tile: `fill: v.pattern(picture, {repeat})`. Medium |
@@ -113,7 +113,7 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 | 64 | `resolution`, `autoGenerateMipmaps`, `textureStyle` | G/text/canvas | Text texture sharpness | n/a: text drawn by the renderer at scale | none |
 | 65 | Dynamic font loading (`Assets.load` with `family`, `weights`, `unicodeRange`, `featureSettings`) | G/text/canvas | Load woff/woff2/ttf/otf, FontFace options | missing: only "common families" (draw-text.md); images import (draw-images.md) but not fonts | High for agents wanting a handwriting or display font in a self-contained figure: `export const fonts = { name: bytes }` like `images`. Medium-large (headless parity) |
 | 66 | OpenType `featureSettings` (tabular numbers, small caps) | G/text/canvas | FontFace features | missing | Low |
-| 67 | `BitmapText` + `BitmapFont.install({name, style, chars, resolution, padding, skipKerning, textureStyle})` | G/text/bitmap; S/text-bitmap/BitmapFontManager.ts | Cached glyph atlas for cheap text updates | n/a: perf feature for retained mode with thousands of changing labels; canvas-loop text is drawn each frame and pictures cache static text (draw-pictures.md) | Counters, score tickers are fine already; skip |
+| 67 | `BitmapText` + `BitmapFont.install({name, style, chars, resolution, padding, skipKerning, textureStyle})` | G/text/bitmap; S/text-bitmap/BitmapFontManager.ts | Cached glyph atlas for cheap text updates | n/a: perf feature for retained mode with thousands of changing labels; dapple text is drawn each frame and pictures cache static text (draw-pictures.md) | Counters, score tickers are fine already; skip |
 | 68 | MSDF / SDF bitmap fonts | G/text/bitmap | Resolution-independent fonts | n/a | skip |
 | 69 | `HTMLText` (HTML tags, CSS, emoji, RTL, links) | G/text/html | Rich text in SVG foreignObject | partial: runs with `sub`/`sup`/`style` (draw-text.md); no bold/color mid-run; `embed-html.md` is about hosting, not rich text; no RTL/shaping ("scripts that join are not shaped") | Rich runs (color and weight per run) is the real gap, see row 70. HTML itself: skip |
 | 70 | `tagStyles` (`<red>text</red>` styled spans) | G/text/html; S/text/TextStyle.ts | Per-span styles by tag | partial: runs take only `style` (draw-text.md throws on any other key; "a run in another color is its own `v.text`") | High: colored words in a sentence, bold terms, highlight. Allow `fill`, `size`? in runs, keeping one baseline. Medium |
@@ -138,7 +138,7 @@ Short URLs: G = `https://pixijs.com/8.x/guides/components/scene-objects`; A = `h
 
 The pw / nb column: pw = pointwise (the output depends only on the pixel's own color and position); nb = reads other pixels. The classification is the mining agent's, from the filters' known designs; the fetched pages do not state it.
 
-| # | Feature | URL | What it does | pw / nb | canvas-loop status | Adoption note |
+| # | Feature | URL | What it does | pw / nb | dapple status | Adoption note |
 |---|---|---|---|---|---|---|
 | 1 | BlurFilter | https://pixijs.download/release/docs/filters.BlurFilter.html | Gaussian blur; `strength`, `strengthX/Y`, `quality` (passes, default 4), `kernelSize`, `repeatEdgePixels` | nb | partial: `effects.blur` is one radius (effects.md). The renderer's blur is already separable with its own σx and σy (`blur2` in `src/gpu/fx.ts`) | Per-axis blur is an option over existing code. Value M (motion smear), cost S |
 | 2 | BlurFilter `repeatEdgePixels` | https://pixijs.com/8.x/guides/concepts/performance-tips | Clamp edge to avoid dark rim on full-screen blur | nb | missing (effects.md does not say how a blur treats the canvas edge) | Value S, cost S; check behavior first |
@@ -204,13 +204,13 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 62 | ReflectionFilter | https://github.com/pixijs/filters/tree/main/src/reflection | Mirror with wave and fade | nb | partial | Recipe: place picture again with `at({scale:[1,-1]})` under `v.mask` gradient; waves missing. Value M (water), cost S as doc |
 | 63 | RGBSplitFilter | https://github.com/pixijs/filters/tree/main/src/rgb-split | Offset R, G, B | nb | partial | Recipe: three copies, each through a shader that keeps one channel, offset with `at`, `blend: "add"`. Value S-M, cost S as doc |
 | 64 | ShockwaveFilter | https://github.com/pixijs/filters/tree/main/src/shockwave | Expanding ring distortion | nb (warp) | missing | Value S-M (impact), cost L |
-| 65 | SimpleLightmapFilter | https://github.com/pixijs/filters/tree/main/src/simple-lightmap | Light from a lightmap texture | pw (with texture) | has: `lighting`, `v.light` (light.md) | canvas-loop's is richer (shadows, heights) |
+| 65 | SimpleLightmapFilter | https://github.com/pixijs/filters/tree/main/src/simple-lightmap | Light from a lightmap texture | pw (with texture) | has: `lighting`, `v.light` (light.md) | dapple's is richer (shadows, heights) |
 | 66 | SimplexNoiseFilter | https://github.com/pixijs/filters/tree/main/src/simplex-noise | Animated noise over image | pw | partial: `v.noise` on draw side; shader needs own noise | A shared WGSL noise snippet in effect-shader.md. Value M, cost S |
 | 67 | TiltShiftFilter | https://github.com/pixijs/filters/tree/main/src/tilt-shift | Blur growing away from a band | nb | partial | Recipe: sharp scene, blurred copy under a gradient `v.mask`. Value M (miniature look), cost S as doc |
 | 68 | TwistFilter | https://github.com/pixijs/filters/tree/main/src/twist | Twirl around a center | nb (warp) | missing | Value S, cost L |
 | 69 | ZoomBlurFilter | https://github.com/pixijs/filters/tree/main/src/zoom-blur | Radial streaks from a center | nb | missing | Value S-M, cost M |
 | 70 | Blend `normal`, `multiply`, `screen`, `overlay`, `darken`, `lighten`, `add`, `difference`, `exclusion`, `color-dodge`, `color-burn`, `hard-light`, `soft-light`, `saturation`, `color`, `luminosity` | https://pixijs.download/release/docs/filters.BLEND_MODES.html | Standard blends | pw | has: effects.md list (all present) | none |
-| 71 | Blend `hue` | n/a (not in pixi's list) | Hue from top, rest from below | pw | has (canvas-loop beyond pixi) | none |
+| 71 | Blend `hue` | n/a (not in pixi's list) | Hue from top, rest from below | pw | has (dapple beyond pixi) | none |
 | 72 | Blend `erase` | https://pixijs.download/release/docs/filters.BLEND_MODES.html | Remove pixels | pw | has: style `erase` (effects.md) | none |
 | 73 | Blend `linear-burn` | same | a+b-1 | pw | missing | Advanced in pixi (`pixi.js/advanced-blend-modes`). Value S, cost M |
 | 74 | Blend `linear-dodge` | same | = add | pw | has as `add` | none |
@@ -222,15 +222,15 @@ The pw / nb column: pw = pointwise (the output depends only on the pixel's own c
 | 80 | Blend `divide` | same | b / a | pw | missing | Value S (flat-field/lightmap division) |
 | 81 | Blend `negation` | same | 1 - abs(1 - a - b) | pw | missing | Value S |
 | 82 | Blend `min`, `max` | same | Per-channel min/max | pw | missing | Value S; `min` gives order-independent overlap |
-| 83 | Blend `none`, `inherit`, `normal-npm`, `add-npm`, `screen-npm` | same | Pixi plumbing; non-premultiplied variants | n/a | n/a: single path in canvas-loop | none |
-| 84 | `pixi.js/advanced-blend-modes` import | https://github.com/pixijs/pixijs/tree/dev/src/advanced-blend-modes | 21 shader-based blends; modes without it are GPU fixed-function | n/a | n/a: canvas-loop lists all blends in one place | Pixi caveat: blend changes break batches (performance-tips). Not relevant here |
+| 83 | Blend `none`, `inherit`, `normal-npm`, `add-npm`, `screen-npm` | same | Pixi plumbing; non-premultiplied variants | n/a | n/a: single path in dapple | none |
+| 84 | `pixi.js/advanced-blend-modes` import | https://github.com/pixijs/pixijs/tree/dev/src/advanced-blend-modes | 21 shader-based blends; modes without it are GPU fixed-function | n/a | n/a: dapple lists all blends in one place | Pixi caveat: blend changes break batches (performance-tips). Not relevant here |
 | 85 | Mask: Graphics mask | https://pixijs.download/release/docs/scene.EffectsMixin.html | Hard shape mask (stencil) | n/a | has: `v.clip` (draw-layout.md) | Perf: clip is costly (start.md "Clip only to a simple shape") whereas pixi's stencil is cheap; notable difference |
 | 86 | Mask: Sprite/alpha mask | same | Soft mask from texture alpha | n/a | has: `v.mask` (alpha-proportional, draw-layout.md) | none |
 | 87 | Mask `channel: 'red'` (pixi's default for sprites) | same | Luma-style mask | n/a | missing (verified): `v.mask(maskArt, children)` takes no options (`src/scene/recorder/view.ts`) | Mask from a grayscale image without alpha. Value S-M, cost S |
 | 88 | Mask `inverse: true` | same | Cut a hole | n/a | partial (verified): no options on `v.mask` or `v.clip`; `erase` inside a group works | An `inverse` flag saves repeating the art. Value M, cost S |
 | 89 | Mask: scissor (axis-aligned rect) | https://pixijs.com/8.x/guides/concepts/performance-tips | Fastest mask, no stencil | n/a | partial: `v.clip` with a rect (not stated as fast) | Perf doc could say a rect clip is cheap if true. Value S, cost S |
 | 90 | Mask: color mask (`src/rendering/mask/color`) | https://github.com/pixijs/pixijs/tree/dev/src/rendering/mask | Color-channel write mask | n/a | missing | Value S; rarely needed |
-| 91 | `cacheAsTexture` (+ `updateCacheTexture`, `isCachedAsTexture`) | https://pixijs.com/8.x/guides/components/scene-objects/container/cache-as-texture | Snapshot container to one texture | n/a | has: `v.picture` (start.md Pictures) | canvas-loop's is keyed and automatic; richer |
+| 91 | `cacheAsTexture` (+ `updateCacheTexture`, `isCachedAsTexture`) | https://pixijs.com/8.x/guides/components/scene-objects/container/cache-as-texture | Snapshot container to one texture | n/a | has: `v.picture` (start.md Pictures) | dapple's is keyed and automatic; richer |
 | 92 | `CacheAsTextureOptions` `resolution`, `antialias`, `scaleMode` | https://pixijs.download/release/docs/rendering.CacheAsTextureOptions.html | Tune cached texture | n/a | partial: pictures redraw per scale step (draw-pictures.md); no `scaleMode` | A "pixelated placement" (nearest) option for pictures: value M for pixel-art figures, cost S |
 | 93 | Render groups (`isRenderGroup`) | https://pixijs.com/8.x/guides/concepts/render-groups | GPU-side transforms for stable subtrees | n/a | has: picture version reuse (draw-pictures.md "A move reuses them") | none |
 | 94 | `RenderTexture` + `renderer.render` | https://pixijs.download/release/docs/rendering.RenderTexture.html | Draw into a texture, `dynamic` resize | n/a | partial: `v.picture`; no feedback, draw-into-previous-frame | Feedback/trails (fade previous frame) missing. Model is a pure fold, so it conflicts. Value M, cost L |
@@ -264,7 +264,7 @@ Pixi-filters an agent can already reproduce with the pointwise `shader` (the alp
 
 Short URLs: D = `https://pixijs.download/v8.23.0/docs/` (API reference, `.md` form); G = `https://pixijs.com/8.x/guides/`.
 
-| # | Feature | URL | What it does | canvas-loop status | Adoption note (value for agent figures / cost) |
+| # | Feature | URL | What it does | dapple status | Adoption note (value for agent figures / cost) |
 |---|---|---|---|---|---|
 | 1 | `eventMode` none/passive/auto/static/dynamic | G components/events | Per-object switch for whether it is hit-tested and emits events | partial: only named drawings take hits (`start.md` "Only named drawings take a hit") | Named = static already. A way to mark a named drawing non-blocking (`none`) is missing. Low value. S |
 | 2 | `dynamic` mode (re-hit every frame while pointer still) | G components/events | Re-tests a pointer that has not moved when a target moves under it | missing: hits come from last drawn frame, only on a message (`input-hits.md`) | Hover over a moving thing updates with no mouse move. Matters for orbit/physics figures. M |
@@ -300,7 +300,7 @@ Short URLs: D = `https://pixijs.download/v8.23.0/docs/` (API reference, `.md` fo
 | 32 | `tabIndex` and Tab focus order | G components/accessibility | Keyboard focus order across objects | partial: canvas itself is in tab order, takes focus on press (`embed-html.md` Keys) | Per-name focus and Enter/Space -> synthesized click msg. M |
 | 33 | `AccessibilityOptions` (`enabledByDefault`, `activateOnTab`, `debug`, `deactivateOnMouseMove`) | G components/accessibility | When overlay activates, debug view | missing | Activate on first Tab keeps cost off mouse users. Part of #29. S |
 | 34 | `setAccessibilityEnabled`, `isActive`, `isMobileAccessibility` | G components/accessibility | Runtime toggle | missing | Part of #29. S |
-| 35 | Accessibility not in Web Worker | G components/accessibility | Needs main-thread DOM | n/a | canvas-loop headless has no DOM either; headless skips overlay. n/a |
+| 35 | Accessibility not in Web Worker | G components/accessibility | Needs main-thread DOM | n/a | dapple headless has no DOM either; headless skips overlay. n/a |
 | 36 | `pivot` | D scene.Container.html.md | Rotation/scale center | missing (verified, as drawing row 84) | `pivot: [x, y]` in `v.at` removes the translate-rotate-translate idiom. S |
 | 37 | `origin` (experimental pivot without move) | D scene.Container.html.md | Rotate/scale around a point, position unchanged | missing | Same as #36. S |
 | 38 | `skew` | D scene.Container.html.md | Parallelogram deform | has: `v.at({ skew })` (`draw-layout.md`) | n/a |
@@ -331,7 +331,7 @@ Short URLs: D = `https://pixijs.download/v8.23.0/docs/` (API reference, `.md` fo
 | 63 | GC options `gcActive`, `gcMaxUnusedTime`, `gcFrequency` | D core-concepts-6.html.md | Texture GC | n/a: picture memory budget (`start.md`) | n/a |
 | 64 | Custom Application plugins (`ExtensionType.Application`) | G components/application | Extend app via plugin class | n/a | Hosts use `mountSketch` opts. n/a |
 | 65 | `DOMAdapter` (`BrowserAdapter`, `WebWorkerAdapter`, custom Node adapter) | G concepts/environments | Run in worker or headless | has: headless `cli` renders without a browser (`contract.md`) | Worker mount (figure off main thread) for heavy sketches: M-L, low need. n/a |
-| 66 | Testing story | none found (searched environments guide, CONTRIBUTING 404) | Docs have no test/headless guidance | has: events file as test, engagement verdicts, double-run diff (`input-messages.md`, `contract.md`) | canvas-loop is ahead. n/a |
+| 66 | Testing story | none found (searched environments guide, CONTRIBUTING 404) | Docs have no test/headless guidance | has: events file as test, engagement verdicts, double-run diff (`input-messages.md`, `contract.md`) | dapple is ahead. n/a |
 | 67 | `Assets.load`, `get`, `unload`, cache, aliases | G components/assets; D assets.Assets.html.md | Async load and cache | has (static): `export const images` (`draw-images.md`); no async by design | n/a |
 | 68 | Bundles, manifests, `loadBundle`, `backgroundLoad`, `backgroundLoadBundle` | D assets-2.html.md; D assets-3.html.md | Group and preload | n/a: assets are import-time, decoded before `init` | n/a |
 | 69 | Resolver: `{png,webp}` globs, `@{1,2}x` suffix, `basePath`, `data` | D assets-1.html.md | Pick format/resolution | partial: formats listed in `draw-images.md`; no resolution variants | Hi-DPI images picked by scale; costs authoring. S-M |
@@ -365,18 +365,18 @@ Short URLs: D = `https://pixijs.download/v8.23.0/docs/` (API reference, `.md` fo
 
 Value is for figures that agents write. Fit is how the feature maps onto a pure `draw` that renders the same headless (Dawn) and in a browser.
 
-1. **Accessible names on named drawings.** From the accessibility plugin (interaction rows 29-34). A named drawing takes an optional label and role; a browser figure keeps a hidden, focusable DOM layer over named drawings; Enter or Space sends the same press a pointer would. Value high: Bee Box cards are canvases that screen readers cannot read. Cost M-L. Fit good: the overlay is a browser side effect of the returned drawing; headless lists the names in the transcript. Evidence: worksheet judges marked canvas text unreadable to assistive tech; issue `canvas-loop-canvas-text-dom-mirror`; `canvas-loop-control-tab-order` for the tab order.
+1. **Accessible names on named drawings.** From the accessibility plugin (interaction rows 29-34). A named drawing takes an optional label and role; a browser figure keeps a hidden, focusable DOM layer over named drawings; Enter or Space sends the same press a pointer would. Value high: Bee Box cards are canvases that screen readers cannot read. Cost M-L. Fit good: the overlay is a browser side effect of the returned drawing; headless lists the names in the transcript. Evidence: worksheet judges marked canvas text unreadable to assistive tech; issue `dapple-canvas-text-dom-mirror`; `dapple-control-tab-order` for the tab order.
 2. **Values in `/geometry`.** From `Point` math-extras, `Rectangle`, `Circle`, `Polygon` and `segmentIntersection` (interaction rows 74, 76-79). Vector ops, point-in-shape, rect overlap and union, segment intersection. Value high: collision and hit math in `update` is hand-written today. Cost S. Fit exact: pure functions. Evidence: `src/exports/geometry.ts` exports eight helpers, none of these; `src/scene/hit.ts` already does point-in-shape tests internally.
 3. **Pointer details on messages.** From `FederatedPointerEvent` (interaction rows 8, 16-18). Modifier keys, button, a click with count, and `pointerType`. Value medium: shift-drag, alt-click, double-click, mouse-only hover. Cost S: the browser already receives pointer events (`src/browser/canvas-dom.ts:64`); the work is message fields, events files and the transcript. Fit good: a frame-counted click count stays deterministic.
 4. **A hit pad or hit shape.** From `hitArea` (interaction row 3). A `hit` key beside `name` that grows or replaces the hit area. Value medium-high: it removes the transparent-shape idiom that agents forget, and the small-finger miss. Cost S-M. Fit good. Evidence: the character judge suggested a creature-local `hitArea`.
 5. **A multiplying `tint` on `v.place`.** From `sprite.tint`. Today `tint` moves colors toward a color by its alpha, which flattens contrast. Value high for time of day and state coloring on one kept picture. Cost S. Fit good: per pixel at placement. Evidence: the dusk build recolored baked sky, hills and clouds every frame through `tint` (`dusk/pixi/src/main.ts:514-546`).
-6. **Styled runs that wrap.** From `tagStyles` (drawing row 70). Runs that carry `fill` and weight and wrap, and possibly a tagged-string input. Value high for worksheets and annotated diagrams. Cost M. Fit good: pure layout. Evidence: issue `canvas-loop-styled-text-wrap`; the canvas-loop worksheet hand-wrapped its runs.
+6. **Styled runs that wrap.** From `tagStyles` (drawing row 70). Runs that carry `fill` and weight and wrap, and possibly a tagged-string input. Value high for worksheets and annotated diagrams. Cost M. Fit good: pure layout. Evidence: issue `dapple-styled-text-wrap`; the dapple worksheet hand-wrapped its runs.
 7. **SVG path data and arc commands.** From `svg()` and `arcTo`/`arcToSvg` (drawing rows 6-8, 20). A parser from a `d` string to `PathCommand`s, and `arc` commands inside a path. Value high: agents write SVG path data fluently and can reuse icons. Cost S-M for the `d` parser; full SVG import is L and not proposed. Fit good: data in, data out. Evidence: the worksheet PixiJS build had a `moveTo`-before-`arc` bug.
 8. **`pivot` in `v.at`.** From `Container.pivot` (drawing row 84, interaction rows 36-37). Value medium: rotating about a point needs a translate-rotate-translate pair, a common slip. Cost S. Fit exact.
 9. **Font files declared beside the sketch.** From `Assets` web fonts (drawing row 65, interaction row 71). `export const fonts`, decoded before `init` like images. Value high for determinism: headless and browser measure machine fonts differently, so hits near text edges can differ. Cost M-L: headless rasterization must load bytes; licensing and size limits. Fit improves determinism.
 10. **A wheel message.** From `FederatedWheelEvent` (interaction row 10). Value medium: zoom and scroll figures. Cost S-M: the rule for when the figure takes the wheel from the page is the real work. Fit good.
 11. **A seeded particle emitter.** From `@pixi/particle-emitter` and `ParticleContainer` (effects row 100, interaction row 89). See [Particles](#particles-what-exists). Value medium-high for sparks, rain and confetti. Cost S for the pure emitter; M for a batched node. Fit exact for the emitter. Evidence: the worksheet and physics builds moved sparks by hand in both libraries.
-12. **Opacity and width ramped along a stroke.** From `MeshRope`. Value medium: trails, comet tails, ribbons. Cost S-M. Fit good. Evidence: both Fourier builds banded the trail by hand (`fourier/pixi/src/main.ts:187-200`); issue `canvas-loop-fading-trail`.
+12. **Opacity and width ramped along a stroke.** From `MeshRope`. Value medium: trails, comet tails, ribbons. Cost S-M. Fit good. Evidence: both Fourier builds banded the trail by hand (`fourier/pixi/src/main.ts:187-200`); issue `dapple-fading-trail`.
 13. **A picture as a repeating fill.** From `FillPattern`, `TilingSprite` and texture `addressMode` (drawing rows 44, 78; effects row 111). `fill: v.pattern(picture, { scale, rotate, offset })`. Value medium: brick, fabric, hatched regions, scrolling ground. Cost M. Fit good: the tile is a kept picture.
 14. **Stroke details.** From `StrokeStyle` and `roundRect` (drawing rows 10, 31, 34, 36). `dashOffset`, per-corner radii and `miterLimit` are S each; stroke alignment (inside, outside) is M. Value medium: marching ants, tabs, exact-size outlined badges. Fit exact. Evidence: source confirms none exist (`src/scene/recorder/style.ts`, `src/scene/geometry/dash.ts`).
 15. **An `outline` effect.** From pixi-filters `OutlineFilter` (effects row 59). A hard edge around a group, as `glow` is a soft one. Value medium: stickers, selections, labels over images. Cost M: a dilation with a known reach. Fit good. Try `glow` with a high `strength` first.
@@ -386,11 +386,11 @@ Later, with reasons:
 - Per-axis blur, then motion and zoom blur (effects rows 1, 56, 69): per-axis is S, since the renderer already blurs each axis separately.
 - Nearest-neighbor placement and `v.mask` modes (inverse, luma) (effects rows 87, 88, 110): S each; low demand.
 - A `z` key (interaction row 40): sorting in `draw` works today.
-- Wrapping `v.row` (interaction row 84): with issue `canvas-loop-reflow-at-narrow-width`.
+- Wrapping `v.row` (interaction row 84): with issue `dapple-reflow-at-narrow-width`.
 - Glyph positions as data for per-character motion (drawing row 72): M.
 - A two-circle radial gradient with an offset focus (drawing row 39): S-M.
 - A doc page of tested pointwise shader recipes and group compositions (effects top-10 items 3 and 4): S, docs only.
-- Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/canvas-loop-shader-effect.md` ("Open design questions") stands.
+- Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/dapple-shader-effect.md` ("Open design questions") stands.
 
 ### Particles: what exists
 
@@ -423,28 +423,28 @@ Unverified:
 
 | Idea | Disposition | Traced to | Next step |
 |---|---|---|---|
-| Accessible names and a DOM overlay for named drawings | Adapt | `issues/features/2026-11-22-canvas-loop-canvas-text-dom-mirror.md`; `canvas-loop/docs/input-hits.md` | Add PixiJS's model (label, role, activate on Tab, Enter as a press) to that issue |
-| Vector, shape and intersection values in `/geometry` | Adopt | `canvas-loop/src/exports/geometry.ts`; `canvas-loop/docs/helpers.md` | File a feature issue |
-| Modifiers, button, click count, pointer type | Adopt | `canvas-loop/src/core/tea.ts` (`Msg`); `canvas-loop/src/browser/canvas-dom.ts` | File a feature issue; include the events-file format |
-| Hit pad or hit shape | Adapt | `canvas-loop/docs/input-hits.md` (transparent shape idiom); character judge note | File a feature issue |
-| Multiply `tint` on `place` | Adopt | `canvas-loop/docs/draw-pictures.md` (`tint`); `dusk/pixi/src/main.ts:514-546` | File a feature issue |
-| Styled runs that wrap; tagged strings | Adapt | `issues/features/2026-11-22-canvas-loop-styled-text-wrap.md` | Add `tagStyles` as an input shape to weigh |
-| SVG path data parser and arc path commands | Adopt | `canvas-loop/src/core/paint.ts` (`PathCommand` has no arc) | File a feature issue |
-| `pivot` in `v.at` | Adopt | `canvas-loop/src/core/paint.ts` (`AtOptions`) | File a feature issue |
-| Declared font files | Adapt | `canvas-loop/docs/draw-text.md`; `canvas-loop/docs/input-hits.md` (known gaps); `canvas-loop/src/gpu/glyphs.ts` | File an exploration issue: can headless rasterize from bytes |
-| Wheel message | Adopt | `canvas-loop/src/core/tea.ts` (`Msg`) | File with the pointer-details issue; decide the page-scroll rule |
-| Seeded particle emitter | Adapt | `canvas-loop/src/gpu/draws.ts:143`; `canvas-loop/src/exports/motion.ts` | File a feature issue for the emitter only |
-| Ramp along a stroke | Adapt | `issues/features/2026-11-22-canvas-loop-fading-trail.md` | Add the envelope form to that issue |
-| Pattern fill | Later | `canvas-loop/src/core/paint.ts` (`Paint` is a color or a gradient) | File when a figure needs it |
-| `dashOffset`, per-corner radii, `miterLimit`, stroke alignment | Adopt (the first three); Later (alignment) | `canvas-loop/src/scene/recorder/style.ts`; `canvas-loop/src/scene/geometry/dash.ts` | File one feature issue |
-| `outline` effect | Investigate | `canvas-loop/docs/effects.md` (`glow`) | Test `glow` with high strength first |
+| Accessible names and a DOM overlay for named drawings | Adapt | `issues/features/2026-11-22-dapple-canvas-text-dom-mirror.md`; `dapple/docs/input-hits.md` | Add PixiJS's model (label, role, activate on Tab, Enter as a press) to that issue |
+| Vector, shape and intersection values in `/geometry` | Adopt | `dapple/src/exports/geometry.ts`; `dapple/docs/helpers.md` | File a feature issue |
+| Modifiers, button, click count, pointer type | Adopt | `dapple/src/core/tea.ts` (`Msg`); `dapple/src/browser/canvas-dom.ts` | File a feature issue; include the events-file format |
+| Hit pad or hit shape | Adapt | `dapple/docs/input-hits.md` (transparent shape idiom); character judge note | File a feature issue |
+| Multiply `tint` on `place` | Adopt | `dapple/docs/draw-pictures.md` (`tint`); `dusk/pixi/src/main.ts:514-546` | File a feature issue |
+| Styled runs that wrap; tagged strings | Adapt | `issues/features/2026-11-22-dapple-styled-text-wrap.md` | Add `tagStyles` as an input shape to weigh |
+| SVG path data parser and arc path commands | Adopt | `dapple/src/core/paint.ts` (`PathCommand` has no arc) | File a feature issue |
+| `pivot` in `v.at` | Adopt | `dapple/src/core/paint.ts` (`AtOptions`) | File a feature issue |
+| Declared font files | Adapt | `dapple/docs/draw-text.md`; `dapple/docs/input-hits.md` (known gaps); `dapple/src/gpu/glyphs.ts` | File an exploration issue: can headless rasterize from bytes |
+| Wheel message | Adopt | `dapple/src/core/tea.ts` (`Msg`) | File with the pointer-details issue; decide the page-scroll rule |
+| Seeded particle emitter | Adapt | `dapple/src/gpu/draws.ts:143`; `dapple/src/exports/motion.ts` | File a feature issue for the emitter only |
+| Ramp along a stroke | Adapt | `issues/features/2026-11-22-dapple-fading-trail.md` | Add the envelope form to that issue |
+| Pattern fill | Later | `dapple/src/core/paint.ts` (`Paint` is a color or a gradient) | File when a figure needs it |
+| `dashOffset`, per-corner radii, `miterLimit`, stroke alignment | Adopt (the first three); Later (alignment) | `dapple/src/scene/recorder/style.ts`; `dapple/src/scene/geometry/dash.ts` | File one feature issue |
+| `outline` effect | Investigate | `dapple/docs/effects.md` (`glow`) | Test `glow` with high strength first |
 | Docs gaps: holes by winding; batched placements | Adopt | [Docs gaps](#docs-gaps) | Fix the two docs; no code change |
 | Pen pressure; per-axis blur; nearest placement; mask modes; `z`; wrapping row; glyph data; radial focus; shader recipes | Later | Rows cited in [Ranked candidates](#ranked-candidates) | None |
-| Neighbor reads in `shader` | Later | `beebox/docs/implemented-plans/canvas-loop-shader-effect.md`, "Open design questions" | None; the deferral stands |
-| Ticker with wall-clock deltas | Reject | `canvas-loop/docs/start.md` "Messages"; dusk judge note on background-tab jumps | — |
+| Neighbor reads in `shader` | Later | `beebox/docs/implemented-plans/dapple-shader-effect.md`, "Open design questions" | None; the deferral stands |
+| Ticker with wall-clock deltas | Reject | `dapple/docs/start.md` "Messages"; dusk judge note on background-tab jumps | — |
 | Render groups, `RenderLayer` as a scene structure, culling flags | Reject | Immediate mode; figures sleep off screen (`start.md`) | — |
-| `cacheAsTexture`, `GraphicsContext`, `AnimatedSprite`, `BitmapText` | Reject (covered) | `v.picture` (`draw-pictures.md`); glyph atlas (`canvas-loop/src/gpu/glyphs.ts`) | — |
-| Extra advanced blend modes | Reject (low value) | 17 modes in `canvas-loop/src/core/compose.ts` | Add `subtract` if a figure asks |
+| `cacheAsTexture`, `GraphicsContext`, `AnimatedSprite`, `BitmapText` | Reject (covered) | `v.picture` (`draw-pictures.md`); glyph atlas (`dapple/src/gpu/glyphs.ts`) | — |
+| Extra advanced blend modes | Reject (low value) | 17 modes in `dapple/src/core/compose.ts` | Add `subtract` if a figure asks |
 | `HTMLText`, `DOMContainer`, `@pixi/ui` | Reject | Host HTML and `v.control` (`embed-html.md`, `input-params.md`) | — |
 | `Assets` bundles, spritesheets, video, nine-slice | Reject | Images as bytes (`draw-images.md`) | — |
 | WebGL or Canvas renderer fallback | Reject | WebGPU only (`embed-html.md`) | — |

@@ -1,5 +1,5 @@
 // Oops, I forgot: a dotted trail wanders the hall to every rule switch that got turned off; nobody did it.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 
 export const canvas = { width: 2400, height: 760 };
 

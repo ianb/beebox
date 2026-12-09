@@ -178,7 +178,7 @@
      "total": 10547
     },
     {
-     "package": "canvas-loop",
+     "package": "dapple",
      "code": 6808,
      "tests": 1780,
      "docs": 994,
@@ -283,7 +283,7 @@
      "files": 20
     },
     {
-     "package": "canvas-loop",
+     "package": "dapple",
      "files": 17
     },
     {

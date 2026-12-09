@@ -5,7 +5,7 @@
  * The card's `entry` (e.g. `attach/sketch.ts`) is resolved against the card
  * path, compiled by `/api/figure/module.js`, and dynamically imported. Compile
  * errors arrive as a `figureError` export (with `figureOutdated` when a
- * canvas-loop type error names a removed call); runtime/mount errors are
+ * dapple type error names a removed call); runtime/mount errors are
  * caught by the harness and surfaced through this component's notice state
  * (the React error boundary is only a backstop for synchronous render throws).
  * Every state — loading, a notice, the mounted figure — goes in one slot
@@ -23,7 +23,7 @@ import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fileChangeAt } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
-import { figureNotice, moduleStills, type FigureNotice as NoticeInfo } from "../../lib/figure-canvas-loop";
+import { figureNotice, moduleStills, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { LatestLoad } from "../../lib/latest-load";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Markdown } from "../Markdown/body";
@@ -41,20 +41,20 @@ import { FigureLayout, FigureNotice } from "./FigureLayout";
 interface FigureModule {
   default?: FigureSketch;
   figureError?: string;
-  /** The removed call a canvas-loop type error names: the sketch was written for the earlier canvas-loop. */
+  /** The removed call a dapple type error names: the sketch was written for the earlier dapple. */
   figureOutdated?: string;
-  /** A canvas-loop sketch's `keys` export, which its factory's module literal need not repeat. */
+  /** A dapple sketch's `keys` export, which its factory's module literal need not repeat. */
   keys?: unknown;
-  /** A canvas-loop sketch's `gestures` export, likewise. */
+  /** A dapple sketch's `gestures` export, likewise. */
   gestures?: unknown;
-  /** A canvas-loop sketch's `stills` export (plan:canvas-loop-tiles). */
+  /** A dapple sketch's `stills` export (plan:dapple-tiles). */
   stills?: unknown;
   /** Still name → box path of the tile directory built for this compile's exact code; absent when none were built. */
   [FIGURE_STILLS_EXPORT]?: unknown;
 }
 
 function parseRuntime(value: unknown): FigureRuntime | null {
-  return value === "p5js" || value === "three" || value === "d3" || value === "canvas-loop" ? value : null;
+  return value === "p5js" || value === "three" || value === "d3" || value === "dapple" ? value : null;
 }
 
 /** The notice for a module the route compiled: a compile or type error, or none. */

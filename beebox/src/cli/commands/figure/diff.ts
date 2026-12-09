@@ -2,12 +2,12 @@
  * `bbx figure diff <before> <after>`: compare two kept `bbx figure run --out`
  * folders snapshot by snapshot (plan:figure-run-compare, Phase 2). Snapshots
  * are matched by their exact labels from each folder's `run.json`; a pair
- * that is not pixel-identical gets canvas-loop's diff views under
+ * that is not pixel-identical gets dapple's diff views under
  * `_tmp/figure-diff/` (replaced by each diff).
  */
 import { existsSync, promises as fs } from "node:fs";
 import path from "node:path";
-import { diffStats, statsLine, writeDiff } from "@ianbicking/canvas-loop/headless";
+import { diffStats, statsLine, writeDiff } from "@ianb/dapple/headless";
 import { FigureRunError } from "./run.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { boxTmpProblem, STAGING_PREFIX } from "./out-path.js";

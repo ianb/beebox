@@ -3,7 +3,7 @@
 // A figure loads its module on mount, on an edit and on a reconnect, and
 // the loads can finish out of order. The older of two loads must set no
 // module, no notice and no loading state, so a module never runs beside
-// still images meant for another compile (plan:canvas-loop-tiles).
+// still images meant for another compile (plan:dapple-tiles).
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";

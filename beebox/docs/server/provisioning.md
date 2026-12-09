@@ -209,7 +209,7 @@ root, after the box browser:
 
 ### Figure renderer (Dawn)
 
-`bbx figure run` renders canvas-loop figures with Dawn (the `webgpu`
+`bbx figure run` renders dapple figures with Dawn (the `webgpu`
 package), which needs a Vulkan driver. The server has no GPU, so it uses
 Mesa's software driver, lavapipe. Every deploy runs
 `server-bin/bbx-figure-gpu-install` as root, after the Codex sandbox:

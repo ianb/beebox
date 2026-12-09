@@ -1,15 +1,15 @@
 /**
  * The child half of `bbx figure stills`: import a compiled figure entry and
- * either list the stills it declares or build them with canvas-loop's
+ * either list the stills it declares or build them with dapple's
  * `buildStills` into the job's staging directory. Prints one JSON result
  * line. Runs in its own process under the parent's guard (guarded-child.ts),
  * since a still's `draw` is authored code.
  *
- * Plan: plan:canvas-loop-tiles, Track 3.
+ * Plan: plan:dapple-tiles, Track 3.
  */
 import { promises as fs } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { buildStills, toTeaModule, type StillManifest } from "@ianbicking/canvas-loop/headless";
+import { buildStills, toTeaModule, type StillManifest } from "@ianb/dapple/headless";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { JOB_TOKEN_ENV } from "./guarded-child.js";

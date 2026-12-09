@@ -1,7 +1,7 @@
 /**
- * The still metadata the figure route appends to a compiled canvas-loop
+ * The still metadata the figure route appends to a compiled dapple
  * figure module when a stills set is published for exactly that compile's
- * bytes (plan:canvas-loop-tiles, Track 3; `core/figure-stills-cache.ts`).
+ * bytes (plan:dapple-tiles, Track 3; `core/figure-stills-cache.ts`).
  * The page reads it from the imported module; a module without it has no
  * images for its code and draws its stills live.
  */

@@ -3,7 +3,7 @@ title: "Figure compile route: loose .attach segment match + unbounded process-gl
 workstream: chores-burn-down
 area: beebox
 filed-by: agent
-discovered-in: worktree-quick-seeing-p5js — adversarial review of the figure compile route while adding the canvas-loop runtime
+discovered-in: worktree-quick-seeing-p5js — adversarial review of the figure compile route while adding the dapple runtime
 priority: backlog
 ---
 

@@ -24,7 +24,7 @@ written, read, and run one way.
 | `bin/` | 38 | `node --test` (root `package.json`, with `schedules/*/*.test.ts`) |
 | `workstreams-app/` | 21 | mixed; the package also runs doctests |
 | `site/` | 20 | `node --test` |
-| `canvas-loop/` | 17 | `node --test` |
+| `dapple/` | 17 | `node --test` |
 | `beebox-clerk/` | 12 | `tap` |
 | `schedules/` | 10 | `node --test`, through the root script |
 | `beebox/` | 10 | `tap`, except `pub-worker/test/` (5), which runs on vitest with the Cloudflare Workers pool; includes one frontend test |
@@ -80,7 +80,7 @@ read badly and diff badly.
 | `bin/deploy-lock.test.ts`, `bin/test-locks.test.ts`, `bin/schedules-hardening.test.ts`, `bin/scheduled-workstreams-registry.test.ts` | Concurrency tests with real lock-holding processes, bash harnesses, polling for files, and timeouts. Most of each file is the harness. |
 | `workstreams-app/test/router/core.test.ts`, `core.retry.test.ts`, `core.startup-death.test.ts` | Built on `core-harness.ts` (a fake clock, fake child processes, `ticks()`); the assertions are about event order under a simulated clock. |
 | `workstreams-app/test/router/core.teardown.test.ts`, `workstreams-app/test/scenarios/workstreams-app-retry.test.ts` | Real listeners and spawned children with timers; the subject is process lifetime. |
-| `personal-vibe-check/rules/test/restrict-component-classes.test.ts`, `canvas-loop/test/eslint/plugin.test.ts` | ESLint `RuleTester` suites: arrays of valid and invalid cases that the RuleTester itself asserts. |
+| `personal-vibe-check/rules/test/restrict-component-classes.test.ts`, `dapple/test/eslint/plugin.test.ts` | ESLint `RuleTester` suites: arrays of valid and invalid cases that the RuleTester itself asserts. |
 
 The harness-heavy files in the last four rows could become doctests later if
 the harness moves to a module and each doctest becomes a short scenario over

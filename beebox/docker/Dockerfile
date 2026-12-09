@@ -15,7 +15,7 @@
 # Debian 13 (trixie), not 12 (bookworm): `bbx figure run` renders with Dawn on
 # Mesa's software Vulkan driver, and bookworm's Mesa 22.3 lacks a feature Dawn
 # requires, so Dawn finds no adapter there. Trixie's Mesa 25.0 works
-# (beebox/docs/plans/canvas-loop-scene/stage5/figures-timing.md).
+# (beebox/docs/plans/dapple-scene/stage5/figures-timing.md).
 
 # ─────────────────────────────────────────────────────────────────────────
 # Build stage — install the workspace and produce the release tarball the
@@ -101,7 +101,7 @@ LABEL org.opencontainers.image.version=$BEEBOX_VERSION \
 # systemd in the container; the packages are inert.
 #
 # mesa-vulkan-drivers: the software Vulkan driver (lavapipe) that Dawn renders
-# canvas-loop figures with in `bbx figure run`; the container has no GPU.
+# dapple figures with in `bbx figure run`; the container has no GPU.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
        pandoc imagemagick poppler-utils python3-openpyxl xlsx2csv qpdf ffmpeg git git-lfs git-annex curl ca-certificates \

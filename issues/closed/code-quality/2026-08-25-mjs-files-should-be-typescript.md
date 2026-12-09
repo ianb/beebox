@@ -30,7 +30,7 @@ the historical reason these were `.mjs`.
 
 **14 × `eslint.config.mjs` — no remaining reason.** Root, `agent-doctest`,
 `browse`, `beebox` (+ `pub-worker`, `src/frontend`), `beebox-clerk`,
-`canvas-loop`, `feedback-review`, `personal-vibe-check`, `scan-uploader`,
+`dapple`, `feedback-review`, `personal-vibe-check`, `scan-uploader`,
 `site`, `workstreams-app` (+ `eslint.frontend.config.mjs`). This is the bulk and
 the easy win.
 
@@ -55,7 +55,7 @@ deliberately; either answer is defensible if the reason is written down.
   `rules/test/restrict-component-classes.test.mjs`, `bin/vibe-check.mjs`,
   `bin/vibe-init.mjs`, `prettier.config.mjs`
 - `agent-doctest/src/`: `doctest-hooks.mjs`, `resolve-rules.mjs`
-- `canvas-loop/`: `src/eslint/index.mjs`, `test/tea-lint.test.mjs`
+- `dapple/`: `src/eslint/index.mjs`, `test/tea-lint.test.mjs`
 - `beebox/scripts/build-cli.mjs`
 
 ## The one that needs testing, not assertion

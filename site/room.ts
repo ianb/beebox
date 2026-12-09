@@ -1,4 +1,4 @@
-// The "file room": a dark hand-drawn animation (canvas-loop's file-room sketch)
+// The "file room": a dark hand-drawn animation (dapple's file-room sketch)
 // behind the paper card on single-column pages in a wide window. The HTML, CSS
 // and navigation script load first; this loader then fetches
 // assets/file-room.js (bundled by room-bundle.ts) when the browser

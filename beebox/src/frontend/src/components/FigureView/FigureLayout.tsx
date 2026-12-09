@@ -4,8 +4,8 @@
  * in every state, so a figure that cannot draw keeps the card's description
  * (page) or the embed's `![caption]` (embed).
  *
- * The notices (canvas-loop box figures plan, "When it goes wrong"): a sketch
- * written for the earlier canvas-loop and a device without WebGPU each get a
+ * The notices (dapple box figures plan, "When it goes wrong"): a sketch
+ * written for the earlier dapple and a device without WebGPU each get a
  * plain-words warning; any other failure keeps the technical "Figure error".
  * The outdated notice is for learners, so its technical line goes only to the
  * console warning (view.tsx) and to `bbx figure run`.
@@ -13,7 +13,7 @@
 
 import type { ReactNode } from "react";
 import type { RendererProps } from "../../file-type-registry";
-import type { FigureNotice as NoticeInfo } from "../../lib/figure-canvas-loop";
+import type { FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { Notice } from "../ui/Notice";
 import { Pre } from "../ui/Pre";
 import { Text } from "../ui/Text";

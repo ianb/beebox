@@ -2,21 +2,21 @@
  * Figure card schema — small, embeddable, parameterized interactives.
  *
  * A figure is an interactive graphic (a p5.js sketch, three.js scene, D3/SVG
- * graphic, or canvas-loop TEA sketch) embedded to demonstrate one thing. The
+ * graphic, or dapple TEA sketch) embedded to demonstrate one thing. The
  * card's markdown body describes what the figure demonstrates; the runnable
  * source is a `.ts` file in the card's attach scope, pointed to by the
  * `entry` field. The frontend compiles that source with the existing esbuild
  * view compiler and mounts it through a per-runtime harness (p5 instance mode
- * into a `<div>`, canvas-loop's `mountSketch`, etc.).
+ * into a `<div>`, dapple's `mountSketch`, etc.).
  *
  * See plan:figure-card-type and
- * plan:canvas-loop-figure for the full design.
+ * plan:dapple-figure for the full design.
  */
 
 import { body, cardSchema, renderFrontmatterBlock, type InferCardFields } from "../exports/cards.js";
 import { z } from "zod";
 
-export const FigureRuntime = z.enum(["p5js", "three", "d3", "canvas-loop"]);
+export const FigureRuntime = z.enum(["p5js", "three", "d3", "dapple"]);
 export type FigureRuntimeType = z.infer<typeof FigureRuntime>;
 
 /** A declared embed parameter: supplied via the embed link's query string. */
@@ -29,7 +29,7 @@ const FigureParam = z.object({
 
 export const FigureSchema = cardSchema("figure", {
   brief: "A small interactive graphic",
-  description: "A small embeddable interactive graphic (p5.js/three.js/D3/canvas-loop) demonstrating one thing; source lives in the attach scope",
+  description: "A small embeddable interactive graphic (p5.js/three.js/D3/dapple) demonstrating one thing; source lives in the attach scope",
   category: "authored",
   fields: {
     runtime: FigureRuntime,
@@ -41,7 +41,7 @@ export const FigureSchema = cardSchema("figure", {
   instructions: `# Figure Cards
 
 A figure is a small, embeddable interactive graphic that demonstrates one
-thing — a p5.js sketch, a three.js scene, a D3/SVG graphic, or a canvas-loop
+thing — a p5.js sketch, a three.js scene, a D3/SVG graphic, or a dapple
 TEA sketch.
 
 The card's **markdown body describes what the figure demonstrates** (its
@@ -58,13 +58,13 @@ Whatever a figure is for, these make it usable and clear:
 - **Tell the viewer what to do.** A short on-figure instruction ("drag the H⁺ to the base", "click a category") removes the guesswork; don't rely on the viewer discovering the interaction.
 - **Key what isn't self-evident.** If colors, symbols, or marks carry meaning, include a small legend; if it responds to the keyboard, name the keys.
 - **Legible and unclipped.** Readable text, enough contrast, no overlapping or garbled labels; lay it out so nothing is clipped. Match the box's quiet visual style — no decorative noise.
-- **Fit the container.** A canvas-loop figure has a fixed \`canvas\` size and shrinks to fit (see below). Other figures: size from \`mount.clientWidth\` (fall back if 0, e.g. \`|| 360\`), watch it with a \`ResizeObserver\` (disconnect in teardown), and derive layout from the current canvas size — never a fixed pixel width or a \`size\` param. Give DOM controls \`width: 100%\`. A figure must work at phone width (~390px).
-- **Respect reduced motion.** When \`matchMedia("(prefers-reduced-motion: reduce)").matches\`, draw one still frame and do not start an animation loop (p5: \`p.noLoop()\` in setup; three: render once and skip \`requestAnimationFrame\`; canvas-loop: \`autoplay: false\`). The starter sketches already do this. A canvas-loop figure whose model stops changing stops redrawing, so a still one costs little.
+- **Fit the container.** A dapple figure has a fixed \`canvas\` size and shrinks to fit (see below). Other figures: size from \`mount.clientWidth\` (fall back if 0, e.g. \`|| 360\`), watch it with a \`ResizeObserver\` (disconnect in teardown), and derive layout from the current canvas size — never a fixed pixel width or a \`size\` param. Give DOM controls \`width: 100%\`. A figure must work at phone width (~390px).
+- **Respect reduced motion.** When \`matchMedia("(prefers-reduced-motion: reduce)").matches\`, draw one still frame and do not start an animation loop (p5: \`p.noLoop()\` in setup; three: render once and skip \`requestAnimationFrame\`; dapple: \`autoplay: false\`). The starter sketches already do this. A dapple figure whose model stops changing stops redrawing, so a still one costs little.
 - **Verify it renders before you call it done.** Open it and screenshot it: confirm it renders, the controls and instructions are visible, and nothing is clipped.
 
 ## Frontmatter
 
-- \`runtime:\` — one of \`p5js\`, \`three\`, \`d3\`, \`canvas-loop\`. Selects the mount harness. (p5js for canvas sketches & animation, three for 3D scenes, d3 for data-driven SVG — including node-link graphs, canvas-loop for deterministic TEA sketches with auto-generated controls and a headless verify loop.)
+- \`runtime:\` — one of \`p5js\`, \`three\`, \`d3\`, \`dapple\`. Selects the mount harness. (p5js for canvas sketches & animation, three for 3D scenes, d3 for data-driven SVG — including node-link graphs, dapple for deterministic TEA sketches with auto-generated controls and a headless verify loop.)
 - \`entry:\` — **required.** Path to the source, e.g. \`attach/sketch.ts\`
   (resolved in the card's \`<basename>.attach/\` scope, like any \`attach/\`
   ref).
@@ -119,9 +119,9 @@ link, not an embed.
 The sketch reads those values from \`figure.params\`; the caption (alt text)
 shows beneath the figure.
 
-## canvas-loop figures (deterministic TEA sketches)
+## dapple figures (deterministic TEA sketches)
 
-For \`runtime: canvas-loop\` the entry is a **TEA sketch module** — canvas-loop's
+For \`runtime: dapple\` the entry is a **TEA sketch module** — dapple's
 Elm-style contract: named exports \`params\`/\`init\`/\`update\`/\`draw\` (+ optional
 \`canvas\`) — plus a one-line default figure factory beneath them:
 
@@ -150,28 +150,28 @@ export default (cl, { mount, figure }) =>
   \`{ type: "wheel", x, y, dx, dy }\`, only after a click on the figure, as keys
   do. Without the export neither arrives. Write the hint once, in \`keys\` or \`gestures\`.
 
-- **\`import type\` ONLY** from \`@ianbicking/canvas-loop\` itself — the package
+- **\`import type\` ONLY** from \`@ianb/dapple\` itself — the package
   is not resolvable inside a box, so a value import from it fails the compile
   (type-only imports are erased). The runtime API arrives as the factory's
   \`cl\` argument.
 - **The pure helper modules are the exception**: import their values from
-  \`@ianbicking/canvas-loop/motion\` (time in seconds from \`msg.t\`: spans,
+  \`@ianb/dapple/motion\` (time in seconds from \`msg.t\`: spans,
   waves, walks, springs, easing), \`/random\` (\`hash\`, \`rng\`, \`noise1\`),
   \`/geometry\` (\`wobble\`, \`ring\`, \`polar\`, \`dist\`), \`/color\` (\`oklch\`,
   \`mix\`, \`shift\`, \`toSrgb\`), \`/creature\` (\`walkGait\`, \`blink\`, \`breath\`,
   \`sway\`, \`strike\`, \`trail\`) and \`/pixel\` (\`ramp\`, \`rampShader\`,
   \`snapShader\`, \`gray\`), in the entry or in shared box code it imports.
-  \`canvas-loop-motion.md\`, \`-helpers.md\` and \`-pixel-art.md\` describe each.
+  \`dapple-motion.md\`, \`-helpers.md\` and \`-pixel-art.md\` describe each.
 - **Image files (PNG, WebP, AVIF, JPEG)**: \`import photo from "./photo.png"\` (beside the
   entry) or \`"@/files/photo.png"\` (anywhere in the box) is the file's bytes. Declare them in
   \`export const images = { photo }\`, add \`images\` to the factory's module literal
   (\`module: { params, images, init, update, draw }\`), and draw with \`v.place(v.image("photo"), x, y)\`.
-  At most 4 MB a file and in all, 2048 px a side; \`canvas-loop-draw-images.md\` has the rest.
+  At most 4 MB a file and in all, 2048 px a side; \`dapple-draw-images.md\` has the rest.
   Editing only the image needs the figure reloaded.
 - **A large part that never moves (a map's ground) is a \`stills\` export**, drawn live until
-  \`bbx figure stills <card>\` builds its tiles (after each edit; \`--check\` reports). See \`canvas-loop-stills.md\`.
+  \`bbx figure stills <card>\` builds its tiles (after each edit; \`--check\` reports). See \`dapple-stills.md\`.
 - **Interactive controls come from the module's \`export const params\`**
-  (canvas-loop's declaration: number/boolean/select/trigger) — sliders,
+  (dapple's declaration: number/boolean/select/trigger) — sliders,
   checkboxes, selects, and trigger buttons render automatically.
 - The card-level \`params:\` field keeps its usual meaning — embed-query
   declarations — and maps onto module params **by identical name**. A param
@@ -213,34 +213,34 @@ export default (cl, { mount, figure }) =>
   msg and in \`u.params\`. Write a literal \`+\` in a link as \`%2B\`
   (\`?equation=2H2%2BO2-%3E2H2O\`): a bare \`+\` arrives as a space.
 - **\`export const canvas = { width, height }\` is authoritative for the drawing
-  size** — the card's \`width\`/\`height\` fields don't apply to canvas-loop figures.
+  size** — the card's \`width\`/\`height\` fields don't apply to dapple figures.
   The figure scales down to fit a narrow column, keeping its aspect ratio, and
   never scales up. A chat or card column shows it about 560 pixels wide and a
   phone about 360, so design at about 400 to 560 wide or keep text large enough
   to survive the shrink. To size labels and hit areas to their text, measure in
   \`update\` with \`u.textBounds\` / \`u.textWidth\`.
-- **Read \`canvas-loop.md\` whole before writing** (in the engine's reference
+- **Read \`dapple.md\` whole before writing** (in the engine's reference
   docs, \`node_modules/beebox/box-docs/\`): the
   contract, the core rules and an index naming the topic file
-  (\`canvas-loop-<topic>.md\`) for each feature: styles, text, layout, pictures,
+  (\`dapple-<topic>.md\`) for each feature: styles, text, layout, pictures,
   input, sound, motion, brushes, effects, lighting. Worked examples, one per
-  technique, are in \`canvas-loop-examples.md\`.
-- **canvas-loop figures draw with WebGPU.** A device without it shows "This
+  technique, are in \`dapple-examples.md\`.
+- **dapple figures draw with WebGPU.** A device without it shows "This
   figure can't draw on this device" in place of the figure. Do not switch a
   figure to another runtime for this unless the boxholder asks.
 - **"This figure is being updated"** in a figure's place means it was written
-  for the earlier canvas-loop. \`bbx figure run <card>\` names each removed
+  for the earlier dapple. \`bbx figure run <card>\` names each removed
   call and what replaces it; rewrite the sketch until the run is clean. A
   line \`msg.type "mousedown" was removed\` means the sketch uses the old
-  message names: \`canvas-loop-msg-categories.md\` has the mechanical
+  message names: \`dapple-msg-categories.md\` has the mechanical
   migration; \`msg.type "html" was added\` asks for \`case "html":\`.
 - **Cards and buttons a reader selects or follows**: \`v.popup\` Markdown and
-  \`v.buttons\` (\`canvas-loop-html-layer.md\`), not text on the canvas.
+  \`v.buttons\` (\`dapple-html-layer.md\`), not text on the canvas.
 
 ### The factory's arguments
 
 The default export is called as \`(cl, { mount, figure })\`, with \`mount\`
-and \`figure\` as for other runtimes. \`cl\` is canvas-loop's browser API:
+and \`figure\` as for other runtimes. \`cl\` is dapple's browser API:
 \`cl.mountSketch(mount, options)\` with \`module\`, \`initialParams\`, \`autoplay\`,
 \`seed\`, \`today\`, \`panel\`, \`transport\`, \`onParamsChange\`, \`onEvent\`,
 \`onError\`. \`figure.file\` is read-only; a figure that must save lives inside
@@ -258,16 +258,16 @@ An activity trigger (\`triggers.md\` in the box docs) can read these entries
 as they land and answer at once, so keep the state it would need in
 \`activity(model)\`.
 
-### Checking a canvas-loop figure
+### Checking a dapple figure
 
-Render it headlessly. \`bbx browser\` cannot draw canvas-loop figures (the server has no GPU):
+Render it headlessly. \`bbx browser\` cannot draw dapple figures (the server has no GPU):
 
 \`\`\`sh
-bbx figure run <card path>          # or no path: every canvas-loop figure in the box
+bbx figure run <card path>          # or no path: every dapple figure in the box
 \`\`\`
 
 - It type-checks the entry, the files it imports, and its exports against
-  the sketch contract, then compiles the entry, runs it with canvas-loop's own headless runner and
+  the sketch contract, then compiles the entry, runs it with dapple's own headless runner and
   writes \`_tmp/figure-run/…/out/transcript.md\` plus an image of each frame with a \`snapshot\` (the last frame if
   none ran; a frame identical to the capture before it reuses that PNG), and prints each label with its image path. Read both.
 - The transcript lists \`v.log\` lines, warnings (a style that draws nothing,
@@ -322,7 +322,7 @@ figure or view however deep, and survives \`bbx mv\` of the card:
 \`import elements from "@/src/lib/elements.json"\`. A relative path out of a
 card's attach folder breaks when the card moves; \`bbx mv\` does not rewrite
 code. Each import is bundled into the importer, so an edit reaches every
-figure and view that imports it. Code a canvas-loop figure imports must stay
+figure and view that imports it. Code a dapple figure imports must stay
 pure: no module-level \`let\` (state belongs in the model), and no \`Math.random\`
 or \`Date\` (calling either during a \`bbx figure run\` stops it with an error; the
 date is \`u.today\`). React components cannot be drawn on a canvas, so a view
@@ -336,7 +336,7 @@ const RUNTIME_LABEL: Record<FigureRuntimeType, string> = {
   p5js: "p5.js sketch",
   three: "three.js scene",
   d3: "D3/SVG graphic",
-  "canvas-loop": "canvas-loop TEA sketch",
+  "dapple": "dapple TEA sketch",
 };
 
 /**
@@ -344,7 +344,7 @@ const RUNTIME_LABEL: Record<FigureRuntimeType, string> = {
  * domain parameters to expose. The p5/three/d3 starters size themselves from
  * the container (no `size` param — see the schema instructions' "Fit the
  * container" guidance), so they scaffold no `params`; `params` stays reserved
- * for domain parameters an author declares deliberately. The canvas-loop
+ * for domain parameters an author declares deliberately. The dapple
  * starter's value-bearing module params are `speed` (number), `show-ring`
  * (boolean), and `tone` (select → card `string`, its default among the
  * select's options) — every one maps onto a real module param (an unmatched
@@ -352,7 +352,7 @@ const RUNTIME_LABEL: Record<FigureRuntimeType, string> = {
  * table). Its `reset` trigger is not embed-controllable, so it is omitted.
  */
 const FIGURE_TEMPLATE_PARAMS: Partial<Record<FigureRuntimeType, Array<Record<string, unknown>>>> = {
-  "canvas-loop": [
+  "dapple": [
     { name: "speed", type: "number", default: 1 },
     { name: "show-ring", type: "boolean", default: true },
     { name: "tone", type: "string", default: "sky" },

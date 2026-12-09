@@ -1,5 +1,5 @@
 // Nothing stops mattering: an endless row of spinning plates; the man twirls each as it starts to wobble, robots keep planting more.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 
 export const canvas = { width: 2400, height: 700 };
 

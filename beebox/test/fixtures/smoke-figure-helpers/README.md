@@ -1,8 +1,8 @@
-# Smoke fixture: a figure using canvas-loop's helper modules and images
+# Smoke fixture: a figure using dapple's helper modules and images
 
 Copied into the box the release smoke test installs from the tarball
 (`beebox/src/scripts/smoke-external-box.ts`, `figureUsesHelpers`). The figure
-imports a value from every helper subpath (`@ianbicking/canvas-loop/motion`,
+imports a value from every helper subpath (`@ianb/dapple/motion`,
 `/random`, `/geometry`, `/color`, `/creature`), directly and through shared box
 code it imports as `@/src/lib/helper-shapes.js`, and runs with the installed `bbx figure run`.
 It draws four images: `checker.png`, `stripe.webp` and `photo.jpg` (stored 8×4

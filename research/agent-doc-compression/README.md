@@ -1,6 +1,6 @@
 # Compressing reference docs for coding agents
 
-Snapshot of 2026-11-22. Written to decide how to shrink `canvas-loop/TEA.md` (62 KB, about 15k tokens) and `canvas-loop/BRUSHES.md` (34 KB). Context: [token overhead issue](../../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md), [head-to-head](../canvas-loop-head-to-head/README.md). Not re-surveyed: [reducing-instruction-file-doc](../../beebox/src/core/docs-gen/package-docs/reducing-instruction-file-doc.ts), [authoring-craft](../claude-elixir-phoenix/authoring-craft.md), [agent-docs plan](../../beebox/docs/plans/agent-docs.md).
+Snapshot of 2026-11-22. Written to decide how to shrink `dapple/TEA.md` (62 KB, about 15k tokens) and `dapple/BRUSHES.md` (34 KB). Context: [token overhead issue](../../issues/exploration/2026-11-22-dapple-agent-token-overhead.md), [head-to-head](../dapple-head-to-head/README.md). Not re-surveyed: [reducing-instruction-file-doc](../../beebox/src/core/docs-gen/package-docs/reducing-instruction-file-doc.ts), [authoring-craft](../claude-elixir-phoenix/authoring-craft.md), [agent-docs plan](../../beebox/docs/plans/agent-docs.md).
 
 Source status: sources marked "opened" were read in full or in part. Sources marked "search snippet" were seen only in search results. Vendor numbers are the vendor's own.
 
@@ -12,7 +12,7 @@ Source status: sources marked "opened" were read in full or in part. Sources mar
 - Worth trying: a short always-read index (about 2-3k tokens) with a "for X read section Y" table. Vercel measured 100% vs 79% for a passive index vs a skill that needed a decision. Their index pointed at files and was 8 KB.
 - Worth trying: split TEA.md by task, one level deep, with a table of contents on each long file. Anthropic's guide says nested links lead to partial reads (`head -100`).
 - Measure by transcripts, not by asking the agent. Claude Code JSONL transcripts show every Read and Bash call. Self-reports of "what was useful" are weak evidence.
-- Judge a rewrite by cost per successful task, not by token count. Two 2026 studies found token cuts that raised cost (+6.8%, +1.8%) because agents made up the difference with extra turns. That matches canvas-loop's 61-67 turns vs 34-38.
+- Judge a rewrite by cost per successful task, not by token count. Two 2026 studies found token cuts that raised cost (+6.8%, +1.8%) because agents made up the difference with extra turns. That matches dapple's 61-67 turns vs 34-38.
 - No published method gives a proven recipe for tersifying reference docs with an eval. Everything below is assembled from adjacent work.
 
 ## 1. Mechanical compression tools
@@ -37,7 +37,7 @@ What exists:
 
 - **[Anthropic skill authoring guide](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)** (opened). Test each paragraph with "does Claude really need this explanation?". Its example cuts a 150-token PDF intro to 50 tokens by dropping what the model knows and keeping a code block. It recommends having one Claude draft the file and another Claude (fresh) use it, then returning the observed failures to the first. It also says "Create evaluations BEFORE writing extensive documentation", with baseline-without-skill runs. It says there is no built-in eval runner.
 - **[caveman-compress](https://github.com/JuliusBrussee/caveman)** (search snippet). A skill that rewrites `.md` memory files into terse style with a backup. The project reports about 46% average reduction. No quality eval was found. It sends file text to the model provider. A security scanner flagged a fork. Treat as a prompt to copy, not a tool to run.
-- **[Vercel's index](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)** (opened). Docs index compressed from about 40 KB to 8 KB with the pass rate unchanged at 100%. The compression was dropping content to a path map, not rewording. The eval used Next.js 16 APIs that are not in model training data, with build, lint and test assertions. That is close to canvas-loop's situation: a library the model has never seen.
+- **[Vercel's index](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)** (opened). Docs index compressed from about 40 KB to 8 KB with the pass rate unchanged at 100%. The compression was dropping content to a path map, not rewording. The eval used Next.js 16 APIs that are not in model training data, with build, lint and test assertions. That is close to dapple's situation: a library the model has never seen.
 - **Format.** [He et al.](https://arxiv.org/abs/2411.10541) (search snippet): prompt format (plain, Markdown, YAML, JSON) changes results by up to 40% for GPT-3.5 and less for GPT-4-class models. No format wins everywhere. So "convert prose to tables" must be tested on the target model. It is not a free win.
 - **Names carry meaning.** ShortenDoc: replacing method names with a generic name lowered Pass@1. Keep identifiers verbatim, and let the identifier replace a sentence that restates it.
 
@@ -59,13 +59,13 @@ Cautions from adjacent evidence:
 ## 3. Vendor and tool-maker guidance
 
 - **Anthropic, [context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)** (search snippet): context is finite with diminishing returns; use the smallest set of high-signal tokens; load just in time; tools should return token-efficient output.
-- **Anthropic, [skills best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)** (opened): `SKILL.md` body under 500 lines. Reference files one level deep from `SKILL.md`. A table of contents at the top of any reference file over 100 lines, because Claude may preview with `head`. Descriptive file names. One default instead of many options. Consistent terms. Watch which files are never read, and which are read repeatedly (move those into the main file). Prefer scripts that run without being read. For canvas-loop, a script that prints one section of TEA.md or one function signature fits this.
+- **Anthropic, [skills best practices](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices)** (opened): `SKILL.md` body under 500 lines. Reference files one level deep from `SKILL.md`. A table of contents at the top of any reference file over 100 lines, because Claude may preview with `head`. Descriptive file names. One default instead of many options. Consistent terms. Watch which files are never read, and which are read repeatedly (move those into the main file). Prefer scripts that run without being read. For dapple, a script that prints one section of TEA.md or one function signature fits this.
 - **Vercel, [AGENTS.md vs skills](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals)** (opened): baseline 53%, skill alone 53%, skill plus explicit instruction 79%, passive docs index 100%. Skills were not invoked in 56% of runs. The wording of the trigger changed results. One suite, one framework, authors' own "working theory". Their gain came from removing the decision to look up, not from smaller text.
 - **Cursor, [dynamic context discovery](https://cursor.com/blog/dynamic-context-discovery)** (search snippet): fewer details up front, agent pulls the rest from files. 46.9% fewer tokens in MCP-tool sessions. Same direction as Anthropic.
 - **Mintlify**: see section 1. A link map beat inlining everything. Accuracy was flat.
 - **OpenAI and Cursor guidance on writing concise rules**: searched, nothing specific found. Unverified.
 
-Where the sources disagree: Vercel says a passive always-loaded index beats on-demand skills. Anthropic says load on demand. The two reconcile as: always load a small index, load content by task. The canvas-loop agents already read TEA.md whole first, so the "decision to look up" is not the problem. The problem is size and the later source reads.
+Where the sources disagree: Vercel says a passive always-loaded index beats on-demand skills. Anthropic says load on demand. The two reconcile as: always load a small index, load content by task. The dapple agents already read TEA.md whole first, so the "decision to look up" is not the problem. The problem is size and the later source reads.
 
 ## 4. Measuring what agents use
 
@@ -76,7 +76,7 @@ Where the sources disagree: Vercel says a passive always-loaded index beats on-d
 - **Asking the agent afterwards.** Weak. Search found no study of agents reporting which docs helped. Related work finds self-reports shift with irrelevant framing ([Szeider, arXiv 2603.01254](https://arxiv.org/abs/2603.01254), search snippet) and that introspection tests often fail to show privileged access ([arXiv 2605.26242](https://arxiv.org/abs/2605.26242), search snippet). Use self-report for one thing: "what did you look for and not find?" Check each answer against the transcript. Do not use it to decide what to cut.
 - **Outcome measures.** Tool-result tokens, turns, images viewed, cost with cache split, and a pass/fail on the piece. The pass/fail is what stops over-cutting.
 
-## Candidate experiments for canvas-loop
+## Candidate experiments for dapple
 
 All reuse the worksheet build from the head-to-head as the fixed task (baseline: 24k tool-result tokens, 13k from docs, 61 turns). Run each variant 3 times with fresh agents; one run is noise (the physics build varied 8k to 13k docs). Record docs tokens, turns, cost, and whether the piece passes the same check.
 
@@ -87,4 +87,4 @@ All reuse the worksheet build from the head-to-head as the fixed task (baseline:
 
 Not recommended: LLMLingua-class pruning, caveman-style fragment prose for the whole file (no quality eval exists), a self-report survey as the basis for cuts.
 
-Dispositions: index plus split (adopt, trial 1); identifier-preserving rewrite (adapt, trial 2-3); mechanical pruners (reject); repomix compress for `src/browser/*` skeletons (later, only if agents keep reading source); llms.txt-style map inside canvas-loop (already covered by `agent-docs.md`). If trial 1 ships, file the result against the token-overhead issue.
+Dispositions: index plus split (adopt, trial 1); identifier-preserving rewrite (adapt, trial 2-3); mechanical pruners (reject); repomix compress for `src/browser/*` skeletons (later, only if agents keep reading source); llms.txt-style map inside dapple (already covered by `agent-docs.md`). If trial 1 ships, file the result against the token-overhead issue.

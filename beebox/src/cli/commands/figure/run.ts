@@ -1,5 +1,5 @@
 /**
- * `bbx figure run`: render a canvas-loop figure headlessly with canvas-loop's
+ * `bbx figure run`: render a dapple figure headlessly with dapple's
  * own runner, so a box agent can read what it drew and how it answered
  * scripted input without a browser. The entry is compiled with the view
  * compiler for Node, then run in a child process (`figure run-one`) under a
@@ -12,7 +12,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, promises as fs, realpathSync } from "node:fs";
 import * as path from "node:path";
-import { todayProblem } from "@ianbicking/canvas-loop";
+import { todayProblem } from "@ianb/dapple";
 import { parseFrontmatterObject } from "../../../cards/frontmatter.js";
 import { checkFigureHelpers, checkFigureSketch, FigureCheckUnavailableError, type FigureSketchCheck } from "../../../core/figure-sketch-check.js";
 import { isTrashedCard } from "../../../lib/paths/core.js";
@@ -31,7 +31,7 @@ export interface FigureJob {
   staging: string | undefined;
   events: string | undefined;
   frames: number | undefined;
-  /** `--date` for `u.today`; without it, the events file's `today` line or canvas-loop's default. */
+  /** `--date` for `u.today`; without it, the events file's `today` line or dapple's default. */
   date: string | undefined;
   every: number;
   /** Capture snapshot frames only (and every `every`-th), or the last frame when no snapshot ran; false with `--input-frames`. */
@@ -97,7 +97,7 @@ function insideBox(boxRoot: string, abs: string): boolean {
   return !rel.startsWith("..") && !path.isAbsolute(rel);
 }
 
-/** A box path to `card`, checked: inside the box, a canvas-loop figure card. */
+/** A box path to `card`, checked: inside the box, a dapple figure card. */
 export async function readFigureCard(boxRoot: string, card: string): Promise<{ rel: string; frontmatter: Record<string, unknown> }> {
   const abs = path.resolve(boxRoot, card);
   const rel = path.relative(boxRoot, abs);
@@ -107,8 +107,8 @@ export async function readFigureCard(boxRoot: string, card: string): Promise<{ r
   if (!rel.endsWith(".figure.card")) throw new FigureRunError({ detail: `${card}: not a figure card (*.figure.card)` });
   const frontmatter = parseFrontmatterObject(await fs.readFile(abs, "utf8"));
   if (frontmatter === null) throw new FigureRunError({ detail: `${rel}: no frontmatter` });
-  if (frontmatter["runtime"] !== "canvas-loop") {
-    throw new FigureRunError({ detail: `${rel}: runtime is ${JSON.stringify(frontmatter["runtime"])}; only canvas-loop figures run headlessly` });
+  if (frontmatter["runtime"] !== "dapple") {
+    throw new FigureRunError({ detail: `${rel}: runtime is ${JSON.stringify(frontmatter["runtime"])}; only dapple figures run headlessly` });
   }
   return { rel, frontmatter };
 }
@@ -264,8 +264,8 @@ export async function prepareFigureJob(args: {
   };
 }
 
-/** Every canvas-loop figure card in the box (box-relative), skipping `_tmp/`, dot directories and the trash (`isTrashedCard`). */
-export async function listCanvasLoopFigures(boxRoot: string): Promise<string[]> {
+/** Every dapple figure card in the box (box-relative), skipping `_tmp/`, dot directories and the trash (`isTrashedCard`). */
+export async function listDappleFigures(boxRoot: string): Promise<string[]> {
   const found: string[] = [];
   const walk = async (dir: string): Promise<void> => {
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
@@ -276,7 +276,7 @@ export async function listCanvasLoopFigures(boxRoot: string): Promise<string[]> 
         const rel = path.relative(boxRoot, abs);
         if (isTrashedCard(rel)) continue;
         const frontmatter = parseFrontmatterObject(await fs.readFile(abs, "utf8"));
-        if (frontmatter?.["runtime"] === "canvas-loop") found.push(rel);
+        if (frontmatter?.["runtime"] === "dapple") found.push(rel);
       }
     }
   };
