@@ -7,6 +7,10 @@
 
 A deterministic, frame-stepped **drawing sandbox for agent programming**.
 
+Developed at [github.com/ianb/dapple](https://github.com/ianb/dapple) (MIT
+license). The beebox monorepo holds a pinned copy at `dapple/`; change it
+upstream, then run `bin/dapple-update <commit>` there.
+
 You write a sketch, run one CLI command, and get back a single interleaved
 **transcript**: frame-tagged log lines with rendered PNG frames inline.
 Synthetic input events come from a JSON script and reach the sketch as

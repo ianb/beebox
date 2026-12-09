@@ -6,6 +6,10 @@
 // that commit's tree, write dapple/UPSTREAM, reinstall, and commit
 // "dapple: update to <short sha>" with upstream's log for the range.
 //
+// Upstream's standalone files stay out of the copy (UPSTREAM_ONLY): a nested
+// pnpm-workspace.yaml makes pnpm treat dapple/ as a workspace of its own and
+// prunes the monorepo's install. The pin's tree is upstream's tree without them.
+//
 // <path>: copy a local upstream checkout's working files (tracked and
 // untracked, not ignored) for testing work in progress, and write a pin whose
 // commit is "local". bin/dapple-pin-check refuses to commit or land it; push
@@ -19,6 +23,8 @@ import { PIN_PATH, type Pin } from "./dapple-pin-check.js";
 const DEFAULT_URL = "https://github.com/ianb/dapple.git";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const COPY = path.join(ROOT, "dapple");
+/** Top-level upstream entries the monorepo copy leaves out. */
+const UPSTREAM_ONLY = new Set([".github", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);
 
 class UnpushedCommitError extends Error {
   constructor(readonly detail: { commit: string; url: string }) {
@@ -44,6 +50,12 @@ function cacheClone(url: string): string {
   }
   git(dir, ["fetch", "--quiet", "--prune", url, "+refs/heads/*:refs/heads/*"]);
   return dir;
+}
+
+/** The commit's tree without the upstream-only entries, written in the clone. */
+function copyTree(clone: string, commit: string): string {
+  const entries = git(clone, ["ls-tree", commit]).split("\n").filter((line) => !UPSTREAM_ONLY.has(line.split("\t")[1] ?? ""));
+  return run("git", { args: ["mktree"], cwd: clone, input: Buffer.from(`${entries.join("\n")}\n`) });
 }
 
 /** Delete dapple/'s tracked files, keeping ignored ones (node_modules, out/). */
@@ -77,9 +89,9 @@ function updateToCommit(rev: string, url: string): void {
     throw new UnpushedCommitError({ commit, url });
   }
   const before = previousCommit();
-  const tree = git(clone, ["rev-parse", `${commit}^{tree}`]);
+  const tree = copyTree(clone, commit);
   clearCopy();
-  const archive = execFileSync("git", ["archive", "--format=tar", commit], { cwd: clone, maxBuffer: 1 << 30 });
+  const archive = execFileSync("git", ["archive", "--format=tar", tree], { cwd: clone, maxBuffer: 1 << 30 });
   mkdirSync(COPY, { recursive: true });
   run("tar", { args: ["-x", "-C", COPY], cwd: ROOT, input: archive });
   writePin({ url, commit, tree });
@@ -96,7 +108,7 @@ function updateToCheckout(checkout: string): void {
   clearCopy();
   for (const file of files) {
     const from = path.join(checkout, file);
-    if (!existsSync(from)) continue; // deleted in the working tree
+    if (!existsSync(from) || UPSTREAM_ONLY.has(file.split("/")[0] ?? "")) continue; // deleted, or upstream-only
     const to = path.join(COPY, file);
     mkdirSync(path.dirname(to), { recursive: true });
     copyFileSync(from, to);
