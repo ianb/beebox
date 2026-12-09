@@ -3,8 +3,14 @@
 // `POST /api/chat/send` answers once the session admits the message and it is
 // recorded; the engine starts after (`plan:emission-model`, Track A, and
 // `test/webapp/routes/chat.send-fast-ack.test.ts` for the generic rule). This
-// file holds the rule to the Codex backend, whose cold start does more work
-// than any other engine's.
+// file holds the rule to the Codex backend's run start, which installs the
+// plugin and starts an app-server after admission.
+//
+// A send into an existing Codex chat also reads its thread BEFORE admission,
+// to check the chat still exists, and that read runs the same plugin check.
+// That check is what held the 2026-12-09 ack for 100 s; its cost is held by
+// the exact `codex plugin list` arguments in
+// `test/core/agent/ensure-codex-plugin.test.ts`, not by this file.
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
@@ -19,11 +25,10 @@ import { threadStatus, turnCompleted } from "./frames.js";
 
 // ## A Codex chat acks before its plugin install and app-server start
 //
-// The Codex backend's cold start installs the Bee Box plugin and starts a
-// `codex app-server` before the first turn. On the production host that has
-// taken minutes (the plugin check once downloaded the account's whole remote
-// plugin catalog, 2026-12-09). Both happen after admission, so the send acks
-// while the install is still parked and no app-server has been asked for yet:
+// The Codex backend's run start installs the Bee Box plugin and starts a
+// `codex app-server` before the first turn. Both happen after admission, so
+// the send acks while the install is still parked and no app-server has been
+// asked for yet:
 void test("A Codex chat acks before its plugin install and app-server start", async (t) => {
   let finishInstall = (): void => {};
   const install = new Promise<void>((resolve) => { finishInstall = resolve; });
