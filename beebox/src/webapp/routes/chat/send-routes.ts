@@ -45,7 +45,7 @@ function validateInboundImages(images: SendBody["images"]): { error: string; sta
 /**
  * A send whose ack takes this long is logged with where the time went. The
  * ack is one disk write once the target is known, so a slow one is a
- * diagnostic: the 2026-12-09 Codex cold send spent 100 s here with nothing in
+ * diagnostic: a 2026-12-09 send to an idle chat spent 100 s here with nothing in
  * the box log, and the client gave up at 30 s.
  */
 const SLOW_ACK_MS = 5_000;

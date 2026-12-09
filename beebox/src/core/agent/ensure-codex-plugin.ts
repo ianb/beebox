@@ -95,8 +95,9 @@ async function readPluginState(run: CodexCommand): Promise<PluginState> {
     // `--marketplace` keeps this to our own entry. A bare `plugin list` also
     // lists the account's remote plugins, and when its cached catalog is stale
     // it downloads the whole catalog first (146 MB, 150 s on a laptop and about
-    // 100 s on the production host, measured 2026-12-09). That download sat in
-    // front of the first Codex send after a box restart and held its HTTP ack.
+    // 100 s on the production host, measured 2026-12-09). Any Codex history
+    // read waits for this check, and on 2026-12-09 a send's chat lookup did
+    // one, so the download held a send's HTTP ack.
     // Scoped, a broken marketplace that is not ours cannot fail this check.
     stdout = await run(["plugin", "list", "--json", "--marketplace", MARKETPLACE, "--available"]);
   } catch (error) {

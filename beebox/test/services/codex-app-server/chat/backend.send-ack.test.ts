@@ -8,9 +8,10 @@
 //
 // A send into an existing Codex chat also reads its thread BEFORE admission,
 // to check the chat still exists, and that read runs the same plugin check.
-// That check is what held the 2026-12-09 ack for 100 s; its cost is held by
-// the exact `codex plugin list` arguments in
-// `test/core/agent/ensure-codex-plugin.test.ts`, not by this file.
+// Its cost is held by the exact `codex plugin list` arguments in
+// `test/core/agent/ensure-codex-plugin.test.ts`, not by this file. A send to
+// a chat of another engine reads no Codex thread
+// (`test/webapp/routes/chat/send-target.codex-enabled-box.test.ts`).
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
