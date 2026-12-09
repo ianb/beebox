@@ -1,6 +1,6 @@
 ---
 title: "Interrupted chat sends: ask the box before calling them failed"
-status: draft
+status: implemented
 workstream: codex-cold-send
 issues: []
 ---
@@ -15,18 +15,20 @@ with the same message id, and makes a backgrounded send wait for the page to
 come back before it retries. Round 1 review (codex gpt-6.2-sol) replaced a
 proposed receipt endpoint with the acceptance record the box already returns.
 
-**Status (2026-12-09, after review round 2, codex gpt-6.2-sol):** Track C
-shipped in its smallest form: the one existing network retry waits until the
-page is shown and online, before and after its 2 s pause. The retry count is
-unchanged (raising it is the boxholder's call). Track B is held for the
-boxholder. Round 2 found that clearing a saved row needs box-confirmed
-acceptance carried through history reconciliation (`chat-shared.ts`), a
-replay of acceptances that land between bootstrap and the live subscription,
-and exact session matching for a first send that has no session id yet. The
-last may need a new persisted association. The server fix (commits on this
-workstream) cuts the window that leads to the card from about 100 s to about
-1 s, so Track B's value now depends on how often pages still reload or hide
-mid-send.
+**Status (2026-12-09, boxholder decisions):** Track C shipped in its smallest
+form: the one existing network retry waits until the page is shown and
+online, before and after its 2 s pause, and covers the response-body read.
+The retry count stays at one (boxholder: "Eh, it's fine"). Track B (clearing
+the recovery card after a reload) was declined by the boxholder ("That's
+okay, that part generally went okay"); the round 2 findings on it (box-confirmed
+acceptance through history reconciliation, replay between bootstrap and
+subscription, exact session matching for a first send) are kept here as the
+starting point if it is reopened. The server fix on this workstream (exact
+session check without building the whole chat list; scoped Codex plugin
+list) cuts the window that leads to the card from about 100 s to about 1 s.
+Re-registering the Codex plugin after a deploy prunes the release it pointed
+at; this takes under a second and the boxholder accepted it ("Yes, a second
+is fine"). Codex's `config.toml` is not edited.
 
 **Issues addressed:** none. Searched `issues/` (open) for "delivery was
 interrupted", "pending-web-sends", "receipt-pending", "499", "send …
