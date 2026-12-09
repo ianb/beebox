@@ -33,7 +33,7 @@ const NO_NODE = oneOf("env: node: No such file or directory\n", "env: ‘node’
 
 /** The two warnings one enumeration logs: the failed plugin list, then the omitted codex chats. */
 function enumerationWarnings() {
-  const command = [codexBinaryPath(), ...codexCliArgs(["plugin", "list", "--json"])].join(" ");
+  const command = [codexBinaryPath(), ...codexCliArgs(["plugin", "list", "--json", "--marketplace", "beebox"])].join(" ");
   return [
     str`[codex-plugin] \`codex plugin list\` failed; re-registering the marketplace: Error: Command failed: ${command}\n${NO_NODE}`,
     "[chat] codex thread metadata unavailable; omitting this box's codex chats: CodexPluginInstallError: Could not install the Bee Box Codex plugin",

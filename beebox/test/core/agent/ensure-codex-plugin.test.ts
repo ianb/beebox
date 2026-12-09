@@ -6,9 +6,11 @@
 // job is not "make it point at me"; it is "make sure a working registration
 // exists", and only claim it when there isn't one.
 
+import { symlink } from "node:fs/promises";
+import * as path from "node:path";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { installCodexPlugin, CodexPluginInstallError } from "../../../src/core/agent/ensure-codex-plugin.js";
+import { installCodexPlugin, CodexPluginInstallError, stableMarketplaceRoot } from "../../../src/core/agent/ensure-codex-plugin.js";
 import { PACKAGE_ROOT } from "../../../src/lib/package-root.js";
 import { consoleLines } from "../../helpers/console-lines.js";
 
@@ -57,7 +59,7 @@ void test("A registration at the expected version whose root still exists is lef
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox",
   ]);
 });
 
@@ -71,7 +73,7 @@ void test("Codex cachebusters are build metadata, not a wire-contract version ch
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox",
   ]);
 });
 
@@ -88,7 +90,7 @@ void test("Since codex-cli 0.153.4 the list also carries the account's remote pl
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox",
   ]);
 });
 
@@ -122,7 +124,7 @@ void test("Our own entry without a local path is a registration this module does
   await installCodexPlugin(borrow.run);
 
   t.check(borrow.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox",
     "plugin marketplace list --json",
     "plugin add beebox-codex@beebox --json",
   ]);
@@ -161,7 +163,7 @@ void test("The regression case. A temp checkout registered the marketplace and w
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox",
     "plugin remove beebox-codex@beebox --json",
     "plugin marketplace remove beebox --json",
     "plugin marketplace add <root> --json",
@@ -222,4 +224,33 @@ void test("A registration whose path is gone gets the same repair even when the 
   ]);
   // The failed list is logged before the install gives up:
   t.check(warnings(), ["[codex-plugin] `codex plugin list` failed; re-registering the marketplace: FakeCodexFailureError: codex: command not found"]);
+});
+
+// ## A registration that survives deploys
+//
+// Production runs each deploy from its own release directory and points one
+// symlink at the live one; old releases are pruned. A marketplace registered at
+// the release path dangled a few deploys later, and the next Codex use had to
+// repair it. The installer registers the symlinked path instead, which follows
+// every switch:
+void test("A package running from a deploy release registers the deploy's stable link", async (t) => {
+  const root = t.testdir({ "beebox.releases": { "20261209T000000Z-abc": { beebox: {} }, "20261208T000000Z-def": { beebox: {} } }, checkout: { beebox: {} } });
+  await symlink(path.join(root, "beebox.releases", "20261209T000000Z-abc"), path.join(root, "beebox"), "dir");
+  const live = path.join(root, "beebox.releases", "20261209T000000Z-abc", "beebox");
+  const stale = path.join(root, "beebox.releases", "20261208T000000Z-def", "beebox");
+  const checkout = path.join(root, "checkout", "beebox");
+  const relative = (p: string) => path.relative(root, p);
+
+  t.check({
+    live: relative(stableMarketplaceRoot(live)),
+    // A release the link does not point at is not the live one; registering the
+    // link from it would install whatever the live release holds.
+    stale: relative(stableMarketplaceRoot(stale)),
+    // A checkout or worktree is not a release layout and registers itself.
+    checkout: relative(stableMarketplaceRoot(checkout)),
+  }, {
+    live: "beebox/beebox",
+    stale: "beebox.releases/20261208T000000Z-def/beebox",
+    checkout: "checkout/beebox",
+  });
 });

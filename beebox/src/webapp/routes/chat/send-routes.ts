@@ -42,6 +42,14 @@ function validateInboundImages(images: SendBody["images"]): { error: string; sta
   return null;
 }
 
+/**
+ * A send whose ack takes this long is logged with where the time went. The
+ * ack is one disk write once the target is known, so a slow one is a
+ * diagnostic: the 2026-12-09 Codex cold send spent 100 s here with nothing in
+ * the box log, and the client gave up at 30 s.
+ */
+const SLOW_ACK_MS = 5_000;
+
 export function registerChatSendRoutes(
   ctx: ChatRoutesContext,
   { sendUserMessage }: { sendUserMessage: UserMessageSender },
@@ -60,6 +68,7 @@ export function registerChatSendRoutes(
     const invalid = validateInboundImages(images);
     if (invalid !== null) return reply.status(invalid.status).send({ error: invalid.error });
 
+    const startedAt = performance.now();
     const target = await resolveSendTargetForRoute({
       ctx,
       reply,
@@ -72,6 +81,7 @@ export function registerChatSendRoutes(
         ...(parsed.data.model !== undefined ? { model: parsed.data.model } : {}),
       },
     });
+    const targetMs = performance.now() - startedAt;
     if (target === null) return;
 
     // Identify the sender through the box's one identity resolver — a cookie or
@@ -98,6 +108,10 @@ export function registerChatSendRoutes(
     const cardFields = extractCardFields(body);
 
     const outcome = await sendUserMessage({ target, message, messageId, user, channel, images, cardFields, pendingChat: body.pendingChat });
+    const totalMs = performance.now() - startedAt;
+    if (totalMs >= SLOW_ACK_MS) {
+      console.warn(`[chat] send ack took ${(totalMs / 1000).toFixed(1)} s (target resolution ${(targetMs / 1000).toFixed(1)} s, status ${outcome.status})`);
+    }
     return reply.status(outcome.status).send(outcome.body);
   });
 

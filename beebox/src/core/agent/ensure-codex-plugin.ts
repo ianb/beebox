@@ -27,7 +27,8 @@
  */
 
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import * as path from "node:path";
 import { promisify } from "node:util";
 import { z } from "zod";
 import { PACKAGE_ROOT } from "../../lib/package-root.js";
@@ -91,7 +92,12 @@ type PluginState =
 async function readPluginState(run: CodexCommand): Promise<PluginState> {
   let stdout: string;
   try {
-    stdout = await run(["plugin", "list", "--json"]);
+    // `--marketplace` keeps this to our own entry. A bare `plugin list` also
+    // lists the account's remote plugins, and when its cached catalog is stale
+    // it downloads the whole catalog first (146 MB, 150 s on a laptop and about
+    // 100 s on the production host, measured 2026-12-09). That download sat in
+    // front of the first Codex send after a box restart and held its HTTP ack.
+    stdout = await run(["plugin", "list", "--json", "--marketplace", MARKETPLACE]);
   } catch (error) {
     console.warn("[codex-plugin] `codex plugin list` failed; re-registering the marketplace:", error);
     return { kind: "unreadable" };
@@ -117,6 +123,30 @@ async function marketplaceIsUsable(run: CodexCommand): Promise<boolean> {
 }
 
 /**
+ * The root to register for this package: the deploy's stable link when the
+ * package runs from a release, else the package root itself.
+ *
+ * A production deploy installs each release at `<D>.releases/<name>/` and
+ * switches the `<D>` symlink to it (`src/scripts/deploy-releases/`,
+ * plan:atomic-deploy). Node reports the release path, and pruning removes old
+ * releases, so a registration of that path dangles a few deploys later. `<D>/`
+ * plus the same member name follows every switch. Exported for tests.
+ */
+export function stableMarketplaceRoot(packageRoot: string): string {
+  const release = path.dirname(packageRoot);
+  const releases = path.dirname(release);
+  if (!releases.endsWith(".releases")) return packageRoot;
+  const link = releases.slice(0, -".releases".length);
+  try {
+    if (realpathSync(link) !== realpathSync(release)) return packageRoot;
+  } catch (_missing) {
+    // Either side gone: not a release layout this can trust.
+    return packageRoot;
+  }
+  return path.join(link, path.basename(packageRoot));
+}
+
+/**
  * Point the `beebox` marketplace at this checkout and install from it.
  *
  * The removals are best-effort by design: this runs precisely when the current
@@ -135,7 +165,7 @@ async function reregister(run: CodexCommand): Promise<void> {
       return "";
     });
   }
-  await run(["plugin", "marketplace", "add", PACKAGE_ROOT, "--json"]);
+  await run(["plugin", "marketplace", "add", stableMarketplaceRoot(PACKAGE_ROOT), "--json"]);
   await run(["plugin", "add", PLUGIN_ID, "--json"]);
 }
 
