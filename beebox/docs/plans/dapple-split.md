@@ -1,16 +1,16 @@
 ---
-title: "Break canvas-loop out as its own repo (zoetrope), with a separate examples repo"
+title: "Break canvas-loop out as its own repo (dapple), with a separate examples repo"
 status: draft
 workstream: canvas-brushes
 issues: []
 ---
-# Break canvas-loop out as its own repo (zoetrope)
+# Break canvas-loop out as its own repo (dapple)
 
 canvas-loop (the deterministic WebGPU sketch library) moves to its own public
 repository, where it is developed from then on, under a new name. The
 monorepo keeps a pinned copy of it at the same path and refreshes that copy
-on purpose. A second repository holds published examples. "zoetrope" is a
-placeholder: the boxholder decides the name separately.
+on purpose. A second repository holds published examples. The new name is "dapple"
+(boxholder decision, 2026-12-08).
 
 **Issues addressed:** none in the queue. Searched `issues/` for "subtree",
 "own repo", "separate repo", "split.*repo", "extract.*package",
@@ -30,7 +30,7 @@ public page, not a box surface.
 
 ## Smallest fix and budget
 
-**Smallest fix:** extract `canvas-loop/`'s history into `ianb/zoetrope`
+**Smallest fix:** extract `canvas-loop/`'s history into `ianb/dapple`
 once, and from then on edit the library there. The monorepo's
 `canvas-loop/` becomes a pinned copy of a named upstream commit, refreshed by
 one script and protected from hand edits by one check. Nothing about the
@@ -141,19 +141,18 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
 
 ## Ontology
 
-- **zoetrope** — the library; today `canvas-loop/`, `@ianbicking/canvas-loop`.
-  Placeholder name.
-- **upstream** — `ianb/zoetrope` on GitHub: where the library is developed
+- **dapple** — the library; today `canvas-loop/`, `@ianbicking/canvas-loop`.
+- **upstream** — `ianb/dapple` on GitHub: where the library is developed
   after the cutover. Has its own `AGENTS.md`, lint, tests, CI, CHANGELOG.
 - **pinned copy** — the monorepo's `canvas-loop/` directory after the
   cutover: the files of one upstream commit, plus nothing.
 - **pin** — `canvas-loop/UPSTREAM`, a small JSON file: upstream URL, commit
   SHA, and that commit's tree hash. Written by the update script; exists
   only in the monorepo, never upstream.
-- **update** — one run of `bin/zoetrope-update <rev>`: fetch, replace the
+- **update** — one run of `bin/dapple-update <rev>`: fetch, replace the
   pinned copy, write the pin, commit. Not a sync in either direction; nothing
   flows from the monorepo to upstream.
-- **examples repo** — `ianb/zoetrope-examples`: showcase sketches. Not the
+- **examples repo** — `ianb/dapple-examples`: showcase sketches. Not the
   library's own `src/examples` (documented examples, which stay upstream).
 - **runtime id** — a figure card's `runtime:` value (`FigureRuntime`). Not
   the package name; stays `canvas-loop`.
@@ -179,7 +178,7 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
 
 - **What:**
   - `cli`, `test` and `examples:check` run through a package script
-    `scripts/gpu.ts`: if `ZOETROPE_GPU_WRAPPER` names an executable, exec the
+    `scripts/gpu.ts`: if `DAPPLE_GPU_WRAPPER` names an executable, exec the
     command through it; otherwise run it directly. The monorepo sets the
     variable to its `bin/with-gpu` (in the root `package.json` scripts and in
     `canvas-loop/AGENTS.md`'s commands); a standalone checkout on this machine
@@ -222,11 +221,11 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
   message naming the update command), with a test for the three cases:
   untouched, updated with a matching tree, hand-edited.
 
-### Track 4 — updating the pin (`bin/zoetrope-update`)
+### Track 4 — updating the pin (`bin/dapple-update`)
 
-- **What:** `bin/zoetrope-update <rev | path>`.
+- **What:** `bin/dapple-update <rev | path>`.
   - `<rev>`: fetch the upstream commit (a cache clone under
-    `~/.cache/beebox/zoetrope/`), refuse a commit not on upstream's remote,
+    `~/.cache/beebox/dapple/`), refuse a commit not on upstream's remote,
     replace `canvas-loop/` with its tree (`git archive` into the directory
     after removing the old files), write `UPSTREAM`, run
     `pnpm install --lockfile-only` and then `pnpm install`, and commit
@@ -237,9 +236,9 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
     The Track 3 check refuses to commit that pin, so work in progress can be
     tested in a worktree but cannot land.
 - **The cross-cutting workflow:** change the library in an upstream checkout
-  (`~/src/zoetrope`), `bin/zoetrope-update ~/src/zoetrope` in a beebox
+  (`~/src/dapple`), `bin/dapple-update ~/src/dapple` in a beebox
   worktree to test both together, commit and push upstream, then
-  `bin/zoetrope-update <sha>` and land the beebox side. The finish agent's
+  `bin/dapple-update <sha>` and land the beebox side. The finish agent's
   preflight runs the Track 3 check, so a local pin stops the landing.
 - **Depends on:** Track 3.
 - **First chunk:** the script against a scratch upstream clone built by
@@ -259,15 +258,15 @@ knowledge-audit entries, the library's own docs. Its smaller scopes are not.
      command (`.test.ts` and `.test.tsx`, as `canvas-loop/package.json`'s
      `test` does minus the GPU half), the page and demo builds. One real
      headless render on this machine before cutover.
-  3. Create `ianb/zoetrope` and push (needs the boxholder's yes).
-  4. In the monorepo: `bin/zoetrope-update <that commit>`; the copy's tree
+  3. Create `ianb/dapple` and push (needs the boxholder's yes).
+  4. In the monorepo: `bin/dapple-update <that commit>`; the copy's tree
      must equal the directory as it was (the extraction changes no file).
      Root `AGENTS.md` and the monorepo-side note in `canvas-loop/AGENTS.md`
      (which now comes from upstream; so the note goes in root `AGENTS.md`):
      "canvas-loop/ is a pinned copy; change it upstream".
 - **Depends on:** the monorepo is public (`gh repo view ianb/beebox`:
   `"visibility":"PUBLIC"`), so the extracted history exposes nothing new;
-  `ianb/zoetrope` does not exist yet (`gh repo view`: "Could not resolve").
+  `ianb/dapple` does not exist yet (`gh repo view`: "Could not resolve").
 - **First chunk:** step 1 into a scratch directory; check the commit count
   (486 commits touch `canvas-loop`) and that its tree equals
   `HEAD:canvas-loop`; nothing pushed.
@@ -280,7 +279,7 @@ smaller:
 1. **Brand only:** the repositories, README, docs prose and CLI help say the
    new name. The import specifier `@ianbicking/canvas-loop`, the directory,
    the box-doc file names and the runtime id stay. Small; box code untouched.
-2. **New import specifier:** `@ianbicking/zoetrope` becomes the documented
+2. **New import specifier:** `@ianbicking/dapple` becomes the documented
    name, and both spellings must resolve everywhere a sketch import is
    resolved: tsconfig paths (`beebox/tsconfig.base.json:40-46`), the CLI
    bundle's aliases (`bundle.ts`), Vite's `resolve.alias`, the box compiler's
@@ -293,7 +292,7 @@ smaller:
    the new name. Test: an old root type import plus an old helper value import
    through the figure route and `bbx figure run`, in a linked and a packed
    install; an existing card with `runtime: canvas-loop` still mounts.
-3. **New directory:** `canvas-loop/` → `zoetrope/`: workspace entry, deploy
+3. **New directory:** `canvas-loop/` → `dapple/`: workspace entry, deploy
    lists (`deploy.sh`, `bin/deployed-paths.ts`, both `.husky` copies, in one
    commit), `beebox/tsconfig.declarations.canvas-loop.json` (`extends`,
    `rootDir`, its source entries), `build:declarations`, the seven sibling
@@ -306,7 +305,7 @@ nothing a person sees.
 
 ### Track 7 — the examples repository (minimal first)
 
-- **What:** `ianb/zoetrope-examples` with the sketches the boxholder picks
+- **What:** `ianb/dapple-examples` with the sketches the boxholder picks
   from a candidate list, a README, upstream pinned as a git submodule, and one
   build command that writes a page per sketch (`cli page --out`, Track 2)
   plus a still. No hosted site yet.
@@ -360,14 +359,14 @@ No critical gap: every failure stops something and names it.
 ## Agent-flow / user-flow edge cases
 
 Walk, after the cutover, an agent fixing a library bug that beebox shows:
-1. It clones or opens `~/src/zoetrope` (upstream), reads upstream's
+1. It clones or opens `~/src/dapple` (upstream), reads upstream's
    `AGENTS.md`, fixes and tests there (GPU commands with
-   `ZOETROPE_GPU_WRAPPER` set, Track 2).
-2. In a beebox worktree it runs `bin/zoetrope-update ~/src/zoetrope` and
+   `DAPPLE_GPU_WRAPPER` set, Track 2).
+2. In a beebox worktree it runs `bin/dapple-update ~/src/dapple` and
    checks the box side (`pnpm --dir beebox release && pnpm --dir beebox smoke`,
    as `canvas-loop/AGENTS.md:68,70` describe today).
 3. It commits and pushes upstream (pushing needs the boxholder's standing
-   authorization for that remote), then `bin/zoetrope-update <sha>`.
+   authorization for that remote), then `bin/dapple-update <sha>`.
 4. Finish lands the beebox side; the preflight's check passes because the
    pin is a pushed commit and the tree matches.
 
@@ -375,7 +374,7 @@ Walk, after the cutover, an agent fixing a library bug that beebox shows:
   update command in the message; root `AGENTS.md` says so before it happens.
 - Partial migration: before the cutover nothing changes; the cutover is one
   update commit whose tree equals the directory as it was.
-- Stale ref: zoetrope's 123 `plan:` comments name beebox plans, which do not
+- Stale ref: dapple's 123 `plan:` comments name beebox plans, which do not
   exist upstream. The monorepo's `doc-check --plan-citations` still checks the
   copy. DEFERRED (NOT in scope); upstream's README links to the plans.
 - Stored state that never clears: `UPSTREAM` changes only through the update
@@ -398,8 +397,10 @@ Walk, after the cutover, an agent fixing a library bug that beebox shows:
 
 1. **Pinned copy, as this plan proposes** (lean), or the mirror model, or a
    submodule: boxholder decision; it decides where library work happens.
-2. **The name** (boxholder, pending): gates Track 5's repository name and
-   Track 6.
+2. **The name:** settled 2026-12-08 as "dapple". The boxholder chose it for
+   its echo of "dabble", its visual sense and its softness; earlier
+   candidates (zoetrope, gesso, curlicue) read as animation-only, literal,
+   or hard to spell.
 3. **Rename scope** (Track 6): lean scope 1 now.
 4. **Examples gallery address**, if a gallery: lean a beebox.run subdomain.
 
@@ -408,7 +409,7 @@ Walk, after the cutover, an agent fixing a library bug that beebox shows:
 The cutover adds one agent-facing rule: "canvas-loop/ is a pinned copy;
 change the library upstream and update the pin." Add a `knows_directly`
 dev-surface entry (a task that needs a library change, expecting the agent
-to go upstream and use `bin/zoetrope-update`), run with
+to go upstream and use `bin/dapple-update`), run with
 `pnpm knowledge-audit run --dev --filter <id>` before the cutover lands.
 Track 6 scope 3 updates the ~35 existing canvas-loop audits.
 
@@ -426,7 +427,7 @@ Track 6 scope 3 updates the ~35 existing canvas-loop audits.
    leaving behavior unchanged.
 2. Track 3 (pin and check, with the check inactive until `UPSTREAM` exists).
 3. Track 5 first chunk (scratch extraction), then Track 4 against it.
-4. Boxholder yes on the model, the name and the push: Track 5 steps 2–4.
+4. Boxholder yes on the model and the push: Track 5 steps 2–4.
 5. Track 6 scope 1.
 6. Track 7.
 
