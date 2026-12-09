@@ -38,7 +38,7 @@ Codex entries here are labeled as such; they carry their own pin.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.339` (SDK), `2.1.339` (Claude Code), `0.174.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.340` (SDK), `2.1.340` (Claude Code), `0.175.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -46,7 +46,8 @@ Codex entries here are labeled as such; they carry their own pin.
   families to `0.3.335` / `0.173.0` on 2026-12-04; Agent SDK to `0.3.336` on
   2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Next:
   `0.3.339` (settles 2026-12-09T19:44Z; **check the Linux start conditions
-  first**, see its entry). Codex memory v2
+  first**, see its entry), Codex `0.175.0` (2026-12-11T01:53Z), `0.3.340`
+  (2026-12-10T20:09Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -81,6 +82,35 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### Codex 0.175.0 — pending (published 2026-12-09T01:53Z)
+
+`codex exec --cloud` for scripted Cloud tasks; `/diff` covers the whole
+worktree from a subdirectory; plugins may declare hooks; local `codex exec` on
+Unix can be interrupted with a blocked output pipe; `--add-dir` directories
+kept when starting local conversations. Nothing beebox must adjust.
+- **Action:** Settled path; takeable 2026-12-11T01:53Z.
+- **Sources:** [rust-v0.175.0](https://github.com/openai/codex/releases/tag/rust-v0.175.0)
+
+### 0.3.340 / Claude Code 2.1.340 — pending (published 2026-12-08T20:09Z)
+
+- **SDK deprecation, checked clear:** the `@modelcontextprotocol/sdk` (MCP SDK
+  v1) peer dependency is replaced by `@modelcontextprotocol/server` (v2) in a
+  0.3.x release at least 7 days out; apps importing the v1 package without
+  declaring it must add it, and `createSdkMcpServer().instance` becomes v2.
+  beebox and workstreams-app neither import nor declare the MCP SDK and do not
+  call `createSdkMcpServer`.
+- **Changed:** `acceptEdits` no longer covers `mv` (beebox runs
+  `bypassPermissions`); auto mode blocks flagged browser/simulator MCP actions.
+- **RUNTIME:** no hang when git doesn't respond (quit, resume, worktrees);
+  messages no longer missing from a conversation resumed after a mid-response
+  kill; a killed `grep`/`diff` no longer reads as "No matches"/"Files differ";
+  MCP tools recover after a slow remote reply. `lockedEffortLevel` setting.
+- **HARNESS:** some plugins turned off by 2.1.339's update are restored (a
+  2.1.339 regression); `pkill`/`kill` no longer end their own session.
+- **Action:** Settled path; takeable 2026-12-10T20:09Z. Carries the same AOT
+  binary as 0.3.339, so the production start check in 0.3.339's entry applies.
+- **Sources:** [SDK 0.3.340](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03340), [Claude Code 2.1.340](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21340)
 
 ### 0.3.339 / Claude Code 2.1.339 — pending (published 2026-12-07T19:44Z); check before applying; 0.3.338 never published
 
