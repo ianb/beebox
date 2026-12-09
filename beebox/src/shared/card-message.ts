@@ -16,7 +16,7 @@ import { decodeXmlAttr } from "./self-note.js";
  * escaped words. The words are XML-escaped, so they hold no `<`: a body that
  * does is not one marker.
  */
-export const CARD_MESSAGE_PATTERN = /<card-message\b([^>]*)>([^<]*)<\/card-message>/g;
+const CARD_MESSAGE_PATTERN = /<card-message\b([^>]*)>([^<]*)<\/card-message>/g;
 
 const REF_ATTR = /\bref="([^"]*)"/;
 

@@ -41,7 +41,7 @@ const { Tag } = Markdoc;
  * different answers. `redacted` content is left out: the label is plain text
  * that reaches published pages, which omit it.
  */
-export function buttonLabelText(nodes: readonly Node[]): string {
+function buttonLabelText(nodes: readonly Node[]): string {
   const parts: string[] = [];
   const walk = (list: readonly Node[]): void => {
     for (const node of list) {
