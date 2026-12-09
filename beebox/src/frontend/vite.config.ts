@@ -120,14 +120,14 @@ export default defineConfig({
     ],
   },
   optimizeDeps: {
-    // @ianbicking/canvas-loop is a linked workspace package whose subpaths
+    // @ianb/dapple is a linked workspace package whose subpaths
     // serve raw TypeScript (NodeNext `.js` specifiers → `.ts` sources). Vite
     // serves linked source through its normal transform pipeline (verified
     // 2026-07-14, dev + build: resolves via /@fs/ with no pre-bundling and no
     // mid-session "new dependencies optimized" reload; `vite build` emits its
     // own chunk + extracted figure.css). Excluding it pins that source-serving
     // behavior explicitly so an optimizer change can't start pre-bundling it.
-    exclude: ["@ianbicking/canvas-loop"],
+    exclude: ["@ianb/dapple"],
     // The HEIF decoder worker (src/lib/heif/decoder/worker.ts) is the only
     // importer of this CommonJS glue, and the dep scan does not crawl worker
     // entries. Unlisted, the first HEIC of a dev session made Vite optimize it

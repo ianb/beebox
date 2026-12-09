@@ -1,14 +1,14 @@
 /**
  * The child half of `bbx figure run`: import a compiled figure entry, run it
- * with canvas-loop's headless runner (`teaRun`: the scene renderer on Dawn),
+ * with dapple's headless runner (`teaRun`: the scene renderer on Dawn),
  * and print one JSON result line. Runs in
  * its own process so the parent can kill a sketch that never returns.
  */
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { NoGpuAdapterError, parseTeaScript, runToday, teaRun, toTeaModule, undeclaredKeyEvents } from "@ianbicking/canvas-loop/headless";
-import type { ParamsDecl } from "@ianbicking/canvas-loop";
+import { NoGpuAdapterError, parseTeaScript, runToday, teaRun, toTeaModule, undeclaredKeyEvents } from "@ianb/dapple/headless";
+import type { ParamsDecl } from "@ianb/dapple";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import type { FigureJob } from "./run.js";

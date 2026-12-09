@@ -27,7 +27,7 @@ const NODE_MODULES_MARKER = "/node_modules/";
  * Attribute a Rollup module id to the npm package (or app-source bucket)
  * that owns it. Handles pnpm's nested `.pnpm/<pkg>@<ver>/node_modules/<pkg>`
  * layout by keying off the LAST `node_modules` segment, and the one
- * workspace package (`@ianbicking/canvas-loop`) that resolves outside
+ * workspace package (`@ianb/dapple`) that resolves outside
  * `node_modules` entirely because it's symlink-realpath'd to its source
  * checkout (see vite.config.ts `optimizeDeps.exclude`).
  */
@@ -42,7 +42,7 @@ function packageNameForModuleId(id: string, frontendRoot: string): string {
     if (first.startsWith("@") && segments[1] !== undefined) return `${first}/${segments[1]}`;
     return first;
   }
-  if (normalized.includes("/canvas-loop/")) return "@ianbicking/canvas-loop";
+  if (normalized.includes("/dapple/")) return "@ianb/dapple";
   const srcPrefix = `${frontendRoot}/src/`;
   if (normalized.startsWith(srcPrefix)) {
     const relative = normalized.slice(srcPrefix.length);

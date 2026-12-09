@@ -32,7 +32,7 @@ import * as path from "node:path";
 // A token must start with one of these repo directories (repo root or package
 // root) and end in a file extension. bin/skill-lint.ts shares the list.
 export const REPO_PATH_DIRS = [
-  "beebox", "bin", "docs", "src", "test", "schedules", "workstreams-app", "ios-app", "canvas-loop", "issues",
+  "beebox", "bin", "docs", "src", "test", "schedules", "workstreams-app", "ios-app", "dapple", "issues",
   ".claude", "tap-check", "deploy", "beebox-clerk", "personal-vibe-check", "research", "dev",
 ];
 const CANDIDATE_RE = /^[^\s/]+\/\S*\.[A-Za-z]{1,5}$/;

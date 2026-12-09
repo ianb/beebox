@@ -23,7 +23,7 @@ than 700 files for small diffs:
 
 Selection is in `bin/test-select.ts` and `bin/test-select-lib.ts`. The second
 session asked for a narrower selection for changes under `bin/lib` that
-`canvas-loop` and `beebox/src` do not import. A `bin/lib` change selects graph
+`dapple` and `beebox/src` do not import. A `bin/lib` change selects graph
 importers and also every `bin/` test that spawns a `bin/` script
 (`bin/test-select-lib.ts`), so run `bin/test-select.ts --why` on a similar diff
 to learn which rule drives the count before changing it.

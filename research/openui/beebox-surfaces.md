@@ -34,7 +34,7 @@ this date; see [README](README.md) for the comparison and dispositions.
 
 - A `figure` card's attach scope holds a `.ts` sketch compiled by the same
   esbuild path (`beebox/src/webapp/routes/figure.ts`) and mounted in a
-  per-runtime harness (p5, three, d3, canvas-loop).
+  per-runtime harness (p5, three, d3, dapple).
   Record: `beebox/docs/implemented-plans/figure-card-type.md`.
 - Same trust model as views: arbitrary code, no sandbox.
 

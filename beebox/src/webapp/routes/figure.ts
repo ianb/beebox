@@ -9,7 +9,7 @@
  * compiler (`bundleView`), externalizing the runtime libraries — the harness
  * provides `p5`/`three`/`d3` to the sketch, which must not import them.
  *
- * A canvas-loop figure's entry is type-checked against the sketch contract
+ * A dapple figure's entry is type-checked against the sketch contract
  * first; a type error is returned the same way, as a compile error.
  *
  * When a stills set is published for exactly the bytes this compile read
@@ -84,15 +84,15 @@ async function owningCard(sourcePath: string, root: string): Promise<string | nu
 }
 
 /**
- * For a canvas-loop figure, the sketch contract check
+ * For a dapple figure, the sketch contract check
  * (`core/figure-sketch-check.ts`): a type error becomes the figure's error,
  * as `bbx figure run` reports it, and one that names a removed call also
- * marks the figure as written for the earlier canvas-loop. Null when the
- * figure is clean or not a canvas-loop figure.
+ * marks the figure as written for the earlier dapple. Null when the
+ * figure is clean or not a dapple figure.
  */
 async function sketchCheckModule(options: { card: string; source: string; root: string }): Promise<string | null> {
   const { card, source, root } = options;
-  if (parseFrontmatterObject(await fs.readFile(card, "utf8"))?.["runtime"] !== "canvas-loop") return null;
+  if (parseFrontmatterObject(await fs.readFile(card, "utf8"))?.["runtime"] !== "dapple") return null;
   let check: FigureSketchCheck;
   try {
     check = await checkFigureSketch(root, source);

@@ -193,6 +193,11 @@ export const MIGRATIONS: ReadonlyArray<Migration> = [
   // commits again. Writes no tracked file; no legacy code tolerates the old
   // shape. Plan: plan:attach-guard-bin-text.
   { name: "annex-config-2026-11", script: "src/scripts/migrate/annex-config/run.ts" },
+  // The drawing library canvas-loop became dapple: a figure card's
+  // `runtime: canvas-loop` becomes `runtime: dapple`, and box TypeScript's
+  // `@ianbicking/canvas-loop` imports become `@ianb/dapple`. Prose keeps the
+  // old name. No legacy code reads the old shape. Plan: plan:dapple-split.
+  { name: "dapple-rename-2026-12", script: "src/scripts/migrate/dapple-rename/run.ts" },
 ];
 
 export const MANIFEST_PATH = "_config/migrations.jsonl";

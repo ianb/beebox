@@ -28,7 +28,7 @@ const PACKAGES = new Set([
   "beebox/pub-worker",
   "site",
   "tap-check",
-  "canvas-loop",
+  "dapple",
   "workstreams-app",
 ]);
 const NO_SKIP = { value: false, reason: "the merge of main brought code in" };
@@ -196,7 +196,7 @@ test("a schedules-only change still gets a lint entry", () => {
 
 test("a package without a script contributes no command for it", () => {
   const commands = verificationCommands({
-    paths: ["canvas-loop/src/x.ts"],
+    paths: ["dapple/src/x.ts"],
     workspacePackages: PACKAGES,
     hasScript: (_pkg, script) => script !== "test",
     skipTypecheckLint: NO_SKIP,

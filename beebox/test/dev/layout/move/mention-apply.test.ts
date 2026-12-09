@@ -61,7 +61,7 @@ void test("`knipWorkspaceBlockRange` finds the balanced-brace range of one packa
     "beebox": {
       entry: ["src/cli/entry/run.ts"],
     },
-    "canvas-loop": {
+    "dapple": {
       entry: ["src/cli/entry/run.ts"],
     },
   },
@@ -77,7 +77,7 @@ void test("`knipWorkspaceBlockRange` finds the balanced-brace range of one packa
     "beebox": {
       entry: ["src/cli/entry/main.ts"],
     },
-    "canvas-loop": {
+    "dapple": {
       entry: ["src/cli/entry/run.ts"],
     },
   },

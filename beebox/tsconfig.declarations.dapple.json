@@ -1,0 +1,28 @@
+{
+  // dapple's root-export and helper-subpath declarations, for the sketch
+  // contract check in a packed install (`src/core/figure-sketch-check.ts`). dapple is a
+  // workspace devDependency that the CLI bundle inlines, so the tarball has
+  // no dapple source; the check reads these and the tsconfig.json and
+  // src/exports/images.d.ts (the image module declarations, which tsc does
+  // not emit) that build:declarations copies beside them.
+  "extends": "../dapple/tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "incremental": false,
+    "types": [],
+    "rootDir": "../dapple/src",
+    "outDir": "dist/dapple/src"
+  },
+  "include": [],
+  "files": [
+    "../dapple/src/exports/core.ts",
+    "../dapple/src/exports/motion.ts",
+    "../dapple/src/exports/random.ts",
+    "../dapple/src/exports/geometry.ts",
+    "../dapple/src/exports/color.ts",
+    "../dapple/src/exports/creature.ts",
+    "../dapple/src/exports/pixel.ts"
+  ]
+}

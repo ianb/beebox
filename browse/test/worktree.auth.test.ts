@@ -24,7 +24,7 @@ void test("Dev pages and the workstreams browser seed the key; they are still no
   t.check(
     {
       box: verdict("http://localhost:3210/wt/test1/chats"),
-      devPage: verdict("http://localhost:3210/wt/dev/canvas-loop-pages/pieces.html"),
+      devPage: verdict("http://localhost:3210/wt/dev/dapple-pages/pieces.html"),
       devRoot: verdict("http://localhost:3210/wt/dev"),
       workstreams: verdict("http://localhost:3210/workstreams/browse?file=x.md"),
       otherWorktreeDev: verdict("http://localhost:3210/other/dev/x.html"),

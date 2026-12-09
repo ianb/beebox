@@ -34,7 +34,7 @@ Already done in this worktree (not yet landed): `browser-task` is a managed box 
 | bbx-guide-testing | 79 | 1 | 2 | 10-06 | merge with doctest; it duplicates the table in `beebox/docs/testing.md` and is staler |
 | bbx-debug | 163 | 1 | 2 | 10-06 | keep at ~145; fix line 42 (no `/api/debug-log` route) and line 46; description: "flaky behavior outside a single doctest" |
 | field-probe | 92 | 1 | 0 | 09-24 | keep; fix `content/.beebox/` to `.beebox/` (53, 61) |
-| canvas-loop-sketch | 53 | 1 | 0 | 10-01 | keep; drop "data visualizations" from the description (collides with the harness `dataviz` skill) |
+| dapple-sketch | 53 | 1 | 0 | 10-01 | keep; drop "data visualizations" from the description (collides with the harness `dataviz` skill) |
 | bbx-codehealth | 211 | 0 | 1 | 09-12 | rewrite to ~120 or retire; see finding 1 |
 | browser-task | 75 | 0 | 1 | 09-12 | done: moved to the product |
 
@@ -43,7 +43,7 @@ Already done in this worktree (not yet landed): `browser-task` is a managed box 
 ## Findings that change what to do
 
 1. **bbx-codehealth contradicts a boxholder decision.** Lines 27-35, 154 and 204 call an `index.ts` re-export surface "the codehealth move the boxholder most wants"; `beebox/code-style.md:117` bans barrels (2026-07-12). It also re-runs what the `knip-sweep` and `supplemental-lint` schedules already run weekly, names the Claude-only `simplify` skill, and has zero Claude use. Rewrite or retire.
-2. **The figure card repeats the browser-task mistake.** `beebox/src/schemas/figure.ts:180` and `box-docs/card-figure.md:142` tell box agents to "verify headlessly" through the canvas-loop authoring loop, which exists only in the dev-repo `canvas-loop-sketch` skill and is not resolvable from a box. Either ship a box-side render command plus managed skill, or remove the instruction from the figure guidance.
+2. **The figure card repeats the browser-task mistake.** `beebox/src/schemas/figure.ts:180` and `box-docs/card-figure.md:142` tell box agents to "verify headlessly" through the dapple authoring loop, which exists only in the dev-repo `dapple-sketch` skill and is not resolvable from a box. Either ship a box-side render command plus managed skill, or remove the instruction from the figure guidance.
 3. **finish fires on "checkpoint the work".** Memory records that finish means merge plus deploy. Remove or qualify the word.
 4. **Stale box paths where diagnostics run.** `config/` is now `_config/` (bbx-context 46, bbx-migration 11, browse references 31); `content/.beebox/` is now `.beebox/` (field-probe 53, 61); `--box <box>` in bbx-context 132, bbx-debug 46 and the plan TEMPLATE 146 contradicts knowledge-audit's absolute-path rule, which exists because of a real tree-reset hazard.
 5. **Flake policy contradicts finish.md.** doctest 61-64 and bbx-issue-actions 154-155 tell agents to rerun suites and file flake issues; `.claude/agents/finish.md` says never rerun to chase green and file no flake issue (`beebox/test/careful.txt` is the channel).

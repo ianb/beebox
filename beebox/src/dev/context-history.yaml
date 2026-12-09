@@ -10665,7 +10665,7 @@ test1:
       peak: 35049
       added: 3233
       turns: 9
-  figure-canvas-loop-import-rule:
+  figure-dapple-import-rule:
     - date: 2026-10-22T21:54:57.112Z
       boxCommit: d56d16d7a8cebec1d03d1cff0474c6c5cf95790d
       repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
@@ -10882,7 +10882,7 @@ test1:
       peak: 33421
       added: 1553
       turns: 7
-  figure-canvas-loop-runtime:
+  figure-dapple-runtime:
     - date: 2026-10-22T21:55:41.478Z
       boxCommit: d56d16d7a8cebec1d03d1cff0474c6c5cf95790d
       repoCommit: 798b6e39b02b944ea7e38fc5ba28ccb0b16fc3b7
@@ -11843,7 +11843,7 @@ test1:
       peak: 38958
       added: 3947
       turns: 11
-  figure-canvas-loop-check:
+  figure-dapple-check:
     - date: 2026-11-12T16:08:12.384Z
       boxCommit: 69dbdfddbb9f4da2d306e1bbd700a15859b511f3
       repoCommit: 900b93e7deac0d7f0ede22be58fb569d954f367c
@@ -11858,7 +11858,7 @@ test1:
       peak: 42565
       added: 7493
       turns: 6
-  figure-canvas-loop-api-docs:
+  figure-dapple-api-docs:
     - date: 2026-11-12T16:08:12.384Z
       boxCommit: 69dbdfddbb9f4da2d306e1bbd700a15859b511f3
       repoCommit: 900b93e7deac0d7f0ede22be58fb569d954f367c
@@ -12003,7 +12003,7 @@ test1:
       peak: 40960
       added: 5876
       turns: 5
-  figure-canvas-loop-examples:
+  figure-dapple-examples:
     - date: 2026-11-17T00:39:30.313Z
       boxCommit: 121cc2ff4f7195722d3f6d95e9d1bc8dc38bdf55
       repoCommit: edde8d0a1df4da5d99d07f1fe2c4d5d66906472f
@@ -12059,7 +12059,7 @@ test1:
       peak: 38569
       added: 4286
       turns: 5
-  figure-canvas-loop-stills:
+  figure-dapple-stills:
     - date: 2026-11-30T14:05:53.199Z
       boxCommit: a6fb7e30e10f68a452a3a28428a67bad46651593
       repoCommit: da248383f04113e8b96f1dc6524e03becac4662a
@@ -12131,7 +12131,7 @@ content:
       peak: 43841
       added: 0
       turns: 2
-  figure-canvas-loop-runtime:
+  figure-dapple-runtime:
     - date: 2026-07-15T01:29:36.217Z
       boxCommit: 434470f40660bc689208a82dd995a9141b0fcdf3
       repoCommit: 91698978d45ed6017ea0852d8d6cf43c0dae7901
@@ -12146,7 +12146,7 @@ content:
       peak: 42691
       added: 2492
       turns: 4
-  figure-canvas-loop-import-rule:
+  figure-dapple-import-rule:
     - date: 2026-07-15T01:29:36.217Z
       boxCommit: 434470f40660bc689208a82dd995a9141b0fcdf3
       repoCommit: 91698978d45ed6017ea0852d8d6cf43c0dae7901
@@ -12997,7 +12997,7 @@ box:
       peak: 39888
       added: 0
       turns: 2
-  figure-canvas-loop-runtime:
+  figure-dapple-runtime:
     - date: 2026-11-22T20:20:19.048Z
       boxCommit: 892b48fdd2712b95f209dc2c3e44e41f50fdfe75
       repoCommit: 441a1de0a70e8ade4e0ca6f65ccd55058812ba57
@@ -13012,7 +13012,7 @@ box:
       peak: 25972
       added: 6834
       turns: 4
-  figure-canvas-loop-import-rule:
+  figure-dapple-import-rule:
     - date: 2026-11-22T20:20:19.048Z
       boxCommit: 892b48fdd2712b95f209dc2c3e44e41f50fdfe75
       repoCommit: 441a1de0a70e8ade4e0ca6f65ccd55058812ba57
@@ -13027,7 +13027,7 @@ box:
       peak: 23072
       added: 3943
       turns: 4
-  figure-canvas-loop-examples:
+  figure-dapple-examples:
     - date: 2026-11-22T20:20:19.048Z
       boxCommit: 892b48fdd2712b95f209dc2c3e44e41f50fdfe75
       repoCommit: 441a1de0a70e8ade4e0ca6f65ccd55058812ba57
@@ -13042,7 +13042,7 @@ box:
       peak: 23399
       added: 4254
       turns: 8
-  figure-canvas-loop-check:
+  figure-dapple-check:
     - date: 2026-11-22T20:20:19.048Z
       boxCommit: 892b48fdd2712b95f209dc2c3e44e41f50fdfe75
       repoCommit: 441a1de0a70e8ade4e0ca6f65ccd55058812ba57
@@ -13057,7 +13057,7 @@ box:
       peak: 25876
       added: 6740
       turns: 4
-  figure-canvas-loop-api-docs:
+  figure-dapple-api-docs:
     - date: 2026-11-22T20:20:19.048Z
       boxCommit: 892b48fdd2712b95f209dc2c3e44e41f50fdfe75
       repoCommit: 441a1de0a70e8ade4e0ca6f65ccd55058812ba57
@@ -13192,7 +13192,7 @@ box:
       peak: 27328
       added: 8202
       turns: 6
-  figure-canvas-loop-docs-start:
+  figure-dapple-docs-start:
     - date: 2026-11-22T20:20:19.048Z
       boxCommit: 892b48fdd2712b95f209dc2c3e44e41f50fdfe75
       repoCommit: 441a1de0a70e8ade4e0ca6f65ccd55058812ba57
@@ -14233,6 +14233,14 @@ dev-checkout:
       peak: 14238
       added: 3244
       turns: 3
+  dev-dapple-pinned-copy:
+    - date: 2026-12-09T17:10:06.737Z
+      boxCommit: 3b5e634724941b9ba4022cae881eaefedef6f856
+      repoCommit: 3b5e634724941b9ba4022cae881eaefedef6f856
+      initial: 10847
+      peak: 15798
+      added: 4951
+      turns: 5
 auditbox-legacy:
   views-render-test-command:
     - date: 2026-10-09T22:33:03.009Z

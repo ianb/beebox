@@ -1,6 +1,6 @@
-# Monotony mirror for canvas-loop: an experiment
+# Monotony mirror for dapple: an experiment
 
-Dated 2026-11-23. This experiment tests candidate 1 of the [aibrush survey](README.md) (the monotony mirror) as a debug tool for canvas-loop. The detector reads the brushed marks of one recorded frame. It does not read pixels. The code is in `scratch/monotony/` of the `canvas-brushes` worktree, which is gitignored. That directory contains `detect.ts` (the measurements), `report.ts` (the wording), `run.ts` (the runner), `batch.sh`, `sketches/` and `out/`. No tracked file was changed.
+Dated 2026-11-23. This experiment tests candidate 1 of the [aibrush survey](README.md) (the monotony mirror) as a debug tool for dapple. The detector reads the brushed marks of one recorded frame. It does not read pixels. The code is in `scratch/monotony/` of the `canvas-brushes` worktree, which is gitignored. That directory contains `detect.ts` (the measurements), `report.ts` (the wording), `run.ts` (the runner), `batch.sh`, `sketches/` and `out/`. No tracked file was changed.
 
 ## Summary
 
@@ -38,7 +38,7 @@ Some marks are drawn again at the same place with the same shape and brush: a pi
 
 ### Implemented, as in the survey
 
-| Feature | canvas-loop source | Note |
+| Feature | dapple source | Note |
 |---|---|---|
 | Length, chord angle (0-180°), bend | flattened geometry in canvas px | closed marks use the principal axis for angle |
 | Width | `style.weight` × √\|det\| of the matrix | |
@@ -63,14 +63,14 @@ Some marks are drawn again at the same place with the same shape and brush: a pi
 
 ### Dropped or approximated
 
-- **Wiping and carried dirt:** canvas-loop has no carried paint. Dropped.
+- **Wiping and carried dirt:** dapple has no carried paint. Dropped.
 - **Load as a separate feature:** it is folded into brush identity. The place ramp uses it only when every mark in the place is a bristle mark.
-- **Share of strokes not from a palette:** canvas-loop has no palette concept. Dropped.
-- **Fan and ragged tuft lines:** canvas-loop has no such brushes. Dropped.
+- **Share of strokes not from a palette:** dapple has no palette concept. Dropped.
+- **Fan and ragged tuft lines:** dapple has no such brushes. Dropped.
 - **Point pressure:** only the gesture envelope is recorded. The envelope is used.
 - **Per-bristle and per-dab color jitter (`hueJitter`, `lightJitter`):** this jitter is made in the shader and is not in the scene. The color counts include only the stroke color, so they undercount these marks.
 - **The sketch line that drew a mark:** `ShapeNode` does not record it. The faint-mark warning gets a line through the renderer's peaks. A product version should name the line of the narrowest recipe. Without that line, a place has only a box and a zone name to point to.
-- **Comparison with a sample ("manner"):** canvas-loop sketches seldom have a target. Dropped.
+- **Comparison with a sample ("manner"):** dapple sketches seldom have a target. Dropped.
 
 ## Calibration
 
@@ -100,8 +100,8 @@ Columns:
 | ex: `brushes-tea` frame 0 | 4 | 14 % | – | 0 % | 1 (bristle) | 172±33 | 77 % at 0° | 1.0 | 1.0 | 4/4 | too few | 0/0 | 0 → 0 |
 | ex: `paint-tea` frame 119 | 3 | 10 % | – | 0 % | 1 (bristle) | 26±45 | 47 % at 0° | 1.9 | 1.0 | 3/3 | too few | 0/0 | 0 → 0 |
 | ex: `paint-mixing-tea` | 45 | 66 % | 0.73 | 0 % | 4 (pencil+jitter 89 %) | 90±22 | 91 % at 0° | 2.9 | 1.4 | 4/4 | neither | 2/3 | 1 → 1 |
-| head-to-head: character, canvas-loop | 0 | | | | no brushed marks (83 plain shapes) | | | | | | | | 0 → 0 |
-| head-to-head: dusk, canvas-loop, frame 79 | 82 | 33 % | 0.65 | 0 % | 3 (ink 93 %) | 89±19 | 93 % at 0° | 4.4 | 1.3 | 7/7 | neither | 3/3 | 1 → 0 |
+| head-to-head: character, dapple | 0 | | | | no brushed marks (83 plain shapes) | | | | | | | | 0 → 0 |
+| head-to-head: dusk, dapple, frame 79 | 82 | 33 % | 0.65 | 0 % | 3 (ink 93 %) | 89±19 | 93 % at 0° | 4.4 | 1.3 | 7/7 | neither | 3/3 | 1 → 0 |
 | head-to-head: dusk, frame 0 (day) | 82 | 33 % | 0.65 | 0 % | 3 (ink 93 %) | 89±19 | 93 % at 0° | 4.4 | 1.3 | 7/7 | neither | 3/3 | 1 → 0 |
 | piece: busy-square (market) | 95 | 50 % | 0.41 | 0 % | 4 (bristle 37 %) | 26±35 | 96 % at 0° | 3.6 | 3.4 | 18/18 | neither | 0/3 | 0 → 0 |
 | piece: fractal-paint, frame 320 | 440 | 122 % | 0.42 | 1 % | 3 (ink 86 %) | 172±52 | 28 % at 30° | 4.1 | 4.6 | 44/38 | neither | 8/11 | 2 → 0 |
@@ -114,7 +114,7 @@ Columns:
 | sketch: grid-jitter | 320 | 35 % | 0.92 | 0 % | 2 (bristle 50 %) | 0±0 | 100 % at 0° | 1.0 | 1.0 | 60/8 | grid 1.00 | 6/6 | 2 → 2 |
 | sketch: varied | 114 | 123 % | 0.17 | 11 % | 6 (chalk 32 %) | 94±53 | 85 % at 0° | 4.7 | 4.6 | 106/45 | neither | 1/4 | 1 → 0 |
 
-The head-to-head "conditions" are frameworks: canvas-loop, p5 and pixi. Only the canvas-loop builds have a scene tree, so the p5 and pixi builds are out of reach of a scene-based mirror. Of the canvas-loop builds, character has no brushed marks. Dusk uses brushes only for washes, reeds and grass.
+The head-to-head "conditions" are frameworks: dapple, p5 and pixi. Only the dapple builds have a scene tree, so the p5 and pixi builds are out of reach of a scene-based mirror. Of the dapple builds, character has no brushed marks. Dusk uses brushes only for washes, reeds and grass.
 
 ## Frames inspected
 
@@ -170,9 +170,9 @@ The lines state numbers and name tools. They do not say what to do. One phrase, 
 ## Recommendation
 
 1. **Dotting warning (S).** When 30 % or more of a frame's brushed marks (at least 30 marks) are shorter than 1.5 of their width, and those marks cover at least 2 % of the canvas, print one fact line once per run. The line names brush-strokes.md and gesture pressure. Files:
-   - a new `canvas-loop/src/headless/scene/dotting.ts` beside `faint.ts`, with the walk from `detect.ts` (about 120 lines);
-   - `canvas-loop/src/headless/scene/surface.ts`, called in `capture` beside `#warnFaint`;
-   - a fact in `canvas-loop/facts/brush-strokes.yaml`, produced into `docs/brush-strokes.md`;
+   - a new `dapple/src/headless/scene/dotting.ts` beside `faint.ts`, with the walk from `detect.ts` (about 120 lines);
+   - `dapple/src/headless/scene/surface.ts`, called in `capture` beside `#warnFaint`;
+   - a fact in `dapple/facts/brush-strokes.yaml`, produced into `docs/brush-strokes.md`;
    - a recorder-level test with a dotted scene and a varied scene.
 2. **`run --mirror` (M), deferred.** Build it after brushed painterly sketches are common. The brush-round exhibits had them, but their sketches were not kept. Re-run this experiment on the next such round first. Files:
    - a new `src/headless/scene/monotony.ts` (detect plus compact wording, about 500 lines);

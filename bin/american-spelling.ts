@@ -24,8 +24,8 @@ import { americanize, EXEMPT_PATHS, findBritish } from "./lib/british-spellings.
 
 /** Produced by a build from other tracked files; regenerate them, never rewrite. */
 const GENERATED = new Set([
-  "dev/canvas-loop.html",
-  "dev/canvas-loop-examples.html",
+  "dev/dapple.html",
+  "dev/dapple-examples.html",
   "dev/devprocess-talk/chunks/preview.html",
   "beebox/docs/doc-graph.md",
   "beebox/docs/doc-graph.html",

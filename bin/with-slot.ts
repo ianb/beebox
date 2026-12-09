@@ -18,7 +18,7 @@
  *
  * `--gpu` takes the machine-wide GPU lock instead (bin/with-gpu): one GPU-heavy
  * process at a time, because several at once have crashed the GPU driver
- * (canvas-loop/AGENTS.md, "GPU"). It lives in the beebox state directory, not
+ * (dapple/AGENTS.md, "GPU"). It lives in the beebox state directory, not
  * the checkout, so every worktree and box shares it. A child sees
  * BBX_GPU_LOCK_HELD (the holder's pid) and runs a nested wrapped command
  * without queueing behind its own parent — only while that pid still holds the

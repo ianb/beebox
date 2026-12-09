@@ -6,7 +6,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { NoGpuAdapterError } from "@ianbicking/canvas-loop/headless";
+import { NoGpuAdapterError } from "@ianb/dapple/headless";
 import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";

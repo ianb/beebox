@@ -1,10 +1,10 @@
 ---
-title: "canvas-loop: color variation within a stroke, smudge and wet paint"
+title: "dapple: color variation within a stroke, smudge and wet paint"
 status: implemented
 workstream: canvas-brushes
 issues: []
 ---
-# canvas-loop: color variation within a stroke, smudge and wet paint
+# dapple: color variation within a stroke, smudge and wet paint
 
 Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). The effects subplan
 (`beebox/docs/implemented-plans/canvas-brushes-effects.subplan.md`) left
@@ -16,7 +16,7 @@ history".
 
 ## Design
 
-No design section: canvas-loop is a drawing library whose user is a sketch
+No design section: dapple is a drawing library whose user is a sketch
 author (an agent); nothing here changes what a box user meets.
 
 ## Smallest fix and budget
@@ -36,10 +36,10 @@ author (an agent); nothing here changes what a box user meets.
 
 - **Data over modal state** (canvas-brushes.md, styles decision 2026-11-11):
   both features are plain brush fields and presets, validated like the rest
-  (`canvas-loop/src/core/brush/presets.ts`, `KIND_FIELDS`).
-- **Determinism** (`canvas-loop/BRUSHES.md`, "## Determinism"): jitter comes
+  (`dapple/src/core/brush/presets.ts`, `KIND_FIELDS`).
+- **Determinism** (`dapple/BRUSHES.md`, "## Determinism"): jitter comes
   from the mark seed (`rand(seed, { channel, index })`,
-  `canvas-loop/src/core/brush/random.ts`), so a mark keeps its colors when it
+  `dapple/src/core/brush/random.ts`), so a mark keeps its colors when it
   is re-rendered. Smear reads pixels already drawn, which are deterministic in
   one runtime; across runtimes the same caveat as stroke strength applies.
 - **Bias toward strict**: a gradient paint with jitter or with `color > 0` is
@@ -52,7 +52,7 @@ author (an agent); nothing here changes what a box user meets.
 ## What already exists
 
 - Every brushed mark runs through `renderMark`
-  (`canvas-loop/src/core/brush/render/mark.ts`). The kinds paint **coverage**
+  (`dapple/src/core/brush/render/mark.ts`). The kinds paint **coverage**
   in black (`kinds.ts:1`: *"Each paints COVERAGE (black, varying alpha) onto
   the mark's layer"*); grain is cut out with `destination-out`; `colorize`
   fills the coverage with the paint using `source-in`; the mark is composited
@@ -65,7 +65,7 @@ author (an agent); nothing here changes what a box user meets.
   `LayerImage`, so no code can `drawImage` from it today. Both runtimes build
   the painter in one place each: `browser/runtime/browser-view.ts:26` and
   `headless/surface.ts:40`.
-- No color parser exists in `canvas-loop/src` (searched for `hsl` and
+- No color parser exists in `dapple/src` (searched for `hsl` and
   `parseColor`; only the generated sound data matched).
 
 ## Prior art (external)
@@ -182,12 +182,12 @@ None blocking. Preset values are tuned by rendering the example.
 
 ## Knowledge audits
 
-Skip: canvas-loop guidance is dev-repo documentation that drawing agents read
+Skip: dapple guidance is dev-repo documentation that drawing agents read
 directly; earlier drawing rounds tested it that way.
 
 ## What will hold this after it ships
 
-- Unit tests (`canvas-loop/test/`):
+- Unit tests (`dapple/test/`):
   - jitter 0 renders the same pixels as before (the color path does not
     change unjittered marks);
   - jitter gives a stamp mark more than one color, and the same colors on a
@@ -270,6 +270,6 @@ The review read the plan and the in-progress code.
 
 ## Rollout shape
 
-Done means `pnpm --dir canvas-loop test`, `typecheck`, `lint` and
+Done means `pnpm --dir dapple test`, `typecheck`, `lint` and
 `gallery:check` pass, the example frames have been looked at, and beebox
 `doc-check`/`layout-check` pass. No migration: new fields default off.

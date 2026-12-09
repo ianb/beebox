@@ -1,32 +1,32 @@
-/* An embedded figure's controls come from canvas-loop's figure.css, which
+/* An embedded figure's controls come from dapple's figure.css, which
    follows the operating system's dark mode. Inside the app they sit on a card
    or chat material whatever that mode is, so a dark-mode Mac put light labels
    on a light card and a light one put dark labels on a dark card. Here,
    unpainted text takes the material's ink, and painted controls (buttons, the
    select) are the app's white field with a 6.4:1 border in every mode. Two
    classes outrank figure.css, which loads later. */
-.bbx-figure-mount .cl-figure {
+.bbx-figure-mount .dapple-figure {
   color: var(--bbx-ink, #2e2720);
   /* A figure that takes keys draws its engaged brackets in the theme's focus
-     color (canvas-loop's figure.css, plan:canvas-loop-figure-keys). The
-     waiting brackets and the hint pill keep canvas-loop's defaults: they sit
+     color (dapple's figure.css, plan:dapple-figure-keys). The
+     waiting brackets and the hint pill keep dapple's defaults: they sit
      on the canvas, whose colors the theme does not know. */
-  --cl-keys-ring: var(--bbx-focus-ring, #3b82f6);
-  /* A figure's popup cards and buttons (canvas-loop's html layer) take the
+  --dapple-keys-ring: var(--bbx-focus-ring, #3b82f6);
+  /* A figure's popup cards and buttons (dapple's html layer) take the
      app's field, ink and focus colors. */
-  --cl-card-paper: var(--bbx-field, #ffffff);
-  --cl-card-ink: var(--bbx-ink, #2e2720);
-  --cl-card-link: var(--bbx-link, var(--bbx-focus-ring, #1d4ed8));
-  --cl-button-paper: var(--bbx-field, #ffffff);
-  --cl-button-ink: var(--bbx-ink, #2e2720);
+  --dapple-card-paper: var(--bbx-field, #ffffff);
+  --dapple-card-ink: var(--bbx-ink, #2e2720);
+  --dapple-card-link: var(--bbx-link, var(--bbx-focus-ring, #1d4ed8));
+  --dapple-button-paper: var(--bbx-field, #ffffff);
+  --dapple-button-ink: var(--bbx-ink, #2e2720);
 }
-.bbx-figure-mount :is(.cl-param-name, .cl-frame, .cl-muted) {
+.bbx-figure-mount :is(.dapple-param-name, .dapple-frame, .dapple-muted) {
   color: var(--bbx-ink-soft, var(--bbx-ink, #6b5d4b));
 }
-.bbx-figure-mount :is(.cl-param-value, .cl-recorder summary) {
+.bbx-figure-mount :is(.dapple-param-value, .dapple-recorder summary) {
   color: var(--bbx-ink, #2e2720);
 }
-.bbx-figure-mount :is(.cl-btn, .cl-trigger-btn, select) {
+.bbx-figure-mount :is(.dapple-btn, .dapple-trigger-btn, select) {
   background: #fff;
   color: #2e2720;
   border: 1px solid #6b5d4b;
@@ -36,15 +36,15 @@
 .bbx-figure-mount select {
   padding: 2px 6px;
 }
-.bbx-figure-mount :is(.cl-btn, .cl-trigger-btn):hover {
+.bbx-figure-mount :is(.dapple-btn, .dapple-trigger-btn):hover {
   background: #f3ebe0;
 }
-.bbx-figure-mount :is(.cl-btn, .cl-trigger-btn, select):focus-visible {
+.bbx-figure-mount :is(.dapple-btn, .dapple-trigger-btn, select):focus-visible {
   outline: 2px solid #2e2720;
   outline-offset: 1px;
   box-shadow: 0 0 0 4px #fff;
 }
-.bbx-figure-mount .cl-error {
+.bbx-figure-mount .dapple-error {
   /* An error keeps its semantic red material even on a dark themed card. */
   --bbx-ink: #b91c1c;
   border-color: #fca5a5;

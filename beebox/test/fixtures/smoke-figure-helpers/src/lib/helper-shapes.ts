@@ -1,5 +1,5 @@
-import { wobble, ring } from "@ianbicking/canvas-loop/geometry";
-import { oklch } from "@ianbicking/canvas-loop/color";
+import { wobble, ring } from "@ianb/dapple/geometry";
+import { oklch } from "@ianb/dapple/color";
 import bar from "./bar.png";
 
 export const outline = wobble(ring([30, 20], { r: 12, n: 12 }), { seed: 3 });

@@ -130,7 +130,7 @@ void test("A walk fixture box with a clock offset ages _tmp files on the real cl
   t.check([await exists(path.join(tmp, "old-flat.pdf")), await exists(path.join(tmp, "fresh-flat.pdf"))], [false, true]);
 });
 
-// plan:canvas-loop-tiles: each figure stills set, build job and staging
+// plan:dapple-tiles: each figure stills set, build job and staging
 // directory is aged on its own, so a fresh build beside an old set never
 // keeps the old set alive, and an old set never takes a fresh build with it.
 void test("_tmp/figure-stills/ is swept one set, job or staging directory at a time", async (t) => {

@@ -2,7 +2,7 @@
  * Run one prepared figure job in a child process (`bbx figure run-one`) under
  * a timeout, a V8 heap cap and a memory watchdog over the box's cgroup.
  *
- * Plan: plan:canvas-loop-memory, Tracks 1 and 3.
+ * Plan: plan:dapple-memory, Tracks 1 and 3.
  */
 import { randomUUID } from "node:crypto";
 import { existsSync, promises as fs } from "node:fs";

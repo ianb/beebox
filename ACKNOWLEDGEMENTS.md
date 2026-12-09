@@ -19,50 +19,50 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 ### marked, by the marked.js project
 
 - **Source:** [markedjs/marked](https://github.com/markedjs/marked) (MIT).
-- **What we took:** Its lexer reads a canvas-loop popup's Markdown (CommonMark with GFM tables, strikethrough and task lists) into tokens; canvas-loop builds the DOM and the headless readout from them itself, without marked's renderer.
-- **Where it landed:** `canvas-loop/package.json` (pinned dependency); `canvas-loop/src/scene/html/markdown.ts`.
+- **What we took:** Its lexer reads a dapple popup's Markdown (CommonMark with GFM tables, strikethrough and task lists) into tokens; dapple builds the DOM and the headless readout from them itself, without marked's renderer.
+- **Where it landed:** `dapple/package.json` (pinned dependency); `dapple/src/scene/html/markdown.ts`.
 
 ### Automatic curve fitting, by Philip J. Schneider
 
 - **Source:** "An Algorithm for Automatically Fitting Digitized Curves", Graphics Gems, 1990 (published algorithm)
-- **What we took:** Fitting dense points with cubic Béziers by least squares, Newton reparameterization, and splitting where the error is worst; canvas-loop splits at real corners first.
-- **Where it landed:** `canvas-loop/src/core/fit-curve.ts`
+- **What we took:** Fitting dense points with cubic Béziers by least squares, Newton reparameterization, and splitting where the error is worst; dapple splits at real corners first.
+- **Where it landed:** `dapple/src/core/fit-curve.ts`
 
 ### Karplus–Strong string synthesis, by Kevin Karplus and Alex Strong
 
 - **Source:** "Digital Synthesis of Plucked-String and Drum Timbres", Computer Music Journal 7(2), 1983 (published algorithm)
 - **What we took:** The plucked-string algorithm: a noise burst circulating through a delay line one period long, averaged on each pass.
-- **Where it landed:** `canvas-loop/src/core/sound/synth.ts`
+- **Where it landed:** `dapple/src/core/sound/synth.ts`
 
 ### Modal synthesis and two-operator FM
 
 - **Source:** modal synthesis of struck bars and bells as sums of decaying partials (Perry Cook, *Real Sound Synthesis for Interactive Applications*, 2002); FM synthesis (John Chowning, "The Synthesis of Complex Audio Spectra by Means of Frequency Modulation", 1973), as in the DX7 electric piano.
 - **What we took:** marimba, bell and kalimba as decaying sine partials at measured ratios; the electric piano as one carrier with a decaying modulation index.
-- **Where it landed:** `canvas-loop/src/core/sound/instruments.ts`
+- **Where it landed:** `dapple/src/core/sound/instruments.ts`
 
 ### IMPaSTo, by William Baxter, Jeremy Wendt and Ming C. Lin
 
 - **Source:** "IMPaSTo: A Realistic, Interactive Model for Paint", NPAR 2004 ([paper](https://gamma.cs.unc.edu/IMPASTO/publications/Baxter-IMPaSTo_Print-NPAR04.pdf)).
 - **What we took:** Its idea that a brush pressed into paint pushes it out into ridges along the stroke's edges, as a closed-form height profile with a raised bead on each side instead of a simulation.
-- **Where it landed:** `canvas-loop/src/gpu/shader-paint.ts`
+- **Where it landed:** `dapple/src/gpu/shader-paint.ts`
 
 ### aibrush, by neokrasav4ik
 
 - **Source:** [neokrasav4ik/aibrush](https://github.com/neokrasav4ik/aibrush) (AGPL-3.0; ideas only, no code copied).
 - **What we took:** Bristles grouped into strands that share their paint and their lift-off, paint that runs out as breaks instead of a fade, and a fixed light from the upper left on the paint's relief. Its dotting measure (marks shorter than 1.5 of their width, flagged from 30%), stated as a fact without a verdict.
-- **Where it landed:** `canvas-loop/src/gpu/shader-bristle.ts`, `canvas-loop/src/gpu/shader-paint.ts`, `canvas-loop/src/headless/scene/dotting.ts`
+- **Where it landed:** `dapple/src/gpu/shader-bristle.ts`, `dapple/src/gpu/shader-paint.ts`, `dapple/src/headless/scene/dotting.ts`
 
 ### d3-zoom, by Mike Bostock
 
 - **Source:** [d3/d3-zoom](https://github.com/d3/d3-zoom) (ISC), its `defaultWheelDelta`.
 - **What we took:** A trackpad pinch read as a Ctrl-wheel with a log2 zoom per wheel delta, and a line-mode delta as a fixed number of pixels; adapted to a pinch scale of `2 ** (-dy * 0.02)` for `dy` in CSS pixels and a 25-pixel line.
-- **Where it landed:** `canvas-loop/src/browser/keys/wheel.ts`
+- **Where it landed:** `dapple/src/browser/keys/wheel.ts`
 
 ### perfect-freehand, by Steve Ruiz
 
 - **Source:** [steveruizok/perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT).
-- **What we took:** Its stroke radius for a pressure, `size × (0.5 − thinning × (0.5 − pressure))`, as the radius of canvas-loop's ink. The ink is now a union of capsules drawn on the GPU, so the package is no longer a dependency.
-- **Where it landed:** `canvas-loop/src/gpu/shader-brush.ts` (the `capsules` entry).
+- **What we took:** Its stroke radius for a pressure, `size × (0.5 − thinning × (0.5 − pressure))`, as the radius of dapple's ink. The ink is now a union of capsules drawn on the GPU, so the package is no longer a dependency.
+- **Where it landed:** `dapple/src/gpu/shader-brush.ts` (the `capsules` entry).
 
 ### restic, by the restic contributors
 
@@ -118,13 +118,13 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 - **Source:** https://guide.elm-lang.org/architecture/ (guide text CC BY-NC-ND 4.0; we use the pattern only)
 - **What we took:** The init/update/view program shape. A sketch's model is a pure fold of message data. Types, a runtime deep-freeze, a replay diff, and lint enforce Elm's purity in TypeScript.
-- **Where it landed:** `canvas-loop/docs/start.md` and `canvas-loop/docs/contract.md` (produced from `canvas-loop/facts/`)
+- **Where it landed:** `dapple/docs/start.md` and `dapple/docs/contract.md` (produced from `dapple/facts/`)
 
 ### Flutter golden tests, by The Flutter Authors
 
 - **Source:** https://api.flutter.dev/flutter/flutter_test/matchesGoldenFile.html (repository https://github.com/flutter/flutter, BSD 3-Clause)
 - **What we took:** The frame-stepped test shape. An injected event takes effect on the next stepped frame, and a snapshot is taken on demand.
-- **Where it landed:** `canvas-loop/src/headless/tea-runtime/runner.ts`, `canvas-loop/README.md`
+- **Where it landed:** `dapple/src/headless/tea-runtime/runner.ts`, `dapple/README.md`
 
 ### Ghost-CLI, by TryGhost
 
@@ -210,7 +210,7 @@ Add an entry in the same commit that lands the idea. Name the source as its proj
 
 - **Source:** [React](https://react.dev/learn/conditional-rendering), "Conditional Rendering" (React is MIT; its documentation is CC BY 4.0).
 - **What we took:** A list of children skips `null`, `undefined` and `false` and flattens nested lists. Unlike React, a number is refused, so `count && v.rect(…)` with `count` 0 is an error, not a drawn 0.
-- **Where it landed:** `canvas-loop/src/scene/recorder/children.ts`
+- **Where it landed:** `dapple/src/scene/recorder/children.ts`
 
 ### Sentry feedback widget, by getsentry (Sentry)
 
@@ -266,37 +266,37 @@ Field conventions and published methods, not one project's idea. One line each, 
 
 - **Source:** Robert Penner's easing equations, *Programming Macromedia Flash MX* (2002), chapter 7; [robertpenner.com/easing](http://robertpenner.com/easing/) (BSD license), as drawn at [easings.net](https://easings.net/).
 - **What we took:** the sine, quad, cubic, quart, quint, expo, circ, back, elastic and bounce curves in their in, out and in-out forms.
-- **Where it landed:** `canvas-loop/src/core/ease.ts`
+- **Where it landed:** `dapple/src/core/ease.ts`
 
 ### Spring by feel, from Motion (after SwiftUI)
 
 - **Source:** [Motion](https://motion.dev/docs/spring) (`motiondivision/motion`, MIT), `animation/generators/spring.mjs`; the bounce and duration model from Apple's SwiftUI.
 - **What we took:** tuning a spring by `bounce` and `visualDuration`: stiffness `(2π / (1.2 · visualDuration))²` and damping ratio `1 − bounce`, solved in closed form.
-- **Where it landed:** `canvas-loop/src/core/motion/spring.ts`
+- **Where it landed:** `dapple/src/core/motion/spring.ts`
 
 ### Sequence and Series local time, from Remotion
 
 - **Source:** [Remotion](https://www.remotion.dev/docs/sequence) (`remotion-dev/remotion`, Remotion license; ideas only, no code), `<Sequence>` and `<Series>`.
 - **What we took:** spans of time that start where the one before ended, with local time inside each; as typed values instead of components.
-- **Where it landed:** `canvas-loop/src/core/motion/span.ts` (`span`, `after`, `series`, `local`)
+- **Where it landed:** `dapple/src/core/motion/span.ts` (`span`, `after`, `series`, `local`)
 
 ### OKLab, by Björn Ottosson
 
 - **Source:** "A perceptual color space for image processing", 2020, [bottosson.github.io/posts/oklab](https://bottosson.github.io/posts/oklab/) (published color space).
 - **What we took:** colors as OKLCH triples, mixed along straight lines in OKLab so hues don't swing through gray.
-- **Where it landed:** `canvas-loop/src/core/color.ts`
+- **Where it landed:** `dapple/src/core/color.ts`
 
 ### Animation principles, by Frank Thomas and Ollie Johnston, and Richard Williams
 
 - **Source:** *The Illusion of Life: Disney Animation* (1981); Richard Williams, *The Animator's Survival Kit* (2001), via secondary sources on the walk's contact, down, passing and up poses (books; ideas only).
 - **What we took:** anticipation and follow-through in a hammer blow (wind-up, a hang at the top, recoil); a walk whose legs are widest at contact and whose body is lowest just after it.
-- **Where it landed:** `canvas-loop/src/core/creature.ts` (`strike`, `gait`)
+- **Where it landed:** `dapple/src/core/creature.ts` (`strike`, `gait`)
 
 ### Periodic helpers, from Elm Playground
 
 - **Source:** [evancz/elm-playground](https://github.com/evancz/elm-playground) (BSD-3-Clause), `wave` and `zigzag`.
 - **What we took:** named waves of time with a period, low and high values; here in seconds with a phase.
-- **Where it landed:** `canvas-loop/src/core/motion/wave.ts`
+- **Where it landed:** `dapple/src/core/motion/wave.ts`
 
 ## Licensed assets we redistribute
 
@@ -313,4 +313,4 @@ Code dependencies are not listed; their licenses travel in `node_modules`. This 
 
 - **Source:** [kenney.nl](https://kenney.nl/assets) — Interface Sounds, Impact Sounds, RPG Audio, Casino Audio, Digital Audio, Music Jingles.
 - **License:** [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (credit not required; given here).
-- **Used for:** the recorded sounds a canvas-loop figure plays by name (`kind: "sample"`). The selected originals and each pack's `License.txt` are in `canvas-loop/sounds/kenney/`; `canvas-loop/src/core/sound/library/catalog.ts` names them.
+- **Used for:** the recorded sounds a dapple figure plays by name (`kind: "sample"`). The selected originals and each pack's `License.txt` are in `dapple/sounds/kenney/`; `dapple/src/core/sound/library/catalog.ts` names them.

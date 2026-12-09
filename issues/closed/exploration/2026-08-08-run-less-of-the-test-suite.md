@@ -72,7 +72,7 @@ shipped, not as a failing test. Worth surveying before designing:
   behavior through a booted server rather than a direct import.
 - **Affected-package graphs.** Nx/Turborepo/Bazel style, at package granularity.
   Coarse, but this is a monorepo with real package boundaries
-  (`beebox`/`agent-doctest`/`bin`/`canvas-loop`), so a cheap first cut
+  (`beebox`/`agent-doctest`/`bin`/`dapple`), so a cheap first cut
   might just be "which packages did the diff touch."
 - **Test Impact Analysis** as a named industry practice (Microsoft shipped this
   for .NET/Azure DevOps) — worth reading for how they handle the safety problem

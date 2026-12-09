@@ -38,7 +38,7 @@ Chosen: one track in `bin/lib/doc-move.ts` plus its three callers.
 - `planDocMove` / `moveDoc` / `formatDocMove`, `bin/lib/doc-move.ts`. Reuse; extend.
 - `residualReferences`, `bin/lib/doc-move.ts:207`: already finds every path token ending in the basename that resolves to `from` from the file's directory, its package root, `beebox/`, or the repo root. Reuse its resolution as the rewrite rule.
 - `relocateLinks`, `beebox/src/dev/doc-check/link-repair.ts:296`: rewrites link targets only; `mapLinks` keeps the label verbatim (`replacement = \`[${match[1] ?? ""}](${decision.to})\``, line 195). That is the stale-label bug.
-- `findMentionsOf`, `file-paths.ts:243`: Markdown reads only backticked spans whose first segment is a repo directory (`candidatePath`, line 69). So `` `plans/secret-custody.md` `` (a label in `beebox/docs/secrets.md:6`) and bare prose (`canvas-loop/src/gallery/guitar-strings/task.md:1`) fall to the residual notice.
+- `findMentionsOf`, `file-paths.ts:243`: Markdown reads only backticked spans whose first segment is a repo directory (`candidatePath`, line 69). So `` `plans/secret-custody.md` `` (a label in `beebox/docs/secrets.md:6`) and bare prose (`dapple/src/gallery/guitar-strings/task.md:1`) fall to the residual notice.
 - `moveDoc` runs `git mv` (staged) then writes rewrites unstaged, `bin/lib/doc-move.ts:299-301`.
 - `workstream_confirm_tested`, `bin/lib/manual-testing.sh:14`: edits content, plain `mv`, `git add`, `doc-check --fix`, `git commit --only`. It never rewrites inbound references, so the commit hook rejects a move that a plan's `issues:` entry names.
 - `bin/deferred-issues.ts` moves issues out of `deferred/` with `doc-check --fix` and its own commit. Not one of the three; see NOT in scope.

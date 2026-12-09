@@ -1,7 +1,7 @@
-import type { DeepReadonly, Msg, RootDrawing, View } from "@ianbicking/canvas-loop";
-import { wave } from "@ianbicking/canvas-loop/motion";
-import { hash } from "@ianbicking/canvas-loop/random";
-import { blink } from "@ianbicking/canvas-loop/creature";
+import type { DeepReadonly, Msg, RootDrawing, View } from "@ianb/dapple";
+import { wave } from "@ianb/dapple/motion";
+import { hash } from "@ianb/dapple/random";
+import { blink } from "@ianb/dapple/creature";
 import { ink, outline } from "@/src/lib/helper-shapes.js";
 import checker from "./checker.png";
 import bar from "@/src/lib/bar.png";

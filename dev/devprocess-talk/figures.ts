@@ -44,7 +44,7 @@ const SKILLS: Skill[] = [
   { name: "guide-api", born: "2026-07-04", kind: "craft" },
   { name: "guide-schemas", born: "2026-07-04", kind: "craft" },
   { name: "guide-testing", born: "2026-07-04", died: "2026-10-07", kind: "craft" },
-  { name: "canvas-loop-sketch", born: "2026-07-14", died: "2026-10-07", kind: "craft" },
+  { name: "dapple-sketch", born: "2026-07-14", died: "2026-10-07", kind: "craft" },
   { name: "ios-overlap", born: "2026-08-03", kind: "workflow" },
   { name: "doctest", born: "2026-08-03", kind: "workflow" },
   { name: "issues", born: "2026-08-03", kind: "workflow" },

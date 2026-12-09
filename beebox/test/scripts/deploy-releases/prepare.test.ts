@@ -73,7 +73,7 @@ void test("a missing member, a missing deploy-info, or a reused name refuses bef
     }
   };
   const prepare = (name: string, members: string[]) => () => prepareRelease(host.layout, { stage, name, members, install: MAKE_MODULES });
-  t.check(kinds(prepare("r1", ["canvas-loop"])), "missing-member");
+  t.check(kinds(prepare("r1", ["dapple"])), "missing-member");
   t.check(kinds(prepare("r2", ["package.json"])), "deploy-info");
   t.check(kinds(prepare("previous", ["beebox"])), "invalid-name");
 });

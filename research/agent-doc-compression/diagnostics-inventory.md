@@ -1,6 +1,6 @@
-# canvas-loop: which rules a diagnostic can teach
+# dapple: which rules a diagnostic can teach
 
-Snapshot 2026-11-22. Sources: `canvas-loop/TEA.md` (T), `canvas-loop/BRUSHES.md` (B), the canvas-loop source, and the head-to-head builds in `~/src/workstream-exhibits/canvas-brushes/head-to-head/builds/*/canvas-loop*/` (8 sketches: worksheet x2, fourier, physics x2, character, dusk, plus a preflight).
+Snapshot 2026-11-22. Sources: `dapple/TEA.md` (T), `dapple/BRUSHES.md` (B), the dapple source, and the head-to-head builds in `~/src/workstream-exhibits/canvas-brushes/head-to-head/builds/*/dapple*/` (8 sketches: worksheet x2, fourier, physics x2, character, dusk, plus a preflight).
 
 Caveats on "Seen":
 - The builds ran before the same-drawing (idle and static-redraw) warnings existed. "Seen" for those means the mistake was present, not that a warning fired.

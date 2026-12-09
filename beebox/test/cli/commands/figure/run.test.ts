@@ -1,6 +1,6 @@
 // # bbx figure run
 //
-// plan:figure-check. A canvas-loop figure renders headlessly from a
+// plan:figure-check. A dapple figure renders headlessly from a
 // box: the entry compiles for Node, runs in a child under a timeout, and the
 // transcript and frames land under _tmp/figure-run/.
 
@@ -9,7 +9,7 @@ import "@ianbicking/tap-check/tap";
 import { promises as fs, realpathSync } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult } from "../../../../src/cli/commands/figure/run.js";
+import { checkSharedCode, FigureRunError, listDappleFigures, prepareFigureJob, runFigureJob, type FigureRunResult } from "../../../../src/cli/commands/figure/run.js";
 import { runCardsUntilSignal, sharedTypeErrors } from "../../../../src/cli/commands/figure/command.js";
 import { any } from "@ianbicking/tap-check/check";
 import { findReservedNestedSegment } from "../../../../src/lib/box-reserved-segments.js";
@@ -18,10 +18,10 @@ import { makeTmpBox } from "../../../helpers/test-helpers.js";
 
 const CARD = "_content/figs/Dot.figure.card";
 
-const card = (params: string): string => `---\ntype: figure\ntitle: Dot\nruntime: canvas-loop\nentry: attach/dot-tea.ts\n${params}---\nA dot.\n`;
+const card = (params: string): string => `---\ntype: figure\ntitle: Dot\nruntime: dapple\nentry: attach/dot-tea.ts\n${params}---\nA dot.\n`;
 
 // A sketch that counts presses it acknowledges and reads its speed param at init.
-const ENTRY = `import type { Msg, ParamsDecl, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+const ENTRY = `import type { Msg, ParamsDecl, RootDrawing, Util, View } from "@ianb/dapple";
 export const params = { speed: { type: "number", min: 0, max: 5, default: 1 } } as const satisfies ParamsDecl;
 export const canvas = { width: 60, height: 40 };
 export function init(u: Util<typeof params>) { return { n: 0, speed: u.params.speed }; }
@@ -58,7 +58,7 @@ void test("A figure runs headlessly with its sibling events file and the card's 
   await box.write(CARD, card("params:\n  - { name: speed, type: number, default: 2 }\n"));
   await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
   await box.write("_content/figs/Dot.attach/dot-tea-events.json", EVENTS);
-  t.check(await listCanvasLoopFigures(box.root), [CARD]);
+  t.check(await listDappleFigures(box.root), [CARD]);
   const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: CARD, params: {} });
   const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
   t.check(
@@ -122,7 +122,7 @@ void test("--date sets u.today and the transcript's today line; without it the e
   await t.checkThrows(() => prepareFigureJob({ boxRoot: box.root, card: CARD, params: {}, date: "2026-13-01" }), 'FigureRunError: --date: "2026-13-01" is not a calendar date');
 });
 
-void test("A compile error, a non-canvas-loop figure, and an endless loop each fail with a clear reason", async (t) => {
+void test("A compile error, a non-dapple figure, and an endless loop each fail with a clear reason", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
   await box.write(CARD, card(""));
@@ -130,7 +130,7 @@ void test("A compile error, a non-canvas-loop figure, and an endless loop each f
   await t.checkThrows(() => prepareFigureJob({ boxRoot: box.root, card: CARD, params: {} }), "FigureRunError");
 
   await box.write("_content/figs/P5.figure.card", "---\ntype: figure\ntitle: P\nruntime: p5js\nentry: attach/s.ts\n---\n");
-  await t.checkThrows(() => prepareFigureJob({ boxRoot: box.root, card: "_content/figs/P5.figure.card", params: {} }), 'FigureRunError: _content/figs/P5.figure.card: runtime is "p5js"; only canvas-loop figures run headlessly');
+  await t.checkThrows(() => prepareFigureJob({ boxRoot: box.root, card: "_content/figs/P5.figure.card", params: {} }), 'FigureRunError: _content/figs/P5.figure.card: runtime is "p5js"; only dapple figures run headlessly');
 
   // The loop must type-check: an init that never returns would fail the contract check before it ran.
   await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY.replace("return { n: 0, speed: u.params.speed };", "let i = 0; while (i >= 0) i++; return { n: 0, speed: u.params.speed };"));
@@ -141,8 +141,8 @@ void test("A compile error, a non-canvas-loop figure, and an endless loop each f
 });
 
 // Need 10 of the box-figures plan: esbuild strips types, so the run type-checks
-// the entry, its imports and its exports first, as canvas-loop's cli run does.
-// Without it a style value canvas-loop does not have would draw with no error.
+// the entry, its imports and its exports first, as dapple's cli run does.
+// Without it a style value dapple does not have would draw with no error.
 void test("A type error in an imported helper, or a wrong style value, stops the run with the file and line", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
@@ -174,7 +174,7 @@ void test("A shared helper's type error is reported once for its importers; tras
     await box.write(`_content/figs/${name}.attach/dot-tea.ts`, entry);
   }
   await box.write("_bookkeeping/trash/Gone.figure.card", card(""));
-  t.check(await listCanvasLoopFigures(box.root), ["_content/figs/A.figure.card", "_content/figs/B.figure.card"]);
+  t.check(await listDappleFigures(box.root), ["_content/figs/A.figure.card", "_content/figs/B.figure.card"]);
   const results: FigureRunResult[] = [];
   for (const figure of ["_content/figs/A.figure.card", "_content/figs/B.figure.card"]) {
     const error = await prepareFigureJob({ boxRoot: box.root, card: figure, params: {} }).then(() => null, (e: unknown) => e);
@@ -198,11 +198,11 @@ void test("A removed View call is named with what replaces it", async (t) => {
   t.check(await prepareError(box.root), any(String).includes("Property 'cache' does not exist on type 'View'").includes("v.cache was removed: use v.picture"));
 });
 
-void test("The canvas-loop starter runs clean", async (t) => {
+void test("The dapple starter runs clean", async (t) => {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
-  await box.write("_content/figs/Starter.figure.card", "---\ntype: figure\ntitle: Starter\nruntime: canvas-loop\nentry: attach/sketch.ts\n---\nThe starter.\n");
-  await box.write("_content/figs/Starter.attach/sketch.ts", figureStarterSketch("canvas-loop"));
+  await box.write("_content/figs/Starter.figure.card", "---\ntype: figure\ntitle: Starter\nruntime: dapple\nentry: attach/sketch.ts\n---\nThe starter.\n");
+  await box.write("_content/figs/Starter.attach/sketch.ts", figureStarterSketch("dapple"));
   const { cardRel, job } = await prepareFigureJob({ boxRoot: box.root, card: "_content/figs/Starter.figure.card", scene: "first", params: {} });
   const result = await runFigureJob({ boxRoot: box.root, cardRel, job, timeoutMs: 60_000 });
   t.check({ ok: result.ok, errors: result.errors, warnings: result.warnings }, { ok: true, errors: [], warnings: [] });

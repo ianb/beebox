@@ -4,7 +4,7 @@
 #   bbx-figure-gpu-install <engine>     (as root; deploy.sh runs it every deploy)
 #
 # <engine> is the installed beebox package, /opt/beebox/beebox. `bbx figure
-# run` renders canvas-loop figures with Dawn (the `webgpu` package), which
+# run` renders dapple figures with Dawn (the `webgpu` package), which
 # needs a Vulkan driver; the server has no GPU, so it uses Mesa's software one
 # (lavapipe, in mesa-vulkan-drivers). It installs that package when absent,
 # then runs src/scripts/dawn-probe.ts as one box user inside the box sandbox.
@@ -66,7 +66,7 @@ if ! timeout 90 systemd-run --quiet --wait --pipe --collect \
   "${props[@]}" -- /usr/bin/env node "$engine/src/scripts/dawn-probe.ts" "$engine" < /dev/null > "$log" 2>&1; then
   echo "  FAILED: Dawn finds no GPU adapter for a box user (checked as bbx-$slug)." >&2
   sed 's/^/    /' "$log" >&2
-  echo "  bbx figure run would fail for every canvas-loop figure." >&2
+  echo "  bbx figure run would fail for every dapple figure." >&2
   exit 1
 fi
 echo "  Dawn check passed (as bbx-$slug): $(tail -n 1 "$log")"

@@ -18,7 +18,7 @@ const CARD = "_content/figs/Dot.figure.card";
 const OUT = path.join("_tmp", "figure-run", "content", "figs", "Dot", "out");
 
 // A sketch whose background darkens with each press it acknowledges.
-const ENTRY = `import type { Msg, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+const ENTRY = `import type { Msg, RootDrawing, Util, View } from "@ianb/dapple";
 export const canvas = { width: 20, height: 20 };
 export function init() { return { n: 0 }; }
 export function update(model: { n: number }, msg: Msg, u: Util) {
@@ -37,7 +37,7 @@ const PRESS = [{ frame: 2, type: "mousedown", x: 5, y: 5 }, { frame: 3, type: "m
 async function dotBox(t: { teardown: (fn: () => Promise<void>) => void }, events: unknown[]): Promise<string> {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
-  await box.write(CARD, "---\ntype: figure\ntitle: Dot\nruntime: canvas-loop\nentry: attach/dot-tea.ts\n---\nA dot.\n");
+  await box.write(CARD, "---\ntype: figure\ntitle: Dot\nruntime: dapple\nentry: attach/dot-tea.ts\n---\nA dot.\n");
   await box.write("_content/figs/Dot.attach/dot-tea.ts", ENTRY);
   await box.write("_content/figs/Dot.attach/dot-tea-events.json", JSON.stringify(events));
   return box.root;
