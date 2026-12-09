@@ -599,6 +599,9 @@ importers:
         specifier: ^2.7.0
         version: 2.9.1
     devDependencies:
+      '@types/estree':
+        specifier: 1.0.9
+        version: 1.0.9
       '@types/node':
         specifier: ^24.0.0
         version: 24.13.3
@@ -618,7 +621,7 @@ importers:
         specifier: 0.25.12
         version: 0.25.12
       eslint:
-        specifier: ^9.39.2
+        specifier: 9.39.4
         version: 9.39.4(jiti@2.7.0)
       eslint-plugin-default:
         specifier: 1.1.0
@@ -644,6 +647,9 @@ importers:
       eslint-plugin-unicorn:
         specifier: 63.0.0
         version: 63.0.0(eslint@9.39.4(jiti@2.7.0))
+      jiti:
+        specifier: 2.7.0
+        version: 2.7.0
       linkedom:
         specifier: ^0.18.12
         version: 0.18.12
