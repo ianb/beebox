@@ -8,7 +8,8 @@
  *   `@ianb/dapple` with the same subpath.
  *
  * Prose (Markdown bodies, chat logs, notes) keeps the old name: it records
- * what was said at the time. `countProseMentions` reports how much is left.
+ * what was said at the time. Box code or CSS still using a figure style hook
+ * by its old `cl-` name is left for the repair agent (`usesOldHook`).
  */
 import { editableFrontmatterDocument, frontmatterFence, renderFrontmatterDocument } from "../../../cards/frontmatter.js";
 
@@ -17,8 +18,15 @@ export const NEW_RUNTIME = "dapple";
 const OLD_SPECIFIER = "@ianbicking/canvas-loop";
 const NEW_SPECIFIER = "@ianb/dapple";
 
-/** A quoted module specifier naming the old package, with any subpath. */
-const SPECIFIER = /(["'`])@ianbicking\/canvas-loop((?:\/[\w.-]+)*)\1/g;
+/**
+ * A module specifier naming the old package, with any subpath, in module
+ * syntax only: `from "…"`, a bare `import "…"`, `import("…")`, `require("…")`
+ * and `declare module "…"`. Other strings (data keys, messages) keep it.
+ */
+const SPECIFIER = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\bdeclare\s+module\s+)(["'])@ianbicking\/canvas-loop((?:\/[\w.-]+)*)\2/g;
+
+/** The old figure CSS hooks (`--cl-card-paper`, `.cl-figure`, `data-cl-keys`), renamed `dapple-`. */
+const OLD_HOOK = /--cl-[a-z]|\.cl-[a-z]|\bdata-cl-[a-z]|["'`]cl-[a-z]/;
 
 export type CardPlan =
   | { kind: "unchanged" }
@@ -30,7 +38,10 @@ export function planFigureCard(text: string): CardPlan {
   const fence = frontmatterFence(text);
   if (fence === null) return { kind: "unchanged" };
   const document = editableFrontmatterDocument(text.slice(fence.textStart, fence.textEnd));
-  if (document === null) return { kind: "refuse", reason: "frontmatter does not parse" };
+  if (document === null) {
+    // Only a card that may name the old runtime is this migration's leftover.
+    return text.includes(OLD_RUNTIME) ? { kind: "refuse", reason: "frontmatter does not parse" } : { kind: "unchanged" };
+  }
   if (document.get("runtime") !== OLD_RUNTIME) return { kind: "unchanged" };
   document.set("runtime", NEW_RUNTIME);
   return { kind: "rewrite", after: renderFrontmatterDocument(document, text.slice(fence.bodyStart)) };
@@ -39,11 +50,14 @@ export function planFigureCard(text: string): CardPlan {
 /** Rewrite old module specifiers in TypeScript source; null when none. */
 export function planSource(text: string): string | null {
   if (!text.includes(OLD_SPECIFIER)) return null;
-  const after = text.replace(SPECIFIER, (_m: string, ...groups: string[]) => `${groups[0] ?? ""}${NEW_SPECIFIER}${groups[1] ?? ""}${groups[0] ?? ""}`);
+  const after = text.replace(SPECIFIER, (_m: string, ...groups: string[]) => {
+    const [lead = "", quote = "", subpath = ""] = groups;
+    return `${lead}${quote}${NEW_SPECIFIER}${subpath}${quote}`;
+  });
   return after === text ? null : after;
 }
 
-/** Mentions of the old name left after the rewrite, for the report. */
-export function countProseMentions(text: string): number {
-  return text.match(/canvas-loop/g)?.length ?? 0;
+/** True when box code or CSS still uses a figure style hook by its old name. */
+export function usesOldHook(text: string): boolean {
+  return OLD_HOOK.test(text);
 }

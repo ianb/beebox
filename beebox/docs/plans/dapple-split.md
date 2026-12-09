@@ -6,7 +6,7 @@ issues: []
 ---
 # Rename the drawing library to dapple and break it out as its own repo
 
-The deterministic WebGPU sketch library, formerly canvas-loop, is renamed
+The deterministic WebGPU sketch library is renamed
 dapple everywhere (Track 6) and moves to its own public repository,
 `ianb/dapple`, where it is developed from then on. The monorepo keeps a
 pinned copy of it at `dapple/` and refreshes that copy on purpose. Examples
@@ -52,10 +52,10 @@ later the rename (Track 6) and a minimal examples folder (Track 7).
 | Track 6, rename | about 250 (migration and test) plus a mechanical rewrite of 649 files and 1,021 moved paths | in the rewrite | dev pages rebuilt |
 | Track 7, examples folder | 200–300, upstream | 60 | built pages |
 
-Track 6 is a **BIG CHANGE** by line count (the boxholder directed it,
-2026-12-08: "Change everything! No canvas-loop should be left over. Only the
-box migration should indicate canvas-loop"). Almost all of it is a scripted
-text and path rewrite; the authored part is the migration.
+Track 6 is a **BIG CHANGE** by line count; the boxholder directed it
+(2026-12-08: change everything, and leave the old name only in the box
+migration). Almost all of it is a scripted text and path rewrite; the
+authored part is the migration.
 
 ## Stated preferences this plan trades against
 
@@ -116,7 +116,7 @@ text and path rewrite; the authored part is the migration.
   `src/browser/build.ts:14` and `src/dev-demo/build.ts:16` write into
   `../dev`. Track 2.
 - **Names box code depends on.** `beebox/src/schemas/figure.ts:19` (stored
-  runtime id); `dapple/src/core/helper-modules.ts:11` *`export const
+  runtime id); `dapple/src/core/helper-modules.ts:12` *`export const
   PACKAGE = "@ianb/dapple";`*; the box compiler's resolver matches
   `/^@ianb\/dapple\/[a-z]+$/`
   (`beebox/src/webapp/views/compiler/dapple-helpers.ts:55`); the starter
@@ -160,143 +160,119 @@ text and path rewrite; the authored part is the migration.
 
 ## Tracks / scope
 
-### Track 1 — the library lints on its own
+### Track 1 — the library lints on its own (done 2026-12-08)
 
-- **What:** a small local ESLint config in `dapple/` that keeps the TEA
-  sketch rules (`dapple/eslint.config.ts:18` onward) and the parts of
-  the shared preset worth keeping, with its plugins as the library's own
-  devDependencies; drop `@ianbicking/personal-vibe-check`.
-- **Why:** upstream cannot install a `workspace:*` dependency; the boxholder
-  does not want the rules tied together.
-- **Direction:** exact parity with the preset is not required. The config is
-  copied once and diverges freely.
-- **Depends on:** the preset's contents and plugin list: UNVERIFIED until
-  the chunk reads `personal-vibe-check/eslint/`.
-- **First chunk:** the local config; `pnpm --dir dapple lint` passes
-  with zero findings on the current tree.
+- **What:** a copy of the `personal-vibe-check` 0.6.0 preset in
+  `dapple/src/lint/`, restructured for layout-check and checked by its own
+  `tsconfig.json` together with `eslint.config.ts`; the preset's plugins are
+  the library's devDependencies at the monorepo's locked versions. The TEA
+  sketch rules stay in `dapple/eslint.config.ts`. The copy diverges freely
+  (boxholder: "it doesn't have to track the same exact lint rules").
+- **Checked:** lint passes with zero findings; a probe file with an `as`
+  cast is still refused.
 
-### Track 2 — GPU commands and page builds work outside the monorepo
+### Track 2 — GPU commands and page builds work outside the monorepo (done)
 
-- **What:**
-  - `cli`, `test` and `examples:check` run through a package script
-    `scripts/gpu.ts`: if `DAPPLE_GPU_WRAPPER` names an executable, exec the
-    command through it; otherwise run it directly. The monorepo sets the
-    variable to its `bin/with-gpu` (in the root `package.json` scripts and in
-    `dapple/AGENTS.md`'s commands); a standalone checkout on this machine
-    sets it to the same path, so both share one lock.
-  - `cli page` passes `--out` through
-    (`dapple/src/headless/cli/main.ts:244-246`); `page-build.ts` returns
-    a dev-router URL only when the written file is under a served `dev/`
-    directory. The two other builds take an output directory argument.
-- **Why:** alone, `../bin/with-gpu` and `<root>/dev/` do not exist.
-  Running without the lock on a machine that also runs beebox's GPU work
-  overlaps heavy GPU jobs, which `bin/with-slot.ts` exists to prevent; the
-  variable keeps one lock without a second lock protocol.
-- **Depends on:** `dapple/package.json:70,73,76` (read);
-  `main.ts:244-246` (read); `page-build.ts:14,75-76,101` (read).
-- **First chunk:** `scripts/gpu.ts` and the three scripts; check that two
-  concurrent `pnpm --dir dapple cli run` calls with the variable set
-  queue on the lock.
+- **What:** `cli`, `test` and `examples:check` run through
+  `dapple/src/headless/with-gpu.sh`. It execs the command through the
+  executable `DAPPLE_GPU_WRAPPER` names, else through the monorepo's
+  `bin/with-gpu` when the checkout sits in the monorepo, else directly. `exec`
+  hands the process over, so a terminal's signal reaches the lock holder once
+  (a Node wrapper forwarding signals delivered them twice; cross-model review).
+  `cli page` takes `--out`; without it, the page goes to the monorepo's
+  `dev/dapple-pages/` when there is one, else to the package's `out/pages/`.
+  The dev-page builds take an output file argument.
+- **Checked:** a second wrapped command queues on the lock; exit codes pass
+  through; a missing wrapper fails visibly; `--out` and the default both work.
 
-### Track 3 — the pinned copy and its check
+### Track 3 — the pinned copy and its check (done)
 
-- **What:**
-  - `dapple/UPSTREAM`: `{ "url", "commit", "tree" }`.
-  - A check (pre-commit, and in `bin/finish-preflight`) that refuses any
-    commit changing files under `dapple/` unless `UPSTREAM` changes in
-    the same commit and the directory's tree, minus `UPSTREAM`, hashes to
-    `UPSTREAM.tree`. One tree hash comparison
-    (`git write-tree --prefix` on the staged index, or `git ls-tree` per entry
-    compared with the upstream tree): no per-file rules.
-  - Upstream files that only make sense standalone (its CI workflow, its
-    lockfile, `.gitattributes`) are part of the copy; check that pnpm's
-    workspace install ignores a member's own `pnpm-lock.yaml`
-    (UNVERIFIED; if it does not, the update script leaves that one file out and
-    the tree comparison uses upstream's tree minus it).
-- **Why:** without the check, an agent fixes a bug in the copy, the fix
-  never reaches upstream, and the next update silently reverts it.
-- **Depends on:** the pre-commit hook dispatches per path
-  (`.husky/pre-commit`; the inventory found no dapple branch there:
-  UNVERIFIED until read).
-- **First chunk:** the check as a pure function (staged tree, pin → ok or a
-  message naming the update command), with a test for the three cases:
-  untouched, updated with a matching tree, hand-edited.
+- **What:** `dapple/UPSTREAM` holds `{ "url", "commit", "tree" }`.
+  `bin/dapple-pin-check.ts` runs in `.husky/pre-commit` when a commit touches
+  `dapple/` (base `HEAD`) and in `bin/land` before merging (base `main`). It
+  refuses: a copy whose tree, minus `UPSTREAM`, is not the pin's tree; a local
+  pin (`"commit": "local"`); a pin naming any upstream but
+  `https://github.com/ianb/dapple.git` (`DAPPLE_UPSTREAM_URL` overrides it,
+  for tests); and deleting the pin once the base has one. It does not fetch
+  upstream, so it trusts that the pin's commit has the pin's tree;
+  `bin/dapple-update` is what writes both from upstream.
+- **Upstream-only files:** `pnpm-workspace.yaml`, `pnpm-lock.yaml` and
+  `.github/` stay out of the copy, and the pin's tree is upstream's tree
+  without them. A nested `pnpm-workspace.yaml` in `dapple/` made the root
+  install treat `dapple/` as its own workspace and prune 448 packages.
+- **Checked:** `bin/dapple-pin-check.test.ts`; in a throwaway clone, a hand
+  edit and a local pin are each refused at commit.
 
-### Track 4 — updating the pin (`bin/dapple-update`)
+### Track 4 — updating the pin (`bin/dapple-update`) (done)
 
-- **What:** `bin/dapple-update <rev | path>`.
-  - `<rev>`: fetch the upstream commit (a cache clone under
-    `~/.cache/beebox/dapple/`), refuse a commit not on upstream's remote,
-    replace `dapple/` with its tree (`git archive` into the directory
-    after removing the old files), write `UPSTREAM`, run
-    `pnpm install --lockfile-only` and then `pnpm install`, and commit
-    "dapple: update to <short sha>" with upstream's `git log --oneline`
-    for the range in the body.
-  - `<path>` (a local upstream checkout, for cross-cutting work in progress):
-    copies the working tree and writes `UPSTREAM` with `"commit": "local"`.
-    The Track 3 check refuses to commit that pin, so work in progress can be
-    tested in a worktree but cannot land.
+- **What:** `bin/dapple-update <commit | path>`.
+  - `<commit>`: fetch upstream into a bare cache clone under
+    `~/.cache/beebox/dapple/`; refuse a commit no upstream branch contains;
+    replace `dapple/`'s tracked and untracked files (ignored ones such as
+    `node_modules` stay) with the commit's tree minus the upstream-only files;
+    write `UPSTREAM`; reinstall; commit only `dapple/` and `pnpm-lock.yaml`,
+    with upstream's log for the range in the body.
+  - `<path>` (a local upstream checkout, for work in progress): copy its
+    working files and write a pin with `"commit": "local"`, which the check
+    refuses to commit or land.
+  - It refuses to start with anything staged, or with uncommitted changes in
+    `dapple/` unless the copy is a local trial.
 - **The cross-cutting workflow:** change the library in an upstream checkout
-  (`~/src/dapple`), `bin/dapple-update ~/src/dapple` in a beebox
-  worktree to test both together, commit and push upstream, then
-  `bin/dapple-update <sha>` and land the beebox side. The finish agent's
-  preflight runs the Track 3 check, so a local pin stops the landing.
-- **Depends on:** Track 3.
-- **First chunk:** the script against a scratch upstream clone built by
-  Track 5's first chunk, with a test of: a clean update, a refused unpushed
-  commit, a local copy refused at commit.
+  (`~/src/dapple`); `bin/dapple-update ~/src/dapple` in a beebox worktree to
+  test both; commit and push upstream; `bin/dapple-update <sha>`; land the
+  beebox side.
+- **Checked:** in a throwaway clone against the scratch extraction, a clean
+  update commits only `dapple/UPSTREAM` (the tree is unchanged), and an
+  unpushed commit is refused by name.
 
 ### Track 5 — cutover
 
 - **What:**
-  1. `git filter-repo --subdirectory-filter dapple` on a fresh clone;
-     add upstream-only files (README saying where it is developed, an MIT
-     LICENSE file matching `dapple/package.json`'s `"license": "MIT"`,
-     `.gitattributes` with the two fixture lines from the monorepo's
-     `.gitattributes:11-12`, a pinned toolchain via `packageManager` and
-     `engines`, the standalone lockfile made in that clean checkout, the
-     pnpm build-script policy it needs).
-  2. Upstream CI: frozen install, typecheck, lint, the existing non-GPU
-     command (`.test.ts` and `.test.tsx`, as `dapple/package.json`'s
-     `test` does minus the GPU half), the page and demo builds. One real
-     headless render on this machine before cutover.
-  3. Create `ianb/dapple` and push (needs the boxholder's yes).
-  4. In the monorepo: `bin/dapple-update <that commit>`; the copy's tree
-     must equal the directory as it was (the extraction changes no file).
-     Root `AGENTS.md` and the monorepo-side note in `dapple/AGENTS.md`
-     (which now comes from upstream; so the note goes in root `AGENTS.md`):
-     "dapple/ is a pinned copy; change it upstream".
-- **Depends on:** the monorepo is public (`gh repo view ianb/beebox`:
-  `"visibility":"PUBLIC"`), so the extracted history exposes nothing new;
-  `ianb/dapple` exists, public and empty, created by the boxholder
-  2026-12-08; pushing to it still needs the boxholder's yes.
-- **First chunk:** step 1 into a scratch directory; check the commit count
-  (486 commits touch `dapple`) and that its tree equals
-  `HEAD:dapple`; nothing pushed.
+  1. Done in a scratch directory: `git filter-repo` keeping the library's
+     old and new directories, both moved to the root, on a fresh clone of this
+     branch (4 seconds; 573 commits; 9.9 MB; its tree equals `HEAD:dapple`).
+     A last commit adds the upstream-only files: `pnpm-workspace.yaml`
+     (build-script policy), the standalone lockfile, and
+     `.github/workflows/ci.yml`. The LICENSE (MIT) and README note live in
+     the library itself. No `.gitattributes`: nothing in `dapple/` is LFS.
+     Standalone, it installs, typechecks, lints and passes its 866 CPU tests.
+  2. Upstream CI (`ci.yml`): frozen install, typecheck, lint, `test:cpu`, a
+     page build and the two dev-page builds. It has not run yet: hosted
+     runners only after the push.
+  3. Push to `ianb/dapple` (created empty by the boxholder 2026-12-08); needs
+     the boxholder's yes.
+  4. In the monorepo: `bin/dapple-update <that commit>` (the tree must be
+     unchanged), and a root `AGENTS.md` rule: "dapple/ is a pinned copy;
+     change it upstream".
+- **Re-extract after any later change to `dapple/`** on this branch.
 
 ### Track 6 — the rename (done 2026-12-08, full scope)
 
 - **What:** one scripted rewrite of every tracked path and text file: the
-  directory `canvas-loop/` became `dapple/`; the package
-  `@ianbicking/canvas-loop` became `@ianb/dapple` (scoped by the GitHub owner,
-  the scope GitHub Packages would require; an unscoped `dapple` read in docs
-  as the `dapple/` directory, and npm's `dapple` is an unrelated 2016 package);
-  every `canvas-loop`, `canvasLoop`, `CanvasLoop` and `CANVAS_LOOP` spelling,
-  file names and plan names included; the `cl-` CSS class, custom property
-  and `data-cl-` attribute prefix became `dapple-`. The Lima VM name
-  `cl-dawn` is a real machine name and stays.
+  library's directory, package name (now `@ianb/dapple`: scoped by the GitHub
+  owner, the scope GitHub Packages would require; an unscoped `dapple` read
+  in docs as the `dapple/` directory, and npm's `dapple` is an unrelated
+  package), every spelling of the old name in paths, identifiers and prose,
+  and the two-letter CSS class, custom property and data-attribute prefix,
+  now `dapple-`. The Lima VM name `cl-dawn` is a real machine name and stays.
+  The boxholder directed the full scope: no trace of the old name except in
+  the box migration.
 - **The figure runtime id** became `dapple` (`beebox/src/schemas/figure.ts`).
   The box migration `dapple-rename-2026-12`
   (`beebox/src/scripts/migrate/dapple-rename/`) rewrites a figure card's
-  `runtime: canvas-loop` and box TypeScript's old specifiers (root and
-  subpaths) to `@ianb/dapple`. Prose in boxes (chat, notes, Markdown bodies)
-  keeps the old name. No code reads the old runtime id or specifier: the
-  deploy's migration sweep converts each box before it serves, and local
-  boxes convert at the hourly convergence pass. Dry run on the local boxes:
-  2, 74, 61 and 2 files; applied to a copy of the worktree test box, the
+  runtime and module specifiers in every script the box compiler loads.
+  Prose in boxes (chat, notes, Markdown bodies) keeps the old name. Leftovers
+  exit 2 with their paths for the repair agent: a figure card naming the old
+  runtime whose frontmatter does not parse, and box code or CSS using a style
+  hook by its old prefix. No code reads the old runtime id or specifier: the
+  deploy's migration sweep converts production boxes before they serve again;
+  local boxes convert at the hourly convergence pass, except worktree clones,
+  which need `bbx engine migrate --apply`. Dry run on the local boxes: 2, 74,
+  61 and 2 files; applied to a copy of the worktree test box, the converted
   figure card validates.
-- **What remains of the old name:** this plan and the migration, which must
-  name what they convert.
+- **Known gap (not new):** a packed install (`npm pack` tarball) cannot run
+  any script migration: `beebox/package.json` `files` does not ship
+  `src/scripts/migrate/`.
 
 ### Track 7 — examples in the dapple repository (minimal first)
 

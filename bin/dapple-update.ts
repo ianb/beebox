@@ -1,4 +1,4 @@
-// bin/dapple-update <commit | path> [--url <upstream>]: refresh the monorepo's
+// bin/dapple-update <commit | path>: refresh the monorepo's
 // pinned copy of dapple (plan:dapple-split, Track 4).
 //
 // <commit>: fetch upstream into a cache clone, refuse a commit no upstream
@@ -10,6 +10,12 @@
 // pnpm-workspace.yaml makes pnpm treat dapple/ as a workspace of its own and
 // prunes the monorepo's install. The pin's tree is upstream's tree without them.
 //
+// It refuses to start with anything staged or with uncommitted changes in
+// dapple/ (they would be lost or swept into its commit), except after a local
+// trial, whose copied files it replaces. The upstream is ianb/dapple, or
+// DAPPLE_UPSTREAM_URL for testing (bin/dapple-pin-check refuses to commit
+// such a pin).
+//
 // <path>: copy a local upstream checkout's working files (tracked and
 // untracked, not ignored) for testing work in progress, and write a pin whose
 // commit is "local". bin/dapple-pin-check refuses to commit or land it; push
@@ -18,13 +24,19 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { PIN_PATH, type Pin } from "./dapple-pin-check.js";
+import { PIN_PATH, UPSTREAM_URL, type Pin } from "./dapple-pin-check.js";
 
-const DEFAULT_URL = "https://github.com/ianb/dapple.git";
 const ROOT = path.resolve(import.meta.dirname, "..");
 const COPY = path.join(ROOT, "dapple");
 /** Top-level upstream entries the monorepo copy leaves out. */
 const UPSTREAM_ONLY = new Set([".github", "pnpm-lock.yaml", "pnpm-workspace.yaml"]);
+
+class DirtyCopyError extends Error {
+  constructor(readonly paths: string[]) {
+    super(`dapple-update: commit or discard these first; the update would lose them or commit them:\n${paths.map((p) => `  ${p}`).join("\n")}`);
+    this.name = "DirtyCopyError";
+  }
+}
 
 class UnpushedCommitError extends Error {
   constructor(readonly detail: { commit: string; url: string }) {
@@ -58,11 +70,27 @@ function copyTree(clone: string, commit: string): string {
   return run("git", { args: ["mktree"], cwd: clone, input: Buffer.from(`${entries.join("\n")}\n`) });
 }
 
-/** Delete dapple/'s tracked files, keeping ignored ones (node_modules, out/). */
+function nulList(output: string): string[] {
+  return output.split("\0").filter((f) => f !== "");
+}
+
+/**
+ * Refuse anything staged, and uncommitted changes in dapple/, unless the copy
+ * is a local trial (pin commit "local"): its copied files are the update's to
+ * replace.
+ */
+function assertClean(): void {
+  const staged = nulList(git(ROOT, ["diff", "--cached", "--name-only", "-z"]));
+  const trial = previousPin() === "local";
+  const dirty = trial ? [] : nulList(git(ROOT, ["status", "--porcelain", "-z", "--untracked-files=all", "--", "dapple"])).map((line) => line.slice(3));
+  const blocking = [...new Set([...staged.filter((p) => !trial || !p.startsWith("dapple/")), ...dirty])];
+  if (blocking.length > 0) throw new DirtyCopyError(blocking);
+}
+
+/** Delete dapple/'s tracked and untracked files, keeping ignored ones (node_modules, out/). */
 function clearCopy(): void {
-  for (const file of git(ROOT, ["ls-files", "-z", "--", "dapple"]).split("\0")) {
-    if (file !== "") rmSync(path.join(ROOT, file), { force: true });
-  }
+  const files = nulList(git(ROOT, ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "dapple"]));
+  for (const file of files) rmSync(path.join(ROOT, file), { force: true });
 }
 
 function writePin(pin: Pin): void {
@@ -74,12 +102,18 @@ function reinstall(): void {
   run("pnpm", { args: ["install"], cwd: ROOT });
 }
 
-function previousCommit(): string | undefined {
+/** The current pin's commit ("local" for a trial), or undefined without a pin. */
+function previousPin(): string | undefined {
   const file = path.join(ROOT, PIN_PATH);
   if (!existsSync(file)) return undefined;
   const pin: unknown = JSON.parse(readFileSync(file, "utf8"));
   if (typeof pin !== "object" || pin === null || !("commit" in pin) || typeof pin.commit !== "string") return undefined;
-  return pin.commit === "local" ? undefined : pin.commit;
+  return pin.commit;
+}
+
+function previousCommit(): string | undefined {
+  const commit = previousPin();
+  return commit === "local" ? undefined : commit;
 }
 
 function updateToCommit(rev: string, url: string): void {
@@ -103,9 +137,10 @@ function updateToCommit(rev: string, url: string): void {
   writePin({ url, commit, tree });
   reinstall();
   git(ROOT, ["add", "-A", "--", "dapple", "pnpm-lock.yaml"]);
+  const paths = ["--", "dapple", "pnpm-lock.yaml"];
   const log = before === undefined ? "" : git(clone, ["log", "--oneline", `${before}..${commit}`]);
   const message = `dapple: update to ${commit.slice(0, 12)}\n\n${log === "" ? `Pinned to ${url} at ${commit}.` : `Upstream ${url}, ${before?.slice(0, 12) ?? ""}..${commit.slice(0, 12)}:\n\n${log}`}\n`;
-  execFileSync("git", ["commit", "--quiet", "-F", "-"], { cwd: ROOT, input: message, stdio: ["pipe", "inherit", "inherit"] });
+  execFileSync("git", ["commit", "--quiet", "-F", "-", ...paths], { cwd: ROOT, input: message, stdio: ["pipe", "inherit", "inherit"] });
   console.log(`dapple/ is ${url} at ${commit.slice(0, 12)}; committed.`);
 }
 
@@ -126,16 +161,15 @@ function updateToCheckout(checkout: string): void {
 }
 
 function main(argv: string[]): number {
-  const urlAt = argv.indexOf("--url");
-  const url = urlAt === -1 ? DEFAULT_URL : argv[urlAt + 1];
-  const target = argv.find((a, i) => !a.startsWith("--") && (urlAt === -1 || i !== urlAt + 1));
-  if (target === undefined || url === undefined) {
-    console.error("usage: bin/dapple-update <commit | path-to-checkout> [--url <upstream>]");
+  const [target] = argv;
+  if (target === undefined || argv.length > 1) {
+    console.error("usage: bin/dapple-update <commit | path-to-checkout>");
     return 2;
   }
+  assertClean();
   const asPath = path.resolve(target);
   if (existsSync(asPath) && statSync(asPath).isDirectory()) updateToCheckout(asPath);
-  else updateToCommit(target, url);
+  else updateToCommit(target, UPSTREAM_URL);
   return 0;
 }
 

@@ -73,7 +73,7 @@ helper bundles, run `pnpm --dir beebox release && pnpm --dir beebox smoke`.
 
 - One heavy GPU process at a time on a machine: several at once have crashed
   the GPU driver. The package's `cli`, `examples:check` and GPU tests take the
-  machine-wide lock themselves through `src/headless/with-gpu.ts`: the
+  machine-wide lock themselves through `src/headless/with-gpu.sh`: the
   monorepo's `bin/with-gpu` inside beebox, or the executable
   `DAPPLE_GPU_WRAPPER` names (a second one waits and says who holds it). Wrap any other GPU work in it: `bin/with-gpu <cmd…>`,
   including a `bin/browse` visit to a live page.

@@ -219,7 +219,7 @@ fi
 
 # dapple/ is a pinned copy of upstream (plan:dapple-split): the branch's copy
 # must be exactly the commit dapple/UPSTREAM names, and never a local checkout.
-(cd "$MONO" && node --import tsx "$LAND_SOURCE_ROOT/bin/dapple-pin-check.ts" --rev "$BRANCH") ||
+(cd "$MONO" && node --import tsx "$LAND_SOURCE_ROOT/bin/dapple-pin-check.ts" --rev "$BRANCH" --base main) ||
   die "$BRANCH's dapple/ does not match its pin; main was not changed"
 
 # The dirty main checkout is only tolerable if this merge leaves those paths
