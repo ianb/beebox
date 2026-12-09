@@ -28,14 +28,13 @@ function fakeCodex(responses: (args: string[]) => string) {
 function listing(fields: { version: string; path: string }): string {
   return JSON.stringify({
     installed: [{ pluginId: "beebox-codex@beebox", version: fields.version, source: { path: fields.path } }],
+    available: [],
   });
 }
 
-/** What `codex plugin marketplace list --json` prints for one marketplace. */
-function marketplaces(source: string | null): string {
-  return JSON.stringify({
-    marketplaces: source === null ? [] : [{ name: "beebox", marketplaceSource: { source } }],
-  });
+/** What the list prints when we are not installed: whether a usable `beebox` marketplace offers us. */
+function notInstalled(offered: boolean): string {
+  return JSON.stringify({ installed: [], available: offered ? [{ pluginId: "beebox-codex@beebox" }] : [] });
 }
 
 /** A real plugin root, so "the path still exists" means what it says. */
@@ -57,7 +56,7 @@ void test("A registration at the expected version whose root still exists is lef
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox --available",
   ]);
 });
 
@@ -71,7 +70,7 @@ void test("Codex cachebusters are build metadata, not a wire-contract version ch
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox --available",
   ]);
 });
 
@@ -84,11 +83,12 @@ void test("Since codex-cli 0.153.4 the list also carries the account's remote pl
       { pluginId: "github@openai-curated-remote", version: "0.1.12", source: { source: "remote", id: "plugin_connector_1p_x" } },
       { pluginId: "beebox-codex@beebox", version: "0.1.1", source: { source: "local", path: PLUGIN_ROOT } },
     ],
+    available: [],
   }));
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox --available",
   ]);
 });
 
@@ -99,6 +99,7 @@ void test("Our own entry without a local path is a registration this module does
   const codex = fakeCodex((args) => {
     if (args[1] === "list") return JSON.stringify({
       installed: [{ pluginId: "beebox-codex@beebox", version: "0.1.1", source: { source: "remote", id: "plugin_x" } }],
+      available: [],
     });
     return "{}";
   });
@@ -111,30 +112,21 @@ void test("Our own entry without a local path is a registration this module does
   // The plugin not being installed here is a different fact from the registration
   // being broken, and collapsing the two is how a checkout hijacks the entry: if
   // "absent" meant "re-register at me", every fresh worktree would still claim the
-  // marketplace. An existing marketplace whose root is on disk is one we can just
-  // install from.
+  // marketplace. A registered marketplace that offers our plugin (`--available`;
+  // Codex lists it only while its root is readable) is one we can just install
+  // from.
 
-  const borrow = fakeCodex((args) => {
-    if (args[1] === "list") return JSON.stringify({ installed: [] });
-    if (args[1] === "marketplace") return marketplaces(PACKAGE_ROOT);
-    return "{}";
-  });
+  const borrow = fakeCodex((args) => (args[1] === "list" ? notInstalled(true) : "{}"));
   await installCodexPlugin(borrow.run);
 
   t.check(borrow.calls, [
-    "plugin list --json",
-    "plugin marketplace list --json",
+    "plugin list --json --marketplace beebox --available",
     "plugin add beebox-codex@beebox --json",
   ]);
 
-  // When there is no marketplace to install from — or its root is gone — this
-  // checkout registers one. Someone has to.
+  // When no marketplace offers it, this checkout registers one. Someone has to.
 
-  const claim = fakeCodex((args) => {
-    if (args[1] === "list") return JSON.stringify({ installed: [] });
-    if (args[1] === "marketplace") return marketplaces("/nonexistent/deleted-temp-checkout");
-    return "{}";
-  });
+  const claim = fakeCodex((args) => (args[1] === "list" ? notInstalled(false) : "{}"));
   await installCodexPlugin(claim.run);
 
   t.check(claim.calls.slice(-2), [
@@ -161,7 +153,7 @@ void test("The regression case. A temp checkout registered the marketplace and w
   await installCodexPlugin(codex.run);
 
   t.check(codex.calls, [
-    "plugin list --json",
+    "plugin list --json --marketplace beebox --available",
     "plugin remove beebox-codex@beebox --json",
     "plugin marketplace remove beebox --json",
     "plugin marketplace add <root> --json",
@@ -223,3 +215,4 @@ void test("A registration whose path is gone gets the same repair even when the 
   // The failed list is logged before the install gives up:
   t.check(warnings(), ["[codex-plugin] `codex plugin list` failed; re-registering the marketplace: FakeCodexFailureError: codex: command not found"]);
 });
+

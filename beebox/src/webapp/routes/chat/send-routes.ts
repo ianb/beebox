@@ -42,6 +42,22 @@ function validateInboundImages(images: SendBody["images"]): { error: string; sta
   return null;
 }
 
+/**
+ * A send whose ack takes this long is logged with where the time went. The
+ * ack is one disk write once the target is known, so a slow one is a
+ * diagnostic: a 2026-12-09 send to an idle chat spent 100 s here with nothing in
+ * the box log, and the client gave up at 30 s.
+ */
+const SLOW_ACK_MS = 5_000;
+
+/** Log a send that took {@link SLOW_ACK_MS} or more, whatever its outcome. */
+function warnIfSlowAck(timing: { startedAt: number; targetMs: number | null; outcome: string }): void {
+  const totalMs = performance.now() - timing.startedAt;
+  if (totalMs < SLOW_ACK_MS) return;
+  const target = timing.targetMs === null ? "not resolved" : `${(timing.targetMs / 1000).toFixed(1)} s`;
+  console.warn(`[chat] send answered after ${(totalMs / 1000).toFixed(1)} s (target resolution ${target}, ${timing.outcome})`);
+}
+
 export function registerChatSendRoutes(
   ctx: ChatRoutesContext,
   { sendUserMessage }: { sendUserMessage: UserMessageSender },
@@ -60,45 +76,57 @@ export function registerChatSendRoutes(
     const invalid = validateInboundImages(images);
     if (invalid !== null) return reply.status(invalid.status).send({ error: invalid.error });
 
-    const target = await resolveSendTargetForRoute({
-      ctx,
-      reply,
-      args: {
-        sessionParam,
-        contextDir,
-        requestSeedFeatures: seedFeatures,
-        exactSession: parsed.data.exactSession ?? false,
-        ...(parsed.data.engine !== undefined ? { engine: parsed.data.engine } : {}),
-        ...(parsed.data.model !== undefined ? { model: parsed.data.model } : {}),
-      },
-    });
-    if (target === null) return;
+    const startedAt = performance.now();
+    let targetMs: number | null = null;
+    let outcome = "threw";
+    try {
+      const target = await resolveSendTargetForRoute({
+        ctx,
+        reply,
+        args: {
+          sessionParam,
+          contextDir,
+          requestSeedFeatures: seedFeatures,
+          exactSession: parsed.data.exactSession ?? false,
+          ...(parsed.data.engine !== undefined ? { engine: parsed.data.engine } : {}),
+          ...(parsed.data.model !== undefined ? { model: parsed.data.model } : {}),
+        },
+      });
+      targetMs = performance.now() - startedAt;
+      if (target === null) {
+        outcome = `status ${reply.statusCode}`;
+        return;
+      }
 
-    // Identify the sender through the box's one identity resolver — a cookie or
-    // hub session is the desktop/web path, and on a box that opted into
-    // `agentBrowsing: "owner"` an agent-driven browser is the owner. A paired
-    // mobile device authenticates with a bearer token or bbx_mobile cookie and
-    // carries neither, so fall back to its `createdBy` identity — without this,
-    // every native and mobile-web send is attributed to nobody. May be null when
-    // auth is disabled or a device was paired in open mode.
-    const identity = await resolveBoxIdentity({ boxRoot, request, openAccess: request.server.openAccess });
-    const user: SessionUser | null =
-      identity.email !== null
-        ? { email: identity.email, name: identity.name ?? identity.email }
-        : await resolveMobileSender(boxRoot, request.headers);
+      // Identify the sender through the box's one identity resolver — a cookie or
+      // hub session is the desktop/web path, and on a box that opted into
+      // `agentBrowsing: "owner"` an agent-driven browser is the owner. A paired
+      // mobile device authenticates with a bearer token or bbx_mobile cookie and
+      // carries neither, so fall back to its `createdBy` identity — without this,
+      // every native and mobile-web send is attributed to nobody. May be null when
+      // auth is disabled or a device was paired in open mode.
+      const identity = await resolveBoxIdentity({ boxRoot, request, openAccess: request.server.openAccess });
+      const user: SessionUser | null =
+        identity.email !== null
+          ? { email: identity.email, name: identity.name ?? identity.email }
+          : await resolveMobileSender(boxRoot, request.headers);
 
-    // Where the user is sending from, for the snapshot's `channel` attr: the
-    // client's own reading (the only one that can see the native shell), with
-    // the User-Agent guess as the fallback for a client that sends nothing.
-    const channel = resolveChannel(body.channel, request.headers["user-agent"]);
+      // Where the user is sending from, for the snapshot's `channel` attr: the
+      // client's own reading (the only one that can see the native shell), with
+      // the User-Agent guess as the fallback for a client that sends nothing.
+      const channel = resolveChannel(body.channel, request.headers["user-agent"]);
 
-    // Companion-pane state for the `open-card`
-    // snapshot attr, normalized + filtered at this parse boundary. Rides
-    // enqueue and send like `channel`.
-    const cardFields = extractCardFields(body);
+      // Companion-pane state for the `open-card`
+      // snapshot attr, normalized + filtered at this parse boundary. Rides
+      // enqueue and send like `channel`.
+      const cardFields = extractCardFields(body);
 
-    const outcome = await sendUserMessage({ target, message, messageId, user, channel, images, cardFields, pendingChat: body.pendingChat });
-    return reply.status(outcome.status).send(outcome.body);
+      const sent = await sendUserMessage({ target, message, messageId, user, channel, images, cardFields, pendingChat: body.pendingChat });
+      outcome = `status ${sent.status}`;
+      return reply.status(sent.status).send(sent.body);
+    } finally {
+      warnIfSlowAck({ startedAt, targetMs, outcome });
+    }
   });
 
   // POST /api/chat/self-note — inject a self-note into a session transcript.
