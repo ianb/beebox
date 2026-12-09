@@ -39,7 +39,7 @@ worth comparing:
   guidance from the CLI itself, versioned with it. Compare with the box guide
   and schema instructions.
 - **Editable data instead of generated output.** Relevant to
-  [canvas-loop](../../canvas-loop/README.md), our deterministic Canvas2D
+  [dapple](../../dapple/README.md), our deterministic Canvas2D
   sandbox, and to box-authored figures and views.
 - **Plain-file format with a spec**, used by both a CLI and an editor.
 

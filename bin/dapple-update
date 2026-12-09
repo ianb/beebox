@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Refresh the pinned copy of dapple: bin/dapple-update <commit | path> [--url <upstream>].
+# Thin shim: bin/dapple-update.ts holds the logic.
+exec node --import tsx "$(dirname "$0")/dapple-update.ts" "$@"

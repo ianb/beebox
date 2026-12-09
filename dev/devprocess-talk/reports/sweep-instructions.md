@@ -51,12 +51,12 @@ Transcript numbers come from one run of `node --import tsx bin/skill-usage.ts --
 
 ## Per-package and per-area CLAUDE.md layering (the full set)
 - **One line:** One CLAUDE.md per package or area, so each package's agent gets its own contract and the root routes to them.
-- **Lives in:** 20 tracked files: `CLAUDE.md`, `beebox/CLAUDE.md`, `beebox-clerk/CLAUDE.md`, `ios-app/CLAUDE.md`, `scan-uploader/CLAUDE.md`, `personal-vibe-check/CLAUDE.md`, `canvas-loop/CLAUDE.md`, `feedback-review/CLAUDE.md`, `site/CLAUDE.md`, `research/CLAUDE.md`, `issues/CLAUDE.md`, `bin/CLAUDE.md`, plus the 8 nested files above.
-- **Appeared:** beebox-clerk 2026-02-07 83c6a9435; personal-vibe-check 2026-04-16 689f61aae "Add CLAUDE.md with explicit 'complete' checklist for rule work"; feedback-review 2026-05-26 9c5411149; issues 2026-07-04 2c6c497c2; research 2026-07-04 7b9646c98; bin 2026-07-04 eef3b77a6; ios-app 2026-07-19 b60eafbe8; site 2026-07-21 c2082f31e; scan-uploader 2026-09-14 73ee5f76f; canvas-loop 2026-10-07 04bae7e91 (replaced the retired canvas-loop-sketch skill).
+- **Lives in:** 20 tracked files: `CLAUDE.md`, `beebox/CLAUDE.md`, `beebox-clerk/CLAUDE.md`, `ios-app/CLAUDE.md`, `scan-uploader/CLAUDE.md`, `personal-vibe-check/CLAUDE.md`, `dapple/CLAUDE.md`, `feedback-review/CLAUDE.md`, `site/CLAUDE.md`, `research/CLAUDE.md`, `issues/CLAUDE.md`, `bin/CLAUDE.md`, plus the 8 nested files above.
+- **Appeared:** beebox-clerk 2026-02-07 83c6a9435; personal-vibe-check 2026-04-16 689f61aae "Add CLAUDE.md with explicit 'complete' checklist for rule work"; feedback-review 2026-05-26 9c5411149; issues 2026-07-04 2c6c497c2; research 2026-07-04 7b9646c98; bin 2026-07-04 eef3b77a6; ios-app 2026-07-19 b60eafbe8; site 2026-07-21 c2082f31e; scan-uploader 2026-09-14 73ee5f76f; dapple 2026-10-07 04bae7e91 (replaced the retired dapple-sketch skill).
 - **Bottleneck relieved:** Mechanism-level text (router internals, issue format) could leave the root. eef3b77a6 body: "router/worktree internals ... -> new bin/CLAUDE.md; root keeps the contract + one-sentence pointers."
 - **New bottleneck exposed:** The mechanism files are now the largest: `issues/CLAUDE.md` 303 lines, `site/CLAUDE.md` 284, `bin/CLAUDE.md` 261, `ios-app/CLAUDE.md` 241.
 - **Evidence:** `git ls-files | grep -c CLAUDE.md` → 20; total 2284 lines (`git ls-files | grep CLAUDE.md | xargs wc -l`). 293 commits touch the 20 current paths (`git log --format=%h -- $(git ls-files | grep CLAUDE.md) | sort -u | wc -l`); 462 touch any CLAUDE.md path ever. `bin/CLAUDE.md` 81 commits, `issues/CLAUDE.md` 46 commits.
-- **Outcomes:** All 20 in use. The 2026-10-07 retirement of canvas-loop-sketch shows a direction: a skill converted into an area CLAUDE.md (04bae7e91). Judgment: the layering moved size out of the root but did not reduce total guidance; the four largest files are each larger than the root.
+- **Outcomes:** All 20 in use. The 2026-10-07 retirement of dapple-sketch shows a direction: a skill converted into an area CLAUDE.md (04bae7e91). Judgment: the layering moved size out of the root but did not reduce total guidance; the four largest files are each larger than the root.
 - **Prior-art mention:** yes, dev/agent-knowledge.html section 5 ("Root = how the workspace runs · per-project = what each project is · nested = how each subsystem works"); its counts predate 7 of the 20 files.
 
 ## @-import of the code-style contract
@@ -102,7 +102,7 @@ Transcript numbers come from one run of `node --import tsx bin/skill-usage.ts --
 ## Skills system (.claude/skills)
 - **One line:** Repo skills: on-demand instruction files the model loads when a description matches, or the human invokes by name.
 - **Lives in:** `.claude/skills/*/SKILL.md` (21 now), mirrored to `.agents/skills/`.
-- **Appeared:** 2026-05-26 6babebd70 "Add /finish skill + SessionEnd auto-cleanup of merged worktrees"; same day cf9693e81 `browse` (as `.agents/skills/agent-browser`, consolidated in 872450eb1). Major reshaping: 2026-08-03 e52071dfb "skills: review pass — fix stale claims, add missing skills, sharpen triggers"; 2026-09-12 6fa206288 (descriptions); 2026-10-07 19e261eb9 "Retire bbx-debug, bbx-frontend, bbx-guide-testing into the owning docs", 04bae7e91 "Retire bbx-codehealth and canvas-loop-sketch", 6657f44d1 "Skill mechanics move to scripts".
+- **Appeared:** 2026-05-26 6babebd70 "Add /finish skill + SessionEnd auto-cleanup of merged worktrees"; same day cf9693e81 `browse` (as `.agents/skills/agent-browser`, consolidated in 872450eb1). Major reshaping: 2026-08-03 e52071dfb "skills: review pass — fix stale claims, add missing skills, sharpen triggers"; 2026-09-12 6fa206288 (descriptions); 2026-10-07 19e261eb9 "Retire bbx-debug, bbx-frontend, bbx-guide-testing into the owning docs", 04bae7e91 "Retire bbx-codehealth and dapple-sketch", 6657f44d1 "Skill mechanics move to scripts".
 - **Current skills (birth = first SKILL.md add, following renames; lines = SKILL.md / all tracked files in the dir):**
   - finish — 2026-05-26 6babebd70 — 75/75
   - browse — 2026-05-26 cf9693e81 (as .agents/skills) — 83/334
@@ -125,7 +125,7 @@ Transcript numbers come from one run of `node --import tsx bin/skill-usage.ts --
   - deploy-status — 2026-10-07 6657f44d1 — 15/15
   - bbx-design — 2026-10-07 6cd8fb1f6 — 61/116
   - box-work — 2026-10-07 bd85ee4a1 — 12/12
-- **Retired (10):** cb-prompt-review and vendored skill-creator (2026-08-03 cdb3fb8a2), codex → cross-model (2026-08-04 aae37764a), user-copy (2026-08-19 7f8aba23a, born same day ea3428b3e), bbx-codehealth and canvas-loop-sketch (2026-10-07 04bae7e91), bbx-debug, bbx-frontend, bbx-guide-testing (2026-10-07 19e261eb9), browser-task (2026-10-07 329045bff, moved to a managed box skill).
+- **Retired (10):** cb-prompt-review and vendored skill-creator (2026-08-03 cdb3fb8a2), codex → cross-model (2026-08-04 aae37764a), user-copy (2026-08-19 7f8aba23a, born same day ea3428b3e), bbx-codehealth and dapple-sketch (2026-10-07 04bae7e91), bbx-debug, bbx-frontend, bbx-guide-testing (2026-10-07 19e261eb9), browser-task (2026-10-07 329045bff, moved to a managed box skill).
 - **Bottleneck relieved:** Repeatable workflows (landing, launching, planning, review) no longer had to sit in always-loaded files or be re-explained per session.
 - **New bottleneck exposed:** (1) Triggering: closed issues `issues/closed/exploration/2026-07-30-do-our-skills-auto-fire.md` ("We have never checked whether that happens") and `issues/closed/docs-and-chores/2026-07-30-skill-description-triggering-conditions.md` (a description that summarizes the workflow "gets acted on instead of the skill body being loaded"); both superseded into the still-open trigger-eval issue. (2) Staleness and contradiction: the skills review found stale box paths in five skills and a skill (bbx-codehealth) contradicting a code-style decision. (3) Listing budget: review finding 7, the harness drops descriptions of least-invoked skills first.
 - **Evidence:**
@@ -380,7 +380,7 @@ Transcript numbers come from one run of `node --import tsx bin/skill-usage.ts --
 ## Prior-art pages: date verification summary
 - dev/meta-practices.html, dev/agent-knowledge.html, dev/skills.html, dev/skill-tree.html, dev/viz-*.html were all created 2026-06-23 in 0c180c857 "feat(dev): add the /dev/ visualization space + markdown doc browser"; later commits only rename paths (b6fdd738e, dab834811, fb6a9e18a). Their numbers are June snapshots.
 - Verified correct: stack-decisions 03-02, documentation-graph tool 03-04, self-improvement meta-instruction 03-06, glossary 05-21, skills system 05-26, no-disable guardrail 05-31, codex cross-model 06-04, bbx-* craft skills 06-20, beebox/CLAUDE.md born 01-30, March 3 halving.
-- Stale or wrong now: "held at a healthy weight ever since" (grew to 184 before Sept 12); "51 commits" (110 now); skill sizes in dev/skills.html (bbx-plan 439 → 149 lines, finish 240 → 75); the "craft" era of skills (5 of the June craft skills retired 2026-10-07: bbx-debug, bbx-frontend, bbx-codehealth, and later bbx-guide-testing, canvas-loop-sketch).
+- Stale or wrong now: "held at a healthy weight ever since" (grew to 184 before Sept 12); "51 commits" (110 now); skill sizes in dev/skills.html (bbx-plan 439 → 149 lines, finish 240 → 75); the "craft" era of skills (5 of the June craft skills retired 2026-10-07: bbx-debug, bbx-frontend, bbx-codehealth, and later bbx-guide-testing, dapple-sketch).
 
 ---
 

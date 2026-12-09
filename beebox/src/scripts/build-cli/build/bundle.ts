@@ -33,10 +33,10 @@ const distDir = join(root, "dist");
 const tmpDir = join(distDir, `.build-${process.pid}`);
 
 const requireFromRoot = createRequire(join(root, "package.json"));
-const inlineCanvasLoop: Plugin = {
-  name: "inline-canvas-loop",
+const inlineDapple: Plugin = {
+  name: "inline-dapple",
   setup(plugin) {
-    plugin.onResolve({ filter: /^@ianbicking\/canvas-loop(\/|$)/ }, (args) => ({ path: requireFromRoot.resolve(args.path) }));
+    plugin.onResolve({ filter: /^@ianb\/dapple(\/|$)/ }, (args) => ({ path: requireFromRoot.resolve(args.path) }));
   },
 };
 
@@ -58,10 +58,10 @@ await build({
   format: "esm",
   target: "node22",
   packages: "external",
-  // canvas-loop is a private workspace package that exports TypeScript
+  // dapple is a private workspace package that exports TypeScript
   // source, so it cannot stay a bare import in an installed package: inline
   // it (its own npm dependencies stay external, declared by beebox).
-  plugins: [inlineCanvasLoop],
+  plugins: [inlineDapple],
   sourcemap: true,
   logLevel: "warning",
 });
@@ -133,8 +133,8 @@ await build({
   target: "node22",
   jsx: "automatic",
   packages: "external",
-  // The figure route loads canvas-loop's sketch check; inline it as cli.mjs does.
-  plugins: [inlineCanvasLoop],
+  // The figure route loads dapple's sketch check; inline it as cli.mjs does.
+  plugins: [inlineDapple],
   sourcemap: true,
   logLevel: "warning",
 });
@@ -185,21 +185,21 @@ await buildPluginBundles({ root, outDir: tmpDir });
 // Package the exact module Worker uploaded by server-managed publications.
 await buildPublicationWorker(join(tmpDir, "pub-worker.js"));
 
-// canvas-loop's pure helper subpaths, one self-contained ES module each, for
-// box figures in a packed install, where no canvas-loop source ships
-// (webapp/views/compiler/canvas-loop-helpers.ts maps the names to these).
+// dapple's pure helper subpaths, one self-contained ES module each, for
+// box figures in a packed install, where no dapple source ships
+// (webapp/views/compiler/dapple-helpers.ts maps the names to these).
 // helper-modules.ts imports nothing, so plain Node (no tsx) can load it by path.
-const helperModules = join(dirname(requireFromRoot.resolve("@ianbicking/canvas-loop")), "..", "core", "helper-modules.ts");
+const helperModules = join(dirname(requireFromRoot.resolve("@ianb/dapple")), "..", "core", "helper-modules.ts");
 const { HELPERS }: { HELPERS: readonly string[] } = await import(pathToFileURL(helperModules).href);
 for (const name of HELPERS) {
   await build({
-    entryPoints: [requireFromRoot.resolve(`@ianbicking/canvas-loop/${name}`)],
-    outfile: join(tmpDir, "canvas-loop", "helpers", `${name}.js`),
+    entryPoints: [requireFromRoot.resolve(`@ianb/dapple/${name}`)],
+    outfile: join(tmpDir, "dapple", "helpers", `${name}.js`),
     bundle: true,
     platform: "neutral",
     format: "esm",
     target: "es2022",
-    plugins: [inlineCanvasLoop],
+    plugins: [inlineDapple],
     logLevel: "warning",
   });
 }

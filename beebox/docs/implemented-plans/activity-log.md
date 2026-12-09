@@ -80,7 +80,7 @@ moves up the ladder.
 ### Walkthrough
 
 Juni opens the molecule builder beside the chat. She adds C, H, H, then
-removes an H. Each handled click is an `onEvent` entry from canvas-loop with
+removes an H. Each handled click is an `onEvent` entry from dapple with
 the sketch's `activity(model)` (molecules and open bonds). The figure harness
 turns each into an activity entry and queues it. The queue posts batches to
 `activity.record` in order, one request at a time. The server stamps time,
@@ -99,7 +99,7 @@ the log until rotation.
   own log.
 - Chosen: four tracks.
   - A: read-only figures (about 40 source and 30 test lines).
-  - B: canvas-loop `activity` export on `onEvent` entries (about 40 source and 40 test lines).
+  - B: dapple `activity` export on `onEvent` entries (about 40 source and 40 test lines).
   - C: activity log, record route, send hint, `bbx chat activity` (about 450 source and 300 test lines).
   - D: page-side queue and the figure and view reporters (about 150 source and 120 test lines).
 - Docs: card-figure instructions, views doc, TEA.md, agent guide, agent-changes (about 120 lines).
@@ -116,7 +116,7 @@ the log until rotation.
   `ref`.
 - Boxholder: "get-ignored and rotated". `.beebox/` (gitignored), rotation as
   the notification log does.
-- Boxholder: canvas-loop stays unaware of cards; activity goes through the TEA
+- Boxholder: dapple stays unaware of cards; activity goes through the TEA
   cycle; saving logs never blocks or fails the sketch, with a console warning
   at most. Tracks B and D.
 - `beebox/docs/adding-api-endpoints.md`: tRPC is the default. The record
@@ -135,8 +135,8 @@ the log until rotation.
   (`src/core/chat/card-activity.ts:115`) and `composeChatAppSnapshot`
   (`src/core/chat/features.ts`), called at `src/core/chat/session/run/start.ts:211`.
   Reuse: add one `<activity>` child.
-- Figure activity: `figure-canvas-loop.ts:77` (`reportActivity("explored", detail)`)
-  from canvas-loop `onEvent`. Extend with the sketch's activity and the log.
+- Figure activity: `figure-dapple.ts:77` (`reportActivity("explored", detail)`)
+  from dapple `onEvent`. Extend with the sketch's activity and the log.
 - Session from the agent's environment: `resolveChatSessionId()`
   (`src/core/chat/session/id-file.ts:107`, `BBX_CHAT_SESSION_ID`, then the id
   file). Reuse. Do not copy `whats-changed`'s default of the most active
@@ -188,10 +188,10 @@ No decision depends on an external premise.
   until its first message is accepted. The page tags entries with its own
   key for that conversation; the first send carries the key; the server binds
   the key to the assigned session, and those entries count as that session's.
-- **activity export** (new, canvas-loop): an optional pure export
+- **activity export** (new, dapple): an optional pure export
   `activity(model) => JSON object`, a second `draw` that turns the state into
   data instead of pixels; the runtime adds its value as `activity` to each handled
-  `onEvent` entry. canvas-loop does not know where it goes.
+  `onEvent` entry. dapple does not know where it goes.
 - **activity queue** (new, frontend): the page's ordered, bounded,
   best-effort sender.
 - card-activity snapshot, `reportActivity`, turn marker, `messageId`: existing names.
@@ -210,7 +210,7 @@ No decision depends on an external premise.
 - First chunk: the type, the pick, a test that `figure.file` has no write
   member, the doc change.
 
-### Track B: canvas-loop `activity` export
+### Track B: dapple `activity` export
 
 - What: a sketch may export `activity(model): Record<string, unknown>`. After a
   dispatch that handled a name or changed a param, the runtime calls it on the
@@ -219,7 +219,7 @@ No decision depends on an external premise.
 - Why: the host needs the state after an action without wrapping `update`.
 - Direction: `activity` is pure and part of the cycle. An exception in it is
   caught: the entry goes without `activity` and the console warns once; the
-  sketch keeps running. No card, chat or file names in canvas-loop.
+  sketch keeps running. No card, chat or file names in dapple.
 - First chunk: browser runtime and headless runner, tests, TEA.md.
 
 ### Track C: the log, the route, the hint, the command
@@ -252,7 +252,7 @@ No decision depends on an external premise.
   - A chat send awaits a flush of at most 1 second, then sends anyway.
   - Each entry carries the chat the page has selected and the last
     `messageId` the page sent in it.
-- Figure reporter: the harness's `onEvent` wrapper (`figure-canvas-loop.ts`)
+- Figure reporter: the harness's `onEvent` wrapper (`figure-dapple.ts`)
   pushes `explored` entries with `detail` and `data: activity`, and keeps the
   latest-wins `reportActivity` call.
 - View reporter: `reportActivity(kind, detail, data?)` pushes an entry and
@@ -352,7 +352,7 @@ run it on test1.
 
 - Unit tests: the writer (truncate, rotate, sequence across rotation, read
   both), the cursor and window (late entry, merged sends, pending key), entry validation, the
-  page queue with a fake transport, canvas-loop `activity` on `onEvent`, the settled-heading scroll reporter.
+  page queue with a fake transport, dapple `activity` on `onEvent`, the settled-heading scroll reporter.
 - A route test for `activity.record` and the send hint.
 - A CLI test for `bbx chat activity` with `BBX_CHAT_SESSION_ID`.
 - A browser check: a figure beside a chat, actions, a message, the hint.
@@ -360,7 +360,7 @@ run it on test1.
 ## Implementation order
 
 1. Track A (independent, smallest).
-2. Track B in canvas-loop.
+2. Track B in dapple.
 3. Track C: the writer and reader, then the route, cursor, hint, command.
 4. Track D: queue, then figure and view reporters.
 5. Docs, agent guide, knowledge audit, agent-changes; browser check.
@@ -385,9 +385,9 @@ boxholder's call.
 
 ## Boxholder decisions after review (2026-11-13)
 
-- Names: one word, "activity", end to end: canvas-loop's `activity(model)`
+- Names: one word, "activity", end to end: dapple's `activity(model)`
   export and the `activity` field on `onEvent` entries, `reportActivity`, the
-  `<activity>` hint, `bbx chat activity`, `.beebox/activity.jsonl`. canvas-loop
+  `<activity>` hint, `bbx chat activity`, `.beebox/activity.jsonl`. dapple
   keeps `onEvent` for its stream of all inputs.
 - Scroll: views only, as the topmost heading after scrolling settles; not
   pixels. Supersedes review item 7's "not logged".

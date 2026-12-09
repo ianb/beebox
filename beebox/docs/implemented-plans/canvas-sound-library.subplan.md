@@ -1,13 +1,13 @@
 ---
-title: "canvas-loop: instruments, a sample library, and sound guidance"
+title: "dapple: instruments, a sample library, and sound guidance"
 status: implemented
 workstream: canvas-brushes
 issues: []
 ---
-# canvas-loop: instruments, a sample library, and sound guidance
+# dapple: instruments, a sample library, and sound guidance
 
 Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). Figures written by box
-agents make poor sounds. The agent cannot hear, and canvas-loop gives it three
+agents make poor sounds. The agent cannot hear, and dapple gives it three
 raw primitives: a plucked string, a plain tone, and a noise burst. The
 boxholder asked (2026-11-12): "do add some instruments and guidance, and a
 sound library for things like chimes if possible". This plan adds named
@@ -19,7 +19,7 @@ synth, chime: only voice-note and dictation items, none about figures.
 
 ## Design
 
-No design section: canvas-loop is a developer library. A person meets the
+No design section: dapple is a developer library. A person meets the
 result only as better sounds in a figure. The boxholder already settled the one
 person-facing behavior in this area: sound still starts only after a user
 gesture on the figure (a tap, click, key press or control change, as now) ("maybe for now it's safer to require a tap in that case too").
@@ -47,7 +47,7 @@ excluded from lint and from line counts.
 
 ## Stated preferences this plan trades against
 
-- **Determinism** (`canvas-loop/README.md`, the package's reason to exist): the
+- **Determinism** (`dapple/README.md`, the package's reason to exist): the
   headless WAV and browser playback must be the same samples. This rules out
   decoding Ogg or MP3 at run time with the browser's `decodeAudioData`, whose
   output differs between browsers. The plan decodes once, at build time, and
@@ -55,24 +55,24 @@ excluded from lint and from line counts.
 - **"Minimize invented concepts; prefer primitives"** (boxholder feedback):
   samples and notes stay voices, under the existing `sound()` contract and the
   existing `Score`. No second sound API.
-- **Bundle cost:** every figure loads the canvas-loop browser chunk
+- **Bundle cost:** every figure loads the dapple browser chunk
   (`beebox/src/frontend/src/components/FigureView/FigureMount.tsx:69`,
-  `import("@ianbicking/canvas-loop/browser")`). The sample data is a separate
+  `import("@ianb/dapple/browser")`). The sample data is a separate
   lazy chunk, loaded only by a sketch that exports `sound`.
 
 ## What already exists
 
-- Voice contract and validation: `canvas-loop/src/core/sound/voice.ts`
+- Voice contract and validation: `dapple/src/core/sound/voice.ts`
   (`assertVoice`, `Score`, `KEYS` per kind). Reuse: add two kinds.
-- Renderer: `canvas-loop/src/core/sound/synth.ts`, `renderVoice(voice,
+- Renderer: `dapple/src/core/sound/synth.ts`, `renderVoice(voice,
   sampleRate)` with a `switch` on `voice.kind`; `mix` for the headless track.
   Reuse.
-- Browser player: `canvas-loop/src/browser/runtime/sound-player.ts`, `play(voice)`
+- Browser player: `dapple/src/browser/runtime/sound-player.ts`, `play(voice)`
   renders with `renderVoice` and starts a buffer. Reuse; add library loading.
-- Headless files: `canvas-loop/src/headless/recorder/sound.ts`, `soundFiles`
+- Headless files: `dapple/src/headless/recorder/sound.ts`, `soundFiles`
   writes `sound.wav` and `sound.png`. Reuse unchanged apart from passing the
   library.
-- Docs: `canvas-loop/TEA.md` "## Sound" section. Rewrite.
+- Docs: `dapple/TEA.md` "## Sound" section. Rewrite.
 - Figure guidance points at the drawing API docs:
   `beebox/src/schemas/figure.ts:182` ("**The drawing API** (\`View\`, styles,
   text, scopes, input, sound) is in"). No change needed there beyond the docs
@@ -128,9 +128,9 @@ excluded from lint and from line counts.
    a clear error.
 2. **Sample library.**
    - The selected Kenney Ogg originals are committed under
-     `canvas-loop/sounds/kenney/` with their License.txt, so the library
+     `dapple/sounds/kenney/` with their License.txt, so the library
      rebuilds from the repository alone.
-   - `canvas-loop/scripts/build-sound-library.ts`: reads those originals and a hand-written catalog (name → source files), runs ffmpeg
+   - `dapple/scripts/build-sound-library.ts`: reads those originals and a hand-written catalog (name → source files), runs ffmpeg
      to mono 22 050 Hz, trims leading and trailing silence, normalizes each
      variant to one peak level, encodes 8-bit μ-law, writes
      `src/core/sound/library/bundled.generated.ts` (base64 strings, one line per
@@ -151,7 +151,7 @@ excluded from lint and from line counts.
      when the data arrives, if that is within 0.25 s of its due time; later, it
      is dropped and the figure's sound log says so. A failed load logs once and
      other voices play.
-   - The canvas-loop esbuild IIFE builds (playground, dev demo) inline the
+   - The dapple esbuild IIFE builds (playground, dev demo) inline the
      data; they are dev tools and the cost is accepted.
 4. **Guidance.** TEA.md Sound section: a table of events to sounds (success,
    mistake, select, drop, collect, step, ambient), the instrument list with
@@ -267,7 +267,7 @@ against test1.
 
 ## What will hold this after it ships
 
-Headless unit tests in `canvas-loop/test/headless/` (the tier the existing
+Headless unit tests in `dapple/test/headless/` (the tier the existing
 sound tests use): note-name parsing, instrument render length and silence-free
 start, sample decode and resample, catalog/data agreement, validation errors,
 and a browser fake-DOM test for the lazy load. The docs name list is checked

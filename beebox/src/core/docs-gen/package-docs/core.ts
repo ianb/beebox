@@ -40,7 +40,7 @@ import { generateBbxCommands } from "./bbx-commands.js";
 import { generateCardDoc, generateConnectorsDocs } from "../content.js";
 import { generateProcedureGuide } from "./procedure-guide.js";
 import { generateTriageGuide } from "./triage.js";
-import { CANVAS_LOOP_MSG_MIGRATION_DOC, generateCanvasLoopDoc, generateCanvasLoopExamplesDoc, generateCanvasLoopMsgMigrationDoc, generateCanvasLoopTopicDocs } from "./canvas-loop-doc.js";
+import { DAPPLE_MSG_MIGRATION_DOC, generateDappleDoc, generateDappleExamplesDoc, generateDappleMsgMigrationDoc, generateDappleTopicDocs } from "./dapple-doc.js";
 import { BOX_PACKAGE_DOCS, PACKAGE_DOCS_DIR_NAME, WHATS_NEW_FILE } from "../shared.js";
 
 export interface EngineDoc {
@@ -66,8 +66,8 @@ const STATIC_DOCS: readonly StaticDoc[] = [
   { filename: "narration-mode.md", readWhen: "The chat snapshot reports narration=\"on\" — the user is dictating, not chatting.", generate: generateNarrationModeDoc },
   { filename: "reducing-instruction-file.md", readWhen: "The box's AGENTS.md is flagged as too large.", generate: generateReducingInstructionFileDoc },
   { filename: "python-tools.md", readWhen: "Reaching for a box-specific Python CLI.", generate: generatePythonToolsDoc },
-  { filename: "canvas-loop.md", readWhen: "Writing a canvas-loop figure: the sketch contract, core rules (drawing, pictures, performance, hits), and an index of the topic files (`canvas-loop-<topic>.md`) for styles, text, layout, input, sound, motion, brushes, effects and lighting.", generate: generateCanvasLoopDoc },
-  { filename: "canvas-loop-examples.md", readWhen: "Looking for a whole canvas-loop figure to start from: drag, typed answer, sound, event-time animation, physics, painting, brushes, effects, lighting.", generate: generateCanvasLoopExamplesDoc },
+  { filename: "dapple.md", readWhen: "Writing a dapple figure: the sketch contract, core rules (drawing, pictures, performance, hits), and an index of the topic files (`dapple-<topic>.md`) for styles, text, layout, input, sound, motion, brushes, effects and lighting.", generate: generateDappleDoc },
+  { filename: "dapple-examples.md", readWhen: "Looking for a whole dapple figure to start from: drag, typed answer, sound, event-time animation, physics, painting, brushes, effects, lighting.", generate: generateDappleExamplesDoc },
 ];
 
 /** Prose docs for box agents, shipped as-is (frontmatter stripped). */
@@ -154,7 +154,7 @@ export interface EngineDocEntry {
   doc: EngineDoc;
   /** One line for an index: when an agent should open this doc. */
   readWhen: string;
-  /** Reached from another doc's index (canvas-loop's topic files, from `canvas-loop.md`), so `README.md` leaves it out. */
+  /** Reached from another doc's index (dapple's topic files, from `dapple.md`), so `README.md` leaves it out. */
   unlisted?: true;
 }
 
@@ -168,10 +168,10 @@ export function engineDocEntries(options?: { packageRoot?: string }): EngineDocE
   const statics = STATIC_DOCS.map((d) => ({ doc: { filename: d.filename, content: d.generate() }, readWhen: d.readWhen }));
   const prose = proseDocs(packageRoot);
   const cards = builtinCardDocs();
-  const canvasLoopTopics = generateCanvasLoopTopicDocs().map(({ filename, readWhen, content }) => ({ doc: { filename, content }, readWhen, unlisted: true as const }));
+  const dappleTopics = generateDappleTopicDocs().map(({ filename, readWhen, content }) => ({ doc: { filename, content }, readWhen, unlisted: true as const }));
   // Reached from the type error that names it (figure-sketch-check.ts), not from the index.
-  const msgMigration = { doc: { filename: CANVAS_LOOP_MSG_MIGRATION_DOC, content: generateCanvasLoopMsgMigrationDoc() }, readWhen: "A canvas-loop figure fails with `msg.type \"mousedown\" was removed` (or another old message name): the mechanical migration to the grouped `Msg`.", unlisted: true as const };
-  return [...statics, ...canvasLoopTopics, msgMigration, ...prose, ...cards];
+  const msgMigration = { doc: { filename: DAPPLE_MSG_MIGRATION_DOC, content: generateDappleMsgMigrationDoc() }, readWhen: "A dapple figure fails with `msg.type \"mousedown\" was removed` (or another old message name): the mechanical migration to the grouped `Msg`.", unlisted: true as const };
+  return [...statics, ...dappleTopics, msgMigration, ...prose, ...cards];
 }
 
 /** Every engine doc, computed from the running source (and `docs/box/`). */

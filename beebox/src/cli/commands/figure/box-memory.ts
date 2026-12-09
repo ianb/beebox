@@ -14,7 +14,7 @@
  * Throttling itself shows as memory stall (`memory.pressure`), not as a count of
  * `high` events, which rise whenever the kernel trims cache at the limit.
  *
- * Plan: plan:canvas-loop-memory, Track 1.
+ * Plan: plan:dapple-memory, Track 1.
  */
 import { readFileSync } from "node:fs";
 import * as path from "node:path";

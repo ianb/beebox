@@ -166,7 +166,7 @@ stalls. Nothing beebox must adjust.
   commit only its branch had; worktrees no longer start from the wrong branch
   after Claude moves into another repository; `/cd` loads the new folder's
   CLAUDE.md after leaving a worktree.
-- **Action:** Applied 2026-12-03. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.334, `pnpm -C beebox test` (16,545 pass, 4 fail, 8 skip with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; `browser/host/start.e2e.test.ts` passed alone, the rest are the known card-shot os error 35 and `issues/bugs/2026-12-02-figure-gpu-test-fails-canvas-loop-marked.md`).
+- **Action:** Applied 2026-12-03. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.334, `pnpm -C beebox test` (16,545 pass, 4 fail, 8 skip with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; `browser/host/start.e2e.test.ts` passed alone, the rest are the known card-shot os error 35 and `issues/bugs/2026-12-02-figure-gpu-test-fails-dapple-marked.md`).
 - **Sources:** [SDK 0.3.334](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03334), [Claude Code 2.1.334](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21334)
 
 ### 0.3.333 / Claude Code 2.1.333 — APPLIED 2026-12-02 (published 2026-11-30T19:07Z)
@@ -187,7 +187,7 @@ stalls. Nothing beebox must adjust.
 - **HARNESS:** an `asyncRewake` hook exiting 2 in a loop now stops after 8
   wakes; Claude can stop one agent of a workflow; `/code-review` follows the
   default branch's REVIEW.md.
-- **Action:** Applied 2026-12-02. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.333, `pnpm -C beebox test` (16,547 pass, 2 fail, 8 skip; run with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; both failures are `test/deploy/figure-gpu.test.ts`, filed as `issues/bugs/2026-12-02-figure-gpu-test-fails-canvas-loop-marked.md`, unrelated to the SDK).
+- **Action:** Applied 2026-12-02. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.333, `pnpm -C beebox test` (16,547 pass, 2 fail, 8 skip; run with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; both failures are `test/deploy/figure-gpu.test.ts`, filed as `issues/bugs/2026-12-02-figure-gpu-test-fails-dapple-marked.md`, unrelated to the SDK).
 - **Sources:** [SDK 0.3.333](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03333), [Claude Code 2.1.333](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21333)
 
 ### Codex 0.172.0 — APPLIED 2026-11-26 (published 2026-11-24T00:03Z)
@@ -3822,7 +3822,7 @@ apply. Recorded because several items land squarely on this repo's workflow.
   rather than edited, this is the mechanism.
 - **Background plugin-cache cleanup deleting a plugin's cache when its only
   version is a symlinked development checkout (fixed).** Directly relevant:
-  this monorepo ships Claude plugins from local checkouts (the canvas-loop
+  this monorepo ships Claude plugins from local checkouts (the dapple
   plugin, `beebox/plugins/`), which is exactly the symlinked-dev-checkout
   shape that was being collected.
 - **Skills synced from claude.ai hardened** — they no longer shadow local
@@ -3922,7 +3922,7 @@ outstanding work — it is durable evidence.
   unsandboxed by design (`bin/AGENTS.md`).
 - **2.1.224 — plugin install records corrupted when the same plugin is installed
   in multiple projects.** Worth noting because this monorepo ships plugins
-  (`beebox/plugins/`, the canvas-loop Claude plugin). No corruption has
+  (`beebox/plugins/`, the dapple Claude plugin). No corruption has
   been observed here; recorded so a future "plugin vanished from one checkout"
   symptom has a known cause.
 - **2.1.226 — "bug fixes and reliability improvements"** with nothing itemized;

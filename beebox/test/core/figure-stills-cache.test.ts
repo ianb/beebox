@@ -1,8 +1,8 @@
 // # Figure stills cache: fingerprints, set paths, the module export, staged publishing
 //
-// plan:canvas-loop-tiles, Track 3. A set of still tiles lives at
+// plan:dapple-tiles, Track 3. A set of still tiles lives at
 // `_tmp/figure-stills/<fingerprint>/`, the fingerprint a hash of the bytes the
-// compile read and canvas-loop's build identity. A set is published whole by
+// compile read and dapple's build identity. A set is published whole by
 // one rename and never replaced.
 
 import { test } from "tap";
@@ -12,7 +12,7 @@ import * as nodeFs from "node:fs";
 import { existsSync, promises as fs } from "node:fs";
 import type * as FigureStillsCache from "../../src/core/figure-stills-cache.js";
 import * as path from "node:path";
-import { STILL_BUILD } from "@ianbicking/canvas-loop";
+import { STILL_BUILD } from "@ianb/dapple";
 import { publishStills, readPublishedStills, stillPaths, stillsExportFor, stillsExportSource, stillsFingerprint, stillsSetPath } from "../../src/core/figure-stills-cache.js";
 import { readFigureStillPaths } from "../../src/shared/figure-stills.js";
 import { cleanupOldTmpUploads } from "../../src/core/housekeeping.js";
@@ -27,7 +27,7 @@ const ageDir = async (dir: string, days: number): Promise<void> => {
 const SOURCES = [
   { id: "_content/figs/Map.attach/map-tea.ts", sha256: "a".repeat(64) },
   { id: "_content/figs/Map.attach/ground.png", sha256: "b".repeat(64) },
-  { id: "canvas-loop:src/exports/random.ts", sha256: "c".repeat(64) },
+  { id: "dapple:src/exports/random.ts", sha256: "c".repeat(64) },
 ];
 
 void test("The fingerprint is the same for the same sources in any order, and changes with a hash, an id or the build identity", async (t) => {

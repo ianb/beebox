@@ -64,7 +64,7 @@ Source references below are to the checkout at `6fa206288`, before the root rewr
 
 ### Track 1: Skill descriptions
 
-Change descriptions only. The canvas skill has a canonical plugin source at `canvas-loop/claude-plugin/skills/canvas-loop-sketch/SKILL.md`; edit that description and run its existing `sync:claude-skill` command to refresh the tracked repo copy. Keep the condition that leads from an ordinary task to the skill, even when the user never names it. Remove workflow summaries, implementation paths, and lists of equivalent phrases when they add no discovery value. Preserve names, bodies, tool permissions, and supporting resources.
+Change descriptions only. The canvas skill has a canonical plugin source at `dapple/claude-plugin/skills/dapple-sketch/SKILL.md`; edit that description and run its existing `sync:claude-skill` command to refresh the tracked repo copy. Keep the condition that leads from an ordinary task to the skill, even when the user never names it. Remove workflow summaries, implementation paths, and lists of equivalent phrases when they add no discovery value. Preserve names, bodies, tool permissions, and supporting resources.
 
 Examples of connections that must survive:
 
@@ -89,7 +89,7 @@ The table follows the original root's order. "Needed?" distinguishes whether inf
 | Chrome extension, line 6 | Route extension work. | Yes, one entry. | "Chrome extension: `beebox-clerk/AGENTS.md`." |
 | Doctest package, line 7 | Distinguish harness code from app tests. | Yes; this connection is not obvious from ordinary testing work. | "Doctest framework: `agent-doctest/`; application tests live in their packages." |
 | Shared lint preset, line 8 | Prevent editing the stale standalone checkout. | Yes, root: impacts every package. | "Edit shared ESLint/TS/Prettier rules in `personal-vibe-check/`, not its old standalone checkout." Link its CLAUDE.md. |
-| Canvas library, line 9 | Route visual sandbox work and identify experimental status. | Yes; exports and render recipe need not be always loaded. | "Experimental deterministic Canvas2D sandbox: `canvas-loop/README.md`; use `canvas-loop-sketch` for sketches and gallery work." |
+| Canvas library, line 9 | Route visual sandbox work and identify experimental status. | Yes; exports and render recipe need not be always loaded. | "Experimental deterministic Canvas2D sandbox: `dapple/README.md`; use `dapple-sketch` for sketches and gallery work." |
 | Workstreams ownership, line 10 | Distinguish the router implementation from thin launchers. | Yes, root map. | "Dashboard and router: `workstreams-app/`; lifecycle launchers: `bin/`." |
 | Native companion, line 11 | Expose the web/native contract to agents working on either side. | Yes, root: directory-local instructions alone miss web changes. | Name the shared HTTP/bridge contract and route to `bbx-ios-overlap`, iOS CLAUDE.md, and the mobile contract. |
 | Research, dev, bin, issues map, line 13 | Route non-application work. | Yes; repeated issue categories and naming syntax no at root. | Place research in the map; dev, bin, and issues in the workflow groups below. |
@@ -155,7 +155,7 @@ Use the guidance for the area you are changing:
 - **Native iOS companion:** [ios-app/AGENTS.md](../../../ios-app/AGENTS.md). It shares an [HTTP/bridge contract](../../../beebox/docs/mobile-contract.md) with the web/backend; use [bbx-ios-overlap](../../../.claude/skills/bbx-ios-overlap/SKILL.md) when changing those shared surfaces.
 - **Shared ESLint/TypeScript/Prettier preset:** [personal-vibe-check/AGENTS.md](../../../personal-vibe-check/AGENTS.md). Edit it here; the old standalone checkout is stale.
 - **Doctest framework:** [agent-doctest/README.md](../../../tap-check/README.md) (now `tap-check/`); application tests live in their packages.
-- **Experimental deterministic Canvas2D sandbox:** [canvas-loop/README.md](../../../canvas-loop/README.md); use `canvas-loop-sketch` (removed 2026-10-07) for sketches and gallery work.
+- **Experimental deterministic Canvas2D sandbox:** [dapple/README.md](../../../dapple/README.md); use `dapple-sketch` (removed 2026-10-07) for sketches and gallery work.
 - **Dev dashboard and shared router:** `workstreams-app/`. Thin lifecycle launchers live in `bin/`; [bin/AGENTS.md](../../../bin/AGENTS.md) documents their mechanics.
 - **External-tool research:** [research/AGENTS.md](../../../research/AGENTS.md).
 

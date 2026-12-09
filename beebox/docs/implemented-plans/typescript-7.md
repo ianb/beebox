@@ -157,7 +157,7 @@ Adopted item is configuration only, so no ACKNOWLEDGEMENTS.md entry.
 
 - **What:** every `package.json` that lists `typescript` (11 files: root,
   `beebox`, `beebox/src/frontend`, `beebox/pub-worker`, `beebox-clerk`,
-  `agent-doctest`, `browse`, `canvas-loop`, `scan-uploader`, `site`,
+  `agent-doctest`, `browse`, `dapple`, `scan-uploader`, `site`,
   `workstreams-app`) gets `"@typescript/native": "npm:typescript@7.0.2"`
   and `"typescript": "npm:@typescript/typescript6@^6.0.2"` in
   `devDependencies`. The 7.0 version is exact: beebox imports `unstable/*` at

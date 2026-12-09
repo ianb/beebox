@@ -1172,7 +1172,7 @@ are in this plan.
 
 - **The tsx per-process cost** (a cache of 205,036 files, 1.5 GB, and native
   type stripping). It belongs to `2026-08-09-test-suite-per-file-cost-floor`.
-- **Moving `node:test` files** in `bin/`, `site/`, `canvas-loop/`, and
+- **Moving `node:test` files** in `bin/`, `site/`, `dapple/`, and
   `schedules/` to tap. That is another runner question, and it is not
   needed to retire doctest.
 - **Renaming the `agent-doctest` package.** It is a deploy path

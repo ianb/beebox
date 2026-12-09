@@ -21,7 +21,7 @@ files, 553 `transcript.md`, 94 sound files, 19 GB by `du`. All were written on
 Source: agent-written scripts in the canvas-brushes worktree's `scratch/`:
 `scratch/perf-impl/calibrate.ts` and `scratch/warn-triage/measure.ts` call
 `mkdtempSync(join(tmpdir(), "calib-"))`; `scratch/warn-triage/probe-rasters.ts`
-calls `mkdtempSync(join(tmpdir(), "probe-"))`. Each run renders canvas-loop
+calls `mkdtempSync(join(tmpdir(), "probe-"))`. Each run renders dapple
 frames into a new folder and never removes it.
 
 Spotlight indexes the temp dir. The developer excluded `~/src` and the caches

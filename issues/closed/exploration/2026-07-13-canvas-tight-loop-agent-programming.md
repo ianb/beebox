@@ -5,7 +5,7 @@ area: beebox
 resolution: implemented
 ---
 
-> Closed 2026-09-05 (`fixed?` confirmed): `canvas-loop/` at the repo root is the library this issue's "Library-ified (2026-07-14)" section describes — subpath exports, the gallery corpus, `<SketchFigure>`, the Claude plugin.
+> Closed 2026-09-05 (`fixed?` confirmed): `dapple/` at the repo root is the library this issue's "Library-ified (2026-07-14)" section describes — subpath exports, the gallery corpus, `<SketchFigure>`, the Claude plugin.
 
 Idea (Ian, 2026-07-13): instead of the browser-automation stack (`bin/browse`,
 agent-browser, Chrome MCP) as the agent's way of *seeing* what a program does,
@@ -61,7 +61,7 @@ no browser; frame-stepped virtual clocks are standard in game-engine testing.
 
 The sandbox needs almost no agent-facing API, because Claude Code's `Read`
 tool already displays PNGs. So the whole experiment is a small standalone
-package (a new top-level dir like `sandbox/canvas-loop/`, or outside the repo
+package (a new top-level dir like `sandbox/dapple/`, or outside the repo
 entirely — zero beebox changes):
 
 1. `sandbox run sketch.ts --frames 120 --events events.json` — loads a sketch
@@ -122,25 +122,25 @@ Full details in the research subagent run; conclusions:
 ## Library-ified (2026-07-14)
 
 The validated sandbox graduated into a workspace library. It now lives at the
-top-level `canvas-loop/` (peer of `agent-doctest/`) as `@ianbicking/canvas-loop`
+top-level `dapple/` (peer of `agent-doctest/`) as `@ianb/dapple`
 (EXPERIMENTAL, 0.1.0), split into subpath exports — `.` (core TEA contract,
 zero heavy deps), `./headless` (`@napi-rs/canvas` runner + CLI), `./react`
 (`<SketchFigure>` embed component), `./eslint` (the `tea/*` plugin). The five
-experiments below became the `canvas-loop/gallery/` (moved to `canvas-loop/src/gallery`) exercise corpus — six
+experiments below became the `dapple/gallery/` (moved to `dapple/src/gallery`) exercise corpus — six
 entries, since the particle task ran twice (Sonnet and Opus); schema in
-`canvas-loop/gallery/README.md` (moved to `canvas-loop/src/gallery/README.md`); `experiments/` retired. A `<SketchFigure>`
-demo renders at `dev/canvas-loop.html`, and a Claude Code plugin
-(`canvas-loop/claude-plugin/`, skill `canvas-loop-sketch`, wired into
+`dapple/gallery/README.md` (moved to `dapple/src/gallery/README.md`); `experiments/` retired. A `<SketchFigure>`
+demo renders at `dev/dapple.html`, and a Claude Code plugin
+(`dapple/claude-plugin/`, skill `dapple-sketch`, wired into
 `.claude/skills/`) packages the author→run→Read-transcript loop as agent
 guidance. The scripted `snapshot` events entry all three experiment agents
-asked for shipped. Full per-track record: `canvas-loop/CHANGELOG.md` and
-`canvas-loop/LIBRARY-PLAN.md`. The dated sections below are the original
-experiment logs — their `sandbox/canvas-loop/...` paths are preserved as
-history (the sketches they name now live under `canvas-loop/gallery/` (moved to `canvas-loop/src/gallery`)).
+asked for shipped. Full per-track record: `dapple/CHANGELOG.md` and
+`dapple/LIBRARY-PLAN.md`. The dated sections below are the original
+experiment logs — their `sandbox/dapple/...` paths are preserved as
+history (the sketches they name now live under `dapple/gallery/` (moved to `dapple/src/gallery`)).
 
 ## Experiment (2026-07-14) — prototype built and tested on a fresh agent
 
-The sandbox exists: **`sandbox/canvas-loop/`** (own workspace package, zero
+The sandbox exists: **`sandbox/dapple/`** (own workspace package, zero
 beebox changes) — deterministic frame-stepped Canvas2D runtime over
 `@napi-rs/canvas`, p5-like `Sketch` API (seeded RNG, virtual clock, ambient
 `Math.random`/`Date.now` disabled), events-JSON injection through the real
@@ -150,7 +150,7 @@ tests incl. byte-identical double runs; see its README.
 Then the actual experiment: a fresh Sonnet subagent got only the README and a
 task with no existing example — an orbit toy (3 planets, click-to-select on
 *moving* targets, arrow-key speed control, HUD). Results
-(`sandbox/canvas-loop/experiments/orbits.ts`):
+(`sandbox/dapple/experiments/orbits.ts`):
 
 - **2 write→run→read cycles to fully working**, verified by frames (confirmed
   independently by inspecting the PNGs).
@@ -355,7 +355,7 @@ tier becomes legacy.
 
 ## Experiment 2 (2026-07-14) — TEA tier, Sonnet vs Opus
 
-Built the TEA tier in `sandbox/canvas-loop/` (pure `init`/`update`/`draw`
+Built the TEA tier in `sandbox/dapple/` (pure `init`/`update`/`draw`
 fold, 4 param types, deep-frozen models, capability-injected View/Util, local
 `tea/*` eslint plugin + type-aware switch-exhaustiveness scoped to `*-tea.ts`,
 agent guide in `TEA.md`, orbit toy ported as the worked example). Then the
@@ -490,7 +490,7 @@ Experiment 4's `ctx` reliance resolved: `polygon(points)`, a tuple-union
 sanctioned callback — it scopes state rather than being data). All primitives
 are serializable data, preserving the command-list/browser-render option.
 Sufficiency proven empirically: the fjord — the heaviest `ctx` user — ported
-to `examples/fjord-tea.ts` (moved to `canvas-loop/src/examples/fjord-tea.ts`) with zero `ctx`, visually equivalent frames
+to `examples/fjord-tea.ts` (moved to `dapple/src/examples/fjord-tea.ts`) with zero `ctx`, visually equivalent frames
 (verified). One remaining `ctx`-only need surfaced: `lineJoin` (the wet-rim
 stroke renders miter instead of round in the port). Also done, boxholder-
 authorized: `max-lines` raised to 600 in sketch dirs. Frame gallery of all

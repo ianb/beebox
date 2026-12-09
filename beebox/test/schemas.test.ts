@@ -194,14 +194,14 @@ title: Spinner
 A p5.js sketch figure. Describe what it demonstrates here; the runnable code lives in \`attach/sketch.ts\`.`);
 });
 
-// The canvas-loop template declares embed params that match its starter's
+// The dapple template declares embed params that match its starter's
 // value-bearing module params — `speed`/`show-ring`/`tone`, NOT `size` (which no
-// canvas-loop module param would match, warning on every mount). Its `reset`
+// dapple module param would match, warning on every mount). Its `reset`
 // trigger is not embed-controllable, so it is omitted; the select `tone` maps to a
 // card `string`:
-void test("The canvas-loop template declares embed params that match its starter's value...", async (t) => {
-  await t.checkText(createFigureTemplate({ runtime: "canvas-loop" }), `---
-runtime: canvas-loop
+void test("The dapple template declares embed params that match its starter's value...", async (t) => {
+  await t.checkText(createFigureTemplate({ runtime: "dapple" }), `---
+runtime: dapple
 entry: attach/sketch.ts
 params:
   - name: speed
@@ -214,7 +214,7 @@ params:
     type: string
     default: sky
 ---
-A canvas-loop TEA sketch figure. Describe what it demonstrates here; the runnable code lives in \`attach/sketch.ts\`.`);
+A dapple TEA sketch figure. Describe what it demonstrates here; the runnable code lives in \`attach/sketch.ts\`.`);
 });
 
 // The generated card validates against the schema:

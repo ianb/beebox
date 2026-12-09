@@ -56,7 +56,7 @@
 <text x="182" y="314" font-size="11" fill="#6b7280" text-anchor="end" font-weight="400">guide-testing</text>
 <rect x="473" y="322" width="437.3" height="10" fill="#eb6834" rx="2"/>
 <text x="915.3" y="331" font-size="12" fill="#eb6834" text-anchor="start" font-weight="700">×</text>
-<text x="182" y="331" font-size="11" fill="#6b7280" text-anchor="end" font-weight="400">canvas-loop-sketch</text>
+<text x="182" y="331" font-size="11" fill="#6b7280" text-anchor="end" font-weight="400">dapple-sketch</text>
 <rect x="575.9" y="339" width="344.7" height="10" fill="#1baf7a" rx="2"/>
 <text x="182" y="348" font-size="11" fill="#1f2933" text-anchor="end" font-weight="400">doctest</text>
 <rect x="575.9" y="356" width="344.7" height="10" fill="#1baf7a" rx="2"/>

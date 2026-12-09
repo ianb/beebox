@@ -75,11 +75,11 @@ const config: KnipConfig = {
         // "agent-browser/package.json" with createRequire to find the pinned
         // native binary; nothing imports the package.
         "agent-browser",
-        // canvas-loop's runtime dependency. `bbx figure run` imports
-        // @ianbicking/canvas-loop/headless, which loads it; canvas-loop is in
+        // dapple's runtime dependency. `bbx figure run` imports
+        // @ianb/dapple/headless, which loads it; dapple is in
         // ignoreWorkspaces, so knip never sees the import. beebox declares it
         // so a packed install can run figures; test/deploy/figure-gpu.test.ts
-        // checks the version matches canvas-loop's. (@napi-rs/canvas, the
+        // checks the version matches dapple's. (@napi-rs/canvas, the
         // other one, needs no entry: test/cli/commands/figure/diff.test.ts
         // imports it.)
         "webgpu",
@@ -121,7 +121,7 @@ const config: KnipConfig = {
     "browse/**",
     "beebox/pub-worker",
     "beebox-clerk",
-    "canvas-loop",
+    "dapple",
     "personal-vibe-check",
     "site",
     "workstreams-app",

@@ -217,6 +217,11 @@ fi
 (cd "$LAND_SOURCE_ROOT" && node --import tsx bin/doc-lifecycle-check.ts --repo "$MONO" --tree "$BRANCH") ||
   die "$BRANCH has document lifecycle errors; main was not changed"
 
+# dapple/ is a pinned copy of upstream (plan:dapple-split): the branch's copy
+# must be exactly the commit dapple/UPSTREAM names, and never a local checkout.
+(cd "$MONO" && node --import tsx "$LAND_SOURCE_ROOT/bin/dapple-pin-check.ts" --rev "$BRANCH") ||
+  die "$BRANCH's dapple/ does not match its pin; main was not changed"
+
 # The dirty main checkout is only tolerable if this merge leaves those paths
 # alone. `--no-renames` so a renamed file is listed under both names, and both
 # sides are sorted for `comm`.

@@ -95,8 +95,8 @@
         "description": "Run a box's browser-task card in the boxholder's logged-in Chrome (Claude in Chrome), scan the source, write records plus images, validate them, and submit the batch through the card's page. Use when asked to run, execute, or scrape for a browser task."
       },
       {
-        "name": "canvas-loop-sketch",
-        "description": "Build or test canvas sketches, simulations, data visualizations, generative figures, scripted interactions, `SketchFigure` embeds, and gallery exercises through canvas-loop's deterministic render transcript. Use browse for real DOM or CSS app UI."
+        "name": "dapple-sketch",
+        "description": "Build or test canvas sketches, simulations, data visualizations, generative figures, scripted interactions, `SketchFigure` embeds, and gallery exercises through dapple's deterministic render transcript. Use browse for real DOM or CSS app UI."
       },
       {
         "name": "cross-model",

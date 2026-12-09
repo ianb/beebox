@@ -1,6 +1,6 @@
 // The test lab: bicycles on stands, each instrumented, faked or taken apart, in ink over watercolor.
 // It loops: wheels spin, a plumbing dummy pedals, needles twitch, ink lines boil. The clamped clock does not move.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 
 export const canvas = { width: 2900, height: 570 };
 

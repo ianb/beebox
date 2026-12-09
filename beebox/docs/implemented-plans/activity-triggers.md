@@ -203,8 +203,8 @@ boxholder approved this size on 2026-11-14 ("go ahead and implement").
 - Boxholder: "I do want to be able to debug this". Tracks A and D: trace log,
   dry run, replay.
 - Boxholder: the person "generally sees a trigger is active". Track F.
-- Boxholder, 2026-11-13 (activity-log plan): canvas-loop stays unaware of
-  cards; figures do not write. Triggers read the log; canvas-loop and figures
+- Boxholder, 2026-11-13 (activity-log plan): dapple stays unaware of
+  cards; figures do not write. Triggers read the log; dapple and figures
   are untouched.
 - `beebox/docs/engineering-principles.md` §4 (never silent): a failing trigger
   shows in the status line, the hint and the trace. §13 (a control shows the
@@ -295,7 +295,7 @@ boxholder approved this size on 2026-11-14 ("go ahead and implement").
   positioned out of flow).
 - Rotating JSONL with a line cap: `src/core/notification/log.ts`. Model the
   trace writer on it, as the activity log did; do not share code.
-- Headless figure runner output: canvas-loop `src/headless/tea-runtime.ts:288`
+- Headless figure runner output: dapple `src/headless/tea-runtime.ts:288`
   logs `activity {…}` per handled input; `bbx figure run` prints it. Replay
   reads those lines.
 - Chat deletion removes per-session files at
@@ -309,7 +309,7 @@ boxholder approved this size on 2026-11-14 ("go ahead and implement").
 - Not found: any existing trigger mechanism in `beebox/src` (121 files use
   the English word; the named ones are connector procedure triggers,
   commit-trailer trigger kinds, the scheduler's `triggeredBy`, and a
-  canvas-loop `trigger` param meaning a button). The name is free.
+  dapple `trigger` param meaning a button). The name is free.
 
 ## Prior art (external)
 
@@ -613,7 +613,7 @@ pattern and debounce are ordinary; the judge is in-house.
 
 - Simplest: a view calls `fireTrigger(text, note)` and the server delivers
   it. No files, no runner, no judge, no ticks. It fails Juni-stuck (nothing
-  runs when nothing happens), fails figures (canvas-loop may not know about
+  runs when nothing happens), fails figures (dapple may not know about
   chat, boxholder 2026-11-13), and leaves the agent without a dry run or
   replay, so a wrong condition is found only by a person.
 - Without the child process: import the trigger in the server. Saves the

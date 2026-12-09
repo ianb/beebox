@@ -1200,21 +1200,21 @@ browse/test/cli.screenshot-args.test.ts,2026-10-08,4f922e9ca,,Y,1,2,1,Y,0,0,,Y,4
 browse/test/controls.point-check.test.ts,2026-10-08,0cd2d2388,,Y,3,7,1,Y,0,2,,Y,6,3,3,3,0,14,235,7f096e79e 354d1d265 daa0f0cf8
 browse/test/controls.test.ts,2026-08-23,2fc153770,,Y,95,105,3,Y,3,2,,Y,9,5,4,4,0,60,140,5866397ff c796cc666 6d172a0d3 c3ef3de38
 browse/test/worktree.test.ts,2026-08-18,ae48f5513,,Y,4,8,1,Y,1,1,Y,Y,6,5,1,1,0,65,86,01f18b8e0
-canvas-loop/test/browser/mount.failure-paths.test.ts,2026-07-15,4b240ef49,,Y,3,6,2,Y,0,0,Y,,1,1,0,0,0,99,75,
-canvas-loop/test/browser/mount.test.ts,2026-07-14,91698978d,,Y,20,27,5,Y,3,1,,,4,1,3,3,0,100,221,e77404574 4b240ef49 75e983e84
-canvas-loop/test/eslint/plugin.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,,0,0,,,4,1,3,3,0,100,78,5e2e4e288 e4df7c98a 95f031010
-canvas-loop/test/exports/core.test.ts,2026-07-14,e4df7c98a,,Y,57,88,11,,0,0,,,2,1,1,1,0,100,69,91698978d
-canvas-loop/test/headless.determinism.test.ts,2026-07-14,4723b305d,,Y,20,28,5,,0,0,,,3,1,2,2,0,100,41,e4df7c98a 95f031010
-canvas-loop/test/headless.tea-determinism.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,,0,0,,,4,1,3,3,0,100,72,e77404574 e4df7c98a 95f031010
-canvas-loop/test/headless/events.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,3,0,,,4,1,3,3,0,100,126,e77404574 e4df7c98a 95f031010
-canvas-loop/test/headless/guards.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,1,0,,,3,1,2,2,0,100,44,e4df7c98a 95f031010
-canvas-loop/test/headless/runtime.dedup.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,2,0,,,3,1,2,2,0,100,33,e4df7c98a 95f031010
-canvas-loop/test/headless/runtime.snapshot.test.ts,2026-07-14,e4df7c98a,,Y,57,88,11,Y,0,0,,,2,1,1,1,0,100,95,91698978d
-canvas-loop/test/headless/sketch.logtag.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,2,0,,,3,1,2,2,0,100,24,e4df7c98a 95f031010
-canvas-loop/test/headless/sketch.primitives.test.ts,2026-07-14,366b207d1,,Y,7,10,1,Y,3,0,,,4,1,3,3,0,100,173,e77404574 e4df7c98a 95f031010
-canvas-loop/test/headless/tea-events.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,Y,2,0,,,3,1,2,2,0,100,62,e4df7c98a 95f031010
-canvas-loop/test/headless/tea-runtime.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,Y,5,0,,,6,1,5,5,0,100,155,e77404574 75e983e84 91698978d e4df7c98a 95f031010
-canvas-loop/test/react/SketchFigure.hardening.test.ts,2026-07-15,75e983e84,,Y,19,28,6,Y,0,0,Y,,1,1,0,0,0,99,225,
+dapple/test/browser/mount.failure-paths.test.ts,2026-07-15,4b240ef49,,Y,3,6,2,Y,0,0,Y,,1,1,0,0,0,99,75,
+dapple/test/browser/mount.test.ts,2026-07-14,91698978d,,Y,20,27,5,Y,3,1,,,4,1,3,3,0,100,221,e77404574 4b240ef49 75e983e84
+dapple/test/eslint/plugin.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,,0,0,,,4,1,3,3,0,100,78,5e2e4e288 e4df7c98a 95f031010
+dapple/test/exports/core.test.ts,2026-07-14,e4df7c98a,,Y,57,88,11,,0,0,,,2,1,1,1,0,100,69,91698978d
+dapple/test/headless.determinism.test.ts,2026-07-14,4723b305d,,Y,20,28,5,,0,0,,,3,1,2,2,0,100,41,e4df7c98a 95f031010
+dapple/test/headless.tea-determinism.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,,0,0,,,4,1,3,3,0,100,72,e77404574 e4df7c98a 95f031010
+dapple/test/headless/events.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,3,0,,,4,1,3,3,0,100,126,e77404574 e4df7c98a 95f031010
+dapple/test/headless/guards.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,1,0,,,3,1,2,2,0,100,44,e4df7c98a 95f031010
+dapple/test/headless/runtime.dedup.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,2,0,,,3,1,2,2,0,100,33,e4df7c98a 95f031010
+dapple/test/headless/runtime.snapshot.test.ts,2026-07-14,e4df7c98a,,Y,57,88,11,Y,0,0,,,2,1,1,1,0,100,95,91698978d
+dapple/test/headless/sketch.logtag.test.ts,2026-07-14,4723b305d,,Y,20,28,5,Y,2,0,,,3,1,2,2,0,100,24,e4df7c98a 95f031010
+dapple/test/headless/sketch.primitives.test.ts,2026-07-14,366b207d1,,Y,7,10,1,Y,3,0,,,4,1,3,3,0,100,173,e77404574 e4df7c98a 95f031010
+dapple/test/headless/tea-events.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,Y,2,0,,,3,1,2,2,0,100,62,e4df7c98a 95f031010
+dapple/test/headless/tea-runtime.test.ts,2026-07-14,1b8285e9e,,Y,16,23,3,Y,5,0,,,6,1,5,5,0,100,155,e77404574 75e983e84 91698978d e4df7c98a 95f031010
+dapple/test/react/SketchFigure.hardening.test.ts,2026-07-15,75e983e84,,Y,19,28,6,Y,0,0,Y,,1,1,0,0,0,99,225,
 feedback-review/collect.test.ts,2026-09-21,aeec841d1,,Y,12,19,3,Y,1,0,,,2,1,1,1,0,31,104,e4bb10484
 personal-vibe-check/rules/test/restrict-component-classes.test.ts,2026-08-25,ab4738447,,Y,12,18,1,Y,0,0,Y,,0,0,0,0,0,58,392,
 scan-uploader/test/build-stamp.test.ts,2026-09-14,e8f1fbdd3,,Y,11,16,3,Y,0,0,,Y,3,3,0,0,0,38,49,

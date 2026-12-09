@@ -117,6 +117,13 @@ echo "[pre-commit] .: document lifecycle check"
 # schedule change (the prompt carries the reporting contract), and a commit that
 # only DELETES a schedule's `run` is exactly the breakage the lint catches —
 # neither reaches the ACMR list this hook otherwise works from.
+# dapple/ is a pinned copy of upstream (plan:dapple-split): a commit that
+# touches it must match the commit dapple/UPSTREAM names. Inactive without a pin.
+if [ -n "$(git -C "$REPO_DIR" diff --cached --name-only -- dapple)" ]; then
+  echo "[pre-commit] .: dapple pin check"
+  (cd "$REPO_DIR" && node --import tsx bin/dapple-pin-check.ts)
+fi
+
 staged_schedules="$(git -C "$REPO_DIR" diff --cached --name-only -- schedules)"
 if [ -n "$staged_schedules" ]; then
   echo "[pre-commit] .: bin/schedules lint"

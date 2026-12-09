@@ -136,7 +136,7 @@
      "total": 82613
     },
     {
-     "package": "canvas-loop",
+     "package": "dapple",
      "code": 38158,
      "tests": 4045,
      "docs": 3571,
@@ -287,7 +287,7 @@
      "files": 61
     },
     {
-     "package": "canvas-loop",
+     "package": "dapple",
      "files": 49
     },
     {
@@ -641,18 +641,18 @@
       ]
      },
      {
-      "name": "canvas-loop",
+      "name": "dapple",
       "children": [
        {
         "name": "(own files)",
         "children": [
          {
-          "name": "canvas-loop",
+          "name": "dapple",
           "category": "docs",
           "value": 1549
          },
          {
-          "name": "canvas-loop",
+          "name": "dapple",
           "category": "code",
           "value": 63
          }

@@ -3,7 +3,7 @@ title: "knowledge-audit --box crashes on a box package root (needs content/)"
 workstream: quick-seeing-p5js
 area: beebox
 filed-by: agent
-discovered-in: worktree-quick-seeing-p5js — running the figure-canvas-loop audits against the worktree box clone
+discovered-in: worktree-quick-seeing-p5js — running the figure-dapple audits against the worktree box clone
 resolution: implemented
 ---
 

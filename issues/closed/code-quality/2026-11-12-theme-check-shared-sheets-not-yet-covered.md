@@ -20,7 +20,7 @@ no theme in every `themes/*.css` sheet, except the sheets listed in
 On 2026-11-12 those sheets had 34 rules that match nothing in the studio,
 mostly states the studio does not show: a card turning over (`card-turn.css`),
 inset and plain quote treatments and nested quotes (`quote-sheets.css`,
-`card-themes.css`), a disabled swatch, a figure's error (`.cl-error`), the
+`card-themes.css`), a disabled swatch, a figure's error (`.dapple-error`), the
 card back's field list, the tab strip's overflow shadows, the "Updating…"
 badge. Each needs a studio specimen, deletion if dead, or an exemption with a
 reason; then the sheet leaves the list.

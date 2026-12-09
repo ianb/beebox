@@ -224,7 +224,7 @@ added no section here.
   (`446e19c88`, 15 files in `beebox/src/cli`).
 - Interactive worktree merges with no walk: 10.
   - `worktree-canvas-brushes` 4 times: `7d0de419d` (255 files, including
-    `canvas-loop/package.json`), `d8e49619a`, `529a87745` (`deploy.sh`,
+    `dapple/package.json`), `d8e49619a`, `529a87745` (`deploy.sh`,
     `server-bin/bbx-box-install`) and `5d9f81568` (503 files). The log has 15
     runs on this branch, all on other commits. This is the same pattern as
     `worktree-theme-polish` in the fourth window.
@@ -270,7 +270,7 @@ a commit with the same tree as the merged tip.
   `379e347d5`, `3b8ee8e8a`, each `beebox/package.json` + `pnpm-lock.yaml`),
   `worktree-knip-sweep` once (`10ab27931`, 9 files, including
   `beebox/src/frontend` components), and `worktree-retrospective` 3 times
-  (`6989c00d1`, `556462803`, `fe1099c54`, each `canvas-loop/AGENTS.md`
+  (`6989c00d1`, `556462803`, `fe1099c54`, each `dapple/AGENTS.md`
   only).
 - Interactive worktree merges with no walk: 10.
   - `worktree-canvas-brushes` 4 times: `3b766ea07` (102 files), `85cd52e92`
