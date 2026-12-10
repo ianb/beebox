@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { mountSketch } from "@ianb/dapple/browser";
 import type { View } from "@ianb/dapple";
-import { FakeElement, asHTMLElement, runFrames, fakeGpu, settle } from "../fake-dom.js";
+import { FakeElement, asHTMLElement, runFrames, fakeGpu, settle } from "../../fake-dom.js";
 
 function placingModule(place: { on: boolean }): Record<string, unknown> {
   return {

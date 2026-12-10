@@ -4,7 +4,7 @@
 // path — so widgets never touch model state. Display values come from `values`
 // (the controlled/uncontrolled resolution is the caller's job), so this
 // component is fully presentational: no runtime reference, no effects.
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { JSX } from "react";
 import type { ParamsDecl, ParamValues } from "../../../core/tea.js";
 import type { ControlModel } from "../../../browser/controls-model.js";
@@ -119,20 +119,25 @@ function BooleanRow(props: { model: Extract<ControlModel, { kind: "boolean" }>; 
   );
 }
 
+/** One toggle button per option (native radios: arrow keys and screen readers see one choice). */
 function SelectRow(props: { model: Extract<ControlModel, { kind: "select" }>; onParam: ParamControlsProps["onParam"]; disabled: boolean }): JSX.Element {
   const { model } = props;
+  const id = useId();
   return (
-    <label className="dapple-param-row">
-      <span className="dapple-param-name">{model.label}</span>
-      <select disabled={props.disabled} value={model.value} onChange={(e) => props.onParam(model.name, e.target.value)}>
+    <div className="dapple-param-row" role="radiogroup" aria-labelledby={id}>
+      <span className="dapple-param-name" id={id}>
+        {model.label}
+      </span>
+      <span className="dapple-choices">
         {model.options.map((option) => (
-          <option key={option} value={option}>
+          <label key={option} className="dapple-choice">
+            <input type="radio" name={id} value={option} disabled={props.disabled} checked={model.value === option} onChange={() => props.onParam(model.name, option)} />
             {option}
-          </option>
+          </label>
         ))}
-      </select>
+      </span>
       <Hint hint={model.hint} />
-    </label>
+    </div>
   );
 }
 

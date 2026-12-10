@@ -37,6 +37,8 @@ export interface TeaRunOptions {
   ratio?: number;
   /** Scene renderer: write each captured frame's scene outline (true), only the first one's ("first"), or none (`--scene`). */
   scene?: boolean | "first";
+  /** With `scene`, end each node's line with `@file:line`, where the sketch made it (default true; `--no-scene-lines` turns it off). */
+  sceneLines?: boolean;
   /** Scene renderer, tests: open the GPU device another way. Default: the process's one device. */
   openGpu?: () => Promise<GpuHandle | undefined>;
   /** A slow run's progress (`frame 120/700, 30 s`), given every `PROGRESS_EVERY_MS` once the run has taken that long; the CLI writes it to stderr. */

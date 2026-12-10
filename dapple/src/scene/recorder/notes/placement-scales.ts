@@ -14,9 +14,9 @@
 // (first placed this frame or the last) and the key got a new version in each
 // frame of the run, the hint names new versions as the cause: each one is
 // drawn again at every scale it is placed at.
-import { linearKey } from "../hash.js";
-import type { Mat, PictureVersion } from "../nodes.js";
-import { turnOf } from "../turns.js";
+import { linearKey } from "../../hash.js";
+import type { Mat, PictureVersion } from "../../nodes.js";
+import { turnOf } from "../../turns.js";
 
 /** What the renderer keeps a version's image under for a placement with linear part `m`: its ladder step when turned or off the ladder, else the exact part. */
 function imageKey(m: Mat): string {

@@ -27,6 +27,7 @@ import type { CanvasSize, Msg, ParamsDecl, ParamValues } from "../../core/tea.js
 import { keyMsg } from "../../core/input-msgs.js";
 import { formatArgs } from "../../core/format.js";
 import type { FrameSurface } from "../frame-surface.js";
+import { RecorderNotes } from "../../scene/recorder/notes/record.js";
 import { NoGpuAdapterError } from "../../scene/errors.js";
 import { ScriptedPointer, gestureMsg } from "./pointer.js";
 import { preloadImages } from "../../scene/images/preload.js";
@@ -79,6 +80,8 @@ class TeaRunner {
   #timer: FrameTimer | undefined;
   #score = new Score();
   #soundLines: SoundLines;
+  /** Where `u.warn` goes: the same once-per-line bookkeeping as `v.warn`. */
+  readonly #notes: RecorderNotes;
   #step: Step = { frame: undefined, name: "images" };
   /** The decoded images the surface's View draws: empty until `#execute` fills it, before `init`. */
   #images: Map<string, PixelsVersion>;
@@ -90,6 +93,9 @@ class TeaRunner {
     this.#state = a.state;
     this.#surface = a.surface;
     this.#soundLines = new SoundLines(a.recorder);
+    this.#notes = new RecorderNotes((note) => {
+      if (note.sketch !== undefined) a.recorder.recordSketchWarning({ ...note.sketch, message: note.message });
+    });
     if (options.timing === true) this.#timer = new FrameTimer();
     this.#util = new TeaUtil({
       random: new SeededRandom(options.seed),
@@ -97,6 +103,7 @@ class TeaRunner {
       today: options.today ?? DEFAULT_TODAY,
       onHandled: (name) => void this.#handledNames.push(name),
       log: (args) => this.#recorder.recordLog({ level: "log", message: formatArgs(args) }),
+      warn: (...[key, message, at]) => this.#notes.sketchWarn({ key, message, site: at }),
       text: a.surface.text,
     });
     this.#eventsByFrame = bucketTeaByFrame(options.events);
@@ -109,6 +116,7 @@ class TeaRunner {
       // Console output during the run (the sketch's console.log) goes to its transcript.
       restoreConsole = patchConsole(this.#recorder);
       await this.#execute();
+      for (const line of this.#recorder.sketchWarningSummary()) this.#recorder.recordLog({ level: "log", message: `warning summary: ${line}`, quiet: true });
       for (const message of this.#unhandled.summary()) this.#recorder.recordLog({ level: "log", message });
       if (this.#timer !== undefined) this.#recorder.recordLog({ level: "log", message: this.#timer.report() });
     } finally {
@@ -311,6 +319,7 @@ async function openSurface(options: TeaRunOptions, a: { recorder: FrameRecorder;
     seed: options.seed,
     ratio: options.ratio ?? 1,
     scene: options.scene ?? false,
+    sceneLines: options.sceneLines ?? true,
     timing: options.timing === true, tiles: options.tiles === true,
     ...(options.openGpu === undefined ? {} : { openGpu: options.openGpu }),
   });

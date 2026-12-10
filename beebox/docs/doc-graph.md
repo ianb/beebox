@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-09T18:49:51Z
-Total documents: 773
+Generated: 2026-12-10T15:40:45Z
+Total documents: 775
 
 ## Issues
 
@@ -11,7 +11,6 @@ These documents are not referenced by any other document.
 
 - **deploy/launchd/README.md** — "Local box backup with launchd" (36 lines)
 - **docs/implemented-plans/acknowledgements-backfill.md** — "Acknowledgements backfill: credit adopted external ideas" (319 lines) · shipped history · implemented
-- **docs/implemented-plans/agent-open-card.md** — "The chat agent opens a card for the person: bbx chat open" (468 lines) · shipped history · implemented
 - **docs/implemented-plans/architectural-review.review.md** — "Plan Engineering Review — architectural-review (codex cross-model pass)" (99 lines) · implementation review
 - **docs/implemented-plans/attach-guard-bin-text.md** — "Attach-scope guard: annex unknown binaries, keep large text in git, name HEIC mail attachments" (181 lines) · shipped history · implemented
 - **docs/implemented-plans/authored-view-history-state.md** — "Browser-like history state for authored views" (211 lines) · shipped history · implemented
@@ -117,7 +116,6 @@ These documents are not referenced by any other document.
 - **docs/plans/dapple-layout-text-hits.review.md** — "Cross-model review — dapple layout boxes, text runs and named hits" (36 lines) · plan review
 - **docs/plans/dapple-scene/README.md** — "dapple scene: Stage 0 notes" (79 lines) · proposal
 - **docs/plans/dapple-scene/stage5/checkpoint5.md** — "Checkpoint 5: summary for the boxholder" (40 lines) · proposal
-- **docs/plans/dapple-split.md** — "Rename the drawing library to dapple and break it out as its own repo" (425 lines) · proposal · partial
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
 - **docs/plans/gmail-admission-and-preparation.review.md** — "Plan Engineering Review — Gmail admission and preparation" (88 lines) · plan review
 - **docs/plans/google-owner-member-credentials.md** — "Google owners can administer local member credentials" (312 lines) · proposal · partial
@@ -139,6 +137,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -248,6 +248,8 @@ Referenced by:
 - docs/implemented-plans/dapple-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
 - docs/implemented-plans/dapple-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
 - docs/implemented-plans/dapple-sheet-lossy-docs.md:51 (mention) — - Root `AGENTS.md`, dependencies: pin an old-enough version, `pnpm install
+- docs/implemented-plans/dapple-site.subplan.md:174 (mention) — AGENTS.md gets three lines saying this.
+- docs/implemented-plans/dapple-split.md:80 (mention) — - Root `AGENTS.md`, bias toward strict: the pinned copy is checked equal to
 - docs/implemented-plans/dapple-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/delivered-user-message-codec.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/design-reconciliation.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -361,7 +363,6 @@ Referenced by:
 - docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
 - docs/plans/dapple-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
 - docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
-- docs/plans/dapple-split.md:80 (mention) — - Root `AGENTS.md`, bias toward strict: the pinned copy is checked equal to
 - docs/plans/document-comments.md:75 (mention) — - `AGENTS.md` (monorepo root) — "**Treat noisy command output as a bug**" and the
 - docs/plans/general-browser.md:80 (mention) — - `AGENTS.md` (monorepo root) — the dev-page casualness carve-out applies to
 - docs/plans/ios-companion-app.md:31 (mention) — - `beebox/AGENTS.md` — the tRPC-vs-raw-Fastify boundary (`AGENTS.md`: *"Raw Fastify routes … are only for … file upload/
@@ -3206,7 +3207,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 57 lines | current reference
+Title: "What's new in Bee Box" | 58 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -4156,9 +4157,12 @@ References:
 - → docs/box/tricks.md (mention)
 - → docs/connectors.md (mention)
 
-#### docs/implemented-plans/agent-open-card.md **[ORPHAN]**
+#### docs/implemented-plans/agent-open-card.md
 
 Title: "The chat agent opens a card for the person: bbx chat open" | 468 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-12-09-reply-opens-cards-in-step-with-its-narration.md:19 (link) — - **`bbx chat open`** ([plan](../../beebox/docs/implemented-plans/agent-open-card.md)).
 
 References:
 - → ../issues/closed/features/2026-09-08-agent-show-card-action.md (frontmatter)
@@ -5925,6 +5929,17 @@ References:
 - → docs/implemented-plans/dapple-pixel-art.md (mention)
 - → README.md (mention)
 
+#### docs/implemented-plans/dapple-site.subplan.md
+
+Title: "dapple's public site: a front page and a gallery on GitHub Pages" | 214 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-split.md:282 (link) — [dapple-site.subplan.md](dapple-site.subplan.md) (boxholder, 2026-12-09:
+
+References:
+- → docs/implemented-plans/dapple-split.md (link)
+- → AGENTS.md (mention)
+
 #### docs/implemented-plans/dapple-small-api-additions.md **[ORPHAN]**
 
 Title: "dapple: small API additions from the PixiJS survey" | 1171 lines | shipped history | implemented
@@ -5937,6 +5952,17 @@ References:
 Title: "dapple: sound as a view of state" | 221 lines | shipped history | implemented
 
 No references in or out.
+
+#### docs/implemented-plans/dapple-split.md
+
+Title: "Rename the drawing library to dapple and break it out as its own repo" | 411 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-site.subplan.md:10 (link) — [dapple-split.md](dapple-split.md). The `ianb/dapple` repository publishes
+
+References:
+- → AGENTS.md (mention)
+- → docs/implemented-plans/dapple-site.subplan.md (link)
 
 #### docs/implemented-plans/dapple-styles.md
 
@@ -10804,13 +10830,6 @@ References:
 - → ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md (frontmatter)
 - → docs/plans/dapple-motion.md (mention)
 
-#### docs/plans/dapple-split.md **[ORPHAN]**
-
-Title: "Rename the drawing library to dapple and break it out as its own repo" | 425 lines | proposal | partial
-
-References:
-- → AGENTS.md (mention)
-
 #### docs/plans/dapple-tiles-phase2.subplan.md
 
 Title: "dapple stills Phase 2: tiled levels" | 247 lines | proposal | partial
@@ -13624,14 +13643,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 

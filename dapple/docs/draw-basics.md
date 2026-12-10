@@ -40,7 +40,7 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   `draw`; to keep a drawing across frames, record it as a
   [picture](draw-pictures.md).
 
-- `log`, `snapshot`, `cursor` and `control` are not drawings: call them as
+- `log`, `warn`, `snapshot`, `cursor` and `control` are not drawings: call them as
   statements before `return`.
 
 ## Mistakes and what you see
@@ -81,8 +81,15 @@ export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   the normal arrow. Set `pointer` over something a tap acts on, `grab` over
   something draggable, and back to `default` elsewhere. Headless, it does
   nothing.
-- `v.log(...args)`: a frame-tagged transcript line. `console.log/warn/error`
-  also land in the transcript.
+- `v.log(...args)`: a frame-tagged transcript line. It forces that frame's
+  image into the transcript; log what you read, not every frame.
+- `v.warn(key, message)`: a warning for a condition the drawing found. Call it
+  on every frame the condition holds: the run prints one `warn:` line per `key`
+  and call line, with the sketch's `file:line`, and counts it in the closing
+  summary with the frames it fired on (`prob-sum: frames 12–40, 29 frames`). It
+  forces no frame capture, and `cli examples check` fails on it. In a browser
+  it is one `console.warn`. `u.warn(key, message)` does the same in `update`.
+  `console` is not typed in a sketch: use `v.log`/`u.warn`/`v.warn`.
 - `v.snapshot(label?)`: capture this frame.
 
 `v.ctx`, `v.cache`, `v.sprite`, `v.image` and `v.paperTexture` are gone; a

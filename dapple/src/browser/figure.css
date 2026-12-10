@@ -61,6 +61,17 @@
 .dapple-param-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: #2563eb; }
 .dapple-trigger-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .dapple-trigger-btn { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
+.dapple-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.dapple-choice { position: relative; padding: 2px 9px; border: 1px solid #c7d2fe; border-radius: 5px; background: #ffffff; color: #1e293b; cursor: pointer; user-select: none; }
+.dapple-choice:hover { background: #eef2ff; }
+.dapple-choice:has(input:checked) { background: #c7d2fe; border-color: #818cf8; }
+.dapple-choice:has(input:focus-visible) { outline: 2px solid #2563eb; outline-offset: 1px; }
+.dapple-choice:has(input:disabled) { opacity: 0.5; cursor: default; }
+.dapple-choice input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+/* Over the canvas a select's buttons fill the sketch's box: each at its text's width plus an equal share of the rest
+   (scene/recorder/controls.ts draws the same headless). em units scale with the figure. */
+.dapple-overlay-input.dapple-choices { display: flex; gap: 0.25em; }
+.dapple-overlay-input > .dapple-choice { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 0 0.5em; white-space: nowrap; box-sizing: border-box; }
 .dapple-muted { color: #94a3b8; font-style: italic; margin: 0; }
 .dapple-error { max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dapple-recorder { display: flex; flex-direction: column; gap: 6px; }
@@ -72,6 +83,9 @@
   .dapple-btn:hover { background: #27314f; }
   .dapple-param-name { color: #cbd5e1; }
   .dapple-param-value { color: #93c5fd; }
+  .dapple-choice { background: #1e2740; color: #e2e8f0; border-color: #35406a; }
+  .dapple-choice:hover { background: #27314f; }
+  .dapple-choice:has(input:checked) { background: #3b4a8a; border-color: #6366f1; }
   .dapple-error { border-color: #7f1d1d; background: #2a1414; color: #fca5a5; }
 }
 .dapple-field { width: 6em; font: inherit; padding: 2px 6px; border: 1px solid #c7d2fe; border-radius: 5px; }

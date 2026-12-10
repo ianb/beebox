@@ -20,7 +20,7 @@
 //   import "@ianb/dapple/browser/figure.css";
 import type { CanvasSize, ControlBox } from "../core/tea.js";
 import { coerceModule } from "./coerce-module.js";
-import { buildControls, ControlOverlay } from "./controls.js";
+import { buildControls, ControlOverlay } from "./controls/overlay.js";
 import { checkParam } from "./param-validate.js";
 import type { Runtime, EmittedEvent, ParamOverrides, RuntimeLog } from "./runtime/engine.js";
 import type { FigureGpu, SceneFigure, StartedFigure } from "./scene/figure/start.js";

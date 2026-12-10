@@ -24,13 +24,14 @@ import type { ColorParser } from "../colors.js";
 import { checkAt, checkColors, checkGeom, checkNumbers, checkPoints } from "./checks.js";
 import type { Geom, PaperSettings, SceneNode, ShapeNode, TextNode } from "../nodes.js";
 import type { CallSite } from "../call-site.js";
-import { DEFAULT_PAPER, resolvePaper } from "./brush-style.js";
+import { DEFAULT_PAPER } from "../nodes.js";
+import { resolvePaper } from "./brush-style.js";
 import { PictureTable, placedVersion, sizeToRead } from "./pictures.js";
 import { recordImage, recordPicture, recordPixels } from "./picture-calls.js";
 import type { DecodedImages } from "../images/preload.js";
 import type { PictureScope } from "./picture-calls.js";
-import { RecorderNotes } from "./notes.js";
-import type { NoteSink } from "./notes.js";
+import { RecorderNotes } from "./notes/record.js";
+import type { NoteSink } from "./notes/record.js";
 import { clipGeoms, copyCommands, copyPaint, copyPoints, resolveGroup, resolvePlace, resolveStyle, roundRectCommands } from "./style.js";
 import { HtmlCollector, buttonsSpec, escapeMarkdown, popupSpec, type HtmlMade } from "./html.js";
 import { debugBoxesOf } from "./debug.js";
@@ -78,7 +79,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly #children: Children;
   /** `v.still`: the sketch's stills, and the placements under the canvas (stills.ts). */
   readonly #stills: StillTable;
-  /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map per frame (`#frameSites`), none in a re-record. */
+  /** Testing mode: the stack of the call that made each node, for the walk's warnings; one map for the recorder's life (`#frameSites`: a cached picture's nodes keep their sites), none in a re-record. */
   #sites: WeakMap<SceneNode, CallSite> | undefined;
   #frameSites: WeakMap<SceneNode, CallSite> | undefined;
   /** Testing mode: the nodes made this frame and not yet put in a scope, a picture body or the root, with their call. */
@@ -136,7 +137,7 @@ export class SceneRecorder extends PureHelpers implements View {
   record(draw: (v: View) => unknown): FrameRecord {
     const out: FrameOutputs = { logs: [], snapshots: [], cursor: undefined, controls: [], pictures: [] };
     ({ size: this.#size, picture: this.#picture, out: this.#out } = { size: this.#canvas, picture: undefined, out });
-    this.#sites = this.#frameSites = this.#audit === undefined ? undefined : new WeakMap();
+    this.#sites = this.#frameSites = this.#audit === undefined ? undefined : (this.#frameSites ?? new WeakMap());
     this.#made = this.#audit === undefined ? undefined : new Map();
     this.#again = 0;
     this.#table.beginFrame();
@@ -160,10 +161,10 @@ export class SceneRecorder extends PureHelpers implements View {
       standIns = this.#text === undefined ? [] : this.#resolver.resolve(this.#children.list("stand-ins", drawStandIns(this, out.controls)), top);
     } finally {
       notes = this.#notes.end();
-      this.#sites = this.#frameSites = undefined;
+      this.#sites = undefined;
       this.#made = undefined;
     }
-    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes, ...(under === undefined ? {} : { under }) };
+    return { scene: { ...this.#canvas, children: root }, ...out, html: this.#html.take(), debugBoxes: [...debugBoxesOf(root), ...controlBoxes(out.controls)], standIns, ...notes, sites: this.#frameSites, ...(under === undefined ? {} : { under }) };
   }
 
   /** `node`, stamped with this frame, its colors checked, and in testing mode its call site kept (not in a re-record) and it counted as made. */
@@ -180,10 +181,11 @@ export class SceneRecorder extends PureHelpers implements View {
     const style = resolveStyle(args.style, { call, paper: DEFAULT_PAPER });
     return this.#stamp({ kind: "shape", call, name: checkName(args.style.name, call), hitPad: checkHitPad(args.style.hitPad, call), geom: args.geom, style }, call);
   }
-  /** An output that is not drawing: only while `draw` runs, and never in a picture body. */
-  #notInPicture(call: string): void {
+  /** The frame's outputs, for a call that is not drawing: only while `draw` runs, and never in a picture body. */
+  #output(call: string): FrameOutputs {
     this.#notes.live(call);
     if (this.#picture !== undefined) throw new SketchUsageError({ detail: `v.${call} inside the body of ${this.#picture}: a body runs only when its version records, so ${call} would come and go with the cache (draft section 8)` });
+    return this.#out;
   }
 
   // ── shapes ──
@@ -327,16 +329,15 @@ export class SceneRecorder extends PureHelpers implements View {
 
   // ── outputs that are not drawing ──
   log(...args: readonly unknown[]): void {
-    this.#notInPicture("log");
-    this.#out.logs.push(this.#notes.log(formatArgs(args)));
+    this.#output("log").logs.push(this.#notes.log(formatArgs(args)));
   }
-  snapshot(label?: string): void {
-    this.#notInPicture("snapshot");
-    this.#out.snapshots.push(label);
+  warn(key: string, message: string): void {
+    this.#output("warn");
+    this.#notes.sketchWarn({ key, message });
   }
+  readonly snapshot = (label?: string): void => void this.#output("snapshot").snapshots.push(label);
   cursor(kind: CursorKind): void {
-    this.#notInPicture("cursor");
-    this.#out.cursor = kind;
+    this.#output("cursor").cursor = kind;
   }
   debugBox(...[label, x, y, w, h]: [string, number, number, number, number]): DrawingNode {
     this.#notes.live("debugBox");
@@ -358,7 +359,7 @@ export class SceneRecorder extends PureHelpers implements View {
   readonly buttons = (...[key, anchor, items]: [string, ButtonsAnchor, readonly ButtonItem[]]): DrawingNode => this.#htmlNode("buttons", buttonsSpec(key, anchor, items));
   readonly escapeMarkdown = escapeMarkdown;
   #htmlNode(call: string, made: HtmlMade): DrawingNode {
-    this.#notInPicture(call);
+    this.#output(call);
     const node = this.#stamp({ kind: "at", name: undefined, hitPad: 0, matrix: IDENTITY, children: [] }, call);
     this.#html.made(node, made);
     return node;
@@ -366,7 +367,6 @@ export class SceneRecorder extends PureHelpers implements View {
 
   /** Section 8: a kept placement, in canvas coordinates whatever scope it is called in; headless stand-ins draw above the scene. */
   control(name: string, box: ControlBox): void {
-    this.#notInPicture("control");
-    this.#out.controls.push(placeControl(name, box, this.#params));
+    this.#output("control").controls.push(placeControl(name, box, this.#params));
   }
 }

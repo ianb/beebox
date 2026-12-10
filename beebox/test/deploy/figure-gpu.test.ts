@@ -27,7 +27,7 @@ void test("beebox declares every runtime dependency of dapple at the same versio
   const dapple = await dependencies("../dapple/package.json");
   const beebox = await dependencies("package.json");
   // Read from the file, so the check below cannot pass on an empty list.
-  t.check(Object.keys(dapple).toSorted(), ["@napi-rs/canvas", "webgpu", "yaml"]);
+  t.check(Object.keys(dapple).toSorted(), ["@napi-rs/canvas", "marked", "webgpu", "yaml"]);
   t.check(
     Object.fromEntries(Object.keys(dapple).map((name) => [name, beebox[name]])),
     dapple,

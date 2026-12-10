@@ -75,7 +75,9 @@
     "build:playground": "node --import tsx src/browser/build.ts",
     "build:dev-demo": "node --import tsx src/dev-demo/build.ts",
     "examples:check": "sh src/headless/with-gpu.sh node --import tsx src/headless/cli/main.ts examples check",
-    "sounds:build": "node --import tsx src/headless/sound-library-build.ts"
+    "sounds:build": "node --import tsx src/headless/sound-library-build.ts",
+    "site": "node --import tsx site/build.ts",
+    "typecheck:site": "tsc --noEmit -p site/tsconfig.json && tsc --noEmit -p gallery/tsconfig.json"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.1.0",

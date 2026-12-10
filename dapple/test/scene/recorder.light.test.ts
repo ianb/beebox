@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, View } from "../../src/core/tea.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 import { valueNoise } from "../../src/scene/recorder/noise.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
@@ -61,7 +61,7 @@ test("a lit group, its lights and materials are recorded with their defaults; ou
   assert.deepEqual(at.children[0].light, { kind: "spot", at: [1, 2], height: 80, color: "#ffffff", energy: 1, reach: 400, direction: Math.PI / 2, cone: Math.PI / 6 });
   const outline = sceneOutline(scene);
   assert.match(outline, /group "room" opacity 1 blend normal lit ambient #4d4d4d shadows soft/);
-  assert.match(outline, /rect \(0,0\) 10×10 fill #888 stroke none material bevel,castsShadow/);
+  assert.match(outline, /rect \(0,0\) 10×10 fill #888 stroke none material bevel=4,castsShadow=true/);
   assert.match(outline, /light spot at \(1,2\) height 80 #f{6} energy 1/);
 });
 

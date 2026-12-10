@@ -3,15 +3,15 @@ import { vibeCheck } from "./src/lint/preset.ts";
 // exports map, not a relative path) — proving the subpath resolves.
 import teaPlugin from "@ianb/dapple/eslint";
 
-// Full strict preset, no per-project rule loosening. `roots` holds examples/
-// and test/ to the same reviewed ruleset as src/ (the type-aware block inside
+// Full strict preset, no per-project rule loosening. `roots` holds examples/,
+// test/, the site build and its gallery to the same reviewed ruleset as src/ (the type-aware block inside
 // the preset stays src-only, since it needs tsconfig project membership).
 // `react: true` because the `./react` subpath (src/react/) and the dev-demo/
 // bundle are .tsx — the React/JSX/hooks rules ADD to the preset and are inert
 // on the package's non-JSX .ts files (they key off components/hooks/JSX).
 const base = vibeCheck({
   react: true,
-  roots: ["src", "test"],
+  roots: ["src", "test", "site", "gallery"],
   ignores: ["**/*.mjs", "out/**"],
 });
 
@@ -23,7 +23,8 @@ const base = vibeCheck({
 const teaSketches = teaPlugin.configs.recommended;
 
 // Boxholder-authorized loosening for sketches only (src/examples, and the
-// renderer fixture sketches in test/gpu/<name>/).
+// renderer fixture sketches in test/gpu/<name>/), and the site's gallery pieces
+// (boxholder, 2026-12-09: "examples don't have to fit our strict lint").
 // 2026-07-14: sketches carry declarative scene data (palettes, layer configs,
 // creature geometry) that the preset's library-code cap of 300 punishes.
 // 2026-11-11: a sketch is a drawing iterated in short render cycles, not
@@ -33,7 +34,7 @@ const teaSketches = teaPlugin.configs.recommended;
 // literals, plain `Error`, and in-place `reverse()`. Unused-variable and type
 // rules stay.
 const sketchLineBudget = {
-  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts"],
+  files: ["src/examples/**/*.ts", "test/gpu/*/*-tea.ts", "gallery/**/*-tea.ts"],
   rules: {
     "max-lines": "off",
     "max-params": "off",

@@ -23,7 +23,7 @@ import * as nightRoom from "../../examples/night-room-tea.js";
 import * as backdrop from "../../examples/backdrop-tea.js";
 import * as images from "../../examples/images-tea.js";
 import * as panZoom from "../../examples/pan-zoom-tea.js";
-import * as mapCards from "../../examples/map-cards-tea.js";
+import * as townMap from "../../examples/town-map-tea.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import { asPlaygroundModule } from "../sketch-types.js";
 
@@ -47,5 +47,5 @@ export const REGISTRY: readonly RegistryEntry[] = [
   { id: "backdrop", label: "Backdrop", module: asPlaygroundModule(backdrop) },
   { id: "images", label: "Images", module: asPlaygroundModule(images) },
   { id: "pan-zoom", label: "Pan and zoom", module: asPlaygroundModule(panZoom) },
-  { id: "map-cards", label: "Map cards", module: asPlaygroundModule(mapCards) },
+  { id: "town-map", label: "Town map", module: asPlaygroundModule(townMap) },
 ];

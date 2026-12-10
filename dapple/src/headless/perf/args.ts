@@ -1,12 +1,13 @@
 // `cli perf`'s arguments, and the command's console output: the text summary
 // and where the files went.
 import { parseArgs } from "node:util";
+import { COMMANDS } from "../help.js";
 import { CliError } from "../errors.js";
 import { perfCommand } from "./run.js";
 import { report } from "./report.js";
 import { runToday } from "../events-file.js";
 
-const USAGE = "usage: cli perf <sketch.ts> [--script steps.json] [--viewport 1512x945] [--dpr 2] [--warmup ms] [--repeat N] [--out dir] [--trace] [--dev] [--no-panel] [--headed] [--date YYYY-MM-DD]";
+const USAGE = `usage: ${COMMANDS.perf.usage}`;
 
 function positive(a: { value: string | undefined; fallback: number; name: string }): number {
   if (a.value === undefined) return a.fallback;

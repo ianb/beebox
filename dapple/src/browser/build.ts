@@ -4,14 +4,16 @@
 // every example) to an ES module and wraps it in a dark, minimal HTML shell
 // with this file's inline CSS. The output is the TRACKED dev/dapple-examples.html,
 // served at /<worktree>/dev/dapple-examples.html. Regenerate after
-// changing an example with `pnpm --dir dapple run build:playground`.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+// changing an example with `pnpm run build:playground`.
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { exitWithHelp } from "../headless/help.js";
 import { bundleEntry, htmlPage } from "./bundle.js";
 
 const HERE = import.meta.dirname;
 const ENTRY = resolve(HERE, "app/playground.ts");
 // An output file argument overrides the monorepo default (a standalone checkout has no ../dev).
+exitWithHelp("usage: pnpm run build:playground [file.html]\n\nBuild the examples playground: every example in src/examples/ on one self-contained page. Inside the Bee Box monorepo the default file is its dev/dapple-examples.html.");
 const OUT_FILE = process.argv[2] === undefined ? resolve(HERE, "../../../dev/dapple-examples.html") : resolve(process.argv[2]);
 
 const CSS = `
@@ -66,16 +68,28 @@ select, input[type="range"] { accent-color: #2563eb; }
 .text { width: 100%; box-sizing: border-box; background: #10141f; color: #e2e8f0; border: 1px solid #35406a; border-radius: 5px; padding: 4px 6px; font: inherit; }
 textarea.text { min-height: 3.5em; resize: vertical; }
 select { background: #10141f; color: #e2e8f0; border: 1px solid #35406a; border-radius: 5px; padding: 4px; font: inherit; }
+.choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.choice { position: relative; padding: 3px 10px; border: 1px solid #35406a; border-radius: 5px; background: #1e2740; color: #e2e8f0; font-size: 13px; cursor: pointer; user-select: none; }
+.choice:hover { background: #27314f; }
+.choice:has(input:checked) { background: #3b4a8a; border-color: #6366f1; }
+.choice:has(input:focus-visible) { outline: 2px solid #93c5fd; outline-offset: 1px; }
+.choice input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
 .muted { color: #64748b; font-style: italic; margin: 0; }
 .events-area { width: 100%; background: #05070d; color: #cbd5e1; border: 1px solid #26304a; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; margin-top: 8px; resize: vertical; }
 summary { cursor: pointer; color: #93c5fd; }
+.about-point { margin: 0 0 8px; color: #cbd5e1; font-size: 13px; line-height: 1.5; }
+.about-code { background: #05070d; border: 1px solid #202a44; border-radius: 6px; padding: 8px; margin: 8px 0 0; max-height: 360px; overflow: auto; font: 12px/1.45 ui-monospace, monospace; color: #cbd5e1; white-space: pre; }
 .log { background: #05070d; border: 1px solid #202a44; border-radius: 6px; padding: 8px; margin: 0; max-height: 160px; overflow: auto; font: 12px/1.45 ui-monospace, monospace; color: #9fb3c8; white-space: pre-wrap; }
 `;
 
 async function main(): Promise<void> {
   // The figure stylesheet carries the key states (ring, chip) the playground's canvas shows.
   const css = `${CSS}\n${readFileSync(resolve(HERE, "figure.css"), "utf8")}`;
-  const html = htmlPage({ title: "dapple examples", css, js: await bundleEntry(ENTRY) });
+  // Each example's source, for the page's "What it shows" panel (app/about-example.ts).
+  const examples = resolve(HERE, "../examples");
+  const sources = Object.fromEntries(readdirSync(examples).filter((f) => f.endsWith("-tea.ts")).map((f) => [f.replace(/-tea\.ts$/u, ""), readFileSync(join(examples, f), "utf8")]));
+  const embedded = `<script type="application/json" id="example-sources">${JSON.stringify(sources).replaceAll("<", "\\u003c")}</script>`;
+  const html = htmlPage({ title: "Dapple examples", css, js: await bundleEntry(ENTRY) }).replace("</body>", `${embedded}\n</body>`);
   mkdirSync(dirname(OUT_FILE), { recursive: true });
   writeFileSync(OUT_FILE, html);
   const kib = (Buffer.byteLength(html) / 1024).toFixed(1);

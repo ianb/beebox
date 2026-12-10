@@ -7,7 +7,7 @@ import { shelfPack } from "../../src/gpu/atlas.js";
 import type { GpuSource, Item, Job } from "../../src/gpu/jobs.js";
 import { ATLAS_MAX, cutOf } from "../../src/gpu/jobs.js";
 import { NodePath, atPath } from "../../src/gpu/node-path.js";
-import { nodeName } from "../../src/scene/outline.js";
+import { nodeName } from "../../src/scene/outline/describe.js";
 import { peaksOf, planPeaks } from "../../src/gpu/peaks.js";
 import { GpuRenderError, UnsupportedCallError } from "../../src/scene/errors.js";
 import type { SceneNode, ShapeNode } from "../../src/scene/nodes.js";

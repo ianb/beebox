@@ -9,10 +9,11 @@ import { SketchUsageError } from "../../core/errors.js";
 import type { DecodedImages } from "../images/preload.js";
 import { PICTURES, RemovedCallError } from "../errors.js";
 import type { PictureOptions } from "../../core/tea.js";
-import { versionName } from "../outline.js";
+import { versionName } from "../outline/describe.js";
 import type { PaperSettings, PictureVersion, PixelsVersion, SceneNode } from "../nodes.js";
 import { PictureHandle, REUSE_WINDOW, checkPictureOptions, copyDeps, firstDifference, sameData } from "./pictures.js";
-import { DEFAULT_PAPER, resolvePaper } from "./brush-style.js";
+import { DEFAULT_PAPER } from "../nodes.js";
+import { resolvePaper } from "./brush-style.js";
 import { inkBox } from "../bounds.js";
 import type { PictureTable } from "./pictures.js";
 

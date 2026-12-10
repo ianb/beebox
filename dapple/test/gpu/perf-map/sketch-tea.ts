@@ -9,7 +9,7 @@
 // (`v.popup`) at that spot; the `cmd` text param stands in for a page that
 // streams params.
 //
-//   pnpm --dir dapple run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+//   pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
 import type { DeepReadonly, Drawing, GesturesDecl, Msg, ParamsDecl, ParamValues, Picture, RootDrawing, Util, View } from "@ianb/dapple";
 import { hash } from "@ianb/dapple/random";
 

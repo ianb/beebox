@@ -6,12 +6,12 @@ Covers `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice
 ## Running a sketch
 
 ```sh
-pnpm --dir dapple run cli run src/examples/orbit-tea.ts \
+pnpm cli run src/examples/orbit-tea.ts \
   --events src/examples/orbit-tea-events.json --out out
 ```
 
 1. Write the sketch.
-2. Render it from the repo root: `pnpm --dir dapple run cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
+2. Render it from the repo root: `pnpm cli run <sketch.ts> --events <events.json> --out out [--seed 42] [--frames 120]`.
    `--dir` runs the command in `dapple/`, so the paths are relative to it. Each run empties `--out` first.
    `run` first type-checks the sketch, its imports and its exports; a type error stops the run and is listed in the transcript.
 3. `Read out/transcript.md`; its inline frame images render in `Read`.
@@ -66,7 +66,7 @@ Example: [`pendulum`](../src/examples/pendulum-tea.ts) — physics stepped in `u
 
 ## Events file
 
-The format is in the [README](../README.md#events-file). A mouse, wheel or pinch entry can aim
+The format is in [USING.md](../USING.md#events-file). A mouse, wheel or pinch entry can aim
 at a named drawing with `"target": "pan-left"` instead of `x` and `y`.
 
 ## The discipline

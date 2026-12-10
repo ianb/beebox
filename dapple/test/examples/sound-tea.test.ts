@@ -19,6 +19,7 @@ const util = new TeaUtil({
   today: "2026-01-01",
   onHandled: () => {},
   log: () => {},
+  warn: () => {},
   text: { width: () => 0, bounds: () => assert.fail("this test measures no text") },
 });
 

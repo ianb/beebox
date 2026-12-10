@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SketchUsageError } from "../../src/core/errors.js";
 import type { Drawing, Picture, PlaceOptions, View } from "../../src/core/tea.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { dataKey, sameData } from "../../src/scene/recorder/pictures.js";
 import { createCanvas } from "@napi-rs/canvas";

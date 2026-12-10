@@ -13,7 +13,7 @@ model. State changes only when `update` returns a new `Model`. Types, a
 runtime deep-freeze, a double-run byte-diff and lint enforce this.
 
 Name sketch files `*-tea.ts`. The TEA lint applies to that suffix. The
-[README](../README.md) covers running, the events file and the capture policy.
+[USING.md](../USING.md) covers running, the events file and the capture policy.
 
 ## The contract
 
@@ -39,8 +39,8 @@ export function draw(v: View, model: DeepReadonly<Model>, p: ParamValues<typeof 
 ```
 
 Capabilities are injected, not ambient — `update` gets `Util` (randomness,
-params, log, `handled`) and no drawing; `draw` gets `View` (drawing, log,
-snapshot) and no randomness. That withholding *is* the enforcement.
+params, log, `warn`, `handled`) and no drawing; `draw` gets `View` (drawing, log,
+`warn`, snapshot) and no randomness. That withholding *is* the enforcement.
 
 - **`init`** runs once, before frame 0, returning the initial `Model`.
 - **`update`** folds one `Msg` into a new `Model`. Pure: same inputs → same
@@ -148,7 +148,7 @@ goes in a shape's style and in the options of `v.text`, `v.at`, `v.group`,
 
 ## Index
 
-- **contract**: type checks, `Util` details, each frame, the events file, its lint, an example, the types helpers `import type` from `@ianb/dapple` (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../README.md#examples)
+- **contract**: type checks, `Util` details, each frame, the events file, its lint, an example, the types helpers `import type` from `@ianb/dapple` (`View`, `Util`, `Msg`, `DeepReadonly`, `ParamsDecl`, `ParamValues`, `RootDrawing`, `Drawing`, `Vec2`, `PathCommand`, `ClipShape`, `ColorStop`, `Style`, `Paint`, `Effects`, `Material`, `Lighting`, `Picture`, `TextOptions`, `TextRun`, `Bounds`, `Voice`, `NoteVoice`, `Instrument`, `SampleName`, `ScaleName`, `EaseName`). Names: `u.record(keys, value)` for id-keyed state; `u.random()`, `u.randomChoice` in `update`; `u.today` (the date); one example per technique, `src/examples/<name>-tea.ts` → [contract.md](contract.md), [Examples](../USING.md#examples)
 - **input-messages**: pointer, wheel and pinch messages, the `gestures` export, activity, engagement. Names: `gestures` export (`use: ["wheel", "pinch"]`); `wheel` and `pinch` messages; `u.handled(name)`, `activity(model)` → [input-messages.md](input-messages.md)
 - **input-params**: each param kind with its options; inputs drawn over the canvas. Names: `params` kinds `number`, `boolean`, `select`, `text`, `trigger`; `panel: false`; `u.params`; `v.control` → [input-params.md](input-params.md)
 - **input-hits**: which frame a click hits, naming a clip, headless vs browser. Names: `msg.targets`, where a shape hits, `hitPad`, names from model ids, `v.clip` and `v.mask` named through `v.at`, `--scene` names, `--hits` → [input-hits.md](input-hits.md)

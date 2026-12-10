@@ -5,7 +5,7 @@
 import type { DeepReadonly, KeysDecl, Msg, PointerMsg, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const canvas = { width: 480, height: 320 };
-export const keys: KeysDecl = { use: ["r"], hint: "R resets the ball" };
+export const keys: KeysDecl = { use: ["r", "R"], hint: "R resets the ball" };
 
 interface Ball {
   x: number;
@@ -80,7 +80,7 @@ function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model 
 }
 
 function onKeyDown(model: DeepReadonly<Model>, key: string, u: Util): Model {
-  if (key !== "r") return model;
+  if (key.toLowerCase() !== "r") return model;
   u.handled("reset");
   return init(u);
 }
@@ -108,7 +108,8 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
   const { ball, mode } = model;
-  const lift = (FLOOR - R - ball.y) / FLOOR;
+  // How high the ball is, 0 on the floor to 1 at the top; a throw can carry it above the canvas, so clamp it.
+  const lift = Math.min(1, Math.max(0, (FLOOR - R - ball.y) / FLOOR));
   v.cursor(mode.type === "held" ? "grabbing" : model.hover ? "grab" : "default");
   return [
     v.background("#f3eee4"),

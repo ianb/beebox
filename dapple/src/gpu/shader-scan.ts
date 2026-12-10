@@ -6,7 +6,7 @@
 // picture version.
 import type { Effects } from "../core/tea.js";
 import type { PictureVersion, Scene, SceneNode } from "../scene/nodes.js";
-import { nodeName } from "../scene/outline.js";
+import { nodeName } from "../scene/outline/describe.js";
 import type { FoundShader } from "./shader-user.js";
 import { shaderUnit } from "./shader-user.js";
 

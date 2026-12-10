@@ -42,8 +42,8 @@ test("controls are kept in call order with their values, and stand-ins sit above
   const at = rec.scene.children[0];
   assert.ok(at?.kind === "at" && at.children[0]?.kind === "group");
   assert.equal(at.children[0].children.length, 1);
-  // Stand-ins: the slider's track, filled part, thumb and value; the select's field, arrow and text.
-  assert.deepEqual(rec.standIns.map((n) => n.kind), ["shape", "shape", "shape", "text", "shape", "shape", "text"]);
+  // Stand-ins: the slider's track, filled part, thumb and value; the select's two toggle buttons, each a box and its text.
+  assert.deepEqual(rec.standIns.map((n) => n.kind), ["shape", "shape", "shape", "text", "shape", "text", "shape", "text"]);
   assert.deepEqual(rec.debugBoxes.map((b) => [b.label, b.corners[0]]), [["control c1", [20, 30]], ["control reaction", [100, 0]]]);
 });
 

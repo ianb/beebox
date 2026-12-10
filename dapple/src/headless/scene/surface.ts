@@ -12,15 +12,16 @@ import { openGpu, openTextMeasurer } from "../../device/open.js";
 import type { GpuHandle } from "../../device/open.js";
 import { CostWatch, GpuRenderer, ITERATION_LIMIT } from "../../gpu/renderer.js";
 import type { Scene, SceneNode } from "../../scene/nodes.js";
-import { sceneOutline } from "../../scene/outline.js";
+import { sceneOutline } from "../../scene/outline/describe.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
+import type { NoteSink } from "../../scene/recorder/notes/record.js";
 import { GpuRenderError } from "../../scene/errors.js";
 import type { Capture, FrameSurface } from "../frame-surface.js";
 import type { UtilText } from "../tea-util.js";
 import { outlinesOf } from "./outlines.js";
 import { LABEL_HEIGHT, hitOverlay } from "./hit-overlay.js";
 import { hitGrid } from "../../scene/hit/walk.js";
-import { faintState, faintWarnings, markCenter } from "./faint.js";
+import { faintState, faintWarnings, markBox, markCenter } from "./faint.js";
 import { countDots, dottingWarning } from "./dotting.js";
 import type { Outline } from "./outlines.js";
 import { PictureCosts, costLine } from "../../scene/picture-costs.js";
@@ -77,6 +78,8 @@ export interface SceneSurfaceOptions {
   readonly ratio: number;
   /** Write each captured frame's scene outline (true), only the first captured frame's ("first"), or none. */
   readonly scene: boolean | "first";
+  /** With `scene`, end each node's line with the sketch line that made it (default: yes). */
+  readonly sceneLines?: boolean;
   /** Outline debug boxes, controls, clips and placed pictures over each captured frame. */
   readonly outline: boolean;
   /** Draw what a click at each integer point would hit (hit-overlay.ts) over each captured frame, with its line. */
@@ -146,7 +149,10 @@ export class SceneSurface implements FrameSurface {
     const size = { width: o.width, height: o.height };
     // Headless rendering is testing mode: pictures are re-recorded and compared every frame.
     // Logs, warnings and hints reach the transcript as they happen, in call order with console output, and before a failing `draw` ends the run.
-    const onNote = (note: { kind: "log" | "warn" | "hint"; message: string }): void => o.host.recordLog({ level: note.kind, message: note.message });
+    const onNote: NoteSink = (note) => {
+      if (note.sketch === undefined) o.host.recordLog({ level: note.kind, message: note.message });
+      else o.host.recordSketchWarning({ ...note.sketch, message: note.message });
+    };
     this.#renderer = new GpuRenderer(a.gpu, { timing: o.timing, peaks: true, meshes: !o.tiles });
     this.#recorder = new SceneRecorder(size, { text: a.text, audit: true, seed: o.seed, params: { decl: o.decl, values: o.getParams }, colors: a.gpu.colors, fontKnown: a.fontKnown, glyphMissing: this.#renderer.glyphMissing, onNote, images: o.images, ...(o.stills === undefined ? {} : { stills: o.stills }) });
     this.#overlay = new SceneRecorder(size, { text: a.text });
@@ -216,7 +222,7 @@ export class SceneSurface implements FrameSurface {
     const warnings = this.#rendered(frame);
     const first = this.#captures === 1;
     // The HTML nodes' text and links, then the scene outline (`--scene`), as one preformatted block.
-    const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, this.#gpu.colors) : undefined;
+    const outline = this.#o.scene === true || (this.#o.scene === "first" && first) ? sceneOutline(rec.scene, { colors: this.#gpu.colors, ...(this.#o.sceneLines === false ? {} : { sites: rec.sites }) }) : undefined;
     const parts = [...html.lines, ...(outline === undefined ? [] : [outline])];
     const block = parts.length === 0 ? undefined : parts.join("\n");
     const lines = [...(hits === undefined ? [] : [hits.line]), ...(this.#o.timing ? this.#timingLines() : [])];
@@ -252,11 +258,24 @@ export class SceneSurface implements FrameSurface {
     this.#renderer.destroy();
   }
 
-  /** Brushed marks the frame drew too faint to see (faint.ts); marks the recorder does not watch (erased, in mask artwork, `faint: true`) are skipped. */
+  /** Whether a mark with box `b` and measured peak `alpha` drew nothing on the canvas because it lies off it. */
+  #offCanvas(b: readonly [number, number, number, number] | undefined, alpha: number): boolean {
+    if (b === undefined) return false;
+    const { width: w, height: h } = this.#o;
+    if (b[2] < 0 || b[3] < 0 || b[0] > w || b[1] > h) return true;
+    return alpha === 0 && (b[0] < 0 || b[1] < 0 || b[2] > w || b[3] > h);
+  }
+
+  /**
+   * Brushed marks the frame drew too faint to see (faint.ts); marks the recorder does not watch (erased, in mask
+   * artwork, `faint: true`) are skipped, and so are top-level marks that drew no pixel on the canvas: those wholly
+   * off it, and those crossing its edge that measure 0 (the off-canvas warning covers marks that never show).
+   */
   #warnFaint(): void {
     const marks = this.#renderer.peaks.flatMap((p) => {
       const site = this.#recorder.markSite(p.node);
       if (site === undefined) return [];
+      if (site.picture === undefined && this.#offCanvas(markBox(p.node.geom, site.matrix), p.alpha)) return [];
       return [{ call: p.node.call, alpha: p.alpha, picture: site.picture, get line() { return site.line.line; }, get center() { return markCenter(p.node.geom, site.matrix); } }];
     });
     for (const message of faintWarnings(marks, this.#faint)) this.#o.host.recordLog({ level: "warn", message });

@@ -9,9 +9,9 @@ import { resolveBrush } from "../../core/brush/presets.js";
 import type { Brush, Gesture } from "../../core/brush/types.js";
 import type { BlendMode } from "../../core/paint.js";
 import type { Style } from "../../core/tea.js";
+import { DEFAULT_PAPER } from "../nodes.js";
 import type { BrushStroke, PaperSettings } from "../nodes.js";
 
-export const DEFAULT_PAPER: PaperSettings = { scale: 3, contrast: 0.7, seed: 1 };
 
 function brushFrom(brush: NonNullable<Style["brush"]>): Brush {
   if (typeof brush === "string" || "kind" in brush) return resolveBrush(brush, undefined);

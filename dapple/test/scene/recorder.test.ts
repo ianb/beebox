@@ -7,7 +7,7 @@ import type { LinearGradient, PathCommand, Vec2 } from "../../src/core/paint.js"
 import type { Drawing, Effects, View } from "../../src/core/tea.js";
 import { UnsupportedCallError } from "../../src/scene/errors.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 
 const recorder = (): SceneRecorder => new SceneRecorder({ width: 100, height: 80 });
 
@@ -64,7 +64,7 @@ test("scopes nest as nodes; at composes its matrix and toCanvas composes the sco
   assert.ok(clip?.kind === "clip");
   assert.equal(clip.shapes.length, 2);
   assert.equal(rec.scene.children[1]?.kind, "mask");
-  assert.match(sceneOutline(rec.scene), /group "g" opacity 0.5 blend normal clip 1\n {6}clip 2 shapes\n {8}circle/);
+  assert.match(sceneOutline(rec.scene), /group "g" opacity 0.5 blend normal clip 1 shape poly 3 points \(0,0\) \(5,0\) \(0,5\)\n {6}clip 2 shapes poly 3 points \(0,0\) \(4,0\) \(0,4\); poly 3 points \(1,1\) \(3,1\) \(1,3\)\n {8}circle/);
 });
 
 test("log, snapshot, cursor and debugBox are kept beside the scene", () => {

@@ -1,6 +1,6 @@
 ---
 title: "Rename the drawing library to dapple and break it out as its own repo"
-status: partial
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
@@ -225,7 +225,7 @@ authored part is the migration.
   update commits only `dapple/UPSTREAM` (the tree is unchanged), and an
   unpushed commit is refused by name.
 
-### Track 5 — cutover
+### Track 5 — cutover (done)
 
 - **What:**
   1. Done in a scratch directory: `git filter-repo` keeping the library's
@@ -276,28 +276,13 @@ authored part is the migration.
   any script migration: `beebox/package.json` `files` does not ship
   `src/scripts/migrate/`.
 
-### Track 7 — examples in the dapple repository (minimal first)
+### Track 7 — examples and site in the dapple repository (done 2026-12-09)
 
-- **What:** an `examples/` folder in `ianb/dapple` (boxholder decision,
-  2026-12-08; one repository, so the examples always build against the
-  library beside them) with the sketches the boxholder picks from a
-  candidate list, a README, and one build command that writes a page per
-  sketch (`cli page --out`, Track 2) plus a still. Commit sketch sources and
-  small assets only; pages and stills are build output, never committed.
-  Size: the library's tracked files are about 10 MB and its extracted
-  history about 11 MB; a sketch is 10–40 KB, so about 30 examples add 1–2 MB.
-  Large assets (photos, audio, fonts) are the signal to reconsider a
-  separate repository. No hosted site yet. Upstream CI builds every example
-  page on each push.
-- **Then, if the boxholder wants a gallery:** an index of stills, each
-  linking to its live page, built on this machine (stills need a GPU;
-  Pages' builders have none) and uploaded to a Cloudflare Pages project by
-  direct upload, so built files stay out of git.
-  A page that cannot mount (no `navigator.gpu`, or a mount failure,
-  `dapple/src/browser/live-page.ts:73`) shows its still and a note. The
-  address is a boxholder decision.
-- **First chunk:** the repository with three sketches and the build command,
-  built locally; not pushed until the boxholder has seen it.
+- **What:** the site and gallery plan is
+  [dapple-site.subplan.md](dapple-site.subplan.md) (boxholder, 2026-12-09:
+  GitHub Pages, a front page, and a gallery of finished pieces; the
+  teaching examples stay in `src/examples/` and show as the playground).
+  Built output is never committed; CI renders the stills under lavapipe.
 
 ## Could this be simpler?
 
@@ -384,7 +369,8 @@ Walk, after the cutover, an agent fixing a library bug that beebox shows:
    candidates (zoetrope, gesso, curlicue) read as animation-only, literal,
    or hard to spell.
 3. **Rename scope:** settled 2026-12-08, full scope (Track 6).
-4. **Examples gallery address**, if a gallery: lean a beebox.run subdomain.
+4. **Examples gallery address:** settled 2026-12-09, GitHub Pages at
+   `ianb.github.io/dapple` ([dapple-site.subplan.md](dapple-site.subplan.md)).
 
 ## Knowledge audits
 
