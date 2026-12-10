@@ -50,6 +50,8 @@ function at(t: Test, time: string): void {
 async function libraryBox(t: Test): Promise<{ box: TmpBox; recipe: FakeRecipe }> {
   const box = await makeTmpBox();
   t.teardown(() => box.cleanup());
+  // The box's own zone decides which calendar day a date with no time falls on.
+  await fs.writeFile(path.join(box.root, "_config", "box.json"), JSON.stringify({ timezone: "America/Los_Angeles" }));
   await writeRecordSchema(box.root, { name: "loan", schema: LOAN });
   await writeSourceCard(box.root, { name: "library", frontmatter: ["recipe: library", "schema: loan", "returns: full-set"] });
   return { box, recipe: fakeRecipe() };
@@ -179,9 +181,13 @@ void test("due: a date with no time stays due through its own day; too many due 
   at(t, day(1));
   recipe.next(okResult([loan("a", "2026-03-10")]));
   await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
-  // On the evening of the 10th in a zone west of UTC it is already the 11th in UTC: the book is still due today.
+  // 6 p.m. on the 10th in the box's zone is already the 11th in UTC: the book is still due today.
   t.check(await due(box, { today: "2026-03-11T02:00:00.000Z", carryIn: "" }), { code: 0, carryOut: 1, seen: ["Book a due 2026-03-10"], err: [] });
-  t.check(await due(box, { today: "2026-03-12T16:00:00.000Z", carryIn: "" }), { code: 0, carryOut: 0, seen: [], err: [] });
+  // At 1 a.m. on the 11th in the box's zone the day is over.
+  t.check(await due(box, { today: "2026-03-11T09:00:00.000Z", carryIn: "" }), { code: 0, carryOut: 0, seen: [], err: [] });
+  // Two days ahead by the box's calendar: on the 8th it is due, on the 7th it is not yet.
+  t.check((await due(box, { today: "2026-03-08T20:00:00.000Z", carryIn: "" })).seen, ["Book a due 2026-03-10"]);
+  t.check((await due(box, { today: "2026-03-07T20:00:00.000Z", carryIn: "" })).seen, []);
 
   const many = Array.from({ length: 301 }, (_unused, i) => loan(`m${i}`, "2026-03-10T12:00:00Z"));
   recipe.next(okResult(many));

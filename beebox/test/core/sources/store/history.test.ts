@@ -70,13 +70,15 @@ void test("retention drops gone records and old log lines, and sequence numbers 
   const { state } = await history(dir, RUNS.slice(0, 3));
   const retention = { records: 86_400_000, changes: 86_400_000, runs: 86_400_000 };
   // b left on the 3rd: kept on the 4th, pruned by the 5th.
-  t.check(pruneRecords(state.records, { retention, now: day(4), returns: "full-set" }).map((r) => r.id), ["a", "b", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "full-set" }).map((r) => r.id), ["a", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: day(4), returns: "full-set", enumerated: () => true }).map((r) => r.id), ["a", "b", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "full-set", enumerated: () => true }).map((r) => r.id), ["a", "c"]);
   // A record still on a full-set site is never pruned, however old. In a windowed source, a record no run has
   // returned for the retention period has scrolled out of the window and goes (a and c were last returned on the 3rd).
-  t.check(pruneRecords(state.records, { retention, now: "2026-06-01T09:00:00.000Z", returns: "full-set" }).map((r) => r.id), ["a", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-04T07:00:00.000Z", returns: "recent" }).map((r) => r.id), ["a", "b", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "recent" }).map((r) => r.id), []);
+  t.check(pruneRecords(state.records, { retention, now: "2026-06-01T09:00:00.000Z", returns: "full-set", enumerated: () => true }).map((r) => r.id), ["a", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: "2026-03-04T07:00:00.000Z", returns: "recent", enumerated: () => true }).map((r) => r.id), ["a", "b", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "recent", enumerated: () => true }).map((r) => r.id), []);
+  // A failed run or an `unchanged` answer listed nothing, so it forgets nothing: a feed that answers 304 for months keeps its items.
+  t.check(pruneRecords(state.records, { retention, now: "2026-06-01T09:00:00.000Z", returns: "recent", enumerated: () => false }).map((r) => r.id), ["a", "c"]);
   await pruneLogs(dir, { retention, now: "2026-03-03T09:00:00.000Z" });
   const kept = await readChanges(dir, {});
   t.check({ seqs: kept.changes.map((c) => c.seq), oldestSeq: kept.oldestSeq }, { seqs: [4], oldestSeq: 4 });

@@ -40,10 +40,10 @@ export async function afterRun(boxRoot: string, { source, result, meta, now, sen
   const paths = [...responded.written];
   let message = `Source ${name}: repair requested`;
   if (responded.gone !== undefined) {
-    paths.push(...(await setSourceStatus(boxRoot, { name, status: "gone", reason: responded.gone.reason })));
+    paths.push(...(await setSourceStatus(boxRoot, { name, status: "gone", reason: responded.gone.reason, watches: false })));
     message = `Source ${name}: gone`;
   } else if (!isFailure(result) && result.finished !== undefined) {
-    paths.push(...(await setSourceStatus(boxRoot, { name, status: "finished", reason: result.finished.reason })));
+    paths.push(...(await setSourceStatus(boxRoot, { name, status: "finished", reason: result.finished.reason, watches: false })));
     message = `Source ${name}: finished`;
   }
   if (paths.length > 0) await stageAndCommitPaths(boxRoot, { paths, message, trailers: { "Created-By": "bbx source run" } });

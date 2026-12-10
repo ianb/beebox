@@ -17,6 +17,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { boxLocalDay } from "../../../core/box/local-day.js";
 import { MEMORY_ENV } from "../../../core/schedule/memory.js";
 import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
 import { readMarks } from "../../../core/sources/marks.js";
@@ -53,32 +54,37 @@ interface Due {
 }
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const HOUR_MS = 3_600_000;
 /** The most records one run hands over: their keys must fit the 4 KB schedule carry. */
 const MAX_DUE = 300;
 
+interface Window {
+  /** Now, and the far end of the look-ahead, as instants. */
+  now: number;
+  until: number;
+  /** The same two moments as calendar days in the box's timezone. */
+  today: string;
+  lastDay: string;
+}
+
 /**
- * The span of time a date value covers. A timestamp is an instant. A bare
- * date (`2026-12-10`) is a day in the site's own zone, which the record does
- * not carry, so it covers that calendar day in every zone: from 12 hours
- * before UTC midnight to 14 hours after the UTC day ends. It stays due
- * through its own day wherever the box is.
+ * Whether a date value falls in the window. A timestamp is compared as an
+ * instant. A bare date (`2026-12-10`) is a calendar day: it is due from the
+ * box's today through the box-local day the window ends on, so it stays due
+ * all of its own day and is past the day after.
  */
-function dateSpan(value: string): { from: number; to: number } | null {
+function inWindow(value: string, window: Window): boolean {
+  if (DATE_ONLY.test(value)) return value >= window.today && value <= window.lastDay;
   const time = Date.parse(value);
-  if (Number.isNaN(time)) return null;
-  return DATE_ONLY.test(value) ? { from: time - 12 * HOUR_MS, to: time + 38 * HOUR_MS } : { from: time, to: time };
+  return !Number.isNaN(time) && time >= window.now && time <= window.until;
 }
 
 /** Active, undismissed records whose `field` is a time from now up to `withinMs` ahead. */
-function dueRecords(records: StoredRecord[], { field, now, withinMs, dismissed }: { field: string; now: number; withinMs: number; dismissed: Set<string> }): Due[] {
+function dueRecords(records: StoredRecord[], { field, window, skip }: { field: string; window: Window; skip: (record: StoredRecord) => boolean }): Due[] {
   const due: Due[] = [];
   for (const record of records) {
-    if (record.gone !== undefined || dismissed.has(record.id) || !isRecord(record.data)) continue;
+    if (record.gone !== undefined || skip(record) || !isRecord(record.data)) continue;
     const value = record.data[field];
-    if (typeof value !== "string") continue;
-    const span = dateSpan(value);
-    if (span === null || span.to < now || span.from > now + withinMs) continue;
+    if (typeof value !== "string" || !inWindow(value, window)) continue;
     due.push({ record, key: pairKey(record, value) });
   }
   return due;
@@ -120,7 +126,12 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
   }
   const marks = await readMarks(source.paths.marks);
   const dismissed = new Set([...marks].filter(([, list]) => list.includes("dismissed")).map(([id]) => id));
-  const due = dueRecords(state.records, { field: checked.field, now: Date.parse(now), withinMs: checked.withinMs, dismissed });
+  const nowMs = Date.parse(now);
+  const until = nowMs + checked.withinMs;
+  const window: Window = { now: nowMs, until, today: await boxLocalDay(boxRoot, new Date(nowMs)), lastDay: await boxLocalDay(boxRoot, new Date(until)) };
+  // A record of a target the recipe no longer reads is history: nobody is checking whether it is still true.
+  const retired = (record: StoredRecord): boolean => record.target !== undefined && state.meta.targets[record.target]?.unreportedSince !== undefined;
+  const due = dueRecords(state.records, { field: checked.field, window, skip: (record) => dismissed.has(record.id) || retired(record) });
   if (due.length > MAX_DUE) {
     console.error(`Error: ${due.length} records are due within the window, more than the ${MAX_DUE} one watch can track; use a shorter --within`);
     return 1;

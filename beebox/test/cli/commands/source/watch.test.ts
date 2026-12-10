@@ -43,7 +43,7 @@ async function jobsBox(t: Test): Promise<{ box: TmpBox; recipe: FakeRecipe }> {
 const run = (box: TmpBox, recipe: FakeRecipe) => captured(() => runSourceRun(box.root, { name: "jobs", options: {}, env: {}, launch: recipe.launch, send: quietSend }));
 
 /** A watch run. The command appends its stdin to `seen` and fails when `fail` exists. */
-async function watch(box: TmpBox, carryIn: string): Promise<{ code: number; carryOut: string | null; seen: string[] }> {
+async function watch(box: TmpBox, { carryIn, schedule }: { carryIn: string; schedule?: string }): Promise<{ code: number; carryOut: string | null; seen: string[] }> {
   const dir = path.join(box.root, "_tmp");
   await fs.mkdir(dir, { recursive: true });
   const carryOutFile = path.join(dir, "carry-out");
@@ -51,7 +51,7 @@ async function watch(box: TmpBox, carryIn: string): Promise<{ code: number; carr
   await fs.rm(carryOutFile, { force: true });
   await fs.rm(seenFile, { force: true });
   const script = `cat >> "${seenFile}"; test ! -e "${path.join(dir, "fail")}"`;
-  const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn, BBX_CARRY_OUT: carryOutFile };
+  const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn, BBX_CARRY_OUT: carryOutFile, ...(schedule === undefined ? {} : { BBX_SCHEDULE_NAME: schedule }) };
   const { value: code } = await captured(() => runSourceWatch(box.root, { name: "jobs", command: ["sh", "-c", script], options: { kind: ["added"], match: [] }, env }));
   const read = async (file: string) => fs.readFile(file, "utf8").catch(() => null);
   const seen = ((await read(seenFile)) ?? "").split("\n").filter((line) => line !== "").map((line) => {
@@ -87,28 +87,28 @@ void test("a watch starts at the end of the log, sees a change once, and re-read
   await run(box, recipe);
 
   // First run: no position. Nothing is passed; the position is the end of the log.
-  t.check(await watch(box, ""), { code: 0, carryOut: "1", seen: [] });
+  t.check(await watch(box, { carryIn: "" }), { code: 0, carryOut: "1", seen: [] });
 
   recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Design lead")]));
   await run(box, recipe);
 
   // The command fails: the position does not move.
   await fs.writeFile(path.join(box.root, "_tmp", "fail"), "");
-  t.check(await watch(box, "1"), { code: 1, carryOut: null, seen: ["p2"] });
+  t.check(await watch(box, { carryIn: "1" }), { code: 1, carryOut: null, seen: ["p2"] });
 
   // The next run delivers the missed change and moves the position.
   await fs.rm(path.join(box.root, "_tmp", "fail"));
-  t.check(await watch(box, "1"), { code: 0, carryOut: "2", seen: ["p2"] });
+  t.check(await watch(box, { carryIn: "1" }), { code: 0, carryOut: "2", seen: ["p2"] });
 
   // Nothing twice after a success.
-  t.check(await watch(box, "2"), { code: 0, carryOut: "2", seen: [] });
+  t.check(await watch(box, { carryIn: "2" }), { code: 0, carryOut: "2", seen: [] });
 });
 
 void test("a watch refuses a malformed position and reads nothing", async (t) => {
   const { box, recipe } = await jobsBox(t);
   recipe.next(okResult([posting("p1", "Designer")]));
   await run(box, recipe);
-  t.check(await watch(box, "soon"), { code: 1, carryOut: null, seen: [] });
+  t.check(await watch(box, { carryIn: "soon" }), { code: 1, carryOut: null, seen: [] });
 });
 
 void test("a site failure is exit 0 and changes no record; an invalid result is exit 1", async (t) => {
@@ -123,4 +123,22 @@ void test("a site failure is exit 0 and changes no record; an invalid result is 
   // Records that fail the schema are the site's change, recorded as such.
   recipe.next(okResult([{ id: "p9", data: { name: "no title" } }]));
   t.check((await run(box, recipe)).out, [any(String).startsWith("jobs: changed (1 record(s) do not match the schema: p9: ")]);
+});
+
+void test("a new watch delivers a change that landed after its card was created and before its first run", async (t) => {
+  const { box, recipe } = await jobsBox(t);
+  recipe.next(okResult([posting("p1", "Designer")]));
+  await run(box, recipe);
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Old news")]));
+  await run(box, recipe);
+  // The watch's schedule card is created now: p2 is history to it.
+  const card = path.join(box.root, "_config", "schedules", "jobs-watch.scheduled-script.card");
+  await fs.writeFile(card, '---\ncron: "0 8 * * *"\nruns: bbx source watch jobs --each -- true\n---\n');
+  // The box clock is the real clock here; a run stamped a second later is after the card.
+  process.env.BBX_TIME = new Date(Date.now() + 1000).toISOString();
+  t.teardown(() => { delete process.env.BBX_TIME; });
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Old news"), posting("p3", "Design lead")]));
+  await run(box, recipe);
+  // First run, no position: p3 is delivered, p2 is not.
+  t.check(await watch(box, { carryIn: "", schedule: "jobs-watch" }), { code: 0, carryOut: "3", seen: ["p3"] });
 });

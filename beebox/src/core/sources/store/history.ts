@@ -64,17 +64,24 @@ export interface PruneInput {
   retention: Retention;
   now: string;
   returns: "recent" | "full-set";
+  /** True for a record's target when this run listed that part of the site afresh. */
+  enumerated: (target: string | undefined) => boolean;
 }
 
 /**
  * Drop records past retention. A record that left the site goes when it has
  * been gone that long. In a `recent` source nothing is ever marked gone, so a
- * record goes when no run has returned it for that long: it scrolled out of
- * the window. A record still on a `full-set` site is never pruned.
+ * record goes when no run has returned it for that long and this run listed
+ * its part of the site without it: it scrolled out of the window. A failed
+ * run and an `unchanged` answer list nothing, so they forget nothing. A
+ * record still on a `full-set` site is never pruned.
  */
-export function pruneRecords(records: StoredRecord[], { retention, now, returns }: PruneInput): StoredRecord[] {
+export function pruneRecords(records: StoredRecord[], { retention, now, returns, enumerated }: PruneInput): StoredRecord[] {
   const before = cutoff(now, retention.records);
-  return records.filter((r) => (r.gone === undefined ? returns === "full-set" || r.lastSeen >= before : r.gone.at >= before));
+  return records.filter((r) => {
+    if (r.gone !== undefined) return r.gone.at >= before;
+    return returns === "full-set" || r.lastSeen >= before || !enumerated(r.target);
+  });
 }
 
 async function pruneLog<T extends { at: string }>(file: string, { lines, before }: { lines: T[]; before: string }): Promise<void> {

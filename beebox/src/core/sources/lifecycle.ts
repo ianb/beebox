@@ -97,21 +97,32 @@ async function schedulesFor(boxRoot: string, name: string): Promise<string[]> {
   for (const file of files.filter((f) => f.endsWith(".scheduled-script.card")).toSorted()) {
     const runs = readCardFrontmatter(await fs.readFile(path.join(dir, file), "utf8"))?.["runs"];
     if (typeof runs !== "string") continue;
-    const reads = [...runs.matchAll(/bbx source (?:run|watch|due) ([\w-]+)/g)].some((match) => match[1] === name);
+    const reads = [...runs.matchAll(/(?:^|[\s&(;|])bbx source (?:run|watch|due) ["']?([\w-]+)["']?(?=\s|$)/g)].some((match) => match[1] === name);
     if (reads) out.push(`${BOX_DIRS.schedules}/${file}`);
   }
   return out;
 }
 
+export interface StatusChange {
+  name: string;
+  status: SourceStatus;
+  reason?: string;
+  /**
+   * Also disable the watches over the source (`bbx source watch`, `bbx
+   * source due` schedules whose command names it directly). True when a
+   * person stops a source. False when a source ends by itself (`finished`,
+   * `gone`): its watch must still run to deliver the last change.
+   */
+  watches: boolean;
+}
+
 /**
  * Set a source's status. A source that is no longer active stops being
- * scheduled: its own schedule and every watch over it (`bbx source watch`,
- * `bbx source due`) are disabled, so a watch does not go on acting on old
- * records. Setting it active again enables only its own schedule; a watch is
- * turned back on by whoever wants it. Returns the box-relative paths
- * changed, for one commit.
+ * scheduled: its own schedule is disabled. Setting it active again enables
+ * its own schedule; a watch is turned back on by whoever wants it. Returns
+ * the box-relative paths changed, for one commit.
  */
-export async function setSourceStatus(boxRoot: string, { name, status, reason }: { name: string; status: SourceStatus; reason?: string }): Promise<string[]> {
+export async function setSourceStatus(boxRoot: string, { name, status, reason, watches }: StatusChange): Promise<string[]> {
   const paths = sourcePaths(boxRoot, name);
   const cardSchemas = await createCardSchemaMap(boxRoot);
   const card = await loadCardFile(paths.card, { cardSchemas });
@@ -120,7 +131,7 @@ export async function setSourceStatus(boxRoot: string, { name, status, reason }:
   await fs.writeFile(paths.card, serializeCardText({ schema: SourceSchema, fields }));
   const changed = [paths.cardRel];
   const own = sourceScheduleRel(name);
-  const targets = status === "active" ? [own] : await schedulesFor(boxRoot, name);
+  const targets = status === "active" || !watches ? [own] : await schedulesFor(boxRoot, name);
   for (const rel of targets) {
     let schedule;
     try {

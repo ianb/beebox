@@ -130,6 +130,21 @@ function targetsOf(meta: Record<string, unknown>): SourceRecordsRead["targets"] 
   return out;
 }
 
+/** Targets the recipe stopped reading (`unreportedSince` in the state file). */
+function retiredTargets(text: string): Set<string> {
+  const out = new Set<string>();
+  let meta: unknown = null;
+  try {
+    meta = text === "" ? null : JSON.parse(text);
+  } catch (_e) {
+    // A state file mid-write: no target is known to be retired.
+  }
+  const targets = isObject(meta) ? meta["targets"] : undefined;
+  if (!isObject(targets)) return out;
+  for (const [name, state] of Object.entries(targets)) if (isObject(state) && state["unreportedSince"] !== undefined) out.add(name);
+  return out;
+}
+
 function stateOf(text: string): Pick<SourceRecordsRead, "asOf" | "latest" | "failing" | "targets"> {
   let meta: unknown = null;
   try {
@@ -154,9 +169,12 @@ export async function readSourceRecords(card: { path: string }, readFile: ReadFi
     textOrEmpty(readFile, `${attach}/marks.jsonl`),
   ]);
   const marks = foldMarks(marksText);
+  const state = stateOf(stateText);
+  const retired = retiredTargets(stateText);
   const records = jsonLines(recordsText).flatMap((line) => {
     const record = toRecord(line, marks);
-    return record === null ? [] : [record];
+    // A record of a target the recipe no longer reads is history, not a current record.
+    return record === null || (record.target !== undefined && retired.has(record.target)) ? [] : [record];
   });
-  return { records, ...stateOf(stateText) };
+  return { records, ...state };
 }

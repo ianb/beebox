@@ -121,6 +121,18 @@ function required<T>(value: T | undefined, { source, field }: { source: Declared
   return value;
 }
 
+/**
+ * Which records this run listed afresh: none after a failure or an
+ * `unchanged` answer, else those of every target it read. A windowed source
+ * forgets an old record only after a read that would have listed it.
+ */
+function enumeratedBy(result: RunResult): (target: string | undefined) => boolean {
+  if (isFailure(result) || result.unchanged === true) return () => false;
+  const { coverage } = result;
+  if (coverage === "complete") return () => true;
+  return (target) => target !== undefined && coverage.targets[target] === "ok";
+}
+
 async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSource; opts: RunSourceOptions }): Promise<RunSourceOutcome | RunWaiting> {
   const { storeDir } = source.paths;
   if (opts.dryRun !== true) {
@@ -135,8 +147,12 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   if (opts.rebaseline === true && opts.dryRun !== true) await archiveStore(storeDir, opts.now);
   const state = await loadStore(storeDir);
   const scratchDir = opts.dryRun === true ? await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-dry-")) : undefined;
-  const run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe, ...(scratchDir === undefined ? {} : { scratchDir }) }));
-  if (scratchDir !== undefined) await fs.rm(scratchDir, { recursive: true, force: true });
+  let run;
+  try {
+    run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe, ...(scratchDir === undefined ? {} : { scratchDir }) }));
+  } finally {
+    if (scratchDir !== undefined) await fs.rm(scratchDir, { recursive: true, force: true });
+  }
   const parsed = RunResultSchema.safeParse(run.result);
   if (!parsed.success) throw new SourceRunError(source.name, { kind: "invalid-result", detail: parsed.error.message });
 
@@ -154,9 +170,9 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   const { changes, runEntry, result } = applied.value;
   const retention = { retention: source.retention, now: opts.now };
   const next: StoreState = {
-    // Validators are remembered only for a representation the run accepted: a rejected page must be read again.
-    meta: { ...applied.value.state.meta, ...(run.http === undefined || isFailure(result) ? {} : { http: run.http }) },
-    records: pruneRecords(applied.value.state.records, { ...retention, returns: decl.returns }),
+    // Validators are remembered only when the run accepted everything it read: a rejected page, or a failed target's, must be read again.
+    meta: { ...applied.value.state.meta, ...(run.http === undefined || isFailure(result) || runEntry.failedTargets !== undefined ? {} : { http: run.http }) },
+    records: pruneRecords(applied.value.state.records, { ...retention, returns: decl.returns, enumerated: enumeratedBy(result) }),
   };
   if (opts.dryRun === true) return { source, result, changes, runEntry, state: next };
   await saveStore(storeDir, { state: next, changes, runEntry });

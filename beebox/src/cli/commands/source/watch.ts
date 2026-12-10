@@ -9,8 +9,10 @@
  * outcome, so `watch` alone writes the position, and the command's
  * environment does not contain `BBX_CARRY_OUT`.
  *
- * A watch's first run (no position) sets the position to the end of the log
- * and passes nothing: a new watch does not replay history. When retention
+ * A watch's first run (no position) passes only the changes made since its
+ * schedule card was created, so a new watch does not replay history and does
+ * not lose a change that lands before its first tick. Run outside a schedule
+ * (no card to date it by), a first run passes nothing. When retention
  * pruned changes the watch had not read, it starts at the oldest kept change
  * and says so on stderr and in the run summary.
  *
@@ -28,7 +30,11 @@
  * See plan:web-data-sources (Track C).
  */
 
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 import { MEMORY_ENV } from "../../../core/schedule/memory.js";
+import { BOX_DIRS } from "../../../lib/paths/core.js";
+import { errnoCode } from "../../../shared/error-guards.js";
 import { reportRunSummary } from "../../../core/schedule/summary.js";
 import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
 import type { Change } from "../../../core/sources/state.js";
@@ -81,6 +87,28 @@ function matcher(match: string): (change: Change) => boolean {
 }
 
 const savePosition = (env: NodeJS.ProcessEnv, position: number): Promise<void> => saveCarry(env, String(position));
+
+/**
+ * Where a watch with no stored position starts: after the last change made
+ * before its schedule card existed. The card's time is the file's creation
+ * time; a card rewritten since (a checkout, a restore) reads as newer, which
+ * passes fewer changes, never old ones.
+ */
+async function firstPosition(boxRoot: string, { env, storeDir, end }: { env: NodeJS.ProcessEnv; storeDir: string; end: number }): Promise<number> {
+  const schedule = env[MEMORY_ENV.scheduleName];
+  if (schedule === undefined || schedule === "") return end;
+  let created: string;
+  try {
+    const stat = await fs.stat(path.join(boxRoot, BOX_DIRS.schedules, `${schedule}.scheduled-script.card`));
+    created = new Date(stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs).toISOString();
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return end;
+    throw e;
+  }
+  const { changes } = await readChanges(storeDir, {});
+  const before = changes.filter((change) => change.at <= created);
+  return before.at(-1)?.seq ?? (changes[0] === undefined ? end : changes[0].seq - 1);
+}
 
 interface Delivery {
   command: string[];
@@ -139,19 +167,17 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
   }
   const end = (await loadStore(storeDir)).meta.nextSeq - 1;
   const orSkip = options.orSkip === true;
-  if (position === null) {
-    await savePosition(env, end);
-    return nothingToDo(env, orSkip);
-  }
-  const { changes, oldestSeq } = await readChanges(storeDir, { after: position });
+  const first = position === null;
+  const start = position ?? (await firstPosition(boxRoot, { env, storeDir, end }));
+  const { changes, oldestSeq } = await readChanges(storeDir, { after: start });
   const firstKept = oldestSeq ?? end + 1;
-  if (firstKept > position + 1) {
-    const gap = `source ${name}: changes ${position + 1} to ${firstKept - 1} were pruned before this watch read them`;
+  if (!first && firstKept > start + 1) {
+    const gap = `source ${name}: changes ${start + 1} to ${firstKept - 1} were pruned before this watch read them`;
     console.error(gap);
     await reportRunSummary(env, { headline: gap, priority: "attention" });
   }
   const lines = changes.filter(filter);
-  const last = Math.max(position, end, ...changes.map((c) => c.seq));
+  const last = Math.max(start, end, ...changes.map((c) => c.seq));
   if (lines.length === 0) {
     await savePosition(env, last);
     return nothingToDo(env, orSkip);

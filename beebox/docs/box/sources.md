@@ -4,8 +4,8 @@ read-when: The person asks you to follow, watch, track or keep an eye on somethi
 
 # Sources: reading a website on a schedule
 
-A source reads one website on a schedule, with no agent, and keeps what it
-read. You set it up once. After that the scheduler runs it, and views,
+A source reads something on the web on a schedule, with no agent, and keeps
+what it read. You set it up once. After that the scheduler runs it, and views,
 watches and you read its records.
 
 ## The pieces
@@ -35,7 +35,7 @@ Add a view only when the person wants to look at a list.
 | "Tell me when X appears on this page" | One source; one watch on `added` changes that matches X and notifies |
 | "Tell me when any of these N places posts X" | **One** source whose recipe reads all N as *targets*; one watch. Not N sources |
 | "Remind me two days before these are due" | One source that returns the items with their dates; one daily `bbx source due` watch |
-| "Tell me when this is back in stock / the price drops" | One source, `returns: full-set`; one watch on `changed`, `added` and `returned` (an item the shop removed and put back has `returned`) whose command compares the change's `before` and `after` on stdin, so an unrelated edit does not notify again |
+| "Tell me when this is back in stock / the price drops" | One source, `returns: full-set`; one watch on `changed`, `added` and `returned` (an item the shop removed and put back has `returned`). For `changed`, the command compares `before` and `after` in the JSON on stdin, so an unrelated edit does not notify again |
 | "Track this parcel" | One source that ends itself (`finished`); one watch on the events they named |
 | "Put new class dates on my calendar" | One source; one watch whose command writes the calendar card. No agent in the watch |
 | "Keep an eye on this until I buy one" | As above, and `bbx source stop <Name>` when they are done |
@@ -44,8 +44,9 @@ Before you build, tell the person what you will read, how often, and what
 will notify them, and get their yes. A new watch on an existing source needs
 the same yes.
 
-The first run of a source is a baseline: it stores what is there and no
-watch hears about those records. Tell the person yourself what is there now
+The first successful run of a source is a baseline: it stores what is there
+and emits no `added` change, so a change watch does not hear about those
+records (a `due` watch does act on them). Tell the person yourself what is there now
 ("12 are open today; here they are"). If the answer they are waiting for is
 already there on the first read, tell them then.
 
@@ -85,6 +86,8 @@ import { z } from "beebox/schema";
 export const description = "Open job postings for a list of companies";
 export const usage = `Run by bbx source run. By hand: bbx trick postings '<params json>'`;
 
+const Postings = z.array(z.object({ id: z.string(), title: z.string() }));
+
 defineSource({
   schema: "posting",        // _config/sources/schemas/posting.schema.json
   returns: "full-set",
@@ -96,16 +99,18 @@ defineSource({
       const res = await ctx.fetch(company.url);
       if (!res.ok) { targets[company.name] = res.failure; continue; }
       // Check the shape before you call the target read: a page that is not the list is `changed` for this target only.
-      let postings: Array<{ id: string; title: string }>;
+      let parsed;
       try {
-        postings = res.json() as Array<{ id: string; title: string }>;
-        if (!Array.isArray(postings)) throw new Error("not a list");
+        parsed = Postings.safeParse(res.json());
       } catch (_e) {
-        targets[company.name] = { kind: "changed", detail: `${company.name}: the postings URL did not return a JSON list` };
+        parsed = null; // not JSON
+      }
+      if (parsed === null || !parsed.success) {
+        targets[company.name] = { kind: "changed", detail: `${company.name}: the postings URL did not return a list of postings` };
         continue;
       }
       targets[company.name] = "ok";
-      for (const p of postings) {
+      for (const p of parsed.data) {
         records.push({ id: `${company.name}:${p.id}`, target: company.name, data: { title: p.title, company: company.name } });
       }
     }
@@ -146,9 +151,9 @@ Rules for a recipe:
 - **Be polite.** One request per URL per run. `ctx.fetch(url, { conditional: true })`
   sends the validators the site gave last time (when it gave any). When the
   answer has `unchanged: true` and that one URL is everything the source
-  reads, return `ctx.unchanged()`. In a recipe with several URLs, an
-  unchanged URL means "keep that target's records": return `ctx.keep` for
-  each of them.
+  reads, return `ctx.unchanged()`. In a recipe with several URLs, read each
+  one in full (no `conditional`): an unchanged answer has no body, so the
+  recipe could not list that target's records.
 - A record of something with a date that passes (a class, an event) goes in
   a source with `ends: <date field>`: when it leaves after its date it has
   `ended`, which a watch for disappearances ignores.
@@ -164,7 +169,8 @@ src/tricks/scripts/postings/fixtures/first-read/responses.json   { "<url>": { "b
 src/tricks/scripts/postings/fixtures/first-read/expect.json      { "kind": "ok", "ids": ["acme:1"] }
 ```
 
-`bbx source test <Name>` runs every case with the source's params. Each
+`bbx source test <Name>` runs every case of a trick recipe with the source's
+params (a built-in recipe has no box fixtures). Each
 `ctx.fetch` is answered from `responses.json`, and a URL the case does not
 list fails; a request the recipe makes any other way is not intercepted, so
 fetch only through `ctx.fetch`. Keep a case for "an item left the list" and
@@ -173,7 +179,8 @@ one for "the page changed".
 Create the source, test, and run it once:
 
 ```bash
-bbx source create jobs --recipe postings --params-json '{"companies":[…]}' --every 6h --body "Marisol's job search."
+bbx source create jobs --recipe postings --schema posting --returns full-set \
+  --params-json '{"companies":[…]}' --every 6h --body "Marisol's job search."
 bbx source test jobs
 bbx source run jobs        # the first run is a baseline: no record is announced as new
 bbx source status jobs
@@ -195,12 +202,14 @@ runs: >-
   sh -c 'bbx notify "New design role: $BBX_RECORD_TITLE ($BBX_RECORD_COMPANY)" --target chat:new'
 ```
 
-`watch` remembers the last change this schedule handled. `--kind` takes
+`watch` remembers the last change this schedule handled. A new watch starts
+from the moment its schedule card was created: it does not replay older
+changes. `--kind` takes
 `added`, `changed`, `gone`, `ended`, `returned` or `status`. `--match text`
 or `--match field=text` keeps record changes that contain the text.
 `--each` runs the command once per change, with the change as JSON on stdin
 and its parts in the environment: `BBX_CHANGE_KIND`; `BBX_CHANGE_ID` (record
-changes); `BBX_CHANGE_TARGET` (when the record has a target); and
+changes); `BBX_CHANGE_TARGET` (when the change names a target); and
 `BBX_RECORD_<FIELD>` for each top-level text or number field of the record.
 Read a true/false or nested field from the JSON on stdin. A command that fails sees the same change on the
 next run, so a missed notice is sent later. The command must exit 0 when it
@@ -217,7 +226,7 @@ runs: >-
 
 `due` reads the stored records, never the site. It runs the command once per
 record and date, and skips a record the person dismissed. A date with no
-time (`2026-12-10`) counts as that whole day. A command that fails is tried
+time (`2026-12-10`) counts as that whole day by the box's own calendar. A command that fails is tried
 again on the next run while the date is still inside the window. Always give
 `--max-age`: when the source has not been read for that long, the watch
 says it cannot tell, in place of staying silent.
@@ -232,7 +241,7 @@ needs judgment (`bbx judge`), and never for every run.
 bbx source list                         # every source and its state
 bbx source status jobs                  # what is failing and since when, each target, the last runs
 bbx source records jobs                 # the records, after a header line with asOf
-bbx source records jobs --at 2026-03-01 # as they stood then (exact back to the oldest kept change; it says when it is not)
+bbx source records jobs --at 2026-03-01 # a best-effort view of an earlier time; it says when the change log does not reach back
 bbx source changes jobs --after 0       # the change log
 bbx source mark jobs acme:1 dismissed   # the person's mark: seen, dismissed or starred
 ```
@@ -251,7 +260,7 @@ last records.
 | Failure | Meaning | What happens | What you do |
 |---|---|---|---|
 | `auth-required` | The site wants a login | The person gets one notice | Nothing to the recipe. The person logs in; the next run resumes |
-| `changed` | The page no longer has what the recipe expects | The `source-repair` procedure runs once; a second break within a day sends a notice instead | If asked: repair as that procedure says, as a candidate, with `--dry-run` |
+| `changed` | The page no longer has what the recipe expects | The `source-repair` procedure runs once; another repair needed for the same source within a day sends a notice instead | If asked: repair as that procedure says, as a candidate, with `--dry-run` |
 | `blocked` | The site refuses the box | One notice | Tell the person. Do not work around a block |
 | `gone` | The page no longer exists | Whole source: one notice, and the source is marked gone. One target: the repair procedure looks for its new address | Ask whether there is a new address |
 | `unreachable`, `rate-limited` | The site is down or slowing us | Nothing for a day, then one notice | Usually nothing. For `rate-limited`, lower the cadence |
@@ -260,8 +269,9 @@ last records.
 untouched until those companies are read again. They are not gone. Each
 failed target gets its own response from the table above.
 
-A target you take out of the params stops being read. Its records stay as
-they were; `bbx source status` says the recipe no longer reads it.
+A target you take out of the params stops being read. Its records are kept
+but no longer count as current (views and `due` leave them out);
+`bbx source status` says the recipe no longer reads it.
 
 A source's `responses` field replaces a default, per failure kind, with
 `notify` (a notice at once) or `none`.
@@ -276,17 +286,20 @@ A source's `responses` field replaces a default, per failure kind, with
   site sends, or you reading the page in the box browser when asked.
 - One source has one recipe and one record schema. To show records of
   different shapes together, use a view over several sources.
-- A `recent` source forgets a record no run has returned for the retention
-  period (90 days unless the card says otherwise).
-- A watch does not write to a site either, unless the person asked for
-  exactly that action and agreed to it running without them.
+- A `recent` source forgets a record that has been off the list for the
+  retention period (90 days unless the card says otherwise).
+- A watch does not write to a site either. Renewing, booking and buying are
+  done in the box browser with the person.
 - Records are not cards and are not in search. To keep one, write a card
   from a watch or by hand.
 
 ## Ending a source
 
-`bbx source stop <Name>` stops it, disables its schedule and every watch
-over it, and keeps its records. A recipe ends its own source by returning
-`ctx.ok(records, { finished: { reason: "delivered" } })`, which does the
-same. To remove a source, `bbx rm` its card, its schedule card and its
-watches' cards.
+`bbx source stop <Name>` stops it and keeps its records. It disables the
+source's schedule and the watch schedules whose command names the source
+directly (`bbx source watch <Name>`, `bbx source due <Name>`); disable by
+hand a watch that reaches it through a script. A recipe ends its own source
+by returning `ctx.ok(records, { finished: { reason: "delivered" } })`: the
+source stops being read, and its watches keep running so the last change is
+delivered; disable them afterward. To remove a source, `bbx rm` its card,
+its schedule card and its watches' cards.

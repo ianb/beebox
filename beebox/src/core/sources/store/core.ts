@@ -83,12 +83,15 @@ export async function ensureStoreDir(dir: string): Promise<void> {
 export async function loadStore(dir: string): Promise<StoreState> {
   const stateFile = path.join(dir, STORE_FILES.state);
   const text = await readIfPresent(stateFile);
-  if (text === null) return emptyState();
+  // The state file is written last, so after a crash the log can be ahead of it (or exist without it): never reuse a sequence number.
+  const logged = (await readJsonl(path.join(dir, STORE_FILES.changes), ChangeSchema)).at(-1)?.seq ?? 0;
+  if (text === null) {
+    const empty = emptyState();
+    return { meta: { ...empty.meta, nextSeq: logged + 1 }, records: [] };
+  }
   const meta = StoreMetaSchema.safeParse(parseJson(stateFile, text));
   if (!meta.success) throw new StoreCorruptError(stateFile, meta.error.message);
   const records = await readJsonl(path.join(dir, STORE_FILES.records), StoredRecordSchema);
-  // The state file is written last, so after a crash the log can be ahead of it: never reuse a sequence number.
-  const logged = (await readJsonl(path.join(dir, STORE_FILES.changes), ChangeSchema)).at(-1)?.seq ?? 0;
   return { meta: { ...meta.data, nextSeq: Math.max(meta.data.nextSeq, logged + 1) }, records };
 }
 

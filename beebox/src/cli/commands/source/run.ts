@@ -39,6 +39,27 @@ function summaryLine({ source, result, runEntry, changes }: RunSourceOutcome): s
   return `${source.name}: ok${baseline}, ${parts.join(", ")}, ${changes.length} change line(s)${warnings}`;
 }
 
+/**
+ * What a dry run read, for comparing a candidate recipe with the live one:
+ * each target's outcome, and the stored records the last read returned that
+ * this read did not. A `recent` source never prints `gone`, so the missing
+ * list is the only sign that a candidate reads less.
+ */
+function dryRunEvidence({ result, state, runEntry }: RunSourceOutcome): string[] {
+  if (isFailure(result) || result.unchanged === true) return [];
+  const lines: string[] = [];
+  if (result.coverage !== "complete") {
+    const outcomes = Object.entries(result.coverage.targets).map(([target, outcome]) => `${target}=${outcome === "ok" ? "ok" : outcome.kind}`);
+    lines.push(`targets: ${outcomes.join(", ")}`);
+  }
+  // Records that were current before this read: still active, or marked gone by this read itself.
+  const earlier = state.records.filter((r) => (r.gone === undefined || r.gone.at === runEntry.at) && r.lastSeen < runEntry.at);
+  const lastRead = earlier.map((r) => r.lastSeen).toSorted().at(-1);
+  const missing = earlier.filter((r) => r.lastSeen === lastRead).map((r) => r.id);
+  lines.push(`missing from this read (the last read returned them): ${missing.length === 0 ? "none" : JSON.stringify(missing)}`);
+  return lines;
+}
+
 export interface SourceRunInput {
   name: string;
   options: SourceRunOptions;
@@ -77,6 +98,7 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
   }
   console.log(summaryLine(outcome));
   if (options.dryRun === true) {
+    for (const line of dryRunEvidence(outcome)) console.log(line);
     for (const change of outcome.changes) console.log(JSON.stringify(change));
     return 0;
   }

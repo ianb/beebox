@@ -7,6 +7,7 @@
 import { test, type Test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { execSync } from "node:child_process";
+import { runSourceRun } from "../../../../src/cli/commands/source/run.js";
 import { runSource } from "../../../../src/core/sources/run/core.js";
 import { loadStore } from "../../../../src/core/sources/store/core.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
@@ -43,6 +44,17 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
   recipe.next(okResult([posting("p2", "Engineer")]));
   const dry = ran(await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW, dryRun: true, recipe: "jobs-candidate" }));
   t.check(dry.changes.map((c) => c.kind), ["gone", "added"]);
+  // The CLI's dry run also says which stored records this read did not return: for a windowed source that is the only sign a candidate reads less.
+  recipe.next(okResult([posting("p2", "Engineer")]));
+  const lines: string[] = [];
+  const { log } = console;
+  console.log = (...args) => { lines.push(args.join(" ")); };
+  try {
+    await runSourceRun(box.root, { name: "jobs", options: { dryRun: true }, env: {}, launch: recipe.launch, send: quietSend });
+  } finally {
+    console.log = log;
+  }
+  t.check(lines.slice(0, 2), ["jobs: ok, 1 read, 1 added, 0 changed, 1 left, 2 change line(s)", 'missing from this read (the last read returned them): ["p1"]']);
   t.check(recipe.requests[1]?.recipe, "jobs-candidate");
   t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).records.map((r) => r.id), ["p1"]);
 });

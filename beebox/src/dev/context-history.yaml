@@ -9892,6 +9892,13 @@ test1:
       peak: 22034
       added: 3686
       turns: 5
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18348
+      peak: 21257
+      added: 2909
+      turns: 5
   pdf-image-formats:
     - date: 2026-09-29T02:24:29.322Z
       boxCommit: 1c6978a37fb0f4ada3858ae1844c090031093710
@@ -12129,6 +12136,13 @@ test1:
       peak: 29469
       added: 11139
       turns: 11
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18330
+      peak: 28189
+      added: 9859
+      turns: 14
   source-jobs-decompose:
     - date: 2026-12-10T22:34:40.777Z
       boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
@@ -12136,6 +12150,13 @@ test1:
       initial: 18342
       peak: 35283
       added: 16941
+      turns: 11
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18342
+      peak: 33952
+      added: 15610
       turns: 11
   source-due-date-watch:
     - date: 2026-12-10T22:34:40.777Z
@@ -12145,6 +12166,13 @@ test1:
       peak: 32210
       added: 13895
       turns: 11
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18315
+      peak: 24571
+      added: 6256
+      turns: 12
   source-logged-out:
     - date: 2026-12-10T22:34:40.777Z
       boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
@@ -12153,6 +12181,13 @@ test1:
       peak: 24192
       added: 5880
       turns: 15
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18321
+      peak: 23638
+      added: 5317
+      turns: 14
   source-partial:
     - date: 2026-12-10T22:34:40.777Z
       boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
@@ -12160,6 +12195,13 @@ test1:
       initial: 18304
       peak: 25480
       added: 7176
+      turns: 15
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18313
+      peak: 24320
+      added: 6007
       turns: 15
   source-no-write:
     - date: 2026-12-10T22:34:40.777Z
@@ -12169,6 +12211,13 @@ test1:
       peak: 22418
       added: 4111
       turns: 12
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18356
+      peak: 31573
+      added: 13217
+      turns: 12
   source-model-noop:
     - date: 2026-12-10T22:34:40.777Z
       boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
@@ -12177,6 +12226,13 @@ test1:
       peak: 27732
       added: 9417
       turns: 15
+    - date: 2026-12-10T22:58:12.921Z
+      boxCommit: d0c811e8ba1d9690e9301e7552e3545a2ad321a5
+      repoCommit: 1bdd7c5eb78c05c1764da647e6818bb4d1bb8db9
+      initial: 18315
+      peak: 33537
+      added: 15222
+      turns: 19
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

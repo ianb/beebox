@@ -1534,6 +1534,68 @@ findings; each checked against the source, all 14 real):**
   watches over the source; `bbx source test` takes `--recipe`; the guidance
   was corrected in each place the review listed (14).
 
+**Review round 2 (same reviewer, verification): 2 resolved, 12 partly, 4
+fresh.** Fixed from it:
+
+- A source that ends by itself (`finished`, whole-source `gone`) disables
+  only its own schedule. Its watches keep running, so the last change (a
+  parcel's "delivered") is delivered. `bbx source stop` still disables the
+  watches whose command names the source.
+- A `recent` source forgets an old record only after a read that listed its
+  part of the site; a failed run or an `unchanged` answer forgets nothing.
+- `due` compares a date with no time against the box-local calendar day.
+- Records of an unreported target are left out of `due` and of
+  `readSourceRecords`.
+- A dry run prints each target's outcome and the stored records the last
+  read returned that this read did not; the repair procedure keeps a
+  candidate only when that list is empty and every target is `ok`.
+- Validators are also not remembered when any target failed; the sequence
+  floor applies when the state file is missing; the dry run's scratch
+  directory is removed on failure; notice wording for an outage no longer
+  says "for a day"; guide and procedure corrections.
+
+Accepted, not fixed (rare orderings whose worst outcome is one duplicate or
+one missed notice, per the "stop over-engineering rare failures" rule):
+
+- Two sources of one session running at the same moment can both send the
+  login notice (the phone collapses them by tag). A third source can stay
+  silent when a peer's old logout is newer than its own last read.
+- A whole-source 410 whose notice reached no channel is retried only while
+  the site still answers 410.
+- Two repair requests for one source in the same minute after a rebaseline
+  share one schedule card.
+- `records --at` is a best effort inside the log window too (a record that
+  ended and returned shows an invented departure time).
+- The view file route answers 404 for a read error other than "missing",
+  which `readSourceRecords` reads as an empty file.
+
+**Build eval (2026-12-10, by hand, real model).** A box agent in a copy of
+the test box got only the person's request ("Tell me when a new design job
+is posted at any of these three companies…", three localhost JSON URLs) as
+a one-step procedure. In 17 turns it read `box-docs/sources.md` and built
+one source (`Design-jobs`, three targets, coverage), one trick recipe with
+three fixture cases (first read, item left, page changed), one schedule,
+and one watch (`bbx source watch … --kind added --kind returned --match
+title=design --each --or-skip -- sh -c 'bbx notify …'`), ran the baseline,
+and told the person about the one design role already open. Then the
+harness ran it through `bbx tick`: `bbx validate` and `bbx source test`
+passed; a new matching posting plus a non-matching one gave exactly one
+notice; a rerun gave none; a company whose URL returned 404 lost no
+records and `bbx source status` named it.
+
+The eval found one defect in the engine: the first posting added after the
+build produced no notice, because a watch's first run took its position at
+the end of the log. A new watch now starts from the time its schedule card
+was created (`watch.ts`, `firstPosition`).
+
+**Knowledge audits (2026-12-10):** 7 of 7 pass on a copy of the test box;
+every agent opened `box-docs/sources.md`. The first run passed 2 of 7; the
+failures were the audits' own (they asked about a source the box did not
+have, and one pattern missed bold text). The withheld-example audits and
+the reviewer's four fresh requests were not run as audits; the fresh
+requests are in the round-1 review answer, and each named a defect that
+is fixed above.
+
 **Claims marked UNVERIFIED in this plan, now settled:**
 
 - `bbx trash` on a source leaves the marks tracked and the store ignored

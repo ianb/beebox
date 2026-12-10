@@ -87,7 +87,10 @@ void test("a read that fails is an error, not an empty fresh source; a failing t
     readSourceRecords(CARD, reader({ "_config/sources/Garden.attach/data/records.jsonl": 500, "_config/sources/Garden.attach/data/state.json": state })).catch((e: unknown) => (e instanceof Error ? e.message : String(e))),
     "HTTP 500",
   );
-  const read = await readSourceRecords(CARD, reader({ "_config/sources/Garden.attach/data/state.json": state }));
+  const records = line({ id: "a1", data: 1, target: "acme", firstSeen: "a", lastSeen: "b" }) + line({ id: "r1", data: 1, target: "retired", firstSeen: "a", lastSeen: "b" });
+  const read = await readSourceRecords(CARD, reader({ "_config/sources/Garden.attach/data/state.json": state, "_config/sources/Garden.attach/data/records.jsonl": records }));
+  // A record of a target the recipe no longer reads is history, not a current record.
+  t.check(read.records.map((record) => record.id), ["a1"]);
   t.check(read.targets, {
     acme: { asOf: "2026-03-05T10:00:00.000Z", failing: null },
     globex: { asOf: "2026-03-01T10:00:00.000Z", failing: { kind: "unreachable", since: "2026-03-02T10:00:00.000Z" } },

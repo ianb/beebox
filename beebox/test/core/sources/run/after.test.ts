@@ -113,9 +113,9 @@ void test("an outage is quiet for a day, then one notice; responses: none silenc
   t.check(sender.sent, []);
   await step(DOWN, at(2, 9));
   await step(DOWN, at(2, 10));
-  t.check(sender.sent, ["jobs has not been readable for a day"]);
+  t.check(sender.sent, ["jobs cannot be read"]);
   await run(box, { name: "quiet", result: LOGGED_OUT, now: at(1, 8), sender });
-  t.check(sender.sent, ["jobs has not been readable for a day"]);
+  t.check(sender.sent, ["jobs cannot be read"]);
 });
 
 void test("a failed target gets its own response, named for the target", async (t) => {
@@ -139,7 +139,11 @@ void test("a finished source and a vanished one stop being scheduled, in one com
     console.log = log;
   }
 
+  // A watch over the parcel must outlive the source: it has the last change ("delivered") still to deliver.
+  const watchCard = "_config/schedules/parcel-watch.scheduled-script.card";
+  await fs.writeFile(path.join(box.root, watchCard), '---\ncron: "5 * * * *"\nruns: bbx source watch parcel --each -- true\n---\n');
   await run(box, { name: "parcel", result: okResult([posting("p", "Delivered")], { finished: { reason: "delivered" } }), now: at(1, 8), sender });
+  t.check(await read(box, watchCard), '---\ncron: "5 * * * *"\nruns: bbx source watch parcel --each -- true\n---\n');
   t.check(await read(box, "_config/sources/parcel.source.card"), "---\nrecipe: jobs\nschema: posting\nreturns: full-set\noperating: finished\noperating-reason: delivered\n---\n");
   t.check((await read(box, "_config/schedules/source-parcel.scheduled-script.card")).split("\n"), containing(["enabled: false"]));
   t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "Source parcel: finished");

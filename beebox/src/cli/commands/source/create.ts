@@ -124,7 +124,7 @@ export async function runSourceCreate(boxRoot: string, { name, options }: { name
 export async function runSourceStop(boxRoot: string, { name, reason }: { name: string; reason: string | undefined }): Promise<number> {
   let paths: string[];
   try {
-    paths = await setSourceStatus(boxRoot, { name, status: "stopped", ...(reason === undefined ? {} : { reason }) });
+    paths = await setSourceStatus(boxRoot, { name, status: "stopped", watches: true, ...(reason === undefined ? {} : { reason }) });
   } catch (e) {
     if (errnoCode(e) !== "ENOENT") throw e;
     console.error(`Error: no source named "${name}"`);

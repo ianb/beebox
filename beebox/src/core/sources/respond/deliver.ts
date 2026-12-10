@@ -85,7 +85,7 @@ function plainNotice(subject: Subject, failure: RunFailure): Notice {
       return { tag, title: `${what}: what it reads no longer exists`, body: `${detail}. Its records are kept.` };
     case "rate-limited":
     case "unreachable":
-      return { tag, title: `${what} has not been readable for a day`, body: `${detail}. It keeps its last records.` };
+      return { tag, title: `${what} cannot be read`, body: `${detail}. It keeps its last records.` };
   }
 }
 
