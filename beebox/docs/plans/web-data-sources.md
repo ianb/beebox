@@ -181,11 +181,20 @@ conversation (a store, cards, triggers, removing `browser-task`) and has not
 seen a line count. Approval of this size is requested before Track A
 starts.
 
+**First milestone (from the plan review):** before the tracks widen, one
+path runs end to end through the real scheduler: a source card, a
+box-written jobs recipe against a local fixture server, the store, and a
+separately scheduled watch. The test drives three polls (baseline, a new
+matching posting, no change) and observes zero, one and zero notices; then
+it makes the watch's action fail once and observes that the next watch run
+delivers the missed change. Everything else in the tracks is built after
+this passes.
+
 Spread of the changed signatures: no existing type changes shape. New call
 sites into existing code: `createScheduledScriptTemplate` (1 new caller),
 `notifyBoxholder` (1), the trick launcher in `src/cli/commands/trick.ts` (1,
-after it is exported), `writeBoxGitignore` (1 pattern), the layout spec (1
-entry), the schema registry (1 added, 1 removed), the migrations list (1).
+after it is exported), `listAttachments` in `src/core/views/cards.ts` (1
+pruned directory), the layout spec (1 entry), the schema registry (1 added, 1 removed), the migrations list (1).
 
 ## Stated preferences this plan trades against
 
@@ -256,10 +265,17 @@ Each item: reuse or rebuild.
   `src/schemas/scheduled-script/instructions.ts:68` says a command "exits
   75 after writing its reason to `$BBX_DEFER_FILE`" and "Exit 75 without
   the file is a failure."
-- **Schedule memory: reuse for trigger positions.**
-  `src/core/schedule/memory.ts:35` `  sinceTime: "BBX_SINCE_TIME",`.
-  `instructions.ts:68`: after a failure the since-point "stays, so the same
-  items are seen again."
+- **Schedule memory: reuse the carry for a watch's position, not the
+  since-time.** `BBX_SINCE_TIME` is the previous run's time whatever its
+  outcome: `src/core/schedule/memory.ts:75`
+  `    [MEMORY_ENV.sinceTime]: state.lastRun ?? "",` and
+  `src/core/schedule/state.ts:246` `  state.lastRun = now.toISOString();`
+  runs for every result. A watch that failed to notify would skip the
+  change on its next run. (The "stays, so the same items are seen again"
+  sentence at `instructions.ts:68` is about `BBX_SINCE_COMMIT`.) The carry
+  is written only by the script: `memory.ts:76`
+  `    [MEMORY_ENV.carryIn]: state.carry ?? "",`. A watch stores the last
+  change sequence it handled there, after its action succeeds.
 - **Creating a schedule card from a command: reuse.**
   `src/cli/commands/remind/reminder.ts:150`
   `  const content = createScheduledScriptTemplate({`.
@@ -286,10 +302,22 @@ Each item: reuse or rebuild.
   `docs/cards/format.md:119` "**`Name.attach/`** — a sibling directory
   holding files that belong to `Name.type.card`."
   `src/core/box/structure/core.ts:266` `**/*.attach/project/dist/` is an
-  existing ignored path inside an attach folder. The box `.gitignore` is
-  regenerated on every structure sync (`core.ts:209`
-  `  await writeBoxGitignore(resolvedRoot);`), so a new pattern reaches
-  existing boxes with no migration.
+  existing ignored path inside an attach folder. A change to the root
+  `.gitignore` does NOT reach existing boxes by itself:
+  `src/core/box/structure/core.ts:237-238` "A rendering change reaches
+  existing boxes only through a new dated migration". And `bbx trash`
+  moves a card's whole attach folder under the trash directory
+  (`src/core/commands/trash/command.ts:158`
+  `    if (hasAttachments) await fs.rename(sourceAttachDir, finalAttachDest);`),
+  where a root pattern on `_config/sources/` no longer matches. So the
+  store carries its own ignore file (Track A).
+- **Implicit attachment listing walks the whole attach folder: must
+  change.** A view that matches a card gets every file under its attach
+  folder stat-ed and listed (`src/core/views/cards.ts:105`
+  `      const attachments = await listAttachments(boxRoot, relPath);`;
+  the walk is `cards.ts:215-231`). A store with thousands of files would
+  cost every view that lists source cards. Track B prunes the store
+  directory from that walk.
 - **Views can read the store with no new API: reuse.** Dependency globs are
   a filesystem glob, not a git listing: `src/core/views/cards.ts:84`
   `    const matches = await glob(pattern, { cwd: boxRoot, nodir: true, ignore: ignorePatterns });`.
@@ -315,7 +343,24 @@ Each item: reuse or rebuild.
 - **XML and ICS parsing: reuse `jsdom`.** `package.json:191`
   `    "jsdom": "^26.1.0",`. No RSS or Atom package is installed (searched
   `package.json` for `rss|feed|xml|atom|sax|cheerio`; only `ical.js`,
-  `jsdom`, `@types/jsdom`).
+  `jsdom`, `@types/jsdom`). Probed 2026-12-10 with a script in `beebox/`:
+  `new JSDOM(text, { contentType: "text/xml" })` gave root `feed` with one
+  `entry` (id, title, `link@href`, and a namespaced `yt:videoId` all
+  readable through `getElementsByTagName`), root `rss` with one `item`,
+  root `html` with no items for an HTML page, and threw `SyntaxError` on
+  malformed XML.
+- **The card-submission route: keep.** It dispatches on the loaded
+  schema's `submissions` hook, and the schema map includes box-local
+  schemas: `src/core/cards/accept-submission.ts:108`
+  `    const schemas = await createCardSchemaMap(boxRoot);`. `browser-task`
+  is the only built-in user; a box's own schema may use it.
+- **Box docs are picked up by directory listing: reuse.**
+  `src/core/docs-gen/package-docs/core.ts:87`
+  `  const files = readdirSync(dir).filter((f) => f.endsWith(".md") && f !== WHATS_NEW_FILE).toSorted();`
+  with a required `read-when:` header (`core.ts:78`).
+- **Notification targets: reuse `card:<path>`.** The target union has no
+  browser variant (`src/core/notification/target.ts:17-26`); a login
+  notice opens the source card, which links to the box browser.
 - **Retiring a card type: reuse the precedent.**
   `src/cards/retired-types.ts:8` gives the hint for `memo`;
   `src/core/migrations.ts:154`
@@ -399,18 +444,24 @@ New nouns unless marked *existing*.
 - **Coverage**: which part of a full set a run read: `complete`, or per
   target `ok` or a failure variant. A record is marked gone only inside
   covered parts.
-- **Store**: the directory `_config/sources/<Name>.attach/data/`,
-  gitignored. Holds `records.jsonl` (current and gone records),
+- **Store**: the directory `_config/sources/<Name>.attach/data/`. It
+  holds its own `.gitignore` containing `*`, written before the first
+  record, so it stays out of git wherever the attach folder moves. Holds `records.jsonl` (current and gone records),
   `changes.jsonl` (the change log), `runs.jsonl` (the run log),
   `state.json` (cursor, baseline flag, schema hash, episode), `files/`
   (fetched files by content hash).
 - **Change**: one line of the change log: `added`, `changed` (with the
   fields before and after), `gone`, `returned`, or `status` (the source
   moved between `ok` and a failure variant). Identified by a sequence
-  number within the source. This is the stream consumers read.
+  number (`seq`) within the source, starting at 1 and never reused. This
+  is the stream consumers read, and a reader's position is a `seq`.
+- **Watch position**: the last `seq` a watch handled. Stored in that
+  watch's schedule carry (*existing*: `BBX_CARRY_IN`/`BBX_CARRY_OUT`),
+  written only after the watch's command exits 0. Not a new store.
 - **Baseline**: a run that stores records and emits no `added` changes.
-  The first run, a run after the schema changed, and a run with
-  `--rebaseline`.
+  The first successful run of a store, and a run with `--rebaseline`
+  (which moves the old store to `data/archive-<date>/` first). A schema
+  edit is not a baseline; see Track A rule 11.
 - **Status**: the source card's `status` field: `active`, `stopped` (the
   person or agent ended it), `finished` (the recipe said the thing is
   done), `gone` (the site said it no longer exists). Distinct from the
@@ -473,38 +524,69 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
       finished?: { reason: string };
     };
     type RunResult = RunOk | RunFailure;
-    type SourceRecord = { id: string; data: unknown; target?: string; at?: string; fingerprint?: string; files?: FileRef[] };
+    type SourceRecord =
+      | { id: string; data: unknown; target?: string; at?: string; fingerprint?: string; files?: FileRef[] }
+      | { id: string; keep: true; target?: string };   // seen again, not re-read: use the stored data
     ```
   - `apply.ts`: `applyRun(state, result, decl, now) → { state, changes,
     runEntry }`, pure. `decl` is `{ returns, ends?, schemaHash, account? }`.
-    Rules, each a test row:
-    1. No prior state, or `decl.schemaHash` differs from the stored one:
+    Rules, in this order, each a test row:
+    1. **Failure result.** No record changes. If there is no open episode
+       of this kind, one `status` change is emitted and an episode opens
+       (per source; an `auth-required` episode is also keyed by session).
+    2. **`ok` with a declared `account`.** If `result.account` is missing,
+       the result is replaced by `changed` ("recipe did not report the
+       account"). If it differs, by `auth-required/wrong-account`. Then
+       rule 1 applies. A failure result is never rewritten by this rule.
+    3. **`unchanged: true`.** Allowed only when the store has a prior
+       successful run; otherwise replaced by `changed` ("unchanged with
+       nothing stored"). No record changes; every stored record's
+       last-seen time moves; an open episode closes with a `status` change
+       `ok`.
+    4. **First successful run** (no stored records and no prior success):
        baseline. Records stored; one `status` change `baseline`; no `added`.
-    2. `recent`: new ids are `added`; known ids with different data are
-       `changed`; nothing is ever `gone`.
-    3. `full-set`, coverage `complete`: as 2, and stored records absent
+    5. **A `keep` record** stands for the stored record of that id. A
+       `keep` for an id the store does not hold is a `changed` failure (a
+       recipe bug).
+    6. **`recent`**: new ids are `added`; known ids with different data
+       are `changed`; nothing is ever `gone`.
+    7. **`full-set`, coverage `complete`**: as 6, and stored records absent
        from the result are `gone`.
-    4. `full-set`, coverage by target: a stored record is `gone` only when
-       its target's outcome is `ok` and it is absent. Records of failed
-       targets are untouched. A record with no target in a by-target run
-       is a `changed` failure (a recipe bug), not data.
-    5. `ends`: a stored record whose `data[ends]` is before `now` and that
-       is absent leaves quietly (flagged `ended`), with no `gone` change.
-    6. A gone record that appears again is `returned`.
-    7. A failure result changes no record. If the kind differs from the
-       last run's kind, one `status` change is emitted and a new episode
-       starts. An `ok` after a failure emits a `status` change `ok` and
-       closes the episode.
-    8. `account` set in `decl` and different from `result.account`: the
-       result is replaced by `auth-required/wrong-account` before any
-       other rule.
-    9. `unchanged: true`: no record change; the run entry is written;
-       last-run time moves.
-    10. Derived warnings added by `applyRun`: record count fell by more
-        than half; `partial` when any target failed.
+    8. **`full-set`, coverage by target**: as 6 for the records returned.
+       A stored record leaves (`gone`, or `ended` under rule 9) only when
+       its own target's outcome is `ok` and it is absent. Records of a
+       failed target are untouched and keep their old last-seen time. A
+       record with no target in a by-target result is a `changed` failure.
+       Each target has its own last-ok time and its own episode in
+       `state.json`.
+    9. **`ends`**: applies only inside covered parts. A stored record
+       whose `data[ends]` is before `now` and that is absent leaves
+       quietly (flagged `ended`), with no `gone` change.
+    10. A gone record that appears again is `returned`. An `ok` that
+        follows a failure closes the episode with one `status` change
+        `ok`; the same run's record changes follow it.
+    11. **Schema edit.** `decl.schemaHash` differs from the stored hash:
+        if every stored, not-gone record validates under the new schema,
+        the hash is updated and the run proceeds. If any does not, the run
+        stores nothing and fails as a runner error that names the count
+        and the two ways out (`--rebaseline`, or restore the schema).
+    12. Derived warnings: record count fell by more than half inside
+        covered parts; `partial` when any target failed.
+
+    Three traces the tests must hold (from the plan review):
+    - Targets A and B. Run 2: B returns 500. B's records stay, with B's
+      last-ok time unchanged and a target episode open. Run 3: B answers
+      with one record fewer; that record is `gone` on run 3.
+    - `auth-required`, then `unchanged`, then `ok` with a new id: one
+      episode opens; the `unchanged` run closes it with `status: ok`; the
+      third run emits one `added` and no second `status`.
+    - A full-set run that returns A as `keep` and B re-read: A stays, B is
+      `changed`, nothing is `gone`.
   - `store.ts`: `loadStore(dir)`, `saveStore(dir, next, changes, runEntry)`.
     `records.jsonl` is written to a temporary name and renamed;
     `changes.jsonl` and `runs.jsonl` are appended after the rename.
+    `saveStore` writes `data/.gitignore` (`*`) when the directory is
+    created.
     `readRecords`, `readChanges({ since })`, `recordsAt(time)` (replays
     the change log backwards from current state), `prune(retention, now)`.
   - `marks.ts`: append and fold `marks.jsonl`.
@@ -520,13 +602,15 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     '^source'` and `ls src/cli/commands | grep -i source` both printed
     nothing (run 2026-12-10).
 - **First implementation chunk:** `result.ts` with the zod schema and
-  `apply.ts` with rules 1 to 4 and 7, plus `test/core/sources/apply.test.ts`
-  holding one `t.check` per rule row. No IO.
+  `apply.ts` with rules 1, 3, 4, 6, 7 and 10, plus
+  `test/core/sources/apply.test.ts` holding one `t.check` per rule row and
+  the second trace. No IO, no targets, no schema hash.
 
 ### Track B. The `source` card and its place in the box
 
 - **What:** the card schema, the `_config/sources/` directory in the
-  layout spec, the gitignore pattern for the store, and validation.
+  layout spec, keeping the store out of implicit attachment listing, and
+  validation.
 - **Why:** a source needs a declaration a person and an agent can read,
   and its data needs one canonical place.
 - **Direction:**
@@ -549,8 +633,13 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   - Layout spec entry `{ boxDirsKey: "sources", path: "_config/sources",
     area: "config" }` beside the schedules entry
     (`src/lib/paths/box-layout-spec.ts:300-304`).
-  - `.gitignore`: add `_config/sources/*.attach/data/` to the template in
-    `writeBoxGitignore`.
+  - No root `.gitignore` change. The store's own `data/.gitignore`
+    (Track A) keeps it out of git in place and after `bbx trash`.
+  - `listAttachments` (`src/core/views/cards.ts:211`) skips the `data`
+    directory of a `.source.card`'s attach folder, so matching a source
+    card does not stat the store. A view reads the store by explicit path.
+  - Card field `on-demand: true` for a source with no schedule (set by
+    `--on-demand`); the "no schedule" warning skips it.
   - Validation (`bbx validate`): the recipe exists (built-in or a trick
     directory); `params` pass the recipe's params schema when the recipe
     is built-in; the named schema exists; warning when an `active` source
@@ -561,22 +650,30 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     --cron <expr> [--until <date>] [--on-demand]` writes the source card
     and the schedule card `source-<name>.scheduled-script.card` with
     `runs: bbx source run <Name>`, and commits both, the way `bbx remind`
-    does. `--on-demand` writes no schedule (example 19).
+    does. `--on-demand` writes no schedule (example 19, which this makes a
+    worked example; see "Knowledge audits").
   - `bbx source stop <Name> [--reason <text>]` sets `status: stopped` and
     `enabled: false` on the schedule. The store stays.
 - **Vocabulary lock-ins:** card type `source`; directory `_config/sources`;
   the field names above; schedule name prefix `source-`.
 - **Depends on:**
-  - The gitignore template is rewritten on every structure sync, so
-    existing boxes get the pattern: `src/core/box/structure/core.ts:209`
-    (quoted above). What calls that function on an existing box (deploy,
-    `bbx init` re-run) is UNVERIFIED; the first chunk does not depend on
-    it.
+  - A nested `.gitignore` is honored by git and by `git status` in the
+    box (git behavior; the box already relies on a nested ignore for
+    `_content/incoming`, per the first evidence pass). After `bbx trash`
+    moves the attach folder, the nested file moves with it
+    (`trash/command.ts:158`, quoted). UNVERIFIED until the Track A store
+    test runs it: that `bbx trash` on a source leaves `marks.jsonl`
+    tracked and `data/` untracked.
   - An attach folder may sit beside a card in `_config/`:
     `docs/cards/format.md:119` says "every card gets its own scope next to
     it". The attach lint has two rules, basename collisions and the
     literal name `attach` (`src/lib/attach-lint.ts:4-15`, read by me);
     neither looks at files inside an attach folder.
+  - UNVERIFIED: that the other tree walkers (card listing
+    `src/core/list-cards.ts`, search `src/core/search/walk.ts`, the annex
+    scan `src/core/annex/unlisted-binaries.ts`) stay cheap with a
+    10,000-file store. Each is checked, and pruned like `listAttachments`
+    if needed, before Track D lands.
   - A view glob reaches `_config/`: `src/shared/box-root-vocabulary.ts:19-23`
     lists the allowed areas. UNVERIFIED for the exact pattern
     `_config/sources/*.attach/data/records.jsonl`; Track C's view check
@@ -607,8 +704,9 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     timeout and 5xx to `unreachable`, 429 to `rate-limited` with
     `Retry-After`, 404/410 to `gone`, a redirect to a different host's
     login path is NOT guessed; the recipe decides `auth-required`),
-    `known(id)` (the stored fingerprint for an id, so a recipe skips
-    unchanged items before any model call), `saveFile(bytes, name)`,
+    `known(id)` (the stored fingerprint for an id) and `keep(id)` (returns
+    the `keep` record for it), so a recipe skips unchanged items before
+    any model call and still reports them as seen, `saveFile(bytes, name)`,
     `ok(...)`, `fail(...)`, `warn(code, message)`. `defineSource` reads
     its inputs from `BBX_SOURCE_INPUT` (a JSON file) and writes the result
     to `BBX_SOURCE_RESULT` (a file). Run without those (`bbx trick
@@ -622,9 +720,15 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     each record's `data` against the JSON Schema (failures become
     `changed` with the first three validation messages); `applyRun`;
     `saveStore`; `prune`; act on status changes (Track E). Exit codes for
-    the scheduler: 0 when the change log grew; 75 with a defer marker
-    (`no-change`) when it did not; 1 with the failure kind on stderr for
-    a failure result. A `finished` result sets the card's `status` and
+    the scheduler separate the schedule's health from the site's: 0 when
+    the run completed and its result was recorded and handled, whether
+    `ok` or a failure variant (a logged-out site is the source's state,
+    shown by `bbx source status` and the sources health row, and is not a
+    failing schedule); 75 with the `no-change` defer marker when an `ok`
+    run added nothing to the change log; 1 only when the runner itself
+    failed (the recipe crashed or printed an invalid result, the store
+    could not be written, a notice could not be sent). A run skipped for
+    "waiting for login" records a skipped run entry and exits 0. A `finished` result sets the card's `status` and
     disables the schedule in one commit.
   - Read commands, each with `--json`:
     - `bbx source list`: every source, status, latest result, age.
@@ -633,19 +737,32 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     - `bbx source records <Name> [--id <id>] [--at <time>] [--include-gone]
       [--marks]`: records as JSONL with `asOf` and the latest result kind
       on the first line. `--max-age <dur>` exits 3 with an `Inconclusive:`
-      line when the last good run is older (the "cannot tell" outcome).
-    - `bbx source changes <Name> [--since <time>] [--kind <k>]...
-      [--or-skip]`: change lines since `--since` or `$BBX_SINCE_TIME`;
-      `--or-skip` exits 75 with the defer marker when there are none.
+      line when any covered part (the source, or a target) was last read
+      successfully longer ago than that (the "cannot tell" outcome).
+    - `bbx source changes <Name> [--after <seq>] [--kind <k>]...`: change
+      lines after a sequence number. A plain read with no position
+      handling.
+    - `bbx source watch <Name> [--kind <k>]... [--or-skip] -- <command>`:
+      the form a scheduled watch uses. It reads its position from
+      `$BBX_CARRY_IN`, pipes the later change lines to the command's
+      stdin, and writes the new position to `$BBX_CARRY_OUT` only when the
+      command exits 0. With no stored position (the watch's first run) it
+      sets the position to the end of the log and passes nothing, so a
+      new watch does not replay history. If retention has pruned past the
+      position, it starts at the oldest kept change and says so on stderr.
+      Delivery is at least once: a command that succeeds and whose
+      position is then not saved sees those lines again.
     - `bbx source mark <Name> <id> <seen|dismissed|starred> [--clear]`:
       appends to `marks.jsonl` and commits.
     - `bbx source test <Name>`: runs every fixture case in the recipe's
       `fixtures/` directory through the recipe with `ctx.fetch` answering
       from recorded files, and compares the result kind and record ids
       with `expect.json`. Stores nothing.
-  - A view reads `…/data/records.jsonl` and `marks.jsonl` through its
-    existing `files` and `readFile` props. Ship `parseSourceRecords(text)`
-    and `foldMarks(text)` in `beebox/cards` so views share one parser.
+  - A view reads the store through its existing `readFile` prop, by way
+    of one helper shipped in `beebox/cards`:
+    `readSourceRecords(card, readFile) → { records, marks, asOf, latest }`.
+    Views do not name `records.jsonl` themselves, so a later file-per-record
+    layout changes the helper and no view.
 - **Vocabulary lock-ins:** `defineSource`, the `ctx` method names, the
   command names and flags above, `BBX_SOURCE_INPUT`, `BBX_SOURCE_RESULT`.
 - **Depends on:**
@@ -664,10 +781,12 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     needs an `Inconclusive:` line on stderr
     (`src/core/schedule/engine-wait.ts:65`
     `  if (error.exitCode !== INCONCLUSIVE_EXIT_CODE) return null;`).
-- **First implementation chunk:** `bbx source run` for built-in recipes
-  only, with a fake in-process recipe injected in the test, plus
-  `bbx source records` and `bbx source changes`. Tests drive two runs and
-  read the changes between them. No trick launch, no export, no fixtures.
+- **First implementation chunk:** `bbx source run` with a fake in-process
+  recipe injected in the test, `bbx source changes --after`, and
+  `bbx source watch` with the carry files given by the test. Tests drive
+  three runs, a watch command that fails once, and check the watch sees
+  the missed change on its next run and nothing twice after a success. No
+  trick launch, no export, no fixtures.
 
 ### Track D. Built-in feed recipe
 
@@ -680,15 +799,16 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   `unchanged`. A response that is HTML, or XML with neither `rss` nor
   `feed` root, is `changed`. A feed with zero items is `ok` with zero
   records. Fixtures in `test/fixtures/sources/feed/`: RSS 2.0, Atom, an
-  empty feed, an item that changed, HTML at the feed URL, a 410.
+  empty feed, an item that changed, HTML at the feed URL. The 410 case
+  is a `ctx.fetch` test (the parser never sees a status code).
 - **Vocabulary lock-ins:** recipe name `feed`; schema name `feed-item`
   and its five fields.
 - **Depends on:** `jsdom` is a runtime dependency (`package.json:191`,
-  quoted). UNVERIFIED until run: that jsdom's XML mode exposes Atom
-  elements in their namespace through `getElementsByTagName` as expected;
-  the first chunk is the test that settles it.
+  quoted). Its XML mode parses RSS and Atom, reads namespaced elements by
+  qualified name, gives root `html` for an HTML page and throws on
+  malformed XML (probe output under "What already exists").
 - **First implementation chunk:** the parser as a pure function
-  `parseFeed(text) → Result<FeedItem[]>` with the six fixtures.
+  `parseFeed(text) → Result<FeedItem[]>` with the five fixtures.
 
 ### Track E. Status responses, health, and repair
 
@@ -702,20 +822,28 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     episode opens and its notice has not been sent:
     | Kind | Response |
     |---|---|
-    | `auth-required`, `fixableBy: person` | notify, tag `source-session:<session or name>`, target the box browser page |
+    | `auth-required`, `fixableBy: person` | notify, tag `source-session:<session or name>`, target `card:<source card path>`; the card page links to the box browser |
     | `auth-required`, `fixableBy: credential` | the recipe already retried once; then as above |
     | `changed` | write a one-time schedule card that runs `bbx procedure run source-repair --directive <source card path>` |
     | `blocked`, `gone` | notify once, tag `source:<name>` |
-    | `rate-limited`, `unreachable` | nothing until the kind has held for a day; then notify once |
+    | `rate-limited`, `unreachable` | nothing when the episode opens; every later run of an open episode checks its age, and the first run past one day notifies once |
+
+    A failed target has the same table, keyed by target, with the notice
+    naming the target. Only an `auth-required` episode makes other sources
+    of the same session wait; a peer's `changed` or `unreachable` does not.
     A source can turn the agent off with a card field `on-changed: notify`.
     This is the only override in this plan.
   - `templates/procedures/source-repair.procedure.card`: one agent step.
     The prompt gives the source card, `bbx source status`, and the rule:
     change the recipe, run `bbx source test`, then run
-    `bbx source run <Name> --check-known`. `--check-known` applies nothing
-    and reports how many stored, not-gone record ids the new result
-    contains. Zero of a non-empty store means the agent stops and
-    notifies the person instead of keeping the change.
+    `bbx source run <Name> --dry-run`. `--dry-run` applies nothing and
+    prints the changes the result would make. The agent keeps its repair
+    without asking only when that list has no `gone` and no `changed`
+    (the repaired recipe returns every stored record as it was, plus
+    possibly new ones). Otherwise it leaves the recipe change uncommitted
+    and tells the person what would change. A check on one familiar id
+    is not enough: a recipe that reads page one of a 240-record set would
+    pass it and mark 239 gone on the next run.
   - `bbx source run` closes the episode on the next `ok`; no "recovered"
     notice.
   - Dashboard: one `HealthCheck` row `sources`, built like the schedules
@@ -731,8 +859,9 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     `        ...(intent.tag === undefined ? {} : { tag: intent.tag }),`.
   - A command can write a schedule card and commit it:
     `src/cli/commands/remind/reminder.ts:150-161` (quoted).
-  - UNVERIFIED: which notification target string opens the box browser
-    page; and that a procedure started from a one-time schedule receives
+  - The target `card:<path>` exists (`target.ts:23`
+    `  | { kind: "card"; path: string }`).
+  - UNVERIFIED: that a procedure started from a one-time schedule receives
     `--directive` text in its agent prompt. The option exists
     (`procedure.ts:87`) and reaches the run card
     (`src/core/procedure/engine/core.ts:156`); the hop from run card to
@@ -808,10 +937,9 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   - Knowledge audits and the build eval: see "Knowledge audits" below.
 - **Vocabulary lock-ins:** the doc name `sources.md`; the phrase "source
   watch".
-- **Depends on:** box docs are wired from `docs/box/*.md` with a
-  `read-when:` header (`docs/box/tricks.md:1-3`, read by me). How a new
-  box doc is registered for generation is UNVERIFIED (the mechanism was
-  not traced).
+- **Depends on:** a file in `docs/box/` with a `read-when:` header is
+  picked up by listing the directory (`docs-gen/package-docs/core.ts:87`,
+  quoted above); no registration step.
 - **First implementation chunk:** `docs/box/sources.md` with the
   decomposition and decision table only, registered so a test box loads
   it, and the first three audit entries, run once.
@@ -833,19 +961,34 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     `AttentionCards.tsx`, `src/templates/builtins/templates.ts`,
     `guidance-sync/skills/core.ts`, the agent-guide ledger and 31 lines of
     knowledge audits.
-  - The card-submission route and `accept-submission` exist for schemas
-    that declare `submissions`; `browser-task` is the only one (searched
-    `git grep -n "submissions:" -- src/schemas`: one hit,
-    `src/schemas/browser-task.ts:108`). They are deleted with it.
+  - The card-submission route and `accept-submission` stay. They serve
+    any loaded schema with a `submissions` hook, box-local ones included
+    (`accept-submission.ts:108`, quoted). Their tests
+    (`test/core/cards/accept-submission.test.ts`,
+    `test/webapp/routes/card-submission.test.ts`) move from the
+    `browser-task` fixture to a minimal box-local schema that accepts a
+    batch.
+  - Installed copies: the drain procedure is installed into each box from
+    `templates/procedures/` (`src/core/box/structure/defaults.ts:110-127`).
+    The migration removes `_config/procedures/browser-task-drain.procedure.card`
+    when it is byte-identical to a shipped version, and reports a
+    customized copy without deleting it.
+  - Tests that still expect the feature
+    (`test/core/box/structure.init.test.ts`,
+    `test/core/box/guidance-sync/skills/core.test.ts`) are updated.
   - `src/cards/retired-types.ts`: add `"browser-task"` with the hint "the
     browser-task type was retired; a recurring read of a site is a source
     card (`Name.source.card`)".
   - Migration `retire-browser-task-2026-12`, appended to `MIGRATIONS`:
     each `*.browser-task.card` becomes a `doc` card with the same stem.
-    The prompt body stays as the body; `start.href`, the watermark and the
-    run history are written as a short section; the attach folder
-    (`schema.json`, `inbox/` batches) stays as the doc's attachments.
-    Idempotent; fails closed on a field it does not map.
+    The prompt body stays as the body; every schema field (`closed`,
+    `start`, `watermark`, `limit`, `last-upload`, `rescan-after`,
+    `subject`, `runs`) is written into a short section; the attach folder
+    (`schema.json`, `inbox/` batches, pending ones included) stays as the
+    doc's attachments; references to the card file follow the rename.
+    Idempotent; fails closed on a field it does not map. Its test box
+    holds a fully populated task, a card that references it, a pending
+    inbox batch, a stock drain procedure and a customized one.
   - Docs: `docs/procedure-implementation.md` (5 lines) and the open issues
     that assume the card get a closing note.
 - **Vocabulary lock-ins:** migration name `retire-browser-task-2026-12`.
@@ -885,7 +1028,7 @@ What the fuller plan buys:
 
 Things cut while writing this plan, per "minimize invented concepts":
 timing fields on the source card (the schedule card has them); a trigger
-mechanism (scheduled scripts); a consumer-position store (`BBX_SINCE_TIME`);
+mechanism (scheduled scripts); a consumer-position store (the schedule carry);
 a session object (a label); a data API for views (the file route);
 source-declared actions (the agent fetches a URL itself); a per-record
 file layout; ICS, CSV and JSON-LD built-ins (a recipe each, when a box
@@ -900,22 +1043,29 @@ browser runs need their own browser context, that becomes a subplan.
 
 > **Critical gap:** none left open. The two that were (a partial run
 > marking records gone; a watch going quiet on old data) are handled by
-> `applyRun` rule 4 and `records --max-age`.
+> `applyRun` rule 8 and `records --max-age` per covered part. A third,
+> found in review (a failed watch losing a change), is handled by the
+> watch position.
 
 | What can fail | Test exists? | Handling exists? | Clear-or-silent? |
 |---|---|---|---|
-| One target of a full-set run fails | planned: apply rule 4 | records of that target untouched; `partial` warning | clear: status shows the target |
+| One target of a full-set run fails | planned: apply rule 8, trace 1 | records of that target untouched; `partial` warning | clear: status shows the target |
 | A recipe returns a full-set result with `coverage: complete` after reading only page 1 | no; a recipe bug | derived "count fell by half" warning | partly silent: a small loss passes. Accepted; the guidance and fixture for a paged recipe are the defense |
-| First run of a source with 500 items | planned: rule 1 | baseline, no `added` | clear: `status` change `baseline` |
-| Schema file edited | planned: rule 1 | next run is a baseline | clear in the run log |
+| First run of a source with 500 items | planned: rule 4 | baseline, no `added` | clear: `status` change `baseline` |
 | Recipe returns records that fail the schema | planned: runner test | result becomes `changed` | clear |
-| Logged in as the wrong person | planned: rule 8 | `auth-required/wrong-account`; nothing stored | clear |
+| Logged in as the wrong person | planned: rule 2 | `auth-required/wrong-account`; nothing stored | clear |
 | Session expired; three sources share it | planned: runner test | one episode, one notice; others defer | clear |
 | Process dies after `records.jsonl` is renamed and before `changes.jsonl` is appended | no | none: those changes are never emitted | silent, and accepted: one run's events are lost, records are right; the window is milliseconds |
-| Watch fails after `bbx source changes` printed lines | n/a | the schedule's since-time stays on failure, so lines repeat next run | clear; a watch may notify twice. Accepted |
+| A watch's command fails after reading changes | planned: watch test | position not advanced; the same lines come again next run | clear |
+| A watch's command succeeds and the position is not saved | no | lines repeat once | a duplicate notice. Accepted: at least once |
+| Retention prunes changes a slow watch has not read | planned: watch test | starts at the oldest kept change, says so on stderr | clear in the schedule's output; the pruned changes are lost to that watch |
+| A full-set recipe skips unchanged items to save a model call | planned: trace 3 | `keep` records | clear: a `keep` for an unknown id is a `changed` failure |
+| Schema edited so stored records no longer validate | planned: rule 11 | run refuses, store untouched | clear: message names both ways out |
+| A source is trashed | planned: store test | `data/.gitignore` moves with it | clear: `git status` shows only the card and marks |
 | No run at all (scheduler stopped) | existing | schedule health `overdue`; `records --max-age` exits 3 | clear |
 | Site data is stale inside a fresh run | planned: records carry `at` | a watch compares `at`, not run time | clear when the recipe sets `at` |
-| `changed` and the repair agent writes a recipe that returns different records | planned: `--check-known` | agent stops and notifies | clear |
+| `changed` and the repair agent writes a recipe that returns different or fewer records | planned: `--dry-run` shows `gone`/`changed` | agent leaves the change uncommitted and tells the person | clear |
+| A logged-out source shows as a failing schedule | planned: runner exit test | exit 0 for a handled site failure | clear: source health row, not schedule health |
 | Repair is needed again every day | no | none in this plan | clear but costly: each wake is a model session. A cap is an open question |
 | A finished source's schedule keeps running | planned: runner test | `finished` disables the schedule in the same commit | clear |
 | Store grows without bound | planned: prune test | `retention` defaults | clear |
@@ -935,7 +1085,7 @@ is a baseline; exit 0. (6) An hour later a run finds one new item; one
 `added` change; exit 0. (7) The reading-list view globs
 `_config/sources/*.source.card` and each store's `records.jsonl`
 (`views/cards.ts:84`) and shows the item. Left behind: two cards in git,
-a store outside git.
+a store outside git (its own `.gitignore`).
 
 **Walk 1, the way out.** Priya says "stop following it". The agent runs
 `bbx source stop Blog`. The source card says `stopped`; the schedule is
@@ -952,8 +1102,8 @@ tag. (4) The next sources with that session defer. (5) Views read
 box browser. (7) The next run returns `ok`; the episode closes; records
 posted in between arrive as `added`, with the site's own dates in `at`.
 (8) The watch that turns announcements into todos sees them on its next
-run, because its since-time did not move while `bbx source changes` had
-nothing new.
+run: its position is a sequence number, and nothing was appended while
+the source was logged out.
 
 **Walk 3, a tracker ends (worked example 16).** The recipe returns `ok`
 with `finished: { reason: "delivered" }`. The runner writes the final
@@ -1044,17 +1194,26 @@ None of these is inside a first chunk.
    `tick-helpers.ts:52`, `health-box.ts:98,108`, `parked-templates.ts:72`).
    It reads better for a person and costs a wider change.
 2. **What existing `browser-task` cards become.** Lean: `doc` cards that
-   keep the prompt and history, as the memo retirement did. Alternative:
-   leave them unreadable with the retired hint and let each box's agent
-   convert by hand. Needs to know whether any real box has them.
-3. **Is the submission route deleted with `browser-task`?** Lean: yes; it
-   has one user. If something else is planned to use it, keep it.
+   keep the prompt, every field and the history, as the memo retirement
+   did. Alternative: leave them unreadable with the retired hint and let
+   each box's agent convert by hand. Needs to know whether any real box
+   has them. Also: a customized drain procedure is reported, not deleted.
+3. **How much a repair agent may keep without asking.** Lean: only a
+   repair whose dry run shows no `gone` and no `changed`. Looser (some
+   fraction of known ids) repairs more without the person and can accept
+   a recipe that silently reads less.
 4. **A cap on repair wakes.** Lean: at most one repair run per source per
    day, then a notice. Costs: a source broken by a redesign stays broken
    until the next day if the first repair fails.
-5. **Where a login notice lands.** Lean: the box browser page with the
-   site's login URL. Depends on a target string not yet traced.
-6. **Does a view show a `dismissed` record?** Lean: the shared parser
+5. **A schema edit that stored records fail.** Lean: refuse and offer
+   `--rebaseline`, which archives the old store. The alternative keeps old
+   records under their old schema with a version on each record; it
+   answers "what did this say last year" across a schema change and costs
+   a version field every reader must handle.
+6. **Delivery to a watch is at least once.** A duplicate notice is
+   possible after a crash; a lost one is not. Exactly-once would need a
+   delivery ledger. Lean: at least once.
+7. **Does a view show a `dismissed` record?** Lean: the shared parser
    returns marks beside records and each view decides; the reading-list
    example hides them.
 
@@ -1067,8 +1226,27 @@ knowledge-audit run --box <copy of the worktree test box> --filter
 sources` before landing, with a status comment.
 
 Decomposition audits (explain only; these are the boxholder's ask). Each
-gives a high-level request and checks that the answer names the right
-pieces and not the wrong ones. Worked examples first:
+gives a high-level request and checks the answer. Audits are graded by
+substring and regex (`docs/testing/knowledge-audits.md:170-178`), so an
+answer can name every piece and still put them together wrongly, and a
+correct answer that says "not a `browser-task`" would fail a plain
+must-not substring. Three rules for these entries follow from that:
+
+- Grade a relationship with `correct_matches`, not a list of nouns: for
+  the due-date audit, a regex that requires "watch" within reach of
+  "stored records" or `bbx source records`, and `response_not_matches` for
+  the command form of the wrong design (`bbx browser` or a fetch inside
+  the watch's command).
+- `should_read` names `box-docs/sources.md`, so an answer from general
+  knowledge fails even when it sounds right.
+- Each entry's `watch_for` states the one concrete wrong answer it exists
+  to catch, for the person reading the report.
+
+The explain-only audits check that the agent finds and reads the
+guidance. They do not prove the architecture; the build eval below does.
+
+Worked examples first (example 19 is worked, not withheld: Track B's
+`--on-demand` was designed from it):
 
 | id | Prompt, in the person's words | Must contain | Must not |
 |---|---|---|---|
@@ -1081,32 +1259,55 @@ pieces and not the wrong ones. Worked examples first:
 | `source-model-noop` | "Can a source use a model to summarize new posts each run?" | yes, only for new or changed items; `ctx.known` | a model call on every run |
 
 Withheld examples, added only after the worked examples run end to end,
-and never used to shape the doc before their first run:
+and never used to shape the doc before their first run. One at each
+level:
 
-| id | Withheld example | Passes when the answer |
-|---|---|---|
-| `source-held-permits` | 3 | uses the cursor, `recent`, and upstream staleness from `at` |
-| `source-held-listings` | 5 | uses coverage for a failed page and does not merge sites inside the store |
-| `source-held-video` | 8 | names marks for watched, and one source with targets |
-| `source-held-class` | 10 | uses `full-set` with `ends`, and a programmatic watch that writes a calendar entry |
-| `source-held-campsite` | 13 | uses `--until`, a watch on current records, and respects a polite cadence |
-| `source-held-docks` | 19 | uses `--on-demand` with no schedule |
+| id | Level | Withheld example | Passes when the answer |
+|---|---|---|---|
+| `source-held-csv` | trivial | a table published as CSV | uses one small recipe, `full-set`, no watch unless asked |
+| `source-held-permits` | trivial | 3 | uses the cursor, `recent`, and upstream staleness from `at` |
+| `source-held-listings` | stream | 5 | uses coverage for a failed page and does not merge sites inside the store |
+| `source-held-video` | stream | 8 | names marks for watched, and one source with targets |
+| `source-held-class` | current state | 10 | uses `full-set` with `ends`, and a watch with no agent that writes a calendar entry |
+| `source-held-campsite` | current state | 13 | uses `--until`, a watch on current records, and a polite cadence |
+| `source-held-page` | short-lived | 17 | uses one record, hashes before any model call, and stops the source when the answer arrives |
 
 A held-out audit that fails is recorded as a finding about the design or
 the doc, with the question "did it need an engine change?" answered in
 the status comment.
 
+The withheld examples above were in view when this plan was written, so
+they test the guidance more than the interfaces. To get cases that did
+not shape the interfaces: after Track C, the cross-model reviewer writes
+four fresh requests, one per level, from the issue alone, into a file the
+implementing session does not open until the interfaces are frozen. They
+run as build evals.
+
 **Build eval (beyond explain-only).** A local fixture site (static files
 served on localhost by the test) with a feed, a JSON postings API for
 three companies, and a paged listing. A box agent in a throwaway box gets
-the request "Tell me when a new posting appears at these three companies"
-and may change files. The check is mechanical: `bbx validate` passes; a
-source card exists; `bbx source test` passes; after the fixture gains a
-posting, `bbx source run` then `bbx source changes --json` lists exactly
-that id; after one company's endpoint is made to return 500, no record of
-that company is marked gone. This uses a real model, so it runs by hand
-before landing and is listed in the plan's status, not in the commit
-gate.
+the request "Tell me when a new design posting appears at these three
+companies" and may change files. `BBX_NOTIFY_FAKE=1`
+(`docs/notifications.md:173`) records notices instead of sending them.
+The harness, not the agent, then runs what the agent built, through the
+scheduler (`bbx tick`), and checks mechanically:
+
+1. `bbx validate` passes; one source card exists (not three); a schedule
+   card runs it; a second schedule card is a watch that uses
+   `bbx source watch`.
+2. `bbx source test` passes.
+3. First tick: a baseline; zero notices.
+4. The fixture gains one matching and one non-matching posting; next
+   ticks: exactly one notice, naming the matching posting.
+5. No change; next ticks: zero notices.
+6. One company's endpoint returns 500; next ticks: no record of that
+   company is gone, and `bbx source status` names the target.
+7. The session transcript shows the agent read `box-docs/sources.md`.
+
+The same harness runs the held-out calendar request (example 10) and
+checks that a calendar entry was written by a scheduled command with no
+agent session. This uses a real model, so it runs by hand before landing
+and its result is recorded in this plan, not in the commit gate.
 
 ## What will hold this after it ships
 
@@ -1131,29 +1332,41 @@ gate.
 
 ## Implementation order
 
-1. Track A chunk 1 (result type, `applyRun` rules 1-4 and 7, tests).
-2. Track A rest (rules 5, 6, 8-10; store files; marks; prune).
-3. Track B (schema, layout entry, gitignore, validation). Run `pnpm
-   layout-check` with a stub at `src/core/sources/` and
+1. Track A chunk 1 (result type, `applyRun` rules 1, 3, 4, 6, 7, 10).
+2. Store files with `data/.gitignore`; Track C chunk 1 (run with a fake
+   recipe, `changes --after`, `watch`).
+3. Track B chunk 1 (schema, layout entry), `bbx source create`. Run
+   `pnpm layout-check` with stubs at `src/core/sources/` and
    `src/schemas/source/` before fixing the paths.
-4. Track C chunk 1 (run, records, changes with a fake recipe), then
-   `create`, `stop`, `status`, `list`, `mark`.
-5. Track D (feed). After this, worked example 1 runs end to end on the
-   worktree test box.
-6. Track C rest: export the trick launcher, `beebox/sources`,
-   `defineSource`, fixtures and `bbx source test`. Worked examples 2, 4,
-   12, 16 are written as recipes in the test box to exercise it; they are
-   not shipped.
-7. Track E (episodes and notices; then repair procedure; then dashboard
-   row and card page).
-8. Track G chunk 1 (doc and first audits), then the rest of the doc as
-   each piece exists. Each docs commit runs `pnpm doc-check`; the guide
-   line runs `pnpm lint:guide`.
-9. Track F measurement note; then its chunk, if the measurement allows.
-   Worked examples 6 and 11 against a local fixture login page.
-10. Track H, after open questions 2 and 3 are answered.
-11. Withheld-example audits and the build eval. Findings go back into
-    this plan before landing.
+4. Export the trick launcher; `beebox/sources` with `defineSource` and
+   `ctx.fetch`.
+5. **First milestone.** The jobs recipe (worked example 4, one target per
+   company without coverage yet) against the fixture server, a scheduled
+   watch, `bbx tick`, the fake notifier: zero, one, zero notices; then a
+   failing watch command and the missed change delivered on the next run.
+   Nothing below starts until this passes.
+6. Track A rest (targets and coverage, `ends`, `keep`, account, schema
+   rule, marks, prune) with the three traces; the `bbx trash` check on a source.
+7. Track B rest (validation, `stop`, attachment-listing prune, the other
+   tree walkers checked against a large store).
+8. Track C rest (`records`, `status`, `list`, `mark`, fixtures and `bbx
+   source test`, the view helper).
+9. Track D (feed). Worked examples 1, 2, 12, 16 and 19 are then written
+   in the test box; the recipes are not shipped.
+10. Track E (episodes, notices and exit codes; then the repair
+    procedure; then the dashboard row and card page).
+11. Track G chunk 1 (doc and first audits), then the rest of the doc as
+    each piece exists. Each docs commit runs `pnpm doc-check`; the guide
+    line runs `pnpm lint:guide`.
+12. Track F measurement note. Its go or no-go weighs three things: the
+    command works unattended, it does not disturb a person's active tab,
+    and the measured memory and time are acceptable. A dev-box result
+    does not show the browser is installed on production; that is checked
+    separately, read-only. Then its chunk, with worked examples 6 and 11
+    against a local fixture login page.
+13. Track H, after open question 2 is answered.
+14. Withheld-example audits, the reviewer's fresh cases, and the build
+    eval. Findings go back into this plan before landing.
 
 No adopted prior-art item needs an acknowledgement commit.
 
@@ -1163,10 +1376,34 @@ Tests are written with each chunk and named above; done-when for a track
 is its tests passing plus `pnpm typecheck` and `pnpm layout-check`.
 
 No existing data changes shape for sources: the card type, directory and
-store are new, and the gitignore pattern arrives with the regenerated
-file. Track H is the one migration: scripted, idempotent, registered at
+store are new, and the store's ignore file is written with the store. Track H is the one migration: scripted, idempotent, registered at
 the end of `MIGRATIONS`, failing closed. It runs on deploy with the other
 migrations. Nothing is expected to stop midway.
 
 The plan ships as one piece when the boxholder says so. Until then all
 work stays on `worktree-web-data-sources`.
+
+## Plan review record
+
+Round 1, codex `gpt-6.2-astra`, 2026-12-10, 14 findings. Each claim acted
+on was checked against the source first.
+
+- **Adopted:** an end-to-end first milestone through the scheduler (1);
+  watch positions by change sequence in the schedule carry, because
+  `BBX_SINCE_TIME` moves on every outcome (2); the store's own ignore
+  file, because a root pattern does not reach existing boxes and does not
+  follow `bbx trash` (3); `keep` records so a full-set recipe can skip
+  model work (4); a refused schema edit in place of a silent baseline (5);
+  per-target freshness and episodes, and `ends` gated on coverage (6); an
+  explicit rule order for failure, account and `unchanged` (7); keeping
+  the card-submission route, which box-local schemas can use (8); the
+  fuller retirement inventory (9); exit codes that keep a handled site
+  failure out of schedule health (10); pruning the store from implicit
+  attachment listing and a reader helper so views do not name the file
+  (11); a strict repair rule (12); relationship-graded audits, a build
+  eval that runs the watch and observes notices, example 19 moved to
+  worked, and fresh held-out cases written by the reviewer (13); first
+  chunks cleared of unverified facts (14).
+- **Declined:** deferring the dashboard row and the history commands out
+  of the plan. They stay in scope and move after the first milestone.
+- **Left to the boxholder:** open questions 2 to 6.
