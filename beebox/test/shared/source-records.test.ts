@@ -12,8 +12,19 @@ const CARD = { path: "_config/sources/Garden.source.card" };
 const line = (value: unknown) => `${JSON.stringify(value)}\n`;
 
 /** A `readFile` over an in-memory file map; a missing path rejects, as the view's reader does. */
-function reader(files: Record<string, string>): (path: string) => Promise<string> {
-  return (path) => (path in files ? Promise.resolve(files[path] ?? "") : Promise.reject(new Error(`404 ${path}`)));
+class FetchFailedError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+    this.name = "FetchFailedError";
+  }
+}
+
+function reader(files: Record<string, string | number>): (path: string) => Promise<string> {
+  return (path) => {
+    const file = files[path];
+    if (typeof file === "string") return Promise.resolve(file);
+    return Promise.reject(new FetchFailedError(file ?? 404));
+  };
 }
 
 void test("records come with marks; a record that left the site is omitted", async (t) => {
@@ -34,6 +45,7 @@ void test("records come with marks; a record that left the site is omitted", asy
     asOf: "2026-03-05T10:00:00.000Z",
     latest: "ok",
     failing: null,
+    targets: {},
     records: [
       { id: "p1", data: { title: "Saving tomato seed" }, at: "2026-03-03T09:30:00.000Z", firstSeen: "2026-03-03T10:00:00.000Z", lastSeen: "2026-03-05T10:00:00.000Z", marks: ["seen"] },
       { id: "p2", data: { title: "Frost dates" }, firstSeen: "2026-03-01T10:00:00.000Z", lastSeen: "2026-03-05T10:00:00.000Z", marks: ["starred"] },
@@ -54,7 +66,30 @@ void test("a failing source keeps its records and says since when; a source that
     asOf: "2026-03-03T10:00:00.000Z",
     latest: "auth-required",
     failing: { kind: "auth-required", since: "2026-03-04T10:00:00.000Z" },
+    targets: {},
     records: [{ id: "p1", data: 1, firstSeen: "a", lastSeen: "b", marks: [] }],
   });
-  t.check(await readSourceRecords(CARD, reader({})), { records: [], asOf: null, latest: null, failing: null });
+  t.check(await readSourceRecords(CARD, reader({})), { records: [], asOf: null, latest: null, failing: null, targets: {} });
+});
+
+void test("a read that fails is an error, not an empty fresh source; a failing target shows beside a fresh source", async (t) => {
+  const state = JSON.stringify({
+    lastOk: "2026-03-05T10:00:00.000Z",
+    latest: { kind: "ok" },
+    targets: {
+      acme: { lastOk: "2026-03-05T10:00:00.000Z" },
+      globex: { lastOk: "2026-03-01T10:00:00.000Z", episode: { failure: { kind: "unreachable", detail: "HTTP 500" }, since: "2026-03-02T10:00:00.000Z" } },
+      retired: { lastOk: "2026-02-01T10:00:00.000Z", unreportedSince: "2026-02-02T10:00:00.000Z" },
+    },
+  });
+  // The records file answers HTTP 500 while the state file reads: the view must not show "no records, read today".
+  await t.check(
+    readSourceRecords(CARD, reader({ "_config/sources/Garden.attach/data/records.jsonl": 500, "_config/sources/Garden.attach/data/state.json": state })).catch((e: unknown) => (e instanceof Error ? e.message : String(e))),
+    "HTTP 500",
+  );
+  const read = await readSourceRecords(CARD, reader({ "_config/sources/Garden.attach/data/state.json": state }));
+  t.check(read.targets, {
+    acme: { asOf: "2026-03-05T10:00:00.000Z", failing: null },
+    globex: { asOf: "2026-03-01T10:00:00.000Z", failing: { kind: "unreachable", since: "2026-03-02T10:00:00.000Z" } },
+  });
 });

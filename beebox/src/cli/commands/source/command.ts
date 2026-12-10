@@ -82,7 +82,8 @@ sourceCommand
 sourceCommand
   .command("test <name>")
   .description("Run the source's recipe against its recorded responses (fixtures/<case>/); stores nothing")
-  .action((name: string) => finish((boxRoot) => runSourceTest(boxRoot, { name })));
+  .option("--recipe <recipe>", "Test this recipe (a repair candidate) with the source's params, in place of the card's")
+  .action((name: string, options: { recipe?: string }) => finish((boxRoot) => runSourceTest(boxRoot, { name, recipe: options.recipe })));
 
 sourceCommand
   .command("list")

@@ -35,7 +35,8 @@ export interface SourceSummary {
   lastAttempt?: string;
   /** The open episode: the source as a whole is failing. */
   failing?: Failing;
-  targets: Record<string, { lastOk?: string; failing?: Failing }>;
+  /** Per target. `unreportedSince`: the recipe stopped reading it then; its records are kept. */
+  targets: Record<string, { lastOk?: string; failing?: Failing; unreportedSince?: string }>;
   counts: { active: number; gone: number };
   /** The latest runs, newest first. */
   runs: RunEntry[];
@@ -55,7 +56,9 @@ export async function summarizeSource(boxRoot: string, name: string): Promise<So
   const { meta, records } = await loadStore(source.paths.storeDir);
   const targets: SourceSummary["targets"] = {};
   for (const [target, state] of Object.entries(meta.targets)) {
-    targets[target] = { ...(state.lastOk === undefined ? {} : { lastOk: state.lastOk }), ...failingOf(state.episode) };
+    targets[target] = state.unreportedSince === undefined
+      ? { ...(state.lastOk === undefined ? {} : { lastOk: state.lastOk }), ...failingOf(state.episode) }
+      : { ...(state.lastOk === undefined ? {} : { lastOk: state.lastOk }), unreportedSince: state.unreportedSince };
   }
   const gone = records.filter((r) => r.gone !== undefined).length;
   const { fields } = source;
@@ -63,7 +66,7 @@ export async function summarizeSource(boxRoot: string, name: string): Promise<So
     name,
     cardRel: source.paths.cardRel,
     status: source.status,
-    ...(fields["status-reason"] === undefined ? {} : { statusReason: fields["status-reason"] }),
+    ...(fields["operating-reason"] === undefined ? {} : { statusReason: fields["operating-reason"] }),
     recipe: fields.recipe,
     ...(fields.session === undefined ? {} : { session: fields.session }),
     onDemand: fields["on-demand"] === true,

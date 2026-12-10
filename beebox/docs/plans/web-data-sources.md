@@ -1491,6 +1491,49 @@ scheduler.
 - **The drain procedure is matched by hash,** since its template is
   deleted with the type (four shipped versions).
 
+- **The card field is `operating`, not `status`.** `status` is a reserved
+  card field name (`src/cards/reserved-fields.ts`); its message asks for a
+  specifically named enum. `operating: active | stopped | finished | gone`
+  and `operating-reason`. Where this plan says "status" of a source card,
+  read `operating`.
+
+**Changed after the code review (codex `gpt-6.2-astra`, 2026-12-10, 14
+findings; each checked against the source, all 14 real):**
+
+- The state file is written last and a load never reuses a sequence
+  number, so a watch that reads "the log ends at N" finds every change up
+  to N (finding 1).
+- Notices go through the box server from a scheduled run, as `bbx notify`
+  does; a scheduled child holds no push keys (2).
+- Validators are remembered only for a result the run accepted; a dry run
+  sends none and saves files to a scratch directory (3, 5).
+- Each repair wake has its own schedule card name (`repair-source-<name>-
+  <minute>`): the scheduler remembers a one-time card's run under its file
+  name (4).
+- The repair procedure tests the candidate first, checks every source that
+  uses the recipe, compares the number read for a `recent` source, and has
+  a path for a built-in recipe (5).
+- A whole-source `gone` marks the source gone only once its notice is
+  delivered, and does so whatever `responses` says (6).
+- A stopped peer, or a peer's logout older than this source's last
+  successful read, no longer counts as the current login state (7).
+- `records --at` says when the log does not reach back to the time asked
+  (8). `readSourceRecords` rejects on a failed read and returns each
+  target's freshness and failure (9).
+- `due` treats a date with no time as its whole day in any zone, and
+  refuses more than 300 due records, which the carry cannot hold (10, 11).
+- **Decision taken, for the boxholder to confirm:** a target a by-target
+  run no longer lists is marked `unreportedSince`; its records stay, and it
+  stops counting toward freshness and responses (12). The alternative is to
+  mark its records gone.
+- **Decision taken, for the boxholder to confirm:** a `recent` source drops
+  a record no run has returned for the retention period (13). The cost: an
+  item that reappears after that long is announced as new.
+- `bbx source create` writes a built-in recipe's schema and list meaning on
+  the card; `bbx source stop` (and `finished`, `gone`) also disables the
+  watches over the source; `bbx source test` takes `--recipe`; the guidance
+  was corrected in each place the review listed (14).
+
 **Claims marked UNVERIFIED in this plan, now settled:**
 
 - `bbx trash` on a source leaves the marks tracked and the store ignored

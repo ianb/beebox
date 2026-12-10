@@ -62,12 +62,13 @@ async function caseDirs(fixturesDir: string): Promise<string[]> {
   }
 }
 
-export async function runSourceTest(boxRoot: string, { name }: { name: string }): Promise<number> {
+export async function runSourceTest(boxRoot: string, { name, recipe: candidate }: { name: string; recipe?: string | undefined }): Promise<number> {
   let recipe: string;
   let params: Record<string, unknown>;
   try {
     const source = await loadSource(boxRoot, name);
-    recipe = source.fields.recipe;
+    // `--recipe` tests a candidate (a repair) with the source's own params, before it replaces the live recipe.
+    recipe = candidate ?? source.fields.recipe;
     params = source.fields.params ?? {};
   } catch (e) {
     if (!(e instanceof SourceNotFoundError)) throw e;

@@ -279,3 +279,16 @@ void test("equal fingerprints mean unchanged whatever the data says", (t) => {
   t.check(changes.slice(1), [[], [{ seq: 2, kind: "changed", id: "a", before: "summary two", after: "summary two" }]]);
   t.end();
 });
+
+void test("a target the recipe stops listing is marked unreported, keeps its records, and comes back when listed", (t) => {
+  const first = okRun([inT("A", rec("a1", 1)), inT("B", rec("b1", 1))], { coverage: { targets: { A: "ok", B: "ok" } } });
+  const onlyA = okRun([inT("A", rec("a1", 1))], { coverage: { targets: { A: "ok" } } });
+  const { state, changes } = runs([first, onlyA, onlyA]);
+  // B was taken out of the params: nothing of B's is gone, and B stops counting toward freshness from the 2nd.
+  t.check(changes.slice(1), [[], []]);
+  t.check(active(state), ["a1", "b1"]);
+  t.check(state.meta.targets, { A: { lastOk: day(3) }, B: { lastOk: day(1), unreportedSince: day(2) } });
+  const back = apply(state, { result: first, now: day(4) });
+  t.check(back.state.meta.targets, { A: { lastOk: day(4) }, B: { lastOk: day(4) } });
+  t.end();
+});

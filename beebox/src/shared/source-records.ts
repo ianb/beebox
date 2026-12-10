@@ -30,6 +30,12 @@ export interface SourceRecordsRead {
   latest: string | null;
   /** Set while the source is failing: what kind, and since when. */
   failing: { kind: string; since: string } | null;
+  /**
+   * For a source that reads several targets: each target's last successful
+   * read, and its failure while it is failing. A record's `target` names its
+   * entry. A target can be failing while `asOf` is fresh.
+   */
+  targets: Record<string, { asOf: string | null; failing: { kind: string; since: string } | null }>;
 }
 
 type ReadFile = (path: string) => Promise<string>;
@@ -86,31 +92,54 @@ function toRecord(line: Record<string, unknown>, marks: Map<string, Set<SourceMa
   };
 }
 
-/** A file's text, or "" when the file does not exist yet (a source that has not run, a source with no marks). */
+/** The reader's "no such file": HTTP 404 in the app, `ENOENT` under `bbx view check`. */
+function isMissing(e: unknown): boolean {
+  return isObject(e) && (e["status"] === 404 || e["code"] === "ENOENT");
+}
+
+/**
+ * A file's text, or "" when the file does not exist yet (a source that has
+ * not run, a source with no marks). Any other read failure rejects: a view
+ * must not show "no records, read just now" because a read failed.
+ */
 async function textOrEmpty(readFile: ReadFile, path: string): Promise<string> {
   try {
     return await readFile(path);
-  } catch (_e) {
-    // The view file reader rejects for a missing file; an unread source is an empty one.
-    return "";
+  } catch (e) {
+    if (isMissing(e)) return "";
+    throw e;
   }
 }
 
-function stateOf(text: string): Pick<SourceRecordsRead, "asOf" | "latest" | "failing"> {
+function failingOf(episode: unknown): { kind: string; since: string } | null {
+  const failure = isObject(episode) ? episode["failure"] : undefined;
+  return isObject(episode) && isObject(failure) && typeof failure["kind"] === "string" && typeof episode["since"] === "string"
+    ? { kind: failure["kind"], since: episode["since"] }
+    : null;
+}
+
+function targetsOf(meta: Record<string, unknown>): SourceRecordsRead["targets"] {
+  const out: SourceRecordsRead["targets"] = {};
+  const targets = meta["targets"];
+  if (!isObject(targets)) return out;
+  for (const [name, state] of Object.entries(targets)) {
+    // A target the recipe no longer reads is history: its records stay, and it is not a part of the source to report on.
+    if (!isObject(state) || state["unreportedSince"] !== undefined) continue;
+    out[name] = { asOf: typeof state["lastOk"] === "string" ? state["lastOk"] : null, failing: failingOf(state["episode"]) };
+  }
+  return out;
+}
+
+function stateOf(text: string): Pick<SourceRecordsRead, "asOf" | "latest" | "failing" | "targets"> {
   let meta: unknown = null;
   try {
     meta = text === "" ? null : JSON.parse(text);
   } catch (_e) {
     // A state file mid-write: treat the source as not yet read.
   }
-  if (!isObject(meta)) return { asOf: null, latest: null, failing: null };
+  if (!isObject(meta)) return { asOf: null, latest: null, failing: null, targets: {} };
   const latest = isObject(meta["latest"]) && typeof meta["latest"]["kind"] === "string" ? meta["latest"]["kind"] : null;
-  const episode = meta["episode"];
-  const failure = isObject(episode) ? episode["failure"] : undefined;
-  const failing = isObject(episode) && isObject(failure) && typeof failure["kind"] === "string" && typeof episode["since"] === "string"
-    ? { kind: failure["kind"], since: episode["since"] }
-    : null;
-  return { asOf: typeof meta["lastOk"] === "string" ? meta["lastOk"] : null, latest, failing };
+  return { asOf: typeof meta["lastOk"] === "string" ? meta["lastOk"] : null, latest, failing: failingOf(meta["episode"]), targets: targetsOf(meta) };
 }
 
 /**

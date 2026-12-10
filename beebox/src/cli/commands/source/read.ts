@@ -38,7 +38,9 @@ function statusLines(s: SourceSummary, now: string): string[] {
   if (s.statusReason !== undefined) lines.push(`  reason: ${s.statusReason}`);
   if (s.failing !== undefined) lines.push(`  failing: ${s.failing.kind} (${s.failing.detail}) since ${s.failing.since}; ${s.failing.notifiedAt === undefined ? "no response sent yet" : `response sent ${s.failing.notifiedAt}`}`);
   for (const [target, state] of Object.entries(s.targets)) {
-    const failing = state.failing === undefined ? "ok" : `${state.failing.kind} (${state.failing.detail}) since ${state.failing.since}`;
+    const failing = state.unreportedSince !== undefined
+      ? `no longer read by the recipe since ${state.unreportedSince}; its records are kept`
+      : state.failing === undefined ? "ok" : `${state.failing.kind} (${state.failing.detail}) since ${state.failing.since}`;
     lines.push(`  target ${target}: ${failing}; last read ${ago(state.lastOk, now)}`);
   }
   if (s.counts.gone > 0) lines.push(`  ${s.counts.gone} record(s) no longer on the site are kept until retention prunes them`);
@@ -101,10 +103,15 @@ export async function runSourceRecords(boxRoot: string, { name, options }: { nam
         return INCONCLUSIVE_EXIT_CODE;
       }
     }
-    const all = at === undefined ? state.records : recordsAt(state, { changes: (await readChanges(source.paths.storeDir, {})).changes, time: at.toISOString() });
+    const log = at === undefined ? null : await readChanges(source.paths.storeDir, {});
+    const all = at === undefined || log === null ? state.records : recordsAt(state, { changes: log.changes, time: at.toISOString() });
+    // The log reaches back only to its oldest kept line (retention, or a rebaseline): before that the answer is a best effort.
+    const reach = log?.changes[0]?.at;
+    const approximate = at !== undefined && (reach === undefined || at.toISOString() < reach);
+    if (approximate) console.error(`Note: ${name}'s change log starts at ${reach ?? "no kept change"}; records for an earlier time are not exact.`);
     const marks = options.marks === true ? await readMarks(source.paths.marks) : null;
     const records = all.filter((r) => (options.includeGone === true || r.gone === undefined) && (options.id === undefined || r.id === options.id));
-    console.log(JSON.stringify({ source: name, asOf: state.meta.lastOk ?? null, latest: state.meta.latest?.kind ?? null, count: records.length, ...(at === undefined ? {} : { at: at.toISOString() }) }));
+    console.log(JSON.stringify({ source: name, asOf: state.meta.lastOk ?? null, latest: state.meta.latest?.kind ?? null, count: records.length, ...(at === undefined ? {} : { at: at.toISOString(), approximate }) }));
     for (const record of records) console.log(JSON.stringify(marks === null ? record : { ...record, marks: marks.get(record.id) ?? [] }));
     return 0;
   });

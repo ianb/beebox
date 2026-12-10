@@ -33,7 +33,16 @@ const EpisodeSchema = z.object({
 });
 export type Episode = z.infer<typeof EpisodeSchema>;
 
-const TargetStateSchema = z.object({ lastOk: z.string().optional(), episode: EpisodeSchema.optional() });
+const TargetStateSchema = z.object({
+  lastOk: z.string().optional(),
+  episode: EpisodeSchema.optional(),
+  /**
+   * Set when a by-target run did not list this target at all: the recipe no
+   * longer reads it (it was taken out of the params). Its records stay, and
+   * it no longer counts toward the source's freshness.
+   */
+  unreportedSince: z.string().optional(),
+});
 export type TargetState = z.infer<typeof TargetStateSchema>;
 
 export const StoreMetaSchema = z.object({

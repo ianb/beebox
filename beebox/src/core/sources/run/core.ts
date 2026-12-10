@@ -5,13 +5,15 @@
  * plan:web-data-sources (Track C).
  */
 
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
 import * as path from "node:path";
 import { LockHeldError, withFileLock } from "../../../lib/file-lock.js";
 import { applyRun } from "../apply/core.js";
 import { loadSource, type DeclaredSource } from "../declare.js";
 import type { LaunchRecipe, RecipeRequest } from "../recipe.js";
 import { loadRecordSchema } from "../record-schemas.js";
-import { RunResultSchema, type RunResult } from "../result.js";
+import { isFailure, RunResultSchema, type RunResult } from "../result.js";
 import type { Change, RunEntry, StoreState } from "../state.js";
 import { appendRunEntry, archiveStore, ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
 import { pruneLogs, pruneRecords } from "../store/history.js";
@@ -30,7 +32,7 @@ type RunProblem =
 function problemText(problem: RunProblem): string {
   switch (problem.kind) {
     case "not-active":
-      return `its status is ${problem.status}; set status: active on the card to run it again`;
+      return `it is ${problem.status}; set operating: active on the card to run it again`;
     case "already-running":
       return "another run of it is in progress";
     case "invalid-result":
@@ -91,7 +93,15 @@ export interface RunSourceOutcome {
   state: StoreState;
 }
 
-function requestFor(boxRoot: string, { source, state, recipe }: { source: DeclaredSource; state: StoreState; recipe: string }): RecipeRequest {
+interface RequestInput {
+  source: DeclaredSource;
+  state: StoreState;
+  recipe: string;
+  /** A dry run: no remembered validators (so the recipe reads the page), and saved files go to a scratch directory. */
+  scratchDir?: string;
+}
+
+function requestFor(boxRoot: string, { source, state, recipe, scratchDir }: RequestInput): RecipeRequest {
   const known: Record<string, string | null> = {};
   for (const record of state.records) known[record.id] = record.fingerprint ?? null;
   return {
@@ -101,8 +111,8 @@ function requestFor(boxRoot: string, { source, state, recipe }: { source: Declar
     params: source.fields.params ?? {},
     ...(state.meta.cursor === undefined ? {} : { cursor: state.meta.cursor }),
     known,
-    http: state.meta.http ?? {},
-    filesDir: path.join(source.paths.storeDir, STORE_FILES.files),
+    http: scratchDir === undefined ? (state.meta.http ?? {}) : {},
+    filesDir: scratchDir ?? path.join(source.paths.storeDir, STORE_FILES.files),
   };
 }
 
@@ -114,7 +124,8 @@ function required<T>(value: T | undefined, { source, field }: { source: Declared
 async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSource; opts: RunSourceOptions }): Promise<RunSourceOutcome | RunWaiting> {
   const { storeDir } = source.paths;
   if (opts.dryRun !== true) {
-    const session = await sessionState(boxRoot, { name: source.name, session: source.fields.session, now: opts.now });
+    const early = await loadStore(storeDir);
+    const session = await sessionState(boxRoot, { name: source.name, session: source.fields.session, now: opts.now, lastOk: early.meta.lastOk });
     if (session.wait) {
       const waiting = `waiting for login (session ${source.fields.session ?? ""})`;
       await appendRunEntry(storeDir, { at: opts.now, kind: "skipped", detail: waiting });
@@ -123,7 +134,9 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   }
   if (opts.rebaseline === true && opts.dryRun !== true) await archiveStore(storeDir, opts.now);
   const state = await loadStore(storeDir);
-  const run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe }));
+  const scratchDir = opts.dryRun === true ? await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-dry-")) : undefined;
+  const run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe, ...(scratchDir === undefined ? {} : { scratchDir }) }));
+  if (scratchDir !== undefined) await fs.rm(scratchDir, { recursive: true, force: true });
   const parsed = RunResultSchema.safeParse(run.result);
   if (!parsed.success) throw new SourceRunError(source.name, { kind: "invalid-result", detail: parsed.error.message });
 
@@ -141,8 +154,9 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   const { changes, runEntry, result } = applied.value;
   const retention = { retention: source.retention, now: opts.now };
   const next: StoreState = {
-    meta: { ...applied.value.state.meta, ...(run.http === undefined ? {} : { http: run.http }) },
-    records: pruneRecords(applied.value.state.records, retention),
+    // Validators are remembered only for a representation the run accepted: a rejected page must be read again.
+    meta: { ...applied.value.state.meta, ...(run.http === undefined || isFailure(result) ? {} : { http: run.http }) },
+    records: pruneRecords(applied.value.state.records, { ...retention, returns: decl.returns }),
   };
   if (opts.dryRun === true) return { source, result, changes, runEntry, state: next };
   await saveStore(storeDir, { state: next, changes, runEntry });

@@ -70,11 +70,25 @@ void test("retention drops gone records and old log lines, and sequence numbers 
   const { state } = await history(dir, RUNS.slice(0, 3));
   const retention = { records: 86_400_000, changes: 86_400_000, runs: 86_400_000 };
   // b left on the 3rd: kept on the 4th, pruned by the 5th.
-  t.check(pruneRecords(state.records, { retention, now: day(4) }).map((r) => r.id), ["a", "b", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z" }).map((r) => r.id), ["a", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: day(4), returns: "full-set" }).map((r) => r.id), ["a", "b", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "full-set" }).map((r) => r.id), ["a", "c"]);
+  // A record still on a full-set site is never pruned, however old. In a windowed source, a record no run has
+  // returned for the retention period has scrolled out of the window and goes (a and c were last returned on the 3rd).
+  t.check(pruneRecords(state.records, { retention, now: "2026-06-01T09:00:00.000Z", returns: "full-set" }).map((r) => r.id), ["a", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: "2026-03-04T07:00:00.000Z", returns: "recent" }).map((r) => r.id), ["a", "b", "c"]);
+  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "recent" }).map((r) => r.id), []);
   await pruneLogs(dir, { retention, now: "2026-03-03T09:00:00.000Z" });
   const kept = await readChanges(dir, {});
   t.check({ seqs: kept.changes.map((c) => c.seq), oldestSeq: kept.oldestSeq }, { seqs: [4], oldestSeq: 4 });
   t.check((await readRuns(dir)).map((r) => r.at), [day(3)]);
   t.check((await loadStore(dir)).meta.nextSeq, 5);
+});
+
+void test("a log that is ahead of the state file never has a sequence number reused", async (t) => {
+  const dir = await tmpStore(t);
+  const { state } = await history(dir, RUNS.slice(0, 2));
+  // A crash after the log was appended and before the state file was written: the state still says the old number.
+  await fs.writeFile(path.join(dir, "state.json"), JSON.stringify({ ...state.meta, nextSeq: 2 }));
+  t.check((await readChanges(dir, {})).changes.map((c) => c.seq), [1, 2, 3]);
+  t.check((await loadStore(dir)).meta.nextSeq, 4);
 });

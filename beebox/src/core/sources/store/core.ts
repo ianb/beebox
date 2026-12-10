@@ -87,7 +87,9 @@ export async function loadStore(dir: string): Promise<StoreState> {
   const meta = StoreMetaSchema.safeParse(parseJson(stateFile, text));
   if (!meta.success) throw new StoreCorruptError(stateFile, meta.error.message);
   const records = await readJsonl(path.join(dir, STORE_FILES.records), StoredRecordSchema);
-  return { meta: meta.data, records };
+  // The state file is written last, so after a crash the log can be ahead of it: never reuse a sequence number.
+  const logged = (await readJsonl(path.join(dir, STORE_FILES.changes), ChangeSchema)).at(-1)?.seq ?? 0;
+  return { meta: { ...meta.data, nextSeq: Math.max(meta.data.nextSeq, logged + 1) }, records };
 }
 
 export interface StoreWrite {
@@ -97,17 +99,19 @@ export interface StoreWrite {
 }
 
 /**
- * Write one run's outcome. Records and state are replaced atomically, then the
- * change log and run log are appended. A crash between the two loses that
- * run's changes and keeps the records right; it is accepted (plan:web-data-sources,
- * Failure modes).
+ * Write one run's outcome: records, then the change log and run log, then the
+ * state file last. The state file holds the next sequence number, and a watch
+ * reads it before the log, so a watch that sees "the log ends at N" finds
+ * every change up to N already appended. A crash between the records and the
+ * log loses that run's changes and keeps the records right; it is accepted
+ * (plan:web-data-sources, Failure modes).
  */
 export async function saveStore(dir: string, { state, changes, runEntry }: StoreWrite): Promise<void> {
   await ensureStoreDir(dir);
   await writeFileAtomic(path.join(dir, STORE_FILES.records), { content: toJsonl(state.records) });
-  await writeFileAtomic(path.join(dir, STORE_FILES.state), { content: `${JSON.stringify(state.meta, null, 2)}\n` });
   if (changes.length > 0) await fs.appendFile(path.join(dir, STORE_FILES.changes), toJsonl(changes));
   await fs.appendFile(path.join(dir, STORE_FILES.runs), toJsonl([runEntry]));
+  await writeFileAtomic(path.join(dir, STORE_FILES.state), { content: `${JSON.stringify(state.meta, null, 2)}\n` });
 }
 
 /** Record a run that did not reach the recipe (for example, waiting for a login). */

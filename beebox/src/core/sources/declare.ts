@@ -42,7 +42,7 @@ export async function loadSource(boxRoot: string, name: string): Promise<Declare
   try {
     const card = await loadCardFile(paths.card, { cardSchemas });
     const fields = cardFields(card, SourceSchema);
-    return { name, paths, fields, status: fields.status ?? "active", retention: retentionOf(fields) };
+    return { name, paths, fields, status: fields.operating ?? "active", retention: retentionOf(fields) };
   } catch (e) {
     if (errnoCode(e) === "ENOENT") throw new SourceNotFoundError(name, paths.cardRel);
     throw e;

@@ -173,3 +173,34 @@ void test("a rebaseline archives the store and continues the sequence", async (t
   t.check((await loadStore(storeDir)).records.map((r) => r.id), ["x"]);
   t.check((await fs.readdir(path.join(storeDir, "archive-2026-03-03"))).toSorted(), ["changes.jsonl", "records.jsonl", "runs.jsonl", "state.json"]);
 });
+
+void test("due: a date with no time stays due through its own day; too many due records is refused", async (t) => {
+  const { box, recipe } = await libraryBox(t);
+  at(t, day(1));
+  recipe.next(okResult([loan("a", "2026-03-10")]));
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
+  // On the evening of the 10th in a zone west of UTC it is already the 11th in UTC: the book is still due today.
+  t.check(await due(box, { today: "2026-03-11T02:00:00.000Z", carryIn: "" }), { code: 0, carryOut: 1, seen: ["Book a due 2026-03-10"], err: [] });
+  t.check(await due(box, { today: "2026-03-12T16:00:00.000Z", carryIn: "" }), { code: 0, carryOut: 0, seen: [], err: [] });
+
+  const many = Array.from({ length: 301 }, (_unused, i) => loan(`m${i}`, "2026-03-10T12:00:00Z"));
+  recipe.next(okResult(many));
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: "2026-03-09T08:00:00.000Z" });
+  t.check(await due(box, { today: "2026-03-09T09:00:00.000Z", carryIn: "" }), {
+    code: 1, carryOut: 0, seen: [], err: ["Error: 301 records are due within the window, more than the 300 one watch can track; use a shorter --within"],
+  });
+});
+
+void test("records --at says when the log does not reach back that far", async (t) => {
+  const { box, recipe } = await libraryBox(t);
+  recipe.next(okResult([loan("a", "2026-03-07")]));
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(2) });
+  at(t, day(3));
+  const early = await captured(() => runSourceRecords(box.root, { name: "library", options: { at: day(1) } }));
+  t.check({ header: jsonLines(early.out)[0], err: early.err }, {
+    header: { source: "library", asOf: day(2), latest: "ok", count: 0, at: day(1), approximate: true },
+    err: [`Note: library's change log starts at ${day(2)}; records for an earlier time are not exact.`],
+  });
+  const later = await captured(() => runSourceRecords(box.root, { name: "library", options: { at: day(2) } }));
+  t.check({ header: jsonLines(later.out)[0], err: later.err }, { header: { source: "library", asOf: day(2), latest: "ok", count: 1, at: day(2), approximate: false }, err: [] });
+});

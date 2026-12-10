@@ -44,8 +44,9 @@ export const SourceSchema = cardSchema("source", {
     session: z.string().min(1).optional(),
     account: z.string().min(1).optional(),
     retention: z.strictObject({ records: DurationField.optional(), changes: DurationField.optional(), runs: DurationField.optional() }).optional(),
-    status: z.enum(SOURCE_STATUSES).optional(),
-    "status-reason": z.string().optional(),
+    // `status` is a reserved field name (`cards/reserved-fields.ts`); `operating` says which state this is.
+    operating: z.enum(SOURCE_STATUSES).optional(),
+    "operating-reason": z.string().optional(),
     "on-demand": z.boolean().optional(),
     responses: z.partialRecord(z.enum(FAILURE_KINDS), z.enum(RESPONSES)).optional(),
     body: body(z.string().optional()),

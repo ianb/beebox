@@ -60,7 +60,7 @@ void test("a source nothing runs, and a schedule that runs a missing or stopped 
   const made = await box(t);
   await writeSourceCard(made.root, { name: "unscheduled", frontmatter: ["recipe: jobs", "schema: posting"] });
   await writeSourceCard(made.root, { name: "off", frontmatter: ["recipe: jobs", "schema: posting"] });
-  await writeSourceCard(made.root, { name: "stopped", frontmatter: ["recipe: jobs", "schema: posting", "status: stopped"] });
+  await writeSourceCard(made.root, { name: "stopped", frontmatter: ["recipe: jobs", "schema: posting", "operating: stopped"] });
   await schedule(made, { name: "source-off", lines: ['cron: "5 * * * *"', "runs: bbx source run off", "enabled: false"] });
   await schedule(made, { name: "source-stopped", lines: ['cron: "5 * * * *"', "runs: bbx source run stopped"] });
   await schedule(made, { name: "source-ghost", lines: ['cron: "5 * * * *"', "runs: bbx source run ghost"] });
@@ -70,7 +70,7 @@ void test("a source nothing runs, and a schedule that runs a missing or stopped 
       '_config/sources/off.source.card: active, and no enabled schedule runs "bbx source run off"; add one, set on-demand: true, or stop it with bbx source stop off',
       '_config/sources/unscheduled.source.card: active, and no enabled schedule runs "bbx source run unscheduled"; add one, set on-demand: true, or stop it with bbx source stop unscheduled',
       '_config/schedules/source-ghost.scheduled-script.card: runs the source "ghost", which does not exist; remove the schedule or create the source',
-      '_config/schedules/source-stopped.scheduled-script.card: runs the source "stopped", which is not active; disable the schedule or set status: active on the source',
+      '_config/schedules/source-stopped.scheduled-script.card: runs the source "stopped", which is not active; disable the schedule or set operating: active on the source',
     ],
   });
 });

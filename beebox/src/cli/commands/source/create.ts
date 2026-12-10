@@ -69,15 +69,19 @@ function newSource(name: string, options: SourceCreateOptions): NewSource | stri
   if (typeof params === "string") return params;
   const schedule = scheduleOf(name, options);
   if (typeof schedule === "string") return schedule;
+  // A built-in's schema and list meaning go on the card, so a view can pick sources by `schema`.
+  const defaults = builtinRecipe(options.recipe)?.defaults ?? {};
+  const schema = options.schema ?? defaults.schema;
+  const returns = options.returns ?? defaults.returns;
   const candidate = {
     recipe: options.recipe,
     ...(Object.keys(params).length === 0 ? {} : { params }),
-    ...(options.schema === undefined ? {} : { schema: options.schema }),
-    ...(options.returns === undefined ? {} : { returns: options.returns }),
+    ...(schema === undefined ? {} : { schema }),
+    ...(returns === undefined ? {} : { returns }),
     ...(options.ends === undefined ? {} : { ends: options.ends }),
     ...(options.session === undefined ? {} : { session: options.session }),
     ...(options.account === undefined ? {} : { account: options.account }),
-    status: "active",
+    operating: "active",
     ...(schedule === null ? { "on-demand": true } : {}),
     ...(options.body === undefined ? {} : { body: options.body }),
   };
@@ -126,7 +130,7 @@ export async function runSourceStop(boxRoot: string, { name, reason }: { name: s
     console.error(`Error: no source named "${name}"`);
     return 1;
   }
-  console.log(`Stopped ${name}. Its records and history stay; set status: active on the card and enable its schedule to resume.`);
+  console.log(`Stopped ${name} and disabled ${paths.length - 1} schedule(s) that run or watch it. Its records and history stay; to resume, set operating: active on the card and enable the schedules.`);
   await stageAndCommitPaths(boxRoot, { paths, message: `Source stopped: ${name}`, trailers: { "Created-By": "bbx source stop" } });
   return 0;
 }

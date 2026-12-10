@@ -8,7 +8,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { cardFields, loadCardFile, serializeCardText } from "../card-io.js";
+import { cardFields, loadCardFile, readCardFrontmatter, serializeCardText } from "../card-io.js";
 import { BOX_DIRS } from "../../lib/paths/core.js";
 import { errnoCode } from "../../shared/error-guards.js";
 import { createCardSchemaMap } from "../../schemas.js";
@@ -83,27 +83,56 @@ export async function writeNewSource(boxRoot: string, { name, fields, schedule }
   return [paths.cardRel, scheduleRel];
 }
 
+/** Schedule cards whose command reads this source: its own run, and the watches over it. */
+async function schedulesFor(boxRoot: string, name: string): Promise<string[]> {
+  const dir = path.join(boxRoot, BOX_DIRS.schedules);
+  let files: string[];
+  try {
+    files = await fs.readdir(dir);
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return [];
+    throw e;
+  }
+  const out: string[] = [];
+  for (const file of files.filter((f) => f.endsWith(".scheduled-script.card")).toSorted()) {
+    const runs = readCardFrontmatter(await fs.readFile(path.join(dir, file), "utf8"))?.["runs"];
+    if (typeof runs !== "string") continue;
+    const reads = [...runs.matchAll(/bbx source (?:run|watch|due) ([\w-]+)/g)].some((match) => match[1] === name);
+    if (reads) out.push(`${BOX_DIRS.schedules}/${file}`);
+  }
+  return out;
+}
+
 /**
- * Set a source's status and, when it is no longer active, disable its
- * schedule. Returns the box-relative paths changed, for one commit.
+ * Set a source's status. A source that is no longer active stops being
+ * scheduled: its own schedule and every watch over it (`bbx source watch`,
+ * `bbx source due`) are disabled, so a watch does not go on acting on old
+ * records. Setting it active again enables only its own schedule; a watch is
+ * turned back on by whoever wants it. Returns the box-relative paths
+ * changed, for one commit.
  */
 export async function setSourceStatus(boxRoot: string, { name, status, reason }: { name: string; status: SourceStatus; reason?: string }): Promise<string[]> {
   const paths = sourcePaths(boxRoot, name);
   const cardSchemas = await createCardSchemaMap(boxRoot);
   const card = await loadCardFile(paths.card, { cardSchemas });
-  const { "status-reason": _old, ...rest } = cardFields(card, SourceSchema);
-  const fields: SourceFields = { ...rest, status, ...(reason === undefined ? {} : { "status-reason": reason }) };
+  const { "operating-reason": _old, ...rest } = cardFields(card, SourceSchema);
+  const fields: SourceFields = { ...rest, operating: status, ...(reason === undefined ? {} : { "operating-reason": reason }) };
   await fs.writeFile(paths.card, serializeCardText({ schema: SourceSchema, fields }));
   const changed = [paths.cardRel];
-  const scheduleRel = sourceScheduleRel(name);
-  try {
-    const schedule = await loadCardFile(path.join(boxRoot, scheduleRel), { cardSchemas });
+  const own = sourceScheduleRel(name);
+  const targets = status === "active" ? [own] : await schedulesFor(boxRoot, name);
+  for (const rel of targets) {
+    let schedule;
+    try {
+      schedule = await loadCardFile(path.join(boxRoot, rel), { cardSchemas });
+    } catch (e) {
+      // An on-demand source has no schedule card.
+      if (errnoCode(e) === "ENOENT") continue;
+      throw e;
+    }
     const scheduleFields = { ...cardFields(schedule, ScheduledScriptSchema), enabled: status === "active" };
-    await fs.writeFile(path.join(boxRoot, scheduleRel), serializeCardText({ schema: ScheduledScriptSchema, fields: scheduleFields }));
-    changed.push(scheduleRel);
-  } catch (e) {
-    // An on-demand source has no schedule card.
-    if (errnoCode(e) !== "ENOENT") throw e;
+    await fs.writeFile(path.join(boxRoot, rel), serializeCardText({ schema: ScheduledScriptSchema, fields: scheduleFields }));
+    changed.push(rel);
   }
   return changed;
 }

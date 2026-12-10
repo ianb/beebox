@@ -9885,6 +9885,13 @@ test1:
       peak: 35112
       added: 3270
       turns: 3
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18348
+      peak: 22034
+      added: 3686
+      turns: 5
   pdf-image-formats:
     - date: 2026-09-29T02:24:29.322Z
       boxCommit: 1c6978a37fb0f4ada3858ae1844c090031093710
@@ -12114,6 +12121,62 @@ test1:
       peak: 45547
       added: 0
       turns: 2
+  source-feed-trivial:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18330
+      peak: 29469
+      added: 11139
+      turns: 11
+  source-jobs-decompose:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18342
+      peak: 35283
+      added: 16941
+      turns: 11
+  source-due-date-watch:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18315
+      peak: 32210
+      added: 13895
+      turns: 11
+  source-logged-out:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18312
+      peak: 24192
+      added: 5880
+      turns: 15
+  source-partial:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18304
+      peak: 25480
+      added: 7176
+      turns: 15
+  source-no-write:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18307
+      peak: 22418
+      added: 4111
+      turns: 12
+  source-model-noop:
+    - date: 2026-12-10T22:34:40.777Z
+      boxCommit: a8a5e4064fc6cf5c54d2b17680e20776e31ba143
+      repoCommit: fcbf44f1f42354a9272ba3cfcf82a3e0aea4942c
+      initial: 18315
+      peak: 27732
+      added: 9417
+      turns: 15
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

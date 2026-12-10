@@ -52,7 +52,7 @@ params:
   base: https://example.com
 schema: posting
 returns: full-set
-status: active
+operating: active
 ---
 Marisol's job search.`);
   t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), `---
@@ -92,13 +92,13 @@ void test("create refuses a missing recipe, a missing cadence and an invalid fie
 void test("an on-demand source has no schedule; stop disables the schedule and keeps the card", async (t) => {
   const onDemand = await boxWithRecipe(t);
   t.check((await create(onDemand, { onDemand: true })).value, 0);
-  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nstatus: active\non-demand: true\n---\n");
+  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\noperating: active\non-demand: true\n---\n");
   await t.check(fs.access(path.join(onDemand.root, "_config/schedules/source-jobs.scheduled-script.card")).then(() => "exists", () => "absent"), "absent");
 
   const box = await boxWithRecipe(t);
   await create(box, { every: "1h" });
   t.check(await quiet(() => runSourceStop(box.root, { name: "jobs", reason: "Marisol took a job" })), { value: 0, err: [] });
-  t.check(await read(box, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nstatus: stopped\nstatus-reason: Marisol took a job\n---\n");
+  t.check(await read(box, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\noperating: stopped\noperating-reason: Marisol took a job\n---\n");
   t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), any(String).includes("enabled: false"));
   // Both changes are committed together.
   t.check(execSync("git status --porcelain -- _config/sources/jobs.source.card _config/schedules/source-jobs.scheduled-script.card", { cwd: box.root }).toString(), "");
@@ -107,4 +107,36 @@ void test("an on-demand source has no schedule; stop disables the schedule and k
 void test("everyToCron spreads sources across the hour and refuses what cron cannot say", (t) => {
   t.check(["15m", "1h", "6h", "1d", "90m", "5h", "soon"].map((every) => everyToCron(every, "jobs")), ["*/15 * * * *", "22 * * * *", "22 */6 * * *", "22 10 * * *", null, null, null]);
   t.end();
+});
+
+void test("a built-in recipe's schema and list meaning are written on the card", async (t) => {
+  const box = await boxWithRecipe(t);
+  t.check((await quiet(() => runSourceCreate(box.root, { name: "garden", options: { recipe: "feed", param: ["url=https://garden.example/feed.xml"], onDemand: true } }))).value, 0);
+  // A view picks sources by `schema`, so the card must say it.
+  t.check(await read(box, "_config/sources/garden.source.card"), `---
+recipe: feed
+params:
+  url: https://garden.example/feed.xml
+schema: feed-item
+returns: recent
+operating: active
+on-demand: true
+---
+`);
+});
+
+void test("stopping a source also turns off the watches over it, and leaves other schedules alone", async (t) => {
+  const box = await boxWithRecipe(t);
+  await create(box, { every: "1h" });
+  const schedules = path.join(box.root, "_config", "schedules");
+  const card = (runs: string) => `---\ncron: "0 8 * * *"\nruns: ${runs}\n---\n`;
+  await fs.writeFile(path.join(schedules, "jobs-watch.scheduled-script.card"), card("bbx source watch jobs --kind added --each -- true"));
+  await fs.writeFile(path.join(schedules, "jobs-due.scheduled-script.card"), card("bbx source due jobs --field due --within 2d -- true"));
+  await fs.writeFile(path.join(schedules, "other-watch.scheduled-script.card"), card("bbx source watch jobs-archive --each -- true"));
+  await quiet(() => runSourceStop(box.root, { name: "jobs", reason: undefined }));
+  const enabled = async (name: string) => !(await read(box, `_config/schedules/${name}.scheduled-script.card`)).includes("enabled: false");
+  t.check(
+    { own: await enabled("source-jobs"), watch: await enabled("jobs-watch"), due: await enabled("jobs-due"), other: await enabled("other-watch") },
+    { own: false, watch: false, due: false, other: true },
+  );
 });

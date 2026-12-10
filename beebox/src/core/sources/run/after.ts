@@ -32,7 +32,7 @@ export interface AfterRun {
 
 export async function afterRun(boxRoot: string, { source, result, meta, now, send }: AfterRunInput): Promise<AfterRun> {
   const { name } = source;
-  const session = await sessionState(boxRoot, { name, session: source.fields.session, now });
+  const session = await sessionState(boxRoot, { name, session: source.fields.session, now, lastOk: meta.lastOk });
   const responded = await respond(boxRoot, { source, meta, now, send, sessionNoticed: session.noticed });
   if (responded.meta !== meta) {
     await writeFileAtomic(path.join(source.paths.storeDir, STORE_FILES.state), { content: `${JSON.stringify(responded.meta, null, 2)}\n` });

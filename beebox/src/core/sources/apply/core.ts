@@ -71,6 +71,9 @@ interface TargetsOutcome {
 function applyTargets(meta: StoreMeta, { result, now }: { result: RunOk; now: string }): TargetsOutcome {
   const out: TargetsOutcome = { targets: { ...meta.targets }, bodies: [], fresh: new Set(), failed: {} };
   if (result.coverage === "complete") return out;
+  for (const [target, prior] of Object.entries(meta.targets)) {
+    if (!(target in result.coverage.targets) && prior.unreportedSince === undefined) out.targets[target] = { ...prior, unreportedSince: now };
+  }
   for (const [target, outcome] of Object.entries(result.coverage.targets)) {
     const prior: TargetState = meta.targets[target] ?? {};
     if (outcome === "ok") {
@@ -84,7 +87,7 @@ function applyTargets(meta: StoreMeta, { result, now }: { result: RunOk; now: st
     }
     const { episode, opened } = failInto(prior.episode, { failure: outcome, now });
     if (opened) out.bodies.push({ kind: "status", status: outcome.kind, target, detail: failureDetail(outcome) });
-    out.targets[target] = { ...prior, episode };
+    out.targets[target] = { ...(prior.lastOk === undefined ? {} : { lastOk: prior.lastOk }), episode };
     out.failed[target] = outcome.kind;
   }
   return out;

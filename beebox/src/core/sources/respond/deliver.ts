@@ -33,7 +33,7 @@ export type ResponseAction =
   /** Wake an agent to repair the recipe; `fallback` is sent when a repair ran within the last day. */
   | { kind: "repair"; fallback: Notice }
   /** The site says the thing no longer exists: tell the person and mark the source gone. */
-  | { kind: "gone"; notice: Notice };
+  | { kind: "gone"; notice: Notice | null };
 
 export interface DueResponse {
   /** Absent for the source as a whole. */
@@ -93,8 +93,10 @@ function plainNotice(subject: Subject, failure: RunFailure): Notice {
 function actionFor(subject: Subject, { episode, now }: { episode: Episode; now: string }): ResponseAction | null {
   const { failure } = episode;
   const configured = subject.fields.responses?.[failure.kind] ?? "default";
-  if (configured === "none") return null;
   const notice = plainNotice(subject, failure);
+  // The whole source vanishing is final whatever the notice preference: the source stops being scheduled.
+  if (failure.kind === "gone" && subject.target === undefined) return { kind: "gone", notice: configured === "none" ? null : notice };
+  if (configured === "none") return null;
   if (configured === "notify") return { kind: "notify", notice };
   switch (failure.kind) {
     case "auth-required":
@@ -103,8 +105,8 @@ function actionFor(subject: Subject, { episode, now }: { episode: Episode; now: 
     case "changed":
       return { kind: "repair", fallback: notice };
     case "gone":
-      // One company's page vanishing is something to repair (find its new address); the whole source vanishing is final.
-      return subject.target === undefined ? { kind: "gone", notice } : { kind: "repair", fallback: notice };
+      // One company's page vanishing is something to repair (find its new address).
+      return { kind: "repair", fallback: notice };
     case "rate-limited":
     case "unreachable":
       return Date.parse(now) - Date.parse(episode.since) > QUIET_OUTAGE_MS ? { kind: "notify", notice } : null;
@@ -119,7 +121,7 @@ export function dueResponses(source: { name: string; fields: SourceFields }, { m
     if (action !== null) due.push({ episode: meta.episode, action });
   }
   for (const [target, state] of Object.entries(meta.targets)) {
-    if (state.episode === undefined || state.episode.notifiedAt !== undefined) continue;
+    if (state.episode === undefined || state.episode.notifiedAt !== undefined || state.unreportedSince !== undefined) continue;
     const action = actionFor({ ...source, target }, { episode: state.episode, now });
     if (action !== null) due.push({ target, episode: state.episode, action });
   }
@@ -142,13 +144,20 @@ export interface Responded {
 /** A repair wake at most this often per source; sooner, the person is told instead. */
 const REPAIR_GAP_MS = 86_400_000;
 
-export function repairScheduleRel(name: string): string {
-  return `${BOX_DIRS.schedules}/source-repair-${name}.scheduled-script.card`;
+/**
+ * The one-time schedule card that wakes the repair agent. Each wake has its
+ * own name: the scheduler remembers a one-time card's run under its file
+ * name, so a reused name would never run again. The `repair-source-` prefix
+ * cannot collide with a source's own schedule (`source-<name>`).
+ */
+export function repairScheduleRel(name: string, now: string): string {
+  const minute = now.slice(0, 16).replaceAll(/[:-]/g, "");
+  return `${BOX_DIRS.schedules}/repair-source-${name}-${minute}.scheduled-script.card`;
 }
 
 /** Write the one-time schedule that wakes the repair agent. A card already waiting counts as written. */
 async function writeRepairCard(boxRoot: string, { source, now, target }: { source: DeclaredSource; now: string; target: string | undefined }): Promise<string> {
-  const rel = repairScheduleRel(source.name);
+  const rel = repairScheduleRel(source.name, now);
   const directive = `${source.paths.cardRel}${target === undefined ? "" : ` target ${target}`}`;
   const content = createScheduledScriptTemplate({
     at: now,
@@ -194,10 +203,14 @@ export async function respond(boxRoot: string, { source, meta, now, send, sessio
       case "notify":
         await notify(due, action.notice);
         break;
-      case "gone":
-        await notify(due, action.notice);
-        out.gone = { reason: action.notice.body };
+      case "gone": {
+        // Marked gone only once the person has been told (or asked not to be): an undelivered notice is retried by the next run.
+        const before = out.undelivered.length;
+        if (action.notice === null) out.meta = stamp(out.meta, { due, now });
+        else await notify(due, action.notice);
+        if (out.undelivered.length === before) out.gone = { reason: failureDetail(due.episode.failure) };
         break;
+      }
       case "repair": {
         const last = out.meta.lastRepairAt;
         if (last !== undefined && Date.parse(now) - Date.parse(last) < REPAIR_GAP_MS) {

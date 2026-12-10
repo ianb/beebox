@@ -11,6 +11,8 @@ import { feedRecipe } from "./recipes/feed.js";
 export interface BuiltinRecipe {
   name: string;
   run(input: { request: RecipeRequest; transport: Transport }): Promise<RecipeRun>;
+  /** The record schema and list meaning the recipe uses when the card names none. */
+  defaults: { schema?: string; returns?: "recent" | "full-set" };
   /** Why these params do not fit the recipe, or null when they do. */
   checkParams(params: unknown): string | null;
 }
@@ -19,6 +21,7 @@ export interface BuiltinRecipe {
 function builtin<P>(recipe: SourceDefinition<P> & { name: string }): BuiltinRecipe {
   return {
     name: recipe.name,
+    defaults: { ...(recipe.schema === undefined ? {} : { schema: recipe.schema }), ...(recipe.returns === undefined ? {} : { returns: recipe.returns }) },
     run: (input) => runDefinition(recipe, input),
     checkParams: (params) => {
       const parsed = recipe.params.safeParse(params);

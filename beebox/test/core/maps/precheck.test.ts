@@ -300,7 +300,7 @@ void test("A box not yet converted to AGENTS.md has an AGENTS.md symlink beside 
   const children = (dir: string) => brief.tasks.find((task) => task.dir === dir)?.children ?? null;
   t.check({ store: children("store"), _config: children("_config") }, {
     store: ["notes/", "refs/"],
-    _config: ["a/", "b/", "feedback/", "interface/", "migrations.jsonl", "template-versions.json", "transcription.json"],
+    _config: ["a/", "b/", "feedback/", "interface/", "migrations.jsonl", "sources/", "template-versions.json", "transcription.json"],
   });
 
   // The git-side listing agrees. This half has to be set up so the mirror appears

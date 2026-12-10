@@ -46,7 +46,6 @@ async function run(box: TmpBox, { name, result, now, sender }: { name: string; r
 }
 
 const read = (box: TmpBox, rel: string) => fs.readFile(path.join(box.root, rel), "utf8");
-const exists = (box: TmpBox, rel: string) => fs.access(path.join(box.root, rel)).then(() => true, () => false);
 
 void test("a logout is one notice per episode; a notice that reaches no channel is sent by the next run", async (t) => {
   const { box, sender } = await boxWith(t, { portal: [...BASE, "session: school-portal"] });
@@ -88,7 +87,7 @@ void test("a changed site wakes a repair agent once; a second break within a day
   await step(okResult([posting("a", "Designer")]), at(1, 8));
   await step(CHANGED, at(1, 9));
   await step(CHANGED, at(1, 10));
-  t.check(await read(box, "_config/schedules/source-repair-jobs.scheduled-script.card"), `---
+  t.check(await read(box, "_config/schedules/repair-source-jobs-20260301T0900.scheduled-script.card"), `---
 at: 2026-03-01T09:00:00.000Z
 once: true
 description: Repairs the recipe of the source jobs
@@ -141,14 +140,54 @@ void test("a finished source and a vanished one stop being scheduled, in one com
   }
 
   await run(box, { name: "parcel", result: okResult([posting("p", "Delivered")], { finished: { reason: "delivered" } }), now: at(1, 8), sender });
-  t.check(await read(box, "_config/sources/parcel.source.card"), "---\nrecipe: jobs\nschema: posting\nreturns: full-set\nstatus: finished\nstatus-reason: delivered\n---\n");
+  t.check(await read(box, "_config/sources/parcel.source.card"), "---\nrecipe: jobs\nschema: posting\nreturns: full-set\noperating: finished\noperating-reason: delivered\n---\n");
   t.check((await read(box, "_config/schedules/source-parcel.scheduled-script.card")).split("\n"), containing(["enabled: false"]));
   t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "Source parcel: finished");
   // A finished source does not run again.
-  t.check(await run(box, { name: "parcel", result: okResult([]), now: at(1, 9), sender }), 'source "parcel" did not run: its status is finished; set status: active on the card to run it again');
+  t.check(await run(box, { name: "parcel", result: okResult([]), now: at(1, 9), sender }), 'source "parcel" did not run: it is finished; set operating: active on the card to run it again');
 
   await run(box, { name: "blog", result: { kind: "gone", detail: "HTTP 410 from blog.example" }, now: at(1, 8), sender });
   t.check(sender.sent, ["blog: what it reads no longer exists"]);
-  t.check((await read(box, "_config/sources/blog.source.card")).split("\n").filter((line) => line.startsWith("status")), ["status: gone", "status-reason: HTTP 410 from blog.example. Its records are kept."]);
-  t.check(await exists(box, "_config/schedules/source-repair-blog.scheduled-script.card"), false);
+  t.check((await read(box, "_config/sources/blog.source.card")).split("\n").filter((line) => line.startsWith("operating")), ["operating: gone", "operating-reason: HTTP 410 from blog.example"]);
+  t.check((await fs.readdir(path.join(box.root, "_config/schedules"))).filter((file) => file.startsWith("repair-source-")), []);
+});
+
+void test("a vanished source is marked gone only once the person has been told, or asked not to be", async (t) => {
+  const { box, sender } = await boxWith(t, { blog: BASE, silent: [...BASE, "responses:", "  gone: none"] });
+  const gone: RunFailure = { kind: "gone", detail: "HTTP 410 from blog.example" };
+  const status = async (name: string) => (await read(box, `_config/sources/${name}.source.card`)).split("\n").filter((line) => line.startsWith("operating:"));
+  sender.reachable = false;
+  t.check(await run(box, { name: "blog", result: gone, now: at(1, 8), sender }), 'source "blog" did not run: the run was stored, but a notice reached no channel (blog: what it reads no longer exists); the next run sends it again');
+  // Still active, so the next scheduled run can send the notice.
+  t.check(await status("blog"), []);
+  sender.reachable = true;
+  t.check(await run(box, { name: "blog", result: gone, now: at(1, 9), sender }), "ran");
+  t.check({ sent: sender.sent, status: await status("blog") }, { sent: ["blog: what it reads no longer exists"], status: ["operating: gone"] });
+  // `gone: none` silences the notice, not the ending.
+  t.check(await run(box, { name: "silent", result: gone, now: at(1, 8), sender }), "ran");
+  t.check({ sent: sender.sent, status: await status("silent") }, { sent: ["blog: what it reads no longer exists"], status: ["operating: gone"] });
+});
+
+void test("an old logout of a peer does not silence a new one", async (t) => {
+  const session = [...BASE, "session: school-portal"];
+  const { box, sender } = await boxWith(t, { announcements: session, grades: session });
+  const ok = okResult([]);
+  // A logs out and the person is told. The person logs in; B reads the site. A has not run since.
+  await run(box, { name: "announcements", result: LOGGED_OUT, now: at(1, 8), sender });
+  t.check(await run(box, { name: "grades", result: ok, now: at(1, 10), sender }), "ran");
+  // Days later B is logged out: a new login episode. A's stale state must not make B wait or stay silent.
+  t.check(await run(box, { name: "grades", result: ok, now: at(5, 8), sender }), "ran");
+  t.check(await run(box, { name: "grades", result: LOGGED_OUT, now: at(5, 9), sender }), "ran");
+  t.check(sender.sent, ["school-portal logged the box out", "school-portal logged the box out"]);
+});
+
+void test("validators from a rejected page are not remembered", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const launchWith = (result: RunResult, etag: string) => async () => ({ defaults: {}, result, http: { "https://jobs.example/list": { etag } } });
+  const http = async () => (await loadStore(sourcePaths(box.root, "jobs").storeDir)).meta.http;
+  await runSource(box.root, { name: "jobs", launch: launchWith(okResult([posting("a", "Designer")]), "v1"), send: sender.send, now: at(1, 8) });
+  t.check(await http(), { "https://jobs.example/list": { etag: "v1" } });
+  // The URL starts serving something the recipe rejects, with a new ETag. Remembering it would let a later 304 pass as "unchanged".
+  await runSource(box.root, { name: "jobs", launch: launchWith(CHANGED, "v2"), send: sender.send, now: at(1, 9) });
+  t.check(await http(), { "https://jobs.example/list": { etag: "v1" } });
 });

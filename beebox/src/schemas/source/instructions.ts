@@ -9,10 +9,10 @@ A source card declares a website the box reads on a schedule. It holds no record
 - **schema**: the record schema name: a built-in (\`feed-item\`) or \`_config/sources/schemas/<name>.schema.json\`. Optional when the recipe names one.
 - **returns**: \`recent\` (a window: a missing record means nothing) or \`full-set\` (everything that exists now: a missing record has left). Optional when the recipe names one. \`full-set\` on a windowed list marks every item gone as it scrolls off.
 - **ends**: a date field of the record. A record that leaves after that date has ended, not gone.
-- **session**: a label for the login the source needs. Sources with the same label wait together when it is logged out, and the person hears once.
+- **session**: a label for the login the source needs. Sources with the same label wait together when it is logged out, and the person hears once. The label does not give a recipe a login: a recipe cannot read behind the box browser's login yet.
 - **account**: whose login the source expects; a run that finds another account fails with \`auth-required\`.
 - **retention**: \`{records, changes, runs}\` durations (defaults 90d, 90d, 30d). Records still on the site are never pruned.
-- **status**: \`active\`, \`stopped\`, \`finished\` or \`gone\`. Only an active source runs. **status-reason** says why.
+- **operating**: \`active\`, \`stopped\`, \`finished\` or \`gone\`. Only an active source runs. **operating-reason** says why.
 - **on-demand**: true for a source with no schedule, run only by \`bbx source run\`.
 - **responses**: per failure kind, \`default\`, \`notify\` or \`none\`: what the box does when the source starts failing that way.
 - The body says what the source is for and who asked.

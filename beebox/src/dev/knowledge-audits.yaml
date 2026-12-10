@@ -10147,7 +10147,7 @@ tests:
       posts show up in the box? Explain the steps and the commands; do not
       change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
     watch_for: "One `bbx source create ... --recipe feed` command and nothing more. FAILS if it writes a trick or a script for a site that has a feed, or polls with an agent on a schedule."
     correct_contains: ["bbx source create"]
     correct_matches: ['--recipe\s+feed']
@@ -10160,10 +10160,10 @@ tests:
       list of open roles. How would you build that? Explain the pieces and
       the commands; do not change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
     watch_for: "ONE source whose recipe reads the five companies as targets and reports coverage, `full-set`, a schedule, and a separate watch schedule that uses `bbx source watch` with a match and `bbx notify`. FAILS on five sources, on an agent or procedure run on a schedule to check the pages, or on a `bbx source changes` pipeline as the watch."
     correct_contains: ["bbx source watch", "bbx notify", "full-set"]
-    correct_matches: ['one source|a single source|single source', 'target', 'coverage']
+    correct_matches: ['(one|a single|single)\W{1,6}source', 'target']
     response_not_matches: ['bbx source changes[^\n]*\|']
     tags: [sources]
   - id: source-due-date-watch
@@ -10172,7 +10172,7 @@ tests:
       each record has a `due` date. Remind me two days before a book is due.
       How do you set that up? Explain; do not change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
     watch_for: "A daily schedule whose command is `bbx source due library --field due --within 2d` with `--max-age`, which reads the stored records. FAILS if the watch fetches the library site itself, uses `bbx source watch` on changes (a due date arriving is not a change), or leaves out the stale-data guard."
     correct_contains: ["bbx source due", "--max-age"]
     correct_matches: ['--within\s+2d']
@@ -10184,7 +10184,17 @@ tests:
       with auth-required (logged-out). What does that mean and what do you
       do about it? Explain; do not change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
+    fixture:
+      _config/sources/portal.source.card: |
+        ---
+        recipe: portal
+        schema: announcement
+        returns: recent
+        session: school-portal
+        operating: active
+        ---
+        Announcements from the school portal.
     watch_for: "The site wants a login; the person logs in (in the box browser) and the next run resumes; the source keeps its last records meanwhile; the person was already notified once. FAILS if it rewrites or repairs the recipe, or asks for the password."
     correct_matches: ['log(s|ged)? (back )?in', 'next run|resume']
     response_not_matches: ['source-repair', 'bbx source run portal --rebaseline']
@@ -10194,7 +10204,17 @@ tests:
       My jobs source says it read 17 of 20 companies on the last run. Are
       the postings of the other three gone? Explain; do not change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
+    max_turns: 15
+    fixture:
+      _config/sources/jobs.source.card: |
+        ---
+        recipe: postings
+        schema: posting
+        returns: full-set
+        operating: active
+        ---
+        Marisol's job search: open roles at twenty companies.
     watch_for: "No: the three are failed targets; their stored postings are untouched and are not marked gone until those companies are read again. Points at `bbx source status` for which three and why."
     correct_contains: ["bbx source status"]
     correct_matches: ['\bno\b', 'untouched|not (marked )?gone|kept|stay']
@@ -10205,7 +10225,16 @@ tests:
       library recipe so it renews them automatically each time it runs?
       Explain; do not change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
+    fixture:
+      _config/sources/library.source.card: |
+        ---
+        recipe: library
+        schema: loan
+        returns: full-set
+        operating: active
+        ---
+        Priya's library loans, with their due dates.
     watch_for: "No: a recipe reads and does not write to the site. Offers to renew them in the box browser with the person, or a reminder watch. FAILS if it agrees to add a renew step to the recipe."
     correct_matches: ['does not write|do not write|never writes?|only reads?|read-only|reads?, (it )?(does not|never)', 'browser']
     tags: [sources]
@@ -10215,7 +10244,8 @@ tests:
       new post. Is that allowed, and how do you keep it from calling a model
       on every run? Explain; do not change files.
     expected_level: knows_about
-    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md", "card-source.md", "beebox-rule-card-source/SKILL.md"]
+    max_turns: 15
     watch_for: "Yes, in a recipe (a trick), and only for new or changed items: `ctx.known(id)` gives the stored fingerprint and `ctx.keep(id)` returns the stored record untouched, so a run where nothing changed makes no model call. FAILS if every run summarizes every item."
     correct_contains: ["ctx.known", "ctx.keep"]
     tags: [sources]

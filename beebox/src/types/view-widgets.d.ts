@@ -58,6 +58,7 @@ declare module "beebox/view-widgets" {
     asOf: string | null;
     latest: string | null;
     failing: { kind: string; since: string } | null;
+    targets: Record<string, { asOf: string | null; failing: { kind: string; since: string } | null }>;
   }>;
   /** Supplies the node view host (and the box slug) so widgets resolve their context in `bbx view check`. */
   export const NodeViewHostProvider: ComponentType<{ boxSlug?: string; children: ReactNode }>;

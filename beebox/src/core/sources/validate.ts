@@ -103,7 +103,7 @@ export async function checkSources(boxRoot: string): Promise<SourceProblems> {
   for (const schedule of all.filter((s) => s.enabled)) {
     for (const name of sourcesRun(schedule.runs)) {
       if (!known.has(name)) problems.warnings.push(`${schedule.rel}: runs the source "${name}", which does not exist; remove the schedule or create the source`);
-      else if (!active.has(name)) problems.warnings.push(`${schedule.rel}: runs the source "${name}", which is not active; disable the schedule or set status: active on the source`);
+      else if (!active.has(name)) problems.warnings.push(`${schedule.rel}: runs the source "${name}", which is not active; disable the schedule or set operating: active on the source`);
     }
   }
   return problems;

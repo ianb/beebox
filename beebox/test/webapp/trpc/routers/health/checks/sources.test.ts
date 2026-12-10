@@ -70,6 +70,6 @@ void test("a stopped source that was failing is not reported", async (t) => {
   const box = await boxWith(t);
   await writeSourceCard(box.root, { name: "SchoolPortal", frontmatter: BASE });
   await runOnce(box, { name: "SchoolPortal", result: LOGGED_OUT, now: MARCH_3 });
-  await writeSourceCard(box.root, { name: "SchoolPortal", frontmatter: [...BASE, "status: stopped", "status-reason: school year ended"] });
+  await writeSourceCard(box.root, { name: "SchoolPortal", frontmatter: [...BASE, "operating: stopped", "operating-reason: school year ended"] });
   t.check(await sourcesCheck(box.root), { name: "sources", ok: true, message: "No web source needs attention", severity: "warning" });
 });

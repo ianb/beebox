@@ -32,6 +32,8 @@ export function staleLine(source: string, { meta, now, maxAgeMs }: { meta: Store
   const whole = tooOld(meta.lastOk, limit);
   const parts = whole === null ? [] : [whole];
   for (const [target, state] of Object.entries(meta.targets)) {
+    // A target the recipe no longer reads is history, not a stale part of the source.
+    if (state.unreportedSince !== undefined) continue;
     const part = tooOld(state.lastOk, limit);
     if (part !== null && whole === null) parts.push(`${target} ${part}`);
   }

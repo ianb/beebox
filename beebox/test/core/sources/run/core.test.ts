@@ -48,10 +48,10 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
 });
 
 void test("a source that is not active, or declares no schema, does not run", async (t) => {
-  const stopped = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set", "status: stopped"]);
+  const stopped = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set", "operating: stopped"]);
   const recipe = fakeRecipe();
   await t.check(runSource(stopped.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW }).catch(message),
-    'source "jobs" did not run: its status is stopped; set status: active on the card to run it again');
+    'source "jobs" did not run: it is stopped; set operating: active on the card to run it again');
   t.check(recipe.requests, []);
 
   const bare = await boxWith(t, ["recipe: jobs", "returns: full-set"]);

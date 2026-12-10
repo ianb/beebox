@@ -20,6 +20,7 @@ import { RecordSchemaError } from "../../../core/sources/record-schemas.js";
 import { RecipeParamsError } from "../../../core/sources/define/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
+import { routedSender } from "../../lib/notify-route.js";
 import { RecipeLaunchError } from "./recipe-launch.js";
 
 export interface SourceRunOptions {
@@ -57,7 +58,7 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
     outcome = await runSource(boxRoot, {
       name,
       launch,
-      send: send ?? boxNoticeSender(boxRoot, name),
+      send: send ?? boxNoticeSender(name, routedSender(boxRoot)),
       now: getBoxTimeISO(boxRoot),
       ...(options.dryRun === true ? { dryRun: true } : {}),
       ...(options.recipe === undefined ? {} : { recipe: options.recipe }),

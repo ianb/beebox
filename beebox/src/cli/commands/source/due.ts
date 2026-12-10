@@ -52,6 +52,24 @@ interface Due {
   key: string;
 }
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const HOUR_MS = 3_600_000;
+/** The most records one run hands over: their keys must fit the 4 KB schedule carry. */
+const MAX_DUE = 300;
+
+/**
+ * The span of time a date value covers. A timestamp is an instant. A bare
+ * date (`2026-12-10`) is a day in the site's own zone, which the record does
+ * not carry, so it covers that calendar day in every zone: from 12 hours
+ * before UTC midnight to 14 hours after the UTC day ends. It stays due
+ * through its own day wherever the box is.
+ */
+function dateSpan(value: string): { from: number; to: number } | null {
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) return null;
+  return DATE_ONLY.test(value) ? { from: time - 12 * HOUR_MS, to: time + 38 * HOUR_MS } : { from: time, to: time };
+}
+
 /** Active, undismissed records whose `field` is a time from now up to `withinMs` ahead. */
 function dueRecords(records: StoredRecord[], { field, now, withinMs, dismissed }: { field: string; now: number; withinMs: number; dismissed: Set<string> }): Due[] {
   const due: Due[] = [];
@@ -59,8 +77,8 @@ function dueRecords(records: StoredRecord[], { field, now, withinMs, dismissed }
     if (record.gone !== undefined || dismissed.has(record.id) || !isRecord(record.data)) continue;
     const value = record.data[field];
     if (typeof value !== "string") continue;
-    const time = Date.parse(value);
-    if (Number.isNaN(time) || time < now || time > now + withinMs) continue;
+    const span = dateSpan(value);
+    if (span === null || span.to < now || span.from > now + withinMs) continue;
     due.push({ record, key: pairKey(record, value) });
   }
   return due;
@@ -103,6 +121,10 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
   const marks = await readMarks(source.paths.marks);
   const dismissed = new Set([...marks].filter(([, list]) => list.includes("dismissed")).map(([id]) => id));
   const due = dueRecords(state.records, { field: checked.field, now: Date.parse(now), withinMs: checked.withinMs, dismissed });
+  if (due.length > MAX_DUE) {
+    console.error(`Error: ${due.length} records are due within the window, more than the ${MAX_DUE} one watch can track; use a shorter --within`);
+    return 1;
+  }
   const delivered = new Set((env[MEMORY_ENV.carryIn] ?? "").split("\n").filter((key) => key !== ""));
   // Keep only pairs still in the window, so the carry does not grow.
   const kept = due.filter((d) => delivered.has(d.key)).map((d) => d.key);
