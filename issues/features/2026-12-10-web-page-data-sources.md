@@ -1,6 +1,6 @@
 ---
 title: "Web data sources: an agent sets up a source once, then it runs without the agent and other parts of the box consume its results"
-workstream: unattached
+workstream: web-data-sources
 area: beebox
 needs: [design]
 labels: [data-sources, shared-browser, connectors]
@@ -189,3 +189,18 @@ only read.
   with the person's use of it.
 - **Cadence and cost.** Per source, with a budget, as scheduled scripts
   already have.
+
+## Design notes
+
+[Examples and layer walk-through](../../beebox/docs/plans/web-data-sources-design.md)
+(2026-12-10, draft): twenty examples, six walks across the layers, the
+places the examples strain this model, what the box already has, and the
+open questions. Three findings change statements above:
+
+- "A warning does not stop consumers" is wrong for records that go
+  missing. A run states what it covered, and a record is gone only inside
+  that coverage.
+- The cookie-jar swap for the re-auth test is not available: the box
+  browser has one fixed profile and refuses a profile or state override.
+- Backups already take durable `.beebox/` state and the box tree, so the
+  store's location decides whether it is backed up.
