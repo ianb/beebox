@@ -41,7 +41,7 @@ On a wide page:
 
 Almost all of it is dapple's:
 - `dapple/src/browser/figure.css` holds about 15 `.dapple-param*` rules. The cause of the stretching is `.dapple-param-row { display: grid; grid-template-columns: 96px 1fr }` with no width cap.
-- `dapple/src/browser/controls.ts` builds the rows, choosing a control per kind in `controls-model.ts`.
+- `dapple/src/browser/controls/overlay.ts` builds the rows, choosing a control per kind in `controls-model.ts`.
 
 The box only recolors them (`beebox/src/frontend/src/themes/figure-controls.css`, 41 lines, keyed on the same class names). The live page and exhibits add nothing.
 
