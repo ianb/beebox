@@ -13,7 +13,7 @@ import type { LaunchRecipe, RecipeRequest } from "../recipe.js";
 import { loadRecordSchema } from "../record-schemas.js";
 import { RunResultSchema, type RunResult } from "../result.js";
 import type { Change, RunEntry, StoreState } from "../state.js";
-import { ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
+import { archiveStore, ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
 import { pruneLogs, pruneRecords } from "../store/history.js";
 
 type RunProblem =
@@ -61,6 +61,8 @@ export interface RunSourceOptions {
   dryRun?: boolean;
   /** Run this recipe in place of the card's (a repair candidate). Dry run only. */
   recipe?: string;
+  /** Archive the store first, so this run is a new baseline. */
+  rebaseline?: boolean;
 }
 
 export interface RunSourceOutcome {
@@ -93,6 +95,7 @@ function required<T>(value: T | undefined, { source, field }: { source: Declared
 
 async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSource; opts: RunSourceOptions }): Promise<RunSourceOutcome> {
   const { storeDir } = source.paths;
+  if (opts.rebaseline === true && opts.dryRun !== true) await archiveStore(storeDir, opts.now);
   const state = await loadStore(storeDir);
   const run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe }));
   const parsed = RunResultSchema.safeParse(run.result);

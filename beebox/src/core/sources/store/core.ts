@@ -135,3 +135,36 @@ export async function readChanges(dir: string, opts: { after?: number; kinds?: r
 export async function readRuns(dir: string): Promise<RunEntry[]> {
   return readJsonl(path.join(dir, STORE_FILES.runs), RunEntrySchema);
 }
+
+/**
+ * Start the store again: move its records and logs into `archive-<date>/`
+ * and leave an empty state that keeps the next sequence number, so a watch's
+ * position is never ahead of the new log. The next successful run is a
+ * baseline. Returns the archive directory.
+ */
+export async function archiveStore(dir: string, now: string): Promise<string> {
+  const { meta } = await loadStore(dir);
+  const day = now.slice(0, 10);
+  let archive = path.join(dir, `archive-${day}`);
+  for (let n = 2; (await readdirIfPresent(archive)) !== null; n += 1) archive = path.join(dir, `archive-${day}-${n}`);
+  await fs.mkdir(archive, { recursive: true });
+  for (const file of [STORE_FILES.records, STORE_FILES.changes, STORE_FILES.runs, STORE_FILES.state]) {
+    try {
+      await fs.rename(path.join(dir, file), path.join(archive, file));
+    } catch (e) {
+      if (errnoCode(e) !== "ENOENT") throw e;
+    }
+  }
+  const fresh = emptyState();
+  await writeFileAtomic(path.join(dir, STORE_FILES.state), { content: `${JSON.stringify({ ...fresh.meta, nextSeq: meta.nextSeq }, null, 2)}\n` });
+  return archive;
+}
+
+async function readdirIfPresent(dir: string): Promise<string[] | null> {
+  try {
+    return await fs.readdir(dir);
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return null;
+    throw e;
+  }
+}

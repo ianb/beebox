@@ -28,16 +28,14 @@
  * See plan:web-data-sources (Track C).
  */
 
-import { spawn } from "node:child_process";
-import * as fs from "node:fs/promises";
-import { CHECK_SKIP_CODE } from "../../../core/procedure/shell.js";
-import { MEMORY_ENV, writeDeferMarker } from "../../../core/schedule/memory.js";
+import { MEMORY_ENV } from "../../../core/schedule/memory.js";
 import { reportRunSummary } from "../../../core/schedule/summary.js";
 import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
 import type { Change } from "../../../core/sources/state.js";
-import { loadStore, readChanges, toJsonl } from "../../../core/sources/store/core.js";
+import { loadStore, readChanges } from "../../../core/sources/store/core.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { parseKinds, parsePosition } from "./changes.js";
+import { handTo, nothingToDo, recordEnv, saveCarry } from "./deliver.js";
 
 export interface SourceWatchOptions {
   kind: string[];
@@ -53,22 +51,6 @@ export interface SourceWatchInput {
   env: NodeJS.ProcessEnv;
 }
 
-/** Run the command with the lines on stdin and its output passed through; resolves to its exit code. */
-function pipeTo(command: string[], { lines, env }: { lines: Change[]; env: NodeJS.ProcessEnv }): Promise<number> {
-  const [file, ...args] = command;
-  if (file === undefined) return Promise.resolve(2);
-  const { [MEMORY_ENV.carryOut]: _carryOut, ...childEnv } = env;
-  if (lines.length === 1 && lines[0] !== undefined) Object.assign(childEnv, changeEnv(lines[0]));
-  return new Promise((resolve, reject) => {
-    const child = spawn(file, args, { env: childEnv, stdio: ["pipe", "inherit", "inherit"] });
-    child.on("error", reject);
-    child.on("close", (code) => { resolve(code ?? 1); });
-    // The command may exit without reading its stdin; that is its choice, not an error here.
-    child.stdin.on("error", () => { /* ignore: EPIPE when the command closed stdin early */ });
-    child.stdin.end(toJsonl(lines));
-  });
-}
-
 /** The data a record change carries: the record as it is after the change. */
 function changeData(change: Change): unknown {
   if (change.kind === "status") return undefined;
@@ -81,12 +63,7 @@ function changeEnv(change: Change): Record<string, string> {
   if (change.target !== undefined) out["BBX_CHANGE_TARGET"] = change.target;
   if (change.kind === "status") return { ...out, BBX_CHANGE_STATUS: change.status };
   out["BBX_CHANGE_ID"] = change.id;
-  const data = changeData(change);
-  if (!isRecord(data)) return out;
-  for (const [key, value] of Object.entries(data)) {
-    if (typeof value === "string" || typeof value === "number") out[`BBX_RECORD_${key.toUpperCase().replaceAll(/\W/g, "_")}`] = String(value);
-  }
-  return out;
+  return { ...out, ...recordEnv(changeData(change)) };
 }
 
 /** A test for `--match`: text found anywhere in the data, or `field=text` in one top-level field. Case is ignored. */
@@ -103,18 +80,7 @@ function matcher(match: string): (change: Change) => boolean {
   };
 }
 
-async function savePosition(env: NodeJS.ProcessEnv, position: number): Promise<void> {
-  const file = env[MEMORY_ENV.carryOut];
-  if (file === undefined || file === "") return;
-  await fs.writeFile(file, String(position));
-}
-
-async function skipOrDone(env: NodeJS.ProcessEnv, orSkip: boolean): Promise<number> {
-  if (!orSkip) return 0;
-  const deferFile = env[MEMORY_ENV.deferFile];
-  if (deferFile !== undefined && deferFile !== "") await writeDeferMarker(deferFile, "no-change");
-  return CHECK_SKIP_CODE;
-}
+const savePosition = (env: NodeJS.ProcessEnv, position: number): Promise<void> => saveCarry(env, String(position));
 
 interface Delivery {
   command: string[];
@@ -127,7 +93,7 @@ interface Delivery {
 /** One command run per line. The position moves past each handled line and stops before the first failure. */
 async function deliverEach({ command, lines, env, last }: Delivery): Promise<number> {
   for (const line of lines) {
-    const code = await pipeTo(command, { lines: [line], env });
+    const code = await handTo(command, { lines: [line], env, extraEnv: changeEnv(line) });
     if (code !== 0) {
       await savePosition(env, line.seq - 1);
       return code;
@@ -138,7 +104,7 @@ async function deliverEach({ command, lines, env, last }: Delivery): Promise<num
 }
 
 async function deliverAll({ command, lines, env, last }: Delivery): Promise<number> {
-  const code = await pipeTo(command, { lines, env });
+  const code = await handTo(command, { lines, env });
   if (code === 0) await savePosition(env, last);
   return code;
 }
@@ -175,7 +141,7 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
   const orSkip = options.orSkip === true;
   if (position === null) {
     await savePosition(env, end);
-    return skipOrDone(env, orSkip);
+    return nothingToDo(env, orSkip);
   }
   const { changes, oldestSeq } = await readChanges(storeDir, { after: position });
   const firstKept = oldestSeq ?? end + 1;
@@ -188,7 +154,7 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
   const last = Math.max(position, end, ...changes.map((c) => c.seq));
   if (lines.length === 0) {
     await savePosition(env, last);
-    return skipOrDone(env, orSkip);
+    return nothingToDo(env, orSkip);
   }
   const delivery = { command, lines, env, last };
   return options.each === true ? deliverEach(delivery) : deliverAll(delivery);

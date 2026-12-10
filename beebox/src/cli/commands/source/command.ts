@@ -8,6 +8,9 @@ import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { runSourceCreate, runSourceStop, type SourceCreateOptions } from "./create.js";
+import { runSourceDue, type SourceDueOptions } from "./due.js";
+import { runSourceMark } from "./mark.js";
+import { runSourceList, runSourceRecords, runSourceStatus, type SourceRecordsOptions } from "./read.js";
 import { launchRecipe } from "./recipe-launch.js";
 import { runSourceChanges, type SourceChangesOptions } from "./changes.js";
 import { runSourceRun, type SourceRunOptions } from "./run.js";
@@ -33,6 +36,7 @@ sourceCommand
   .description("Run a source once: read the site and update its store")
   .option("--dry-run", "Store nothing; print the changes this run would make")
   .option("--recipe <recipe>", "With --dry-run: run this recipe in place of the card's")
+  .option("--rebaseline", "Archive the store first: this run stores what is there as a new baseline and announces nothing")
   .action((name: string, options: SourceRunOptions) => finish((boxRoot) => runSourceRun(boxRoot, { name, options, env: process.env, launch: launchRecipe })));
 
 sourceCommand
@@ -79,3 +83,40 @@ sourceCommand
   .command("test <name>")
   .description("Run the source's recipe against its recorded responses (fixtures/<case>/); stores nothing")
   .action((name: string) => finish((boxRoot) => runSourceTest(boxRoot, { name })));
+
+sourceCommand
+  .command("list")
+  .description("Every source: status, latest result, when it was last read")
+  .option("--json", "Print the summaries as JSON")
+  .action((options: { json?: boolean }) => finish((boxRoot) => runSourceList(boxRoot, { json: options.json === true })));
+
+sourceCommand
+  .command("status <name>")
+  .description("One source: what is failing and since when, each target, the latest runs")
+  .option("--json", "Print the summary as JSON")
+  .action((name: string, options: { json?: boolean }) => finish((boxRoot) => runSourceStatus(boxRoot, { name, json: options.json === true })));
+
+sourceCommand
+  .command("records <name>")
+  .description("Print the stored records as JSONL after a header line with asOf and the latest result")
+  .option("--id <id>", "Only this record")
+  .option("--at <time>", "The records as they stood at this time")
+  .option("--include-gone", "Also records that left the site and are kept by retention")
+  .option("--marks", "Add each record's marks (seen, dismissed, starred)")
+  .option("--max-age <duration>", "Exit 3 (cannot tell) when the source was last read longer ago than this")
+  .action((name: string, options: SourceRecordsOptions) => finish((boxRoot) => runSourceRecords(boxRoot, { name, options })));
+
+sourceCommand
+  .command("mark <name> <id> <mark>")
+  .description("Mark a record seen, dismissed or starred, and commit the mark")
+  .option("--clear", "Remove the mark")
+  .action((...[name, id, mark, options]: [string, string, string, { clear?: boolean }]) => finish((boxRoot) => runSourceMark(boxRoot, { name, id, mark, clear: options.clear === true })));
+
+sourceCommand
+  .command("due <name> [command...]")
+  .description("Run a command once for each stored record whose date field falls within a window (a reminder before a due date)")
+  .option("--field <name>", "The record's date field")
+  .option("--within <duration>", "How far ahead to look, such as 2d")
+  .option("--max-age <duration>", "Exit 3 (cannot tell) when the source was last read longer ago than this")
+  .option("--or-skip", "Exit 75 when nothing was due, writing the reason to $BBX_DEFER_FILE when set")
+  .action((...[name, command, options]: [string, string[], SourceDueOptions]) => finish((boxRoot) => runSourceDue(boxRoot, { name, command, options, env: process.env })));

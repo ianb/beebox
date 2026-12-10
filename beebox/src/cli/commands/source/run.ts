@@ -23,6 +23,7 @@ import { RecipeLaunchError } from "./recipe-launch.js";
 export interface SourceRunOptions {
   dryRun?: boolean | undefined;
   recipe?: string | undefined;
+  rebaseline?: boolean | undefined;
 }
 
 function summaryLine({ source, result, runEntry, changes }: RunSourceOutcome): string {
@@ -55,6 +56,7 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
       now: getBoxTimeISO(boxRoot),
       ...(options.dryRun === true ? { dryRun: true } : {}),
       ...(options.recipe === undefined ? {} : { recipe: options.recipe }),
+      ...(options.rebaseline === true ? { rebaseline: true } : {}),
     });
   } catch (e) {
     if ([SourceRunError, SourceNotFoundError, RecordSchemaError, RecipeLaunchError, RecipeParamsError].some((known) => e instanceof known)) {
