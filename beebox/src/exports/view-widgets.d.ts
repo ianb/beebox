@@ -45,5 +45,20 @@ export const Markdown: ComponentType<{
   /** Components by the name a scoped tag's transform emits. */
   components?: Partial<Record<string, ComponentType<Record<string, unknown>>>>;
 }>;
+/**
+ * The current records of a source, read from a view: pass a source card (from
+ * the view's `cards`, matched by `_config/sources/*.source.card`) and the
+ * view's own `readFile`. Each record carries the person's marks; `asOf` says
+ * when the source was last read, and `failing` is set while it is failing.
+ */
+export function readSourceRecords(
+  card: { path: string },
+  readFile: (path: string) => Promise<string>,
+): Promise<{
+  records: Array<{ id: string; data: unknown; target?: string; at?: string; firstSeen: string; lastSeen: string; marks: Array<"seen" | "dismissed" | "starred"> }>;
+  asOf: string | null;
+  latest: string | null;
+  failing: { kind: string; since: string } | null;
+}>;
 /** Supplies the node view host (and the box slug) so widgets resolve their context in `bbx view check`. */
 export const NodeViewHostProvider: ComponentType<{ boxSlug?: string; children: ReactNode }>;

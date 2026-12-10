@@ -12,6 +12,7 @@
  * surfaces it as author feedback.
  */
 
+import { SOURCE_CARD_SUFFIX, SOURCE_STORE_DIR } from "../sources/paths.js";
 import * as path from "node:path";
 import { promises as fs } from "node:fs";
 import { glob } from "glob";
@@ -211,6 +212,7 @@ async function statViewFile(boxRoot: string, relPath: string): Promise<ViewFile 
 async function listAttachments(boxRoot: string, cardRelPath: string): Promise<ViewFile[]> {
   const scopeRel = attachDirFor(cardRelPath);
   const scopeAbs = path.join(boxRoot, scopeRel);
+  const isSourceStore = cardRelPath.endsWith(SOURCE_CARD_SUFFIX);
   const out: ViewFile[] = [];
   async function walk(absDir: string, relPrefix: string): Promise<void> {
     let entries;
@@ -221,6 +223,8 @@ async function listAttachments(boxRoot: string, cardRelPath: string): Promise<Vi
     }
     for (const entry of entries) {
       const rel = relPrefix === "" ? entry.name : `${relPrefix}/${entry.name}`;
+      // A source's store can hold thousands of files; a view reads it by path (`readSourceRecords`), never by listing.
+      if (isSourceStore && rel === SOURCE_STORE_DIR) continue;
       if (entry.isDirectory()) {
         await walk(path.join(absDir, entry.name), rel);
       } else if (entry.isFile()) {

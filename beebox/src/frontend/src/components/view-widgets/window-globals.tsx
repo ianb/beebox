@@ -11,16 +11,17 @@
 import { CardLink } from "./CardLink";
 import { CardRef } from "./CardRef";
 import { ViewMarkdown } from "./ViewMarkdown";
+import { readSourceRecords } from "@shared/source-records";
 
 export type { CardLinkProps } from "./CardLink";
 export type { CardRefProps } from "./CardRef";
 
 declare global {
   interface Window {
-    __bbxViewWidgets?: { CardLink: typeof CardLink; CardRef: typeof CardRef; Markdown: typeof ViewMarkdown };
+    __bbxViewWidgets?: { CardLink: typeof CardLink; CardRef: typeof CardRef; Markdown: typeof ViewMarkdown; readSourceRecords: typeof readSourceRecords };
   }
 }
 
 if (typeof window !== "undefined" && !window.__bbxViewWidgets) {
-  window.__bbxViewWidgets = { CardLink, CardRef, Markdown: ViewMarkdown };
+  window.__bbxViewWidgets = { CardLink, CardRef, Markdown: ViewMarkdown, readSourceRecords };
 }

@@ -9,7 +9,7 @@ import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { SourceSchema, type SourceFields } from "../../../schemas/source/schema.js";
-import { trickEntryPoint } from "./recipe-launch.js";
+import { trickEntryPoint } from "../../../core/sources/trick-path.js";
 
 export interface SourceCreateOptions {
   recipe?: string | undefined;

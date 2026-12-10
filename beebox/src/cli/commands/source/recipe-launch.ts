@@ -11,8 +11,8 @@ import * as path from "node:path";
 import { z } from "zod";
 import { SOURCE_ENV, type TrickInput } from "../../../core/sources/define/trick.js";
 import { makeLauncher } from "../../../core/sources/launch.js";
+import { trickEntryPoint } from "../../../core/sources/trick-path.js";
 import type { LaunchRecipe, RecipeRequest, RecipeRun } from "../../../core/sources/recipe.js";
-import { boxCodePaths, getBoxShape } from "../../../lib/box-shape.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { runTrick } from "../../lib/trick-launch.js";
 
@@ -42,18 +42,6 @@ const RecipeRunSchema = z.object({
   result: z.unknown(),
   http: z.record(z.string(), z.object({ etag: z.string().optional(), lastModified: z.string().optional() })).optional(),
 });
-
-export async function trickEntryPoint(boxRoot: string, recipe: string): Promise<{ tricksDir: string; entryPoint: string } | null> {
-  const tricksDir = boxCodePaths(await getBoxShape(boxRoot)).tricksDir;
-  const entryPoint = path.join(tricksDir, "scripts", recipe, "index.ts");
-  try {
-    await fs.access(entryPoint);
-    return { tricksDir, entryPoint };
-  } catch (e) {
-    if (errnoCode(e) === "ENOENT") return null;
-    throw e;
-  }
-}
 
 /** Run the trick for one request. `fixtureDir` answers its fetches from recorded responses. */
 export async function launchTrick(request: RecipeRequest, fixtureDir?: string): Promise<RecipeRun> {

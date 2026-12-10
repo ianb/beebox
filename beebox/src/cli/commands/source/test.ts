@@ -16,7 +16,8 @@ import { ExpectSchema, type FixtureExpect } from "../../../core/sources/define/f
 import { builtinRecipe } from "../../../core/sources/recipes.js";
 import { RunResultSchema } from "../../../core/sources/result.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
-import { launchTrick, trickEntryPoint } from "./recipe-launch.js";
+import { trickEntryPoint } from "../../../core/sources/trick-path.js";
+import { launchTrick } from "./recipe-launch.js";
 
 interface CaseInput {
   boxRoot: string;

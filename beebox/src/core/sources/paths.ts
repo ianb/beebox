@@ -4,6 +4,8 @@ import * as path from "node:path";
 
 export const SOURCES_DIR = "_config/sources";
 export const SOURCE_CARD_SUFFIX = ".source.card";
+/** The store's directory name inside the card's attach folder. */
+export const SOURCE_STORE_DIR = "data";
 
 export interface SourcePaths {
   /** Box-relative path of the source card. */
@@ -23,7 +25,7 @@ export function sourcePaths(boxRoot: string, name: string): SourcePaths {
     cardRel,
     card: path.join(boxRoot, cardRel),
     attachDir,
-    storeDir: path.join(attachDir, "data"),
+    storeDir: path.join(attachDir, SOURCE_STORE_DIR),
     marks: path.join(attachDir, "marks.jsonl"),
   };
 }

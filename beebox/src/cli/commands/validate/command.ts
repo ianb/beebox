@@ -31,6 +31,7 @@ import { buildLoadContext } from "../../../core/load-context.js";
 import { checkExternalUrls, formatUrlReport, UrlCheckRunningError, type UrlCheckMode, type UrlCheckReport } from "../../../core/external/url-check/core.js";
 import { loadValidationIgnore, type ValidationIgnore } from "../../../core/validation-ignore.js";
 import type { LoadCardContext } from "../../../core/card-io.js";
+import { checkSources, type SourceProblems } from "../../../core/sources/validate.js";
 import { checkLegacyInstructionErrors, checkLegacySchemaPath, checkPresentationErrors, checkReservedSegmentErrors, checkRootStrayErrors, boxSchemaFieldWarnings } from "./box-checks.js";
 import { resolveCliTargetPath } from "../../lib/cli-target-path.js";
 import { canonicalBuckets, checkCommitted, countTotalErrors, printLastUrlCheck, printTextResults } from "./report.js";
@@ -82,6 +83,8 @@ export interface ValidationResults extends CollectedResults {
   /** Legacy instruction files (`CLAUDE.md` and kin) in a box converted to `AGENTS.md`. Same box-wide treatment. */
   legacyInstructionErrors: string[];
   systemCardErrors: string[];
+  /** Box-wide source checks (`core/sources/validate.ts`): a missing recipe or schema is an error, a source nothing runs is a warning. */
+  sources: SourceProblems;
   /** Whether `--canonical` asked for the canonical-form report. */
   canonical: boolean;
 }
@@ -321,7 +324,8 @@ export const validateCommand = new Command("validate")
         const presentationErrors = await checkPresentationErrors(boxRoot);
         const legacyInstructionErrors = await checkLegacyInstructionErrors(boxRoot);
         const systemCardErrors = options.staged ? await checkStagedSystemCards(boxRoot) : await checkSystemCards(boxRoot);
-        const results: ValidationResults = { ...collected, systemCardErrors, legacySchemaErrors, rootStrayErrors, reservedSegmentErrors, presentationErrors, legacyInstructionErrors, canonical };
+        const sources = await checkSources(boxRoot);
+        const results: ValidationResults = { ...collected, systemCardErrors, sources, legacySchemaErrors, rootStrayErrors, reservedSegmentErrors, presentationErrors, legacyInstructionErrors, canonical };
 
         if (json) {
           const counts = canonicalCounts(canonicalBuckets(results));
@@ -343,6 +347,7 @@ export const validateCommand = new Command("validate")
             presentation: results.presentationErrors,
             legacyInstructionFiles: results.legacyInstructionErrors,
             systemCards: results.systemCardErrors,
+            sources: results.sources,
             // The `--canonical` buckets, top-level and separate for the same
             // reason `brokenRefs` is: a relative-but-resolving ref is a
             // different signal from a broken one. Zeroed when --canonical

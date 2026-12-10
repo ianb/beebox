@@ -11,11 +11,20 @@ import { feedRecipe } from "./recipes/feed.js";
 export interface BuiltinRecipe {
   name: string;
   run(input: { request: RecipeRequest; transport: Transport }): Promise<RecipeRun>;
+  /** Why these params do not fit the recipe, or null when they do. */
+  checkParams(params: unknown): string | null;
 }
 
 /** Close over the recipe's params type, so the registry holds one shape. */
 function builtin<P>(recipe: SourceDefinition<P> & { name: string }): BuiltinRecipe {
-  return { name: recipe.name, run: (input) => runDefinition(recipe, input) };
+  return {
+    name: recipe.name,
+    run: (input) => runDefinition(recipe, input),
+    checkParams: (params) => {
+      const parsed = recipe.params.safeParse(params);
+      return parsed.success ? null : parsed.error.issues.map((issue) => `${issue.path.join(".") || "params"}: ${issue.message}`).join("; ");
+    },
+  };
 }
 
 const builtinRecipes: readonly BuiltinRecipe[] = [builtin(feedRecipe)];
