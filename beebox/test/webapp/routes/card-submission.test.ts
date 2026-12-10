@@ -12,23 +12,12 @@ import { any, capture, str } from "@ianbicking/tap-check/check";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { makeTestServer } from "../../helpers/test-route-server.js";
-import { createBrowserTaskTemplate } from "../../../src/schemas/browser-task.js";
+import { INBOX_SCHEMA_PATH, INBOX_SCHEMA_SOURCE, inboxCardText } from "../../helpers/inbox-schema-fixture.js";
 
 const PNG_BYTES = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   "base64"
 );
-
-const RECORD_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    permalink: { type: "string" },
-    text: { type: "string" },
-    photo: { type: "string", format: "attachment" },
-  },
-  required: ["permalink", "text"],
-};
 
 const BOUNDARY = "----testBoundary1234567890";
 
@@ -59,15 +48,8 @@ function buildMultipart(parts: MultipartPart[]): Buffer {
 const MULTIPART_HEADERS = { "content-type": `multipart/form-data; boundary=${BOUNDARY}` };
 
 const server = await makeTestServer();
-await server.seed(
-  "_content/tasks/Task.browser-task.card",
-  createBrowserTaskTemplate({
-    title: "Pottery Scan",
-    start: "https://example.com/feed",
-    prompt: "Scan the feed for show announcements.",
-  })
-);
-await server.seed("_content/tasks/Task.attach/schema.json", JSON.stringify(RECORD_SCHEMA, null, 2));
+await server.seed(INBOX_SCHEMA_PATH, INBOX_SCHEMA_SOURCE);
+await server.seed("_content/tasks/Task.test-inbox.card", inboxCardText({ title: "Pottery Scan" }));
 
 // ## A valid multipart batch is accepted and lands on disk
 void test("A valid multipart batch is accepted and lands on disk", async (t) => {
@@ -79,7 +61,7 @@ void test("A valid multipart batch is accepted and lands on disk", async (t) => 
     }
   });
   const validBody = buildMultipart([
-    { name: "card", value: "_content/tasks/Task.browser-task.card" },
+    { name: "card", value: "_content/tasks/Task.test-inbox.card" },
     {
       name: "records",
       value: JSON.stringify({
@@ -115,7 +97,7 @@ void test("A valid multipart batch is accepted and lands on disk", async (t) => 
   // ## A `records` part that isn't valid JSON is refused
 
   const badJsonBody = buildMultipart([
-    { name: "card", value: "_content/tasks/Task.browser-task.card" },
+    { name: "card", value: "_content/tasks/Task.test-inbox.card" },
     { name: "records", value: "{ not json" },
   ]);
 
@@ -131,7 +113,7 @@ void test("A valid multipart batch is accepted and lands on disk", async (t) => 
   // ## A file part whose name is a path, not a bare filename, is refused before anything is written
 
   const pathyBody = buildMultipart([
-    { name: "card", value: "_content/tasks/Task.browser-task.card" },
+    { name: "card", value: "_content/tasks/Task.test-inbox.card" },
     {
       name: "records",
       value: JSON.stringify({
@@ -166,7 +148,7 @@ void test("A valid multipart batch is accepted and lands on disk", async (t) => 
   // ## Two file parts with the same name are refused
 
   const dupBody = buildMultipart([
-    { name: "card", value: "_content/tasks/Task.browser-task.card" },
+    { name: "card", value: "_content/tasks/Task.test-inbox.card" },
     { name: "records", filename: "records.json", contentType: "application/json", value: JSON.stringify({ coverage: { scanned: 1, stoppedAt: "x", reason: "end-of-feed" }, records: [] }) },
     { name: "photo.png", filename: "photo.png", contentType: "image/png", value: PNG_BYTES },
     { name: "photo.png", filename: "photo.png", contentType: "image/png", value: PNG_BYTES },

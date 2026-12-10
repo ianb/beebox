@@ -345,8 +345,6 @@ export default [
                 "src/components/ui/fields/radio.tsx",
                 // useFilePicker's hidden file input.
                 "src/components/ui/fields/file-picker.tsx",
-                // A visible file input: a browser-automation tool sets files on it (see its header).
-                "src/components/browser-task/SubmissionForm.tsx",
               ],
               message:
                 "Use TextField, NumberField, CheckboxField, Checkbox, RadioGroup or useFilePicker (components/ui/fields).",

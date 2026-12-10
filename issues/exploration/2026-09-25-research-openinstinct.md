@@ -63,3 +63,5 @@ Read the repository, not only the landing page. Answer these questions:
 Report substantive differences only. Do not list the obvious ones (hosted
 compared with local, and files compared with a database) unless they have a
 non-obvious consequence.
+
+browser-task was retired by plan web-data-sources, 2026-12.

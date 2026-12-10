@@ -36,7 +36,6 @@ import { viewRenderer } from "./renderers/view.js";
 import { chatHuskRenderer } from "./renderers/chat-husk.js";
 import { questionRenderer } from "./renderers/question.js";
 import { tabArrangementRenderer } from "./renderers/tab-arrangement.js";
-import { browserTaskRenderer } from "./renderers/browser-task.js";
 import { publicationRenderer } from "./renderers/publication.js";
 import {
   dashboardRenderer,
@@ -86,7 +85,6 @@ const rendererRegistrations = defineRegistry<RendererEntry>({
     chatHuskRenderer,
     questionRenderer,
     tabArrangementRenderer,
-    browserTaskRenderer,
     publicationRenderer,
     dashboardRenderer,
     settingsRenderer,

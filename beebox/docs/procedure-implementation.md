@@ -15,12 +15,12 @@ Run directories are a **recent cache, not an archive** — git history retains e
 ```
 _config/
   procedures/
-    browser-task-drain.procedure.card
+    todo-review.procedure.card
 
 _bookkeeping/
   procedure/
     runs/
-      browser-task-drain_2026-02-06T2000/
+      todo-review_2026-02-06T2000/
         run.procedure-run.card
 ```
 
@@ -45,8 +45,7 @@ scripts read naturally inline.
 
 ## Step Structure
 
-Condensed from a real definition
-(`templates/procedures/browser-task-drain.procedure.card`):
+An illustrative definition (the shipped ones are in `templates/procedures/`):
 
 ```yaml
 steps:
@@ -57,9 +56,9 @@ steps:
         - |-
           count=$(find _content -path '*.attach/inbox/*' -name records.json 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then exit $CHECK_SKIP; fi
-          echo "Found $count batch(es) waiting in browser-task inboxes"
+          echo "Found $count batch(es) waiting in inboxes"
       whys:
-        - No browser-task batch is waiting
+        - No batch is waiting
     run:
       agents:
         - prompt: |-

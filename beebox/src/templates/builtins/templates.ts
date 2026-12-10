@@ -15,7 +15,6 @@ import { createBriefingTemplate } from "../../schemas/briefing.js";
 import { createPersonTemplate } from "../../schemas/person.js";
 import { createPlaceTemplate } from "../../schemas/place.js";
 import { createDocTemplate } from "../../schemas/doc.js";
-import { createBrowserTaskTemplate } from "../../schemas/browser-task.js";
 import { createFigureTemplate, FigureRuntime } from "../../schemas/figure.js";
 import { figureStarterSketch } from "./starters.js";
 
@@ -200,22 +199,5 @@ export const BUILTIN_TEMPLATES: TemplateDefinition[] = [
       return createFigureTemplate(opts);
     },
     attachments: (args) => [{ relPath: "sketch.ts", content: figureStarterSketch(args.runtime) }],
-  }),
-
-  eraseTemplateArgs({
-    name: "browser-task",
-    description: "A prompt for someone with a logged-in browser; the card is the inbox for what they find",
-    cardTypes: ["browser-task"],
-    defaultForTypes: ["browser-task"],
-    argsSchema: z.object({
-      title: z.string().describe("Display title"),
-      start: z.string().url().describe("The URL the executor starts at"),
-      prompt: z.string().optional().describe("The prompt body; omit to get the four-heading scaffold to fill in"),
-    }),
-    generate: (args) => {
-      const opts: Parameters<typeof createBrowserTaskTemplate>[0] = { title: args.title, start: args.start };
-      if (args.prompt !== undefined) opts.prompt = args.prompt;
-      return createBrowserTaskTemplate(opts);
-    },
   }),
 ];
