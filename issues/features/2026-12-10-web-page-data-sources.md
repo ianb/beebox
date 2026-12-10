@@ -100,7 +100,7 @@ Login is the most common failure, but not the only one. Each run returns a
 typed result, and a failure is one of its variants. It is never an empty
 list. A sketch of the union (boxholder direction, 2026-12-10):
 
-- `ok`: records, possibly with a "partial" mark (one page of several failed).
+- `ok`: records, with zero or more warnings (below).
 - `auth-required`: logged out or the session expired. It names who can fix
   it (the person, or a stored credential).
 - `blocked`: a captcha, a bot challenge, or the server IP refused.
@@ -109,6 +109,20 @@ list. A sketch of the union (boxholder direction, 2026-12-10):
 - `rate-limited`: with a time to retry after.
 - `unreachable`: DNS, timeout, or a server error. It is retried with a bound.
 - `gone`: the page or account no longer exists (404/410). Terminal.
+
+**Unhealthy but not broken.** An `ok` result can carry warnings: the run
+produced records the consumers use, and something looks wrong. Examples:
+
+- partial: one page of several failed;
+- the record count dropped sharply from the last run;
+- a field that is usually filled is empty in most records;
+- the session expires soon;
+- the run was slow, or needed retries.
+
+A warning does not stop consumers. It shows where the source's health shows,
+and repeated warnings may escalate to a failure. Possibly this is the same
+warning shape the box already uses elsewhere (a schedule's health, `bbx
+validate` warnings), not a new one.
 
 The feed carries these variants alongside the records:
 
@@ -141,10 +155,11 @@ only read.
   and views to read it.
 - **The schema.** Consumers depend on it, so a change to it is a migration
   for every consumer.
-- **Telling `changed` from `ok`.** Some page changes still produce records
-  that pass the schema but are wrong or few. A sudden drop in record count is a
-  signal, not proof. Who decides, and whether a `changed` result wakes an agent
-  to repair the source or only tells the person.
+- **Warning or failure.** Some page changes still produce records that pass
+  the schema but are wrong or few. A sudden drop in record count is a warning,
+  not proof of a `changed` failure. What escalates a warning to a failure
+  (repeats, a threshold, an agent's judgment), and whether a failure wakes an
+  agent to repair the source or only tells the person.
 - **Recipe cost.** Fixed extraction code is cheap and breaks when the page
   changes. A small model on each run costs money and survives more changes.
 - **The shared browser.** There is one per box. A scheduled run competes
