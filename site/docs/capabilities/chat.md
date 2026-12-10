@@ -24,6 +24,16 @@ box. Chat is the everyday way you talk to it.
   mark in the draft, and you can type or dictate around it. It applies to
   rendered document cards, not to PDFs or images, and selecting does not
   authorize the agent to act.
+- Can open a card beside the chat itself, at a section if it names one, when
+  the conversation is about to use it, such as the next exercise in a lesson. A
+  row in the reply says which card it opened and why. It changes no data and
+  does not take the cursor out of the message box. It works only while a screen
+  is showing that conversation; otherwise the agent gives you a link.
+- Takes answers from buttons in a card. The agent (or you) can put buttons in a
+  card, such as the choices on an exercise, "Next", or a habit tick. Pressing
+  one on a card open beside the chat sends its words as your message, marked
+  with the card it came from; a button can instead just log the press without
+  sending anything. Buttons are new (7 December 2026).
 - Recovers a message that failed to send instead of losing it, offering to
   retry it, put it back in the box as a draft, or discard it, and keeps an
   unfinished draft across reloads.
@@ -155,7 +165,10 @@ connect one.
 
 **Limits**
 
-The not-delivered mark is kept for at most 24 hours, and a crash (as opposed
+Card buttons work only on a card open beside a chat; in a chat reply and on a
+published page they show disabled. The log a quiet button writes keeps only
+about the last one to two months, so a lasting record has to be written onto a
+card. The not-delivered mark is kept for at most 24 hours, and a crash (as opposed
 to a restart) loses a queued message without leaving the mark. A chat that
 cannot be resumed (for example, an old session format) says so
 rather than silently starting a new, disconnected one. The documentation
