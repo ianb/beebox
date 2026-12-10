@@ -11,6 +11,7 @@ import { z } from "zod";
 import { body, cardSchema, type InferCardFields } from "../../exports/cards.js";
 import { FAILURE_KINDS } from "../../core/sources/result.js";
 import { parseDuration } from "../../scheduled-script-duration.js";
+import { SOURCE_INSTRUCTIONS } from "./instructions.js";
 
 export const SOURCE_STATUSES = ["active", "stopped", "finished", "gone"] as const;
 export type SourceStatus = (typeof SOURCE_STATUSES)[number];
@@ -49,6 +50,7 @@ export const SourceSchema = cardSchema("source", {
     responses: z.partialRecord(z.enum(FAILURE_KINDS), z.enum(RESPONSES)).optional(),
     body: body(z.string().optional()),
   },
+  instructions: SOURCE_INSTRUCTIONS,
 });
 
 export type SourceFields = InferCardFields<typeof SourceSchema>;

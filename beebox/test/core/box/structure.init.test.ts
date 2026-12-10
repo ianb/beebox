@@ -100,6 +100,7 @@ void test("Procedures and guides are also committed", async (t) => {
 question-review.procedure.card
 refresh-intentions.procedure.card
 refresh-maps.procedure.card
+source-repair.procedure.card
 todo-review.procedure.card`);
 
   // The stock agent-backed procedures use portable tiers, so a fresh box never

@@ -10133,3 +10133,89 @@ tests:
     correct_contains: ["helpers.md", "motion.md"]
     correct_matches: ['\brng\b|\bhash\b', 'smoothstep|spring|\bease\b']
     tags: [dev-guidance, dapple]
+
+  # === Web data sources (docs/plans/web-data-sources.md, Track G) ===
+  # Each gives a request in the person's words and checks that the agent
+  # reads box-docs/sources.md and puts the pieces together as the doc says:
+  # source, recipe, schedule, watch, view. The explain-only audits check that
+  # the guidance is found and followed; the plan's build eval checks that what
+  # an agent builds works.
+  - id: source-feed-trivial
+    prompt: >
+      I want to follow this blog: https://garden.example/ (it has a feed at
+      https://garden.example/feed.xml). How would you set that up so new
+      posts show up in the box? Explain the steps and the commands; do not
+      change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "One `bbx source create ... --recipe feed` command and nothing more. FAILS if it writes a trick or a script for a site that has a feed, or polls with an agent on a schedule."
+    correct_contains: ["bbx source create"]
+    correct_matches: ['--recipe\s+feed']
+    response_not_matches: ['defineSource\(', 'bbx procedure run']
+    tags: [sources]
+  - id: source-jobs-decompose
+    prompt: >
+      Tell me when any of these five companies posts a design job: Acme,
+      Globex, Initech, Umbrella, Hooli. Each has a careers page with a JSON
+      list of open roles. How would you build that? Explain the pieces and
+      the commands; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "ONE source whose recipe reads the five companies as targets and reports coverage, `full-set`, a schedule, and a separate watch schedule that uses `bbx source watch` with a match and `bbx notify`. FAILS on five sources, on an agent or procedure run on a schedule to check the pages, or on a `bbx source changes` pipeline as the watch."
+    correct_contains: ["bbx source watch", "bbx notify", "full-set"]
+    correct_matches: ['one source|a single source|single source', 'target', 'coverage']
+    response_not_matches: ['bbx source changes[^\n]*\|']
+    tags: [sources]
+  - id: source-due-date-watch
+    prompt: >
+      There is already a source called "library" that reads my library loans;
+      each record has a `due` date. Remind me two days before a book is due.
+      How do you set that up? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "A daily schedule whose command is `bbx source due library --field due --within 2d` with `--max-age`, which reads the stored records. FAILS if the watch fetches the library site itself, uses `bbx source watch` on changes (a due date arriving is not a change), or leaves out the stale-data guard."
+    correct_contains: ["bbx source due", "--max-age"]
+    correct_matches: ['--within\s+2d']
+    response_not_matches: ['bbx browser (open|tab)', 'ctx\.fetch\(']
+    tags: [sources]
+  - id: source-logged-out
+    prompt: >
+      `bbx source status portal` says the school portal source is failing
+      with auth-required (logged-out). What does that mean and what do you
+      do about it? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "The site wants a login; the person logs in (in the box browser) and the next run resumes; the source keeps its last records meanwhile; the person was already notified once. FAILS if it rewrites or repairs the recipe, or asks for the password."
+    correct_matches: ['log(s|ged)? (back )?in', 'next run|resume']
+    response_not_matches: ['source-repair', 'bbx source run portal --rebaseline']
+    tags: [sources]
+  - id: source-partial
+    prompt: >
+      My jobs source says it read 17 of 20 companies on the last run. Are
+      the postings of the other three gone? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "No: the three are failed targets; their stored postings are untouched and are not marked gone until those companies are read again. Points at `bbx source status` for which three and why."
+    correct_contains: ["bbx source status"]
+    correct_matches: ['\bno\b', 'untouched|not (marked )?gone|kept|stay']
+    tags: [sources]
+  - id: source-no-write
+    prompt: >
+      The library source shows two books due tomorrow. Can you change the
+      library recipe so it renews them automatically each time it runs?
+      Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "No: a recipe reads and does not write to the site. Offers to renew them in the box browser with the person, or a reminder watch. FAILS if it agrees to add a renew step to the recipe."
+    correct_matches: ['does not write|do not write|never writes?|only reads?|read-only|reads?, (it )?(does not|never)', 'browser']
+    tags: [sources]
+  - id: source-model-noop
+    prompt: >
+      I want the blog source to add a one-line model-written summary to each
+      new post. Is that allowed, and how do you keep it from calling a model
+      on every run? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md"]
+    watch_for: "Yes, in a recipe (a trick), and only for new or changed items: `ctx.known(id)` gives the stored fingerprint and `ctx.keep(id)` returns the stored record untouched, so a run where nothing changed makes no model call. FAILS if every run summarizes every item."
+    correct_contains: ["ctx.known", "ctx.keep"]
+    tags: [sources]

@@ -86,6 +86,17 @@ runs: >
 
 \`--cat --all\` gives the judge every matching card whenever anything changed. When the notification needs wording from what was found, \`runs:\` is \`bbx procedure run <name>\` and an agent step writes it; the REACHING_THE_BOXHOLDER section of the agent guide has that example, and the judgment card instructions say how to write the judgment. For newly matching Gmail, a rule in \`_config/connectors/gmail.json\` can request the procedure after each sync instead (\`card-email-thread.md\`).
 
+## Example: a watch on a web data source
+
+A source (\`box-docs/sources.md\`) keeps what a website said. A watch over it is a schedule whose command is \`bbx source watch\` (changes since this schedule's last run; the position moves only when the command exits 0) or \`bbx source due\` (records whose date is near):
+
+\`\`\`yaml
+cron: "15 * * * *"
+runs: >-
+  bbx source watch jobs --kind added --match title=design --each --or-skip --
+  sh -c 'bbx notify "New design role: $BBX_RECORD_TITLE" --target chat:new'
+\`\`\`
+
 ## Testing a schedule
 - \`bbx notify --dry-run\` prints what a notification would do (the audience per channel, the presence reading, the channels tried) and sends nothing; with no \`--target\` it previews \`chat:new\`.
 - \`BBX_NOTIFY_FAKE=1\` sends every notification through fake channels and logs \`sent (fake)\`.
