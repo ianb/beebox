@@ -4,7 +4,6 @@
  * plan:web-data-sources (Track C).
  */
 
-import { runDefinition } from "./define/core.js";
 import { networkTransport, type Transport } from "./define/fetch.js";
 import type { LaunchRecipe, RecipeRequest, RecipeRun } from "./recipe.js";
 import { builtinRecipe } from "./recipes.js";
@@ -20,6 +19,6 @@ export function makeLauncher({ launchTrick, transport }: LauncherDeps): LaunchRe
   return (request) => {
     const builtin = builtinRecipe(request.recipe);
     if (builtin === undefined) return launchTrick(request);
-    return runDefinition(builtin, { request, transport: transport ?? networkTransport });
+    return builtin.run({ request, transport: transport ?? networkTransport });
   };
 }

@@ -40,8 +40,8 @@ const TIMEOUT_MS = 30_000;
 const HOST_DELAY_MS = 500;
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-function statusFailure(response: Response): RunFailure {
-  const detail = `HTTP ${response.status} from ${new URL(response.url).host}`;
+function statusFailure(response: Response, url: string): RunFailure {
+  const detail = `HTTP ${response.status} from ${new URL(url).host}`;
   if (response.status === 429) {
     const retryAfter = response.headers.get("retry-after");
     return retryAfter === null ? { kind: "rate-limited" } : { kind: "rate-limited", retryAfter };
@@ -84,7 +84,7 @@ export function makeFetcher({ transport, http }: { transport: Transport; http: H
     if (response.status === 304) {
       return { ok: true, status: 304, unchanged: true, text: "", json: () => null, headers: response.headers, url };
     }
-    if (!response.ok && opts?.accept?.includes(response.status) !== true) return { ok: false, failure: statusFailure(response) };
+    if (!response.ok && opts?.accept?.includes(response.status) !== true) return { ok: false, failure: statusFailure(response, url) };
     const text = await response.text();
     if (opts?.conditional === true) {
       const etag = response.headers.get("etag") ?? undefined;

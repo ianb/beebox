@@ -3,12 +3,22 @@
  * See plan:web-data-sources (Track D).
  */
 
-import type { SourceDefinition } from "./define/core.js";
+import { runDefinition, type SourceDefinition } from "./define/core.js";
+import type { Transport } from "./define/fetch.js";
+import type { RecipeRequest, RecipeRun } from "./recipe.js";
+import { feedRecipe } from "./recipes/feed.js";
 
-/** A built-in recipe, with its params type erased: `runDefinition` validates the params. */
-export type BuiltinRecipe = SourceDefinition<never> & { name: string };
+export interface BuiltinRecipe {
+  name: string;
+  run(input: { request: RecipeRequest; transport: Transport }): Promise<RecipeRun>;
+}
 
-const builtinRecipes: readonly BuiltinRecipe[] = [];
+/** Close over the recipe's params type, so the registry holds one shape. */
+function builtin<P>(recipe: SourceDefinition<P> & { name: string }): BuiltinRecipe {
+  return { name: recipe.name, run: (input) => runDefinition(recipe, input) };
+}
+
+const builtinRecipes: readonly BuiltinRecipe[] = [builtin(feedRecipe)];
 
 export function builtinRecipe(name: string): BuiltinRecipe | undefined {
   return builtinRecipes.find((recipe) => recipe.name === name);
