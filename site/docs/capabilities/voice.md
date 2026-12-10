@@ -15,6 +15,11 @@ phone, not a bolt-on to typing.
   message," or "microphone off" instead of reaching for the screen. "Send
   checkpoint" (or "checkpoint message") sends what you have so far and tells the agent the message is
   partial, so it does not answer yet and the next message continues it.
+- In the browser, stopping dictation keeps what you said. The stop button, Esc,
+  or "microphone off" leaves the words in the message box to edit, and the
+  better transcript replaces them when it arrives unless you have changed them.
+  Only the ✕ button or "cancel message" discards the recording. Enter sends
+  while you are recording. This is new (6 December 2026).
 - Keeps dictating through a brief network drop or the microphone getting
   grabbed by something else, instead of losing what you said.
 - Closes the browser's microphone on its own after five minutes with no new
@@ -56,9 +61,10 @@ phone, not a bolt-on to typing.
   not sent to the box for transcription (it still goes to the box when you ask
   for speakers to be told apart). Speakers are numbered in the order they
   first speak. A recording sent to the Mistral service (Voxtral) comes back as
-  one transcript for up to an hour; other services still transcribe in
-  five-minute pieces, so on those a long recording can name the same person
-  differently in each part. A recording with only one speaker comes back as
+  one transcript for up to an hour. Microsoft's transcription model, reached
+  through OpenRouter, is sent a long recording in 30-minute pieces, and
+  OpenAI's models in five-minute pieces; the same person can be named
+  differently from one piece to the next. A recording with only one speaker comes back as
   plain text, without a "Speaker 1" label on every line.
 - Your exact spoken words are kept as a quote when the agent turns them into
   a card or note, not smoothed into the agent's own phrasing. See
@@ -67,7 +73,9 @@ phone, not a bolt-on to typing.
 **What it needs**
 
 A transcription vendor key for accurate, high-quality transcription: OpenAI,
-Mistral, or Deepgram. A microphone, in the browser or on the phone. The
+Mistral, or Deepgram. An OpenRouter key also provides the better transcript of
+a recording, including from Microsoft's model, which has no other route; the
+recording then passes through OpenRouter. A microphone, in the browser or on the phone. The
 iPhone app for on-device speech recognition. A text-to-speech provider for
 spoken replies: OpenAI, or Gemini with a Google Gemini key. On desktop browsers a spoken reply starts
 playing as its first part arrives rather than after the whole clip is made. See

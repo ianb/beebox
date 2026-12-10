@@ -207,7 +207,10 @@ when they are stuck or done. Figures also take images, textures and color effect
 oil, acrylic and gouache brushes (November 2026), and a figure that reads keys
 declares them and shows corner brackets until the person clicks or tabs in. A
 map-like figure can pan, pinch-zoom, and open cards with links over the
-picture. In
+picture. A card
+of plain markdown can carry buttons that send an answer to the chat or log a
+press (December 2026), so a quiz or a habit tracker needs no code at all, and
+the chat agent can open a card beside the conversation and say why. In
 chat, bigger builds (a view, a figure, a schema change) go to a background
 helper so the person can keep talking.
 
@@ -268,9 +271,9 @@ conversation, and an unclear thought waits for the person to choose.
 
 **Where it is thin.** Telling speakers apart in a recording is only partly
 solved: speakers are numbered by first appearance, and a Voxtral recording up to
-an hour comes back as one transcript, but other transcription services still cut
-at five minutes and can rename a person in each piece, and the same speaker
-across separate recordings is not tracked.
+an hour comes back as one transcript, but Microsoft's model (over OpenRouter)
+cuts at 30 minutes and OpenAI's at five, and either can rename a person in each
+piece; the same speaker across separate recordings is not tracked.
 Several capture paths are code-verified rather
 than exercised end to end; the Siri, voice-note control, and share paths have
 passed simulator and automated tests, and the project's plan lists the
