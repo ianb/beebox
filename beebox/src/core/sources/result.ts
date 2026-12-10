@@ -1,0 +1,99 @@
+/**
+ * The run result: the one typed value a source recipe returns for one run.
+ * `ok` carries records and says which part of the site the run read; each
+ * failure kind says why the run read nothing. Every consumer branches on the
+ * kind, so it is a discriminated union. See plan:web-data-sources (Track A).
+ */
+
+import { z } from "zod";
+
+export const FAILURE_KINDS = ["auth-required", "blocked", "changed", "rate-limited", "unreachable", "gone"] as const;
+export type FailureKind = (typeof FAILURE_KINDS)[number];
+
+export const RunFailureSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("auth-required"),
+    reason: z.enum(["logged-out", "wrong-account", "second-factor"]),
+    fixableBy: z.enum(["person", "credential"]),
+  }),
+  z.strictObject({ kind: z.literal("blocked"), detail: z.string() }),
+  z.strictObject({ kind: z.literal("changed"), detail: z.string() }),
+  z.strictObject({ kind: z.literal("rate-limited"), retryAfter: z.string().optional() }),
+  z.strictObject({ kind: z.literal("unreachable"), detail: z.string() }),
+  z.strictObject({ kind: z.literal("gone"), detail: z.string() }),
+]);
+export type RunFailure = z.infer<typeof RunFailureSchema>;
+
+export const FileRefSchema = z.strictObject({ name: z.string().min(1), hash: z.string().min(1) });
+export type FileRef = z.infer<typeof FileRefSchema>;
+
+const RecordId = z.string().min(1).max(512);
+
+const ReadRecordSchema = z.strictObject({
+  id: RecordId,
+  data: z.unknown(),
+  target: z.string().min(1).optional(),
+  /** The site's own time for the record, ISO 8601. */
+  at: z.string().optional(),
+  fingerprint: z.string().optional(),
+  files: z.array(FileRefSchema).optional(),
+});
+export type ReadRecord = z.infer<typeof ReadRecordSchema>;
+
+/** Seen again and not re-read: the stored data stands. */
+const KeepRecordSchema = z.strictObject({ id: RecordId, keep: z.literal(true), target: z.string().min(1).optional() });
+export type KeepRecord = z.infer<typeof KeepRecordSchema>;
+
+const SourceRecordSchema = z.union([KeepRecordSchema, ReadRecordSchema]);
+export type SourceRecord = z.infer<typeof SourceRecordSchema>;
+
+export const WarningSchema = z.strictObject({ code: z.string().min(1), message: z.string() });
+export type Warning = z.infer<typeof WarningSchema>;
+
+const CoverageSchema = z.union([
+  z.literal("complete"),
+  z.strictObject({ targets: z.record(z.string().min(1), z.union([z.literal("ok"), RunFailureSchema])) }),
+]);
+export type Coverage = z.infer<typeof CoverageSchema>;
+
+/** The largest cursor kept, in characters. */
+const CURSOR_MAX = 4096;
+
+const RunOkSchema = z.strictObject({
+  kind: z.literal("ok"),
+  records: z.array(SourceRecordSchema),
+  coverage: CoverageSchema,
+  warnings: z.array(WarningSchema),
+  cursor: z.string().max(CURSOR_MAX).optional(),
+  account: z.string().optional(),
+  /** A 304 or an equal fingerprint: the site answered and nothing was read. */
+  unchanged: z.literal(true).optional(),
+  finished: z.strictObject({ reason: z.string() }).optional(),
+});
+export type RunOk = z.infer<typeof RunOkSchema>;
+
+export const RunResultSchema = z.union([RunOkSchema, RunFailureSchema]);
+export type RunResult = RunOk | RunFailure;
+
+export function isKeep(record: SourceRecord): record is KeepRecord {
+  return "keep" in record;
+}
+
+export function isFailure(result: RunResult): result is RunFailure {
+  return result.kind !== "ok";
+}
+
+/** A one-line reason for a failure, for a status line or a notice. */
+export function failureDetail(failure: RunFailure): string {
+  switch (failure.kind) {
+    case "auth-required":
+      return failure.reason;
+    case "rate-limited":
+      return failure.retryAfter === undefined ? "rate limited" : `retry after ${failure.retryAfter}`;
+    case "blocked":
+    case "changed":
+    case "unreachable":
+    case "gone":
+      return failure.detail;
+  }
+}

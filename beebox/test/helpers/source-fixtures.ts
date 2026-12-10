@@ -1,0 +1,62 @@
+// Fixtures for source tests: a source card and a record schema in a temp box,
+// and a fake recipe launcher that returns queued results.
+
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import type { LaunchRecipe, RecipeRequest } from "../../src/core/sources/recipe.js";
+import type { RunOk, RunResult, SourceRecord } from "../../src/core/sources/result.js";
+import { boxRecordSchemaPath } from "../../src/core/sources/record-schemas.js";
+import { sourcePaths } from "../../src/core/sources/paths.js";
+
+/** A posting: `{ title, company }`. */
+export const POSTING_SCHEMA = {
+  type: "object",
+  required: ["title"],
+  properties: { title: { type: "string" }, company: { type: "string" } },
+  additionalProperties: false,
+};
+
+export async function writeRecordSchema(boxRoot: string, { name, schema }: { name: string; schema: unknown }): Promise<void> {
+  const file = path.join(boxRoot, boxRecordSchemaPath(name));
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, JSON.stringify(schema, null, 2));
+}
+
+/** Write `<name>.source.card` with the given frontmatter lines. */
+export async function writeSourceCard(boxRoot: string, { name, frontmatter }: { name: string; frontmatter: string[] }): Promise<void> {
+  const { card } = sourcePaths(boxRoot, name);
+  await fs.mkdir(path.dirname(card), { recursive: true });
+  await fs.writeFile(card, `---\n${frontmatter.join("\n")}\n---\n`);
+}
+
+export const posting = (id: string, title: string): SourceRecord => ({ id, data: { title } });
+export const okResult = (records: SourceRecord[], extra?: Partial<RunOk>): RunOk => ({ kind: "ok", records, coverage: "complete", warnings: [], ...extra });
+
+export interface FakeRecipe {
+  launch: LaunchRecipe;
+  /** The requests the runner made, in order. */
+  requests: RecipeRequest[];
+  /** Queue the result of the next run. */
+  next(result: RunResult | { raw: unknown }): void;
+}
+
+class EmptyFakeRecipeError extends Error {
+  constructor() {
+    super("the fake recipe was launched with no result queued");
+    this.name = "EmptyFakeRecipeError";
+  }
+}
+
+export function fakeRecipe(): FakeRecipe {
+  const queue: unknown[] = [];
+  const requests: RecipeRequest[] = [];
+  return {
+    requests,
+    next: (result) => { queue.push("raw" in result ? result.raw : result); },
+    launch: (request) => {
+      requests.push(request);
+      if (queue.length === 0) return Promise.reject(new EmptyFakeRecipeError());
+      return Promise.resolve({ defaults: {}, result: queue.shift() });
+    },
+  };
+}

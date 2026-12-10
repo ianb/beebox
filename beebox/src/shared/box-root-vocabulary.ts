@@ -1,7 +1,7 @@
 /**
  * The closed vocabulary of legal box-root entries (shapeVersion 3). Split
- * out of `box-layout-spec.ts` purely to keep that file under the 300-line
- * limit — see `box-layout-spec.ts` for the layout spec itself.
+ * out of `box-layout-spec/core.ts` purely to keep that file under the 300-line
+ * limit — see `box-layout-spec/core.ts` for the layout spec itself.
  *
  * Data only here — a later track (`bbx validate`/`bbx status`'s root check)
  * reads this to flag anything else at the root. `"area"` entries are every

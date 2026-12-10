@@ -1,6 +1,6 @@
 ---
 title: "Web data sources: a source card, a run contract, and a record store"
-status: draft
+status: active
 workstream: web-data-sources
 issues:
   - ../../../issues/features/2026-12-10-web-page-data-sources.md
@@ -177,9 +177,10 @@ lines of authored docs; generated output (box docs, doc graph) not counted.
 and its dashboard pieces); a store whose
 decision core is written as pure functions with a test per absence case;
 and a CLI with eight subcommands. The boxholder approved the scope in
-conversation (a store, cards, triggers, removing `browser-task`) and has not
-seen a line count. Approval of this size is requested before Track A
-starts.
+conversation (a store, cards, triggers, removing `browser-task`) and, on
+2026-12-10, this size ("looks good, size is reasonable, go for it"). The
+open design questions below were presented with their leans in the same
+message and are built at the leans.
 
 **First milestone (from the plan review):** before the tracks widen, one
 path runs end to end through the real scheduler: a source card, a
@@ -564,7 +565,11 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
        failed target are untouched and keep their old last-seen time. A
        record with no target in a by-target result is a `changed` failure.
        Each target has its own last-ok time and its own episode in
-       `state.json`.
+       `state.json`. A target read successfully for the first time in a
+       store that already has a baseline is a baseline for its own
+       records (a `status` change `baseline` naming the target, no
+       `added`), so adding a sixth company does not announce its forty
+       open postings (added during implementation).
     9. **`ends`**: applies only inside covered parts. A stored record
        whose `data[ends]` is before `now` and that is absent leaves
        with an `ended` change in the log, not a `gone` one, so a past

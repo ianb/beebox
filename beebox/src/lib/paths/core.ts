@@ -4,7 +4,7 @@
 
 import { withBoxWork } from "../box-maintenance/admission.js";
 import * as path from "node:path";
-import { BOX_LAYOUT, type BoxDirs, type BoxDirsEntry, type BoxLayoutEntry } from "./box-layout-spec.js";
+import { BOX_LAYOUT, type BoxDirs, type BoxDirsEntry, type BoxLayoutEntry } from "./box-layout-spec/core.js";
 import { LEGACY_BOX_MARKER, LEGACY_BOX_STATE_DIR, migrateBoxState } from "../state-migration.js";
 import { probeBoxLevel } from "../box-identity.js";
 import { fileExists } from "../file-exists.js";
@@ -12,7 +12,7 @@ import { isWithin } from "../box-containment.js";
 import { parseCardFileName } from "../../shared/card-name.js";
 import { cardBasename } from "../../shared/attach-path.js";
 
-export type { BoxDirs, BoxLayoutEntry } from "./box-layout-spec.js";
+export type { BoxDirs, BoxLayoutEntry } from "./box-layout-spec/core.js";
 
 export class NotInBoxError extends Error {
   constructor() {
@@ -30,9 +30,9 @@ export class UnknownBoxDirsKeyError extends Error {
 
 /**
  * Standard directory names in a Bee Box, derived from the single
- * `BOX_LAYOUT` spec in `box-layout-spec.ts`. That file is also the source
+ * `BOX_LAYOUT` spec in `box-layout-spec/core.ts`. That file is also the source
  * for `docs/box-layout.md`'s tables (checked by
- * `test/lib/paths/box-layout-spec.test.ts`) and the in-box agent guide
+ * `test/lib/paths/box-layout-spec/core.test.ts`) and the in-box agent guide
  * (`src/core/agent-guide/guide/box-shape.ts`) — add, remove, or rename a directory
  * there, not here.
  */
@@ -44,7 +44,7 @@ export const BOX_DIRS: BoxDirs =
     ).map((entry) => [entry.boxDirsKey, entry.path])
   ) as BoxDirs;
 
-/** Look up a `box-layout-spec.ts` entry by its `BOX_DIRS` key, for callers that also need its prose. */
+/** Look up a `box-layout-spec/core.ts` entry by its `BOX_DIRS` key, for callers that also need its prose. */
 export function boxLayoutEntry(boxDirsKey: keyof BoxDirs): BoxLayoutEntry {
   const entry = BOX_LAYOUT.find((candidate) => "boxDirsKey" in candidate && candidate.boxDirsKey === boxDirsKey);
   if (!entry) {

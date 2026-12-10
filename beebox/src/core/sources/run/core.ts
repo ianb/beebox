@@ -1,0 +1,139 @@
+/**
+ * One run of a source, end to end: read the card, launch the recipe, validate
+ * its result, apply it to the store, and write the store. A site failure is a
+ * recorded outcome; only a failure of the run's own machinery throws. See
+ * plan:web-data-sources (Track C).
+ */
+
+import * as path from "node:path";
+import { LockHeldError, withFileLock } from "../../../lib/file-lock.js";
+import { applyRun } from "../apply/core.js";
+import { loadSource, type DeclaredSource } from "../declare.js";
+import type { LaunchRecipe, RecipeRequest } from "../recipe.js";
+import { loadRecordSchema } from "../record-schemas.js";
+import { RunResultSchema, type RunResult } from "../result.js";
+import type { Change, RunEntry, StoreState } from "../state.js";
+import { ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
+import { pruneLogs, pruneRecords } from "../store/history.js";
+
+type RunProblem =
+  | { kind: "not-active"; status: string }
+  | { kind: "already-running" }
+  | { kind: "invalid-result"; detail: string }
+  | { kind: "undeclared"; field: "schema" | "returns" }
+  | { kind: "schema-edit"; count: number; messages: string[] };
+
+function problemText(problem: RunProblem): string {
+  switch (problem.kind) {
+    case "not-active":
+      return `its status is ${problem.status}; set status: active on the card to run it again`;
+    case "already-running":
+      return "another run of it is in progress";
+    case "invalid-result":
+      return `the recipe returned an invalid result: ${problem.detail}`;
+    case "undeclared":
+      return `neither the card nor the recipe says its ${problem.field}; add ${problem.field}: to the card`;
+    case "schema-edit":
+      return (
+        `its schema changed and ${problem.count} stored record(s) do not match it (${problem.messages.join("; ")}). ` +
+        "Nothing was stored. Restore the schema, or run with --rebaseline to archive the old store and start again"
+      );
+  }
+}
+
+/** The run's own machinery failed. Exit 1; no site is blamed. */
+export class SourceRunError extends Error {
+  constructor(
+    source: string,
+    readonly problem: RunProblem,
+  ) {
+    super(`source "${source}" did not run: ${problemText(problem)}`);
+    this.name = "SourceRunError";
+  }
+}
+
+export interface RunSourceOptions {
+  name: string;
+  launch: LaunchRecipe;
+  /** ISO time of the run. */
+  now: string;
+  /** Apply nothing; report the changes the result would make. */
+  dryRun?: boolean;
+  /** Run this recipe in place of the card's (a repair candidate). Dry run only. */
+  recipe?: string;
+}
+
+export interface RunSourceOutcome {
+  source: DeclaredSource;
+  result: RunResult;
+  changes: Change[];
+  runEntry: RunEntry;
+  state: StoreState;
+}
+
+function requestFor(boxRoot: string, { source, state, recipe }: { source: DeclaredSource; state: StoreState; recipe: string }): RecipeRequest {
+  const known: Record<string, string | null> = {};
+  for (const record of state.records) known[record.id] = record.fingerprint ?? null;
+  return {
+    boxRoot,
+    source: source.name,
+    recipe,
+    params: source.fields.params ?? {},
+    ...(state.meta.cursor === undefined ? {} : { cursor: state.meta.cursor }),
+    known,
+    http: state.meta.http ?? {},
+    filesDir: path.join(source.paths.storeDir, STORE_FILES.files),
+  };
+}
+
+function required<T>(value: T | undefined, { source, field }: { source: DeclaredSource; field: "schema" | "returns" }): T {
+  if (value === undefined) throw new SourceRunError(source.name, { kind: "undeclared", field });
+  return value;
+}
+
+async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSource; opts: RunSourceOptions }): Promise<RunSourceOutcome> {
+  const { storeDir } = source.paths;
+  const state = await loadStore(storeDir);
+  const run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe }));
+  const parsed = RunResultSchema.safeParse(run.result);
+  if (!parsed.success) throw new SourceRunError(source.name, { kind: "invalid-result", detail: parsed.error.message });
+
+  const schema = await loadRecordSchema(boxRoot, required(source.fields.schema ?? run.defaults.schema, { source, field: "schema" }));
+  const decl = {
+    returns: required(source.fields.returns ?? run.defaults.returns, { source, field: "returns" }),
+    schemaHash: schema.hash,
+    validate: schema.validate,
+    ...(source.fields.ends === undefined ? {} : { ends: source.fields.ends }),
+    ...(source.fields.account === undefined ? {} : { account: source.fields.account }),
+  };
+  const applied = applyRun(state, { result: parsed.data, decl, now: opts.now });
+  if (!applied.ok) throw new SourceRunError(source.name, { kind: "schema-edit", count: applied.error.count, messages: applied.error.messages });
+
+  const { changes, runEntry, result } = applied.value;
+  const retention = { retention: source.retention, now: opts.now };
+  const next: StoreState = {
+    meta: { ...applied.value.state.meta, ...(run.http === undefined ? {} : { http: run.http }) },
+    records: pruneRecords(applied.value.state.records, retention),
+  };
+  if (opts.dryRun !== true) {
+    await saveStore(storeDir, { state: next, changes, runEntry });
+    await pruneLogs(storeDir, retention);
+  }
+  return { source, result, changes, runEntry, state: next };
+}
+
+/** Run one source. Throws `SourceRunError` when the run could not be carried out. */
+export async function runSource(boxRoot: string, opts: RunSourceOptions): Promise<RunSourceOutcome> {
+  const source = await loadSource(boxRoot, opts.name);
+  if (source.status !== "active") throw new SourceRunError(source.name, { kind: "not-active", status: source.status });
+  await ensureStoreDir(source.paths.storeDir);
+  try {
+    return await withFileLock(
+      { lockPath: path.join(source.paths.storeDir, "run"), metadata: { source: source.name }, waitMs: 0 },
+      () => runLocked(boxRoot, { source, opts }),
+    );
+  } catch (e) {
+    if (e instanceof LockHeldError) throw new SourceRunError(source.name, { kind: "already-running" });
+    throw e;
+  }
+}

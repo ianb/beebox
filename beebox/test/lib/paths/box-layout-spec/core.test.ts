@@ -1,6 +1,6 @@
 // # Box layout spec: single source for BOX_DIRS, the agent guide, and the docs
 //
-// `BOX_LAYOUT` (`src/lib/paths/box-layout-spec.ts`) is the one place the box
+// `BOX_LAYOUT` (`src/lib/paths/box-layout-spec/core.ts`) is the one place the box
 // directory list, its paths, and its prose live. `BOX_DIRS` (`paths.ts`) and the
 // in-box agent guide's directory table (`agent-guide/box-shape.ts`) both derive
 // from it; this test checks the derivation, plus that `docs/box-layout.md`'s
@@ -12,13 +12,13 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { instanceOf } from "@ianbicking/tap-check/check";
 import * as fs from "node:fs/promises";
-import { BOX_LAYOUT } from "../../../src/lib/paths/box-layout-spec.js";
-import { BOX_ROOT_VOCABULARY } from "../../../src/shared/box-root-vocabulary.js";
-import { BOX_DIRS, boxLayoutEntry, UnknownBoxDirsKeyError } from "../../../src/lib/paths/core.js";
-import { directoryLayoutRows } from "../../../src/core/agent-guide/guide/box-shape.js";
+import { BOX_LAYOUT } from "../../../../src/lib/paths/box-layout-spec/core.js";
+import { BOX_ROOT_VOCABULARY } from "../../../../src/shared/box-root-vocabulary.js";
+import { BOX_DIRS, boxLayoutEntry, UnknownBoxDirsKeyError } from "../../../../src/lib/paths/core.js";
+import { directoryLayoutRows } from "../../../../src/core/agent-guide/guide/box-shape.js";
 
 const keyedEntries = BOX_LAYOUT.filter((entry) => "boxDirsKey" in entry);
-const boxLayoutDoc = await fs.readFile(new URL("../../../docs/box-layout.md", import.meta.url), "utf-8");
+const boxLayoutDoc = await fs.readFile(new URL("../../../../docs/box-layout.md", import.meta.url), "utf-8");
 
 // ## Every `BOX_DIRS` key/value comes from a spec entry, and vice versa
 void test("Every `BOX_DIRS` key/value comes from a spec entry, and vice versa", async (t) => {
@@ -74,7 +74,7 @@ void test("directoryLayoutRows looks up each row by BOXDIRS key.", async (t) => 
 // Every keyed entry that has a developer-facing row in the doc's `content/`,
 // `bookkeeping/`, `config`, `publish`, `tmp`, or `tricks` tables must render the
 // exact `` `<path>/` | <description> `` text the spec declares — if someone
-// edits a description in `box-layout-spec.ts` (or renames/adds a directory)
+// edits a description in `box-layout-spec/core.ts` (or renames/adds a directory)
 // without updating the doc, this fails.
 //
 // `config` and `.claude` themselves are section headers in the doc (not table

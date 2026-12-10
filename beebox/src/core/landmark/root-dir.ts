@@ -1,7 +1,7 @@
 /**
  * The v3 one-root layout moved the box's ROOT landmark card off the physical
  * box root and into `_content/` (`_content/Box.landmark.card`) — content is
- * the only open-vocabulary area at the root (`lib/box-layout-spec.ts`). The
+ * the only open-vocabulary area at the root (`lib/box-layout-spec/core.ts`). The
  * logical meaning of a box-relative landmark `dir` of `""` (the box-root
  * chat/navigation scope) is unchanged; only where that scope's card lives on
  * disk moved. Every resolver that special-cases `dir === ""` to mean "scan
@@ -10,7 +10,7 @@
  * hand-rolling the v2 assumption that the root landmark sits at the box
  * root itself.
  *
- * No `BOX_DIRS` key covers the bare `_content` area (its `box-layout-spec.ts`
+ * No `BOX_DIRS` key covers the bare `_content` area (its `box-layout-spec/core.ts`
  * entries are subdirectories under it) — this literal mirrors the one
  * `installRootLandmark` (`core/box/defaults.ts`) already uses to
  * scaffold/repair the same card.

@@ -102,6 +102,8 @@ export const SURFACE: readonly SurfaceEntry[] = [
   { name: "changes", audience: "agent", smoke: { run: ["changes", "--since", "HEAD"] } },
   // Writes a scheduled run's summary to `$BBX_SUMMARY_FILE`; outside a run it only prints.
   { name: "run-summary", audience: "agent", smoke: { run: ["run-summary", "smoke"] } },
+  // Runs and reads web data sources (`_config/sources/`); a schedule's `runs:` calls `source run` and `source watch`.
+  { name: "source", audience: "agent", smoke: { run: ["source", "--help"] } },
   // Asks Jev about stdin through an authored judgment card; `judge --dry-run`
   // sends nothing but still needs a card to read, which a smoke box lacks.
   { name: "judge", audience: "agent", smoke: { skip: "needs a judgment card fixture; test/cli/commands/judge/command.test.ts runs --dry-run" } },

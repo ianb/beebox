@@ -1,0 +1,54 @@
+/**
+ * `source` card schema: a declaration of something the box reads from a
+ * website on a schedule. The card says what to read (a recipe and its
+ * params), what a record looks like (a schema name) and what the record list
+ * means (`returns`). It holds no records: they live in the store beside it,
+ * `<Name>.attach/data/`. Timing lives on a `scheduled-script` card whose
+ * command is `bbx source run <Name>`. See plan:web-data-sources (Track B).
+ */
+
+import { z } from "zod";
+import { body, cardSchema, type InferCardFields } from "../../exports/cards.js";
+import { FAILURE_KINDS } from "../../core/sources/result.js";
+import { parseDuration } from "../../scheduled-script-duration.js";
+
+export const SOURCE_STATUSES = ["active", "stopped", "finished", "gone"] as const;
+export type SourceStatus = (typeof SOURCE_STATUSES)[number];
+
+const DurationField = z.string().refine(
+  (value) => {
+    try {
+      return parseDuration(value) > 0;
+    } catch (_e) {
+      return false;
+    }
+  },
+  { message: "a duration such as 30d or 12h" },
+);
+
+const RESPONSES = ["default", "notify", "none"] as const;
+export type SourceResponse = (typeof RESPONSES)[number];
+
+export const SourceSchema = cardSchema("source", {
+  brief: "A website read on schedule",
+  description: "A website the box reads on a schedule: the recipe that reads it, its params, and what its records mean. Records live in the store beside the card",
+  category: "authored",
+  searchable: false,
+  fields: {
+    recipe: z.string().min(1),
+    params: z.record(z.string(), z.unknown()).optional(),
+    schema: z.string().min(1).optional(),
+    returns: z.enum(["recent", "full-set"]).optional(),
+    ends: z.string().min(1).optional(),
+    session: z.string().min(1).optional(),
+    account: z.string().min(1).optional(),
+    retention: z.strictObject({ records: DurationField.optional(), changes: DurationField.optional(), runs: DurationField.optional() }).optional(),
+    status: z.enum(SOURCE_STATUSES).optional(),
+    "status-reason": z.string().optional(),
+    "on-demand": z.boolean().optional(),
+    responses: z.partialRecord(z.enum(FAILURE_KINDS), z.enum(RESPONSES)).optional(),
+    body: body(z.string().optional()),
+  },
+});
+
+export type SourceFields = InferCardFields<typeof SourceSchema>;

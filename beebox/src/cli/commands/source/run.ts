@@ -1,0 +1,74 @@
+/**
+ * bbx source run <Name>: one run of a source.
+ *
+ * Exit codes separate the schedule's health from the site's. 0: the run
+ * completed and its result was recorded, whether `ok` or a failure kind (a
+ * logged-out site is the source's state, not a failing schedule). 75, with
+ * the `no-change` defer marker: an `ok` run that added nothing to the change
+ * log. 1: the run's own machinery failed. See plan:web-data-sources (Track C).
+ */
+
+import { CHECK_SKIP_CODE } from "../../../core/procedure/shell.js";
+import { MEMORY_ENV, writeDeferMarker } from "../../../core/schedule/memory.js";
+import type { LaunchRecipe } from "../../../core/sources/recipe.js";
+import { failureDetail, isFailure } from "../../../core/sources/result.js";
+import { runSource, SourceRunError, type RunSourceOutcome } from "../../../core/sources/run/core.js";
+import { SourceNotFoundError } from "../../../core/sources/declare.js";
+import { RecordSchemaError } from "../../../core/sources/record-schemas.js";
+import { getBoxTimeISO } from "../../../lib/time.js";
+
+export interface SourceRunOptions {
+  dryRun?: boolean | undefined;
+  recipe?: string | undefined;
+}
+
+function summaryLine({ source, result, runEntry, changes }: RunSourceOutcome): string {
+  if (isFailure(result)) return `${source.name}: ${result.kind} (${failureDetail(result)})`;
+  if (runEntry.unchanged === true) return `${source.name}: ok, unchanged`;
+  const counts = runEntry.counts ?? { returned: 0, added: 0, changed: 0, gone: 0, ended: 0, reappeared: 0 };
+  const parts = [`${counts.returned} read`, `${counts.added} added`, `${counts.changed} changed`, `${counts.gone + counts.ended} left`];
+  const baseline = runEntry.baseline === true ? " (baseline)" : "";
+  const warnings = (runEntry.warnings ?? []).map((w) => `\n  warning ${w.code}: ${w.message}`).join("");
+  return `${source.name}: ok${baseline}, ${parts.join(", ")}, ${changes.length} change line(s)${warnings}`;
+}
+
+export interface SourceRunInput {
+  name: string;
+  options: SourceRunOptions;
+  env: NodeJS.ProcessEnv;
+  launch: LaunchRecipe;
+}
+
+export async function runSourceRun(boxRoot: string, { name, options, env, launch }: SourceRunInput): Promise<number> {
+  if (options.recipe !== undefined && options.dryRun !== true) {
+    console.error("Error: --recipe runs a candidate recipe and stores nothing; give it with --dry-run");
+    return 2;
+  }
+  let outcome: RunSourceOutcome;
+  try {
+    outcome = await runSource(boxRoot, {
+      name,
+      launch,
+      now: getBoxTimeISO(boxRoot),
+      ...(options.dryRun === true ? { dryRun: true } : {}),
+      ...(options.recipe === undefined ? {} : { recipe: options.recipe }),
+    });
+  } catch (e) {
+    if (e instanceof SourceRunError || e instanceof SourceNotFoundError || e instanceof RecordSchemaError) {
+      console.error(`Error: ${e.message}`);
+      return 1;
+    }
+    throw e;
+  }
+  console.log(summaryLine(outcome));
+  if (options.dryRun === true) {
+    for (const change of outcome.changes) console.log(JSON.stringify(change));
+    return 0;
+  }
+  if (!isFailure(outcome.result) && outcome.changes.length === 0) {
+    const deferFile = env[MEMORY_ENV.deferFile];
+    if (deferFile !== undefined && deferFile !== "") await writeDeferMarker(deferFile, "no-change");
+    return CHECK_SKIP_CODE;
+  }
+  return 0;
+}

@@ -11,7 +11,7 @@
  *   - `directoryLayoutRows()` (agent-guide/box-shape.ts) looks up entries
  *     by key for its path/description text.
  *   - `docs/box-layout.md`'s per-area tables are checked against this spec by
- *     `test/lib/paths/box-layout-spec.test.ts` (a doc that drifts fails the
+ *     `test/lib/paths/box-layout-spec/core.test.ts` (a doc that drifts fails the
  *     test rather than silently going stale).
  *
  * shapeVersion 3 (the one-root layout — `plan:one-root-box-layout`):
@@ -25,9 +25,10 @@
  * See "Track A — Shape v3 core" in `plan:one-root-box-layout`.
  */
 
-import type { BoxLayoutEntry } from "../../shared/box-layout-types.js";
+import type { BoxLayoutEntry } from "../../../shared/box-layout-types.js";
+import { CONFIG_LAYOUT } from "./config.js";
 
-export type { BoxLayoutArea, BoxLayoutEntry, BoxRootVocabularyEntry } from "../../shared/box-layout-types.js";
+export type { BoxLayoutArea, BoxLayoutEntry, BoxRootVocabularyEntry } from "../../../shared/box-layout-types.js";
 export const BOX_LAYOUT = [
   // _content/ — the box's user content. The only open-vocabulary area.
   {
@@ -259,49 +260,8 @@ export const BOX_LAYOUT = [
     agentDescription: "Scratch space — transient, swept periodically",
   },
 
-  // _config/ — configuration
-  {
-    boxDirsKey: "config",
-    path: "_config",
-    area: "config",
-    description: "Box configuration — connectors, guides, schemas, procedures, schedules.",
-    agentDescription: "Box configuration",
-  },
-  {
-    path: "_config/interface",
-    area: "config",
-    description: "Canonical dashboard.card, settings.card, browse.card, questions.card, landmarks.card, history.card, inventory.card, and admin.card interface instruments. Keep their paths; the body holds source notes, not live UI state.",
-  },
-  {
-    boxDirsKey: "connectors",
-    path: "_config/connectors",
-    area: "config",
-    description:
-      "Per-connector config: `<name>.json`. Connector credentials live in the machine secret " +
-      "store (`docs/secrets.md`), not in the box; the connectors not yet moved there still keep " +
-      "a gitignored `<name>.secret.json`, as do Google/Gmail OAuth token records. Sync state " +
-      "lives separately, in `_bookkeeping/connectors/`.",
-  },
-  {
-    boxDirsKey: "schemas",
-    path: "_config/schemas",
-    area: "config",
-    description:
-      "Legacy-location check only: schemas live at `src/schemas/` now. A `.ts` file left in " +
-      "`_config/schemas/` is invisible to the loader — `findLegacySchemaFiles` flags it.",
-  },
-  {
-    boxDirsKey: "procedures",
-    path: "_config/procedures",
-    area: "config",
-    description: "Procedure cards (`*.procedure.card`). `bbx init` installs default templates.",
-  },
-  {
-    boxDirsKey: "schedules",
-    path: "_config/schedules",
-    area: "config",
-    description: "Scheduled-script cards (`*.scheduled-script.card`). Fresh `bbx init` boxes enable map refresh and procedure-run cleanup; other seeded schedules require opt-in.",
-  },
+  // _config/ — configuration (`config.ts`)
+  ...CONFIG_LAYOUT,
 
   // src/tricks/ — agent-authored scripts (box code, not content).
   {

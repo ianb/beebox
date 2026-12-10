@@ -135,6 +135,7 @@ migrations.jsonl
 procedures
 schedules
 schemas
+sources
 template-versions.json
 transcription.json`);
 

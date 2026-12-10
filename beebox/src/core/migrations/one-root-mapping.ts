@@ -11,7 +11,7 @@
  *
  * The v2 paths mapped FROM are the pre-Track-A `BOX_LAYOUT` — frozen history,
  * NOT the live (now v3) spec. Its full record survives in git, reachable from
- * `main`: `git show d7d3a19d3~1:./src/lib/box-layout-spec.ts` (the `./` path
+ * `main`: `git show d7d3a19d3~1:./src/lib/box-layout-spec/core.ts` (the `./` path
  * is relative to `beebox/`). The mapping dispatch below runs over the
  * hand-written `V2TopLevel` union instead, so there is no layout table here
  * to keep in sync.
@@ -24,7 +24,7 @@
  *    "procedure/runs")` literally, box-root-relative — a gap in the landed
  *    Tracks A–C (procedure runs wasn't in `BOX_ROOT_VOCABULARY` either). Both
  *    are now fixed: `BOX_LAYOUT` carries a `procedureRuns` entry
- *    (`_bookkeeping/procedure/runs`, `src/lib/paths/box-layout-spec.ts`), and every
+ *    (`_bookkeeping/procedure/runs`, `src/lib/paths/box-layout-spec/core.ts`), and every
  *    v3 call site reads it via `BOX_DIRS.procedureRuns` /
  *    `getBoxDir(boxRoot, "procedureRuns")`. This mapper converts
  *    `content/procedure/**` → `_bookkeeping/procedure/**`, so a migrated

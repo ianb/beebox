@@ -51,8 +51,11 @@ budget:
   # Raised 2026-12-07 (always_loaded_words +111) for the chat prompt's card-message
   # section and the log-button sentence (docs/implemented-plans/card-action-buttons.md), on top
   # of the agent-open-card prompt text merged the same day.
+  # Raised 2026-12-10 (always_loaded_words +8) for the `source` card type's
+  # entry in the card-type list and the `_config/sources/` layout line
+  # (docs/plans/web-data-sources.md, Track B).
   guide_words: 6025
-  always_loaded_words: 11972
+  always_loaded_words: 11980
   uncited_words_per_section: 60
 
 lint:

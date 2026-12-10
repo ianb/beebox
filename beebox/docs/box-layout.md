@@ -2,7 +2,7 @@
 
 The on-disk shape of a beebox. This is the canonical reference for beebox developers; agents working *inside* a box see a different summary in `.beebox/agent-guide.md`.
 
-> **Keeping this in sync:** the canonical directory list is `BOX_LAYOUT` in `src/lib/paths/box-layout-spec.ts` — `BOX_DIRS` (`src/lib/paths/core.ts`) and the in-box agent guide (`src/core/agent-guide/guide/box-shape.ts`) both derive from it. When you add, remove, or rename a standard directory, edit `box-layout-spec.ts`, then update the `_content/`/`_bookkeeping/`/`_config`/`_publish`/`_tmp`/`tricks`/`.claude` tables below to match — `test/lib/paths/box-layout-spec.test.ts` fails if this doc's tables drift from the spec.
+> **Keeping this in sync:** the canonical directory list is `BOX_LAYOUT` in `src/lib/paths/box-layout-spec/core.ts` — `BOX_DIRS` (`src/lib/paths/core.ts`) and the in-box agent guide (`src/core/agent-guide/guide/box-shape.ts`) both derive from it. When you add, remove, or rename a standard directory, edit `box-layout-spec/core.ts`, then update the `_content/`/`_bookkeeping/`/`_config`/`_publish`/`_tmp`/`tricks`/`.claude` tables below to match — `test/lib/paths/box-layout-spec/core.test.ts` fails if this doc's tables drift from the spec.
 
 ## What a box is
 
@@ -248,6 +248,7 @@ Mostly hand-edited by humans, but `bbx init` installs templates.
 | `_config/schemas/` | Legacy-location check only: schemas live at `src/schemas/` now. A `.ts` file left in `_config/schemas/` is invisible to the loader — `findLegacySchemaFiles` flags it. |
 | `_config/procedures/` | Procedure cards (`*.procedure.card`). `bbx init` installs default templates. |
 | `_config/schedules/` | Scheduled-script cards (`*.scheduled-script.card`). Fresh `bbx init` boxes enable map refresh and procedure-run cleanup; other seeded schedules require opt-in. |
+| `_config/sources/` | Source cards (`*.source.card`): websites read on a schedule. |
 | `_config/*.guide.card` | Guide cards (intake, calendar, chat) — agent-facing handling rules. |
 | `_config/main.personality.card` | Personality card — voice and behavior tuning for the box's agent. |
 | `_config/transcription.json` | Transcription settings. |

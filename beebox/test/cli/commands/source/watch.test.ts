@@ -1,0 +1,126 @@
+// # bbx source run, changes and watch: a change reaches a watch once
+//
+// Three runs of a source through a fake recipe (baseline, a new record, no
+// change), read by a watch whose position is the change sequence number in
+// the schedule carry. A watch command that fails does not move the position,
+// so the next run delivers the same change. See plan:web-data-sources
+// (Track C, first chunk).
+
+import { test, type Test } from "tap";
+import "@ianbicking/tap-check/tap";
+import { any, isoDate } from "@ianbicking/tap-check/check";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { runSourceChanges } from "../../../../src/cli/commands/source/changes.js";
+import { runSourceRun } from "../../../../src/cli/commands/source/run.js";
+import { runSourceWatch } from "../../../../src/cli/commands/source/watch.js";
+import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
+import { fakeRecipe, okResult, posting, POSTING_SCHEMA, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
+
+/** Capture console.log and console.error lines while `fn` runs. */
+async function captured<T>(fn: () => Promise<T>): Promise<{ value: T; out: string[]; err: string[] }> {
+  const out: string[] = [];
+  const err: string[] = [];
+  const { log, error } = console;
+  console.log = (...args) => { out.push(args.join(" ")); };
+  console.error = (...args) => { err.push(args.join(" ")); };
+  try {
+    return { value: await fn(), out, err };
+  } finally {
+    console.log = log;
+    console.error = error;
+  }
+}
+
+async function jobsBox(t: Test): Promise<{ box: TmpBox; recipe: FakeRecipe }> {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await writeRecordSchema(box.root, { name: "posting", schema: POSTING_SCHEMA });
+  await writeSourceCard(box.root, { name: "jobs", frontmatter: ["recipe: jobs", "schema: posting", "returns: full-set"] });
+  return { box, recipe: fakeRecipe() };
+}
+
+const run = (box: TmpBox, recipe: FakeRecipe) => captured(() => runSourceRun(box.root, { name: "jobs", options: {}, env: {}, launch: recipe.launch }));
+
+/** A watch run. The command appends its stdin to `seen` and fails when `fail` exists. */
+async function watch(box: TmpBox, carryIn: string): Promise<{ code: number; carryOut: string | null; seen: string[] }> {
+  const dir = path.join(box.root, "_tmp");
+  await fs.mkdir(dir, { recursive: true });
+  const carryOutFile = path.join(dir, "carry-out");
+  const seenFile = path.join(dir, "seen");
+  await fs.rm(carryOutFile, { force: true });
+  await fs.rm(seenFile, { force: true });
+  const script = `cat >> "${seenFile}"; test ! -e "${path.join(dir, "fail")}"`;
+  const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn, BBX_CARRY_OUT: carryOutFile };
+  const { value: code } = await captured(() => runSourceWatch(box.root, { name: "jobs", command: ["sh", "-c", script], options: { kind: ["added"] }, env }));
+  const read = async (file: string) => fs.readFile(file, "utf8").catch(() => null);
+  const seen = ((await read(seenFile)) ?? "").split("\n").filter((line) => line !== "").map((line) => {
+    const change: unknown = JSON.parse(line);
+    return typeof change === "object" && change !== null && "id" in change ? String(change.id) : "?";
+  });
+  return { code, carryOut: await read(carryOutFile), seen };
+}
+
+void test("baseline, a new record, no change: exit codes and the change log", async (t) => {
+  const { box, recipe } = await jobsBox(t);
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Engineer")]));
+  // A baseline adds a `status` line, so it is not a no-change run.
+  t.check(await run(box, recipe), { value: 0, out: ["jobs: ok (baseline), 2 read, 0 added, 0 changed, 0 left, 1 change line(s)"], err: [] });
+
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Engineer"), posting("p3", "Design lead")]));
+  t.check((await run(box, recipe)).value, 0);
+
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Engineer"), posting("p3", "Design lead")]));
+  t.check((await run(box, recipe)).value, 75);
+
+  const changes = await captured(() => runSourceChanges(box.root, { name: "jobs", options: { after: "1", kind: [] } }));
+  t.check(changes.out.map((line): unknown => JSON.parse(line)), [
+    { seq: 2, at: isoDate(), kind: "added", id: "p3", data: { title: "Design lead" } },
+  ]);
+  // The recipe is told what the store holds, so it can skip unchanged items.
+  t.check(recipe.requests[2]?.known, { p1: null, p2: null, p3: null });
+});
+
+void test("a watch starts at the end of the log, sees a change once, and re-reads after its command fails", async (t) => {
+  const { box, recipe } = await jobsBox(t);
+  recipe.next(okResult([posting("p1", "Designer")]));
+  await run(box, recipe);
+
+  // First run: no position. Nothing is passed; the position is the end of the log.
+  t.check(await watch(box, ""), { code: 0, carryOut: "1", seen: [] });
+
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Design lead")]));
+  await run(box, recipe);
+
+  // The command fails: the position does not move.
+  await fs.writeFile(path.join(box.root, "_tmp", "fail"), "");
+  t.check(await watch(box, "1"), { code: 1, carryOut: null, seen: ["p2"] });
+
+  // The next run delivers the missed change and moves the position.
+  await fs.rm(path.join(box.root, "_tmp", "fail"));
+  t.check(await watch(box, "1"), { code: 0, carryOut: "2", seen: ["p2"] });
+
+  // Nothing twice after a success.
+  t.check(await watch(box, "2"), { code: 0, carryOut: "2", seen: [] });
+});
+
+void test("a watch refuses a malformed position and reads nothing", async (t) => {
+  const { box, recipe } = await jobsBox(t);
+  recipe.next(okResult([posting("p1", "Designer")]));
+  await run(box, recipe);
+  t.check(await watch(box, "soon"), { code: 1, carryOut: null, seen: [] });
+});
+
+void test("a site failure is exit 0 and changes no record; an invalid result is exit 1", async (t) => {
+  const { box, recipe } = await jobsBox(t);
+  recipe.next(okResult([posting("p1", "Designer")]));
+  await run(box, recipe);
+  recipe.next({ kind: "auth-required", reason: "logged-out", fixableBy: "person" });
+  t.check(await run(box, recipe), { value: 0, out: ["jobs: auth-required (logged-out)"], err: [] });
+  recipe.next({ raw: { kind: "ok", records: "many" } });
+  const bad = await run(box, recipe);
+  t.check(bad, { value: 1, out: [], err: [any(String).startsWith('Error: source "jobs" did not run: the recipe returned an invalid result')] });
+  // Records that fail the schema are the site's change, recorded as such.
+  recipe.next(okResult([{ id: "p9", data: { name: "no title" } }]));
+  t.check((await run(box, recipe)).out, [any(String).startsWith("jobs: changed (1 record(s) do not match the schema: p9: ")]);
+});
