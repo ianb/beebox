@@ -52,7 +52,7 @@ async function watch(box: TmpBox, carryIn: string): Promise<{ code: number; carr
   await fs.rm(seenFile, { force: true });
   const script = `cat >> "${seenFile}"; test ! -e "${path.join(dir, "fail")}"`;
   const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn, BBX_CARRY_OUT: carryOutFile };
-  const { value: code } = await captured(() => runSourceWatch(box.root, { name: "jobs", command: ["sh", "-c", script], options: { kind: ["added"] }, env }));
+  const { value: code } = await captured(() => runSourceWatch(box.root, { name: "jobs", command: ["sh", "-c", script], options: { kind: ["added"], match: [] }, env }));
   const read = async (file: string) => fs.readFile(file, "utf8").catch(() => null);
   const seen = ((await read(seenFile)) ?? "").split("\n").filter((line) => line !== "").map((line) => {
     const change: unknown = JSON.parse(line);

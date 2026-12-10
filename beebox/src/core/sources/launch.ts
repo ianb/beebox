@@ -1,15 +1,25 @@
 /**
  * Launching a recipe by name: a built-in runs in this process, anything else
- * is a trick. See plan:web-data-sources (Track C).
+ * is a trick, started by the launcher the CLI supplies. See
+ * plan:web-data-sources (Track C).
  */
 
-import type { LaunchRecipe } from "./recipe.js";
+import { runDefinition } from "./define/core.js";
+import { networkTransport, type Transport } from "./define/fetch.js";
+import type { LaunchRecipe, RecipeRequest, RecipeRun } from "./recipe.js";
+import { builtinRecipe } from "./recipes.js";
 
-export class UnknownRecipeError extends Error {
-  constructor(recipe: string) {
-    super(`no recipe named "${recipe}": not a built-in and no trick directory src/tricks/scripts/${recipe}/`);
-    this.name = "UnknownRecipeError";
-  }
+export interface LauncherDeps {
+  /** Run the trick named `request.recipe`; rejects when there is no such trick. */
+  launchTrick: (request: RecipeRequest) => Promise<RecipeRun>;
+  /** The transport for built-in recipes; the network unless a test or fixture run replaces it. */
+  transport?: Transport;
 }
 
-export const launchRecipe: LaunchRecipe = (request) => Promise.reject(new UnknownRecipeError(request.recipe));
+export function makeLauncher({ launchTrick, transport }: LauncherDeps): LaunchRecipe {
+  return (request) => {
+    const builtin = builtinRecipe(request.recipe);
+    if (builtin === undefined) return launchTrick(request);
+    return runDefinition(builtin, { request, transport: transport ?? networkTransport });
+  };
+}

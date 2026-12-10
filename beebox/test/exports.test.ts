@@ -12,6 +12,7 @@ import { any, containing } from "@ianbicking/tap-check/check";
 import { cardSchema, body, splitCardContent } from "beebox/cards";
 import { z, parseYaml, stringifyYaml } from "beebox/schema";
 import * as server from "beebox/server";
+import * as sources from "beebox/sources";
 
 // ## beebox/cards — card primitives
 //
@@ -60,4 +61,9 @@ void test("view-widgets is React-flavored, so we import it dynamically and just 
   t.check(Object.keys(widgets), containing(["CardLink", "CardRef", "Markdown", "NodeViewHostProvider"]));
 
   t.check(import.meta.resolve("beebox/tsconfig.base.json"), any(String).endsWith("/tsconfig.base.json"));
+});
+
+// ## beebox/sources: what a source recipe (a box trick) imports
+void test("beebox/sources exports defineSource", async (t) => {
+  t.check(typeof sources.defineSource, "function");
 });

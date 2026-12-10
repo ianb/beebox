@@ -15,7 +15,10 @@ import { failureDetail, isFailure } from "../../../core/sources/result.js";
 import { runSource, SourceRunError, type RunSourceOutcome } from "../../../core/sources/run/core.js";
 import { SourceNotFoundError } from "../../../core/sources/declare.js";
 import { RecordSchemaError } from "../../../core/sources/record-schemas.js";
+import { RecipeParamsError } from "../../../core/sources/define/core.js";
+import { errorMessage } from "../../../shared/error-guards.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
+import { RecipeLaunchError } from "./recipe-launch.js";
 
 export interface SourceRunOptions {
   dryRun?: boolean | undefined;
@@ -54,8 +57,8 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
       ...(options.recipe === undefined ? {} : { recipe: options.recipe }),
     });
   } catch (e) {
-    if (e instanceof SourceRunError || e instanceof SourceNotFoundError || e instanceof RecordSchemaError) {
-      console.error(`Error: ${e.message}`);
+    if ([SourceRunError, SourceNotFoundError, RecordSchemaError, RecipeLaunchError, RecipeParamsError].some((known) => e instanceof known)) {
+      console.error(`Error: ${errorMessage(e)}`);
       return 1;
     }
     throw e;

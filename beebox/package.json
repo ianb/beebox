@@ -20,6 +20,10 @@
       "types": "./dist/exports/triggers.d.ts",
       "default": "./dist/exports/triggers.js"
     },
+    "./sources": {
+      "types": "./dist/exports/sources.d.ts",
+      "default": "./dist/exports/sources.js"
+    },
     "./view-widgets": {
       "types": "./dist/view-widgets/index.d.ts",
       "default": "./dist/view-widgets/index.js"

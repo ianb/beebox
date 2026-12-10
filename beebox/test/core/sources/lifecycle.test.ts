@@ -1,0 +1,110 @@
+// # A source's two cards: created together, stopped together
+//
+// `bbx source create` writes the source card and the schedule card that runs
+// it and commits both; `bbx source stop` sets the status and disables the
+// schedule, and the store stays. See plan:web-data-sources (Track B).
+
+import { test, type Test } from "tap";
+import "@ianbicking/tap-check/tap";
+import { any } from "@ianbicking/tap-check/check";
+import { execSync } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { runSourceCreate, runSourceStop, type SourceCreateOptions } from "../../../src/cli/commands/source/create.js";
+import { everyToCron } from "../../../src/core/sources/lifecycle.js";
+import { makeTmpBox, type TmpBox } from "../../helpers/test-helpers.js";
+
+/** Run a command function with console output captured. */
+async function quiet<T>(fn: () => Promise<T>): Promise<{ value: T; err: string[] }> {
+  const err: string[] = [];
+  const { log, error } = console;
+  console.log = () => { /* captured: the commands print a confirmation */ };
+  console.error = (...args) => { err.push(args.join(" ")); };
+  try {
+    return { value: await fn(), err };
+  } finally {
+    console.log = log;
+    console.error = error;
+  }
+}
+
+async function boxWithRecipe(t: Test): Promise<TmpBox> {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  const dir = path.join(box.root, "src", "tricks", "scripts", "jobs");
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, "index.ts"), "// a recipe\n");
+  return box;
+}
+
+const create = (box: TmpBox, options: Partial<SourceCreateOptions>) =>
+  quiet(() => runSourceCreate(box.root, { name: "jobs", options: { recipe: "jobs", param: [], ...options } }));
+const read = (box: TmpBox, rel: string) => fs.readFile(path.join(box.root, rel), "utf8");
+
+void test("create writes and commits the source card and its schedule", async (t) => {
+  const box = await boxWithRecipe(t);
+  t.check(await create(box, { param: ["companies=[\"acme\"]", "base=https://example.com"], every: "6h", returns: "full-set", schema: "posting", body: "Marisol's job search." }), { value: 0, err: [] });
+  t.check(await read(box, "_config/sources/jobs.source.card"), `---
+recipe: jobs
+params:
+  companies:
+    - acme
+  base: https://example.com
+schema: posting
+returns: full-set
+status: active
+---
+Marisol's job search.`);
+  t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), `---
+cron: 22 */6 * * *
+description: Runs the source jobs
+runs: bbx source run jobs
+reason:
+  ref: /_config/sources/jobs.source.card
+---
+`);
+  t.check(execSync("git log -1 --format=%s%n%b --name-only", { cwd: box.root }).toString().trim().split("\n"), [
+    "Source: jobs",
+    "Created-By: bbx source create",
+    "",
+    "",
+    "_config/schedules/source-jobs.scheduled-script.card",
+    "_config/sources/jobs.source.card",
+  ]);
+  // A second source of the same name is refused, and nothing is overwritten.
+  t.check(await create(box, { every: "1h" }), { value: 1, err: ['Error: a source or schedule named for "jobs" already exists; pick another name or edit the card'] });
+});
+
+void test("create refuses a missing recipe, a missing cadence and an invalid field", async (t) => {
+  const box = await boxWithRecipe(t);
+  t.check(await create(box, { recipe: "nope", every: "1h" }), {
+    value: 1,
+    err: ['Error: no recipe named "nope": not a built-in, and src/tricks/scripts/nope/index.ts does not exist. Write the recipe first.'],
+  });
+  t.check(await create(box, {}), { value: 2, err: ["Error: give exactly one of --every <duration>, --cron <expression> and --on-demand"] });
+  t.check(await create(box, { every: "7m" }), {
+    value: 2,
+    err: ["Error: --every 7m is not a cadence cron can express; use a divisor of an hour or a day (15m, 1h, 6h, 1d) or --cron"],
+  });
+  t.check((await create(box, { every: "1h", returns: "everything" })).value, 2);
+});
+
+void test("an on-demand source has no schedule; stop disables the schedule and keeps the card", async (t) => {
+  const onDemand = await boxWithRecipe(t);
+  t.check((await create(onDemand, { onDemand: true })).value, 0);
+  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nstatus: active\non-demand: true\n---\n");
+  await t.check(fs.access(path.join(onDemand.root, "_config/schedules/source-jobs.scheduled-script.card")).then(() => "exists", () => "absent"), "absent");
+
+  const box = await boxWithRecipe(t);
+  await create(box, { every: "1h" });
+  t.check(await quiet(() => runSourceStop(box.root, { name: "jobs", reason: "Marisol took a job" })), { value: 0, err: [] });
+  t.check(await read(box, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nstatus: stopped\nstatus-reason: Marisol took a job\n---\n");
+  t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), any(String).includes("enabled: false"));
+  // Both changes are committed together.
+  t.check(execSync("git status --porcelain -- _config/sources/jobs.source.card _config/schedules/source-jobs.scheduled-script.card", { cwd: box.root }).toString(), "");
+});
+
+void test("everyToCron spreads sources across the hour and refuses what cron cannot say", (t) => {
+  t.check(["15m", "1h", "6h", "1d", "90m", "5h", "soon"].map((every) => everyToCron(every, "jobs")), ["*/15 * * * *", "22 * * * *", "22 */6 * * *", "22 10 * * *", null, null, null]);
+  t.end();
+});

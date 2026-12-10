@@ -1,0 +1,132 @@
+/**
+ * bbx source create and bbx source stop: a source's two cards, written and
+ * committed together. See plan:web-data-sources (Track B).
+ */
+
+import { builtinRecipe } from "../../../core/sources/recipes.js";
+import { everyToCron, isSourceName, setSourceStatus, writeNewSource, type NewSource } from "../../../core/sources/lifecycle.js";
+import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
+import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
+import { isRecord } from "../../../shared/is-record.js";
+import { SourceSchema, type SourceFields } from "../../../schemas/source/schema.js";
+import { trickEntryPoint } from "./recipe-launch.js";
+
+export interface SourceCreateOptions {
+  recipe?: string | undefined;
+  param: string[];
+  paramsJson?: string | undefined;
+  every?: string | undefined;
+  cron?: string | undefined;
+  until?: string | undefined;
+  onDemand?: boolean | undefined;
+  schema?: string | undefined;
+  returns?: string | undefined;
+  ends?: string | undefined;
+  session?: string | undefined;
+  account?: string | undefined;
+  body?: string | undefined;
+}
+
+function parseValue(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch (_e) {
+    // Not JSON: the value is the text itself (a URL, a word).
+    return text;
+  }
+}
+
+/** The params from `--params-json` and `--param k=v` (a later one wins), or a usage message. */
+function paramsOf(options: SourceCreateOptions): Record<string, unknown> | string {
+  let params: Record<string, unknown> = {};
+  if (options.paramsJson !== undefined) {
+    const parsed = parseValue(options.paramsJson);
+    if (!isRecord(parsed)) return "--params-json takes a JSON object";
+    params = { ...parsed };
+  }
+  for (const pair of options.param) {
+    const eq = pair.indexOf("=");
+    if (eq <= 0) return `--param takes key=value (got "${pair}")`;
+    params[pair.slice(0, eq)] = parseValue(pair.slice(eq + 1));
+  }
+  return params;
+}
+
+function scheduleOf(name: string, options: SourceCreateOptions): NewSource["schedule"] | string | null {
+  const given = [options.every, options.cron, options.onDemand === true ? "on-demand" : undefined].filter((v) => v !== undefined);
+  if (given.length !== 1) return "give exactly one of --every <duration>, --cron <expression> and --on-demand";
+  if (options.onDemand === true) return null;
+  const cron = options.cron ?? everyToCron(options.every ?? "", name);
+  if (cron === null) return `--every ${options.every ?? ""} is not a cadence cron can express; use a divisor of an hour or a day (15m, 1h, 6h, 1d) or --cron`;
+  return { cron, ...(options.until === undefined ? {} : { until: options.until }) };
+}
+
+/** The new source, or a usage message. */
+function newSource(name: string, options: SourceCreateOptions): NewSource | string {
+  if (!isSourceName(name)) return `a source name is letters, digits, "-" and "_" (got "${name}")`;
+  if (options.recipe === undefined) return "give --recipe <name>: a built-in (feed) or a trick";
+  const params = paramsOf(options);
+  if (typeof params === "string") return params;
+  const schedule = scheduleOf(name, options);
+  if (typeof schedule === "string") return schedule;
+  const candidate = {
+    recipe: options.recipe,
+    ...(Object.keys(params).length === 0 ? {} : { params }),
+    ...(options.schema === undefined ? {} : { schema: options.schema }),
+    ...(options.returns === undefined ? {} : { returns: options.returns }),
+    ...(options.ends === undefined ? {} : { ends: options.ends }),
+    ...(options.session === undefined ? {} : { session: options.session }),
+    ...(options.account === undefined ? {} : { account: options.account }),
+    status: "active",
+    ...(schedule === null ? { "on-demand": true } : {}),
+    ...(options.body === undefined ? {} : { body: options.body }),
+  };
+  const parsed = SourceSchema.frontmatterSchema.safeParse({ type: SourceSchema.type, ...candidate });
+  if (!parsed.success) return parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
+  // eslint-disable-next-line no-restricted-syntax -- `candidate` was validated against the source schema on the line above
+  const fields = candidate as SourceFields;
+  return { name, fields, ...(schedule === null || schedule === undefined ? {} : { schedule }) };
+}
+
+export async function runSourceCreate(boxRoot: string, { name, options }: { name: string; options: SourceCreateOptions }): Promise<number> {
+  const source = newSource(name, options);
+  if (typeof source === "string") {
+    console.error(`Error: ${source}`);
+    return 2;
+  }
+  const { recipe } = source.fields;
+  if (builtinRecipe(recipe) === undefined && (await trickEntryPoint(boxRoot, recipe)) === null) {
+    console.error(`Error: no recipe named "${recipe}": not a built-in, and src/tricks/scripts/${recipe}/index.ts does not exist. Write the recipe first.`);
+    return 1;
+  }
+  let paths: string[];
+  try {
+    paths = await writeNewSource(boxRoot, source);
+  } catch (e) {
+    if (errnoCode(e) !== "EEXIST") throw e;
+    console.error(`Error: a source or schedule named for "${name}" already exists; pick another name or edit the card`);
+    return 1;
+  }
+  console.log(`Created ${paths.join(" and ")}.`);
+  console.log(source.schedule === undefined ? `Run it with: bbx source run ${name}` : `Schedule: ${source.schedule.cron}. The first run is a baseline: it stores what is there and announces nothing.`);
+  try {
+    await stageAndCommitPaths(boxRoot, { paths, message: `Source: ${name}`, trailers: { "Created-By": "bbx source create" } });
+  } catch (e) {
+    console.error(`The source is in place (${paths.join(", ")}); the commit failed: ${errorMessage(e)}. Do not recreate it.`);
+  }
+  return 0;
+}
+
+export async function runSourceStop(boxRoot: string, { name, reason }: { name: string; reason: string | undefined }): Promise<number> {
+  let paths: string[];
+  try {
+    paths = await setSourceStatus(boxRoot, { name, status: "stopped", ...(reason === undefined ? {} : { reason }) });
+  } catch (e) {
+    if (errnoCode(e) !== "ENOENT") throw e;
+    console.error(`Error: no source named "${name}"`);
+    return 1;
+  }
+  console.log(`Stopped ${name}. Its records and history stay; set status: active on the card and enable its schedule to resume.`);
+  await stageAndCommitPaths(boxRoot, { paths, message: `Source stopped: ${name}`, trailers: { "Created-By": "bbx source stop" } });
+  return 0;
+}

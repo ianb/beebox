@@ -119,6 +119,20 @@ await build({
   logLevel: "warning",
 });
 
+// The `beebox/sources` export: `defineSource` and the recipe context, which a
+// source recipe (a box trick) imports at runtime. zod stays external.
+await build({
+  entryPoints: [join(root, "src/exports/sources.ts")],
+  outfile: join(tmpDir, "exports", "sources.js"),
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  target: "node22",
+  packages: "external",
+  sourcemap: true,
+  logLevel: "warning",
+});
+
 // Also build the public server layer (the `beebox/server` export): the
 // programmatic createServer/startServer entry for the hub and embedders. The
 // graph is large (whole webapp) but it's the same graph already inside
