@@ -61,7 +61,7 @@ function SourceState({ summary, now }: { summary: SourceSummaryData; now: number
       <Text weight="medium">{statusLine(summary)}</Text>
       <Text tone={failing ? "danger" : "default"}>{stateLine(summary, now)}</Text>
       {summary.failing?.kind === "auth-required" && boxSlug !== undefined
-        ? <ExternalLink id="bbx-source-log-in" href={withBase(`/${boxSlug}/browser/`)}>Log in in the box browser</ExternalLink>
+        ? <ExternalLink id="bbx-source-log-in" href={withBase(`/${boxSlug}/browser/`)}>Log in with the box browser</ExternalLink>
         : null}
       <Text tone="muted" size="sm">Recipe: {summary.recipe}{summary.session === undefined ? "" : `. Login: ${summary.session}`}</Text>
     </Stack>

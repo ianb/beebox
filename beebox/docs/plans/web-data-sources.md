@@ -1446,6 +1446,74 @@ migrations. Nothing is expected to stop midway.
 The plan ships as one piece when the boxholder says so. Until then all
 work stays on `worktree-web-data-sources`.
 
+## Implementation record (2026-12-10)
+
+Built on `worktree-web-data-sources`. Size: about 7,150 lines added and
+3,070 deleted in source, tests and templates (estimate: 4,550 and 3,500);
+about 610 lines of authored docs, research and issues (estimate: 850). The
+overrun in added lines is tests (about 2,300 lines) and the `due`, `--each`
+and `--match` additions below.
+
+**Built as planned:** Tracks A, B, C, D, E, G and H. The first milestone
+(`test/cli/commands/source/run.scheduled.test.ts`) passes through the real
+scheduler.
+
+**Changed from the plan, and why:**
+
+- **Track F is not built.** The measurement failed the "does not disturb a
+  person's active tab" criterion (Track F, "Result"). Worked examples 6
+  and 11 wait for `issues/features/2026-12-10-sources-browser-route.md`.
+- **`bbx source watch` gained `--match` and `--each`.** A watch written as
+  a shell pipeline needs a JSON tool and fails on "nothing matched" (`grep`
+  exits 1), which `watch` would read as unfinished work. With the two
+  flags the common watch is one command with the record's fields in the
+  environment. Under `--each` the position moves past each handled change.
+- **`bbx source due` is new.** It is the clock watch of worked example 11:
+  one command run per record and date inside a window, delivered pairs kept
+  in the schedule carry, dismissed records skipped, `--max-age` as the
+  "cannot tell" guard. The plan left this to a script over
+  `records --max-age`, which needs date arithmetic in shell.
+- **Exit 3 needs an exact line.** The scheduler accepts only the line
+  shapes `shared/inconclusive.ts` produces, so that module has a third
+  shape for a source read ("…; nothing decided").
+- **Repair cap (open question 4):** one repair wake per source per day,
+  then a notice, as the lean said. State: `lastRepairAt` in `state.json`.
+- **A fresh target is a baseline** (Track A, rule 8).
+- **The view helper lives in `beebox/view-widgets`,** where view code
+  imports from, not `beebox/cards`.
+- **No separate guide TOOLS line.** `sources.md` is found through its
+  `read-when` header; the audits check that it is.
+- **`bbx source test` does not require an "item left the list" case** for a
+  `full-set` recipe; the doc asks for one. A mechanical rule for it was not
+  found.
+- **`records --at` does not read an archive** left by `--rebaseline`; it
+  answers from the current store only.
+- **The drain procedure is matched by hash,** since its template is
+  deleted with the type (four shipped versions).
+
+**Claims marked UNVERIFIED in this plan, now settled:**
+
+- `bbx trash` on a source leaves the marks tracked and the store ignored
+  (`test/core/sources/validate.test.ts`).
+- A `--directive` reaches the procedure agent's prompt as a `<directive>`
+  block (`src/core/procedure/engine/phase.ts`, `buildContextBlock`).
+- A trick in a box resolves `beebox/sources`: the bundle step builds
+  `dist/exports/sources.js` and the milestone test imports it from a trick.
+- A view matching `_config/sources/*.source.card` loads the card;
+  the store is pruned from its attachment list.
+- The tree walkers: `bbx validate`'s reserved-segment check lists the
+  store with one recursive `readdir` and no `stat`; attachment listing is
+  pruned. Card listing and the search walk enumerate names and stat only
+  `.card` and `.md` files (`src/core/list-cards.ts:20`,
+  `src/core/search/walk.ts:68-75`), and the annex scan drops ignored
+  paths (`src/core/annex/unlisted-binaries.ts:101`). A store holds five
+  files plus whatever a recipe saves under `files/`; no timing was taken
+  against a 10,000-file `files/` directory.
+- A scheduled command can drive `bbx browser` (measured); whether the
+  production server has the browser installed is still unchecked.
+- Whether a real box holds `browser-task` cards is still unknown; the
+  migration handles both cases.
+
 ## Plan review record
 
 Round 1, codex `gpt-6.2-astra`, 2026-12-10, 14 findings. Each claim acted
