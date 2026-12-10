@@ -1,6 +1,6 @@
 ---
 title: "dapple's public site: a front page and a gallery on GitHub Pages"
-status: draft
+status: active
 workstream: canvas-brushes
 issues: []
 ---

@@ -1,6 +1,6 @@
 ---
 title: "Rename the drawing library to dapple and break it out as its own repo"
-status: partial
+status: active
 workstream: canvas-brushes
 issues: []
 ---
