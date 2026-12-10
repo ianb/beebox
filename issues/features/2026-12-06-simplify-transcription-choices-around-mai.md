@@ -48,3 +48,27 @@ the choices that matter, such as a local (on-device) model.
   is probably superseded if Voxtral goes. Decide when this is planned.
 - **Language fit.** Some HN practitioners prefer Voxtral or Whisper for
   dialects and mixed languages. The boxholder's use is mostly English.
+
+## Gemini Transcribe 1 (noted 2026-12-10)
+
+Google released `gemini-transcribe-1` (batch) and `gemini-transcribe-live-1`
+(streaming over the Live API WebSocket, 16 kHz PCM, 10 minutes per
+connection) on 2026-12-10 (blog.google, "Gemini Transcribe 1"). From the
+announcement, the Vertex model page, and the Gemini API pricing page:
+
+- **Price:** about $0.19 per audio hour batch, $0.38 live. MAI 2.5 is $0.10.
+- **Route:** the Gemini API directly. Not on OpenRouter as of 2026-12-10. The
+  box already holds a Gemini key for audio questions and speech.
+- **Formats:** the Gemini API audio page lists `audio/webm` and `audio/opus`,
+  which MAI over OpenRouter refuses. Inline requests up to 20 MB; larger
+  files through the Files API.
+- **Features:** word-level timestamps (batch, up to 8 hours), diarization up to
+  8 speakers under 15 minutes, vocabulary biasing up to 1,000 terms (MAI:
+  10,000), a `SMART` mode that removes fillers and self-corrections, and an
+  experimental voice-editing mode (spoken instructions edit a given text).
+- **Accuracy:** Google claims 2.2% batch WER and 2.6% streaming WER on
+  Artificial Analysis, first for streaming on Voice Arena. No head-to-head
+  numbers against MAI.
+
+Bears on two choices here: the HQ model (WebM accepted, no OpenRouter
+dependency, roughly twice the price) and the one cloud live-text service.
