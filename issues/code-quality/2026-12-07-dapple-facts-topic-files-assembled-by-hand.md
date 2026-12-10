@@ -1,17 +1,17 @@
 ---
-title: "canvas-loop produced docs are assembled by hand, with no automated prose fidelity check"
+title: "dapple produced docs are assembled by hand, with no automated prose fidelity check"
 workstream: unattached
-area: canvas-loop
+area: dapple
 labels: [docs, tooling]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261207-025811
 ---
 
-`canvas-loop/facts/PRODUCE.md` has an agent write `start.md` and each
+`dapple/facts/PRODUCE.md` has an agent write `start.md` and each
 `docs/<name>.md` from the facts files. Most topic text is the facts' `text`
 used verbatim, yet sessions write a throwaway script for that step each
-time. `canvas-loop/test/docs/facts.test.ts` checks that published
+time. `dapple/test/docs/facts.test.ts` checks that published
 identifiers appear in the produced docs and fails when `start.md` passes its
 cap, but a prose change that keeps every identifier passes, and a passing run
 does not report how much of the 15,000-character budget is left, so sessions

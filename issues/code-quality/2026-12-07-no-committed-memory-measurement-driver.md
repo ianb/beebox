@@ -9,7 +9,7 @@ discovered-in: worktree-retrospective — retrospective 20261207-025811
 ---
 
 Two investigations of memory growth, one in `bin/test-graph.ts` and one in
-canvas-loop rendering, each wrote scratch scripts to run a command, kill its
+dapple rendering, each wrote scratch scripts to run a command, kill its
 process tree above a memory limit, and report peak RSS. Neither was kept. On
 a machine that is already swapping, an unguarded run can take the machine
 down; a peer session once had to kill such a run.
@@ -23,4 +23,4 @@ Evidence (coding-feedback entries):
 
 - `test-select-memory/20261205T205543Z-implemented.md`
 - `mirrors-cleanup/20261205T083553Z-implemented.md` (the run a peer killed)
-- an earlier canvas-loop entry asked for a committed memory driver (retrospective watch list, 2026-12-01)
+- an earlier dapple entry asked for a committed memory driver (retrospective watch list, 2026-12-01)

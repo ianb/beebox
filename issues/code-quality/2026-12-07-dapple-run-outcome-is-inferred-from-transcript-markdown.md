@@ -1,7 +1,7 @@
 ---
-title: "canvas-loop animate and sheet infer a failed run from the transcript's Markdown"
+title: "dapple animate and sheet infer a failed run from the transcript's Markdown"
 workstream: unattached
-area: canvas-loop
+area: dapple
 labels: [headless]
 filed-by: agent
 discovered-by: agent
@@ -9,7 +9,7 @@ discovered-in: worktree-retrospective — retrospective 20261207-025811
 ---
 
 The recorder knows a run's errors in memory (`RunResult.errors`,
-`canvas-loop/src/headless/recorder/frame-recorder.ts:20`), but the persisted
+`dapple/src/headless/recorder/frame-recorder.ts:20`), but the persisted
 `transcript.md` carries them only as prose. `src/headless/animation/animate.ts`
 and `src/headless/animation/sheet.ts` read that file and find the failure with
 a paragraph heuristic. A sketch log such as

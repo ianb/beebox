@@ -165,7 +165,7 @@ kept when starting local conversations. Nothing beebox must adjust.
   `pnpm -C beebox test` (16,701 pass, 4 fail, 8 skip with
   `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; all filed or known:
   `issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`,
-  `issues/bugs/2026-12-02-figure-gpu-test-fails-canvas-loop-marked.md`, and the
+  `issues/bugs/2026-12-02-figure-gpu-test-fails-dapple-marked.md`, and the
   card-shot os error 35).
 - **Sources:** [SDK 0.3.339](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03339), [Claude Code 2.1.339](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21339)
 
