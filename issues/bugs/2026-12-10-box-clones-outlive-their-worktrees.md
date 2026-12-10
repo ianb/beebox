@@ -10,7 +10,7 @@ discovered-in: worktree-canvas-brushes — disk tidy after the dapple split
 
 On 2026-12-10, `~/src/box-worktrees/` held 84 box clones whose worktree no
 longer existed under `~/src/beebox-worktrees/` (4.4 GB together, about 1.5 GB of
-it freed by deleting them; no running process used any). They included
+running process used any). They included
 finished workstreams (`main-green`, `vocab-sweep`, `test-oracles`) and
 agent worktrees (`agent-a4b281b6803c25a1a` and seven others).
 
