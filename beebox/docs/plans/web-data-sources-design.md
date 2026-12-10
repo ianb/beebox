@@ -596,7 +596,7 @@ private schema, each view is written per source. A small set of built-in
 schemas (feed item, event, product offer, document) covers the trivial
 sources with no declaration, and a view asks for "all records of schema X".
 This also decides how example 10's sessions relate to the box's existing
-calendar (`.ics` files from the calendar connector): open question 5.
+calendar (`.ics` files from the calendar connector): question 5.
 
 **3. What a missing record means must be declared.**
 (All.) Three cases appear:
@@ -662,7 +662,7 @@ account, which tracking number, since when, until when). An instance has a
 lifecycle the failure union does not cover: active, waiting for login,
 finished (delivered, end date reached, the person said stop), and `gone`.
 "Finished" is a result a run can return. Short-lived instances created by
-the agent raise whether each is a card (open question 2).
+the agent raise whether each is a card (question 2: a card).
 
 **7. Triggers read state and the clock, and must know how old their data is.**
 (Examples 10, 11, 12, 13, 14.) The issue describes triggers as conditions on
@@ -702,7 +702,7 @@ time.
   person's account.
 
 The issue's examples of actions are the first two kinds. The third is a
-different trust decision (open question 4).
+different trust decision (question 4: by convention, a source does not).
 
 The first two kinds answer differently when the site is down. A read of the
 store succeeds and reports the data's age and the latest run's status. A
@@ -933,77 +933,78 @@ existing scheduler that returns the typed result and keeps a gitignored
 history one view can read. The counter-argument: the diff with "missing
 means gone" under partial runs is where the silent failures are, by the
 reviewer's own ranking, and that is the part each box would write again.
-This is open question 1.
+The boxholder decided for a store (question 1).
 
 The unverified part: whether boxes have written source scripts since
 October, and what those scripts repeat. That evidence would test the list
 above against real use. It is in private boxes and was not read for this
 document.
 
-## Open questions for the boxholder
+## Decisions and open questions
 
-1. **What does beebox ship first: a contract, or a contract and a store?**
-   *Contract only*: beebox defines the run result and documents the
-   pattern; each source is a box-written trick on a scheduled script that
-   keeps its own history files. Nothing shared is built until two or three
-   real sources show the repeats. This follows the October decision to the
-   letter. *Contract and store*: beebox also ships the part that turns runs
-   into records, events and history (identity, baseline, "missing means",
-   coverage). Sources are smaller and the absence rule is written once. The
-   lean is the second, kept small: the store and the built-in feed recipe,
-   with scheduling, triggers and notices done by the scheduled scripts the
-   box already has. Sessions, targets, instances, files, promotion, write
-   actions and repair each add a concept and wait for an example that
-   needs them. Which examples must work first?
-2. **Is every source a card?** A card suits a source the person set up and
-   cares about. It suits a parcel tracker less: many, short-lived, made by
-   the agent. Either short-lived instances are cards that are archived, or
-   an instance is a row under one "trackers" source card.
-3. **Where does the store live, and is it backed up as box content?** Not
-   git. Options: one database file per box, or a directory per source of
-   append-only files. Backups and box moves must carry it. Sensitive
-   sources (example 15) make this a privacy question too.
-4. **May a source write to a site?** Renew a book, book a class. The options
-   are: never through a source (the agent drives the browser by hand, as
-   now); as declared actions the agent may call after the person confirms;
-   or automatically for named cases. The lean is the first for now.
-5. **Events: sources or the calendar?** The box has a calendar as `.ics`
-   files. A studio schedule can be records that a calendar view also reads,
-   or records promoted into calendar entries. The first keeps data out of
-   git; the second makes them ordinary calendar events.
-6. **Where do the person's marks on records live?** In the source's store
-   (lost with it, not in git), or in a card beside the source (in git,
-   keyed by record identity).
-7. **Does a failure wake an agent to repair, or tell the person?** The
-   known-records check (strain 10) makes automatic repair testable. Repair
-   still costs model calls on each breakage.
-8. **Are source triggers the existing triggers?** The box has activity
-   triggers ([triggers.md](../box/triggers.md)): a TypeScript function that
-   returns a notice or null, armed per chat, expiring. A source trigger has
-   the same function shape and a different life (box-wide, durable). One
-   mechanism with two kinds of input, or two mechanisms. A third option
-   needs neither: a source trigger is a scheduled script that reads the
-   source's changes and calls `bbx notify`, the watch idiom the box already
-   documents for cards. The lean is the third.
-9. **Bank-class sources.** In scope as "attended sources", or excluded
-   until there is a position on terms of service and sensitive data at
-   rest.
-10. **Routes that are blocked from the server.** `blocked` can be permanent
-    from a datacenter IP. Whether a paid per-site service or a browser on
-    the person's own network is an accepted acquisition tool is the open
-    decision in the web search survey ("the no stealth or proxy line").
-11. **Scheduled runs in the shared browser.** There is one profile and no
-    arbitration, by decision. A scheduled run can land while the person or
-    the agent is using the browser. Options: sources may not use the
-    browser on a schedule until this is decided; a run uses its own tab and
-    accepts interference; or scheduled runs get a separate browser context
-    that shares the logins.
-12. **`browser-task` and sources.** Keep both (agent-run in the person's
-    Chrome; unattended on the server), make the person's Chrome one more
-    acquisition route under a source, or fold `browser-task` into sources.
-13. **A model on every run.** Examples 9 and 17 call a small model per new
-    item. "No agent in the loop" does not settle whether a per-run model
-    cost is acceptable, or only fixed extraction for now.
+Numbers are stable; other sections refer to them. Decisions are the
+boxholder's, 2026-12-10, quoted where the wording matters.
+
+1. **Decided: beebox ships a store.** "I assumed a store. I assumed
+   there'd be kind of like a canonical idea of where data goes." The form
+   can differ by source: "one JSON-L or individual JSON files or a directory
+   that includes images". So there is one canonical place per source, and
+   the layout inside it varies with the data. This points at files in a
+   directory, which a view can already read, over a database. Still open:
+   which examples must work first.
+2. **Decided, loosely: every source is a card.** "I guess so... I don't
+   have a better idea than that." Short-lived trackers are cards until a
+   better shape shows.
+3. **Open: where the store directory is.** It must be outside git, inside
+   what backups take, and readable by views. A gitignored directory in the
+   box tree meets all three if views can read gitignored files (not
+   checked). Sensitive sources make retention a privacy question.
+4. **Decided: a source does not write to a site, by convention.** No hard
+   enforcement. Renewing a book or booking a class stays something the
+   agent does in the browser with the person, outside the source.
+5. **Open: events, sources or the calendar?** The box has a calendar as
+   `.ics` files. A studio schedule can be records that a calendar view also
+   reads, or records promoted into calendar entries.
+6. **Open: where the person's marks on records live.** In the source's
+   store (not in git), or in a card beside the source (in git, keyed by
+   record identity).
+7. **Open: does a failure wake an agent to repair, or tell the person?**
+   The known-records check (strain 10) makes automatic repair testable.
+8. **Open: are source triggers the existing triggers?** Activity triggers
+   ([triggers.md](../box/triggers.md)) are per chat and expire. The lean is
+   neither: a source trigger is a scheduled script that reads the source's
+   changes and calls `bbx notify`, the watch idiom the box already
+   documents for cards.
+9. **Open: sources that need the person at every run.** Example 15. A bank
+   asks for a texted code at each login and ends the session within hours,
+   so the source can never run by itself. It would run only after the
+   person logs in, then read the transactions without further help. The
+   question is whether to design for that case now, or leave such sites
+   out. Leaving them out costs nothing in the design; designing for them
+   adds a "waiting for the person" state that is normal, not a failure.
+10. **Open: routes that are blocked from the server.** `blocked` can be
+    permanent from a datacenter IP. Whether a paid per-site service or a
+    browser on the person's own network is an accepted acquisition tool is
+    the open decision in the web search survey.
+11. **Open, to be measured: scheduled runs in the shared browser.** The
+    boxholder: tabs are one option; several browsers "can bog down the
+    machine"; "we should see what the limits are." Next step is a
+    measurement, not a decision: memory and time for a scheduled run in a
+    second tab of the one box browser, with and without a person's tab
+    active, and whether the two interfere (focus, navigation, downloads).
+12. **Decided: `browser-task` is removed as part of this work.** "It was
+    kind of an unsuccessful experiment." The plan includes its removal and
+    what happens to existing `browser-task` cards. Its one route a source
+    lacks, the person's own Chrome on a home network, goes with it unless
+    question 10 brings it back.
+13. **Decided: a model call per run is acceptable, and never unconditional.**
+    "There should be a no op that does not cause a model run... There
+    should be change detection or something before that happens. But you
+    could totally have a model run to summarize items." The rule: a run
+    first decides by fixed code whether anything is new or changed; a run
+    with no change makes no model call. A model then reads only the new or
+    changed items. For example 17 this means the page's text is hashed
+    first, and the model answers its question only when the hash differs.
 
 ## Cross-model round
 
@@ -1036,7 +1037,7 @@ grouping across publishers kept in the consumer and reversible (strain 11).
   item arrived". Kept here: video subscriptions test the route swap and the
   person's marks, and price/stock tests history as the product and the
   silent trigger. The boxholder named both.
-- It would ship no shared store or diff yet. See open question 1; this
+- It would ship no shared store or diff yet. See question 1, decided for a store; this
   document leans the other way and gives the reason there.
 
 **Left as risks, not designed here.** A crash after a record is accepted
