@@ -94,6 +94,35 @@ The use cases below test that the pieces fit together.
   schema. That proves the source survives re-auth before the session actually
   expires.
 
+## Failures are part of the result
+
+Login is the most common failure, but not the only one. Each run returns a
+typed result, and a failure is one of its variants. It is never an empty
+list. A sketch of the union (boxholder direction, 2026-12-10):
+
+- `ok`: records, possibly with a "partial" mark (one page of several failed).
+- `auth-required`: logged out or the session expired. It names who can fix
+  it (the person, or a stored credential).
+- `blocked`: a captcha, a bot challenge, or the server IP refused.
+- `changed`: the page loaded but extraction did not match, or the records
+  failed the schema.
+- `rate-limited`: with a time to retry after.
+- `unreachable`: DNS, timeout, or a server error. It is retried with a bound.
+- `gone`: the page or account no longer exists (404/410). Terminal.
+
+The feed carries these variants alongside the records:
+
+- **A view** shows the last good records with the current failure ("as of
+  Tuesday; logged out since then").
+- **A trigger** does not read a failure as "nothing new". A stock alert must
+  not go quiet because the session expired.
+- **A stream** has status events as well as record events, so a consumer
+  sees when the source stopped and why.
+- **The agent** gets the same variant from an action call and can act on it.
+
+Each variant needs a test, as re-auth does: a fixture page or a recorded
+response for each failure, checked against the expected variant.
+
 ## Interaction with the agent
 
 How much can the agent use a source imperatively? MCP's shape fits: a source
@@ -112,10 +141,10 @@ only read.
   and views to read it.
 - **The schema.** Consumers depend on it, so a change to it is a migration
   for every consumer.
-- **Breakage.** The page changes and extraction stops matching. The source
-  detects this (empty results, schema violations, a sudden drop in record
-  count). Then it wakes an agent to repair it or tells the person. It never
-  keeps producing wrong data quietly.
+- **Telling `changed` from `ok`.** Some page changes still produce records
+  that pass the schema but are wrong or few. A sudden drop in record count is a
+  signal, not proof. Who decides, and whether a `changed` result wakes an agent
+  to repair the source or only tells the person.
 - **Recipe cost.** Fixed extraction code is cheap and breaks when the page
   changes. A small model on each run costs money and survives more changes.
 - **The shared browser.** There is one per box. A scheduled run competes
