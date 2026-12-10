@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-10 **Changed**: In interactive figures, a setting with a few choices is now a row of buttons, one per choice, instead of a drop-down menu.
 - 2026-12-07 **New**: Cards can have buttons. Tap one to send its words to the chat as your answer, or to log it. Ask the agent for a quiz or tracker with buttons.
 - 2026-12-06 **Changed**: Stopping dictation (stop button, Esc, or "microphone off") keeps your words in the message box, with the better transcript once ready. Enter sends even when the mic button has focus.
 - 2026-12-06 **Changed**: Buttons under an interactive figure, such as "Measure next wavelength" and "Start over", now sit side by side on one line instead of stacking as narrow wrapped boxes.
