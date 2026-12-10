@@ -950,8 +950,9 @@ boxholder's, 2026-12-10, quoted where the wording matters.
    can differ by source: "one JSON-L or individual JSON files or a directory
    that includes images". So there is one canonical place per source, and
    the layout inside it varies with the data. This points at files in a
-   directory, which a view can already read, over a database. Still open:
-   which examples must work first.
+   directory, which a view can already read, over a database. No example has priority: the design covers all of them, and
+   the work proceeds through them in stages (see "Worked and withheld
+   examples").
 2. **Decided, loosely: every source is a card.** "I guess so... I don't
    have a better idea than that." Short-lived trackers are cards until a
    better shape shows.
@@ -962,30 +963,35 @@ boxholder's, 2026-12-10, quoted where the wording matters.
 4. **Decided: a source does not write to a site, by convention.** No hard
    enforcement. Renewing a book or booking a class stays something the
    agent does in the browser with the person, outside the source.
-5. **Open: events, sources or the calendar?** The box has a calendar as
-   `.ics` files. A studio schedule can be records that a calendar view also
-   reads, or records promoted into calendar entries.
-6. **Open: where the person's marks on records live.** In the source's
-   store (not in git), or in a card beside the source (in git, keyed by
-   record identity).
-7. **Open: does a failure wake an agent to repair, or tell the person?**
-   The known-records check (strain 10) makes automatic repair testable.
+5. **Decided, as a lean: events go into the calendar by a programmatic
+   step.** The boxholder's intuition: a fully programmatic trigger can
+   write a calendar entry directly. So promotion (strain 8) is a trigger
+   with no agent: on a new or changed event record, write or update the
+   calendar entry; on a canceled one, mark it. The calendar stays the one
+   place a person looks for events.
+6. **Decided: the person's marks on records are a first-class concept.**
+   "Promote to a first class concept so it doesn't keep getting
+   reinvented." Watched, dismissed, starred are one shared mechanism keyed
+   by record identity, not a field each view invents. Where the marks are
+   stored is still open ("a bunch of things seem valid").
+7. **Decided: a broken source is a trigger input, and the usual response
+   wakes an agent.** The agent may fix the recipe, or find it cannot and
+   tell the person. Some failures need no agent: `auth-required` sends a
+   notice to log in again. So status events feed the same trigger
+   mechanism as record events, with a default response per failure
+   variant that a source can replace.
 8. **Open: are source triggers the existing triggers?** Activity triggers
    ([triggers.md](../box/triggers.md)) are per chat and expire. The lean is
    neither: a source trigger is a scheduled script that reads the source's
    changes and calls `bbx notify`, the watch idiom the box already
    documents for cards.
-9. **Open: sources that need the person at every run.** Example 15. A bank
-   asks for a texted code at each login and ends the session within hours,
-   so the source can never run by itself. It would run only after the
-   person logs in, then read the transactions without further help. The
-   question is whether to design for that case now, or leave such sites
-   out. Leaving them out costs nothing in the design; designing for them
-   adds a "waiting for the person" state that is normal, not a failure.
-10. **Open: routes that are blocked from the server.** `blocked` can be
-    permanent from a datacenter IP. Whether a paid per-site service or a
-    browser on the person's own network is an accepted acquisition tool is
-    the open decision in the web search survey.
+9. **Decided: sources that need the person at every run are out of
+   scope.** Example 15 (bank) is dropped for now: "too hard to deal with".
+10. **Decided: local tools only for now.** No paid per-site service and
+    no other outside fetching service; "a different thing to think about
+    later". A site that blocks the server returns `blocked` and stays
+    that way. Example 9's paid route is out; its logged-in browser route
+    remains.
 11. **Open, to be measured: scheduled runs in the shared browser.** The
     boxholder: tabs are one option; several browsers "can bog down the
     machine"; "we should see what the limits are." Next step is a
@@ -1005,6 +1011,38 @@ boxholder's, 2026-12-10, quoted where the wording matters.
     with no change makes no model call. A model then reads only the new or
     changed items. For example 17 this means the page's text is hashed
     first, and the model answers its question only when the hash differs.
+
+## Worked and withheld examples
+
+The boxholder's method (2026-12-10): withhold several examples at each
+level; design and build against the rest; then check how well the withheld
+ones are supported, as a test.
+
+| Level | Worked | Withheld |
+|---|---|---|
+| Trivial | 1 feeds, 2 weather alerts | 3 permits, the CSV table |
+| Streams | 4 job postings, 6 school portal | 5 listings, 7 civic watch, 8 video subscriptions, 18 work shifts, 20 recalls |
+| Current state | 11 library, 12 price and stock | 10 class schedule, 13 reservations, 14 utility, 19 bike docks |
+| Short-lived | 16 tracker | 17 page watch |
+
+Out for now: 15 (bank), and the paid route of 9. Example 9 by its browser
+route is withheld.
+
+The worked set was chosen to touch each piece once: no code (1), one
+function (2), targets (4), a login with two record types (6), instances and
+a clock trigger (11), history as the product (12), a source that finishes
+(16). The withheld set then tests what was not designed for directly: a
+cursor (3), paged partial runs (5), merging (7), a route swap and marks
+(8), the wrong account (18), amended old records (20), promotion to the
+calendar (10), a fast cadence with an end (13), backfill (14), and
+read-on-demand (19).
+
+A limit on this test: this document was written with all twenty examples
+in view, so the piece list already reflects the withheld ones. The test
+has force at the plan and build stages, where the withheld examples must
+not shape interfaces or fixtures until the worked ones run. A withheld
+example passes if it needs only a recipe and declarations, and fails if it
+needs a change to the store, the run result or a consumer.
 
 ## Cross-model round
 
