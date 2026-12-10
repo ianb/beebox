@@ -37,6 +37,7 @@ import { chatHuskRenderer } from "./renderers/chat-husk.js";
 import { questionRenderer } from "./renderers/question.js";
 import { tabArrangementRenderer } from "./renderers/tab-arrangement.js";
 import { publicationRenderer } from "./renderers/publication.js";
+import { sourceCardRenderer } from "./renderers/source-card.js";
 import {
   dashboardRenderer,
   settingsRenderer,
@@ -86,6 +87,7 @@ const rendererRegistrations = defineRegistry<RendererEntry>({
     questionRenderer,
     tabArrangementRenderer,
     publicationRenderer,
+    sourceCardRenderer,
     dashboardRenderer,
     settingsRenderer,
     questionsRenderer,

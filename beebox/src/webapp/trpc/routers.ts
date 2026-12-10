@@ -62,6 +62,7 @@ import { notificationsRouter } from "./routers/notifications.js";
 import { activityRouter } from "./routers/activity.js";
 import { triggersRouter } from "./routers/triggers.js";
 import { buildRouter } from "./routers/build.js";
+import { sourceRouter } from "./routers/source.js";
 
 const routerMembers = {
   quickChat: quickChatRouter,
@@ -112,6 +113,7 @@ const routerMembers = {
   notifications: notificationsRouter,
   activity: activityRouter,
   triggers: triggersRouter,
+  source: sourceRouter,
 };
 
 export const routers = defineRegistry<AnyRouter>({
