@@ -952,6 +952,17 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   `    AGENT_BROWSER_IDLE_TIMEOUT_MS: "1800000",`.
 - **First implementation chunk:** none yet. The measurement is a research
   note, not a commit of product code; the chunk is defined after it.
+- **Result (2026-12-10): no-go for this release.** The measurement
+  (`research/web-data-sources/browser-measurement.md`) passed "works
+  unattended" and "memory and time" and failed "does not disturb a
+  person's active tab": each run takes the active tab for about a second
+  and can leave a different tab active, and browser commands act on the
+  active tab, so a person switching tabs during a run can make the run
+  read the wrong page. The chunk is not built. The `session`, `account`
+  and `auth-required` machinery is built and tested with fake recipes.
+  Worked examples 6 and 11 cannot be built by a box until the follow-up
+  lands: `issues/features/2026-12-10-sources-browser-route.md`. The
+  guidance says so in plain words.
 
 ### Track G. Guidance, knowledge audits, and a build eval
 
