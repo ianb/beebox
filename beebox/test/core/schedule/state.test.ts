@@ -142,6 +142,35 @@ void test("The single outcome-recording path for all triggers (tick, wakeup, web
   });
 });
 
+// ## A run that found nothing to do clears the failure count
+//
+// A `no-change` or `no-pass` deferral means the run looked and no work was
+// left, so earlier failures are no longer outstanding. Health read the frozen
+// count and kept a schedule "failing ×2" under weeks of quiet runs. A deferral
+// that holds a run back (budget, an unavailable judge) still freezes it.
+void test("A run that found nothing to do clears the failure count", async (t) => {
+  const failTwice = () => {
+    const st = normalizeScriptState({});
+    for (const hour of ["12", "13"]) {
+      recordOutcome(st, {
+        result: "failure", error: "boom", durationMs: 100, sleepAffected: false,
+        windowMs: 3_600_000, now: new Date(`2026-03-01T${hour}:00:00Z`),
+      });
+    }
+    return st;
+  };
+  const counts: Record<string, number> = {};
+  for (const reason of ["no-change", "no-pass", "budget", "jev-unavailable"] as const) {
+    const st = failTwice();
+    recordOutcome(st, {
+      result: "deferred", deferReason: reason, error: `${reason}: deferred`, durationMs: 50,
+      sleepAffected: false, windowMs: 3_600_000, now: new Date("2026-03-01T14:00:00Z"),
+    });
+    counts[reason] = st.consecutiveFailures;
+  }
+  t.check(counts, { "no-change": 0, "no-pass": 0, budget: 2, "jev-unavailable": 2 });
+});
+
 // (The 12:00 failure has aged out of the one-hour run window by 14:00 —
 // `runCount` is lifetime, `recentRuns` is windowed.)
 //

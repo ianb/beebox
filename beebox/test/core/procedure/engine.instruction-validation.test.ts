@@ -102,6 +102,66 @@ steps:
   });
 });
 
+// ## The judge's diff leaves out what the engine itself wrote
+//
+// The step's commit range also holds files the engine writes while the step
+// runs: the agent factory's session-manifest line and the procedure-run card
+// (git-clean commits both). A judge told "touch nothing but X" counted them and
+// failed a step whose agent had touched only X, so the diff it sees excludes
+// the engine's run cards and usage manifest. The fake agent writes the
+// manifest line itself, as the real factory does at session start.
+void test("The instruction judge's diff leaves out the engine's own bookkeeping", async (t) => {
+  t.teardown(async () => {
+    try {
+      await box.cleanup();
+    } catch (error) {
+      t.error(error);
+    }
+  });
+  const box = await makeTmpBox({ git: true });
+  await box.write("_config/procedures/scoped.procedure.card", `---
+name: scoped
+description: Scoped diff
+steps:
+  - id: work
+    description: Agent edits one file
+    run:
+      agents:
+        - prompt: Do the work.
+    validate:
+      severity: abort
+      instructions:
+        - The diff touches nothing but output/a.txt.
+---
+`);
+  await box.write("_bookkeeping/output/.gitkeep", "");
+  box.commitAll("Add scoped procedure");
+
+  let judgePrompt = "";
+  const createAgent: AgentFactory = (opts) => createFakeAgent({
+    name: opts.name,
+    act: async () => {
+      await box.write("_bookkeeping/usage/session-manifest.jsonl", "{\"session\":\"MANIFEST-LINE\"}\n");
+      await box.write("_bookkeeping/output/a.txt", "THE-ONLY-CHANGE");
+      return { success: true };
+    },
+    structuredResult: ({ systemPrompt }) => {
+      judgePrompt = systemPrompt ?? "";
+      return { passed: true, reasoning: "Only a.txt changed." };
+    },
+  });
+
+  const ctx = { boxRoot: box.root, writeLine: () => {}, write: () => {} };
+  await startProcedure({ ctx, procedureNameOrPath: "scoped", options: { createAgent } });
+  t.check(
+    {
+      sawAgentChange: judgePrompt.includes("THE-ONLY-CHANGE"),
+      sawEngineBookkeeping: judgePrompt.includes("MANIFEST-LINE") || judgePrompt.includes("procedure-run.card"),
+    },
+    { sawAgentChange: true, sawEngineBookkeeping: false },
+  );
+});
+
 // ## Failing instruction under `abort` fails the step and halts
 void test("Failing instruction under `abort` fails the step and halts", async (t) => {
   t.teardown(async () => {
