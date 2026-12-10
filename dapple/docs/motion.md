@@ -1,7 +1,7 @@
 # Motion helpers
 <!-- Produced from dapple/facts/motion.yaml at threshold topic; edit the base, not this file. -->
 
-This file covers `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`.
+This file covers `@ianb/dapple/motion`: `series`, `progress`, `envelope`, `cycle`, `wave`, `jiggle`, `walk`, `spring`, `springStep`, `smoothstep`, `lerp`, `clamp`, `ease`, `emit`, `poseTo`.
 
 ## Import
 
@@ -95,3 +95,27 @@ Example: [`motion`](../src/examples/motion-tea.ts) — a loop scheduled as a `se
 
   After `burstAt` plus the longest life, `emit` returns `[]`: clear `burstAt`
   then, so the model stops changing and the figure goes idle.
+
+## Poses
+
+- **Poses.** A pose is a record of numbers (`{ lean, squash, eye }`, or a
+  `poseRig` pose's `angles`). `poseTo(state, { at, to, over?, ease? })`
+  starts a move toward `to` (only the values that change) at `at`, taking
+  `over` (default 0, a cut), eased by `ease` (an ease name; default
+  `smooth`). Keep the `PoseState` it returns in the model, which stays
+  plain data; `draw` reads `poseAt(state, t)`. A move starts from wherever
+  the figure is, so one that cuts into another does not jump, and a move
+  that ends where the current one is heading changes nothing: call it on
+  every tick with the pose the state calls for. Every value a target
+  names needs a start value. Start a model with
+  `{ from: REST, move: { at: -Infinity, to: REST } }`.
+  `poseTrack(base, moves, t)` plays a scripted list of moves in order of
+  `at`, each one applied (its `ease` may also be a curve of your own, a
+  function of 0..1); `mixPose(a, b, u)` blends by a progress instead of time (a hop, a
+  slider). For a target that moves every frame (following the pointer),
+  use `springStep`.
+
+  ```ts
+  case "tick": return { ...model, t: msg.t, head: poseTo(model.head, { at: msg.t, to: near ? BOWED : WATCHING, over: 0.8 }) };
+  // in draw: const { neck } = poseAt(model.head, model.t);
+  ```

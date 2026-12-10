@@ -63,6 +63,16 @@ export function poseRig<P extends RigPiece>(rig: readonly P[], pose: RigPose): {
   return rig.map((piece) => ({ piece, matrix: place(piece, []) }));
 }
 
+/**
+ * Where point `p` of a piece, in source pixels, lands once posed: give it the
+ * piece's `matrix` from `poseRig`. Use it to hang something on a moving piece
+ * (a lantern from a hand) or to root a limb drawn in code at a hip.
+ */
+export function rigPoint(...args: [matrix: RigMatrix, p: Vec2]): Vec2 {
+  const [m, [x, y]] = args;
+  return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+}
+
 /** A pose's angle for a piece, 0 when it has none (only its own entries: a piece named `constructor` is not inherited). */
 const angleOf = (pose: RigPose, id: string): number => {
   const angles = pose.angles;

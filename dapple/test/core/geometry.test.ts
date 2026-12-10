@@ -40,4 +40,7 @@ test("twoBone bends the middle joint the way asked and clamps to its reach", () 
   assert.equal(leg.reached, true);
   const far = twoBone([0, 0], [0, 100], { upper: 14, lower: 14, bend: 1 });
   assert.deepEqual([far.reached, Math.round(far.end[1])], [false, 28]);
+  const onRoot = twoBone([5, 5], [5, 5], { upper: 14, lower: 10, bend: 1 });
+  assert.ok([...onRoot.joint, ...onRoot.end].every(Number.isFinite), "a target on the root gives numbers, not NaN");
+  assert.deepEqual([onRoot.reached, Math.round(dist(onRoot.end, [5, 5]))], [false, 4], "folded as far as it goes, straight down");
 });

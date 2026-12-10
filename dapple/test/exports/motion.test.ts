@@ -13,8 +13,8 @@ import * as random from "@ianb/dapple/random";
 // a new export must be added here deliberately, after checking it keeps no
 // state and needs no capability (docs/motion.md).
 const REVIEWED = [
-  "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "emit", "envelope", "fade", "hop", "hump", "jiggle", "lerp", "local", "mod",
-  "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "springStep", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
+  "TICKS_PER_SECOND", "after", "arrival", "clamp", "cycle", "ease", "emit", "envelope", "fade", "hop", "hump", "jiggle", "lerp", "local", "mixPose", "mod",
+  "poseAt", "poseTo", "poseTrack", "progress", "remap", "series", "smoothstep", "span", "spring", "springSettle", "springStep", "tween", "tweenPoint", "walk", "walkAt", "wave", "within", "zigzag",
 ];
 
 test("each helper subpath exports exactly the reviewed pure helpers", () => {
@@ -22,7 +22,7 @@ test("each helper subpath exports exactly the reviewed pure helpers", () => {
   assert.deepEqual(Object.keys(random).toSorted(), ["hash", "noise1", "rng"]);
   assert.deepEqual(Object.keys(geometry).toSorted(), [
     "add", "angle", "blendPose", "box", "cross", "dist", "dot", "fitCurve", "inCircle", "inEllipse", "inPath", "inPolygon", "inRect", "inRoundRect", "length", "lerpPoint", "normalize",
-    "onStroke", "polar", "poseRig", "project", "rectOverlap", "rectUnion", "reflect", "ring", "rotate", "scale", "segmentIntersection", "sub", "twoBone", "wobble",
+    "onStroke", "polar", "poseRig", "project", "rectOverlap", "rectUnion", "reflect", "rigPoint", "ring", "rotate", "scale", "segmentIntersection", "sub", "twoBone", "wobble",
   ]);
   assert.deepEqual(Object.keys(color).toSorted(), ["mix", "oklch", "shift", "toSrgb"]);
   assert.deepEqual(Object.keys(pixel).toSorted(), ["MAX_PALETTE", "WGSL_NOISE", "gray", "ramp", "rampShader", "snapShader"]);

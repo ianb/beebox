@@ -1,7 +1,7 @@
-// poseRig and blendPose: forward kinematics over a parent tree, and blending poses.
+// poseRig, rigPoint and blendPose: forward kinematics over a parent tree, and blending poses.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { blendPose, poseRig, type RigMatrix, type RigPiece } from "../../src/core/rig.js";
+import { blendPose, poseRig, rigPoint, type RigMatrix, type RigPiece } from "../../src/core/rig.js";
 import type { Vec2 } from "../../src/core/paint.js";
 
 /** The posed matrix of piece `id`. */
@@ -9,9 +9,6 @@ const of = (posed: readonly { piece: RigPiece; matrix: RigMatrix }[], id: string
   const hit = posed.find((x) => x.piece.id === id);
   assert.ok(hit !== undefined, id);
   return hit.matrix;
-};
-const apply = (m: RigMatrix, p: Vec2): Vec2 => {
-  return [m[0] * p[0] + m[2] * p[1] + m[4], m[1] * p[0] + m[3] * p[1] + m[5]];
 };
 const near = (...args: [a: Vec2, b: Vec2, what: string]): void => {
   const [a, b, what] = args;
@@ -26,7 +23,7 @@ const ARM: RigPiece[] = [
 
 test("an empty pose leaves every piece where it is", () => {
   const m = poseRig(ARM, {});
-  for (const id of ["body", "upper", "fore"]) near(apply(of(m, id), [3, 7]), [3, 7], id);
+  for (const id of ["body", "upper", "fore"]) near(rigPoint(of(m, id), [3, 7]), [3, 7], id);
   assert.deepEqual(m.map((x) => x.piece.id), ["fore", "body", "upper"], "in the rig's order");
 });
 
@@ -34,15 +31,15 @@ test("a child turns with its parent, about its own pivot", () => {
   const q = Math.PI / 2;
   const m = poseRig(ARM, { angles: { upper: q, fore: q }, offset: [100, 0] });
   // the upper arm turns a quarter clockwise about the shoulder: the elbow (0, 10) swings to (-10, 0)
-  near(apply(of(m, "upper"), [0, 10]), [90, 0], "elbow");
+  near(rigPoint(of(m, "upper"), [0, 10]), [90, 0], "elbow");
   // the hand (0, 20) turns with the elbow and then a quarter more: it ends at (-10, -10), plus the offset
-  near(apply(of(m, "fore"), [0, 20]), [90, -10], "hand");
-  near(apply(of(m, "body"), [5, 5]), [105, 5], "the body only moves");
+  near(rigPoint(of(m, "fore"), [0, 20]), [90, -10], "hand");
+  near(rigPoint(of(m, "body"), [5, 5]), [105, 5], "the body only moves");
 });
 
 test("a root turned in place carries everything about its own pivot", () => {
   const m = poseRig(ARM, { angles: { body: Math.PI } });
-  near(apply(of(m, "fore"), [0, 20]), [0, -60], "half a turn about (0, -20)");
+  near(rigPoint(of(m, "fore"), [0, 20]), [0, -60], "half a turn about (0, -20)");
 });
 
 test("a broken rig is refused", () => {
