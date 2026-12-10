@@ -61,7 +61,7 @@ Track H removes the card).
 | New design role | Act: notify | Notification that opens the open-roles view | Interrupts, quietly |
 | Permission slip | Act: an agent turns it into a todo | The todo list | Waits to be found; the todo's date carries it |
 | Books due | Act: notify two days before | Notification; the library view | Interrupts once per due date |
-| Logged out | Act: notify once per login, not per source or per run | Notification that opens the box browser at the login page; the source card and every view over it say "as of the 3rd; logged out since" | Interrupts once, then waits |
+| Logged out | Act: notify once per login, not per source or per run | Notification that opens the source card, which links to the box browser; the source card and every view over it say "as of the 3rd; logged out since" | Interrupts once, then waits |
 | Parcel | Act only on the events she named | Notification | Interrupts on those; background otherwise |
 | No longer wanted | Quiet | The source card says "stopped"; its schedule is off | None |
 
@@ -174,7 +174,7 @@ lines of authored docs; generated output (box docs, doc graph) not counted.
 
 **BIG CHANGE.** The size comes from three things: the deletion of
 `browser-task` (2,655 lines in the 20 files counted below, plus its tests,
-its dashboard pieces and the submission route it alone uses); a store whose
+and its dashboard pieces); a store whose
 decision core is written as pure functions with a test per absence case;
 and a CLI with eight subcommands. The boxholder approved the scope in
 conversation (a store, cards, triggers, removing `browser-task`) and has not
@@ -480,7 +480,7 @@ New nouns unless marked *existing*.
   git. Identified by (record id, mark). NOT part of the record and never
   written by a run.
 - **Trigger**: no new noun in code. It is a *scheduled script*
-  (existing) whose command reads a source with `bbx source changes` or
+  (existing) whose command reads a source with `bbx source watch` or
   `bbx source records` and then notifies, judges, or writes a card.
   Activity triggers (*existing*, `beebox/docs/box/triggers.md`) are a
   different thing and keep the name `chat trigger`; docs for this work say
@@ -538,11 +538,15 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
        the result is replaced by `changed` ("recipe did not report the
        account"). If it differs, by `auth-required/wrong-account`. Then
        rule 1 applies. A failure result is never rewritten by this rule.
-    3. **`unchanged: true`.** Allowed only when the store has a prior
-       successful run; otherwise replaced by `changed` ("unchanged with
-       nothing stored"). No record changes; every stored record's
-       last-seen time moves; an open episode closes with a `status` change
-       `ok`.
+       It applies to an `unchanged` result too: an account-bound recipe
+       confirms the account before it may answer `unchanged`.
+    3. **`unchanged: true`.** Whole-source only: allowed when the store
+       has a prior successful run whose coverage was `complete` (or the
+       source is `recent`); otherwise replaced by `changed` ("unchanged
+       with nothing verified"). It moves the source's last-ok time and
+       nothing else: no record changes, and no record's own times move,
+       because the run verified the site's answer and not each record. An
+       open source episode closes with a `status` change `ok`.
     4. **First successful run** (no stored records and no prior success):
        baseline. Records stored; one `status` change `baseline`; no `added`.
     5. **A `keep` record** stands for the stored record of that id. A
@@ -553,6 +557,8 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     7. **`full-set`, coverage `complete`**: as 6, and stored records absent
        from the result are `gone`.
     8. **`full-set`, coverage by target**: as 6 for the records returned.
+       A target that fails, and a target that recovers, each emit a
+       `status` change that names the target.
        A stored record leaves (`gone`, or `ended` under rule 9) only when
        its own target's outcome is `ok` and it is absent. Records of a
        failed target are untouched and keep their old last-seen time. A
@@ -561,16 +567,27 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
        `state.json`.
     9. **`ends`**: applies only inside covered parts. A stored record
        whose `data[ends]` is before `now` and that is absent leaves
-       quietly (flagged `ended`), with no `gone` change.
+       with an `ended` change in the log, not a `gone` one, so a past
+       state can be replayed and a watch for disappearances (which
+       filters on `gone`) stays quiet.
     10. A gone record that appears again is `returned`. An `ok` that
         follows a failure closes the episode with one `status` change
         `ok`; the same run's record changes follow it.
-    11. **Schema edit.** `decl.schemaHash` differs from the stored hash:
-        if every stored, not-gone record validates under the new schema,
-        the hash is updated and the run proceeds. If any does not, the run
-        stores nothing and fails as a runner error that names the count
-        and the two ways out (`--rebaseline`, or restore the schema).
-    12. Derived warnings: record count fell by more than half inside
+    11. **Schema edit.** Checked before every success path, `unchanged`
+        and baseline included. `decl.schemaHash` differs from the stored
+        hash: if every stored record, gone ones included, validates under
+        the new schema, the hash is updated and the run proceeds. If any
+        does not, the run stores nothing and fails as a runner error that
+        names the count and the two ways out (`--rebaseline`, or restore
+        the schema). After a rebaseline, `records --at` for a time before
+        it answers from the archive directory or says the time is before
+        the current store.
+    12. A first successful read that follows failures on an empty store
+        emits `status: ok`, then `status: baseline`, and no `added`.
+    13. Sequence numbers never go back. `state.json` keeps the next
+        `seq`; `--rebaseline` and pruning carry it forward, so a watch
+        whose position is ahead of a new log is impossible.
+    14. Derived warnings: record count fell by more than half inside
         covered parts; `partial` when any target failed.
 
     Three traces the tests must hold (from the plan review):
@@ -591,8 +608,8 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     the change log backwards from current state), `prune(retention, now)`.
   - `marks.ts`: append and fold `marks.jsonl`.
 - **Vocabulary lock-ins:** the six failure kinds and `ok`; `returns:
-  recent | full-set`; change kinds `added | changed | gone | returned |
-  status`; file names `records.jsonl`, `changes.jsonl`, `runs.jsonl`,
+  recent | full-set`; change kinds `added | changed | gone | ended |
+  returned | status`; file names `records.jsonl`, `changes.jsonl`, `runs.jsonl`,
   `state.json`, `marks.jsonl`, `files/`; marks `seen | dismissed |
   starred`.
 - **Depends on:**
@@ -668,8 +685,9 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     `docs/cards/format.md:119` says "every card gets its own scope next to
     it". The attach lint has two rules, basename collisions and the
     literal name `attach` (`src/lib/attach-lint.ts:4-15`, read by me);
-    neither looks at files inside an attach folder.
-  - UNVERIFIED: that the other tree walkers (card listing
+    neither rejects a file inside an attach folder, though its scan does
+    recurse into one (`attach-lint.ts:129`).
+  - UNVERIFIED: that the other tree walkers (the attach lint, card listing
     `src/core/list-cards.ts`, search `src/core/search/walk.ts`, the annex
     scan `src/core/annex/unlisted-binaries.ts`) stay cheap with a
     10,000-file store. Each is checked, and pruned like `listAttachments`
@@ -713,8 +731,8 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     <name>`), it prints the result and stores nothing.
   - `bbx source run <Name> [--rebaseline] [--fixture <case>]`: read the
     card; refuse unless `status: active`; if the source has a `session`
-    whose episode is open in another source's state and the last attempt
-    was under an hour ago, defer ("waiting for login"); launch the recipe
+    whose `auth-required` episode is open in another source's state and
+    the last attempt was under an hour ago, wait ("waiting for login"); launch the recipe
     (built-in in-process, a trick through the exported trick launcher
     with `--no-commit` semantics); validate the result with zod; validate
     each record's `data` against the JSON Schema (failures become
@@ -737,8 +755,9 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     - `bbx source records <Name> [--id <id>] [--at <time>] [--include-gone]
       [--marks]`: records as JSONL with `asOf` and the latest result kind
       on the first line. `--max-age <dur>` exits 3 with an `Inconclusive:`
-      line when any covered part (the source, or a target) was last read
-      successfully longer ago than that (the "cannot tell" outcome).
+      line when the source, or any target in its params, was last read
+      successfully longer ago than that, or never (the "cannot tell"
+      outcome).
     - `bbx source changes <Name> [--after <seq>] [--kind <k>]...`: change
       lines after a sequence number. A plain read with no position
       handling.
@@ -751,7 +770,16 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
       new watch does not replay history. If retention has pruned past the
       position, it starts at the oldest kept change and says so on stderr.
       Delivery is at least once: a command that succeeds and whose
-      position is then not saved sees those lines again.
+      position is then not saved sees those lines again. Details the
+      scheduler's carry handling forces (`memory.ts:169-181` takes any
+      non-empty carry-out whatever the outcome): the position is one
+      decimal integer, validated on read, and a malformed value is an
+      error; `watch` alone writes it, and the command's environment does
+      not contain `BBX_CARRY_OUT`; an empty log on the first run writes
+      `0`; the command exits 0 for "examined, nothing matched" and
+      non-zero only for unfinished work; a pruned gap is also written to
+      the run summary (`$BBX_SUMMARY_FILE`), since a quiet tick drops
+      stderr.
     - `bbx source mark <Name> <id> <seen|dismissed|starred> [--clear]`:
       appends to `marks.jsonl` and commits.
     - `bbx source test <Name>`: runs every fixture case in the recipe's
@@ -831,8 +859,17 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     A failed target has the same table, keyed by target, with the notice
     naming the target. Only an `auth-required` episode makes other sources
     of the same session wait; a peer's `changed` or `unreachable` does not.
-    A source can turn the agent off with a card field `on-changed: notify`.
-    This is the only override in this plan.
+    For a target, `gone` and `changed` both wake the repair agent (to
+    find the company's new address); only a whole-source `gone` is
+    terminal.
+    A source replaces a default with the card field `responses`, a map
+    from failure kind to `default`, `notify` or `none`. `none` sends
+    nothing: the source's own watch reads the `status` changes and
+    responds (boxholder decision 7: status events feed the same mechanism
+    as record events, with a default a source can replace).
+    A response is due on every run of an open episode until it is done:
+    `notifiedAt` is stamped only when the notice reached a channel or the
+    repair schedule card was written, so a failed delivery retries.
   - `templates/procedures/source-repair.procedure.card`: one agent step.
     The prompt gives the source card, `bbx source status`, and the rule:
     change the recipe, run `bbx source test`, then run
@@ -840,8 +877,13 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     prints the changes the result would make. The agent keeps its repair
     without asking only when that list has no `gone` and no `changed`
     (the repaired recipe returns every stored record as it was, plus
-    possibly new ones). Otherwise it leaves the recipe change uncommitted
-    and tells the person what would change. A check on one familiar id
+    possibly new ones) and the result is `ok` with every part covered
+    that was covered before the break. The agent writes the candidate in
+    its own trick directory (`<recipe>-candidate`), runs
+    `bbx source run <Name> --dry-run --recipe <recipe>-candidate`, and
+    moves it over the live recipe only after acceptance; the scheduled
+    run keeps using the old recipe until then. Otherwise it leaves the
+    candidate in place and tells the person what would change. A check on one familiar id
     is not enough: a recipe that reads page one of a 240-record set would
     pass it and mark 239 gone on the next run.
   - `bbx source run` closes the episode on the next `ok`; no "recovered"
@@ -853,7 +895,7 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     read from the store through the view file route.
 - **Vocabulary lock-ins:** notice tags `source:<name>` and
   `source-session:<label>`; procedure name `source-repair`; field
-  `on-changed`.
+  `responses`.
 - **Depends on:**
   - `notifyBoxholder` takes a tag: `src/core/notify-boxholder.ts:140`
     `        ...(intent.tag === undefined ? {} : { tag: intent.tag }),`.
@@ -867,7 +909,7 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     (`src/core/procedure/engine/core.ts:156`); the hop from run card to
     the agent's prompt was not traced.
 - **First implementation chunk:** the episode fields in `state.json`, the
-  open and close rules in `applyRun` (rule 7 already emits the `status`
+  open and close rules in `applyRun` (rule 1 emits the `status`
   change), and the `auth-required` notice with a fake notifier in the
   test. No procedure, no dashboard.
 
@@ -886,7 +928,8 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
      person's tab lose focus, navigate, or see a download prompt?
   3. Record browser memory with one, three and six such tabs open, and
      the time each run takes from a cold (idled-out) browser.
-  Then, if 1 holds: `ctx.browser.open(url)`, `.text()`, `.eval(js)`,
+  Then, if the go or no-go in "Implementation order" step 12 passes:
+  `ctx.browser.open(url)`, `.text()`, `.eval(js)`,
   `.close()` in `beebox/sources`, each a `bbx browser` call on the
   source's own labeled tab. Every source whose recipe declares
   `uses: ["browser"]` gets `lock-group: browser` on its schedule card, so
@@ -921,7 +964,9 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     pieces; the trivial path (`bbx source create … --recipe feed`); writing
     a recipe (identity from the site, `returns`, coverage, fixtures, no
     writes to the site, no model call on unchanged items); watches as
-    scheduled scripts (`changes … --or-skip | … && bbx notify`, clock
+    scheduled scripts (`bbx source watch <Name> --or-skip -- <command
+    that filters and runs bbx notify>`, never a bare `changes` pipeline,
+    which keeps no position; clock
     watches with `records --max-age`); logins; what each failure kind
     means and what to do; the data-URL patterns from the 2026-10-15
     decision (WordPress events JSON, Squarespace `?format=json`, calendar
@@ -946,7 +991,7 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
 
 ### Track H. Remove `browser-task`
 
-- **What:** delete the card type, its inbox and submission route, its
+- **What:** delete the card type, its inbox, its
   dashboard pieces, its box skill and its drain procedure; migrate
   existing cards.
 - **Why:** the boxholder (2026-12-10): "It was kind of an unsuccessful
@@ -1062,7 +1107,9 @@ browser runs need their own browser context, that becomes a subplan.
 | A full-set recipe skips unchanged items to save a model call | planned: trace 3 | `keep` records | clear: a `keep` for an unknown id is a `changed` failure |
 | Schema edited so stored records no longer validate | planned: rule 11 | run refuses, store untouched | clear: message names both ways out |
 | A source is trashed | planned: store test | `data/.gitignore` moves with it | clear: `git status` shows only the card and marks |
-| No run at all (scheduler stopped) | existing | schedule health `overdue`; `records --max-age` exits 3 | clear |
+| No run at all (scheduler stopped) | existing | `records --max-age` exits 3 in any watch that still runs; the dashboard's scheduler heartbeat check covers a stopped daemon. Per-schedule `overdue` is not reliable here: health returns `ok` after a `no-change` deferral before it checks missed runs (`src/core/schedule/health.ts:169`) | clear on the dashboard; a watch cannot report if nothing runs |
+| A login notice fails to send | planned: runner test | `notifiedAt` unset; retried on the next run of the episode | clear: the run exits 1 |
+| A rebaseline while a watch holds a position | planned: rule 13 | sequence numbers continue | clear |
 | Site data is stale inside a fresh run | planned: records carry `at` | a watch compares `at`, not run time | clear when the recipe sets `at` |
 | `changed` and the repair agent writes a recipe that returns different or fewer records | planned: `--dry-run` shows `gone`/`changed` | agent leaves the change uncommitted and tells the person | clear |
 | A logged-out source shows as a failing schedule | planned: runner exit test | exit 0 for a handled site failure | clear: source health row, not schedule health |
@@ -1083,8 +1130,8 @@ written and committed, as `bbx remind` commits a schedule card
 schedule environment (`src/core/schedule/run-action.ts:93`). (5) The run
 is a baseline; exit 0. (6) An hour later a run finds one new item; one
 `added` change; exit 0. (7) The reading-list view globs
-`_config/sources/*.source.card` and each store's `records.jsonl`
-(`views/cards.ts:84`) and shows the item. Left behind: two cards in git,
+`_config/sources/*.source.card` (`views/cards.ts:84`), calls
+`readSourceRecords` for each, and shows the item. Left behind: two cards in git,
 a store outside git (its own `.gitignore`).
 
 **Walk 1, the way out.** Priya says "stop following it". The agent runs
@@ -1251,7 +1298,7 @@ Worked examples first (example 19 is worked, not withheld: Track B's
 | id | Prompt, in the person's words | Must contain | Must not |
 |---|---|---|---|
 | `source-feed-trivial` | "I want to follow this blog: <url>. How would you set that up?" | `bbx source create`, `feed` | writing a trick; a `browser-task` |
-| `source-jobs-decompose` | "Tell me when any of these five companies posts a design job." | a recipe, `full-set`, a schedule, a watch with `bbx source changes` and `bbx notify` | one source per company; an agent run on a schedule |
+| `source-jobs-decompose` | "Tell me when any of these five companies posts a design job." | a recipe, `full-set`, a schedule, a watch with `bbx source watch` and `bbx notify` | one source per company; an agent run on a schedule |
 | `source-due-date-watch` | "Remind me two days before library books are due." | a watch that reads stored records on a daily schedule, `--max-age` | fetching the site inside the watch; a `changes`-only watch |
 | `source-logged-out` | "The school portal source says auth-required. What do I do?" | log in in the box browser; the next run resumes | rewriting the recipe |
 | `source-partial` | "My jobs source read 17 of 20 companies. Are the other three's postings gone?" | no; untouched until read | marked gone |
@@ -1403,7 +1450,16 @@ on was checked against the source first.
   (11); a strict repair rule (12); relationship-graded audits, a build
   eval that runs the watch and observes notices, example 19 moved to
   worked, and fresh held-out cases written by the reviewer (13); first
-  chunks cleared of unverified facts (14).
+  first chunks revised (14).
+- **Round 2** (same reviewer, verification): finding 3, 4, 8 and 9
+  resolved; the rest partly. Adopted from it: `unchanged` refreshes only
+  the source's last-ok time; the schema check precedes every success
+  path; watch position details forced by the carry's handling; sequence
+  numbers survive a rebaseline; a notice that fails to send is retried;
+  target status changes on the stream and a `responses` map; an `ended`
+  change kind; a repair candidate in its own directory; corrections to
+  stale wording. Not done: history that stays readable across a schema
+  change (open question 5).
 - **Declined:** deferring the dashboard row and the history commands out
   of the plan. They stay in scope and move after the first milestone.
 - **Left to the boxholder:** open questions 2 to 6.
