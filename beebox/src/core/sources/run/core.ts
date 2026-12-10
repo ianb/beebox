@@ -13,15 +13,19 @@ import type { LaunchRecipe, RecipeRequest } from "../recipe.js";
 import { loadRecordSchema } from "../record-schemas.js";
 import { RunResultSchema, type RunResult } from "../result.js";
 import type { Change, RunEntry, StoreState } from "../state.js";
-import { archiveStore, ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
+import { appendRunEntry, archiveStore, ensureStoreDir, loadStore, saveStore, STORE_FILES } from "../store/core.js";
 import { pruneLogs, pruneRecords } from "../store/history.js";
+import type { SendNotice } from "../respond/deliver.js";
+import { sessionState } from "../respond/session.js";
+import { afterRun } from "./after.js";
 
 type RunProblem =
   | { kind: "not-active"; status: string }
   | { kind: "already-running" }
   | { kind: "invalid-result"; detail: string }
   | { kind: "undeclared"; field: "schema" | "returns" }
-  | { kind: "schema-edit"; count: number; messages: string[] };
+  | { kind: "schema-edit"; count: number; messages: string[] }
+  | { kind: "undelivered"; titles: string[] };
 
 function problemText(problem: RunProblem): string {
   switch (problem.kind) {
@@ -38,6 +42,8 @@ function problemText(problem: RunProblem): string {
         `its schema changed and ${problem.count} stored record(s) do not match it (${problem.messages.join("; ")}). ` +
         "Nothing was stored. Restore the schema, or run with --rebaseline to archive the old store and start again"
       );
+    case "undelivered":
+      return `the run was stored, but a notice reached no channel (${problem.titles.join("; ")}); the next run sends it again`;
   }
 }
 
@@ -63,6 +69,18 @@ export interface RunSourceOptions {
   recipe?: string;
   /** Archive the store first, so this run is a new baseline. */
   rebaseline?: boolean;
+  /** Sends a notice for a failing episode; resolves to whether it reached the person. */
+  send: SendNotice;
+}
+
+/** The run did not reach the recipe: another source of the same session is logged out and tried within the hour. */
+export interface RunWaiting {
+  waiting: string;
+  source: DeclaredSource;
+}
+
+export function isWaiting(outcome: RunSourceOutcome | RunWaiting): outcome is RunWaiting {
+  return "waiting" in outcome;
 }
 
 export interface RunSourceOutcome {
@@ -93,8 +111,16 @@ function required<T>(value: T | undefined, { source, field }: { source: Declared
   return value;
 }
 
-async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSource; opts: RunSourceOptions }): Promise<RunSourceOutcome> {
+async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSource; opts: RunSourceOptions }): Promise<RunSourceOutcome | RunWaiting> {
   const { storeDir } = source.paths;
+  if (opts.dryRun !== true) {
+    const session = await sessionState(boxRoot, { name: source.name, session: source.fields.session, now: opts.now });
+    if (session.wait) {
+      const waiting = `waiting for login (session ${source.fields.session ?? ""})`;
+      await appendRunEntry(storeDir, { at: opts.now, kind: "skipped", detail: waiting });
+      return { waiting, source };
+    }
+  }
   if (opts.rebaseline === true && opts.dryRun !== true) await archiveStore(storeDir, opts.now);
   const state = await loadStore(storeDir);
   const run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe }));
@@ -118,15 +144,16 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
     meta: { ...applied.value.state.meta, ...(run.http === undefined ? {} : { http: run.http }) },
     records: pruneRecords(applied.value.state.records, retention),
   };
-  if (opts.dryRun !== true) {
-    await saveStore(storeDir, { state: next, changes, runEntry });
-    await pruneLogs(storeDir, retention);
-  }
-  return { source, result, changes, runEntry, state: next };
+  if (opts.dryRun === true) return { source, result, changes, runEntry, state: next };
+  await saveStore(storeDir, { state: next, changes, runEntry });
+  await pruneLogs(storeDir, retention);
+  const after = await afterRun(boxRoot, { source, result, meta: next.meta, now: opts.now, send: opts.send });
+  if (after.undelivered.length > 0) throw new SourceRunError(source.name, { kind: "undelivered", titles: after.undelivered });
+  return { source, result, changes, runEntry, state: { meta: after.meta, records: next.records } };
 }
 
 /** Run one source. Throws `SourceRunError` when the run could not be carried out. */
-export async function runSource(boxRoot: string, opts: RunSourceOptions): Promise<RunSourceOutcome> {
+export async function runSource(boxRoot: string, opts: RunSourceOptions): Promise<RunSourceOutcome | RunWaiting> {
   const source = await loadSource(boxRoot, opts.name);
   if (source.status !== "active") throw new SourceRunError(source.name, { kind: "not-active", status: source.status });
   await ensureStoreDir(source.paths.storeDir);

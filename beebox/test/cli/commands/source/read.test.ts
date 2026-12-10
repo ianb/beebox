@@ -17,7 +17,7 @@ import { sourcePaths } from "../../../../src/core/sources/paths.js";
 import { loadStore } from "../../../../src/core/sources/store/core.js";
 import { findInconclusiveLine } from "../../../../src/shared/inconclusive.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
-import { fakeRecipe, okResult, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
+import { fakeRecipe, okResult, quietSend, ran, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
 
 const LOAN = { type: "object", required: ["title", "due"], properties: { title: { type: "string" }, due: { type: "string" } } };
 const loan = (id: string, dueDate: string) => ({ id, data: { title: `Book ${id}`, due: dueDate } });
@@ -60,9 +60,9 @@ const jsonLines = (lines: string[]): unknown[] => lines.map((line): unknown => J
 void test("records: a header with asOf, then records; marks; a past time; gone records on request", async (t) => {
   const { box, recipe } = await libraryBox(t);
   recipe.next(okResult([loan("a", "2026-03-07"), loan("b", "2026-03-20")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(1) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
   recipe.next(okResult([loan("a", "2026-03-28")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(3) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(3) });
   at(t, day(3));
   t.check((await captured(() => runSourceMark(box.root, { name: "library", id: "a", mark: "starred", clear: false }))).value, 0);
   t.check(await captured(() => runSourceMark(box.root, { name: "library", id: "zz", mark: "seen", clear: false })), {
@@ -86,7 +86,7 @@ void test("records: a header with asOf, then records; marks; a past time; gone r
 void test("records --max-age: fresh data prints; old data is exit 3 with a line the scheduler recognizes", async (t) => {
   const { box, recipe } = await libraryBox(t);
   recipe.next(okResult([loan("a", "2026-03-07")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(1) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
   at(t, day(5));
   t.check((await captured(() => runSourceRecords(box.root, { name: "library", options: { maxAge: "7d" } }))).value, 0);
   const stale = await captured(() => runSourceRecords(box.root, { name: "library", options: { maxAge: "2d" } }));
@@ -97,14 +97,14 @@ void test("records --max-age: fresh data prints; old data is exit 3 with a line 
 void test("status and list say what is failing and since when", async (t) => {
   const { box, recipe } = await libraryBox(t);
   recipe.next(okResult([loan("a", "2026-03-07")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(1) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
   recipe.next({ kind: "auth-required", reason: "logged-out", fixableBy: "person" });
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(2) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(2) });
   at(t, day(4));
   t.check((await captured(() => runSourceList(box.root, { json: false }))).out, ["library: auth-required since 2d ago; last read 3d ago; 1 record(s)"]);
   t.check((await captured(() => runSourceStatus(box.root, { name: "library", json: false }))).out.join("\n"), `library: auth-required since 2d ago; last read 3d ago; 1 record(s)
   card: _config/sources/library.source.card; recipe: library
-  failing: auth-required (logged-out) since ${day(2)}; no response sent yet
+  failing: auth-required (logged-out) since ${day(2)}; response sent ${day(2)}
   run ${day(2)}: auth-required (logged-out)
   run ${day(1)}: ok (baseline) 1 read, 0 added, 0 changed, 0 left`);
 });
@@ -130,7 +130,7 @@ void test("due: once per record and date, again when the date moves, never for a
   const { box, recipe } = await libraryBox(t);
   at(t, day(1));
   recipe.next(okResult([loan("a", "2026-03-07T00:00:00Z"), loan("b", "2026-03-20T00:00:00Z"), loan("c", "2026-03-07T00:00:00Z")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(1) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
   await captured(() => runSourceMark(box.root, { name: "library", id: "c", mark: "dismissed", clear: false }));
   const carry = async () => fs.readFile(path.join(box.root, "_tmp", "carry-out"), "utf8");
 
@@ -144,7 +144,7 @@ void test("due: once per record and date, again when the date moves, never for a
 
   // The book is renewed, and later comes due again: a new date, a new reminder.
   recipe.next(okResult([loan("a", "2026-03-12T00:00:00Z"), loan("b", "2026-03-20T00:00:00Z"), loan("c", "2026-03-07T00:00:00Z")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: "2026-03-06T09:00:00.000Z" });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: "2026-03-06T09:00:00.000Z" });
   t.check(await due(box, { today: "2026-03-10T08:00:00.000Z", carryIn: delivered }), { code: 0, carryOut: 1, seen: ["Book a due 2026-03-12T00:00:00Z"], err: [] });
 
   // A command that fails leaves the record undelivered; the next run hands it over.
@@ -162,11 +162,11 @@ void test("due: once per record and date, again when the date moves, never for a
 void test("a rebaseline archives the store and continues the sequence", async (t) => {
   const { box, recipe } = await libraryBox(t);
   recipe.next(okResult([loan("a", "2026-03-07")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(1) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(1) });
   recipe.next(okResult([loan("a", "2026-03-07"), loan("b", "2026-03-09")]));
-  await runSource(box.root, { name: "library", launch: recipe.launch, now: day(2) });
+  await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(2) });
   recipe.next(okResult([loan("x", "2026-04-01")]));
-  const rerun = await runSource(box.root, { name: "library", launch: recipe.launch, now: day(3), rebaseline: true });
+  const rerun = ran(await runSource(box.root, { name: "library", launch: recipe.launch, send: quietSend, now: day(3), rebaseline: true }));
   // No `gone` for a and b, no `added` for x: one baseline line, numbered after the old log.
   t.check(rerun.changes, [{ seq: 3, at: day(3), kind: "status", status: "baseline" }]);
   const { storeDir } = sourcePaths(box.root, "library");

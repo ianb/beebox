@@ -5,6 +5,8 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { LaunchRecipe, RecipeRequest } from "../../src/core/sources/recipe.js";
 import type { RunOk, RunResult, SourceRecord } from "../../src/core/sources/result.js";
+import type { SendNotice } from "../../src/core/sources/respond/deliver.js";
+import { isWaiting, type RunSourceOutcome, type RunWaiting } from "../../src/core/sources/run/core.js";
 import { boxRecordSchemaPath } from "../../src/core/sources/record-schemas.js";
 import { sourcePaths } from "../../src/core/sources/paths.js";
 
@@ -59,4 +61,40 @@ export function fakeRecipe(): FakeRecipe {
       return Promise.resolve({ defaults: {}, result: queue.shift() });
     },
   };
+}
+
+export interface FakeSender {
+  send: SendNotice;
+  /** Titles of the notices sent, in order. */
+  sent: string[];
+  /** While false, notices reach no channel. */
+  reachable: boolean;
+}
+
+export function fakeSender(): FakeSender {
+  const sender: FakeSender = {
+    sent: [],
+    reachable: true,
+    send: (notice) => {
+      if (sender.reachable) sender.sent.push(notice.title);
+      return Promise.resolve(sender.reachable);
+    },
+  };
+  return sender;
+}
+
+/** A sender for tests that expect no notice: it records nothing and reports delivery. */
+export const quietSend: SendNotice = () => Promise.resolve(true);
+
+class UnexpectedWaitError extends Error {
+  constructor(reason: string) {
+    super(`the run waited: ${reason}`);
+    this.name = "UnexpectedWaitError";
+  }
+}
+
+/** The outcome of a run that must have reached the recipe. */
+export function ran(outcome: RunSourceOutcome | RunWaiting): RunSourceOutcome {
+  if (isWaiting(outcome)) throw new UnexpectedWaitError(outcome.waiting);
+  return outcome;
 }

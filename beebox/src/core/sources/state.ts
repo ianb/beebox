@@ -50,6 +50,8 @@ export const StoreMetaSchema = z.object({
   schemaHash: z.string().optional(),
   episode: EpisodeSchema.optional(),
   targets: z.record(z.string(), TargetStateSchema),
+  /** When a repair agent was last woken for this source. */
+  lastRepairAt: z.string().optional(),
   /** Validators remembered per URL for conditional requests. */
   http: z.record(z.string(), z.object({ etag: z.string().optional(), lastModified: z.string().optional() })).optional(),
 });

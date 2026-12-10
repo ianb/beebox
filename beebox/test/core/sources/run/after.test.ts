@@ -1,0 +1,154 @@
+// # What a run does when a source starts failing, finishes or vanishes
+//
+// One response per failing stretch, never one per run: a login gets one
+// notice, a changed site wakes a repair agent, a short outage gets nothing.
+// Sources that share a login wait for it together. See plan:web-data-sources
+// (Track E).
+
+import { test, type Test } from "tap";
+import "@ianbicking/tap-check/tap";
+import { containing } from "@ianbicking/tap-check/check";
+import { execSync } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { runSourceCreate } from "../../../../src/cli/commands/source/create.js";
+import type { RunFailure, RunResult } from "../../../../src/core/sources/result.js";
+import { isWaiting, runSource } from "../../../../src/core/sources/run/core.js";
+import { sourcePaths } from "../../../../src/core/sources/paths.js";
+import { loadStore, readRuns } from "../../../../src/core/sources/store/core.js";
+import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
+import { fakeRecipe, fakeSender, okResult, posting, POSTING_SCHEMA, writeRecordSchema, writeSourceCard, type FakeSender } from "../../../helpers/source-fixtures.js";
+
+const LOGGED_OUT: RunFailure = { kind: "auth-required", reason: "logged-out", fixableBy: "person" };
+const CHANGED: RunFailure = { kind: "changed", detail: "no postings table on the page" };
+const DOWN: RunFailure = { kind: "unreachable", detail: "HTTP 503 from jobs.example" };
+const at = (day: number, hour: number) => `2026-03-${String(day).padStart(2, "0")}T${String(hour).padStart(2, "0")}:00:00.000Z`;
+const BASE = ["recipe: jobs", "schema: posting", "returns: full-set"];
+
+async function boxWith(t: Test, sources: Record<string, string[]>): Promise<{ box: TmpBox; sender: FakeSender }> {
+  const box = await makeTmpBox();
+  t.teardown(() => box.cleanup());
+  await writeRecordSchema(box.root, { name: "posting", schema: POSTING_SCHEMA });
+  for (const [name, frontmatter] of Object.entries(sources)) await writeSourceCard(box.root, { name, frontmatter });
+  return { box, sender: fakeSender() };
+}
+
+/** Run `name` once with the given result; returns "ran", "waiting", or the error message. */
+async function run(box: TmpBox, { name, result, now, sender }: { name: string; result: RunResult; now: string; sender: FakeSender }): Promise<string> {
+  const recipe = fakeRecipe();
+  recipe.next(result);
+  try {
+    const outcome = await runSource(box.root, { name, launch: recipe.launch, send: sender.send, now });
+    return isWaiting(outcome) ? outcome.waiting : "ran";
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
+const read = (box: TmpBox, rel: string) => fs.readFile(path.join(box.root, rel), "utf8");
+const exists = (box: TmpBox, rel: string) => fs.access(path.join(box.root, rel)).then(() => true, () => false);
+
+void test("a logout is one notice per episode; a notice that reaches no channel is sent by the next run", async (t) => {
+  const { box, sender } = await boxWith(t, { portal: [...BASE, "session: school-portal"] });
+  const step = (result: RunResult, now: string) => run(box, { name: "portal", result, now, sender });
+  await step(okResult([posting("a", "Field trip form")]), at(1, 8));
+
+  sender.reachable = false;
+  t.check(await step(LOGGED_OUT, at(1, 9)), 'source "portal" did not run: the run was stored, but a notice reached no channel (school-portal logged the box out); the next run sends it again');
+  sender.reachable = true;
+  t.check(await step(LOGGED_OUT, at(1, 10)), "ran");
+  t.check(await step(LOGGED_OUT, at(1, 11)), "ran");
+  t.check(sender.sent, ["school-portal logged the box out"]);
+
+  // Logging in closes the episode; the next logout is a new one.
+  await step(okResult([posting("a", "Field trip form")]), at(2, 8));
+  await step(LOGGED_OUT, at(3, 8));
+  t.check(sender.sent, ["school-portal logged the box out", "school-portal logged the box out"]);
+});
+
+void test("sources that share a session wait while one is logged out, and the person hears once", async (t) => {
+  const { box, sender } = await boxWith(t, { announcements: [...BASE, "session: school-portal"], grades: [...BASE, "session: school-portal"], weather: BASE });
+  const ok = okResult([]);
+  t.check(await run(box, { name: "announcements", result: LOGGED_OUT, now: at(1, 8), sender }), "ran");
+  // Within the hour the peer does not try; a source with no session is not held.
+  t.check(await run(box, { name: "grades", result: ok, now: at(1, 8), sender }), "waiting for login (session school-portal)");
+  t.check(await run(box, { name: "weather", result: ok, now: at(1, 8), sender }), "ran");
+  t.check((await readRuns(sourcePaths(box.root, "grades").storeDir)).map((r) => [r.kind, r.detail]), [["skipped", "waiting for login (session school-portal)"]]);
+  // After an hour the peer tries, finds the same login wall, and sends no second notice.
+  t.check(await run(box, { name: "grades", result: LOGGED_OUT, now: at(1, 10), sender }), "ran");
+  t.check(sender.sent, ["school-portal logged the box out"]);
+  // The person logs in: the next source to run reads the site, and then nothing waits.
+  t.check(await run(box, { name: "grades", result: ok, now: at(1, 12), sender }), "ran");
+  t.check(await run(box, { name: "announcements", result: ok, now: at(1, 12), sender }), "ran");
+});
+
+void test("a changed site wakes a repair agent once; a second break within a day tells the person", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const step = (result: RunResult, now: string) => run(box, { name: "jobs", result, now, sender });
+  await step(okResult([posting("a", "Designer")]), at(1, 8));
+  await step(CHANGED, at(1, 9));
+  await step(CHANGED, at(1, 10));
+  t.check(await read(box, "_config/schedules/source-repair-jobs.scheduled-script.card"), `---
+at: 2026-03-01T09:00:00.000Z
+once: true
+description: Repairs the recipe of the source jobs
+runs: bbx procedure run source-repair --directive "_config/sources/jobs.source.card"
+reason:
+  ref: /_config/sources/jobs.source.card
+---
+`);
+  t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "Source jobs: repair requested");
+  t.check(sender.sent, []);
+  // Repaired, then broken again the same day: no second wake.
+  await step(okResult([posting("a", "Designer")]), at(1, 11));
+  await step(CHANGED, at(1, 12));
+  t.check(sender.sent, ["jobs stopped working: the site changed"]);
+  t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).meta.lastRepairAt, at(1, 9));
+});
+
+void test("an outage is quiet for a day, then one notice; responses: none silences a kind", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE, quiet: [...BASE, "responses:", "  auth-required: none"] });
+  const step = (result: RunResult, now: string) => run(box, { name: "jobs", result, now, sender });
+  await step(DOWN, at(1, 8));
+  await step(DOWN, at(1, 20));
+  t.check(sender.sent, []);
+  await step(DOWN, at(2, 9));
+  await step(DOWN, at(2, 10));
+  t.check(sender.sent, ["jobs has not been readable for a day"]);
+  await run(box, { name: "quiet", result: LOGGED_OUT, now: at(1, 8), sender });
+  t.check(sender.sent, ["jobs has not been readable for a day"]);
+});
+
+void test("a failed target gets its own response, named for the target", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const blocked: RunFailure = { kind: "blocked", detail: "HTTP 403 from globex.example" };
+  await run(box, { name: "jobs", result: okResult([{ ...posting("a", "Designer"), target: "acme" }], { coverage: { targets: { acme: "ok", globex: blocked } } }), now: at(1, 8), sender });
+  t.check(sender.sent, ["jobs (globex) is being blocked by the site"]);
+});
+
+void test("a finished source and a vanished one stop being scheduled, in one commit each", async (t) => {
+  const { box, sender } = await boxWith(t, {});
+  const dir = path.join(box.root, "src", "tricks", "scripts", "jobs");
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(path.join(dir, "index.ts"), "// a recipe\n");
+  const { log } = console;
+  console.log = () => { /* the create confirmation */ };
+  try {
+    await runSourceCreate(box.root, { name: "parcel", options: { recipe: "jobs", param: [], every: "1h", schema: "posting", returns: "full-set" } });
+    await runSourceCreate(box.root, { name: "blog", options: { recipe: "jobs", param: [], every: "1h", schema: "posting", returns: "full-set" } });
+  } finally {
+    console.log = log;
+  }
+
+  await run(box, { name: "parcel", result: okResult([posting("p", "Delivered")], { finished: { reason: "delivered" } }), now: at(1, 8), sender });
+  t.check(await read(box, "_config/sources/parcel.source.card"), "---\nrecipe: jobs\nschema: posting\nreturns: full-set\nstatus: finished\nstatus-reason: delivered\n---\n");
+  t.check((await read(box, "_config/schedules/source-parcel.scheduled-script.card")).split("\n"), containing(["enabled: false"]));
+  t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "Source parcel: finished");
+  // A finished source does not run again.
+  t.check(await run(box, { name: "parcel", result: okResult([]), now: at(1, 9), sender }), 'source "parcel" did not run: its status is finished; set status: active on the card to run it again');
+
+  await run(box, { name: "blog", result: { kind: "gone", detail: "HTTP 410 from blog.example" }, now: at(1, 8), sender });
+  t.check(sender.sent, ["blog: what it reads no longer exists"]);
+  t.check((await read(box, "_config/sources/blog.source.card")).split("\n").filter((line) => line.startsWith("status")), ["status: gone", "status-reason: HTTP 410 from blog.example. Its records are kept."]);
+  t.check(await exists(box, "_config/schedules/source-repair-blog.scheduled-script.card"), false);
+});

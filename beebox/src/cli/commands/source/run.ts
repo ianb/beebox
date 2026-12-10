@@ -12,7 +12,9 @@ import { CHECK_SKIP_CODE } from "../../../core/procedure/shell.js";
 import { MEMORY_ENV, writeDeferMarker } from "../../../core/schedule/memory.js";
 import type { LaunchRecipe } from "../../../core/sources/recipe.js";
 import { failureDetail, isFailure } from "../../../core/sources/result.js";
-import { runSource, SourceRunError, type RunSourceOutcome } from "../../../core/sources/run/core.js";
+import { isWaiting, runSource, SourceRunError, type RunSourceOutcome, type RunWaiting } from "../../../core/sources/run/core.js";
+import { boxNoticeSender } from "../../../core/sources/respond/send.js";
+import type { SendNotice } from "../../../core/sources/respond/deliver.js";
 import { SourceNotFoundError } from "../../../core/sources/declare.js";
 import { RecordSchemaError } from "../../../core/sources/record-schemas.js";
 import { RecipeParamsError } from "../../../core/sources/define/core.js";
@@ -41,18 +43,21 @@ export interface SourceRunInput {
   options: SourceRunOptions;
   env: NodeJS.ProcessEnv;
   launch: LaunchRecipe;
+  /** The notice sender; the box's notifications unless a test replaces it. */
+  send?: SendNotice;
 }
 
-export async function runSourceRun(boxRoot: string, { name, options, env, launch }: SourceRunInput): Promise<number> {
+export async function runSourceRun(boxRoot: string, { name, options, env, launch, send }: SourceRunInput): Promise<number> {
   if (options.recipe !== undefined && options.dryRun !== true) {
     console.error("Error: --recipe runs a candidate recipe and stores nothing; give it with --dry-run");
     return 2;
   }
-  let outcome: RunSourceOutcome;
+  let outcome: RunSourceOutcome | RunWaiting;
   try {
     outcome = await runSource(boxRoot, {
       name,
       launch,
+      send: send ?? boxNoticeSender(boxRoot, name),
       now: getBoxTimeISO(boxRoot),
       ...(options.dryRun === true ? { dryRun: true } : {}),
       ...(options.recipe === undefined ? {} : { recipe: options.recipe }),
@@ -64,6 +69,10 @@ export async function runSourceRun(boxRoot: string, { name, options, env, launch
       return 1;
     }
     throw e;
+  }
+  if (isWaiting(outcome)) {
+    console.log(`${name}: not run, ${outcome.waiting}`);
+    return 0;
   }
   console.log(summaryLine(outcome));
   if (options.dryRun === true) {

@@ -11,7 +11,7 @@ import { runSource } from "../../../../src/core/sources/run/core.js";
 import { loadStore } from "../../../../src/core/sources/store/core.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
-import { fakeRecipe, okResult, posting, POSTING_SCHEMA, writeRecordSchema, writeSourceCard } from "../../../helpers/source-fixtures.js";
+import { fakeRecipe, okResult, quietSend, ran, posting, POSTING_SCHEMA, writeRecordSchema, writeSourceCard } from "../../../helpers/source-fixtures.js";
 
 const NOW = "2026-03-01T08:00:00.000Z";
 
@@ -29,7 +29,7 @@ void test("a run stores records outside git", async (t) => {
   const box = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set"]);
   const recipe = fakeRecipe();
   recipe.next(okResult([posting("p1", "Designer")]));
-  await runSource(box.root, { name: "jobs", launch: recipe.launch, now: NOW });
+  await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW });
   t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).records, [{ id: "p1", data: { title: "Designer" }, firstSeen: NOW, lastSeen: NOW }]);
   const status = execSync("git status --porcelain --untracked-files=all -- _config/sources", { cwd: box.root }).toString().trim().split("\n");
   t.check(status, ["?? _config/sources/.gitkeep", "?? _config/sources/jobs.source.card", "?? _config/sources/schemas/posting.schema.json"]);
@@ -39,9 +39,9 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
   const box = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set"]);
   const recipe = fakeRecipe();
   recipe.next(okResult([posting("p1", "Designer")]));
-  await runSource(box.root, { name: "jobs", launch: recipe.launch, now: NOW });
+  await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW });
   recipe.next(okResult([posting("p2", "Engineer")]));
-  const dry = await runSource(box.root, { name: "jobs", launch: recipe.launch, now: NOW, dryRun: true, recipe: "jobs-candidate" });
+  const dry = ran(await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW, dryRun: true, recipe: "jobs-candidate" }));
   t.check(dry.changes.map((c) => c.kind), ["gone", "added"]);
   t.check(recipe.requests[1]?.recipe, "jobs-candidate");
   t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).records.map((r) => r.id), ["p1"]);
@@ -50,15 +50,15 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
 void test("a source that is not active, or declares no schema, does not run", async (t) => {
   const stopped = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set", "status: stopped"]);
   const recipe = fakeRecipe();
-  await t.check(runSource(stopped.root, { name: "jobs", launch: recipe.launch, now: NOW }).catch(message),
+  await t.check(runSource(stopped.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW }).catch(message),
     'source "jobs" did not run: its status is stopped; set status: active on the card to run it again');
   t.check(recipe.requests, []);
 
   const bare = await boxWith(t, ["recipe: jobs", "returns: full-set"]);
   recipe.next(okResult([]));
-  await t.check(runSource(bare.root, { name: "jobs", launch: recipe.launch, now: NOW }).catch(message),
+  await t.check(runSource(bare.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW }).catch(message),
     'source "jobs" did not run: neither the card nor the recipe says its schema; add schema: to the card');
-  await t.check(runSource(bare.root, { name: "nope", launch: recipe.launch, now: NOW }).catch(message),
+  await t.check(runSource(bare.root, { name: "nope", launch: recipe.launch, send: quietSend, now: NOW }).catch(message),
     'no source named "nope" (_config/sources/nope.source.card does not exist); bbx source list shows the sources');
 });
 
@@ -66,10 +66,10 @@ void test("a schema edit that stored records fail refuses the run and names both
   const box = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: full-set"]);
   const recipe = fakeRecipe();
   recipe.next(okResult([posting("p1", "Designer")]));
-  await runSource(box.root, { name: "jobs", launch: recipe.launch, now: NOW });
+  await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW });
   await writeRecordSchema(box.root, { name: "posting", schema: { ...POSTING_SCHEMA, required: ["title", "company"] } });
   recipe.next(okResult([{ id: "p1", data: { title: "Designer", company: "Acme" } }]));
-  await t.check(runSource(box.root, { name: "jobs", launch: recipe.launch, now: NOW }).catch(message),
+  await t.check(runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: NOW }).catch(message),
     'source "jobs" did not run: its schema changed and 1 stored record(s) do not match it (company: Invalid input: expected string, received undefined). ' +
       "Nothing was stored. Restore the schema, or run with --rebaseline to archive the old store and start again");
 });

@@ -1,0 +1,214 @@
+/**
+ * What the box does when a source starts failing. One response per episode,
+ * never one per run. A failure the person can fix (a login) is a notice; a
+ * failure an agent might fix (the site changed) wakes an agent; a failure
+ * that may pass by itself (the site is down) gets nothing for a day. A source
+ * replaces a default with its `responses` field.
+ *
+ * `dueResponses` is the pure decision; `respond` carries the responses out
+ * and stamps each episode whose response was delivered. An episode stays
+ * unstamped when its notice reached no channel, so the next run of the
+ * episode tries again. See plan:web-data-sources (Track E).
+ */
+
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { BOX_DIRS } from "../../../lib/paths/core.js";
+import { errnoCode } from "../../../shared/error-guards.js";
+import { createScheduledScriptTemplate } from "../../../schemas/scheduled-script/schema.js";
+import type { SourceFields } from "../../../schemas/source/schema.js";
+import type { DeclaredSource } from "../declare.js";
+import { failureDetail, type RunFailure } from "../result.js";
+import type { Episode, StoreMeta } from "../state.js";
+
+export interface Notice {
+  title: string;
+  body: string;
+  /** The collapse key: a later notice with the same tag replaces this one. */
+  tag: string;
+}
+
+export type ResponseAction =
+  | { kind: "notify"; notice: Notice }
+  /** Wake an agent to repair the recipe; `fallback` is sent when a repair ran within the last day. */
+  | { kind: "repair"; fallback: Notice }
+  /** The site says the thing no longer exists: tell the person and mark the source gone. */
+  | { kind: "gone"; notice: Notice };
+
+export interface DueResponse {
+  /** Absent for the source as a whole. */
+  target?: string;
+  episode: Episode;
+  action: ResponseAction;
+}
+
+/** How long an outage lasts before the person hears of it. */
+const QUIET_OUTAGE_MS = 86_400_000;
+
+interface Subject {
+  name: string;
+  fields: SourceFields;
+  target?: string;
+}
+
+function label({ name, target }: Subject): string {
+  return target === undefined ? name : `${name} (${target})`;
+}
+
+function authNotice(subject: Subject, failure: Extract<RunFailure, { kind: "auth-required" }>): Notice {
+  const site = subject.fields.session ?? subject.name;
+  const tag = `source-session:${site}`;
+  switch (failure.reason) {
+    case "logged-out":
+      return { tag, title: `${site} logged the box out`, body: "Log in again in the box browser to keep getting updates." };
+    case "wrong-account": {
+      const who = subject.fields.account === undefined ? "the account this source expects" : subject.fields.account;
+      return { tag, title: `${site} is logged in as someone else`, body: `Log in as ${who} in the box browser.` };
+    }
+    case "second-factor":
+      return { tag, title: `${site} wants a second sign-in step`, body: "Finish signing in, in the box browser." };
+  }
+}
+
+function plainNotice(subject: Subject, failure: RunFailure): Notice {
+  const what = label(subject);
+  const tag = subject.target === undefined ? `source:${subject.name}` : `source:${subject.name}:${subject.target}`;
+  const detail = failureDetail(failure);
+  switch (failure.kind) {
+    case "auth-required":
+      return authNotice(subject, failure);
+    case "blocked":
+      return { tag, title: `${what} is being blocked by the site`, body: `${detail}. It keeps its last records and will keep failing until the site lets it through or you stop it.` };
+    case "changed":
+      return { tag, title: `${what} stopped working: the site changed`, body: `${detail}. It keeps its last records until the recipe is repaired.` };
+    case "gone":
+      return { tag, title: `${what}: what it reads no longer exists`, body: `${detail}. Its records are kept.` };
+    case "rate-limited":
+    case "unreachable":
+      return { tag, title: `${what} has not been readable for a day`, body: `${detail}. It keeps its last records.` };
+  }
+}
+
+/** The response for one episode, or null when none is due now. */
+function actionFor(subject: Subject, { episode, now }: { episode: Episode; now: string }): ResponseAction | null {
+  const { failure } = episode;
+  const configured = subject.fields.responses?.[failure.kind] ?? "default";
+  if (configured === "none") return null;
+  const notice = plainNotice(subject, failure);
+  if (configured === "notify") return { kind: "notify", notice };
+  switch (failure.kind) {
+    case "auth-required":
+    case "blocked":
+      return { kind: "notify", notice };
+    case "changed":
+      return { kind: "repair", fallback: notice };
+    case "gone":
+      // One company's page vanishing is something to repair (find its new address); the whole source vanishing is final.
+      return subject.target === undefined ? { kind: "gone", notice } : { kind: "repair", fallback: notice };
+    case "rate-limited":
+    case "unreachable":
+      return Date.parse(now) - Date.parse(episode.since) > QUIET_OUTAGE_MS ? { kind: "notify", notice } : null;
+  }
+}
+
+/** Every response due now: one per open episode (source and targets) that has not had its response. */
+export function dueResponses(source: { name: string; fields: SourceFields }, { meta, now }: { meta: StoreMeta; now: string }): DueResponse[] {
+  const due: DueResponse[] = [];
+  if (meta.episode !== undefined && meta.episode.notifiedAt === undefined) {
+    const action = actionFor(source, { episode: meta.episode, now });
+    if (action !== null) due.push({ episode: meta.episode, action });
+  }
+  for (const [target, state] of Object.entries(meta.targets)) {
+    if (state.episode === undefined || state.episode.notifiedAt !== undefined) continue;
+    const action = actionFor({ ...source, target }, { episode: state.episode, now });
+    if (action !== null) due.push({ target, episode: state.episode, action });
+  }
+  return due;
+}
+
+/** Send one notice that opens the source card; resolves to whether it reached the person. */
+export type SendNotice = (notice: Notice & { cardRel: string }) => Promise<boolean>;
+
+export interface Responded {
+  meta: StoreMeta;
+  /** Box-relative paths written (a repair schedule card), for one commit. */
+  written: string[];
+  /** The source is to be marked gone. */
+  gone?: { reason: string };
+  /** Notices that reached no channel; their episodes stay due. */
+  undelivered: string[];
+}
+
+/** A repair wake at most this often per source; sooner, the person is told instead. */
+const REPAIR_GAP_MS = 86_400_000;
+
+export function repairScheduleRel(name: string): string {
+  return `${BOX_DIRS.schedules}/source-repair-${name}.scheduled-script.card`;
+}
+
+/** Write the one-time schedule that wakes the repair agent. A card already waiting counts as written. */
+async function writeRepairCard(boxRoot: string, { source, now, target }: { source: DeclaredSource; now: string; target: string | undefined }): Promise<string> {
+  const rel = repairScheduleRel(source.name);
+  const directive = `${source.paths.cardRel}${target === undefined ? "" : ` target ${target}`}`;
+  const content = createScheduledScriptTemplate({
+    at: now,
+    once: true,
+    runs: `bbx procedure run source-repair --directive ${JSON.stringify(directive)}`,
+    description: `Repairs the recipe of the source ${source.name}`,
+    reasonRef: `/${source.paths.cardRel}`,
+  });
+  await fs.mkdir(path.join(boxRoot, BOX_DIRS.schedules), { recursive: true });
+  try {
+    await fs.writeFile(path.join(boxRoot, rel), content, { flag: "wx" });
+  } catch (e) {
+    if (errnoCode(e) !== "EEXIST") throw e;
+  }
+  return rel;
+}
+
+function stamp(meta: StoreMeta, { due, now }: { due: DueResponse; now: string }): StoreMeta {
+  const episode = { ...due.episode, notifiedAt: now };
+  if (due.target === undefined) return { ...meta, episode };
+  return { ...meta, targets: { ...meta.targets, [due.target]: { ...meta.targets[due.target], episode } } };
+}
+
+export interface RespondInput {
+  source: DeclaredSource;
+  meta: StoreMeta;
+  now: string;
+  send: SendNotice;
+  /** True when another source of the same session already told the person about this login. */
+  sessionNoticed: boolean;
+}
+
+export async function respond(boxRoot: string, { source, meta, now, send, sessionNoticed }: RespondInput): Promise<Responded> {
+  const out: Responded = { meta, written: [], undelivered: [] };
+  const notify = async (due: DueResponse, notice: Notice): Promise<void> => {
+    const already = sessionNoticed && due.episode.failure.kind === "auth-required";
+    if (already || (await send({ ...notice, cardRel: source.paths.cardRel }))) out.meta = stamp(out.meta, { due, now });
+    else out.undelivered.push(notice.title);
+  };
+  for (const due of dueResponses(source, { meta, now })) {
+    const { action } = due;
+    switch (action.kind) {
+      case "notify":
+        await notify(due, action.notice);
+        break;
+      case "gone":
+        await notify(due, action.notice);
+        out.gone = { reason: action.notice.body };
+        break;
+      case "repair": {
+        const last = out.meta.lastRepairAt;
+        if (last !== undefined && Date.parse(now) - Date.parse(last) < REPAIR_GAP_MS) {
+          await notify(due, action.fallback);
+          break;
+        }
+        out.written.push(await writeRepairCard(boxRoot, { source, now, target: due.target }));
+        out.meta = { ...stamp(out.meta, { due, now }), lastRepairAt: now };
+        break;
+      }
+    }
+  }
+  return out;
+}

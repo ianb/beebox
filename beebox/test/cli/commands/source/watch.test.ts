@@ -15,7 +15,7 @@ import { runSourceChanges } from "../../../../src/cli/commands/source/changes.js
 import { runSourceRun } from "../../../../src/cli/commands/source/run.js";
 import { runSourceWatch } from "../../../../src/cli/commands/source/watch.js";
 import { makeTmpBox, type TmpBox } from "../../../helpers/test-helpers.js";
-import { fakeRecipe, okResult, posting, POSTING_SCHEMA, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
+import { fakeRecipe, okResult, posting, quietSend, POSTING_SCHEMA, writeRecordSchema, writeSourceCard, type FakeRecipe } from "../../../helpers/source-fixtures.js";
 
 /** Capture console.log and console.error lines while `fn` runs. */
 async function captured<T>(fn: () => Promise<T>): Promise<{ value: T; out: string[]; err: string[] }> {
@@ -40,7 +40,7 @@ async function jobsBox(t: Test): Promise<{ box: TmpBox; recipe: FakeRecipe }> {
   return { box, recipe: fakeRecipe() };
 }
 
-const run = (box: TmpBox, recipe: FakeRecipe) => captured(() => runSourceRun(box.root, { name: "jobs", options: {}, env: {}, launch: recipe.launch }));
+const run = (box: TmpBox, recipe: FakeRecipe) => captured(() => runSourceRun(box.root, { name: "jobs", options: {}, env: {}, launch: recipe.launch, send: quietSend }));
 
 /** A watch run. The command appends its stdin to `seen` and fails when `fail` exists. */
 async function watch(box: TmpBox, carryIn: string): Promise<{ code: number; carryOut: string | null; seen: string[] }> {
