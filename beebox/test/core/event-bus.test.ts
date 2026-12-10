@@ -35,6 +35,7 @@ const samples = {
   "chat-last-audio-request": { requestId: "req-1", messageId: "msg-1" },
   "screenshot-request": { requestId: "req-1", session: "s1", expiresAt: TS },
   "ui-scan-request": { requestId: "req-2", session: "s1", expiresAt: TS },
+  "open-card-request": { requestId: "req-3", session: "s1", target: "Lesson.doc.card#intro", expiresAt: TS },
   "trigger-changed": { sessionId: "s1" },
   "card-created": { path: "Voice.doc.card", template: "doc", timestamp: TS, audioPath: "attach/a.webm" },
   "command-complete": { command: "wakeup", success: true, timestamp: TS },

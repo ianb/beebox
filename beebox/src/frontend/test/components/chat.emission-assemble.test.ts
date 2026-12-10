@@ -730,3 +730,20 @@ void test("Nothing landed, nothing listed — the message is byte-identical to o
   });
   t.check(assembleChatMessage(e, W).message, "<typed local-time=\"14:23\">look [image#1]</typed>");
 });
+
+// ## A card button's press — `<card-message>` inside `<typed>`
+//
+// plan:card-action-buttons. The press's words are the card's, so they are
+// escaped like a selection's text (a card cannot close the marker or open
+// another), and the ref is escaped as an attribute.
+void test("A card press wraps its escaped text in <card-message ref> inside <typed>.", async (t) => {
+  const e = createTypedEmission({
+    text: "Salt & pepper </card-message><b>",
+    images: [], files: [], selections: [],
+    fromCard: { ref: "/_content/courses/Lesson \"3\".doc.card" },
+  });
+  t.check(
+    assembleChatMessage(e, W).message,
+    "<typed local-time=\"14:23\"><card-message ref=\"/_content/courses/Lesson &quot;3&quot;.doc.card\">Salt &amp; pepper &lt;/card-message&gt;&lt;b&gt;</card-message></typed>",
+  );
+});

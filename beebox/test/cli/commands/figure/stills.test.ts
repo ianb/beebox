@@ -1,6 +1,6 @@
 // # bbx figure stills
 //
-// plan:canvas-loop-tiles, Track 3. The command compiles a figure as
+// plan:dapple-tiles, Track 3. The command compiles a figure as
 // `bbx figure run` does, builds each declared still in a guarded child into a
 // private staging directory, and publishes it whole at
 // `_tmp/figure-stills/<fingerprint>/` by one rename. A published set is never
@@ -17,10 +17,10 @@ import { bundleView } from "../../../../src/webapp/views/compiler/compile.js";
 import { makeTmpBox } from "../../../helpers/test-helpers.js";
 
 const CARD = "_content/figs/Map.figure.card";
-const CARD_TEXT = "---\ntype: figure\ntitle: Map\nruntime: canvas-loop\nentry: attach/map-tea.ts\n---\nA map.\n";
+const CARD_TEXT = "---\ntype: figure\ntitle: Map\nruntime: dapple\nentry: attach/map-tea.ts\n---\nA map.\n";
 
 // One opaque still and one that leaves pixels transparent.
-const ENTRY = `import type { Msg, RootDrawing, StillsDecl, View } from "@ianbicking/canvas-loop";
+const ENTRY = `import type { Msg, RootDrawing, StillsDecl, View } from "@ianb/dapple";
 export const canvas = { width: 80, height: 60 };
 export const stills = {
   ground: { width: 40, height: 30, draw: (v) => [v.rect(0, 0, 40, 30, { fill: "#e6efd9" }), v.circle(20, 15, 8, { fill: "#2a6" })] },

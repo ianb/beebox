@@ -59,14 +59,14 @@
     "src/services/docling/convert.py",
     "tsconfig.json",
     "tsconfig.base.json",
-    "canvas-loop-images.d.ts"
+    "dapple-images.d.ts"
   ],
   "scripts": {
     "build": "tsc && node src/scripts/build-cli/build/pub-worker.mjs && node src/scripts/build-cli/build/plugins.ts",
     "build:frontend": "cd src/frontend && pnpm build",
     "build:all": "pnpm build && pnpm build:frontend",
     "build:cli": "node src/scripts/build-cli/build/bundle.ts && pnpm --silent build:declarations",
-    "build:declarations": "tsc -p tsconfig.declarations.json && tsc -p tsconfig.declarations.server.json && tsc -p tsconfig.declarations.canvas-loop.json && cp ../canvas-loop/tsconfig.json dist/canvas-loop/tsconfig.json && cp ../canvas-loop/src/exports/images.d.ts dist/canvas-loop/src/exports/images.d.ts",
+    "build:declarations": "tsc -p tsconfig.declarations.json && tsc -p tsconfig.declarations.server.json && tsc -p tsconfig.declarations.dapple.json && cp ../dapple/tsconfig.json dist/dapple/tsconfig.json && cp ../dapple/src/exports/images.d.ts dist/dapple/src/exports/images.d.ts",
     "build:workflows": "tsx src/scripts/user-stories/build-workflows.ts",
     "release": "tsx src/scripts/release.ts",
     "smoke": "tsx src/scripts/smoke-external-box.ts",
@@ -127,7 +127,7 @@
   "license": "GPL-3.0-or-later",
   "devDependencies": {
     "@earendil-works/pi-ai": "1.4.0",
-    "@ianbicking/canvas-loop": "workspace:*",
+    "@ianb/dapple": "workspace:*",
     "@ianbicking/personal-vibe-check": "workspace:*",
     "@ianbicking/tap-check": "workspace:*",
     "@types/dagre": "^0.7.54",
@@ -153,7 +153,7 @@
     "typescript": "npm:@typescript/typescript6@^6.0.2"
   },
   "dependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.336",
+    "@anthropic-ai/claude-agent-sdk": "0.3.339",
     "@earendil-works/pi-coding-agent": "1.4.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/multipart": "^9.4.0",
@@ -163,8 +163,8 @@
     "@joplin/turndown-plugin-gfm": "^1.0.68",
     "@markdoc/markdoc": "^0.5.7",
     "@napi-rs/canvas": "1.1.0",
-    "@openai/codex": "0.173.0",
-    "@openai/codex-sdk": "0.173.0",
+    "@openai/codex": "0.174.0",
+    "@openai/codex-sdk": "0.174.0",
     "@orama/orama": "3.1.18",
     "@orama/plugin-data-persistence": "3.1.18",
     "@parse/node-apn": "8.1.0",
@@ -192,6 +192,7 @@
     "katex": "0.19.1",
     "ky": "^1.14.3",
     "libheif-js": "^1.23.5",
+    "marked": "18.2.1",
     "markdown-it-footnote": "4.0.0",
     "markdownlint": "^0.40.0",
     "proper-lockfile": "^4.1.2",

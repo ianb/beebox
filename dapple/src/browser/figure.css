@@ -1,0 +1,154 @@
+/*
+ * Figure styles shared by BOTH figure surfaces: the imperative `mountSketch`
+ * DOM (src/browser/mount.ts) and the React <SketchFigure> component (src/react/).
+ * Shipped as a real stylesheet the consumer imports
+ * (`@ianb/dapple/browser/figure.css`) rather than a runtime-injected
+ * <style> tag, so a host with a strict CSP style-src (no inline styles at
+ * runtime) still renders the controls styled — bundlers extract this into
+ * their normal CSS pipeline.
+ */
+.dapple-figure { display: flex; flex-direction: column; width: 100%; max-width: 100%; gap: 10px; font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1e293b; }
+.dapple-figure * { box-sizing: border-box; }
+.dapple-canvas { display: block; width: 100%; max-width: 100%; height: auto; outline: none; cursor: default; border-radius: 6px; background: #05070d; }
+/* Key states (plan:dapple-figure-keys), drawn by keys/overlay.ts over a canvas whose sketch declares keys:
+   corner brackets like a viewfinder, and a small pill with a keyboard icon and the hint. The overlay takes
+   no pointer input, but the pill does: a press on it while waiting engages, and while engaged leaves. Theme it with these variables. */
+:root {
+  --dapple-keys-wants: #a3b1c6;                      /* brackets while the figure waits for keys */
+  --dapple-keys-ring: #3b82f6;                       /* brackets while engaged */
+  --dapple-keys-ring-all: #f97316;                   /* engaged, taking every key */
+  --dapple-keys-bracket: 12px;                       /* bracket arm length, waiting */
+  --dapple-keys-bracket-engaged: 20px;               /* bracket arm length, engaged */
+  --dapple-keys-bracket-width: 1.5px;
+  --dapple-keys-bracket-width-engaged: 3px;
+  --dapple-keys-pill-inset: 12px;                    /* the pill's distance from its corner */
+  --dapple-keys-pill-ink: #f8fafc;
+  --dapple-keys-pill-paper: rgba(15, 23, 42, 0.55);
+}
+.dapple-keys { position: absolute; pointer-events: none; --dapple-keys-arm: var(--dapple-keys-bracket); --dapple-keys-w: var(--dapple-keys-bracket-width); --dapple-keys-color: var(--dapple-keys-wants); }
+.dapple-keys[data-dapple-keys="none"] { display: none; }
+.dapple-keys[data-dapple-keys="engaged"] { --dapple-keys-arm: var(--dapple-keys-bracket-engaged); --dapple-keys-w: var(--dapple-keys-bracket-width-engaged); --dapple-keys-color: var(--dapple-keys-ring); }
+.dapple-keys[data-dapple-keys-all] { --dapple-keys-color: var(--dapple-keys-ring-all); }
+/* A thin shadow keeps the brackets visible on a light canvas and a dark one. */
+.dapple-keys-corner { position: absolute; width: var(--dapple-keys-arm); height: var(--dapple-keys-arm); border: 0 solid var(--dapple-keys-color); filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.55)); transition: width 140ms ease-out, height 140ms ease-out, border-color 140ms ease-out, border-width 140ms ease-out; }
+.dapple-keys-corner[data-at="tl"] { top: 3px; left: 3px; border-top-width: var(--dapple-keys-w); border-left-width: var(--dapple-keys-w); border-top-left-radius: 3px; }
+.dapple-keys-corner[data-at="tr"] { top: 3px; right: 3px; border-top-width: var(--dapple-keys-w); border-right-width: var(--dapple-keys-w); border-top-right-radius: 3px; }
+.dapple-keys-corner[data-at="bl"] { bottom: 3px; left: 3px; border-bottom-width: var(--dapple-keys-w); border-left-width: var(--dapple-keys-w); border-bottom-left-radius: 3px; }
+.dapple-keys-corner[data-at="br"] { bottom: 3px; right: 3px; border-bottom-width: var(--dapple-keys-w); border-right-width: var(--dapple-keys-w); border-bottom-right-radius: 3px; }
+.dapple-keys-pill { position: absolute; left: var(--dapple-keys-pill-inset); bottom: var(--dapple-keys-pill-inset); display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 2 * var(--dapple-keys-pill-inset)); padding: 3px 9px 3px 7px; border-radius: 999px; font: 500 12px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--dapple-keys-pill-ink); background: var(--dapple-keys-pill-paper); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0.8; transition: opacity 140ms ease-out; }
+.dapple-keys[data-corner="bottom-right"] .dapple-keys-pill { left: auto; right: var(--dapple-keys-pill-inset); }
+.dapple-keys[data-corner="top-left"] .dapple-keys-pill { bottom: auto; top: var(--dapple-keys-pill-inset); }
+.dapple-keys[data-corner="top-right"] .dapple-keys-pill { bottom: auto; left: auto; top: var(--dapple-keys-pill-inset); right: var(--dapple-keys-pill-inset); }
+.dapple-keys[data-dapple-keys="wants"] .dapple-keys-pill, .dapple-keys[data-dapple-keys="engaged"] .dapple-keys-pill { pointer-events: auto; cursor: pointer; }
+.dapple-keys[data-dapple-keys="engaged"] .dapple-keys-pill { opacity: 1; }
+.dapple-keys-icon { flex: 0 0 auto; width: 16px; height: 12px; }
+.dapple-keys-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dapple-keys-cap { flex: 0 0 auto; display: none; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font: 600 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; opacity: 0.85; }
+.dapple-keys[data-dapple-keys="engaged"] .dapple-keys-cap { display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  .dapple-keys-corner, .dapple-keys-pill { transition: none; }
+}
+.dapple-placeholder { border-radius: 6px; background: #0b0e17; }
+.dapple-toolbar { display: flex; align-items: center; gap: 8px; }
+.dapple-frame { font-variant-numeric: tabular-nums; color: #64748b; min-width: 72px; }
+.dapple-btn { background: #eef2ff; color: #1e293b; border: 1px solid #c7d2fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
+.dapple-btn:hover { background: #e0e7ff; }
+.dapple-params { display: flex; flex-direction: column; gap: 8px; }
+.dapple-param-row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; }
+.dapple-param-name { color: #475569; overflow-wrap: anywhere; }
+.dapple-range-holder { display: flex; align-items: center; gap: 8px; }
+.dapple-range-holder input { flex: 1; }
+.dapple-param-value { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: #2563eb; }
+.dapple-trigger-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.dapple-trigger-btn { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; border-radius: 5px; padding: 3px 10px; cursor: pointer; font: inherit; }
+.dapple-choices { display: flex; flex-wrap: wrap; gap: 4px; }
+.dapple-choice { position: relative; padding: 2px 9px; border: 1px solid #c7d2fe; border-radius: 5px; background: #ffffff; color: #1e293b; cursor: pointer; user-select: none; }
+.dapple-choice:hover { background: #eef2ff; }
+.dapple-choice:has(input:checked) { background: #c7d2fe; border-color: #818cf8; }
+.dapple-choice:has(input:focus-visible) { outline: 2px solid #2563eb; outline-offset: 1px; }
+.dapple-choice:has(input:disabled) { opacity: 0.5; cursor: default; }
+.dapple-choice input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+/* Over the canvas a select's buttons fill the sketch's box: each at its text's width plus an equal share of the rest
+   (scene/recorder/controls.ts draws the same headless). em units scale with the figure. */
+.dapple-overlay-input.dapple-choices { display: flex; gap: 0.25em; }
+.dapple-overlay-input > .dapple-choice { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 0 0.5em; white-space: nowrap; box-sizing: border-box; }
+.dapple-muted { color: #94a3b8; font-style: italic; margin: 0; }
+.dapple-error { max-width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid #fca5a5; background: #fef2f2; color: #b91c1c; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dapple-recorder { display: flex; flex-direction: column; gap: 6px; }
+.dapple-recorder summary { cursor: pointer; color: #2563eb; }
+.dapple-events { width: 100%; min-width: 260px; background: #05070d; color: #cbd5e1; border: 1px solid #26304a; border-radius: 6px; font: 12px/1.4 ui-monospace, monospace; }
+@media (prefers-color-scheme: dark) {
+  .dapple-figure { color: #e2e8f0; }
+  .dapple-btn { background: #1e2740; color: #e2e8f0; border-color: #35406a; }
+  .dapple-btn:hover { background: #27314f; }
+  .dapple-param-name { color: #cbd5e1; }
+  .dapple-param-value { color: #93c5fd; }
+  .dapple-choice { background: #1e2740; color: #e2e8f0; border-color: #35406a; }
+  .dapple-choice:hover { background: #27314f; }
+  .dapple-choice:has(input:checked) { background: #3b4a8a; border-color: #6366f1; }
+  .dapple-error { border-color: #7f1d1d; background: #2a1414; color: #fca5a5; }
+}
+.dapple-field { width: 6em; font: inherit; padding: 2px 6px; border: 1px solid #c7d2fe; border-radius: 5px; }
+.dapple-field[aria-invalid="true"] { border-color: #f87171; background: #fef2f2; }
+.dapple-text { width: 100%; min-width: 8em; font: inherit; padding: 2px 6px; border: 1px solid #c7d2fe; border-radius: 5px; box-sizing: border-box; }
+textarea.dapple-text { min-height: 3.5em; resize: vertical; }
+.dapple-overlay-input.dapple-text { min-width: 0; min-height: 0; resize: none; }
+.dapple-param-hint { grid-column: 2; color: #64748b; font-size: 12px; }
+.dapple-stage { position: relative; max-width: 100%; margin-inline: auto; isolation: isolate; }
+/* The under layer (plan:dapple-tiles, Track 4; plan:dapple-tiles-phase2.subplan): a still the host has tiles of, beneath
+   the canvas. The stage isolates its stacking, so z-index -1 stays above the page; while the layer shows, the canvas is
+   transparent. stills/tiles.ts places each level's container and sizes it to the still's rectangle, which clips its
+   tiles; a tile sits at its texel offset and size, and the max-width reset beats a page's `img` rules. */
+.dapple-under { position: absolute; z-index: -1; overflow: hidden; pointer-events: none; border-radius: 6px; background-color: #05070d; }
+.dapple-under > .dapple-under-still { position: absolute; inset: 0; }
+.dapple-under-still > .dapple-under-level { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; will-change: transform; }
+.dapple-under-level > img { position: absolute; max-width: none; max-height: none; user-select: none; }
+.dapple-under > .dapple-under-multiply { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; mix-blend-mode: multiply; }
+.dapple-under[hidden], .dapple-under [hidden] { display: none; }
+.dapple-stage-under > .dapple-canvas { background: transparent; }
+.dapple-overlay-input { font: 14px ui-sans-serif, system-ui, sans-serif; }
+.dapple-overlay-input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+.dapple-overlay-input[type="number"]::-webkit-inner-spin-button,
+.dapple-overlay-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* The HTML layer (plan:dapple-html-layer): popups and button groups a sketch's draw returns, over the canvas.
+   Positions come from html/layer.ts; theme it with these variables. Popup text keeps the page's size; a button
+   group scales with the figure. */
+:root {
+  --dapple-card-paper: #ffffff;
+  --dapple-card-ink: #0f172a;
+  --dapple-card-link: #1d4ed8;
+  --dapple-card-border: rgba(15, 23, 42, 0.18);
+  --dapple-card-shadow: 0 6px 20px rgba(15, 23, 42, 0.22);
+  --dapple-card-radius: 8px;
+  --dapple-card-font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --dapple-button-paper: rgba(255, 255, 255, 0.92);
+  --dapple-button-ink: #0f172a;
+  --dapple-button-pressed: #c7d2fe;
+}
+.dapple-html { position: absolute; z-index: 2; pointer-events: none; overflow: visible; }
+.dapple-html > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
+.dapple-html > [hidden] { display: none; }
+.dapple-popup { box-sizing: border-box; display: flex; flex-direction: column; width: max-content; padding: 6px 10px 8px; font: var(--dapple-card-font); color: var(--dapple-card-ink); background: var(--dapple-card-paper); border: 1px solid var(--dapple-card-border); border-radius: var(--dapple-card-radius); box-shadow: var(--dapple-card-shadow); text-align: left; }
+.dapple-popup-close { align-self: flex-end; margin: -2px -4px 0 0; padding: 0 6px; border: 0; background: none; color: inherit; font: 18px/1 sans-serif; cursor: pointer; opacity: 0.7; }
+.dapple-popup-close:hover, .dapple-popup-close:focus-visible { opacity: 1; }
+.dapple-popup-close[hidden] { display: none; }
+.dapple-popup-body { min-height: 0; overflow: auto; overflow-wrap: anywhere; }
+.dapple-popup-body > :first-child { margin-top: 0; }
+.dapple-popup-body > :last-child { margin-bottom: 0; }
+.dapple-popup-body :is(p, ul, ol, blockquote, pre, table) { margin: 0.4em 0; }
+.dapple-popup-body :is(h3, h4, h5, h6) { margin: 0.2em 0 0.3em; font-size: 1.05em; line-height: 1.3; }
+.dapple-popup-body a { color: var(--dapple-card-link); }
+.dapple-popup-body ul, .dapple-popup-body ol { padding-left: 1.3em; }
+.dapple-popup-body table { border-collapse: collapse; }
+.dapple-popup-body :is(th, td) { padding: 1px 6px; border-bottom: 1px solid var(--dapple-card-border); }
+.dapple-popup-body pre { padding: 4px 6px; overflow: auto; background: rgba(15, 23, 42, 0.06); border-radius: 4px; }
+.dapple-popup-body blockquote { padding-left: 8px; border-left: 3px solid var(--dapple-card-border); }
+.dapple-popup-body img { max-width: 100%; height: auto; }
+.dapple-buttons { display: flex; gap: 0.3em; }
+.dapple-buttons[data-direction="column"] { flex-direction: column; }
+.dapple-button { padding: 0.25em 0.7em; font: inherit; font-size: 1em; line-height: 1.3; color: var(--dapple-button-ink); background: var(--dapple-button-paper); border: 1px solid var(--dapple-card-border); border-radius: 6px; cursor: pointer; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18); }
+.dapple-button[aria-pressed="true"] { background: var(--dapple-button-pressed); }
+.dapple-button:disabled { opacity: 0.5; cursor: default; }
+.dapple-popup-body li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.1em; }
+/* The lost-device notice stays above the HTML layer, so its "click to try again" is reachable. */
+.dapple-stage > .dapple-error { z-index: 3; }

@@ -18,12 +18,14 @@ import { unlockAudioContext } from "../../../../lib/audio/context";
 import { href, toSearch } from "../../../../lib/routing";
 import { newMessageId } from "../../InteractiveChat-helpers";
 import { toastError } from "../../../ui/toast-store";
+import { useActivityRecorder } from "../../../../lib/activity/scope";
+import type { ActivityReport, RecordOutcome } from "../../../../lib/activity/page-queue";
 import { useTranscriptAutoscroll } from "../../../../hooks/useTranscriptAutoscroll";
 import { submitTypedDraft } from "../../conversation/typed-submit";
 import type { InputStore } from "../../input-store";
 import type { EmissionStore } from "../../../../input/emission-store";
 import { MAX_RETAINED_MESSAGES, type ChatEvent } from "../../../../machines/chat-types";
-import { openerSendDecision, type OpenerSendOutcome } from "../../../openers/opener-send";
+import { sendCardMessage, type CardPress, type CardSendOutcome } from "../../../openers/card-send";
 import { isComposing } from "../../../../lib/ime";
 import { useUndeliveredVerbs } from "./undelivered-verbs";
 import { useChatShortcuts } from "../../shortcuts";
@@ -114,22 +116,25 @@ export function useChatActions(opts: ChatActionsOpts) {
    */
   const handleSend = useCallback(() => { void runSend().catch((error: unknown) => toastError("Message kept for recovery", { cause: error })); }, [runSend]);
 
-  // Clicking a suggested opener is typing it and pressing enter: seed the
-  // composer store, then run the exact same send funnel — so an opener carries
-  // any attachment/selection the person had already staged, and the composer is
-  // left empty afterwards like a normal send. A draft, a send in flight, or a
-  // conversation that cannot send yet rejects the click before anything is
-  // written, so the draft survives and the opener buttons stay enabled.
-  const handleSendOpener = useCallback((text: string): OpenerSendOutcome => {
-    const decision = openerSendDecision({ draft: inputStore.get(), inFlight: sendInFlightRef.current, disabledReason: sendDisabledReason });
-    if (decision.outcome === "rejected") {
-      toastError(decision.message);
-      return "rejected";
-    }
-    inputStore.set(text);
-    handleSend();
-    return "accepted";
-  }, [inputStore, handleSend, sendDisabledReason]);
+  // A card button's press or an opener (plan:card-action-buttons): its own
+  // words, marked with its card, dispatched as a fresh typed emission. The
+  // composer is not read or cleared, so a half-typed draft stays put.
+  const handleSendFromCard = useCallback(
+    (press: CardPress): Promise<CardSendOutcome> => sendCardMessage(
+      { disabledReason: sendDisabledReason, capture: captureEmissionDispatch, notify: (message) => toastError(message) },
+      press,
+    ),
+    [sendDisabledReason, captureEmissionDispatch],
+  );
+
+  // A card's log button (Track G): refused while the chat cannot send, so a
+  // press mid-switch does not land in the conversation still on screen.
+  const recordActivity = useActivityRecorder();
+  const handleLogFromCard = useCallback(
+    (report: ActivityReport): Promise<RecordOutcome | "no-chat"> =>
+      sendDisabledReason !== undefined ? Promise.resolve("no-chat") : recordActivity(report),
+    [sendDisabledReason, recordActivity],
+  );
 
   // Paste and drop take WHATEVER files came with the event, not just images:
   // routing (`file-routing.ts`) gives a non-image the upload representation, so
@@ -254,7 +259,7 @@ export function useChatActions(opts: ChatActionsOpts) {
   const undeliveredVerbs = useUndeliveredVerbs({ captureEmissionDispatch, send, sessionId });
 
   return {
-    handleSend, handleSendOpener, handlePaste, handleDrop,
+    handleSend, handleSendFromCard, handleLogFromCard, handlePaste, handleDrop,
     handleInterrupt, handleNewSession, handleStopProcess, handleRestartProcess,
     handleCompactSession, handleLoadOlder, handleKeyDown, undeliveredVerbs,
   };

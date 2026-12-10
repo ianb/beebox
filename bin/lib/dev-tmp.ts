@@ -12,7 +12,7 @@
  * start in `bin/bbx` or a launcher); `bin/test/lib/dev-tmp.test.ts` runs one
  * case table against both.
  */
-import { lstatSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { chmodSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
@@ -203,8 +203,32 @@ export function sweepDevTempRoot({ now, dryRun, root }: { now: number; dryRun: b
   // while a later one is being walked is never deleted on its old age.
   for (const name of names.toSorted()) {
     if (!isIdleEntry({ root: dir, name, fs: realFs, now, maxIdleMs: DEV_TEMP_MAX_IDLE_MS })) continue;
-    if (!dryRun) rmSync(path.join(dir, name), { recursive: true, force: true });
+    if (!dryRun) removeTree(path.join(dir, name));
     removed.push(name);
   }
   return removed;
+}
+
+/**
+ * Delete a temp entry, including trees with read-only directories. git-annex
+ * makes its object directories read-only, and a recursive delete cannot
+ * unlink inside them (ENOTEMPTY/EACCES), so a leftover annex temp repo failed
+ * every sweep. On failure, give the owner write permission on every directory
+ * (symlinks are not followed) and try once more.
+ */
+function removeTree(target: string): void {
+  try {
+    rmSync(target, { recursive: true, force: true });
+  } catch (e) {
+    if (!(e instanceof Error)) throw e;
+    makeDirsWritable(target);
+    rmSync(target, { recursive: true, force: true });
+  }
+}
+
+function makeDirsWritable(target: string): void {
+  const stat = lstatSync(target, { throwIfNoEntry: false });
+  if (stat === undefined || !stat.isDirectory()) return;
+  chmodSync(target, (stat.mode & 0o7777) | 0o700);
+  for (const name of readdirSync(target)) makeDirsWritable(path.join(target, name));
 }

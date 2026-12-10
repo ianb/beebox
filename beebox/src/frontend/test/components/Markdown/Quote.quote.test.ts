@@ -13,7 +13,7 @@ import { MarkdownRenderContext, type MarkdownRender } from "../../../src/lib/mar
 
 globalThis.React = React;
 
-const render: MarkdownRender = { onNavigate: () => {}, basePath: undefined, boxSlug: undefined, onJumpToQuote: undefined, openImageLink: undefined, cardPath: null };
+const render: MarkdownRender = { onNavigate: () => {}, basePath: undefined, boxSlug: undefined, onJumpToQuote: undefined, openImageLink: undefined, cardPath: null, sendsFrom: null };
 
 /** Static markup of `element` inside a Markdown body's render context. */
 function markup(element: React.ReactElement): string {

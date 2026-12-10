@@ -25,7 +25,7 @@ Grepped the queue for `tts`, `speech`, `voice`, `prosody`, `speaking-voice`: the
 only other live items are
 [openrouter-diarizing-stt-backend](../../../issues/exploration/2026-09-06-openrouter-diarizing-stt-backend.md)
 and the deferred
-[openai-batch-stt-retirement](../../../issues/deferred/2026-09-06-openai-batch-stt-retirement.md),
+[openai-batch-stt-retirement](../../../issues/code-quality/2026-09-06-openai-batch-stt-retirement.md),
 both speech-to-text and neither resolved here. No duplicate found.
 
 ## Stated preferences this plan trades against

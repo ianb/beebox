@@ -1,13 +1,13 @@
 ---
-title: "canvas-loop brushes: an iterative drawing space for agents"
+title: "dapple brushes: an iterative drawing space for agents"
 status: active
 workstream: canvas-brushes
 issues: []
 ---
-# canvas-loop brushes: an iterative drawing space for agents
+# dapple brushes: an iterative drawing space for agents
 
 This plan adds expressive brushes, pressure-like stroke variation, compositing
-groups, and paper grain to canvas-loop, so that an agent can draw an
+groups, and paper grain to dapple, so that an agent can draw an
 illustration by writing a sketch, rendering it, looking at the frame, and
 revising. A drawing experiment with real agent drawers runs alongside the
 build. Its results choose the path form, find the bugs, and steer the brush
@@ -21,7 +21,7 @@ klad issue matches outside `closed/`.
 
 ## Design
 
-No design section: canvas-loop is a developer library, and nothing here changes
+No design section: dapple is a developer library, and nothing here changes
 what a person meets in the box. The audience is an agent that draws. The
 "Agent-flow" section below covers that audience.
 
@@ -58,14 +58,14 @@ The authored docs (README, TEA.md, CHANGELOG, a brushes reference) add about
   to serialize.
 - **No backward compatibility** (boxholder, 2026-11-11: "there's no
   outstanding uses of this"). Renames and reshapes are allowed. Each one is
-  recorded in `canvas-loop/CHANGELOG.md` (`canvas-loop/README.md:3-6`, the
+  recorded in `dapple/CHANGELOG.md` (`dapple/README.md:3-6`, the
   EXPERIMENTAL banner).
-- **Serializable-in-principle** (`canvas-loop/README.md:95-99`: *"prefer them so
+- **Serializable-in-principle** (`dapple/README.md:95-99`: *"prefer them so
   a sketch stays serializable-in-principle (the primitives are declarative data,
   `ctx` calls are not)"*). Brushes, gestures and group options are plain data.
   The group callback is the same shape as the existing `clip(shape, body)`
-  (`canvas-loop/src/core/painter.ts:194`).
-- **Byte determinism per runtime** (`canvas-loop/README.md:17-19`). Brush jitter
+  (`dapple/src/core/painter.ts:194`).
+- **Byte determinism per runtime** (`dapple/README.md:17-19`). Brush jitter
   comes from per-mark seeded streams. No `Math.random`.
 - **Minimal invented concepts** (boxholder memory). Named points are ordinary
   program constants, not an API. Paper is one canvas-level setting.
@@ -76,32 +76,32 @@ The authored docs (README, TEA.md, CHANGELOG, a brushes reference) add about
 - **Brushes apply to strokes only** (proposed 2026-11-11, boxholder did not
   object). Fills stay flat; textured shading is marks inside `clip` or
   `group`.
-- **TEA discipline** (`canvas-loop/TEA.md`: *"`draw` gets `View` (drawing, log,
+- **TEA discipline** (`dapple/TEA.md`: *"`draw` gets `View` (drawing, log,
   snapshot, `ctx`) and no randomness"*). Mark seeding is a pure function of the
   mark's data, so brushes work in `draw` without giving it randomness.
 
 ## What already exists
 
-- `Painter` (`canvas-loop/src/core/painter.ts:30`) is the one drawing engine for
+- `Painter` (`dapple/src/core/painter.ts:30`) is the one drawing engine for
   both runtimes, typed against the structural `Ctx2D`
-  (`canvas-loop/src/core/paint.ts:32`). Reuse: brushes extend it. `Ctx2D` grows
+  (`dapple/src/core/paint.ts:32`). Reuse: brushes extend it. `Ctx2D` grows
   by the members listed in Track A.
-- `PathCommand` and `tracePath` (`canvas-loop/src/core/paint.ts:76`, `:150`):
+- `PathCommand` and `tracePath` (`dapple/src/core/paint.ts:76`, `:150`):
   reuse as the bezier path form. Add a flattener beside them for brush sampling.
-- `SeededRandom` (mulberry32, `canvas-loop/src/core/prng.ts:5`): reuse for
+- `SeededRandom` (mulberry32, `dapple/src/core/prng.ts:5`): reuse for
   per-mark streams.
-- `clip(shape, body)` (`canvas-loop/src/core/painter.ts:194`): the scoped
+- `clip(shape, body)` (`dapple/src/core/painter.ts:194`): the scoped
   callback pattern that `group` copies.
 - The three facades, each delegating to `Painter`: `Sketch`
-  (`canvas-loop/src/headless/sketch.ts:27`), `TeaView`
-  (`canvas-loop/src/headless/tea-view.ts:13`), `BrowserView`
-  (`canvas-loop/src/browser/runtime/browser-view.ts:12`). Each gains the new
+  (`dapple/src/headless/sketch.ts:27`), `TeaView`
+  (`dapple/src/headless/tea-view.ts:13`), `BrowserView`
+  (`dapple/src/browser/runtime/browser-view.ts:12`). Each gains the new
   methods by delegation.
-- The gallery (`canvas-loop/src/gallery/README.md`) and `gallery check`: reuse
+- The gallery (`dapple/src/gallery/README.md`) and `gallery check`: reuse
   for the final drawings, plus an optional `history/` directory (Track D).
 - PNG decode and encode: `@napi-rs/canvas` `loadImage` / `canvas.encode`,
   already a dependency. The diff tool needs nothing new.
-- The guide image: `canvas-loop/src/examples/alien-reference.ts`, flat-shape
+- The guide image: `dapple/src/examples/alien-reference.ts`, flat-shape
   alien, approved by the boxholder on 2026-11-11.
 
 ## Prior art (external)
@@ -201,7 +201,7 @@ Existing names kept: `stroke(paint)` (color), `strokeWeight`, `fill`,
   primitive to a polyline.
 - **Why:** a group needs an offscreen surface and compositing. Brushes need a
   per-mark layer, so grain subtracts only from that mark. Today `Painter` can
-  only fill or stroke a path (`canvas-loop/src/core/painter.ts:216-229`).
+  only fill or stroke a path (`dapple/src/core/painter.ts:216-229`).
 - **Direction:**
   - `type Layer = { readonly ctx: Ctx2D; readonly image: LayerImage }`, where
     `LayerImage` is a branded opaque type that `drawImage` accepts.
@@ -219,7 +219,7 @@ Existing names kept: `stroke(paint)` (color), `strokeWeight`, `fill`,
   active context on entry. Its `finally` pops back to that depth and restores
   that context, so a body that pushes and then throws leaves no state behind.
   `clip` gets the same depth restore (today it pops once:
-  `canvas-loop/src/core/painter.ts:194-205`).
+  `dapple/src/core/painter.ts:194-205`).
 - **First chunk:** the `Ctx2D` additions, the `makeLayer` injection, the
   facades' `ctx` getters routed through the Painter, and `group` with opacity
   and blend. Tests:
@@ -307,9 +307,9 @@ Existing names kept: `stroke(paint)` (color), `strokeWeight`, `fill`,
 ### C. Surface on all three facades, and docs
 
 - **What:** delegate every new method from `Sketch`, `TeaView` and
-  `BrowserView`; add them to the `View` type in `canvas-loop/src/core/tea.ts`;
+  `BrowserView`; add them to the `View` type in `dapple/src/core/tea.ts`;
   wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
-  `canvas-loop/BRUSHES.md` (brush and gesture reference with a rendered
+  `dapple/BRUSHES.md` (brush and gesture reference with a rendered
   sample of each preset), and CHANGELOG.md.
 - **Why:** both tiers and both runtimes must draw the same marks.
 - **Direction:** the browser `makeLayer` uses `document.createElement("canvas")`.
@@ -347,7 +347,7 @@ Existing names kept: `stroke(paint)` (color), `strokeWeight`, `fill`,
 - **Vocabulary lock-ins:** gallery `history/` directory (optional, holds
   `cycle-N.ts`; `gallery check` renders only the final sketch).
 - **First chunk:** the brief text, the gallery `history/` rule in
-  `canvas-loop/src/gallery/README.md`, and `gallery check` accepting the
+  `dapple/src/gallery/README.md`, and `gallery check` accepting the
   directory.
 
 ### E. Visual-diff exploration
@@ -376,7 +376,7 @@ Existing names kept: `stroke(paint)` (color), `strokeWeight`, `fill`,
 - **What:** one gallery entry per drawer run kept, plus one brush-sampler
   example sketch (`src/examples/brushes.ts`) that shows each preset with each
   gesture preset.
-- **Direction:** gallery entries follow `canvas-loop/src/gallery/README.md`
+- **Direction:** gallery entries follow `dapple/src/gallery/README.md`
   (meta.yaml, task.md, runs.jsonl, no PNGs). The sampler renders the
   BRUSHES.md images.
 
@@ -409,14 +409,14 @@ Not built: smudge, watercolor, pixel API, layers (see NOT in scope).
 
 ## Subplans
 
-- [canvas-loop-layout-text-hits.subplan.md](canvas-loop-layout-text-hits.subplan.md):
+- [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md):
   layout boxes and flows, text runs, and named hits, from a box agent's
   figure-migration report (2026-11-16).
-- [canvas-loop-examples.subplan.md](canvas-loop-examples.subplan.md):
+- [dapple-examples.subplan.md](dapple-examples.subplan.md):
   replaces the gallery and the examples directory with one set of minimal,
   instructional examples (2026-11-16); it supersedes Track F's gallery
   entries.
-- [canvas-loop-harness-and-doc-check.subplan.md](../implemented-plans/canvas-loop-harness-and-doc-check.subplan.md):
+- [dapple-harness-and-doc-check.subplan.md](../implemented-plans/dapple-harness-and-doc-check.subplan.md):
   a tracked GPU lock, live page and examples compare, and a home for the
   showcase sketches, after a cull deleted `scratch/` (2026-11-17).
 
@@ -458,7 +458,7 @@ Not built: smudge, watercolor, pixel API, layers (see NOT in scope).
   raises `SketchUsageError` with the valid names. Envelope keyframes outside
   0..1 are clamped and logged once.
 - **Validation error UX:** errors go through the existing frame-tagged
-  transcript error entry (`canvas-loop/src/headless/transcript.ts:8`).
+  transcript error entry (`dapple/src/headless/transcript.ts:8`).
 - **Drawer cannot see texture at frame scale:** DEFERRED to the round-1
   accounts (zoomed crops as a later condition).
 
@@ -493,13 +493,13 @@ Not built: smudge, watercolor, pixel API, layers (see NOT in scope).
 
 ## Knowledge audits
 
-Skip: canvas-loop guidance is dev-repo documentation read by a drawing agent,
+Skip: dapple guidance is dev-repo documentation read by a drawing agent,
 not box-loaded guidance. The drawers' accounts in Track D test what agents
 learn from README.md, TEA.md and BRUSHES.md directly.
 
 ## What will hold this after it ships
 
-- **Unit tests** (`canvas-loop/test/`, `node --test`, the package's tier):
+- **Unit tests** (`dapple/test/`, `node --test`, the package's tier):
   - envelope evaluation
   - Catmull-Rom passes through every input point
   - path flattening length within tolerance
@@ -508,7 +508,7 @@ learn from README.md, TEA.md and BRUSHES.md directly.
   - erase limited to a group
   - an unknown preset raises an error
 - **Determinism:** `gallery check` renders each gallery drawing twice and
-  compares bytes (`canvas-loop/src/headless/gallery.ts`). The drawer entries
+  compares bytes (`dapple/src/headless/gallery.ts`). The drawer entries
   become determinism tests for the whole brush engine.
 - **Typecheck:** the `View` interface makes a missing `BrowserView` method a
   compile error.
@@ -550,7 +550,7 @@ drawers' accounts steer the rest of the build (review finding, 2026-11-11).
 Tests first per chunk: the test named in each track's first chunk is written
 with that chunk. Done means:
 
-- `pnpm --dir canvas-loop test`, `typecheck`, `lint` and `gallery:check` all
+- `pnpm --dir dapple test`, `typecheck`, `lint` and `gallery:check` all
   pass.
 - The brush sampler renders every preset.
 - Round 1 and the agreed later rounds are recorded in the gallery.

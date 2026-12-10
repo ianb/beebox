@@ -55,7 +55,7 @@ Rules it would need: fire at most once, only for the newest message (not on
 history replay), only when the target is or can be open beside the chat, and
 a way for the person to turn it off.
 
-Related: [an explicit action to show a card](2026-09-08-agent-show-card-action.md),
+Related: [an explicit action to show a card](../closed/features/2026-09-08-agent-show-card-action.md),
 [card links show open state](2026-09-08-card-links-show-open-state.md),
 [inline delivery markup for speech](../exploration/2026-10-20-tts-inline-delivery-markup.md).
 
@@ -67,3 +67,9 @@ and label and moves only its state; the view stays mounted while cards refetch.
 Still open: auto-fire and speech timing, and views declaring the states they
 accept. Known gaps: a params-only link to a tab with an explicitly chosen viewer
 resets the viewer; re-clicking an unchanged state still focuses the tab.
+
+## Note (2026-12-09)
+
+The boxholder wants auto-fire for whole explanations: a reply that opens and
+moves cards in step with its narration. Filed as
+[reply opens cards in step with its narration](2026-12-09-reply-opens-cards-in-step-with-its-narration.md).

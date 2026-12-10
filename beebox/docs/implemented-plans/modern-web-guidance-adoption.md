@@ -671,19 +671,19 @@ third-party scripts). The iOS bearer token in `localStorage`
   The figure starter sketches live in string literals
   (`src/templates/builtins/starters.ts`), which the scanner cannot see, so
   they were written out (`figureStarterSketch` for all four runtimes: `p5js`,
-  `three`, `d3`, `canvas-loop`) and scanned: 0. Read against the guides: the
+  `three`, `d3`, `dapple`) and scanned: 0. Read against the guides: the
   p5 and three starters animate on every frame (`p.draw`,
-  `requestAnimationFrame`) and the canvas-loop starter ticks through
+  `requestAnimationFrame`) and the dapple starter ticks through
   `cl.mountSketch`, all with no `prefers-reduced-motion` check; neither the
-  figure harness nor `canvas-loop/src` applies one (`git grep reduced` in
-  `components/FigureView` and `canvas-loop/src` is empty), while the app
+  figure harness nor `dapple/src` applies one (`git grep reduced` in
+  `components/FigureView` and `dapple/src` is empty), while the app
   already honors it elsewhere (`lib/reduced-motion.ts`). A box agent copies
   the starter, so every new figure inherits it. Captions serve as alt text
   (`src/schemas/figure.ts`: *"the caption (alt text) shows beneath the
   figure"*).
 - **H0. Reduced motion in figure starters.** Draw one frame and stop when
   `matchMedia("(prefers-reduced-motion: reduce)")` matches; one line in the
-  figure schema instructions. 2 files (canvas-loop may need its own option in
+  figure schema instructions. 2 files (dapple may need its own option in
   `mountSketch`). Rec: **adopt with changes**
   (starters and instructions; not a harness-level pause).
 - **Options.**

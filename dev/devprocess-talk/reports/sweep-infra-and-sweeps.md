@@ -107,4 +107,4 @@ Format: date or range, hash, size, what, standing check left behind.
 
 Other candidates found (smaller): 2026-08-03 cdb3fb8a2 retired a skill and deleted a vendored one; 2026-07-05 21b4eea7c secret scan of history (clean), left a gitleaks gate config.
 
-Verification notes: hashes, dates and file counts come from git log. The "Left" phrases are verified for the layout check, knip schedule, frontmatter enforcement, and AGENTS.md lint rename; the others are inferred from commit subjects and should be checked before the talk. The skills-review count of six retirements was given in the brief; the commit shown retires two (bbx-codehealth, canvas-loop-sketch).
+Verification notes: hashes, dates and file counts come from git log. The "Left" phrases are verified for the layout check, knip schedule, frontmatter enforcement, and AGENTS.md lint rename; the others are inferred from commit subjects and should be checked before the talk. The skills-review count of six retirements was given in the brief; the commit shown retires two (bbx-codehealth, dapple-sketch).

@@ -1,11 +1,11 @@
 /**
- * The sketch contract check for a canvas-loop figure's entry, shared by `bbx
- * figure run` and the figure card's module route (canvas-loop box figures
+ * The sketch contract check for a dapple figure's entry, shared by `bbx
+ * figure run` and the figure card's module route (dapple box figures
  * plan, need 10). esbuild strips types, so without it a wrong style value (a
- * `cap` canvas-loop does not have) would draw with no error.
+ * `cap` dapple does not have) would draw with no error.
  *
  * It type-checks the entry, the files it imports, and its exports against
- * canvas-loop's TEA contract with `checkSketchTypes`. DOM types are on: the
+ * dapple's TEA contract with `checkSketchTypes`. DOM types are on: the
  * entry's default export runs in a browser. That export, the figure factory,
  * takes the host's wrapped library and figure context, for which a box has no
  * type to import, so implicit-`any` parameters from the `export default` line
@@ -17,27 +17,27 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 import { PACKAGE_ROOT } from "../lib/package-root.js";
 
-/** Where a packed install keeps canvas-loop's declarations (`tsconfig.declarations.canvas-loop.json`). */
-const SHIPPED_TYPES = path.join(PACKAGE_ROOT, "dist", "canvas-loop");
+/** Where a packed install keeps dapple's declarations (`tsconfig.declarations.dapple.json`). */
+const SHIPPED_TYPES = path.join(PACKAGE_ROOT, "dist", "dapple");
 
-/** No canvas-loop types to check against: neither the workspace source nor the shipped declarations. */
+/** No dapple types to check against: neither the workspace source nor the shipped declarations. */
 export class FigureCheckUnavailableError extends Error {
   name = "FigureCheckUnavailableError";
   constructor(options: { cause: unknown }) {
-    super(`cannot type-check the sketch: this engine install has neither canvas-loop's source nor its shipped declarations (${SHIPPED_TYPES})`, { cause: options.cause });
+    super(`cannot type-check the sketch: this engine install has neither dapple's source nor its shipped declarations (${SHIPPED_TYPES})`, { cause: options.cause });
   }
 }
 
 /**
- * canvas-loop's package directory for the check: the workspace package when
+ * dapple's package directory for the check: the workspace package when
  * it resolves (the dev checkout and the server), else the declarations a
- * packed install ships. The CLI bundle inlines canvas-loop, so its own module
+ * packed install ships. The CLI bundle inlines dapple, so its own module
  * URL does not point into the package.
  */
-function canvasLoopRoot(): string {
+function dappleRoot(): string {
   try {
     // The root export is `src/exports/core.ts`.
-    return path.resolve(path.dirname(createRequire(path.join(PACKAGE_ROOT, "package.json")).resolve("@ianbicking/canvas-loop")), "..", "..");
+    return path.resolve(path.dirname(createRequire(path.join(PACKAGE_ROOT, "package.json")).resolve("@ianb/dapple")), "..", "..");
   } catch (error) {
     if (existsSync(path.join(SHIPPED_TYPES, "tsconfig.json"))) return SHIPPED_TYPES;
     throw new FigureCheckUnavailableError({ cause: error });
@@ -47,7 +47,7 @@ function canvasLoopRoot(): string {
 /** TS7006 and TS7031: a parameter, or a destructured one, with an implicit `any` type. */
 const IMPLICIT_ANY_PARAM = new Set([7006, 7031]);
 
-/** The line canvas-loop adds to a type error that names a removed call (`<call> was removed: <replacement>`) or a message the contract gained (`msg.type "html" was added: …`). */
+/** The line dapple adds to a type error that names a removed call (`<call> was removed: <replacement>`) or a message the contract gained (`msg.type "html" was added: …`). */
 const REMOVED_LINE = /^\s*(\S.* was (?:removed|added): .*)$/mu;
 
 /** The check's outcome: clean, or the errors as text plus the first removed call any of them names. */
@@ -61,24 +61,24 @@ export type FigureSketchCheck =
     own: string[];
     /** The errors in files other than the entry (shared code, a helper), by box-relative file: a whole-box run prints each once. */
     shared: Array<{ file: string; lines: string[] }>;
-    /** `v.cache was removed: use v.picture …`, when an error names a call the scene API removed: the sketch was written for the earlier canvas-loop. */
+    /** `v.cache was removed: use v.picture …`, when an error names a call the scene API removed: the sketch was written for the earlier dapple. */
     removed: string | undefined;
   };
 
-/** The box-docs name of canvas-loop's migration note for the grouped `Msg` (its `migrations/msg-categories.md`), which a type error naming an old message type points to. */
-export const CANVAS_LOOP_MSG_MIGRATION_DOC = "canvas-loop-msg-categories.md";
+/** The box-docs name of dapple's migration note for the grouped `Msg` (its `migrations/msg-categories.md`), which a type error naming an old message type points to. */
+export const DAPPLE_MSG_MIGRATION_DOC = "dapple-msg-categories.md";
 
 /** The settings a box figure is checked with: DOM types, and `@/…` from the box root. */
 function boxOptions(boxRoot: string): { packageRoot: string; dom: true; paths: Record<string, string[]>; migrationDoc: string } {
-  // canvas-loop's helper subpaths resolve here as the figure bundler resolves
-  // them (webapp/views/compiler/canvas-loop-helpers.ts): from the workspace
+  // dapple's helper subpaths resolve here as the figure bundler resolves
+  // them (webapp/views/compiler/dapple-helpers.ts): from the workspace
   // source, or a packed install's shipped declarations.
-  return { packageRoot: canvasLoopRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] }, migrationDoc: `${CANVAS_LOOP_MSG_MIGRATION_DOC} (box-docs)` };
+  return { packageRoot: dappleRoot(), dom: true, paths: { "@/*": [path.join(boxRoot, "*")] }, migrationDoc: `${DAPPLE_MSG_MIGRATION_DOC} (box-docs)` };
 }
 
-/** Type-check a canvas-loop figure's entry (absolute path) against the sketch contract. */
+/** Type-check a dapple figure's entry (absolute path) against the sketch contract. */
 export async function checkFigureSketch(boxRoot: string, entry: string): Promise<FigureSketchCheck> {
-  const { checkSketchTypes, formatSketchTypeError } = await import("@ianbicking/canvas-loop/sketch-check");
+  const { checkSketchTypes, formatSketchTypeError } = await import("@ianb/dapple/sketch-check");
   const factoryLine = (await fs.readFile(entry, "utf8")).split("\n").findIndex((line) => /^export default\b/u.test(line)) + 1;
   const inFactory = (e: { file: string | undefined; line: number | undefined; code: number }): boolean =>
     factoryLine > 0 && e.file === entry && IMPLICIT_ANY_PARAM.has(e.code) && (e.line ?? 0) >= factoryLine;
@@ -104,6 +104,6 @@ export async function checkFigureSketch(boxRoot: string, entry: string): Promise
  * line per error.
  */
 export async function checkFigureHelpers(boxRoot: string, files: readonly string[]): Promise<string[]> {
-  const { checkSketchTypes, formatSketchTypeError } = await import("@ianbicking/canvas-loop/sketch-check");
+  const { checkSketchTypes, formatSketchTypeError } = await import("@ianb/dapple/sketch-check");
   return (await checkSketchTypes([], { ...boxOptions(boxRoot), helpers: files })).map((e) => formatSketchTypeError(e, boxRoot));
 }

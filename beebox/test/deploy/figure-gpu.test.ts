@@ -1,7 +1,7 @@
 // # Figure rendering on the server: Dawn and a Vulkan driver
 //
-// `bbx figure run` renders with canvas-loop, which the CLI bundle inlines while
-// canvas-loop's own npm dependencies stay external (src/scripts/build-cli/build/bundle.ts).
+// `bbx figure run` renders with dapple, which the CLI bundle inlines while
+// dapple's own npm dependencies stay external (src/scripts/build-cli/build/bundle.ts).
 // So beebox must declare each of them, or a packed install fails at the first
 // figure run. Dawn needs a Vulkan driver on Linux: every deploy installs Mesa's
 // and proves Dawn finds an adapter as a box user.
@@ -23,14 +23,14 @@ const deploy = await readFile("deploy/deploy.sh", "utf8");
 const cloudInit = await readFile("deploy/hetzner/cloud-init.yaml", "utf8");
 const dockerfile = await readFile("docker/Dockerfile", "utf8");
 
-void test("beebox declares every runtime dependency of canvas-loop at the same version", async (t) => {
-  const canvasLoop = await dependencies("../canvas-loop/package.json");
+void test("beebox declares every runtime dependency of dapple at the same version", async (t) => {
+  const dapple = await dependencies("../dapple/package.json");
   const beebox = await dependencies("package.json");
   // Read from the file, so the check below cannot pass on an empty list.
-  t.check(Object.keys(canvasLoop).toSorted(), ["@napi-rs/canvas", "webgpu", "yaml"]);
+  t.check(Object.keys(dapple).toSorted(), ["@napi-rs/canvas", "marked", "webgpu", "yaml"]);
   t.check(
-    Object.fromEntries(Object.keys(canvasLoop).map((name) => [name, beebox[name]])),
-    canvasLoop,
+    Object.fromEntries(Object.keys(dapple).map((name) => [name, beebox[name]])),
+    dapple,
   );
 });
 
@@ -50,9 +50,9 @@ void test("The image's engine install names webgpu's build script in allowBuilds
   t.end();
 });
 
-// A packed install has no canvas-loop source; build:declarations ships its
+// A packed install has no dapple source; build:declarations ships its
 // root-export declarations and tsconfig for the sketch contract check.
-void test("The packed engine ships canvas-loop's declarations for the sketch check", async (t) => {
+void test("The packed engine ships dapple's declarations for the sketch check", async (t) => {
   const scripts = JSON.parse(await readFile("package.json", "utf8")).scripts;
-  t.check(scripts["build:declarations"], any(String).includes("tsc -p tsconfig.declarations.canvas-loop.json && cp ../canvas-loop/tsconfig.json dist/canvas-loop/tsconfig.json"));
+  t.check(scripts["build:declarations"], any(String).includes("tsc -p tsconfig.declarations.dapple.json && cp ../dapple/tsconfig.json dist/dapple/tsconfig.json"));
 });

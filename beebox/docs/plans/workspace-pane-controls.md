@@ -446,7 +446,7 @@ named planned assertion; existing handling is not mistaken for complete coverage
 - [Landmark-scoped pinned baseline](../../../issues/features/2026-09-08-landmark-scoped-pinned-card-baseline.md): save/reset/return semantics need a separate decision. Preserve current conversation scope now.
 - [Review queue and hierarchical progress](../../../issues/features/2026-09-08-review-queue-hierarchical-progress.md): reviewed/done is not equivalent to closing a tab.
 - [Saved sets and cross-landmark references](../../../issues/features/2026-09-08-saved-card-sets-cross-landmark.md): no collections/bookmark storage is introduced.
-- [Explicit agent show-card action](../../../issues/features/2026-09-08-agent-show-card-action.md): tool/CLI presentation authority is separate from link activation.
+- [Explicit agent show-card action](../../../issues/closed/features/2026-09-08-agent-show-card-action.md): tool/CLI presentation authority is separate from link activation.
 - [Open/active link styling](../../../issues/features/2026-09-08-card-links-show-open-state.md): useful follow-up; this plan supplies identity but not the new link vocabulary.
 - [Preview replacement policy](../../../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md): retain current accumulating tabs and cap; do not infer review queues from visits.
 - Drag/drop, arbitrary open pickers, more than two panes, side-size persistence,

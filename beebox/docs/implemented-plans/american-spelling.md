@@ -22,9 +22,9 @@ agent-facing docs.
 
 ## Smallest fix and budget
 
-**Smallest fix:** a codemod run over canvas-loop docs and facts only, the text
+**Smallest fix:** a codemod run over dapple docs and facts only, the text
 box agents read most (about 147 British words in the built `beebox/box-docs/`,
-34 in `canvas-loop-examples.md`). That removes the priming that put "colour"
+34 in `dapple-examples.md`). That removes the priming that put "colour"
 and "favourite" into a box figure, at about 500 changed lines. It does not
 meet the human's "We should fix them everywhere."
 
@@ -47,7 +47,7 @@ analogue, acknowledgement, judgement, dialogue.
 | Source and tests (TS/TSX/Swift/CSS/WGSL, comments included) | about 1,430 | about 2,860 |
 | New code: word map, CLI, tests, hook line | — | about 450 |
 | Authored docs (Markdown, facts and audit YAML, catalogs, issues, research) | about 1,620 | about 3,250 |
-| Generated (`dev/canvas-loop*.html`, talk `preview.html`, `beebox/docs/doc-graph.{md,html}`) | regenerated | not counted |
+| Generated (`dev/dapple*.html`, talk `preview.html`, `beebox/docs/doc-graph.{md,html}`) | regenerated | not counted |
 
 **BIG CHANGE: about 6,550 changed lines**, generated output aside. The word
 count drives the size. **Approved** (2026-11-29): the human asked to fix
@@ -55,7 +55,7 @@ spellings "everywhere", and the coordinator recorded that as approval of this
 scope at this size.
 
 **Spread of renamed names** (code and string occurrences outside docs and
-generated files): canvas-loop about 690 (mostly local params in test
+generated files): dapple about 690 (mostly local params in test
 sketches), beebox about 130, bin, dev, browse, workstreams-app and schedules
 under 20 together. The Apple apps have comments only.
 
@@ -95,12 +95,12 @@ under 20 together. The Apple apps have comments only.
 - **No spell checker or spelling guidance exists.** Searched tracked `*.json`,
   `*.ts`, `*.yaml` for `cspell|spellcheck|typos` (only unrelated names) and the
   guidance files (root and `beebox/` `AGENTS.md`, `beebox/code-style.md`,
-  `beebox/docs/README.md`, `issues/AGENTS.md`, `canvas-loop/AGENTS.md`,
+  `beebox/docs/README.md`, `issues/AGENTS.md`, `dapple/AGENTS.md`,
   `beebox/src/core/agent-guide/guide.md`) for `american|british|spelling`: no
   hit.
 - **No persisted or wire name in the purge set,** except one dev record (the
   audit history below). The only persisted British name the inventory found,
-  canvas-loop's pointer-up `cancelled` (`canvas-loop/src/core/tea.ts:172`), is
+  dapple's pointer-up `cancelled` (`dapple/src/core/tea.ts:172`), is
   doubled-L and stays. So no box migration.
 - **Audit history keyed by id.** `beebox/src/dev/lib/context-history.ts:100`
   appends measurements under the exact audit id, and
@@ -108,21 +108,21 @@ under 20 together. The Apple apps have comments only.
   appending. The audit `card-symbol-colours` has rows under that key in
   `beebox/src/dev/context-history.yaml:9260`.
 - **Sketch parameters bind by name.** The paint example declares a param
-  `colour` (`canvas-loop/src/examples/paint-tea.ts:12`) and its replay names it
+  `colour` (`dapple/src/examples/paint-tea.ts:12`) and its replay names it
   (`paint-tea-events.json:2,6,11`); replay looks the name up exactly
-  (`canvas-loop/src/headless/tea-events.ts:59`), and figure embeds bind params
+  (`dapple/src/headless/tea-events.ts:59`), and figure embeds bind params
   by identical name (`beebox/src/schemas/figure.ts:173`). The example is
   repo-owned; no box imports it (searched the test1 clone: no reference).
-- **Negative fixtures use British keys on purpose.** `canvas-loop/test/gpu/dev-loop/cases.ts:141-145`
+- **Negative fixtures use British keys on purpose.** `dapple/test/gpu/dev-loop/cases.ts:141-145`
   feeds a misspelt style key `colour` and expects `/"colour"/`;
-  `canvas-loop/test/headless/tea-runtime.shaders.gpu.test.ts:25-29` feeds a
+  `dapple/test/headless/tea-runtime.shaders.gpu.test.ts:25-29` feeds a
   shader that reads `px.colour` and expects `.*colour`. Both stay as kept
   literals.
-- **canvas-loop color parsing goes through the canvas.**
-  `canvas-loop/src/scene/colors.ts:224-236` sets `ctx.fillStyle` and reads it
+- **dapple color parsing goes through the canvas.**
+  `dapple/src/scene/colors.ts:224-236` sets `ctx.fillStyle` and reads it
   back, so CSS `grey`/`lightgrey` keep parsing after authored examples say
   gray; no test feeds `grey` to the parser (searched string literals).
-- **Produced canvas-loop docs.** `canvas-loop/facts/PRODUCE.md:3-6`: docs are
+- **Produced dapple docs.** `dapple/facts/PRODUCE.md:3-6`: docs are
   produced from the facts base; step 6 (`PRODUCE.md:45-46`) runs
   `facts.test.ts` and `facts-coverage.test.ts`; step 7 is a model fidelity
   pass for wording edits.
@@ -191,20 +191,20 @@ under 20 together. The Apple apps have comments only.
 ### Track 2 — Sweep by area
 
 - **What.** `pnpm american-spelling apply <area>`, one commit per area:
-  (1) canvas-loop; (2) beebox; (3) ios-app and mac-app (comments only);
+  (1) dapple; (2) beebox; (3) ios-app and mac-app (comments only);
   (4) bin, workstreams-app, browse, schedules, dev, site, personal-vibe-check,
   `.claude`, root files; (5) issues and research. Then regenerate every
   generated artifact after the last source edit.
 - **Why.** Each area has its own checks; a failure points at one commit.
 - **Direction.**
-  - canvas-loop: the paint example's `colour` param and its replay events
+  - dapple: the paint example's `colour` param and its replay events
     change together; replay verified through the normal entry point (`pnpm cli
     run src/examples/paint-tea.ts`). Facts and produced docs get the same map,
     so each produced passage stays the fact's text with the same substitutions
     (`PRODUCE.md` step 5); step 6's tests run; step 7's model fidelity pass is
     replaced by a mechanical check: applying the map to the pre-sweep produced
-    docs gives the post-sweep docs. Then rebuild `dev/canvas-loop.html` and
-    `dev/canvas-loop-examples.html`.
+    docs gives the post-sweep docs. Then rebuild `dev/dapple.html` and
+    `dev/dapple-examples.html`.
   - beebox: `git mv beebox/src/shared/css-colour.ts beebox/src/shared/css-color.ts`;
     the map rewrites its 3 importers (`beebox/src/core/card-lint/core/symbol.ts`,
     `beebox/src/frontend/src/components/ui/CardMark.tsx`,
@@ -217,7 +217,7 @@ under 20 together. The Apple apps have comments only.
     moved path, and confirm no live link still names the old slug or path
     (kept literals aside).
 - **Vocabulary lock-ins.** `css-color.ts`, `isCssColor`, `CSS_COLOR_FORMS`;
-  audit id `card-symbol-colors`; rule id `about-cards.symbol-colors`; canvas-loop
+  audit id `card-symbol-colors`; rule id `about-cards.symbol-colors`; dapple
   facts ids `color-variation-*`, `color-tips-wash`, `effects-blur-color`;
   paint param `color`.
 - **Depends on.**
@@ -229,7 +229,7 @@ under 20 together. The Apple apps have comments only.
     three files above. Run.
   - Kept literals found by a review of blockquotes, quotation marks and
     backticked path-like tokens across the hits: listed in `KEPT_LITERALS`.
-- **First implementation chunk.** canvas-loop pass with `pnpm typecheck`,
+- **First implementation chunk.** dapple pass with `pnpm typecheck`,
   `pnpm lint`, `pnpm test` (GPU through its script) and the replay check.
 
 ### Track 3 — Check on
@@ -280,7 +280,7 @@ None. No data changes shape, and the word list is decided.
 | Case slip (`Colour` → `color`) | yes | case rule; mixed case reported | clear |
 | Rewrite inside a URL, base64 or kept literal | yes | masked spans | clear |
 | Writer edits a binary, symlink, LFS pointer or lockfile | no | file filter in `writableFiles`/`readText` | silent if wrong; verified by pixel/binary goldens staying byte-identical and `git diff --stat` showing text files only |
-| Negative fixture made valid by the rewrite | existing canvas-loop tests | kept literals | clear (test fails) |
+| Negative fixture made valid by the rewrite | existing dapple tests | kept literals | clear (test fails) |
 | Paint replay param name and declaration diverge | replay run | renamed together | clear (replay error) |
 | Old worktree appends history under `card-symbol-colours` after merge | no | none | silent: a second history under the old key. Accepted as rare: one audit, run by hand; the new key carries all rows |
 | Changed heading leaves a link to the old slug | no tool | Track 2 heading list and grep | clear once checked |
@@ -290,8 +290,8 @@ None. No data changes shape, and the word list is decided.
 ## Agent-flow / user-flow edge cases
 
 **Walk 1: a box agent writes a figure after deploy (the trigger).**
-1. The agent opens the packaged `node_modules/beebox/box-docs/canvas-loop-*.md`
-   (`guidance-surfaces.ts:114`), built from `canvas-loop/docs`.
+1. The agent opens the packaged `node_modules/beebox/box-docs/dapple-*.md`
+   (`guidance-surfaces.ts:114`), built from `dapple/docs`.
 2. The docs and examples say color, center, gray; the guide says "a symbol's
    colors" (`guide.md:265`).
 3. Nothing in the box enforces spelling (human ruling). Way out: the figure is
@@ -322,7 +322,7 @@ commit passes.
 
 - The doubled-L family, catalogue, analogue, acknowledgement, judgement,
   dialogue, analyses (human rulings; analyses is the American plural noun).
-  So canvas-loop's pointer-up `cancelled`, ACKNOWLEDGEMENTS.md, and issue and
+  So dapple's pointer-up `cancelled`, ACKNOWLEDGEMENTS.md, and issue and
   plan filenames tied to commit trailers keep their names.
 - Git history, commit messages, box git history: immutable.
 - Box-authored content: not rewritten (human ruling).
@@ -355,7 +355,7 @@ change spelling only.
 ## Implementation order
 
 1. Track 1 with this plan.
-2. Track 2 area commits (canvas-loop, beebox, Apple comments, tooling and
+2. Track 2 area commits (dapple, beebox, Apple comments, tooling and
    small packages, issues and research).
 3. Regenerate the dev bundles, the talk preview and the doc graphs.
 4. Track 3: hook line and `AGENTS.md` line.
@@ -363,20 +363,20 @@ change spelling only.
 
 ## Rollout shape
 
-- Per area: canvas-loop `pnpm typecheck && pnpm lint && pnpm test`; beebox
+- Per area: dapple `pnpm typecheck && pnpm lint && pnpm test`; beebox
   `pnpm typecheck`, `pnpm lint`, `pnpm layout-check`, `pnpm doc-check`,
   change-selected tests; root `pnpm typecheck`, `pnpm lint:bin`, `pnpm test`;
   iOS/mac comment-only changes need no build.
 - Final: `pnpm american-spelling inventory` reports zero hits; a headless
-  canvas-loop map frame (`pnpm cli run ../scratch/map/street-tea.ts --frames 3
+  dapple map frame (`pnpm cli run ../scratch/map/street-tea.ts --frames 3
   --seed 42`) is byte-identical to the pre-sweep frames; pixel and binary
   goldens are unchanged (`git diff --stat` lists text files only).
 - No data changes shape, so there is no migration.
 - **Implementation record (2026-11-29).** Commits by area: tooling with this
-  plan, canvas-loop, beebox, Apple comments, tooling and small packages,
+  plan, dapple, beebox, Apple comments, tooling and small packages,
   issues and research, then the doc graphs, hook and guidance line. The sweep
   and its tests turned up kept literals the inventory had not listed: the
-  text-parity labels frozen in `canvas-loop/test/fixtures/scene-parity/`
+  text-parity labels frozen in `dapple/test/fixtures/scene-parity/`
   (a renamed label changed measured widths), the broken-shader fixture
   `px.colour`, the exact image prompt `dev/devprocess-talk/figures/tps.prompt.txt`,
   and agent-zero file and tool names in research. The full list with reasons

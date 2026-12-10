@@ -1,18 +1,18 @@
 /**
- * `bbx figure stills <card> [--check]`: build the tiles of a canvas-loop
+ * `bbx figure stills <card> [--check]`: build the tiles of a dapple
  * figure's stills into the box's cache, `_tmp/figure-stills/<fingerprint>/`
  * (`core/figure-stills-cache.ts`). The entry is type-checked and compiled
  * as `bbx figure run` does; the fingerprint is of the bytes that compile
- * read. A published set is never rebuilt. Otherwise canvas-loop's
+ * read. A published set is never rebuilt. Otherwise dapple's
  * `buildStills` runs in a guarded child (stills-one.ts) into a private
  * `staging-<uuid>/`, which one rename publishes. `--check` builds nothing:
  * it prints the fingerprint and each declared still's state.
  *
- * Plan: plan:canvas-loop-tiles, Track 3.
+ * Plan: plan:dapple-tiles, Track 3.
  */
 import { Command } from "commander";
 import { randomUUID } from "node:crypto";
-import { readStillManifest, STILL_MANIFEST, stillTileFiles, type BuiltStill } from "@ianbicking/canvas-loop";
+import { readStillManifest, STILL_MANIFEST, stillTileFiles, type BuiltStill } from "@ianb/dapple";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
 import { publishStills, STILLS_CACHE, StillsCacheError, readPublishedStills, stillsFingerprint, stillsSetPath } from "../../../core/figure-stills-cache.js";
@@ -187,7 +187,7 @@ function reportStills(result: FigureStillsResult): void {
 const DEFAULT_TIMEOUT_MS = 1_800_000;
 
 export const figureStillsCommand = new Command("stills")
-  .description("Build the tiled images of a canvas-loop figure's stills (its `stills` export) into _tmp/figure-stills/<fingerprint>/, keyed by the exact code and image bytes; the browser shows them under the canvas until the code changes. --check builds nothing and reports each still")
+  .description("Build the tiled images of a dapple figure's stills (its `stills` export) into _tmp/figure-stills/<fingerprint>/, keyed by the exact code and image bytes; the browser shows them under the canvas until the code changes. --check builds nothing and reports each still")
   .argument("<card>", "Figure card path (box-relative)")
   .option("--check", "Print the fingerprint and, for each declared still, built, live only (with why) or not built; exit non-zero unless the set is built and whole")
   .option("--timeout <ms>", "Stop the build after this many milliseconds", String(DEFAULT_TIMEOUT_MS))

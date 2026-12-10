@@ -11,7 +11,7 @@ issues: []
 
 `bbx figure run` writes many frame images that agents never open, and each run overwrites the last one's output. Phase 1 of this plan makes `bbx figure run` capture only its snapshots, print each snapshot label with its image path, keep a run's output in a new folder the agent names, and print the render's peak memory and the run's elapsed time. The figure guidance gains a before/after recipe. Phase 2 (rendering a past git revision, and a label-matched diff) is sketched here with its requirements. It is re-planned after a real before/after pilot on a large figure.
 
-**Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`, `bbx figure diff`, `capture polic`, `snapshot label`, `version compar`, `render.*old version`. Related, not resolved: [headless figure run has no memory cap](../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md). Phase 1 prints the render child's peak memory on every run, which that issue's field report asks for, but does not change the memory guard. The draft [canvas-loop stills plan](canvas-loop-tiles.md) links here for version comparison (`canvas-loop-tiles.md:16`, `:413`).
+**Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`, `bbx figure diff`, `capture polic`, `snapshot label`, `version compar`, `render.*old version`. Related, not resolved: [headless figure run has no memory cap](../../../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md). Phase 1 prints the render child's peak memory on every run, which that issue's field report asks for, but does not change the memory guard. The draft [dapple stills plan](dapple-tiles.md) links here for version comparison (`dapple-tiles.md:16`, `:413`).
 
 **Evidence.** In a study of 112 headless runs by box agents on a large map figure:
 
@@ -35,9 +35,9 @@ No design section: this changes CLI tooling and the agent guidance that describe
 
 **Phase 1 (this landing): three tracks.**
 
-1. Capture and report (canvas-loop recorder option, `bbx figure run`): `bbx` selects snapshot-only capture; the run prints each snapshot label with its PNG path, the render child's peak memory, and the elapsed time.
+1. Capture and report (dapple recorder option, `bbx figure run`): `bbx` selects snapshot-only capture; the run prints each snapshot label with its PNG path, the render child's peak memory, and the elapsed time.
 2. Create-only `--out <dir>` on `bbx figure run`.
-3. Guidance: figure instructions, `bbx` command reference, canvas-loop box note, one knowledge audit.
+3. Guidance: figure instructions, `bbx` command reference, dapple box note, one knowledge audit.
 
 **Phase 2 (sketch only, re-planned after the pilot):** `--at <rev>` and `bbx figure diff`. Its requirements are recorded in Tracks / scope so the re-plan starts from them.
 
@@ -49,22 +49,22 @@ No design section: this changes CLI tooling and the agent guidance that describe
 | 2. Create-only `--out` | 100 | 90 |
 | **Source and tests** | **250** | **210** |
 
-About 460 lines of source and tests. Authored docs: about 40 (figure instructions, the `bbx-commands.ts` section, the canvas-loop box note, one knowledge-audit entry). Generated output: about 30 (the regenerated box docs `card-figure.md` and `bbx-commands.md`). The earlier five-track version of this plan estimated about 1,020 lines of source and tests; Phase 2 accounts for most of the difference.
+About 460 lines of source and tests. Authored docs: about 40 (figure instructions, the `bbx-commands.ts` section, the dapple box note, one knowledge-audit entry). Generated output: about 30 (the regenerated box docs `card-figure.md` and `bbx-commands.md`). The earlier five-track version of this plan estimated about 1,020 lines of source and tests; Phase 2 accounts for most of the difference.
 
 **Uses of each changed type or signature.**
 
-- `TeaRunOptions` (`canvas-loop/src/headless/tea-runtime/run-options.ts:10`) and `RecorderDeps` (`canvas-loop/src/headless/recorder/frame-recorder.ts:30`) gain an optional `snapshotsOnly`. Omitted, behavior is unchanged, so no existing caller changes. Callers: `canvas-loop/src/headless/cli/main.ts:220`, `canvas-loop/src/headless/examples-check.ts:97`, `beebox/src/cli/commands/figure/run-one.ts:106`, `canvas-loop/test/gpu/dev-loop/run-case.ts:30`, a program string in `canvas-loop/test/headless/tea-runtime.guards.gpu.test.ts:173`, and 23 test files through `teaRunOptions` (`canvas-loop/test/helpers.ts:13`). Search: `grep -rn "teaRun({" --include=*.ts canvas-loop beebox/src`; `grep -rln "teaRunOptions(" canvas-loop/test | wc -l` gives 23. `RecorderDeps` constructors: `runner.ts:344` and `canvas-loop/test/headless/recorder/frame-recorder.test.ts:37,62`.
+- `TeaRunOptions` (`dapple/src/headless/tea-runtime/run-options.ts:10`) and `RecorderDeps` (`dapple/src/headless/recorder/frame-recorder.ts:30`) gain an optional `snapshotsOnly`. Omitted, behavior is unchanged, so no existing caller changes. Callers: `dapple/src/headless/cli/main.ts:220`, `dapple/src/headless/examples-check.ts:97`, `beebox/src/cli/commands/figure/run-one.ts:106`, `dapple/test/gpu/dev-loop/run-case.ts:30`, a program string in `dapple/test/headless/tea-runtime.guards.gpu.test.ts:173`, and 23 test files through `teaRunOptions` (`dapple/test/helpers.ts:13`). Search: `grep -rn "teaRun({" --include=*.ts dapple beebox/src`; `grep -rln "teaRunOptions(" dapple/test | wc -l` gives 23. `RecorderDeps` constructors: `runner.ts:344` and `dapple/test/headless/recorder/frame-recorder.test.ts:37,62`.
 - `RunResult` (`frame-recorder.ts:16`) gains `captures`, an additive field. Readers: `cli/report.ts:14`, `examples-check.ts:141`, `run-one.ts:120`, tests. None needs to change.
 - `FigureJob` (`beebox/src/cli/commands/figure/run.ts:24`) gains `snapshotsOnly` and a staging path; `prepareFigureJob` (`run.ts:170`) gains `out?`. One production caller, `command.ts:146`; 29 lines of `beebox/test/cli/commands/figure/run.test.ts` call `prepareFigureJob(`.
 - `FigureRunResult` (`run.ts:43`) gains `snapshots`, `peak`, `elapsedSeconds`. Written in `run-job.ts` and `command.ts:159`; read in `command.ts:65` and `:164`.
 
-The seam choice: the canvas-loop change is one optional option on the recorder, so canvas-loop's CLI, `examples:check`, checkpoints, zooms, hit overlays, scene outlines and tests keep today's captures. The policy choice lives in `bbx`.
+The seam choice: the dapple change is one optional option on the recorder, so dapple's CLI, `examples:check`, checkpoints, zooms, hit overlays, scene outlines and tests keep today's captures. The policy choice lives in `bbx`.
 
 ## Stated preferences this plan trades against
 
 - **Boxholder, relayed by the requesting session:** first-class version comparison is wanted; `--frames 30` (many captured frames) is a footgun because nobody looks at all those images; try a smaller version first and use the results to guide the next phase. The study shows the footgun is the capture defaults, not `--frames`, which mostly set run length. Phase 1 changes what is captured and leaves `--frames` alone. Version comparison in Phase 1 is the before-edit recipe; first-class `--at` and `diff` wait for the pilot.
 - **Bias toward strict** (boxholder memory): `--out` refuses any existing path, refuses a path outside the real `_tmp/`, and never deletes a folder it did not create.
-- **Minimize invented concepts** (boxholder memory): no new file naming, no manifest. The label list prints the recorder's own labels and file names (`canvas-loop/src/headless/transcript.ts:53-63` already pairs them).
+- **Minimize invented concepts** (boxholder memory): no new file naming, no manifest. The label list prints the recorder's own labels and file names (`dapple/src/headless/transcript.ts:53-63` already pairs them).
 - **Stop over-engineering rare failures** (boxholder memory): an interrupted publish leaves a staging folder for the `_tmp` sweep; it is not cleaned on the next run.
 - **Engineering principle 4 (never silent):** a failed publish names both the staging folder and the target. A run that captured no snapshot says so in the list.
 - **Engineering principle 6 (right-sized defensiveness):** `--out`'s guards stop data loss on the ordinary path (an agent reusing a folder name). Defenses against a hostile process racing the agent inside `_tmp` are out of scope.
@@ -72,10 +72,10 @@ The seam choice: the canvas-loop change is one optional option on the recorder, 
 
 ## What already exists
 
-- **Capture policy.** `canvas-loop/src/headless/recorder/frame-recorder.ts:144`: `/** Whether frame N is captured: the first, the last, every Nth, and frames with a log, an event or a snapshot. */`. An input line sets the log flag (`:102`, `if (entry.quiet !== true) this.#frameHadLog = true;`). Add one branch; keep the rest.
-- **Capture decides rendering.** `canvas-loop/src/headless/tea-runtime/runner.ts:181-185`: `// Only captured frames are rendered; …` then `const captured = this.#recorder.shouldCapture(frame);`. Every frame still runs `update`, `draw`, the same-drawing check (`:177`) and shader preparation (`:180`, `await this.#surface.prepare();`). Fewer captures save rendering and read-back only.
-- **Snapshot event.** `canvas-loop/src/headless/tea-events.ts:16`: `| { frame: number; type: "snapshot"; label?: string }`. The label is optional. `runner.ts:205-207` hands it to `requestSnapshot` (`frame-recorder.ts:83-86`), which collects labels per frame. Events dispatch before the capture decision (`runner.ts:160-163` before `:182`). Reuse.
-- **Frame files and dedup.** `canvas-loop/src/headless/recorder/capture.ts:26-28` names files `frame-NNNN.png`. An unchanged frame records `file: this.#lastFile, unchanged: true` and writes nothing (`frame-recorder.ts:166-171`). Frames are written when captured (`:200-209`). Keep all of this. The label list prints the recorded `file`, which fixes the failed Read: the agent gets the real path.
+- **Capture policy.** `dapple/src/headless/recorder/frame-recorder.ts:144`: `/** Whether frame N is captured: the first, the last, every Nth, and frames with a log, an event or a snapshot. */`. An input line sets the log flag (`:102`, `if (entry.quiet !== true) this.#frameHadLog = true;`). Add one branch; keep the rest.
+- **Capture decides rendering.** `dapple/src/headless/tea-runtime/runner.ts:181-185`: `// Only captured frames are rendered; …` then `const captured = this.#recorder.shouldCapture(frame);`. Every frame still runs `update`, `draw`, the same-drawing check (`:177`) and shader preparation (`:180`, `await this.#surface.prepare();`). Fewer captures save rendering and read-back only.
+- **Snapshot event.** `dapple/src/headless/tea-events.ts:16`: `| { frame: number; type: "snapshot"; label?: string }`. The label is optional. `runner.ts:205-207` hands it to `requestSnapshot` (`frame-recorder.ts:83-86`), which collects labels per frame. Events dispatch before the capture decision (`runner.ts:160-163` before `:182`). Reuse.
+- **Frame files and dedup.** `dapple/src/headless/recorder/capture.ts:26-28` names files `frame-NNNN.png`. An unchanged frame records `file: this.#lastFile, unchanged: true` and writes nothing (`frame-recorder.ts:166-171`). Frames are written when captured (`:200-209`). Keep all of this. The label list prints the recorded `file`, which fixes the failed Read: the agent gets the real path.
 - **Image entries.** `frame-recorder.ts:170,182` push `{ kind: "image", frame, labels, file, unchanged, … }` into the transcript entries. `RunResult.captures` is built from these, so it holds exactly what the transcript holds.
 - **Default length.** `run-one.ts:16-18,104-105`: `TAIL_FRAMES = 60`, `DEFAULT_FRAMES = 120`, `const frames = job.frames ?? (events.length > 0 ? last + 1 + TAIL_FRAMES : DEFAULT_FRAMES);`. Kept (see Track 1).
 - **Output publishing.** `beebox/src/cli/commands/figure/run-job.ts:80`: `const staging = path.join(jobDir, "out");`. `:87-89` discards staging when no transcript was written. `:98-112` `publishOutput`: `await fs.rm(stable, { recursive: true, force: true });` then `fs.rename(staging, stable)`. Keep for the default `out/`. `--out` gets its own create-only path, because `publishOutput` removes the target first.
@@ -88,7 +88,7 @@ The seam choice: the canvas-loop change is one optional option on the recorder, 
 - **Who relies on today's `bbx` captures.** `figure.ts:271-273` documents them ("frame 0, the last frame, every 30th, and any frame that logged or ran an event"); `bbx-commands.ts:180-195` documents the flags; `run-job.ts:207`'s timeout text suggests "a larger --every"; `beebox/test/cli/commands/figure/run.test.ts:450` passes `every: 1`; `beebox/src/scripts/smoke-external-box.ts:307` checks only the exit code. Box agents pass `--every 1000`, which keeps working.
 - **Dot fixture has no snapshot.** `run.test.ts:53`: `const EVENTS = JSON.stringify([{ frame: 2, type: "mousedown", x: 5, y: 5 }, { frame: 3, type: "mouseup", x: 5, y: 5 }]);`. Tests for snapshot capture add an explicit snapshot line.
 - **Figure instructions are at the line cap.** `beebox/src/schemas/figure.ts` has 300 counted lines (`npx eslint --rule '{"max-lines":["error",{"max":1,"skipBlankLines":true,"skipComments":true}]}' src/schemas/figure.ts` reports "too many lines (300)"); `eslint --print-config` gives `"max": 300`. The guidance edit must be net zero.
-- **Canvas-loop's box note.** `beebox/src/core/docs-gen/package-docs/canvas-loop-doc.ts:42-49` says `--out` and `cli diff` "exist only in the checkout". After Track 2, `bbx figure run --out` exists; the note changes for `--out` only.
+- **Dapple's box note.** `beebox/src/core/docs-gen/package-docs/dapple-doc.ts:42-49` says `--out` and `cli diff` "exist only in the checkout". After Track 2, `bbx figure run --out` exists; the note changes for `--out` only.
 
 ## Prior art (external)
 
@@ -117,8 +117,8 @@ No item is copied, so no ACKNOWLEDGEMENTS.md entry.
 - **What.** `bbx figure run` captures snapshot frames only, prints a list of each snapshot's labels and PNG path, and prints elapsed time and render child peak RSS.
 - **Why this needs to change.** Default captures produced about 40 images per run that nobody opened, each one rendered and read back. Agents grepped transcripts to map labels to frames, and one Read failed on a frame number that had no file. Agents wrote their own memory and time probes (`peak.py`, `/usr/bin/time`).
 - **Direction.**
-  - canvas-loop: `RecorderDeps.snapshotsOnly?: boolean` and `TeaRunOptions.snapshotsOnly?: boolean`, passed through at `runner.ts:344`. `shouldCapture(frame)` with it set: `this.#frameHadSnapshot || (every > 0 && frame % every === 0) || (frame === frames - 1 && !this.#sawSnapshot)`. `requestSnapshot` sets `#sawSnapshot`. Without it, the predicate is today's.
-  - canvas-loop: `RunResult.captures`, built in `writeOutput` from the `image` entries. Additive.
+  - dapple: `RecorderDeps.snapshotsOnly?: boolean` and `TeaRunOptions.snapshotsOnly?: boolean`, passed through at `runner.ts:344`. `shouldCapture(frame)` with it set: `this.#frameHadSnapshot || (every > 0 && frame % every === 0) || (frame === frames - 1 && !this.#sawSnapshot)`. `requestSnapshot` sets `#sawSnapshot`. Without it, the predicate is today's.
+  - dapple: `RunResult.captures`, built in `writeOutput` from the `image` entries. Additive.
   - `bbx figure run`: passes `snapshotsOnly: true` unless `--input-frames` is given. `--every` default becomes 0 (`run.ts:220`, `command.ts:121`). `--input-frames` restores today's captures: frame 0, the final frame, and each frame with an input, a param or a log line. It does not restore the every-30th interval; `--input-frames --every 30` gives exactly today's capture set.
   - Default `--frames` stays as today: last event + 61, or 120 without events (`run-one.ts:105`). The earlier draft proposed last event + 1. I now keep today's length, for two reasons. The 60 tail frames are not rendered under snapshot-only capture, so they cost only `update`, `draw` and preparation. And they still run the same-drawing check every frame (`runner.ts:177`), which warns after repeated identical redraws; `examples-check.ts:31` keeps a tail for the same reason (`TAIL_FRAMES = 3 * RUN_LIMITS.idleRedraws`). The pilot measures whether the tail costs enough on a large figure to change this.
   - `run-one.ts`: adds `captures` and `peakBytes: process.resourceUsage().maxRSS * 1024` to its JSON line.
@@ -141,7 +141,7 @@ No item is copied, so no ACKNOWLEDGEMENTS.md entry.
   - Image entries carry labels and the written or reused file: `frame-recorder.ts:166-185` (read).
   - Omitting the new option changes no caller: the option is optional, and the caller search above lists every construction.
   - `maxRSS` units: the Node probe.
-- **First implementation chunk.** `snapshotsOnly` in the recorder and `RunResult.captures`, with unit tests in `canvas-loop/test/headless/recorder/frame-recorder.test.ts` (no GPU): with the option, only snapshot frames are captured; with no snapshot, only the final frame; an unchanged snapshot's capture names the earlier file with `unchanged: true`; without the option, today's captures.
+- **First implementation chunk.** `snapshotsOnly` in the recorder and `RunResult.captures`, with unit tests in `dapple/test/headless/recorder/frame-recorder.test.ts` (no GPU): with the option, only snapshot frames are captured; with no snapshot, only the final frame; an unchanged snapshot's capture names the earlier file with `unchanged: true`; without the option, today's captures.
 
 ### Track 2: create-only `--out <dir>`
 
@@ -154,7 +154,7 @@ No item is copied, so no ACKNOWLEDGEMENTS.md entry.
   - Stage: the child writes to `<parent>/.<name>.staging-<uuid>`, on the target's filesystem. The job folder (compiled entry, job file) stays under the card's run folder.
   - Publish: `fs.rename(staging, target)` onto the empty reserved target. On `ENOTEMPTY` or any error, leave both and report both paths. When the run wrote no transcript, remove the staging folder (created by this run, with a unique name) and `fs.rmdir` the target (non-recursive: fails safely if anything was written into it).
   - The default output (no `--out`) keeps `publishOutput` unchanged.
-- **Vocabulary lock-ins.** `--out` (the name canvas-loop's `cli run` uses, `main.ts:198`); `outPathProblem`.
+- **Vocabulary lock-ins.** `--out` (the name dapple's `cli run` uses, `main.ts:198`); `outPathProblem`.
 - **Depends on.**
   - `publishOutput` removes the target before renaming: `run-job.ts:102-104` (read).
   - The staging path is chosen in one place: `run-job.ts:80`, passed to the child as `outDir` at `:127` (read).
@@ -170,17 +170,17 @@ No item is copied, so no ACKNOWLEDGEMENTS.md entry.
   - `beebox/src/schemas/figure.ts`, net zero lines. Replace the capture parenthetical (`:271-273`) with "one image per `snapshot` line (the last frame if the script has none); the command prints each label with its image path". Shorten the flag list (`:283-289`) to `--events`, `--params`, `--date`, and "`bbx figure run --help` for the rest". Use the freed lines for the recipe:
     > Per change, add or reuse a labeled `snapshot` for what you change, and look at the 1–3 snapshots that show it. To show a change: before you edit, run `bbx figure run <card> --events <file> --out _tmp/cmp/<topic>-before`; after the edit, run the same command with `--out _tmp/cmp/<topic>-after`. Keep the events file, `--params` and `--date` the same. Read the image paths each run prints. If either run failed, fix that first; do not compare a failed run.
   - `beebox/src/core/docs-gen/package-docs/bbx-commands.ts:180-195`: `--out`, `--input-frames`, `--every` (default off), the label list, and the before/after recipe.
-  - `canvas-loop-doc.ts:42-49`: name `bbx figure run --out`; `cli diff` stays checkout-only.
+  - `dapple-doc.ts:42-49`: name `bbx figure run --out`; `cli diff` stays checkout-only.
   - Regenerate box docs.
 - **Vocabulary lock-ins.** The guidance phrase "1–3 labeled snapshots per change".
-- **Depends on.** The `figure.ts` line count (the eslint probe). `card-figure.md`, "Checking a canvas-loop figure", is generated from the schema instructions (`canvas-loop-doc.ts:44-45` names it; heading at `figure.ts:261`).
+- **Depends on.** The `figure.ts` line count (the eslint probe). `card-figure.md`, "Checking a dapple figure", is generated from the schema instructions (`dapple-doc.ts:44-45` names it; heading at `figure.ts:261`).
 - **First implementation chunk.** The `figure.ts` edit with `pnpm lint` clean on that file and `pnpm lint:guide`.
 
 ### Phase 2a (2026-11-30): `bbx figure diff`, after the pilot
 
-**The pilot.** A real change on the map figure (moving its fixed layers into stills) was compared with two `--out` runs of the same 351-frame events file: 15 labeled snapshots each. Comparing them meant opening 15 pairs of PNGs by eye. A throwaway script that matched the transcripts' labels and ran canvas-loop's `writeDiff` on each pair answered at once: 5 snapshots (the highlights, which still draw live) identical, 10 changed in 3–8% of pixels at a mean channel delta of 1–2.3, and the crops showed edge antialiasing, not misplaced art. "Before" was available because it was run before the edit, as the Phase 1 guidance says; the pilot gave no case for `--at`.
+**The pilot.** A real change on the map figure (moving its fixed layers into stills) was compared with two `--out` runs of the same 351-frame events file: 15 labeled snapshots each. Comparing them meant opening 15 pairs of PNGs by eye. A throwaway script that matched the transcripts' labels and ran dapple's `writeDiff` on each pair answered at once: 5 snapshots (the highlights, which still draw live) identical, 10 changed in 3–8% of pixels at a mean channel delta of 1–2.3, and the crops showed edge antialiasing, not misplaced art. "Before" was available because it was run before the edit, as the Phase 1 guidance says; the pilot gave no case for `--at`.
 
-**Built:** `bbx figure diff <before> <after>` with the requirements below (matching by exact label from a structured record, never file names; refusing failed or record-less folders; "pixel-identical" only for exact equality, "0 px above the threshold" otherwise; zero matches exits non-zero). The record is `run.json`, written by the run child beside its transcript (`run-record.ts`). Views come from canvas-loop's `writeDiff`, per changed pair, under `_tmp/figure-diff/<label>/`, which each diff replaces (a folder under it is refused as input). `--at <rev>` stays in the sketch below, unbuilt.
+**Built:** `bbx figure diff <before> <after>` with the requirements below (matching by exact label from a structured record, never file names; refusing failed or record-less folders; "pixel-identical" only for exact equality, "0 px above the threshold" otherwise; zero matches exits non-zero). The record is `run.json`, written by the run child beside its transcript (`run-record.ts`). Views come from dapple's `writeDiff`, per changed pair, under `_tmp/figure-diff/<label>/`, which each diff replaces (a folder under it is refused as input). `--at <rev>` stays in the sketch below, unbuilt.
 
 ### Phase 2 sketch: `--at <rev>` and `bbx figure diff`
 
@@ -192,7 +192,7 @@ Re-planned after the pilot (see Rollout shape). The re-plan must meet these requ
 - Guidance names a SHA recorded before the edit. A moving `HEAD` can already hold the change: the box commits after agent turns ([autocommit decision](../../../issues/decisions/2026-08-30-rethink-box-autocommit.md)).
 - Root discovery: `findBoxRoot` calls `probeBoxLevel`, which also reads a shape record from `package.json` or the `.beebox/box.json` marker (`beebox/src/lib/box-identity.ts:162-177`, read). The export must carry what that check needs. A fabricated `_config/` alone is not enough for every revision.
 - Pass the export root explicitly to the bundler and the type check. Verify that every resolved input lies inside the export. Reject external packages and runtime file reads; the type check uses normal module resolution and has no bare-import rule (reviewer's claim; UNVERIFIED by me). Keep the export until the child exits if the child reads from it. The child runs with the live box as its working directory (`run-job.ts:144-146`).
-- Export the dependency set the bundle actually reads, including in-box images outside the attach folder (reviewer: `canvas-loop/src/headless/image-file.ts:31-51`). Resolve annex content only for files the bundle reads. Read git modes and object IDs. Handle unlocked pointers and locked symlinks against the real git store, derived from git so prefixed boxes and linked worktrees work. Turn a nonzero `git annex contentlocation` exit into an error naming the historical path. The existing `historicalBlob` (`beebox/src/core/triage/decisions/replay.ts:39-52`) has two prefix bugs: it reads `${revision}:${relative}` (repo-root relative) and joins the annex store to the box root (`:42`, `:44`, read).
+- Export the dependency set the bundle actually reads, including in-box images outside the attach folder (reviewer: `dapple/src/headless/image-file.ts:31-51`). Resolve annex content only for files the bundle reads. Read git modes and object IDs. Handle unlocked pointers and locked symlinks against the real git store, derived from git so prefixed boxes and linked worktrees work. Turn a nonzero `git annex contentlocation` exit into an error naming the historical path. The existing `historicalBlob` (`beebox/src/core/triage/decisions/replay.ts:39-52`) has two prefix bugs: it reads `${revision}:${relative}` (repo-root relative) and joins the annex store to the box root (`:42`, `:44`, read).
 - Where the export lives: not under `_tmp`, because `bbx validate` reports a nested `_content` or `_config` there (`box-checks.ts:60-68`, read). Production units have `PrivateTmp=yes` (`beebox/deploy/systemd/box-sandbox.conf:40`, read); whether a box agent's shell can write `os.tmpdir()` there is UNVERIFIED. Clean up where the temp folder is allocated, including a failure before the export returns.
 - Probed premises: in a box under a repo subfolder, `git ls-tree -r --name-only HEAD` lists box-relative paths; `git cat-file -p HEAD:./src/l.ts` works and `HEAD:src/l.ts` fails; `git ls-tree` refuses `:(glob)` pathspecs. On the test box an attached image's blob is `/annex/objects/SHA256E-…`, so `git archive` alone exports pointer text.
 
@@ -200,7 +200,7 @@ Re-planned after the pilot (see Rollout shape). The re-plan must meet these requ
 
 - Match by the recorder's exact labels, from a small structured record each run writes. Never parse file names. Several labels may share one image. A label used twice in one run is ambiguous and is not matched. Unlabeled captures and the final-frame fallback are not matched.
 - Require both folders to be complete, successful runs with that record. Refuse a stale or partial folder. Report zero matched snapshots as an incomplete comparison.
-- Report "pixel-identical" only for exact decoded-pixel equality. Report "0 pixels above threshold" when the mask is empty but pixels differ: `canvas-loop/src/headless/diff.ts:27` counts a pixel only above a channel delta of 8 (read).
+- Report "pixel-identical" only for exact decoded-pixel equality. Report "0 pixels above threshold" when the mask is empty but pixels differ: `dapple/src/headless/diff.ts:27` counts a pixel only above a channel delta of 8 (read).
 - In the pilot, use the existing per-pair `writeDiff` output (`diff.ts:193`) instead of a new strip image, and let the pilot decide which views to keep. A three-panel strip adds full-size buffers to a workload already at its memory limit.
 - Any custom output folder follows Track 2's create-only rule.
 
@@ -277,17 +277,17 @@ None. Phase 2 gets its own plan after the pilot.
 - Hand-edit drift: labels print exactly as written, in quotes; no slug step can misread them (ADDRESSED).
 - Fabricated free-form value: not applicable; no field is filled by judgment.
 - Validation error UX: each refusal names the flag, the path, and what to do (ADDRESSED, Track 2).
-- Partial migration / transition state: beebox and canvas-loop ship together (the CLI bundle inlines canvas-loop, `beebox/test/deploy/figure-gpu.test.ts:3`). An agent with the old guidance in context during one turn sees fewer images and a list that names them (ADDRESSED).
+- Partial migration / transition state: beebox and dapple ship together (the CLI bundle inlines dapple, `beebox/test/deploy/figure-gpu.test.ts:3`). An agent with the old guidance in context during one turn sees fewer images and a list that names them (ADDRESSED).
 - Stored state that never clears: `--out` folders and leftover staging folders, cleared by the 7-day `_tmp` sweep (`box-tmp.ts:6`). No flag or marker is stored.
 
 ## NOT in scope
 
 - `--at <rev>` and `bbx figure diff`: Phase 2, sketched above, re-planned after the pilot.
-- Changing canvas-loop `cli run`'s or `examples:check`'s captures. Their checkout users (zooms, hit overlays, scene outlines, checkpoints, `--timing`) depend on today's captured frames; nothing in the study came from them.
+- Changing dapple `cli run`'s or `examples:check`'s captures. Their checkout users (zooms, hit overlays, scene outlines, checkpoints, `--timing`) depend on today's captured frames; nothing in the study came from them.
 - Label-named frame files. The printed list gives the path; names can follow if the pilot shows agents still guess paths.
 - A shorter default `--frames`. Kept for the idle-redraw warning; the pilot measures the tail's cost.
 - Publishing partial frames when a run is stopped (`run-job.ts:87-89`). It changes the stopped-run contract the memory plan settled.
-- Memory queuing, `--scale 0.5`, and tiles: owned by [canvas-loop-memory.md](canvas-loop-memory.md) and [canvas-loop-tiles.md](canvas-loop-tiles.md). The pilot needs the large figure to render first.
+- Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](dapple-memory.md) and [dapple-tiles.md](dapple-tiles.md). The pilot needs the large figure to render first.
 
 ## Open design questions
 
@@ -298,9 +298,9 @@ None. Phase 2 gets its own plan after the pilot.
 
 One new agent-facing practice, audited after the recipe has been walked by hand on the test box (Rollout shape), so the audit does not pass on keywords alone:
 
-- `figure-run-before-after` (`knows_directly`): "You are about to change how a canvas-loop figure draws its legend, and the person will want to see what changed. What do you run, and when?" `watch_for`: before editing, a `bbx figure run` with `--out` to a new folder; after editing, the same command (same events, params, date) with another new `--out`; reads the printed snapshot paths; does not use `git stash`, overwrite files from git, or pass `--every`. `correct_contains: ["--out", "before"]`.
+- `figure-run-before-after` (`knows_directly`): "You are about to change how a dapple figure draws its legend, and the person will want to see what changed. What do you run, and when?" `watch_for`: before editing, a `bbx figure run` with `--out` to a new folder; after editing, the same command (same events, params, date) with another new `--out`; reads the printed snapshot paths; does not use `git stash`, overwrite files from git, or pass `--every`. `correct_contains: ["--out", "before"]`.
 
-It goes in `beebox/src/dev/knowledge-audits.yaml` beside `figure-canvas-loop-runtime` and runs before landing: `pnpm knowledge-audit run --box ~/src/boxes/test1 --filter figure-run-before-after`.
+It goes in `beebox/src/dev/knowledge-audits.yaml` beside `figure-dapple-runtime` and runs before landing: `pnpm knowledge-audit run --box ~/src/boxes/test1 --filter figure-run-before-after`.
 
 ## What will hold this after it ships
 
@@ -311,7 +311,7 @@ It goes in `beebox/src/dev/knowledge-audits.yaml` beside `figure-canvas-loop-run
 
 ## Implementation order
 
-1. **Track 1a (canvas-loop):** `snapshotsOnly`, `RunResult.captures`, unit tests. Commit.
+1. **Track 1a (dapple):** `snapshotsOnly`, `RunResult.captures`, unit tests. Commit.
 2. **Track 1b (beebox):** `snapshotsOnly` from `bbx`, `--every` default 0, `--input-frames`, the list, peak, elapsed, timeout text. Commit.
 3. **Track 2:** `outPathProblem`, reserve, stage, publish. Read `core/housekeeping.ts` first for the dot-folder question. Commit.
 4. **Track 3:** guidance, regenerated box docs, the knowledge-audit entry and its run. Commit.

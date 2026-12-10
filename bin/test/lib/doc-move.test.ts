@@ -116,7 +116,7 @@ Quoted syntax stays: \`[q](../bugs/b.md)\`.
 void test("A plan path named in prose follows a plan move", async (t) => {
   const files: Record<string, string> = {
     "beebox/docs/plans/s.md": "plan",
-    "canvas-loop/src/gallery/g/task.md": "Example for the sound plan (beebox/docs/plans/s.md): six strings.\n",
+    "dapple/src/gallery/g/task.md": "Example for the sound plan (beebox/docs/plans/s.md): six strings.\n",
     "beebox/docs/secrets.md": "Rationale: [`plans/s.md`](plans/s.md).\n",
     // Longer paths that start with the old one name other files.
     // A box-facing doc's paths name files inside a box.
@@ -131,7 +131,7 @@ void test("A plan path named in prose follows a plan move", async (t) => {
     exists: (rel) => rel in files,
   });
   t.check(p.files.map((f) => [f.path, f.content]), [
-    ["canvas-loop/src/gallery/g/task.md", "Example for the sound plan (beebox/docs/implemented-plans/s.md): six strings.\n"],
+    ["dapple/src/gallery/g/task.md", "Example for the sound plan (beebox/docs/implemented-plans/s.md): six strings.\n"],
     ["beebox/docs/secrets.md", "Rationale: [`implemented-plans/s.md`](implemented-plans/s.md).\n"],
   ]);
   t.check(p.notices, []);

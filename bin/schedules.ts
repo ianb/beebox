@@ -11,6 +11,7 @@
  *   tick                          one launchd firing: run everything due
  *   run <name> [--dry-run] [--force] [--replay <runId>]
  *   logs <name> [--run <id>]      a run's output
+ *   logs <run id>                 a run's output, found by its id alone
  *   handoff --title <t> --body @file|-      "there is work" (called BY `run`)
  *   alert --title <t> --message <m> [...]   the report (called BY a session)
  *   done [--run <id>]             "finished, nothing to say"
@@ -46,19 +47,18 @@ import {
   readHandoff,
   readScheduleState,
   readStoreState,
-  latestRunId,
   visibleAlerts,
 } from "./lib/schedules-store.js";
 import {
   isDue,
   isOverdue,
   nextDueAtMs,
-  readRunLog,
   refuseRunHere,
   replayRun,
   runSchedule,
 } from "./lib/schedules-runner.js";
 import { tick } from "./lib/schedules-tick.js";
+import { logsCommand } from "./lib/schedules-run-lookup.js";
 import { installTick, uninstallTick } from "./lib/schedules-launchd.js";
 import { formatFinding, lintSchedules } from "./lib/schedules-lint.js";
 import { flags, resolveContext, runnerDeps, type Context } from "./lib/schedules-cli-context.js";
@@ -94,6 +94,7 @@ const USAGE = `usage: bin/schedules <command>
                                   session on that run's stored handoff
                                   without running \`run\` again.
   logs <name> [--run <id>]        A run's log (latest run by default).
+  logs <run id>                   A run's log, found by its id alone.
   handoff --title <t> --body @file|-
                                   Called by a \`run\` script: there is work.
   alert --title <t> --message <m> [--details @file|-]
@@ -283,23 +284,7 @@ async function commandTick(context: Context): Promise<number> {
 }
 
 async function commandLogs(context: Context, args: string[]): Promise<number> {
-  const [name] = args;
-  if (name === undefined || name.startsWith("--")) {
-    process.stderr.write("schedules logs: needs a schedule name\n");
-    return 2;
-  }
-  const runId = flags(args).get("run") ?? (await latestRunId(context.storeRoot, name));
-  if (runId === null || runId === undefined || runId === "") {
-    process.stdout.write(`${name} has no recorded runs.\n`);
-    return 0;
-  }
-  const log = await readRunLog(context.storeRoot, { name, runId });
-  if (log === null) {
-    process.stderr.write(`schedules logs: no log for ${name} run ${runId}\n`);
-    return 1;
-  }
-  process.stdout.write(log.endsWith("\n") ? log : `${log}\n`);
-  return 0;
+  return logsCommand(context.storeRoot, { first: args[0], runFlag: flags(args).get("run") });
 }
 
 // ─── lint ─────────────────────────────────────────────────────────────────

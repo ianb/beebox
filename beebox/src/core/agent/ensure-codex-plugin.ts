@@ -46,12 +46,9 @@ const pluginListSchema = z.object({
     version: z.string(),
     source: z.looseObject({ path: z.string().optional() }),
   })),
-});
-const marketplaceListSchema = z.object({
-  marketplaces: z.array(z.looseObject({
-    name: z.string(),
-    marketplaceSource: z.looseObject({ source: z.string() }).optional(),
-  })),
+  // `--available`: plugins a registered marketplace offers but this home has
+  // not installed. Listed only when the marketplace root is readable.
+  available: z.array(z.looseObject({ pluginId: z.string() })),
 });
 const MARKETPLACE = "beebox";
 const PLUGIN_ID = "beebox-codex@beebox";
@@ -80,25 +77,38 @@ const runCodex: CodexCommand = async (args) => (await execFileAsync(codexBinaryP
  * - `unreadable` — the CLI refused to list. The usual cause is the dangling
  *   registration this module exists to heal, and it reports that by failing
  *   the list rather than by returning an empty one.
- * - `absent` — the CLI answered and we are simply not installed here.
+ * - `absent` — the CLI answered, and no usable `beebox` marketplace offers us.
+ * - `installable` — a usable `beebox` marketplace offers us, but we are not
+ *   installed here. Someone else's marketplace, still on disk, is one we can
+ *   install from; taking it over would only move the problem to them.
  * - `installed` — with the version and root it was installed from.
  */
 type PluginState =
   | { kind: "unreadable" }
   | { kind: "absent" }
+  | { kind: "installable" }
   | { kind: "installed"; version: string; path: string };
 
 async function readPluginState(run: CodexCommand): Promise<PluginState> {
   let stdout: string;
   try {
-    stdout = await run(["plugin", "list", "--json"]);
+    // `--marketplace` keeps this to our own entry. A bare `plugin list` also
+    // lists the account's remote plugins, and when its cached catalog is stale
+    // it downloads the whole catalog first (146 MB, 150 s on a laptop and about
+    // 100 s on the production host, measured 2026-12-09). Any Codex history
+    // read waits for this check, and on 2026-12-09 a send's chat lookup did
+    // one, so the download held a send's HTTP ack.
+    // Scoped, a broken marketplace that is not ours cannot fail this check.
+    stdout = await run(["plugin", "list", "--json", "--marketplace", MARKETPLACE, "--available"]);
   } catch (error) {
     console.warn("[codex-plugin] `codex plugin list` failed; re-registering the marketplace:", error);
     return { kind: "unreadable" };
   }
-  const found = pluginListSchema.parse(JSON.parse(stdout)).installed
-    .find((plugin) => plugin.pluginId === PLUGIN_ID);
-  if (found === undefined) return { kind: "absent" };
+  const listed = pluginListSchema.parse(JSON.parse(stdout));
+  const found = listed.installed.find((plugin) => plugin.pluginId === PLUGIN_ID);
+  if (found === undefined) {
+    return listed.available.some((plugin) => plugin.pluginId === PLUGIN_ID) ? { kind: "installable" } : { kind: "absent" };
+  }
   // Ours is installed from a local marketplace, so a pathless entry under our
   // id is a registration this module does not understand: treat it as
   // unreadable and re-register rather than trust or throw.
@@ -107,13 +117,6 @@ async function readPluginState(run: CodexCommand): Promise<PluginState> {
     return { kind: "unreadable" };
   }
   return { kind: "installed", version: found.version, path: found.source.path };
-}
-
-/** True when a `beebox` marketplace is registered and its root still exists. */
-async function marketplaceIsUsable(run: CodexCommand): Promise<boolean> {
-  const listed = marketplaceListSchema.parse(JSON.parse(await run(["plugin", "marketplace", "list", "--json"])));
-  const source = listed.marketplaces.find((candidate) => candidate.name === MARKETPLACE)?.marketplaceSource?.source;
-  return source !== undefined && existsSync(source);
 }
 
 /**
@@ -147,11 +150,11 @@ export async function installCodexPlugin(run: CodexCommand): Promise<void> {
       case "unreadable":
         await reregister(run);
         return;
+      case "installable":
+        await run(["plugin", "add", PLUGIN_ID, "--json"]);
+        return;
       case "absent":
-        // Someone else's marketplace, still on disk, is a marketplace we can
-        // install from — taking it over would only move the problem to them.
-        if (await marketplaceIsUsable(run)) await run(["plugin", "add", PLUGIN_ID, "--json"]);
-        else await reregister(run);
+        await reregister(run);
         return;
       case "installed":
         // Another checkout's registration is fine as long as it is still there

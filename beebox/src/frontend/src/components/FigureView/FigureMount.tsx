@@ -3,7 +3,7 @@
  *
  * A figure's compiled module default-exports a `(lib, mount, figure) =>
  * teardown` factory. This component lazily imports the runtime library
- * (p5/three/d3/canvas-loop), hands it to the factory along with a mount
+ * (p5/three/d3/dapple), hands it to the factory along with a mount
  * element and the figure context, and runs the returned teardown on unmount.
  * The lazy import keeps each runtime in its own Vite chunk and off the SSR
  * path (p5 touches `window` at import time).
@@ -12,10 +12,10 @@
 import { useEffect, useRef } from "react";
 import type { ViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import type { FigureParamDecl } from "../../lib/figure-params";
-import { wrapCanvasLoopLib, type FigureStills } from "../../lib/figure-canvas-loop";
+import { wrapDappleLib, type FigureStills } from "../../lib/figure-dapple";
 import type { ReportActivity } from "@core/chat/card-activity.js";
 
-export type FigureRuntime = "p5js" | "three" | "d3" | "canvas-loop";
+export type FigureRuntime = "p5js" | "three" | "d3" | "dapple";
 
 /**
  * Optional cleanup returned by a sketch — required for runtimes that hold
@@ -62,12 +62,12 @@ export type FigureSketch = (
  * becomes its own Vite chunk, loaded only when a figure of that runtime first
  * renders. p5 hands over its default-exported constructor; three and d3 hand
  * over their module namespace (`new lib.Scene()`, `lib.select(mount)`);
- * canvas-loop hands over its browser-API namespace (`lib.mountSketch(...)` —
+ * dapple hands over its browser-API namespace (`lib.mountSketch(...)` —
  * a linked workspace subpath Vite serves as source, see vite.config.ts
  * `optimizeDeps`) plus its stylesheet (real CSS import, not a runtime <style>,
  * so the prod CSP's style-src stays clean).
  */
-async function loadRuntimeLib(runtime: FigureRuntime, harness: CanvasLoopHarness): Promise<unknown> {
+async function loadRuntimeLib(runtime: FigureRuntime, harness: DappleHarness): Promise<unknown> {
   if (runtime === "p5js") {
     const mod = await import("p5");
     return mod.default;
@@ -75,24 +75,24 @@ async function loadRuntimeLib(runtime: FigureRuntime, harness: CanvasLoopHarness
   if (runtime === "three") {
     return import("three");
   }
-  if (runtime === "canvas-loop") {
-    await import("@ianbicking/canvas-loop/browser/figure.css");
+  if (runtime === "dapple") {
+    await import("@ianb/dapple/browser/figure.css");
     // attachSketch takes the device options mountSketch's wrapper drops; a box figure has no use for it.
-    const { attachSketch: _attachSketch, ...lib } = await import("@ianbicking/canvas-loop/browser");
-    // A dev build logs cost warnings (frames whose work passes canvas-loop's budgets); a deployed one does not.
-    return wrapCanvasLoopLib(lib, { ...harness, costWarnings: import.meta.env.DEV });
+    const { attachSketch: _attachSketch, ...lib } = await import("@ianb/dapple/browser");
+    // A dev build logs cost warnings (frames whose work passes dapple's budgets); a deployed one does not.
+    return wrapDappleLib(lib, { ...harness, costWarnings: import.meta.env.DEV });
   }
   return import("d3");
 }
 
-/** What the canvas-loop `mountSketch` wrapper adds for this figure (`lib/figure-canvas-loop.ts`). */
-interface CanvasLoopHarness {
+/** What the dapple `mountSketch` wrapper adds for this figure (`lib/figure-dapple.ts`). */
+interface DappleHarness {
   declared: readonly FigureParamDecl[];
-  /** The module's named `keys` export (canvas-loop), set on the mounted module. */
+  /** The module's named `keys` export (dapple), set on the mounted module. */
   moduleKeys?: unknown;
-  /** The module's named `gestures` export (canvas-loop), set on the mounted module. */
+  /** The module's named `gestures` export (dapple), set on the mounted module. */
   moduleGestures?: unknown;
-  /** The module's `stills` export and the images built for its code (canvas-loop). */
+  /** The module's `stills` export and the images built for its code (dapple). */
   moduleStills?: FigureStills;
   report?: ReportActivity;
   onError: (error: unknown) => void;
@@ -102,17 +102,17 @@ interface FigureMountProps {
   runtime: FigureRuntime;
   sketch: FigureSketch;
   figure: FigureContext;
-  /** Hears a failure: the runtime did not load, the sketch factory threw, or (canvas-loop) the figure failed after mount. */
+  /** Hears a failure: the runtime did not load, the sketch factory threw, or (dapple) the figure failed after mount. */
   onError: (error: unknown) => void;
-  /** The card's declared `params:`, checked against a canvas-loop module's own. Default none. */
+  /** The card's declared `params:`, checked against a dapple module's own. Default none. */
   declaredParams?: readonly FigureParamDecl[];
   /** Logs this figure's actions (a no-op outside the companion pane). */
   report?: ReportActivity;
-  /** A canvas-loop module's named `keys` export: the keys its figure takes (plan:canvas-loop-figure-keys). */
+  /** A dapple module's named `keys` export: the keys its figure takes (plan:dapple-figure-keys). */
   moduleKeys?: unknown;
-  /** A canvas-loop module's named `gestures` export: the wheel and pinch its figure takes (plan:canvas-loop-wheel-and-pinch). */
+  /** A dapple module's named `gestures` export: the wheel and pinch its figure takes (plan:dapple-wheel-and-pinch). */
   moduleGestures?: unknown;
-  /** A canvas-loop module's `stills` export and the images the box built for its code (plan:canvas-loop-tiles). */
+  /** A dapple module's `stills` export and the images the box built for its code (plan:dapple-tiles). */
   moduleStills?: FigureStills;
 }
 

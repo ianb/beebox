@@ -2,14 +2,16 @@
  * The chat's page-wide keys (shortcuts.ts): Ctrl+L adds a page
  * selection and focuses the composer; Enter with the mic on sends the spoken
  * message and keeps the mic on, without taking Enter from other controls or
- * from an open menu or dialog.
+ * from an open menu or dialog; Escape stops dictation unless an open layer
+ * owns it.
  */
 import { mount } from "../../helpers/dom-harness.js";
 import { createElement as h, useRef } from "react";
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { SelectionCapture } from "../../../src/components/SelectionCapture.js";
-import { useChatShortcuts } from "../../../src/components/chat/shortcuts.js";
+import { isDictationStopEscape, useChatShortcuts } from "../../../src/components/chat/shortcuts.js";
+import { pushEscapeLayer } from "../../../src/lib/escape-layers.js";
 import type { TranscriptionState } from "../../../src/hooks/useRealtimeTranscription/hook.js";
 
 interface Voice { isTranscribing: boolean; state: TranscriptionState; transcript: string; input: string; sendDisabledReason?: string }
@@ -31,6 +33,8 @@ function setup(voice: Voice, page: Page) {
       h(SelectionCapture, { onCapture: ({ text }: { text: string }) => { log.captured.push(text); }, children: h("p", { id: "page-text" }, "Quoted words") }),
       h("input", { id: "other-field" }),
       h("button", { id: "other-button", type: "button" }, "Other"),
+      // The composer's mic button (VoiceToggleButton): `data-mic` marks it.
+      h("button", { id: "bbx-composer-mic", type: "button", "data-mic": voice.isTranscribing ? "recording" : "idle" }, "Mic"),
       // Inline search results, mounted at rest (SearchResults.tsx): not an overlay.
       h("div", { role: "listbox", "aria-label": "Search results" }),
       page.overlay === "menu" ? h("div", { role: "menu", tabIndex: -1 }, h("button", { id: "menu-item", role: "menuitem", type: "button" }, "Item")) : null,
@@ -188,4 +192,75 @@ void test("Enter sends a segment recorded with live text paused, and prior compo
     await view.unmount();
   }
   t.check(submitted, [[false], [false]]);
+});
+
+// Clicking the mic to start leaves focus on it; Enter on a focused button
+// would click it, which stops dictation. Preventing the keydown stops the click.
+void test("Enter with the mic on sends from the focused mic button and keeps the mic on", async (t) => {
+  const { log, Harness } = setup(DICTATING, {});
+  const view = await mount(h(Harness));
+  t.teardown(() => view.unmount());
+  el("bbx-composer-mic").focus();
+  const event = key(el("bbx-composer-mic"), { key: "Enter" });
+  t.check({ prevented: event.defaultPrevented, submits: log.submits }, { prevented: true, submits: [false] });
+});
+
+// Held Enter repeats the keydown; each repeat would click the focused mic.
+void test("a held Enter on the mic sends once and never clicks it", async (t) => {
+  const { log, Harness } = setup(DICTATING, {});
+  const view = await mount(h(Harness));
+  t.teardown(() => view.unmount());
+  el("bbx-composer-mic").focus();
+  const first = key(el("bbx-composer-mic"), { key: "Enter" });
+  const repeat = key(el("bbx-composer-mic"), { key: "Enter", repeat: true });
+  t.check({ prevented: [first.defaultPrevented, repeat.defaultPrevented], submits: log.submits }, { prevented: [true, true], submits: [false] });
+});
+
+/**
+ * Whether dictation's document listener would stop on this Escape, read as it
+ * reaches the document. `before` runs on the target first (a control that
+ * consumes the key).
+ */
+function escapeStops(target: HTMLElement, opts: { init?: KeyboardEventInit; before?: (event: KeyboardEvent) => void }): boolean {
+  let stops: boolean | null = null;
+  const onTarget = (e: KeyboardEvent) => opts.before?.(e);
+  const onDocument = (e: KeyboardEvent) => { stops = isDictationStopEscape(e); };
+  target.addEventListener("keydown", onTarget);
+  document.addEventListener("keydown", onDocument);
+  target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true, ...opts.init }));
+  target.removeEventListener("keydown", onTarget);
+  document.removeEventListener("keydown", onDocument);
+  if (stops === null) throw new Error("keydown did not reach the document");
+  return stops;
+}
+
+void test("Escape stops dictation from the composer, the mic or the page", async (t) => {
+  const { Harness } = setup(DICTATING, {});
+  const view = await mount(h(Harness));
+  t.teardown(() => view.unmount());
+  t.check(["bbx-composer-input", "bbx-composer-mic", "other-field"].map((id) => escapeStops(el(id), {})).concat(escapeStops(document.body, {})), [true, true, true, true]);
+});
+
+// The key that closes a menu or dialog is the overlay's alone: a layer opened
+// earlier consumed it already; one opened later is still on the stack when the
+// dictation listener runs; a role-based overlay is open in the DOM.
+void test("Escape leaves dictation alone while an overlay owns it, and for a held key or IME", async (t) => {
+  const menu = setup(DICTATING, { overlay: "menu" });
+  const menuView = await mount(h(menu.Harness));
+  const withMenu = escapeStops(el("menu-item"), {});
+  await menuView.unmount();
+  const { Harness } = setup(DICTATING, {});
+  const view = await mount(h(Harness));
+  t.teardown(() => view.unmount());
+  const layer = pushEscapeLayer();
+  const withLayer = escapeStops(el("bbx-composer-input"), {});
+  layer.release();
+  t.check({
+    withMenu,
+    withLayer,
+    consumed: escapeStops(el("bbx-composer-input"), { before: (e) => e.preventDefault() }),
+    repeat: escapeStops(el("bbx-composer-input"), { init: { repeat: true } }),
+    composing: escapeStops(el("bbx-composer-input"), { init: { isComposing: true } }),
+    afterRelease: escapeStops(el("bbx-composer-input"), {}),
+  }, { withMenu: false, withLayer: false, consumed: false, repeat: false, composing: false, afterRelease: true });
 });

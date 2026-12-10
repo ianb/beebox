@@ -6,6 +6,7 @@
 
 import { useMemo } from "react";
 import type { SessionEntry } from "../../../../api";
+import { wholeCardMessage } from "@shared/card-message";
 import { createTypedEmission } from "../../../../input/emission";
 import type { Receipt } from "../../../../input/targets/receipts";
 import { trpcClient } from "../../../../lib/trpc/client";
@@ -15,6 +16,17 @@ import { originalDisplayText, type UndeliveredVerbs } from "../../user-message/v
 
 class ResendRefusedError extends Error {
   constructor(reason: string) { super(`Not sent again: ${reason}`); this.name = "ResendRefusedError"; }
+}
+
+/**
+ * What a Resend sends. A message that was one card press
+ * (plan:card-action-buttons) goes again as that press, marked with its card;
+ * any other message goes as the displayed words, as before.
+ */
+export function resendInput(displayed: string): Parameters<typeof createTypedEmission>[0] {
+  const press = wholeCardMessage(displayed);
+  if (press === null) return { text: displayed, images: [], files: [], selections: [] };
+  return { text: press.text, images: [], files: [], selections: [], fromCard: { ref: press.ref } };
 }
 
 export function useUndeliveredVerbs(opts: {
@@ -38,7 +50,7 @@ export function useUndeliveredVerbs(opts: {
       const dispatch = captureEmissionDispatch();
       let receipt: Promise<Receipt>;
       try {
-        receipt = dispatch(createTypedEmission({ text: originalDisplayText(entry), images: [], files: [], selections: [] }));
+        receipt = dispatch(createTypedEmission(resendInput(originalDisplayText(entry))));
       } catch (cause) {
         dispatch.release();
         throw cause;

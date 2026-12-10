@@ -5,7 +5,7 @@
  * near the box's memory limit, kills it when the box comes close, and
  * forwards a termination signal to it.
  *
- * Plan: plan:canvas-loop-memory, Tracks 1 and 3; plan:canvas-loop-tiles, Track 3.
+ * Plan: plan:dapple-memory, Tracks 1 and 3; plan:dapple-tiles, Track 3.
  */
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,7 @@ import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { headroom, readBoxMemory, type BoxMemory, type BoxMemoryOptions } from "./box-memory.js";
 
-/** V8 old-space cap for the child, in MB (plan:canvas-loop-memory, Track 3). */
+/** V8 old-space cap for the child, in MB (plan:dapple-memory, Track 3). */
 const FIGURE_HEAP_MB = 384;
 /** Refuse to start with less than this much room below the box's `memory.high`. */
 const ADMIT_HEADROOM = 512 * 1024 * 1024;

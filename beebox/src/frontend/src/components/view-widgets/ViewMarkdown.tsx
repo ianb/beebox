@@ -76,7 +76,7 @@ export function ViewMarkdown({ children, card, tags, components }: ViewMarkdownP
   }, [openCard]);
   const merged = useMemo<MarkdownComponentOverrides>(() => ({ Img: EMBED_IMG, ...components }), [components]);
   return (
-    <Markdown prose="block" onNavigate={onNavigate} basePath={card.path} card={card} tags={tags} components={merged}>
+    <Markdown prose="block" onNavigate={onNavigate} basePath={card.path} sendsFrom={card.path} card={card} tags={tags} components={merged}>
       {children}
     </Markdown>
   );

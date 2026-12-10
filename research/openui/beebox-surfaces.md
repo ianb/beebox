@@ -34,7 +34,7 @@ this date; see [README](README.md) for the comparison and dispositions.
 
 - A `figure` card's attach scope holds a `.ts` sketch compiled by the same
   esbuild path (`beebox/src/webapp/routes/figure.ts`) and mounted in a
-  per-runtime harness (p5, three, d3, canvas-loop).
+  per-runtime harness (p5, three, d3, dapple).
   Record: `beebox/docs/implemented-plans/figure-card-type.md`.
 - Same trust model as views: arbitrary code, no sandbox.
 
@@ -79,7 +79,7 @@ this date; see [README](README.md) for the comparison and dispositions.
 - [Ad hoc views](../../issues/exploration/2026-07-28-ad-hoc-agent-views.md):
   show something without minting a card. Three directions listed, none
   chosen.
-- [Agent show-card action](../../issues/features/2026-09-08-agent-show-card-action.md):
+- [Agent show-card action](../../issues/closed/features/2026-09-08-agent-show-card-action.md):
   an explicit "present this card" action.
 - [Collection views are badly defined](../../issues/features/2026-08-19-collection-views-are-badly-defined.md):
   no first-class view over a set of cards.

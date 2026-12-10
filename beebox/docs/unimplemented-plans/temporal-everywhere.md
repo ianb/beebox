@@ -637,7 +637,7 @@ fixture string. While the sweep runs, the remaining work for a directory is
   for overlapping files, because a later block replaces the rule
   (`beebox/eslint.config.ts:348` *"Repeated because this block REPLACES the
   rule for these files"*). The rules go in each package config, not the
-  shared preset, which other projects (`canvas-loop`, `site`, `browse`,
+  shared preset, which other projects (`dapple`, `site`, `browse`,
   `pub-worker`) also use. Expected line-level disables: about 10 in
   `src/shared/time.ts`, none in Clerk, and the test clocks
   from Track 6. Docs: a short "Dates" section in

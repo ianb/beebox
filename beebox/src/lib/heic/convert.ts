@@ -69,7 +69,10 @@ async function sharpModule(): Promise<typeof Sharp> {
 async function heifMetadata(input: Uint8Array | string): Promise<Metadata | null> {
   const sharp = await sharpModule();
   try {
-    return await sharp(input).metadata();
+    // `unlimited` lifts libheif's security limits, among them 16 references in
+    // the `iref` box: an iPhone photo is a grid of 512-pixel tiles, 48 for
+    // 12 MP, one reference each. The pixel ceiling is checked here, in convertNow.
+    return await sharp(input, { unlimited: true }).metadata();
   } catch (_e) {
     // Unparseable to sharp: classifyHeif decides by the brand, and conversion refuses it.
     return null;

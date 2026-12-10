@@ -1,5 +1,5 @@
 // Leap before you look: a drinking-bird toy stamps every proposal on the conveyor; robots build whatever comes out.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 
 export const canvas = { width: 2400, height: 630 };
 

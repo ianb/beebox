@@ -1,10 +1,10 @@
 ---
-title: "canvas-loop: effects, masks, blend modes, easing (klad gaps)"
+title: "dapple: effects, masks, blend modes, easing (klad gaps)"
 status: implemented
 workstream: canvas-brushes
 issues: []
 ---
-# canvas-loop: effects, masks, blend modes, easing (klad gaps)
+# dapple: effects, masks, blend modes, easing (klad gaps)
 
 Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). The boxholder asked to look
 again at klad's drawing format (`docs/format.md`, read 2026-11-12, MIT) as a
@@ -15,7 +15,7 @@ an existing primitive.
 
 ## Design
 
-No design section: canvas-loop is a drawing library whose user is a sketch
+No design section: dapple is a drawing library whose user is a sketch
 author (an agent); nothing here changes what a box user meets.
 
 ## Smallest fix and budget
@@ -29,7 +29,7 @@ example.
 
 - "Paint objects" / data over modal state (decision 2026-11-11, recorded in
   canvas-brushes.md): effects are plain-data options on `group`, not ctx state.
-- `v.ctx` exists for what View does not cover (`canvas-loop/TEA.md`, "Other
+- `v.ctx` exists for what View does not cover (`dapple/TEA.md`, "Other
   `View` members": *"Prefer the calls above: they are data"*). Today a shadow
   or blur needs `v.ctx`; this moves the common ones to data.
 - Minimize invented concepts: CSS filter vocabulary (blur, drop-shadow,
@@ -38,20 +38,20 @@ example.
 
 ## What already exists
 
-- `Painter.group` (`canvas-loop/src/core/painter/core.ts:198`) draws the body
+- `Painter.group` (`dapple/src/core/painter/core.ts:198`) draws the body
   on a layer and composites it with `drawLayer(ctx, {image, opacity, op})`
-  (`canvas-loop/src/core/painter/layers.ts:7`), which does
+  (`dapple/src/core/painter/layers.ts:7`), which does
   `ctx.save(); ctx.resetTransform(); … drawImage … ctx.restore()`.
 - `maskLayer(layer, {mask})` (`layers.ts:17`) keeps a layer's pixels inside
   another layer's alpha with `destination-in`; it is used by `clip` today.
-- `BlendMode` (`canvas-loop/src/core/paint.ts:220`) lists ten modes;
+- `BlendMode` (`dapple/src/core/paint.ts:220`) lists ten modes;
   `compositeOp` maps `"normal"` to `source-over`.
 - Probe 2026-11-12: `@napi-rs/canvas` 1.0.2 honors `ctx.filter` for
   `blur()`, `hue-rotate()`, `saturate()`, `drop-shadow()`, and accepts
   `lighter`, `hue`, `saturation`, `color`, `luminosity`, `difference`,
   `exclusion` as composite ops (pixels checked, not just the setter).
 - Brush marks render as an alpha mask then tint once per mark (the tint is in
-  `canvas-loop/src/core/brush/render/mark.ts`; stamps draw black dabs, e.g.
+  `dapple/src/core/brush/render/mark.ts`; stamps draw black dabs, e.g.
   `kinds.ts:65`), which is why per-dab color variation is not in this plan.
 - `maskLayer` serves `clip`'s union path only; a single-shape `clip` uses
   `ctx.clip()` on the current destination.
@@ -91,7 +91,7 @@ shape of the data is borrowed; no code was read.
      docs say so.
    - Validation: unknown key or non-finite/negative value is a
      `SketchUsageError` naming the valid keys, like style keys
-     (`canvas-loop/src/core/painter/style.ts:25`).
+     (`dapple/src/core/painter/style.ts:25`).
    - `drawLayer` gains an optional `filter`, set inside its save/restore.
 3. **Soft mask.** `v.mask(maskBody, body)`: body on a layer, mask body on a
    pooled layer, `maskLayer`, composite with normal blend. Nestable inside
@@ -144,13 +144,13 @@ None blocking.
 
 ## Knowledge audits
 
-canvas-loop has no audit harness of its own; box docs regenerate from TEA.md
-and BRUSHES.md, and the existing `figure-canvas-loop-api-docs` audit covers
+dapple has no audit harness of its own; box docs regenerate from TEA.md
+and BRUSHES.md, and the existing `figure-dapple-api-docs` audit covers
 finding them.
 
 ## What will hold this after it ships
 
-Unit tests in `canvas-loop/test/` with pixel checks (effects change pixels
+Unit tests in `dapple/test/` with pixel checks (effects change pixels
 where expected; mask alpha proportional; blend `add` sums), tween value tests,
 the gallery check, and lint/typecheck.
 
@@ -179,5 +179,5 @@ the gallery check, and lint/typecheck.
 
 ## Rollout shape
 
-canvas-loop is a workspace package bundled into `bbx`; it ships with the
+dapple is a workspace package bundled into `bbx`; it ships with the
 branch when the boxholder lands it.

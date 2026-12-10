@@ -20,7 +20,7 @@ Evidence (coding-feedback entries):
   copy and committed through a private index. Asks for a per-agent
   verification copy (HEAD plus its own diff) as a `bin/` tool.
 - `canvas-brushes/20261117T185406Z-review-adjudicated.md` —
-  a sibling agent's uncommitted edits failed a canvas-loop suite; a detached
+  a sibling agent's uncommitted edits failed a dapple suite; a detached
   HEAD worktree was rebuilt by hand.
 - `demo-support/20261112T065739Z-landed.md` — a session built a detached
   worktree of main to show a flake predated its branch.

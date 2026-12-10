@@ -8,6 +8,9 @@ import { decodeXmlAttr } from "@shared/self-note";
 import { displayName } from "../../lib/display-name";
 import { snippet } from "../../lib/snippet";
 import { stripUserDisplayTags } from "./message-parsing";
+import { cardMessageParts } from "@shared/card-message";
+import { useWorkspace } from "./workspace/WorkspaceProvider/provider";
+import { cardTarget } from "./workspace/use-open-beside/hook";
 
 const REF_ATTR_RE = /\bref="([^"]*)"/i;
 const POSITION_ATTR_RE = /\bpos="([^"]*)"/i;
@@ -42,8 +45,34 @@ function MessageSelectionPill({ text, sourceRef, position, placement }: { text: 
   );
 }
 
+/**
+ * A card button's press or an opener (plan:card-action-buttons): the words the
+ * agent received, then a line naming the card it came from, which opens it.
+ * The person pressed it, so it stays their message; the line is what says it
+ * was not typed.
+ */
+function CardMessagePart({ text, cardRef }: { text: string; cardRef: string }) {
+  const workspace = useWorkspace();
+  const path = cardRef.replace(/^\/+/, "");
+  const name = displayName(path);
+  return (
+    <span className="bbx-chat-card-message" data-card-message={path}>
+      <span>{text}</span>
+      <span className="block mt-1 text-xs opacity-80">
+        {"from "}
+        {workspace === null ? <span>{name}</span> : (
+          <button type="button" className="underline decoration-dotted underline-offset-2" onClick={() => { workspace.open(cardTarget(path), { label: name }); }}>
+            {name}
+          </button>
+        )}
+      </span>
+    </span>
+  );
+}
+
 type MessagePart =
   | { type: "text"; value: string }
+  | { type: "card"; text: string; cardRef: string }
   | { type: "send"; phrase: string }
   | { type: "selection"; text: string; sourceRef: string; position: string; placement: string }
   | { type: "unsure"; word: string };
@@ -60,8 +89,10 @@ export function UserMessageText({ text, attachedFileIds }: { text: string; attac
   // document text), and <unsure>word</unsure> (a low-confidence dictated word,
   // Track 4 of plan:transcript-confidence — see message-parsing.ts's
   // stripUserDisplayTags for why the wrapper survives that generic strip: only
-  // the <speech>/<typed> shell tags are stripped there, not inner markers).
-  const tagRe = /<send(?:-close|-checkpoint)?-message\s+phrase="([^"]*?)"[^>]*\/>|<user-selection\b([^>]*)>([\S\s]*?)<\/user-selection>|<unsure>([\S\s]*?)<\/unsure>/gi;
+  // the <speech>/<typed> shell tags are stripped there, not inner markers),
+  // and <card-message ref="…">words</card-message> (a card button's press or
+  // an opener, plan:card-action-buttons).
+  const tagRe = /<send(?:-close|-checkpoint)?-message\s+phrase="([^"]*?)"[^>]*\/>|<user-selection\b([^>]*)>([\S\s]*?)<\/user-selection>|<unsure>([\S\s]*?)<\/unsure>|<card-message\b([^>]*)>([\S\s]*?)<\/card-message>/gi;
   let lastIndex = 0;
   let match;
   while ((match = tagRe.exec(stripped)) !== null) {
@@ -77,7 +108,11 @@ export function UserMessageText({ text, attachedFileIds }: { text: string; attac
     const selectionAttrs = match.at(2);
     const selectionText = match.at(3);
     const unsureWord = match.at(4);
-    if (sendPhrase !== undefined) {
+    const cardAttrs = match.at(5);
+    if (cardAttrs !== undefined) {
+      const card = cardMessageParts(cardAttrs, match.at(6) ?? "");
+      parts.push({ type: "card", text: card.text, cardRef: card.ref });
+    } else if (sendPhrase !== undefined) {
       parts.push({ type: "send", phrase: sendPhrase.replace(/&quot;/g, '"').replace(/&amp;/g, "&") });
     } else if (unsureWord !== undefined) {
       parts.push({ type: "unsure", word: decodeXmlAttr(unsureWord) });
@@ -107,6 +142,9 @@ export function UserMessageText({ text, attachedFileIds }: { text: string; attac
       {parts.map((p, i) => {
         if (p.type === "text") {
           return <span key={i}>{p.value}</span>;
+        }
+        if (p.type === "card") {
+          return <CardMessagePart key={i} text={p.text} cardRef={p.cardRef} />;
         }
         if (p.type === "selection") {
           return <MessageSelectionPill key={i} text={p.text} sourceRef={p.sourceRef} position={p.position} placement={p.placement} />;

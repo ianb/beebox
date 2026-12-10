@@ -1,8 +1,8 @@
 /**
- * Where a box keeps built still tiles for canvas-loop figures, and how a
+ * Where a box keeps built still tiles for dapple figures, and how a
  * set is named: `_tmp/figure-stills/<fingerprint>/`, one directory per
  * fingerprint of the exact bytes a figure was compiled from
- * (`webapp/views/compiler/sources.ts`) and canvas-loop's `STILL_BUILD`. No
+ * (`webapp/views/compiler/sources.ts`) and dapple's `STILL_BUILD`. No
  * card key: the entry's box path is one of the hashed ids. A set is
  * published whole by one rename from a `staging-<uuid>/` sibling, so a
  * published path never changes its bytes. Housekeeping sweeps each set,
@@ -10,12 +10,12 @@
  * file; the module route refreshes the manifest's time of a set it
  * advertises, so a set in use stays.
  *
- * Plan: plan:canvas-loop-tiles, Track 3.
+ * Plan: plan:dapple-tiles, Track 3.
  */
 import { createHash } from "node:crypto";
 import { existsSync, promises as fs } from "node:fs";
 import * as path from "node:path";
-import { readStillManifest, STILL_BUILD, STILL_MANIFEST, StillManifestError, type StillManifest } from "@ianbicking/canvas-loop";
+import { readStillManifest, STILL_BUILD, STILL_MANIFEST, StillManifestError, type StillManifest } from "@ianb/dapple";
 import { errnoCode } from "../shared/error-guards.js";
 import { FIGURE_STILLS_EXPORT, type FigureStillPaths } from "../shared/figure-stills.js";
 

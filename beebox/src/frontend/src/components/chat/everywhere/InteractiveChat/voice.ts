@@ -24,7 +24,9 @@ import { recordingStop } from "../../../../lib/audio/earcons";
 import { joinTranscript } from "../../InteractiveChat-helpers";
 import type { EmissionStore } from "../../../../input/emission-store";
 import { runKeywordSend } from "./voice-keyword-send";
+import { useDictationEdit } from "./voice-edit";
 import { requestHqSendLive } from "../../../../lib/audio/await-hq";
+import { useDictationEscape } from "../../shortcuts";
 import { useSpeechDispatch } from "./speech";
 import { chatMute } from "../../../../lib/audio/chat-mute";
 import { getTTSClient } from "../../../../lib/audio/tts-client/client";
@@ -156,6 +158,7 @@ export function useChatVoice(opts: {
   // Read when a segment starts: the chat its staged recording belongs to.
   const sessionIdRef = useRef(sessionId);
   useEffect(() => { sessionIdRef.current = sessionId; });
+  const { runEdit, editStatus } = useDictationEdit({ conversationKey: opts.conversationKey, inputStore, clearDraftRef, sessionIdRef });
   // The composer text store is read directly at keyword-fire time (store.get()),
   // so no ref-sync is needed — and the store doesn't re-render this hook.
 
@@ -183,8 +186,12 @@ export function useChatVoice(opts: {
           clearDraftRef.current();
           break;
         case "mic-off":
+          // The words follow as an "edit" intent once the segment ends.
           composerSend({ type: "STOP_DICTATION" });
           recordingStop.play();
+          break;
+        case "edit":
+          runEdit(intent);
           break;
         case "erase":
           // The hook clears the machine's live transcript, but "erase the
@@ -251,15 +258,14 @@ export function useChatVoice(opts: {
     clearDraftRef.current();
   }, [transcription, composerSend, clearDraftRef]);
 
-  // Escape cancels transcription (same as the Cancel control).
-  useEffect(() => {
-    if (!isTranscribing) return;
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleCancelTranscription();
-    };
-    document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isTranscribing, handleCancelTranscription]);
+  // Stop and keep: the stop control, the Edit control and Escape. The words
+  // go to the composer and the recording gets its HQ pass (voice-edit.ts).
+  const handleStopForEdit = useCallback(() => {
+    composerSend({ type: "STOP_DICTATION" });
+    if (transcription.stopForEdit()) recordingStop.play();
+  }, [transcription, composerSend]);
+
+  useDictationEscape(isTranscribing, handleStopForEdit);
 
   // Exposed so the composer's manual stop/edit/send controls can drop the
   // persisted draft once the transcript is safely in the user's hands.
@@ -292,12 +298,6 @@ export function useChatVoice(opts: {
     composerSend({ type: "RESUME" });
   }, [composerSend]);
 
-  // End the voice turn without tearing the mic down here — the caller (typed
-  // send, or a manual stop control that handles its own transcript) owns that.
-  const stopDictation = useCallback(() => {
-    composerSend({ type: "STOP_DICTATION" });
-  }, [composerSend]);
-
   const notifySent = useCallback(() => {
     composerSend({ type: "MESSAGE_SENT" });
   }, [composerSend]);
@@ -317,7 +317,9 @@ export function useChatVoice(opts: {
     handleCancelTranscription,
     startVoice,
     unpauseVoice,
-    stopDictation,
+    handleStopForEdit,
+    /** The latest stopped dictation's HQ wait, as a status line; null when none runs. */
+    editStatus,
     notifySent,
   };
 }

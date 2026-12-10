@@ -38,3 +38,39 @@ This fixes the reply that the person reads, while the next-turn note fixes only 
 - The person may already see the faulty reply while it streams. The fix arrives as a second message, or it replaces the first.
 - The retry adds latency and cost to every turn that fails a check, so false positives matter more.
 - If the second pass also fails, the reply stays as it is. Possibly the next-turn note then applies.
+
+## Render errors and missing files (2026-12-06)
+
+The developer re-raised this after a real case. A chat reply opened a lesson
+plan whose figure did not run. The figure card showed "This figure is being
+updated. It will be back soon." That text suggests a migration will fix the
+figure, but nothing was running and nothing would run: a figure written for
+the earlier dapple stays broken until an agent rewrites it. The agent
+that wrote the reply never learned of the failure.
+
+New direction from the developer:
+
+- **More error kinds.** Besides links and markup: errors the person's client
+  hits when it renders the reply or what the reply opens (a figure that fails
+  to compile or run, a view that throws), and files the reply names that do
+  not exist.
+- **Delivery.** The box sends the agent a `<system-error>` message (or
+  similar) so the agent can repair its own work.
+- **The agent chooses.** It may fix the problem, explain it, or not reply at
+  all. A system error does not require a visible answer.
+- **Prompting.** The agent needs guidance on how to treat these messages:
+  what the person already saw, when a silent fix is right, when to say
+  something, and when to leave it alone.
+
+Tensions to add to the list above:
+
+- Render errors happen in the browser, after the turn ends, and possibly long
+  after (the person opens the card later). Is the report still tied to the
+  turn, or is it a new event in the chat?
+- Each person's browser reports the error, which means duplicates across
+  viewers and reloads. One report per error per reply.
+- A system error starts an agent turn, which costs model use. It needs a cap,
+  the same as other wake sources.
+- Related: the figure notice's "It will be back soon" makes a promise nothing
+  keeps. It should say what is wrong, or a system error should make the
+  promise true.

@@ -1,5 +1,5 @@
 import { loadLandmarkSummaries, type LandmarkSummary } from "../../landmark/summaries.js";
-import { loadAllSessions, type ChatSessionRow } from "./list/core.js";
+import { loadAllSessions, isListedSession, type ChatSessionRow } from "./list/core.js";
 
 export const CHAT_FRESH_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -55,6 +55,7 @@ export async function listRecentLandmarkChats(
   return recentLandmarkChatsFrom({ summaries, sessions }, { limit: options?.limit ?? 2, now: options?.now ?? Date.now() });
 }
 
+/** Whether `loadAllSessions` would list this chat (see `isListedSession`). */
 export async function isResumableSession(boxRoot: string, sessionId: string): Promise<boolean> {
-  return (await loadAllSessions(boxRoot)).some((session) => session.sessionId === sessionId);
+  return isListedSession(boxRoot, sessionId);
 }

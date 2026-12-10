@@ -1,6 +1,6 @@
 // Workstreams as boxed action figures on a toy-store shelf, in ink over watercolor.
 // It loops: the robots blink and fidget in their blisters; the empty package's torn flap swings.
-import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Drawing, Msg, RootDrawing, Style, View } from "@ianb/dapple";
 
 export const canvas = { width: 2200, height: 1000 };
 

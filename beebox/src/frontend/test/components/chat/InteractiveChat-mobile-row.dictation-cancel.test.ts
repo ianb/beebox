@@ -1,4 +1,4 @@
-// The dictation cancel control is a named close button on both composer rows.
+// The dictation discard control is a named close button on both composer rows.
 // It carries its address only when the composer is the product one; a dev
 // gallery copy renders without ids.
 // First, and bare: React DOM must load after the happy-dom window exists.
@@ -22,7 +22,7 @@ const rowProps: ComposerRowProps = {
     stop: () => Promise.resolve({ text: "", words: null }), submitSegment: () => true, cancel: noop,
   },
   targetBusy: false, handleSend: noop, handleCancelTranscription: noop, clearDraft: noop,
-  onStopDictation: noop, onVoiceSegmentSend: noop,
+  onStopForEdit: noop, editStatus: null, onVoiceSegmentSend: noop,
 };
 
 async function render(element: ReactElement): Promise<string> {
@@ -44,18 +44,18 @@ function mobile(includeControlIds: boolean): Promise<string> {
   return render(h(MobileTextareaRow, { ...rowProps, includeControlIds }));
 }
 
-/** The ids on the buttons named "Cancel dictation (Esc)". */
+/** The ids on the buttons named "Discard dictation" (Esc stops and keeps, so it is not named here). */
 function cancelButtonIds(html: string): Array<string | null> {
-  return [...html.matchAll(/<button\b[^>]*aria-label="Cancel dictation \(Esc\)"[^>]*>/g)]
+  return [...html.matchAll(/<button\b[^>]*aria-label="Discard dictation"[^>]*>/g)]
     .map((match) => /\bid="([^"]*)"/.exec(match[0])?.[1] ?? null);
 }
 
-void test("the desktop and mobile cancel buttons are named and addressed", async (t) => {
+void test("the desktop and mobile discard buttons are named and addressed", async (t) => {
   t.check(cancelButtonIds(await desktop(true)), ["bbx-composer-dictation-cancel"]);
   t.check(cancelButtonIds(await mobile(true)), ["bbx-composer-dictation-cancel-mobile"]);
 });
 
-void test("a gallery copy renders the cancel buttons without ids", async (t) => {
+void test("a gallery copy renders the discard buttons without ids", async (t) => {
   t.check(cancelButtonIds(await desktop(false)), [null]);
   t.check(cancelButtonIds(await mobile(false)), [null]);
 });

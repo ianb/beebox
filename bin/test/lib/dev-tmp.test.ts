@@ -217,6 +217,36 @@ void test("The daily sweep removes only entries idle for a week", async (t) => {
   t.check(readdirSync(fresh), []);
 });
 
+// ## An idle tree with read-only directories is still removed
+//
+// git-annex makes its object directories read-only. A recursive delete
+// cannot unlink inside them, so a leftover annex temp repo failed the
+// disk-hygiene sweep every day; the sweep gives the owner write permission and
+// retries.
+void test("An idle tree with read-only directories is still removed", async (t) => {
+  const root = devTempRoot(scratchHome(t));
+  ensureDevTempRoot(root);
+  const now = Date.now();
+  const old = (now - 10 * 24 * 60 * 60 * 1000) / 1000;
+  const objects = join(root, "bbx-annex-bytes-x", ".git", "annex", "objects", "ab");
+  mkdirSync(objects, { recursive: true });
+  writeFileSync(join(objects, "SHA256E-s1--x.jpg"), "x");
+  chmodSync(join(objects, "SHA256E-s1--x.jpg"), 0o444);
+  chmodSync(objects, 0o555);
+  t.teardown(() => {
+    try {
+      chmodSync(objects, 0o755);
+    } catch (e) {
+      // Gone once the sweep worked; anything else is a real failure.
+      if (!(e instanceof Error && "code" in e && e.code === "ENOENT")) throw e;
+    }
+  });
+  for (const p of [join(objects, "SHA256E-s1--x.jpg"), objects, join(root, "bbx-annex-bytes-x", ".git", "annex", "objects"), join(root, "bbx-annex-bytes-x", ".git", "annex"), join(root, "bbx-annex-bytes-x", ".git"), join(root, "bbx-annex-bytes-x")]) utimesSync(p, old, old);
+
+  const removed = sweepDevTempRoot({ now, dryRun: false, root });
+  t.check({ removed, left: readdirSync(root) }, { removed: ["bbx-annex-bytes-x"], left: [] });
+});
+
 // ## The sweep never creates the root, and refuses one that is not private
 void test("The sweep never creates the root, and refuses one that is not private", async (t) => {
   const absent = devTempRoot(scratchHome(t));

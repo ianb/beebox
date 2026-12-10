@@ -109,8 +109,9 @@ box's Markdown styling and no JavaScript.
   heading, else the file name.
 - The `.md` source is not published. A `foo.md` and a `foo.html` in one folder
   is an error. Keep one.
-- Task lists render as checkboxes. `redacted` content is left out. Other box
-  Markdoc tags, such as `quote`, `source`, and `todo`, are an error.
+- Task lists render as checkboxes, and `button` as a disabled button.
+  `redacted` content is left out. Other box Markdoc tags, such as `quote`,
+  `source`, and `todo`, are an error.
 - Use hand-written HTML and CSS only when the site needs its own layout. A
   site can mix both.
 

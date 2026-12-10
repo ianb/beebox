@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-06T22:30:51Z
-Total documents: 767
+Generated: 2026-12-10T15:40:45Z
+Total documents: 775
 
 ## Issues
 
@@ -20,14 +20,8 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/box-growth-health-checks.md** — "Box-growth health checks" (679 lines) · shipped history · implemented
 - **docs/implemented-plans/box-schema-reload.md** — "Box-local schema reload — design & implementation plan" (360 lines) · shipped history · implemented
 - **docs/implemented-plans/browse-per-command-cost.md** — "bin/browse per-command cost" (338 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "canvas-loop: color variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-loop-figure-keys.review.md** — "Plan review — canvas-loop figure keys" (76 lines) · implementation review
-- **docs/implemented-plans/canvas-loop-fill-and-density.subplan.md** — "canvas-loop figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-loop-sheet-lossy-docs.md** — "canvas-loop: contact sheets, good lossy animations, print-style and animation docs" (426 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-loop-small-api-additions.md** — "canvas-loop: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-loop-sound.md** — "canvas-loop: sound as a view of state" (221 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-loop-text-and-radii.subplan.md** — "canvas-loop: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
-- **docs/implemented-plans/canvas-sound-library.subplan.md** — "canvas-loop: instruments, a sample library, and sound guidance" (289 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-brushes-paint.subplan.md** — "dapple: color variation within a stroke, smudge and wet paint" (276 lines) · shipped history · implemented
+- **docs/implemented-plans/canvas-sound-library.subplan.md** — "dapple: instruments, a sample library, and sound guidance" (289 lines) · shipped history · implemented
 - **docs/implemented-plans/card-front-material.md** — "Card fronts take the card's ink; the theme audit flags app ink in cards" (161 lines) · shipped history · implemented
 - **docs/implemented-plans/card-reading.md** — "Card reading: print, contents menu, image-link lightbox, include lines" (516 lines) · shipped history · implemented
 - **docs/implemented-plans/card-self-refs.md** — "Card self-refs: attach-scope repair, bbx mv fixes, lock guard vocabulary" (367 lines) · shipped history · implemented
@@ -41,8 +35,15 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/conversation-strip.md** — "Conversation strip and tour cards" (524 lines) · shipped history · implemented
 - **docs/implemented-plans/courseware-lesson-plan.md** — "Courseware: the `lesson-plan` card" (351 lines) · shipped history · implemented
 - **docs/implemented-plans/credential-env-table.review.md** — "Plan review — credential-env-table" (74 lines) · implementation review
+- **docs/implemented-plans/dapple-figure-keys.review.md** — "Plan review — dapple figure keys" (76 lines) · implementation review
+- **docs/implemented-plans/dapple-fill-and-density.subplan.md** — "dapple figures fill their space and render at the size shown" (240 lines) · shipped history · implemented
+- **docs/implemented-plans/dapple-reference-pipeline.md** — "dapple: tools for drawing from image-model references" (116 lines) · shipped history · implemented
+- **docs/implemented-plans/dapple-small-api-additions.md** — "dapple: small API additions from the PixiJS survey" (1171 lines) · shipped history · implemented
+- **docs/implemented-plans/dapple-sound.md** — "dapple: sound as a view of state" (221 lines) · shipped history · implemented
+- **docs/implemented-plans/dapple-text-and-radii.subplan.md** — "dapple: text params, text measurement in update, radii for round shapes" (218 lines) · shipped history · implemented
 - **docs/implemented-plans/deck-theme.md** — "Deck system and card theme" (186 lines) · shipped history · implemented
 - **docs/implemented-plans/delivered-user-message-codec.md** — "Exhaustive delivered-user-message codec" (171 lines) · shipped history · implemented
+- **docs/implemented-plans/dictation-keys.md** — "Dictation keys: Enter, Esc, and stop that keeps the recording" (386 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-lifecycle-clarity.md** — "Make current documentation and historical records distinguishable" (125 lines) · shipped history · implemented
 - **docs/implemented-plans/doc-move-and-issue-close.review.md** — "Plan review: doc-move-and-issue-close" (49 lines) · implementation review
 - **docs/implemented-plans/doc-structure-cards.md** — "Documentation structured like code: cards" (162 lines) · shipped history · implemented
@@ -63,6 +64,7 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/idle-stop-spares-agent-work.md** — "Idle stops spare a box's running agent work" (354 lines) · shipped history · implemented
 - **docs/implemented-plans/input-extraction.review.md** — "Plan Engineering Review — input-extraction (codex cross-model pass)" (86 lines) · implementation review
 - **docs/implemented-plans/interrupted-chat-wake.md** — "An interrupted chat wakes itself to decide about its unfinished work" (180 lines) · shipped history · implemented
+- **docs/implemented-plans/interrupted-send-receipts.md** — "Interrupted chat sends: ask the box before calling them failed" (210 lines) · shipped history · implemented
 - **docs/implemented-plans/local-password-auth.review.md** — "Cross-model review — local-password-auth (Codex, 2026-07-19)" (81 lines) · implementation review
 - **docs/implemented-plans/mai-compressed-pieces.md** — "MAI HQ pieces: Ogg Opus audio and 30-minute pieces" (354 lines) · shipped history · implemented
 - **docs/implemented-plans/markdoc-tags-plan.review-adapted-trial.md** — "Plan Engineering Review — Markdoc Tags Design" (138 lines) · shipped history · implemented
@@ -105,15 +107,15 @@ These documents are not referenced by any other document.
 - **docs/implemented-plans/view-declared-check-states.md** — "Views declare named check states" (237 lines) · shipped history · implemented
 - **docs/implemented-plans/yaml-lazy-load.md** — "Load yaml only when needed; parse each card once in bbx validate" (290 lines) · shipped history · implemented
 - **docs/plans/admin-encrypted-backups.md** — "Configure encrypted backups in Admin" (261 lines) · proposal · partial
-- **docs/plans/canvas-loop-examples.review.md** — "Plan review — canvas-loop examples" (40 lines) · plan review
-- **docs/plans/canvas-loop-layout-text-hits.review.md** — "Cross-model review — canvas-loop layout boxes, text runs and named hits" (36 lines) · plan review
-- **docs/plans/canvas-loop-scene/README.md** — "canvas-loop scene: Stage 0 notes" (79 lines) · proposal
-- **docs/plans/canvas-loop-scene/stage5/checkpoint5.md** — "Checkpoint 5: summary for the boxholder" (40 lines) · proposal
 - **docs/plans/chat-routing.review.md** — "Plan Engineering Review — chat routing" (104 lines) · plan review
 - **docs/plans/chat-session-delete.review.md** — "Plan Engineering Review — Chat Session Delete" (156 lines) · plan review
 - **docs/plans/codex-session-startup-auth.md** — "Production Codex session startup and authentication" (161 lines) · proposal · partial
 - **docs/plans/container-first-pass2.review.md** — "Plan Engineering Review 2 — container-first" (536 lines) · plan review
 - **docs/plans/container-first.review.md** — "Plan Engineering Review — container-first" (804 lines) · plan review
+- **docs/plans/dapple-examples.review.md** — "Plan review — dapple examples" (40 lines) · plan review
+- **docs/plans/dapple-layout-text-hits.review.md** — "Cross-model review — dapple layout boxes, text runs and named hits" (36 lines) · plan review
+- **docs/plans/dapple-scene/README.md** — "dapple scene: Stage 0 notes" (79 lines) · proposal
+- **docs/plans/dapple-scene/stage5/checkpoint5.md** — "Checkpoint 5: summary for the boxholder" (40 lines) · proposal
 - **docs/plans/display-path-guard.subplan.md** — "Display-form path guard" (118 lines) · proposal · draft
 - **docs/plans/gmail-admission-and-preparation.review.md** — "Plan Engineering Review — Gmail admission and preparation" (88 lines) · plan review
 - **docs/plans/google-owner-member-credentials.md** — "Google owners can administer local member credentials" (312 lines) · proposal · partial
@@ -135,6 +137,8 @@ These documents are not referenced by any other document.
 - **field-tests/onboarding-first-days/README.md** — "onboarding-first-days" (60 lines)
 - **field-tests/onboarding-first-days/persona.md** — "Priya Marlowe" (22 lines)
 - **field-tests/spine/persona.md** — "Priya Marlowe" (22 lines)
+- **src/frontend/dist/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
+- **src/frontend/public/earcons/SOURCES.md** — "Earcon sources & attribution" (23 lines)
 - **src/plugins/README.md** — "Plugins" (13 lines)
 - **src/plugins/recipe/README.md** — "Recipe" (98 lines)
 - **test/fixtures/gdoc-tabs/basic.export.md** — "Basic heading" (7 lines)
@@ -147,7 +151,7 @@ These documents are not referenced by any other document.
 - **test/fixtures/gdoc-tabs/src/unsupported.md** — "(no title)" (12 lines)
 - **test/fixtures/gdoc-tabs/tab-link.export.md** — "(no title)" (1 lines)
 - **test/fixtures/gdoc-tabs/unsupported.export.md** — "(no title)" (13 lines)
-- **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using canvas-loop's helper modules and images" (14 lines)
+- **test/fixtures/smoke-figure-helpers/README.md** — "Smoke fixture: a figure using dapple's helper modules and images" (14 lines)
 - **test/manual/README.md** — "Manual tests" (44 lines)
 
 ### Broken References
@@ -191,7 +195,7 @@ Referenced by:
 - docs/box-layout.md:9 (mention) — A box is a directory whose tracked `package.json` declares the `beebox` dependency, with `_config/` beside it (`isBoxRoo
 - docs/box-work.md:14 (mention) — inherits this repo's `AGENTS.md`. `bbx engine init` refuses a nested target
 - docs/box-work.md:28 (link) — for that change ([behavioral notes](../AGENTS.md#behavioral-notes)). At a
-- docs/box/agent-changes.md:50 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
+- docs/box/agent-changes.md:52 (mention) — - 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box
 - docs/cards/schemas.md:365 (mention) — 5. The agent guide is `@`-included in `AGENTS.md`, so agents always see the card type list
 - docs/cards/validation.md:32 (mention) — A box `AGENTS.md` size warning appears once per file and size tier in each
 - docs/design/extensibility.md:33 (mention) — prompts), don't build it. Small additions — an `AGENTS.md` file with custom
@@ -219,12 +223,6 @@ Referenced by:
 - docs/implemented-plans/box-view-guidance-and-checks.md:599 (mention) — lints; the preset is a standalone package (root `AGENTS.md`: *"Shared
 - docs/implemented-plans/boxes-as-packages-v2.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/browse-per-command-cost.md:43 (mention) — - Root `AGENTS.md`: "Write code in TypeScript; a `.js` or `.mjs` file is only a thin
-- docs/implemented-plans/canvas-loop-doc-staging.md:35 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
-- docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:48 (mention) — | Docs: canvas-loop AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
-- docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:51 (mention) — - Root `AGENTS.md`, dependencies: pin an old-enough version, `pnpm install
-- docs/implemented-plans/canvas-loop-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/capture-mode.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/card-front-material.md:45 (mention) — - Root `AGENTS.md`: no lint weakening or audit exemptions to pass. The
 - docs/implemented-plans/card-reading.md:53 (mention) — | Include line | Show a label and link | The Markdown body of an `AGENTS.md` / `CLAUDE.md` file | Background, inline |
@@ -244,6 +242,15 @@ Referenced by:
 - docs/implemented-plans/conversation-strip.md:173 (mention) — - Agent guidance "only ever grows unless pruned" (root `AGENTS.md`). The
 - docs/implemented-plans/courseware-phase1.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/credential-env-table.md:43 (mention) — - Root `AGENTS.md`: "Bias toward strict"; the brief: fail closed, every
+- docs/implemented-plans/dapple-doc-staging.md:35 (mention) — | 2 (to stage C) | about 250: checks test (about 200), harness-independent helpers (about 50) | about 700: base first ch
+- docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:48 (mention) — | Docs: dapple AGENTS.md, README dev section, CHANGELOG, bin/AGENTS.md line | ~60 | — |
+- docs/implemented-plans/dapple-reference-pipeline.md:28 (mention) — - `AGENTS.md`: "Write code in TypeScript." The experiments' Python (numpy, scipy, scikit-image) is ported; no Python dep
+- docs/implemented-plans/dapple-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
+- docs/implemented-plans/dapple-scene-core.subplan.md:70 (mention) — `AGENTS.md`, a new `RENDERER.md`, `CHANGELOG.md`, the gallery README, the
+- docs/implemented-plans/dapple-sheet-lossy-docs.md:51 (mention) — - Root `AGENTS.md`, dependencies: pin an old-enough version, `pnpm install
+- docs/implemented-plans/dapple-site.subplan.md:174 (mention) — AGENTS.md gets three lines saying this.
+- docs/implemented-plans/dapple-split.md:80 (mention) — - Root `AGENTS.md`, bias toward strict: the pinned copy is checked equal to
+- docs/implemented-plans/dapple-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/delivered-user-message-codec.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/design-reconciliation.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - docs/implemented-plans/dev-tmpdir.md:78 (mention) — - Root `AGENTS.md`: agent guidance grows only when pruned. No `AGENTS.md` line.
@@ -346,9 +353,6 @@ Referenced by:
 - docs/plans/agent-docs.md:377 (mention) — directory's `AGENTS.md` marks the rest as steering docs).
 - docs/plans/asset-offbox-storage.md:365 (mention) — remote (`AGENTS.md`). Asset push belongs in the same place, so the
 - docs/plans/box-commentary-surface.md:383 (mention) — (AGENTS.md exempts "per-box config, throwaway replies, and personal memory"),
-- docs/plans/canvas-loop-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
-- docs/plans/canvas-loop-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
-- docs/plans/canvas-loop-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/change-based-test-selection.md:338 (mention) — per-worktree `AGENTS.md` mirrors regenerate from it.
 - docs/plans/chat-photo-batch-upload.md:53 (link) — - [`beebox/AGENTS.md`](../../AGENTS.md):101 — *"Read before writing. Don't
 - docs/plans/chat-scroll-model.md:217 (mention) — harness, all scenarios green, `decideScroll` deleted, nested AGENTS.md and
@@ -356,6 +360,9 @@ Referenced by:
 - docs/plans/codex-session-startup-auth.md:23 (mention) — - `AGENTS.md` says: *"Reproduce complete user-visible paths; distinguish focused success from host flakes, simulator, br
 - docs/plans/container-first.md:81 (mention) — - `AGENTS.md`, Time discipline: *"Long-running timeouts must count only awake
 - docs/plans/container-first.review.md:713 (mention) — **Issue:** The monorepo root `AGENTS.md` enumerates the projects that live in
+- docs/plans/dapple-box-figures.subplan.md:189 (mention) — - **Production changes need the boxholder's own yes** (root `AGENTS.md`,
+- docs/plans/dapple-examples.subplan.md:50 (mention) — AGENTS.md's Examples section and TEA.md's two gallery mentions moved into
+- docs/plans/dapple-layout-text-hits.subplan.md:995 (mention) — entry), docs 75 (TEA.md 64, AGENTS.md 5, CHANGELOG 6): 124. The
 - docs/plans/document-comments.md:75 (mention) — - `AGENTS.md` (monorepo root) — "**Treat noisy command output as a bug**" and the
 - docs/plans/general-browser.md:80 (mention) — - `AGENTS.md` (monorepo root) — the dev-page casualness carve-out applies to
 - docs/plans/ios-companion-app.md:31 (mention) — - `beebox/AGENTS.md` — the tRPC-vs-raw-Fastify boundary (`AGENTS.md`: *"Raw Fastify routes … are only for … file upload/
@@ -526,10 +533,10 @@ Referenced by:
 - ../research/backend-alternatives/2026-08-25-oh-my-pi.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/backend-alternatives/2026-10-18-pi.md:9 (mention) — boxholder: is plain pi complete enough on its own, in particular "can pi read AGENTS.md
 - ../research/beads-vs-issues.md:9 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
-- ../research/canvas-loop-animation/character-animation.md:279 (mention) — - **Default to pure-of-time.** Gait from distance, idle, blink, springs from a stored event, delay-line tails, window-re
 - ../research/claude-code-hooks-patterns.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/claude-elixir-phoenix/README.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/claude-elixir-phoenix/enforcement-and-hooks.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
+- ../research/dapple-animation/character-animation.md:279 (mention) — - **Default to pure-of-time.** Gait from distance, idle, blink, springs from a stored event, delay-line tails, window-re
 - ../research/external-skills-harvest.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
 - ../research/fabric-review.md:3 (link) — *Reviewed 2026-10-17 from public material only: fabric.so feature, guide, pricing, privacy, terms, connections and chang
 - ../research/gstack/README.md:3 (mention) — > **Naming note (2026-10-09):** agent instruction files in this repository and in boxes were renamed from `CLAUDE.md` to
@@ -635,8 +642,6 @@ Referenced by:
 - docs/implemented-plans/box-search.md:47 (mention) — - `beebox/code-style.md`: max 2 positional params, no default
 - docs/implemented-plans/boxes-as-packages-v2.md:46 (mention) — - `beebox/code-style.md`: strict types, no `any`, custom error classes — the new
 - docs/implemented-plans/bulk-file-upload.md:41 (mention) — - `code-style.md` — custom error classes, named-params, no default params,
-- docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md:106 (mention) — - `beebox/code-style.md` "Files max 300 lines": `hit.ts` has 236 code lines
-- docs/implemented-plans/canvas-loop-figure.md:28 (mention) — - `code-style.md`: max 2 positional params (the figure contract's
 - docs/implemented-plans/capture-mode.md:40 (mention) — - `beebox/code-style.md` — no `any`, named-params objects, custom
 - docs/implemented-plans/card-view-widgets.md:31 (mention) — - `beebox/code-style.md` — no default parameters, max 2 positional
 - docs/implemented-plans/chat-header-chips.md:72 (mention) — - `code-style.md:69` — "User-initiated actions never silently no-op"; governs
@@ -653,6 +658,8 @@ Referenced by:
 - docs/implemented-plans/conversation-strip.md:171 (mention) — - `beebox/code-style.md`: "No default parameters", "Max 2 positional
 - docs/implemented-plans/courseware-lesson-plan.md:29 (mention) — - `beebox/code-style.md` — no `any`, no default params, max 2 positional params, files ≤300
 - docs/implemented-plans/courseware-phase1.md:112 (mention) — - `beebox/code-style.md` → **"No default parameters"**, **"Max 2 positional
+- docs/implemented-plans/dapple-batching-trail-hit-overlay.md:106 (mention) — - `beebox/code-style.md` "Files max 300 lines": `hit.ts` has 236 code lines
+- docs/implemented-plans/dapple-figure.md:28 (mention) — - `code-style.md`: max 2 positional params (the figure contract's
 - docs/implemented-plans/deferred-recoverable-agent-failures.md:66 (mention) — - `code-style.md` "When to Result vs throw": callers here genuinely branch on
 - docs/implemented-plans/delivered-user-message-codec.md:27 (mention) — - Mechanical exhaustiveness convention. `code-style.md:57-59` requires exhaustive switches and identifies `Record<Union,
 - docs/implemented-plans/doc-structure-box-guidance.md:105 (mention) — - **Nothing retries forever / fail closed** (`code-style.md`, Defensiveness):
@@ -806,8 +813,8 @@ Referenced by:
 - docs/implemented-plans/user-location.md:72 (mention) — - `beebox/frontend.md` — UI primitives + the `className`-only-for-
 - docs/plans/agent-docs.md:398 (mention) — (`beebox/AGENTS.md`, `code-style.md`, `frontend.md`), which are the most
 - docs/plans/agent-points-at-ui.md:68 (mention) — - `beebox/frontend.md` — primitives own appearance, `className` is
-- docs/plans/canvas-loop-box-figures.subplan.md:201 (mention) — `<Notice>` also has `tone="warning"` (`frontend.md:240`: *"`tone="warning"`
 - docs/plans/chat-session-delete.md:80 (mention) — - **`frontend.md`:** destructive appearance uses the semantic `danger` role,
+- docs/plans/dapple-box-figures.subplan.md:201 (mention) — `<Notice>` also has `tone="warning"` (`frontend.md:240`: *"`tone="warning"`
 - docs/plans/invite-links-and-password-change.md:61 (mention) — - `frontend.md:32-85`: use existing primitives and cover loading, errors,
 - docs/plans/narration-mode.md:199 (mention) — Color and primitive choices follow the box's semantic palette (see `frontend.md`); the accent role is appropriate.
 - docs/plans/operator-member-password-reset.md:103 (mention) — - **Frontend primitives.** `frontend.md:32-43` requires existing `Button`,
@@ -864,17 +871,17 @@ Referenced by:
 - docs/implemented-plans/box-docs-in-package.md:93 (mention) — - `README.md`: an index, one line per doc: filename and a one-line "read this
 - docs/implemented-plans/box-shape-in-package-json.md:81 (mention) — `README.md:46`, `dev/lib/context-assembly/assembly.ts:119`.
 - docs/implemented-plans/boxes-as-packages-v2.md:501 (mention) — (a real converted v2 box); `README.md`, `docs/server/boxes.md`, and `deploy/README.md` are
-- docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md:69 (mention) — | 3 hit overlay | 370 source, 310 tests | 30 (facts, README.md) | 25 |
-- docs/implemented-plans/canvas-loop-doc-staging.md:37 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
-- docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:256 (mention) — Checked against current main with a throwaway prototype: README.md, TEA.md
-- docs/implemented-plans/canvas-loop-pixel-art.md:200 (mention) — `topic`, including the fidelity pass. `README.md` gains `cli animate` in the commands
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:69 (mention) — - **Authored docs:** about 1,500 lines (`TEA.md`, `BRUSHES.md`, `README.md`,
-- docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:177 (mention) — `README.md:98-100` gain the command.
-- docs/implemented-plans/canvas-loop-small-api-additions.md:258 (mention) — `README.md` (hand-written; `README.md:118-137`), not in the facts.
-- docs/implemented-plans/canvas-loop-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/cards-as-markdown-rfc.md:82 (mention) — - `README.md` — plain markdown, not a card
 - docs/implemented-plans/courseware-lesson-plan.md:19 (mention) — the material convention (proper presentational cards, not a stray `README.md`).
+- docs/implemented-plans/dapple-batching-trail-hit-overlay.md:69 (mention) — | 3 hit overlay | 370 source, 310 tests | 30 (facts, README.md) | 25 |
+- docs/implemented-plans/dapple-doc-staging.md:37 (mention) — | 5 (rollout) | about 250: runtime messages and their tests (about 30), source comments that cite a section (about 60),
+- docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:256 (mention) — Checked against current main with a throwaway prototype: README.md, TEA.md
+- docs/implemented-plans/dapple-pixel-art.md:200 (mention) — `topic`, including the fidelity pass. `README.md` gains `cli animate` in the commands
+- docs/implemented-plans/dapple-returned-scene.subplan.md:581 (mention) — are named in `TEA.md`, `BRUSHES.md`, `README.md` and `AGENTS.md`); the
+- docs/implemented-plans/dapple-scene-core.subplan.md:69 (mention) — - **Authored docs:** about 1,500 lines (`TEA.md`, `BRUSHES.md`, `README.md`,
+- docs/implemented-plans/dapple-sheet-lossy-docs.md:177 (mention) — `README.md:98-100` gain the command.
+- docs/implemented-plans/dapple-small-api-additions.md:258 (mention) — `README.md` (hand-written; `README.md:118-137`), not in the facts.
+- docs/implemented-plans/dapple-styles.md:40 (mention) — | Docs (TEA.md, README.md, BRUSHES.md, AGENTS.md, CHANGELOG.md) | ~500 | |
 - docs/implemented-plans/doc-structure.md:92 (mention) — new `docs/testing/` directory is checked automatically. `README.md` files
 - docs/implemented-plans/doctest-usability.md:543 (mention) — `README.md` "Custom serializers"). Run today's `matchWithWildcards` on that
 - docs/implemented-plans/plan-citations-by-name.md:45 (mention) — - **Plan file**: a tracked `.md` file directly in `beebox/docs/plans/`, `implemented-plans/`, or `unimplemented-plans/`,
@@ -894,7 +901,7 @@ Referenced by:
 - ../issues/closed/bugs/2026-10-09-agent-time-miscounts-journey-turns.md:17 (mention) — **Place chats are skipped.** A place chat writes to a different transcript directory (for example `…--content-inventory`
 - ../issues/closed/code-quality/2026-08-08-audit-bbx-subcommand-surface.md:125 (mention) — - `README.md:3` — "the `bbx` CLI is the interface"
 - ../issues/closed/code-quality/2026-09-12-vibe-check-installs-circular-check-that-counts-type-imports.md:11 (mention) — **Closed 2026-10-17:** fixed on the bug-burndown-2 branch ("vibe-init writes a .madgerc that skips type imports"). `vibe
-- ../issues/closed/code-quality/2026-11-16-doc-code-blocks-are-not-checked.md:10 (mention) — **Closed (wontfix, 2026-11-17):** Checked against main on 2026-11-17 (plan:canvas-loop-harness-and-doc-check.subplan). R
+- ../issues/closed/code-quality/2026-11-16-doc-code-blocks-are-not-checked.md:10 (mention) — **Closed (wontfix, 2026-11-17):** Checked against main on 2026-11-17 (plan:dapple-harness-and-doc-check.subplan). README
 - ../issues/closed/decisions/2026-08-19-bee-box-rename.md:27 (mention) — moved to Discord, and `README.md` links the Bee Box server there.
 - ../issues/closed/docs-and-chores/2026-05-21-docs-generated-map.md:9 (mention) — > **Closed 2026-10-22 (issue audit):** Commit a5b19c033 moved the box-invariant engine docs out of each box into the ins
 - ../issues/closed/docs-and-chores/2026-07-21-community-forum-zulip.md:22 (mention) — the root `README.md` under Community. This is a small **findability** chore, not a
@@ -908,11 +915,11 @@ Referenced by:
 - ../research/aibrush/monotony-experiment.md:3 (link) — Dated 2026-11-23. This experiment tests candidate 1 of the [aibrush survey](README.md) (the monotony mirror) as a debug
 - ../research/backend-alternatives/2026-07-18-sdk-coupling-audit.md:7 (link) — architecture framing in the first-pass [README](README.md)). This is a code-reading
 - ../research/backend-alternatives/2026-07-18-synthesis.md:6 (link) — *2026-07-18. Supersedes the first-pass [README](README.md) analysis (kept as a record
-- ../research/canvas-loop-anime-figure/drawing-from-references.md:3 (link) — Dated snapshot, 2026-12-06. Follows the anime-figure notes ([README](README.md)). An agent (Opus 5.5) drew familiar subj
 - ../research/claude-elixir-phoenix/authoring-craft.md:3 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
 - ../research/claude-elixir-phoenix/enforcement-and-hooks.md:6 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
 - ../research/claude-elixir-phoenix/measurement.md:3 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
 - ../research/claude-elixir-phoenix/workflow-and-orchestration.md:3 (link) — **Snapshot date:** 2026-07-30. Companion to [README.md](README.md).
+- ../research/dapple-anime-figure/drawing-from-references.md:3 (link) — Dated snapshot, 2026-12-06. Follows the anime-figure notes ([README](README.md)). An agent (Opus 5.5) drew familiar subj
 - ../research/embedded-browser/agent-browser-platforms.md:95 (mention) — WebRTC, or noVNC when `ENABLE_WEBRTC=false` (`README.md` lines 140-146).
 - ../research/gstack/skills.md:6 (link) — See [README.md](README.md) for the status legend.
 - ../research/imbue-studio/architecture.md:229 (mention) — `.gitignore` excludes `data/*` and whitelists only each folder's `README.md`. Git therefore holds code, skills, config,
@@ -956,7 +963,7 @@ Referenced by:
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
 - docs/implemented-plans/deploy-maintenance-page.md:213 (mention) — keeping the `Deploy failed` prefix that `deploy/AGENTS.md`'s poll matches —
 - docs/implemented-plans/doc-structure-install-server.md:114 (mention) — setup docs (next cluster). The scripts themselves. `deploy/AGENTS.md`.
-- docs/plans/canvas-loop-box-figures.subplan.md:265 (mention) — `--ref`"*. `deploy/AGENTS.md`: deploy.sh *"requires a local
+- docs/plans/dapple-box-figures.subplan.md:265 (mention) — `--ref`"*. `deploy/AGENTS.md`: deploy.sh *"requires a local
 - docs/server/deploying.md:76 (mention) — (see `deploy/AGENTS.md` for the wait/poll pattern).
 - docs/unimplemented-plans/origin-tls.md:29 (mention) — 3. Update the two nginx deploy tests for the new listeners and certificate paths, and restore the rollback notes in `dep
 
@@ -1000,7 +1007,7 @@ Referenced by:
 - ../AGENTS.md:72 (link) — When the human asks to finish or land work, use [finish](.claude/skills/finish/SKILL.md). Auto-deploy runs only on `main
 - ../bin/AGENTS.md:213 (link) — [deploy README](../beebox/deploy/README.md#checking-deploy-state).
 - ../issues/bugs/2026-08-17-add-box-script-targets-a-service-that-no-longer-exists.md:40 (mention) — the box. `deploy/README.md:119-126` documents this as a known gap and says to
-- ../issues/closed/bugs/2026-07-18-canvas-loop-figure-post-merge-followup.md:90 (mention) — succeeded via `deploy/README.md`'s health runbook).
+- ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md:90 (mention) — succeeded via `deploy/README.md`'s health runbook).
 - ../issues/closed/bugs/2026-08-21-trpc-errors-return-a-server-stack-trace.md:43 (mention) — (`beebox/deploy/README.md:91-101`, `:243-248`). The hub copies
 - ../issues/closed/code-quality/2026-04-11-switch-deploy-rsync-to-git-push.md:18 (mention) — once deploy-info is guaranteed correct. Mechanism docs: `deploy/README.md`;
 - ../issues/closed/code-quality/2026-08-07-deploy-infra-drift-setup-server-not-rerun.md:15 (mention) — (`deploy/README.md` documents this as a known gap). So a change to the
@@ -1032,8 +1039,8 @@ Title: "Docker packaging" | 42 lines
 
 Referenced by:
 - docs/implemented-plans/portable-engine-dependency.md:165 (mention) — `docs/box-layout.md` (dependency and repair), `docker/README.md`.
-- docs/plans/canvas-loop-box-figures.subplan.md:469 (mention) — moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavor
 - docs/plans/container-first.md:591 (mention) — `bbx serve /data/box/content` (`docker/README.md:11`). The root
+- docs/plans/dapple-box-figures.subplan.md:469 (mention) — moved to `node:24-trixie-slim`; `docker/README.md`, the Debian flavor
 
 References:
 - → docs/install/docker.md (link)
@@ -1082,7 +1089,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-box-guidance.md:261 (mention) — | `.beebox/agent-guide.md` (11,081 words) | always | generated | `agent-guide/index.ts` | yes | no (ignored) |
 - docs/implemented-plans/user-location.md:128 (mention) — `.beebox/agent-guide.md`. Sections are **not** gated on box
 - docs/plans/agent-docs.md:415 (mention) — - The box-specific agent guide (`.beebox/agent-guide.md`) needs a box to
-- docs/plans/canvas-loop-box-figures.subplan.md:277 (mention) — `agent-changes` schedule (`docs/agent-guide.md:145`); this plan's commits
+- docs/plans/dapple-box-figures.subplan.md:277 (mention) — `agent-changes` schedule (`docs/agent-guide.md:145`); this plan's commits
 - docs/plans/shared-browser.md:91 (mention) — - **Agent guide budget.** `docs/agent-guide.md` test 3: *"Does it apply only when touching one thing (a field, a command
 - docs/prompts/logging.md:10 (mention) — - Verifying that generated documentation (`agent-guide.md`, card rules) is actually loaded
 - docs/testing/knowledge-audits.md:37 (mention) — 1. **Knows directly** — Can answer without investigation. The information is directly in the agent's loaded context: `AG
@@ -1202,7 +1209,7 @@ Referenced by:
 - docs/implemented-plans/web-push-notifications.md:67 (mention) — `web-push` card + connector (Track C). `docs/box-layout.md:57` already lists
 - docs/implemented-plans/web-push-notifications.review-codex.md:41 (mention) — for delivery (push notifications, replies)" (`docs/box-layout.md:57`), Telegram cards
 - docs/plans/agent-docs.md:379 (mention) — - contracts: `box-layout.md`, `mobile-contract.md`, `scan-upload-contract.md`,
-- docs/plans/canvas-loop-tiles.md:83 (mention) — - Authored documentation: about **150** lines (`canvas-loop/facts/stills.yaml`, one sentence in the `_tmp/` row of `beeb
+- docs/plans/dapple-tiles.md:83 (mention) — - Authored documentation: about **150** lines (`dapple/facts/stills.yaml`, one sentence in the `_tmp/` row of `beebox/do
 - docs/plans/installation-story.md:134 (mention) — (`docs/box-layout.md:194`), Telegram validate-then-persist
 - docs/plans/prompt-surface-cleanup-evaluation.md:152 (mention) — (`box-layout.md`) and the `box.doctest.md` created-tree assertion updated to
 - docs/plans/public-site-box-authoring-export.md:68 (mention) — (`beebox/docs/cards/format.md:22-24`, `beebox/docs/box-layout.md:240-250`).
@@ -1253,7 +1260,7 @@ Referenced by:
 - docs/implemented-plans/box-view-guidance-and-checks.md:718 (mention) — (`docs/box-work.md`, "Rules for every box"), with this worktree's engine.
 - docs/implemented-plans/journey-simulated-notifications.md:49 (mention) — - **Hand check, 2026-10-23**, throwaway box made per `beebox/docs/box-work.md` ("Making a throwaway box"): `BBX_NOTIFY_F
 - docs/implemented-plans/remove-telegram.md:95 (mention) — - **Keep data, drop code** (`docs/box-work.md`, and the boxholder's standing
-- docs/plans/canvas-loop-layout-text-hits.subplan.md:988 (mention) — `box-work.md` says, and the audit then ran.
+- docs/plans/dapple-layout-text-hits.subplan.md:988 (mention) — `box-work.md` says, and the audit then ran.
 - docs/testing.md:108 (link) — each lives and what not to touch: [box work](box-work.md).
 - docs/testing/knowledge-audits.md:150 (mention) — (`.claude/skills/bbx-design/SKILL.md`, `beebox/docs/box-work.md`). The text
 - ../.claude/skills/box-work/SKILL.md:8 (mention) — Read `beebox/docs/box-work.md` for the task at hand. Three rules apply before anything runs:
@@ -1360,7 +1367,7 @@ Referenced by:
 - docs/implemented-plans/ios-log-forwarding.md:91 (mention) — - `docs/client-debug-log.md` — the doc to extend.
 - docs/implemented-plans/remove-bbx-render.md:555 (mention) — errors (`docs/client-debug-log.md`).
 - docs/implemented-plans/runtime-lint.md:45 (mention) — | Docs (`docs/client-debug-log.md`, browse command reference) | ~50 |
-- docs/plans/canvas-loop-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
+- docs/plans/dapple-box-figures.subplan.md:280 (mention) — `.beebox/client-debug.log` (`docs/client-debug-log.md`, "How It Works").
 - docs/server/operations.md:205 (link) — For SSH-only debugging: `ssh root@<server> tail /var/lib/beebox/<box>/box/.beebox/client-debug.log`. See [`client-debug-
 - docs/testing.md:99 (link) — - **The [client debug log](client-debug-log.md)**: browser console errors and
 - frontend.md:176 (link) — Check changed UI in a browser with the browse skill, including the console errors in the [client debug log](docs/client-
@@ -1431,7 +1438,7 @@ Referenced by:
 - docs/implemented-plans/modern-web-guidance-adoption.md:842 (mention) — `docs/content-security-policy.md`; F1 enforces only `frame-ancestors`.
 - docs/implemented-plans/webapp-production-mode.md:77 (mention) — Report-Only, as documented in `docs/content-security-policy.md:3-6`.
 - docs/plans/agent-docs.md:380 (mention) — `content-security-policy.md`, `adding-schemas.md`, `card-validation.md`,
-- docs/plans/canvas-loop-scene/host-boundaries.md:62 (mention) — - No `'wasm-unsafe-eval'` anywhere. `docs/content-security-policy.md:58-62`:
+- docs/plans/dapple-scene/host-boundaries.md:62 (mention) — - No `'wasm-unsafe-eval'` anywhere. `docs/content-security-policy.md:58-62`:
 - docs/scheduled/csp-violation-review.md:6 (mention) — nothing — see `docs/content-security-policy.md`); this routine watches real
 - docs/security-report.md:469 (link) — | CSP | `src/lib/csp.ts`, [content-security-policy.md](content-security-policy.md) | accepted | Single policy builder; F
 - docs/unimplemented-plans/publish-pages-superseded.md:46 (mention) — - **CSP machinery — precedent only; the Worker sets its own.** `src/lib/csp.ts` (`buildCspPolicy`) is the single source
@@ -1488,7 +1495,7 @@ Referenced by:
 - docs/implemented-plans/remove-bbx-render.md:361 (mention) — **Regenerated, not hand-edited:** `docs/doc-graph.md` (and
 - docs/implemented-plans/remove-bbx-render.review.md:29 (mention) — 7. **Medium — the prose done-condition cannot pass as written.** The plan updates `publish-pages.md` but misses live ref
 - docs/plans/agent-docs.md:71 (mention) — `doc-graph.md` mentions `private-issues`. `box-docs/` has two benign hits
-- docs/plans/canvas-loop-tiles.md:84 (mention) — - Generated output: about **200** lines (`canvas-loop/docs/stills.md`, the `start.md` index line, `beebox/docs/doc-graph
+- docs/plans/dapple-tiles.md:84 (mention) — - Generated output: about **200** lines (`dapple/docs/stills.md`, the `start.md` index line, `beebox/docs/doc-graph.md`)
 - docs/plans/source-available-release.md:440 (mention) — - **doc-graph generator fixed at the source.** `doc-graph.md` only *quoted* the
 - docs/user-stories/catalog/2026-08-21.md:8711 (mention) — **Code check** — beebox/package.json defines both scripts: "doc-graph": tsx src/dev/doc-graph.ts > docs/doc-graph.md and
 - src/dev/AGENTS.md:13 (mention) — | `doc-graph.ts` | Generates `docs/doc-graph.md` (cross-reference graph + orphan/broken-ref report) | `docs/development/
@@ -1509,6 +1516,7 @@ Referenced by:
 - docs/implemented-plans/activity-triggers.md:209 (mention) — - `beebox/docs/engineering-principles.md` §4 (never silent): a failing trigger
 - docs/implemented-plans/agent-browsing-owner.md:32 (mention) — - `docs/engineering-principles.md` #8 *One way to do each thing* — identity is
 - docs/implemented-plans/agent-field-tests.md:37 (mention) — - `beebox/docs/engineering-principles.md` — traced by number below;
+- docs/implemented-plans/agent-open-card.md:161 (mention) — - `docs/engineering-principles.md` 4 (resilient and never silent): every
 - docs/implemented-plans/american-spelling.md:76 (mention) — (`beebox/docs/engineering-principles.md:127`).
 - docs/implemented-plans/annex-at-init.md:169 (mention) — **Principle 4 — resilient AND never silent** (`docs/engineering-principles.md:49`):
 - docs/implemented-plans/architectural-review-followups.md:11 (mention) — principles (`../engineering-principles.md`) and the same execution model
@@ -1524,10 +1532,6 @@ Referenced by:
 - docs/implemented-plans/box-shape-in-package-json.md:37 (mention) — `docs/engineering-principles.md` §8 (one way): two `BOX_MARKER` constants and
 - docs/implemented-plans/browser-task-card.md:63 (mention) — degradation is not"* allowed, `beebox/docs/engineering-principles.md:51`).
 - docs/implemented-plans/bulk-file-upload.md:30 (mention) — - `docs/engineering-principles.md` — chiefly **#1 types are structure** (a
-- docs/implemented-plans/canvas-loop-figure.md:20 (mention) — - `docs/engineering-principles.md`: #2 exhaustiveness (the runtime union
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:118 (mention) — - **Engineering principles** (`beebox/docs/engineering-principles.md`): §8,
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:124 (mention) — - **Engineering principles** (`beebox/docs/engineering-principles.md`):
-- docs/implemented-plans/canvas-loop-scene.md:159 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8).
 - docs/implemented-plans/capture-mode.md:25 (mention) — - `docs/engineering-principles.md` — findings trace mostly to: **#3**
 - docs/implemented-plans/card-prominence.md:61 (mention) — - `docs/engineering-principles.md` **#1 Types are structure**: the level is a
 - docs/implemented-plans/card-themes.md:55 (link) — Design decisions below follow [engineering principles](../engineering-principles.md)
@@ -1543,6 +1547,10 @@ Referenced by:
 - docs/implemented-plans/commit-provenance-trailers.md:26 (mention) — - `beebox/docs/engineering-principles.md` — #3 validate at boundaries
 - docs/implemented-plans/composition-copy-and-accept-all.md:168 (mention) — - `docs/engineering-principles.md` §8, "One way to do each thing": every
 - docs/implemented-plans/connector-sync-isolation.md:28 (mention) — - `docs/engineering-principles.md`: principle 1 (types are structure),
+- docs/implemented-plans/dapple-figure.md:20 (mention) — - `docs/engineering-principles.md`: #2 exhaustiveness (the runtime union
+- docs/implemented-plans/dapple-returned-scene.subplan.md:118 (mention) — - **Engineering principles** (`beebox/docs/engineering-principles.md`): §8,
+- docs/implemented-plans/dapple-scene-core.subplan.md:124 (mention) — - **Engineering principles** (`beebox/docs/engineering-principles.md`):
+- docs/implemented-plans/dapple-scene.md:159 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8).
 - docs/implemented-plans/deferred-recoverable-agent-failures.md:62 (mention) — - `docs/engineering-principles.md` #1 (types are structure), #2
 - docs/implemented-plans/delivered-user-message-codec.md:21 (mention) — - Engineering principle 1, Types are structure. `docs/engineering-principles.md:12-18` says: *"Prefer types that make il
 - docs/implemented-plans/doc-structure-development.md:44 (mention) — touch-triggered tools). `engineering-principles.md` and `module-map.md` are
@@ -1621,8 +1629,6 @@ Referenced by:
 - docs/plans/android-companion-app.md:24 (mention) — - `docs/engineering-principles.md`: **#1 types are structure** (bridge messages,
 - docs/plans/asset-annex.md:76 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent),
 - docs/plans/asset-offbox-storage.md:81 (mention) — - `docs/engineering-principles.md` **#4** (resilient AND never silent —
-- docs/plans/canvas-loop-box-figures.subplan.md:179 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8):
-- docs/plans/canvas-loop-tiles.md:108 (mention) — **Engineering principles** (`beebox/docs/engineering-principles.md`):
 - docs/plans/change-based-test-selection.md:74 (mention) — - `docs/engineering-principles.md` **#4 — "Resilient AND never silent."** The
 - docs/plans/change-based-test-selection.review.md:155 (mention) — > The real test runner is Tap plus `.taprc` node args, includes, excludes, and the doctest loader (`beebox/.taprc:7-14`)
 - docs/plans/chat-everywhere.md:45 (link) — - Principles [1, 3, 4, 8, 9, 10, 13](../engineering-principles.md): typed navigation intent; validation at the native/ne
@@ -1632,6 +1638,8 @@ Referenced by:
 - docs/plans/container-first-pass2.review.md:218 (mention) — **Traces to preference:** `docs/engineering-principles.md` 3 (validate at
 - docs/plans/container-first.md:54 (mention) — - `docs/engineering-principles.md` 3 (validate at boundaries), 4 (resilient
 - docs/plans/container-first.review.md:91 (mention) — "**Read before writing**" and the `docs/engineering-principles.md` 4
+- docs/plans/dapple-box-figures.subplan.md:179 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8):
+- docs/plans/dapple-tiles.md:108 (mention) — **Engineering principles** (`beebox/docs/engineering-principles.md`):
 - docs/plans/document-comments.md:70 (mention) — - `beebox/docs/engineering-principles.md` — principles traced below by
 - docs/plans/general-browser.md:73 (mention) — - `beebox/docs/engineering-principles.md` — **3** (validate at
 - docs/plans/google-owner-member-credentials.md:25 (mention) — `docs/engineering-principles.md:14` says: *"Prefer types that make illegal
@@ -1661,7 +1669,7 @@ Referenced by:
 - docs/plans/workstreams-app.md:46 (mention) — (`docs/engineering-principles.md:37-47`): validate every app API input and
 - docs/plans/worktree-control-surface.md:113 (mention) — - `beebox/docs/engineering-principles.md` §7 *Hierarchy is a
 - docs/unimplemented-plans/bbxdocs.md:134 (mention) — - **Principle 8, one way to do each thing** (`docs/engineering-principles.md`):
-- docs/unimplemented-plans/canvas-loop-gpu-medium.md:72 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8).
+- docs/unimplemented-plans/dapple-gpu-medium.md:72 (mention) — - **One way to do each thing** (`beebox/docs/engineering-principles.md` §8).
 - docs/unimplemented-plans/publish-custom-domain-admin.md:30 (mention) — - **Validate at boundaries.** A hostname, zone list, Worker-domain list, and Cloudflare API response are untrusted input
 - docs/unimplemented-plans/publish-pages-superseded.md:22 (mention) — - `beebox/docs/engineering-principles.md` — the principles this plan leans on:
 - docs/unimplemented-plans/temporal-everywhere.md:110 (mention) — (`beebox/docs/engineering-principles.md:95`): one clock helper per clock,
@@ -1885,6 +1893,7 @@ References:
 - → docs/implemented-plans/card-prominence.md (mention)
 - → docs/implemented-plans/front-door.md (mention)
 - → docs/triage.md (mention)
+- → docs/implemented-plans/card-action-buttons.md (mention)
 - → docs/questions.md (mention)
 - → docs/implemented-plans/place-intention.md (mention)
 - → docs/implemented-plans/top-nav-ia.md (mention)
@@ -1918,6 +1927,7 @@ Referenced by:
 - docs/chat/quick-chat.md:79 (link) — [mobile contract §5.11](../mobile-contract.md).
 - docs/client-debug-log.md:54 (mention) — timestamp (that's still receipt time). See `docs/mobile-contract.md` §5.7 for the
 - docs/guides.md:53 (link) — | Mobile contract: what the native apps and a box agree on | [mobile-contract](mobile-contract.md) |
+- docs/implemented-plans/agent-open-card.md:401 (mention) — surface is touched (`beebox/docs/mobile-contract.md` unchanged).
 - docs/implemented-plans/chat-calls.md:166 (mention) — restores `.playback`). Both are recorded in `docs/mobile-contract.md`.
 - docs/implemented-plans/chat-image-files.md:143 (mention) — says `_tmp/` (`docs/mobile-contract.md:880-881`), so every `[file#N]` line
 - docs/implemented-plans/chat-presence.md:111 (mention) — note in `docs/mobile-contract.md` that presence rides web visibility (~5).
@@ -1949,12 +1959,12 @@ Referenced by:
 - docs/plans/agent-points-at-ui.md:77 (mention) — - `docs/mobile-contract.md` — the anchor-manifest discipline any bridge
 - docs/plans/android-companion-app.md:16 (mention) — implements **exactly** the contract in `docs/mobile-contract.md`; it adds no new
 - docs/plans/box-screen.md:32 (mention) — | Authored docs | 300 | | quick-chat.md, landmarks and navigation docs, mobile-contract.md, ios-app/AGENTS.md, security
-- docs/plans/canvas-loop-box-figures.subplan.md:940 (mention) — - **The `mobile-contract.md` index:** no HTTP, bridge or URL change; the iOS
 - docs/plans/capture-fast-landing.md:302 (mention) — (`docs/mobile-contract.md` unaffected).
 - docs/plans/chat-everywhere.md:577 (mention) — `mobile-contract.md`, and parity docs together. Audit other wrapper consumers
 - docs/plans/chat-photo-batch-upload.md:27 (mention) — > cross-platform rule is stated in `docs/mobile-contract.md` §8.
 - docs/plans/chat-photo-batch-upload.md:86 (link) — [`docs/mobile-contract.md`](../mobile-contract.md):479 §5.6, which already
 - docs/plans/chat-typing-indicators.md:200 (mention) — (`docs/mobile-contract.md`); the issue stays open for that half. iOS still
+- docs/plans/dapple-box-figures.subplan.md:940 (mention) — - **The `mobile-contract.md` index:** no HTTP, bridge or URL change; the iOS
 - docs/plans/document-comments.md:272 (mention) — `lib/chat-send-diagnostics.ts:150`, and on the wire at `docs/mobile-contract.md:262`
 - docs/plans/invite-links-and-password-change.md:128 (mention) — `mobile-contract.md` change is required.
 - docs/plans/ios-input-plane-parity.md:97 (mention) — | Bridge contract | Web `Emission` supports files and selections | Native payload carries only text/origin/diarized/imag
@@ -2489,7 +2499,7 @@ Referenced by:
 - docs/implemented-plans/remove-telegram.md:159 (mention) — `docs/security-report.md`, `docs/secrets.md`, `docs/chat*.md`,
 - docs/implemented-plans/webapp-production-mode.md:230 (mention) — `docs/security-report.md:107` says `/api/external` is never mounted on a
 - docs/plans/agent-docs.md:385 (mention) — `security-report.md`, `prompt-*.md`, `chat-scroll-testing.md`,
-- docs/plans/canvas-loop-box-figures.subplan.md:470 (mention) — of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
+- docs/plans/dapple-box-figures.subplan.md:470 (mention) — of `bbx-host-apt.smoke.sh` and its line in `docs/security-report.md`
 - docs/plans/per-box-units.subplan.md:29 (mention) — (`docs/security-report.md:531`) unchanged with a different group name.
 - docs/plans/publication-approval-card.md:23 (mention) — The card schema adds a new vocabulary, so follow `beebox/docs/cards/schemas.md` and the additive-schema rule in `bbx-gui
 - docs/plans/shared-browser.md:89 (mention) — - **Cross-box isolation is zero-exception.** `docs/security-report.md:546`: *"every path input in the route and tRPC inv
@@ -2912,22 +2922,22 @@ References:
 
 #### docs/box/agent-changes.md
 
-Title: "What changed for box agents" | 52 lines | current reference
+Title: "What changed for box agents" | 54 lines | current reference
 
 Referenced by:
 - docs/agent-guide.md:145 (link) — [agent-changes.md](box/agent-changes.md), a box doc the `agent-changes` schedule
 - docs/box/about-bee-box.md:47 (mention) — box behaves, the installed docs win; `agent-changes.md` lists recent changes.
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
 - docs/implemented-plans/whats-new.md:96 (mention) — - **Box `agent-changes` precedent** (`docs/box/agent-changes.md`): the same
-- docs/plans/canvas-loop-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
+- docs/plans/dapple-box-figures.subplan.md:276 (mention) — - **Box changelog.** `docs/box/agent-changes.md` is written by the
 - ../issues/features/2026-09-23-smoke-gate-skipped-by-scheduled-and-direct-landings.md:291 (mention) — `beebox/docs/box/agent-changes.md` only).
 
 References:
-- → docs/implemented-plans/canvas-loop-pixel-art.md (mention)
-- → docs/implemented-plans/canvas-loop-html-layer.md (mention)
-- → docs/box/tricks.md (mention)
-- → docs/plans/canvas-loop-motion.md (mention)
 - → docs/box/markdown.md (mention)
+- → docs/implemented-plans/dapple-pixel-art.md (mention)
+- → docs/implemented-plans/dapple-html-layer.md (mention)
+- → docs/box/tricks.md (mention)
+- → docs/plans/dapple-motion.md (mention)
 - → docs/box/triggers.md (mention)
 - → docs/box/conversation-strip.md (mention)
 - → docs/box/phone-photos.md (mention)
@@ -2952,7 +2962,7 @@ Referenced by:
 Title: "Conversation strip" | 40 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:32 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
+- docs/box/agent-changes.md:34 (mention) — - 2026-11-12 (d57ab0b4f): New: `bbx chat strip set <card>` docks a `tour` card, or a view listing `strip` in `modes`, ac
 - docs/implemented-plans/conversation-strip.md:363 (mention) — - Box doc `docs/box/conversation-strip.md` with a `read-when`, mapped in
 
 #### docs/box/history.md
@@ -2988,10 +2998,12 @@ Referenced by:
 
 #### docs/box/markdown.md
 
-Title: "Markdown in card bodies" | 142 lines | current reference
+Title: "Markdown in card bodies" | 185 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:27 (mention) — - 2026-11-17 (43e6d9d8c): TeX math renders in chat, card bodies, and published pages: `$…$`, `$$…$$`, `\(…\)`, `\[…\]`,
+- docs/box/agent-changes.md:14 (mention) — - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `actio
+- docs/box/triggers.md:52 (mention) — `pressed`, `markdown.md`). A trigger sees only what the view or figure logged, so
+- docs/implemented-plans/card-action-buttons.md:407 (mention) — `prompts.ts` (how to read a `<card-message>`), `box-docs/markdown.md`
 - docs/implemented-plans/chat-math-rendering.md:73 (mention) — - Docs: `docs/box/markdown.md` (~15 lines), agent-guide ledger/guide line (~2),
 - docs/implemented-plans/publication-card-home.md:166 (mention) — - `docs/publishing.md` section at line 156; `docs/box-layout.md:78,197,256,262`; `docs/box-guidance.md:43,46`; `docs/box
 - docs/implemented-plans/published-math.md:142 (mention) — `docs/box/markdown.md`.
@@ -2999,13 +3011,17 @@ Referenced by:
 - ../issues/closed/bugs/2026-10-02-markdown-line-breaks-and-html-undefined-for-agents.md:11 (mention) — > Closed: implemented on branch worktree-markdown-expressiveness (merge commit in `git log`). Diverges from the proposal
 - ../issues/closed/docs-and-chores/2026-10-02-agent-guide-over-word-budget.md:18 (mention) — `docs/box/markdown.md`).
 - ../issues/closed/features/2026-11-10-published-pages-render-tex-math.md:20 (mention) — `beebox/docs/box/markdown.md` ("Math") tells agents this.
+- ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:62 (mention) — answer a `<card-message>` (box-docs `markdown.md`, the courseware guidance,
+
+References:
+- → docs/box/triggers.md (mention)
 
 #### docs/box/phone-photos.md
 
 Title: "Add iPhone photos through an Apple Photos album" | 28 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:41 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
+- docs/box/agent-changes.md:43 (mention) — - 2026-10-30 (4a541cf78): `scan-uploader` is gone. Photos albums and scans go through Bee Box Desktop, paired in Setting
 - docs/box/what-you-could-do.md:44 (mention) — setup](phone-photos.md).
 - docs/implemented-plans/doc-structure-media.md:72 (mention) — `docs/box/phone-photos.md` (box-facing), the card format's attachment rules.
 - docs/implemented-plans/scan-uploader-removal.md:66 (mention) — - `docs/box/phone-photos.md`, `what-you-could-do.md`: use Bee Box Desktop's Watched Folders (osxphotos and token steps g
@@ -3036,13 +3052,14 @@ References:
 
 #### docs/box/publishing.md
 
-Title: "Publishing a site from this box" | 626 lines | current reference
+Title: "Publishing a site from this box" | 627 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:51 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
+- docs/box/agent-changes.md:53 (mention) — - 2026-10-06 (6477c8377): A publication is a `.publication.card` with site files in its attach folder. `bbx pub prepare`
 - docs/implemented-plans/publication-card-home.md:165 (mention) — - `docs/box/publishing.md`: rewrite sections at lines 14, 80, 82, 129, 542 and 645. One example card plus `static/`; the
 - docs/publishing.md:5 (link) — [`docs/box/publishing.md`](box/publishing.md); this page covers server custody,
 - docs/unimplemented-plans/temporal-everywhere.md:537 (mention) — `docs/box/publishing.md:416` (*`new Date().getFullYear()`* →
+- ../issues/bugs/2026-12-07-redacted-text-in-heading-ids-and-page-titles.md:16 (mention) — out (`docs/box/publishing.md`: "`redacted` content is left out").
 - ../issues/closed/features/2026-10-02-static-publications-render-markdown.md:11 (mention) — Closed: implemented on branch worktree-static-markdown-publish (commits db822652d, 407ea84bf, 058ab8a32). Open questions
 - ../issues/features/2026-10-20-host-real-websites-from-a-box.md:24 (link) — [Publishing](../../beebox/docs/box/publishing.md) serves a `publication`
 - ../issues/features/2026-11-28-publish-a-figure-as-a-site.md:14 (mention) — - Before the move, the map was a single-file HTML page of 3.8 MB built by a dev-repo script. A file over 1 MB in `static
@@ -3069,7 +3086,7 @@ Title: "Writing Box-Local Schemas" | 319 lines | current reference
 Referenced by:
 - docs/box-guidance.md:140 (link) — [schemas](box/schemas.md)). A tracked nested `AGENTS.md` holds a pointer to it
 - docs/box-layout.md:291 (link) — | `src/schemas/` | Box-local card-type definitions (Zod + `beebox/cards`). Has its own AGENTS.md, which points at the [s
-- docs/box/agent-changes.md:49 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
+- docs/box/agent-changes.md:51 (mention) — - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin
 - docs/cards/validation.md:56 (link) — `markdocTags` (see [schemas](../box/schemas.md)). Findings are warnings; a tag the type does not
 - docs/implemented-plans/place-shows-cards.md:215 (mention) — schemas can define it (`docs/box/schemas.md:185-205`, the `plant` example
 - docs/implemented-plans/plugins-slice-2.md:137 (mention) — (`docs/box/schemas.md:236-262`); the loader reads it at
@@ -3101,7 +3118,7 @@ Title: "Todos" | 105 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:150 (link) — [todos](box/todos.md) holds the `{% todo %}` attributes, querying, and review
-- docs/box/agent-changes.md:44 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
+- docs/box/agent-changes.md:46 (mention) — - 2026-10-20 (b28d11ae2): `bbx todos --now` replaces `--on-plate`, and `bbx query todos --group status` replaces `--grou
 - docs/glossary.md:87 (mention) — **now / later** — The two states of an open todo a person sees: *now* (past its `due`, past its `start`, or undated) and
 - docs/implemented-plans/agent-changes.md:77 (mention) — - `- 2026-10-20 (b28d11ae2): bbx todos takes --now and --group status. --on-plate and --group plate are gone. See box-do
 - docs/implemented-plans/doc-structure-box-guidance.md:444 (mention) — TODOS mechanics → `box-docs/todos.md` (the one-paragraph "what a todo is"
@@ -3137,7 +3154,7 @@ Title: "Tricks" | 138 lines | current reference
 
 Referenced by:
 - docs/box-guidance.md:139 (link) — `docs/box/` (for example [tricks](box/tricks.md) or
-- docs/box/agent-changes.md:24 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
+- docs/box/agent-changes.md:26 (mention) — - 2026-11-22 (d4c06d6f4): Every trick must `export const usage` (call form, arguments, what it writes) or its commit is
 - docs/box/schemas.md:248 (mention) — **Imports.** Schema and view code (a trick keeps its own packages; see `tricks.md`) may only import from the beebox libr
 - docs/implemented-plans/agent-guide-spec.md:621 (mention) — | trick auto-commit and trailer | 6 | `tricks.md` | 5 |
 - docs/implemented-plans/box-agents-md.md:347 (mention) — (`docs/box-guidance.md`, `docs/box-layout.md`, `docs/box/tricks.md`), the
@@ -3149,12 +3166,18 @@ Referenced by:
 
 #### docs/box/triggers.md
 
-Title: "Activity triggers" | 167 lines | current reference
+Title: "Activity triggers" | 168 lines | current reference
 
 Referenced by:
-- docs/box/agent-changes.md:29 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/agent-changes.md:31 (mention) — - 2026-11-14 (c9951d645): Activity triggers: a function in `src/triggers/` watches the person in a view or figure; `bbx
+- docs/box/markdown.md:160 (mention) — trigger can react as it lands (`triggers.md`). A log button takes no
 - docs/implemented-plans/activity-triggers.md:183 (mention) — Docs about 220 lines (`box-docs/triggers.md`, views and figure instruction
+- docs/implemented-plans/card-action-buttons.md:424 (mention) — (`docs/box/triggers.md`) and can answer in the chat; that is the trigger's
 - docs/unimplemented-plans/bbxdocs.md:52 (mention) — | Agent cites a doc | Show | Chat link `_bbxdocs/triggers.md` opens the doc as a card | Waits to be found |
+- ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:18 (mention) — `reportActivity`, read by an armed trigger (`beebox/box-docs/triggers.md`).
+
+References:
+- → docs/box/markdown.md (mention)
 
 #### docs/box/what-you-could-do.md
 
@@ -3184,7 +3207,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 53 lines | current reference
+Title: "What's new in Bee Box" | 58 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -3378,12 +3401,13 @@ References:
 
 #### docs/chat/composer.md
 
-Title: "Composer" | 375 lines | current reference
+Title: "Composer" | 389 lines | current reference
 
 Referenced by:
 - docs/chat.md:14 (link) — | [Composer](chat/composer.md) | The input bar: its coordination machine and a map of its rendered states. |
 - docs/chat/sessions.md:17 (link) — counterpart to the [composer](composer.md) machine docs — the park/drain/evict/queue
 - docs/implemented-plans/architectural-review.md:184 (mention) — docs in sync (`docs/chat/composer.md`). xstate's home; not to be
+- docs/implemented-plans/dictation-keys.md:87 (mention) — of authored docs (`docs/chat/composer.md`), no generated output.
 - docs/implemented-plans/doc-structure-chat.md:73 (mention) — | `composer-input-machine.md` + `composer-states.md` (+ `composer-states/` images) | `chat/composer.md` (+ `chat/compose
 - docs/implemented-plans/docs-reorg.gap-analysis.md:121 (mention) — 10. `docs/chat/composer.md` leads with an unshipped 5-state
 - docs/implemented-plans/live-gap-marker.md:108 (mention) — `docs/chat/composer.md`.
@@ -3997,7 +4021,7 @@ Referenced by:
 - docs/plans/chat-typing-indicators.md:107 (mention) — active: { email, doing }[] }`, everyone else in the room composing. Named "composing", not "activity", so it is never mi
 - docs/security-report.md:677 (mention) — `docs/implemented-plans/activity-log.md` Track A) is API hygiene, not enforcement.
 - ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md:23 (mention) — Removing write helpers from figures (`beebox/docs/implemented-plans/activity-log.md`,
-- ../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md:15 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a canvas-lo
+- ../issues/features/2026-11-24-comment-on-a-figure-with-its-state.md:15 (mention) — - The activity log (`beebox/docs/implemented-plans/activity-log.md`) already records each handled event from a dapple fi
 
 References:
 - → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
@@ -4068,7 +4092,8 @@ Title: "A changelog for the box agent, written by a curator and kept short" | 26
 
 Referenced by:
 - docs/implemented-plans/agent-changes.md:88 (mention) — - **`agent-changes.md`:** `docs/box/agent-changes.md`, a prose box doc holding every entry. Existing kind.
-- docs/implemented-plans/canvas-loop-text-and-radii.subplan.md:43 (mention) — agent-changes.md. About 120 lines.
+- docs/implemented-plans/agent-open-card.md:315 (mention) — (`prompts.ts`, the `strip` paragraph). Plus an `agent-changes.md` entry, a
+- docs/implemented-plans/dapple-text-and-radii.subplan.md:43 (mention) — agent-changes.md. About 120 lines.
 - docs/implemented-plans/figure-check.md:207 (mention) — (`src/templates/builtins/starters.ts:155-156`). An `agent-changes.md` entry.
 - docs/implemented-plans/whats-new.md:131 (mention) — `_content/docs/generated/whats-new.md`. Not `agent-changes.md`, whose bar is
 - ../issues/closed/features/2026-11-01-box-agent-changelog.md:4 (frontmatter) — design: ../../../beebox/docs/implemented-plans/agent-changes.md
@@ -4131,6 +4156,19 @@ References:
 - → docs/box/prominence.md (mention)
 - → docs/box/tricks.md (mention)
 - → docs/connectors.md (mention)
+
+#### docs/implemented-plans/agent-open-card.md
+
+Title: "The chat agent opens a card for the person: bbx chat open" | 468 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-12-09-reply-opens-cards-in-step-with-its-narration.md:19 (link) — - **`bbx chat open`** ([plan](../../beebox/docs/implemented-plans/agent-open-card.md)).
+
+References:
+- → ../issues/closed/features/2026-09-08-agent-show-card-action.md (frontmatter)
+- → docs/engineering-principles.md (mention)
+- → docs/implemented-plans/agent-changes.md (mention)
+- → docs/mobile-contract.md (mention)
 
 #### docs/implemented-plans/agent-self-view.md
 
@@ -4748,7 +4786,7 @@ References:
 
 #### docs/implemented-plans/canvas-brushes-effects.subplan.md
 
-Title: "canvas-loop: effects, masks, blend modes, easing (klad gaps)" | 184 lines | shipped history | implemented
+Title: "dapple: effects, masks, blend modes, easing (klad gaps)" | 184 lines | shipped history | implemented
 
 Referenced by:
 - docs/implemented-plans/canvas-brushes-paint.subplan.md:10 (mention) — (`beebox/docs/implemented-plans/canvas-brushes-effects.subplan.md`) left
@@ -4759,355 +4797,16 @@ References:
 
 #### docs/implemented-plans/canvas-brushes-paint.subplan.md **[ORPHAN]**
 
-Title: "canvas-loop: color variation within a stroke, smudge and wet paint" | 276 lines | shipped history | implemented
+Title: "dapple: color variation within a stroke, smudge and wet paint" | 276 lines | shipped history | implemented
 
 References:
 - → docs/plans/canvas-brushes.md (link)
 - → docs/implemented-plans/canvas-brushes-effects.subplan.md (mention)
 - → docs/cards/format.md (mention)
 
-#### docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md
-
-Title: "canvas-loop: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs" | 909 lines | shipped history | implemented
-
-Referenced by:
-- ../issues/bugs/2026-11-23-canvas-loop-brushed-strokes-ignore-cap-join.md:12 (mention) — The plan `beebox/docs/implemented-plans/canvas-loop-batching-trail-hit-overlay.md` refuses these keys only for a fading
-
-References:
-- → ../issues/closed/bugs/2026-11-22-canvas-loop-origin-crossing-pictures-do-not-batch.md (frontmatter)
-- → ../issues/closed/features/2026-11-22-canvas-loop-fading-trail.md (frontmatter)
-- → README.md (mention)
-- → code-style.md (mention)
-
-#### docs/implemented-plans/canvas-loop-dev-diagnostics.md
-
-Title: "canvas-loop: strict development diagnostics" | 875 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-doc-staging.md:14 (mention) — **Issues addressed:** [canvas-loop-agent-token-overhead](../../../issues/exploration/2026-11-22-canvas-loop-agent-token-
-
-References:
-- → ../issues/closed/code-quality/2026-11-22-canvas-loop-examples-keep-ticking-when-idle.md (frontmatter)
-- → docs/implemented-plans/canvas-loop-idle-redraw-warning.md (mention)
-
-#### docs/implemented-plans/canvas-loop-doc-staging.md
-
-Title: "canvas-loop docs in stages: a facts base, a small core, then topic files" | 603 lines | shipped history | implemented
-
-Referenced by:
-- ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md:60 (link) — Idea 1 was tested and shipped through [canvas-loop-doc-staging](../../beebox/docs/implemented-plans/canvas-loop-doc-stag
-
-References:
-- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (frontmatter)
-- → ../issues/exploration/2026-11-22-canvas-loop-agent-token-overhead.md (link)
-- → ../issues/docs-and-chores/2026-11-22-canvas-loop-control-tab-order.md (link)
-- → docs/implemented-plans/canvas-loop-dev-diagnostics.md (mention)
-- → AGENTS.md (mention)
-- → README.md (mention)
-- → ../research/agent-doc-compression/README.md (link)
-
-#### docs/implemented-plans/canvas-loop-figure-keys.md
-
-Title: "canvas-loop figure keys: declared keys, visible engagement" | 617 lines | shipped history | implemented
-
-Referenced by:
-- docs/plans/canvas-loop-wheel-and-pinch.md:349 (mention) — (`beebox/docs/implemented-plans/canvas-loop-figure-keys.md`), and the
-- ../issues/closed/features/2026-11-24-figure-key-engagement.md:13 (mention) — Direction agreed in discussion. Plan for canvas-loop figures: `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`
-- ../issues/features/2026-11-24-figure-keys-other-figure-types.md:10 (mention) — Deferred from `beebox/docs/implemented-plans/canvas-loop-figure-keys.md`, which gives canvas-loop figures declared keys
-
-References:
-- → ../issues/closed/features/2026-11-24-figure-key-engagement.md (frontmatter)
-- → ../issues/features/2026-11-24-figure-keys-other-figure-types.md (frontmatter)
-
-#### docs/implemented-plans/canvas-loop-figure-keys.review.md **[ORPHAN]**
-
-Title: "Plan review — canvas-loop figure keys" | 76 lines | implementation review
-
-No references in or out.
-
-#### docs/implemented-plans/canvas-loop-figure.md
-
-Title: "canvas-loop figure runtime" | 300 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/figure-card-type.md:20 (mention) — > `docs/implemented-plans/canvas-loop-figure.md`; the `p5js|three|d3` enumerations below
-- ../issues/closed/features/2026-11-22-canvas-loop-mountsketch-host-params.md:19 (mention) — **Earlier discussion.** `beebox/docs/implemented-plans/canvas-loop-figure.md` "NOT in scope" and "Open design questions"
-
-References:
-- → docs/engineering-principles.md (mention)
-- → code-style.md (mention)
-- → docs/implemented-plans/figure-card-type.md (mention)
-
-#### docs/implemented-plans/canvas-loop-fill-and-density.subplan.md **[ORPHAN]**
-
-Title: "canvas-loop figures fill their space and render at the size shown" | 240 lines | shipped history | implemented
-
-No references in or out.
-
-#### docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md
-
-Title: "canvas-loop scene: brushes on the GPU" | 1547 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:118 (mention) — (`canvas-loop-gpu-brushes.subplan.md:95-96`) and assigns the recorder and
-- docs/implemented-plans/canvas-loop-scene.md:393 (mention) — (`canvas-loop-gpu-brushes.subplan.md`).
-- docs/plans/canvas-loop-scene/stage5/checkpoint5.md:10 (mention) — | (b) `canvas-loop-gpu-brushes.subplan.md` | Brush expansion on the GPU | about 1,930 to its stop point after chunk 6; a
-
-References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/checkpoint4.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (mention)
-- → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/coverage-matrix.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/dawn-linux.md (mention)
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/brushes.md (mention)
-
-#### docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md
-
-Title: "canvas-loop: a tracked GPU lock and live page; keep the showcase pieces" | 348 lines | shipped history | implemented
-
-Referenced by:
-- docs/plans/canvas-brushes.md:419 (link) — - [canvas-loop-harness-and-doc-check.subplan.md](../implemented-plans/canvas-loop-harness-and-doc-check.subplan.md):
-
-References:
-- → ../issues/closed/code-quality/2026-11-16-canvas-loop-compare-and-speed-harness-in-scratch.md (frontmatter)
-- → ../issues/closed/code-quality/2026-11-16-doc-code-blocks-are-not-checked.md (frontmatter)
-- → docs/plans/canvas-brushes.md (link)
-- → AGENTS.md (mention)
-- → README.md (mention)
-
-#### docs/implemented-plans/canvas-loop-head-to-head.md
-
-Title: "canvas-loop head-to-head: agents build the same pieces in canvas-loop, D3, p5.js and PixiJS" | 114 lines | shipped history | implemented
-
-Referenced by:
-- ../research/canvas-loop-head-to-head/README.md:3 (link) — Dated snapshot, 2026-11-22. Fresh agents (Claude Opus 5.5) built the same five small pieces in canvas-loop and in D3 7.9
-
-References:
-- → ../issues/closed/exploration/2026-11-22-canvas-loop-head-to-head-with-animation-libraries.md (frontmatter)
-
-#### docs/implemented-plans/canvas-loop-html-layer.md
-
-Title: "canvas-loop HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
-
-Referenced by:
-- docs/box/agent-changes.md:18 (mention) — - 2026-11-28 (ca7c820a4): New: a canvas-loop figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over t
-- ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
-
-References:
-- → ../issues/features/2026-11-24-figure-html-layer-around-canvas.md (frontmatter)
-- → docs/implemented-plans/canvas-loop-page-handle.md (mention)
-- → docs/plans/clerk-tab-arrangements.md (mention)
-- → docs/plans/canvas-loop-wheel-and-pinch.md (mention)
-
-#### docs/implemented-plans/canvas-loop-idle-redraw-warning.md
-
-Title: "canvas-loop: warn when draw rebuilds the same drawing" | 281 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-dev-diagnostics.md:101 (mention) — - Precedent: `beebox/docs/implemented-plans/canvas-loop-idle-redraw-warning.md`
-- ../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md:14 (mention) — The first two proposals are done (plan `beebox/docs/implemented-plans/canvas-loop-idle-redraw-warning.md`): runs and dev
-
-References:
-- → ../issues/features/2026-11-22-canvas-loop-idle-and-static-redraw.md (frontmatter)
-
-#### docs/implemented-plans/canvas-loop-oil-paint-effects.md
-
-Title: "canvas-loop: oil paint strokes" | 280 lines | shipped history | implemented
-
-Referenced by:
-- ../issues/closed/features/2026-11-23-canvas-loop-run-tool-fixes-from-the-night-demo.md:13 (mention) — Three small `cli` problems came up while repainting the night demo. They were in the oil paint plan (`beebox/docs/implem
-- ../research/oil-stroke-rendering/README.md:3 (mention) — Dated snapshot, 2026-11-23. Research for canvas-loop's oil brush (plan `beebox/docs/plans/canvas-loop-oil-paint-effects.
-
-#### docs/implemented-plans/canvas-loop-page-handle.md
-
-Title: "canvas-loop page handle: setParam and trigger for a cli page's own script" | 82 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-html-layer.md:18 (mention) — (`beebox/docs/implemented-plans/canvas-loop-page-handle.md`).
-- ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
-- ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: canvas
-
-#### docs/implemented-plans/canvas-loop-pixel-art.md
-
-Title: "canvas-loop: pixel-art helpers, an animation export, and a pixel-art doc" | 362 lines | shipped history | implemented
-
-Referenced by:
-- docs/box/agent-changes.md:14 (mention) — - 2026-12-04 (1510042b5): New: canvas-loop figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported f
-- docs/implemented-plans/canvas-loop-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/canvas-loop-pixel-art.md`) wired a topic
-
-References:
-- → README.md (mention)
-
-#### docs/implemented-plans/canvas-loop-returned-scene.subplan.md
-
-Title: "canvas-loop: draw returns its scene" | 1062 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-scene.md:421 (mention) — Later: `canvas-loop-returned-scene.subplan.md` (`draw` returns its scene as values).
-- docs/plans/canvas-loop-box-figures.subplan.md:373 (mention) — subplan (`canvas-loop-returned-scene.subplan.md`, Track 4 and Seams).
-- docs/plans/canvas-loop-scene/scene-api-draft.md:644 (mention) — (`beebox/docs/implemented-plans/canvas-loop-returned-scene.subplan.md`). It replaces
-
-References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
-- → docs/engineering-principles.md (mention)
-- → docs/plans/canvas-loop-scene/coverage-matrix.md (mention)
-- → README.md (mention)
-- → AGENTS.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/checkpoint4.md (mention)
-
-#### docs/implemented-plans/canvas-loop-scene-core.subplan.md
-
-Title: "canvas-loop scene core: the spike becomes the one API and renderer" | 1607 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:484 (mention) — - **(a) scene core** (`canvas-loop-scene-core.subplan.md`). Decision:
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:115 (mention) — per walker frame in Chromium (`canvas-loop-scene-core.subplan.md:776`
-- docs/implemented-plans/canvas-loop-scene.md:390 (mention) — (`canvas-loop-scene-core.subplan.md`).
-- docs/plans/canvas-loop-box-figures.subplan.md:152 (mention) — (`canvas-loop-scene-core.subplan.md:618-623`) and is not counted here.
-- docs/plans/canvas-loop-scene/stage4/dev-loop.md:31 (mention) — **Chunk 3 of the scene core plan** (`beebox/docs/implemented-plans/canvas-loop-scene-core.subplan.md`,
-- docs/plans/canvas-loop-scene/stage5/checkpoint5.md:9 (mention) — | (a) `canvas-loop-scene-core.subplan.md` | The spike becomes canvas-loop's one API and renderer; the Canvas2D painter a
-- docs/plans/canvas-loop-scene/stage5/gallery-parity.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene-core.subplan.md`, Track 5
-
-References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → README.md (mention)
-- → AGENTS.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/checkpoint4.md (mention)
-- → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (mention)
-- → docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md (mention)
-- → docs/engineering-principles.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/dawn-linux.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/dev-loop.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/stage5/gallery-parity.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/drawing-brief.md (mention)
-- → docs/plans/canvas-loop-scene/stage5/checkpoint5-handoff.md (mention)
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
-
-#### docs/implemented-plans/canvas-loop-scene.md
-
-Title: "canvas-loop scene: a plan for planning the redesign" | 503 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:9 (mention) — Stage 5 subplan (b) of `beebox/docs/implemented-plans/canvas-loop-scene.md`. Brushed
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:9 (mention) — A subplan of `beebox/docs/implemented-plans/canvas-loop-scene.md`. Today a sketch's
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:9 (mention) — Stage 5 subplan (a) of `beebox/docs/implemented-plans/canvas-loop-scene.md`. The Stage 4
-- docs/plans/canvas-loop-box-figures.subplan.md:12 (mention) — Stage 5 subplan (c) of `beebox/docs/implemented-plans/canvas-loop-scene.md`. It moves
-- docs/plans/canvas-loop-scene/README.md:3 (mention) — Evidence for Checkpoint 0 of `beebox/docs/implemented-plans/canvas-loop-scene.md`.
-- docs/plans/canvas-loop-scene/api-inventory.md:3 (link) — Part of [canvas-loop-scene](../../implemented-plans/canvas-loop-scene.md), Stage 0. It lists every
-- docs/plans/canvas-loop-scene/browser-profile.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 0. Measured
-- docs/plans/canvas-loop-scene/coverage-matrix.md:3 (link) — Part of [canvas-loop-scene](../../implemented-plans/canvas-loop-scene.md), Stage 0. One row per
-- docs/plans/canvas-loop-scene/host-boundaries.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 0. Paths below are in
-- docs/plans/canvas-loop-scene/parity-criteria.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`. Written before any Stage 3
-- docs/plans/canvas-loop-scene/prior-art.md:3 (mention) — Stage 0 note for `beebox/docs/implemented-plans/canvas-loop-scene.md`. Researched 2026-11-14 from primary
-- docs/plans/canvas-loop-scene/scene-api-draft.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 1. Types:
-- docs/plans/canvas-loop-scene/stage2-brief.md:4 (mention) — `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 2: a paper probe of the scene
-- docs/plans/canvas-loop-scene/stage2-findings.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 2. Three drawers
-- docs/plans/canvas-loop-scene/stage3-brief.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 3: small runnable
-- docs/plans/canvas-loop-scene/stage3/brushes.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 3. Brief:
-- docs/plans/canvas-loop-scene/stage3/compositing.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 3. Brief:
-- docs/plans/canvas-loop-scene/stage3/dawn-linux.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`; the probe Checkpoint 3 asked
-- docs/plans/canvas-loop-scene/stage3/geometry.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 3. Brief:
-- docs/plans/canvas-loop-scene/stage3/light-and-paint.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 3. Brief:
-- docs/plans/canvas-loop-scene/stage3/scene-cost.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 3. Code (throwaway):
-- docs/plans/canvas-loop-scene/stage3/summary.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`. Five probes ran on an Apple
-- docs/plans/canvas-loop-scene/stage4-plan.md:3 (mention) — Part of `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 4. Written
-- docs/plans/canvas-loop-scene/stage4/checkpoint4.md:3 (mention) — Stage 4 of `beebox/docs/implemented-plans/canvas-loop-scene.md`, 2026-11-15. The spike
-- docs/plans/canvas-loop-scene/stage4/drawing-brief.md:4 (mention) — `beebox/docs/implemented-plans/canvas-loop-scene.md`, Stage 4: the drawing round. It
-- docs/plans/canvas-loop-scene/stage5/checkpoint5.md:3 (mention) — Stage 5 of `beebox/docs/implemented-plans/canvas-loop-scene.md`, 2026-11-15. Three
-- docs/unimplemented-plans/canvas-loop-gpu-medium.md:6 (frontmatter) — superseded-by: ../implemented-plans/canvas-loop-scene.md
-
-References:
-- → docs/unimplemented-plans/canvas-loop-gpu-medium.md (mention)
-- → docs/plans/canvas-brushes.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/summary.md (mention)
-- → docs/engineering-principles.md (mention)
-- → docs/implemented-plans/canvas-loop-styles.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/checkpoint4.md (mention)
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
-- → docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md (mention)
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
-- → docs/implemented-plans/canvas-loop-returned-scene.subplan.md (mention)
-
-#### docs/implemented-plans/canvas-loop-shader-effect.md
-
-Title: "canvas-loop shader effect" | 300 lines | shipped history | implemented
-
-Referenced by:
-- ../research/pixijs-features/README.md:393 (mention) — - Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/canvas-
-
-References:
-- → docs/plans/canvas-loop-images.md (mention)
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
-
-#### docs/implemented-plans/canvas-loop-sheet-lossy-docs.md **[ORPHAN]**
-
-Title: "canvas-loop: contact sheets, good lossy animations, print-style and animation docs" | 426 lines | shipped history | implemented
-
-References:
-- → AGENTS.md (mention)
-- → docs/implemented-plans/canvas-loop-pixel-art.md (mention)
-- → README.md (mention)
-
-#### docs/implemented-plans/canvas-loop-small-api-additions.md **[ORPHAN]**
-
-Title: "canvas-loop: small API additions from the PixiJS survey" | 1171 lines | shipped history | implemented
-
-References:
-- → README.md (mention)
-
-#### docs/implemented-plans/canvas-loop-sound.md **[ORPHAN]**
-
-Title: "canvas-loop: sound as a view of state" | 221 lines | shipped history | implemented
-
-No references in or out.
-
-#### docs/implemented-plans/canvas-loop-styles.md
-
-Title: "canvas-loop: per-call styles; retire the p5-style tier" | 430 lines | shipped history | implemented
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-scene.md:167 (mention) — (`beebox/docs/implemented-plans/canvas-loop-styles.md:356`). This plan picks
-
-References:
-- → README.md (mention)
-- → AGENTS.md (mention)
-
-#### docs/implemented-plans/canvas-loop-text-and-radii.subplan.md **[ORPHAN]**
-
-Title: "canvas-loop: text params, text measurement in update, radii for round shapes" | 218 lines | shipped history | implemented
-
-References:
-- → docs/implemented-plans/agent-changes.md (mention)
-
-#### docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md
-
-Title: "canvas-loop: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink" | 218 lines | shipped history | implemented
-
-Referenced by:
-- docs/plans/canvas-loop-memory.md:43 (mention) — - The boxholder, 2026-11-21 (quoted in `docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md`): "we shouldn't have p
-- ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:33 (mention) — Status (2026-11-28, later): the panel inputs were already labelled (correction above). The re-raster on zoom is avoided
-- ../issues/code-quality/2026-11-28-canvas-loop-tile-lowering-heap-churn.md:32 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
-- ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
-
-References:
-- → ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md (frontmatter)
-- → ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md (frontmatter)
-- → docs/plans/canvas-loop-picture-turns.md (mention)
-
 #### docs/implemented-plans/canvas-sound-library.subplan.md **[ORPHAN]**
 
-Title: "canvas-loop: instruments, a sample library, and sound guidance" | 289 lines | shipped history | implemented
+Title: "dapple: instruments, a sample library, and sound guidance" | 289 lines | shipped history | implemented
 
 References:
 - → docs/plans/canvas-brushes.md (link)
@@ -5136,6 +4835,19 @@ References:
 - → docs/implemented-plans/input-extraction.md (mention)
 - → docs/cards/migrations.md (mention)
 - → src/services/AGENTS.md (mention)
+
+#### docs/implemented-plans/card-action-buttons.md
+
+Title: "Action buttons in any card" | 629 lines | shipped history | implemented
+
+Referenced by:
+- docs/landmarks.md:74 (mention) — **`openers`** (zero or more strings) — one-line first moves, phrased from the person's side. They show as buttons on an
+- ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md:65 (link) — Plan: [card-action-buttons](../../../beebox/docs/implemented-plans/card-action-buttons.md).
+
+References:
+- → ../issues/closed/features/2026-12-06-action-buttons-in-any-card.md (frontmatter)
+- → docs/box/markdown.md (mention)
+- → docs/box/triggers.md (mention)
 
 #### docs/implemented-plans/card-front-material.md **[ORPHAN]**
 
@@ -5912,6 +5624,379 @@ Title: "Plan review — credential-env-table" | 74 lines | implementation review
 
 No references in or out.
 
+#### docs/implemented-plans/dapple-batching-trail-hit-overlay.md
+
+Title: "dapple: origin-crossing pictures batch, a fading trail, and a hit overlay for headless runs" | 909 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/bugs/2026-11-23-dapple-brushed-strokes-ignore-cap-join.md:12 (mention) — The plan `beebox/docs/implemented-plans/dapple-batching-trail-hit-overlay.md` refuses these keys only for a fading ink s
+
+References:
+- → ../issues/closed/bugs/2026-11-22-dapple-origin-crossing-pictures-do-not-batch.md (frontmatter)
+- → ../issues/closed/features/2026-11-22-dapple-fading-trail.md (frontmatter)
+- → README.md (mention)
+- → code-style.md (mention)
+
+#### docs/implemented-plans/dapple-dev-diagnostics.md
+
+Title: "dapple: strict development diagnostics" | 875 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-doc-staging.md:14 (mention) — **Issues addressed:** [dapple-agent-token-overhead](../../../issues/exploration/2026-11-22-dapple-agent-token-overhead.m
+
+References:
+- → ../issues/closed/code-quality/2026-11-22-dapple-examples-keep-ticking-when-idle.md (frontmatter)
+- → docs/implemented-plans/dapple-idle-redraw-warning.md (mention)
+
+#### docs/implemented-plans/dapple-doc-staging.md
+
+Title: "dapple docs in stages: a facts base, a small core, then topic files" | 603 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/exploration/2026-11-22-dapple-agent-token-overhead.md:60 (link) — Idea 1 was tested and shipped through [dapple-doc-staging](../../beebox/docs/implemented-plans/dapple-doc-staging.md). T
+
+References:
+- → ../issues/exploration/2026-11-22-dapple-agent-token-overhead.md (frontmatter)
+- → ../issues/exploration/2026-11-22-dapple-agent-token-overhead.md (link)
+- → ../issues/docs-and-chores/2026-11-22-dapple-control-tab-order.md (link)
+- → docs/implemented-plans/dapple-dev-diagnostics.md (mention)
+- → AGENTS.md (mention)
+- → README.md (mention)
+- → ../research/agent-doc-compression/README.md (link)
+
+#### docs/implemented-plans/dapple-figure-keys.md
+
+Title: "dapple figure keys: declared keys, visible engagement" | 617 lines | shipped history | implemented
+
+Referenced by:
+- docs/plans/dapple-wheel-and-pinch.md:349 (mention) — (`beebox/docs/implemented-plans/dapple-figure-keys.md`), and the
+- ../issues/closed/features/2026-11-24-figure-key-engagement.md:13 (mention) — Direction agreed in discussion. Plan for dapple figures: `beebox/docs/implemented-plans/dapple-figure-keys.md`. Other fi
+- ../issues/features/2026-11-24-figure-keys-other-figure-types.md:10 (mention) — Deferred from `beebox/docs/implemented-plans/dapple-figure-keys.md`, which gives dapple figures declared keys and three
+
+References:
+- → ../issues/closed/features/2026-11-24-figure-key-engagement.md (frontmatter)
+- → ../issues/features/2026-11-24-figure-keys-other-figure-types.md (frontmatter)
+
+#### docs/implemented-plans/dapple-figure-keys.review.md **[ORPHAN]**
+
+Title: "Plan review — dapple figure keys" | 76 lines | implementation review
+
+No references in or out.
+
+#### docs/implemented-plans/dapple-figure.md
+
+Title: "dapple figure runtime" | 300 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/figure-card-type.md:20 (mention) — > `docs/implemented-plans/dapple-figure.md`; the `p5js|three|d3` enumerations below
+- ../issues/closed/features/2026-11-22-dapple-mountsketch-host-params.md:19 (mention) — **Earlier discussion.** `beebox/docs/implemented-plans/dapple-figure.md` "NOT in scope" and "Open design questions" cove
+
+References:
+- → docs/engineering-principles.md (mention)
+- → code-style.md (mention)
+- → docs/implemented-plans/figure-card-type.md (mention)
+
+#### docs/implemented-plans/dapple-fill-and-density.subplan.md **[ORPHAN]**
+
+Title: "dapple figures fill their space and render at the size shown" | 240 lines | shipped history | implemented
+
+No references in or out.
+
+#### docs/implemented-plans/dapple-gpu-brushes.subplan.md
+
+Title: "dapple scene: brushes on the GPU" | 1547 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-scene-core.subplan.md:118 (mention) — (`dapple-gpu-brushes.subplan.md:95-96`) and assigns the recorder and
+- docs/implemented-plans/dapple-scene.md:393 (mention) — (`dapple-gpu-brushes.subplan.md`).
+- docs/plans/dapple-scene/stage5/checkpoint5.md:10 (mention) — | (b) `dapple-gpu-brushes.subplan.md` | Brush expansion on the GPU | about 1,930 to its stop point after chunk 6; about
+
+References:
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/coverage-matrix.md (mention)
+- → docs/plans/dapple-scene/stage3/dawn-linux.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/plans/dapple-scene/stage3/brushes.md (mention)
+
+#### docs/implemented-plans/dapple-harness-and-doc-check.subplan.md
+
+Title: "dapple: a tracked GPU lock and live page; keep the showcase pieces" | 348 lines | shipped history | implemented
+
+Referenced by:
+- docs/plans/canvas-brushes.md:419 (link) — - [dapple-harness-and-doc-check.subplan.md](../implemented-plans/dapple-harness-and-doc-check.subplan.md):
+
+References:
+- → ../issues/closed/code-quality/2026-11-16-dapple-compare-and-speed-harness-in-scratch.md (frontmatter)
+- → ../issues/closed/code-quality/2026-11-16-doc-code-blocks-are-not-checked.md (frontmatter)
+- → docs/plans/canvas-brushes.md (link)
+- → AGENTS.md (mention)
+- → README.md (mention)
+
+#### docs/implemented-plans/dapple-head-to-head.md
+
+Title: "dapple head-to-head: agents build the same pieces in dapple, D3, p5.js and PixiJS" | 114 lines | shipped history | implemented
+
+Referenced by:
+- ../research/dapple-head-to-head/README.md:3 (link) — Dated snapshot, 2026-11-22. Fresh agents (Claude Opus 5.5) built the same five small pieces in dapple and in D3 7.9.2, p
+
+References:
+- → ../issues/closed/exploration/2026-11-22-dapple-head-to-head-with-animation-libraries.md (frontmatter)
+
+#### docs/implemented-plans/dapple-html-layer.md
+
+Title: "dapple HTML layer: anchored Markdown popups and overlay buttons from draw" | 838 lines | shipped history | implemented
+
+Referenced by:
+- docs/box/agent-changes.md:20 (mention) — - 2026-11-28 (ca7c820a4): New: a dapple figure draws `v.popup` (a Markdown card, with links) and `v.buttons` over the pi
+- ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: dapple
+
+References:
+- → ../issues/features/2026-11-24-figure-html-layer-around-canvas.md (frontmatter)
+- → docs/implemented-plans/dapple-page-handle.md (mention)
+- → docs/plans/clerk-tab-arrangements.md (mention)
+- → docs/plans/dapple-wheel-and-pinch.md (mention)
+
+#### docs/implemented-plans/dapple-idle-redraw-warning.md
+
+Title: "dapple: warn when draw rebuilds the same drawing" | 281 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-dev-diagnostics.md:101 (mention) — - Precedent: `beebox/docs/implemented-plans/dapple-idle-redraw-warning.md`
+- ../issues/features/2026-11-22-dapple-idle-and-static-redraw.md:14 (mention) — The first two proposals are done (plan `beebox/docs/implemented-plans/dapple-idle-redraw-warning.md`): runs and developm
+
+References:
+- → ../issues/features/2026-11-22-dapple-idle-and-static-redraw.md (frontmatter)
+
+#### docs/implemented-plans/dapple-oil-paint-effects.md
+
+Title: "dapple: oil paint strokes" | 280 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/closed/features/2026-11-23-dapple-run-tool-fixes-from-the-night-demo.md:13 (mention) — Three small `cli` problems came up while repainting the night demo. They were in the oil paint plan (`beebox/docs/implem
+- ../research/oil-stroke-rendering/README.md:3 (mention) — Dated snapshot, 2026-11-23. Research for dapple's oil brush (plan `beebox/docs/plans/dapple-oil-paint-effects.md`, works
+
+#### docs/implemented-plans/dapple-page-handle.md
+
+Title: "dapple page handle: setParam and trigger for a cli page's own script" | 82 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-html-layer.md:18 (mention) — (`beebox/docs/implemented-plans/dapple-page-handle.md`).
+- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/dapple-wheel-and-pinch.md`). The pa
+- ../issues/features/2026-11-24-figure-html-layer-around-canvas.md:56 (mention) — The boxholder: "inside boxes we should allow for an HTML wrapper, but it'll be box-specific". Split of ownership: dapple
+
+#### docs/implemented-plans/dapple-pixel-art.md
+
+Title: "dapple: pixel-art helpers, an animation export, and a pixel-art doc" | 362 lines | shipped history | implemented
+
+Referenced by:
+- docs/box/agent-changes.md:16 (mention) — - 2026-12-04 (1510042b5): New: dapple figures draw pixel art with `ramp`, `rampShader` and `snapShader`, imported from `
+- docs/implemented-plans/dapple-sheet-lossy-docs.md:57 (mention) — `beebox/docs/implemented-plans/dapple-pixel-art.md`) wired a topic
+
+References:
+- → README.md (mention)
+
+#### docs/implemented-plans/dapple-reference-pipeline.md **[ORPHAN]**
+
+Title: "dapple: tools for drawing from image-model references" | 116 lines | shipped history | implemented
+
+References:
+- → ../issues/closed/features/2026-12-06-dapple-ink-curve-fitter.md (frontmatter)
+- → AGENTS.md (mention)
+- → docs/implemented-plans/dapple-sheet-lossy-docs.md (mention)
+
+#### docs/implemented-plans/dapple-returned-scene.subplan.md
+
+Title: "dapple: draw returns its scene" | 1062 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-scene.md:421 (mention) — Later: `dapple-returned-scene.subplan.md` (`draw` returns its scene as values).
+- docs/plans/dapple-box-figures.subplan.md:373 (mention) — subplan (`dapple-returned-scene.subplan.md`, Track 4 and Seams).
+- docs/plans/dapple-scene/scene-api-draft.md:644 (mention) — (`beebox/docs/implemented-plans/dapple-returned-scene.subplan.md`). It replaces
+
+References:
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/engineering-principles.md (mention)
+- → docs/plans/dapple-scene/coverage-matrix.md (mention)
+- → README.md (mention)
+- → AGENTS.md (mention)
+- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
+
+#### docs/implemented-plans/dapple-scene-core.subplan.md
+
+Title: "dapple scene core: the spike becomes the one API and renderer" | 1607 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:484 (mention) — - **(a) scene core** (`dapple-scene-core.subplan.md`). Decision:
+- docs/implemented-plans/dapple-returned-scene.subplan.md:115 (mention) — per walker frame in Chromium (`dapple-scene-core.subplan.md:776`
+- docs/implemented-plans/dapple-scene.md:390 (mention) — (`dapple-scene-core.subplan.md`).
+- docs/plans/dapple-box-figures.subplan.md:152 (mention) — (`dapple-scene-core.subplan.md:618-623`) and is not counted here.
+- docs/plans/dapple-scene/stage4/dev-loop.md:31 (mention) — **Chunk 3 of the scene core plan** (`beebox/docs/implemented-plans/dapple-scene-core.subplan.md`,
+- docs/plans/dapple-scene/stage5/checkpoint5.md:9 (mention) — | (a) `dapple-scene-core.subplan.md` | The spike becomes dapple's one API and renderer; the Canvas2D painter and `v.ctx`
+- docs/plans/dapple-scene/stage5/gallery-parity.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene-core.subplan.md`, Track 5
+
+References:
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → README.md (mention)
+- → AGENTS.md (mention)
+- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (mention)
+- → docs/implemented-plans/dapple-gpu-brushes.subplan.md (mention)
+- → docs/engineering-principles.md (mention)
+- → docs/plans/dapple-scene/stage3/dawn-linux.md (mention)
+- → docs/plans/dapple-scene/stage4/dev-loop.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/stage5/gallery-parity.md (mention)
+- → docs/plans/dapple-scene/stage4/drawing-brief.md (mention)
+- → docs/plans/dapple-scene/stage5/checkpoint5-handoff.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
+
+#### docs/implemented-plans/dapple-scene.md
+
+Title: "dapple scene: a plan for planning the redesign" | 503 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:9 (mention) — Stage 5 subplan (b) of `beebox/docs/implemented-plans/dapple-scene.md`. Brushed
+- docs/implemented-plans/dapple-returned-scene.subplan.md:9 (mention) — A subplan of `beebox/docs/implemented-plans/dapple-scene.md`. Today a sketch's
+- docs/implemented-plans/dapple-scene-core.subplan.md:9 (mention) — Stage 5 subplan (a) of `beebox/docs/implemented-plans/dapple-scene.md`. The Stage 4
+- docs/plans/dapple-box-figures.subplan.md:12 (mention) — Stage 5 subplan (c) of `beebox/docs/implemented-plans/dapple-scene.md`. It moves
+- docs/plans/dapple-scene/README.md:3 (mention) — Evidence for Checkpoint 0 of `beebox/docs/implemented-plans/dapple-scene.md`.
+- docs/plans/dapple-scene/api-inventory.md:3 (link) — Part of [dapple-scene](../../implemented-plans/dapple-scene.md), Stage 0. It lists every
+- docs/plans/dapple-scene/browser-profile.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 0. Measured
+- docs/plans/dapple-scene/coverage-matrix.md:3 (link) — Part of [dapple-scene](../../implemented-plans/dapple-scene.md), Stage 0. One row per
+- docs/plans/dapple-scene/host-boundaries.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 0. Paths below are in
+- docs/plans/dapple-scene/parity-criteria.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`. Written before any Stage 3
+- docs/plans/dapple-scene/prior-art.md:3 (mention) — Stage 0 note for `beebox/docs/implemented-plans/dapple-scene.md`. Researched 2026-11-14 from primary
+- docs/plans/dapple-scene/scene-api-draft.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 1. Types:
+- docs/plans/dapple-scene/stage2-brief.md:4 (mention) — `beebox/docs/implemented-plans/dapple-scene.md`, Stage 2: a paper probe of the scene
+- docs/plans/dapple-scene/stage2-findings.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 2. Three drawers
+- docs/plans/dapple-scene/stage3-brief.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 3: small runnable
+- docs/plans/dapple-scene/stage3/brushes.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 3. Brief:
+- docs/plans/dapple-scene/stage3/compositing.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 3. Brief:
+- docs/plans/dapple-scene/stage3/dawn-linux.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`; the probe Checkpoint 3 asked
+- docs/plans/dapple-scene/stage3/geometry.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 3. Brief:
+- docs/plans/dapple-scene/stage3/light-and-paint.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 3. Brief:
+- docs/plans/dapple-scene/stage3/scene-cost.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 3. Code (throwaway):
+- docs/plans/dapple-scene/stage3/summary.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`. Five probes ran on an Apple
+- docs/plans/dapple-scene/stage4-plan.md:3 (mention) — Part of `beebox/docs/implemented-plans/dapple-scene.md`, Stage 4. Written
+- docs/plans/dapple-scene/stage4/checkpoint4.md:3 (mention) — Stage 4 of `beebox/docs/implemented-plans/dapple-scene.md`, 2026-11-15. The spike
+- docs/plans/dapple-scene/stage4/drawing-brief.md:4 (mention) — `beebox/docs/implemented-plans/dapple-scene.md`, Stage 4: the drawing round. It
+- docs/plans/dapple-scene/stage5/checkpoint5.md:3 (mention) — Stage 5 of `beebox/docs/implemented-plans/dapple-scene.md`, 2026-11-15. Three
+- docs/unimplemented-plans/dapple-gpu-medium.md:6 (frontmatter) — superseded-by: ../implemented-plans/dapple-scene.md
+
+References:
+- → docs/unimplemented-plans/dapple-gpu-medium.md (mention)
+- → docs/plans/canvas-brushes.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/plans/dapple-scene/stage3/summary.md (mention)
+- → docs/engineering-principles.md (mention)
+- → docs/implemented-plans/dapple-styles.md (mention)
+- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/implemented-plans/dapple-gpu-brushes.subplan.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-returned-scene.subplan.md (mention)
+
+#### docs/implemented-plans/dapple-shader-effect.md
+
+Title: "dapple shader effect" | 300 lines | shipped history | implemented
+
+Referenced by:
+- ../research/pixijs-features/README.md:393 (mention) — - Neighbor reads in the `shader` effect (effects rows 22, 31): L; the deferral in `beebox/docs/implemented-plans/dapple-
+
+References:
+- → docs/plans/dapple-images.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
+
+#### docs/implemented-plans/dapple-sheet-lossy-docs.md
+
+Title: "dapple: contact sheets, good lossy animations, print-style and animation docs" | 426 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-reference-pipeline.md:29 (mention) — - dapple precedent: pure helper modules are importable as values (`docs/helpers.md`); headless commands live in `src/hea
+
+References:
+- → AGENTS.md (mention)
+- → docs/implemented-plans/dapple-pixel-art.md (mention)
+- → README.md (mention)
+
+#### docs/implemented-plans/dapple-site.subplan.md
+
+Title: "dapple's public site: a front page and a gallery on GitHub Pages" | 214 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-split.md:282 (link) — [dapple-site.subplan.md](dapple-site.subplan.md) (boxholder, 2026-12-09:
+
+References:
+- → docs/implemented-plans/dapple-split.md (link)
+- → AGENTS.md (mention)
+
+#### docs/implemented-plans/dapple-small-api-additions.md **[ORPHAN]**
+
+Title: "dapple: small API additions from the PixiJS survey" | 1171 lines | shipped history | implemented
+
+References:
+- → README.md (mention)
+
+#### docs/implemented-plans/dapple-sound.md **[ORPHAN]**
+
+Title: "dapple: sound as a view of state" | 221 lines | shipped history | implemented
+
+No references in or out.
+
+#### docs/implemented-plans/dapple-split.md
+
+Title: "Rename the drawing library to dapple and break it out as its own repo" | 411 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-site.subplan.md:10 (link) — [dapple-split.md](dapple-split.md). The `ianb/dapple` repository publishes
+
+References:
+- → AGENTS.md (mention)
+- → docs/implemented-plans/dapple-site.subplan.md (link)
+
+#### docs/implemented-plans/dapple-styles.md
+
+Title: "dapple: per-call styles; retire the p5-style tier" | 430 lines | shipped history | implemented
+
+Referenced by:
+- docs/implemented-plans/dapple-scene.md:167 (mention) — (`beebox/docs/implemented-plans/dapple-styles.md:356`). This plan picks
+
+References:
+- → README.md (mention)
+- → AGENTS.md (mention)
+
+#### docs/implemented-plans/dapple-text-and-radii.subplan.md **[ORPHAN]**
+
+Title: "dapple: text params, text measurement in update, radii for round shapes" | 218 lines | shipped history | implemented
+
+References:
+- → docs/implemented-plans/agent-changes.md (mention)
+
+#### docs/implemented-plans/dapple-zoom-and-tile-cost.md
+
+Title: "dapple: zoom without re-raster (pictures as GPU meshes) and picture tiles that keep no missing ink" | 218 lines | shipped history | implemented
+
+Referenced by:
+- docs/plans/dapple-memory.md:43 (mention) — - The boxholder, 2026-11-21 (quoted in `docs/implemented-plans/dapple-zoom-and-tile-cost.md`): "we shouldn't have perfor
+- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:33 (mention) — Status (2026-11-28, later): the panel inputs were already labelled (correction above). The re-raster on zoom is avoided
+- ../issues/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md:32 (mention) — - whether the mesh path's 41 MB of CPU arrays should stay after upload (`MeshCache` keeps the CPU parts with the GPU par
+- ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md:19 (mention) — Status (2026-11-28): the long frame on param messages did not reproduce after the picture-version lookup, param-panel re
+
+References:
+- → ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md (frontmatter)
+- → ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md (frontmatter)
+- → docs/plans/dapple-picture-turns.md (mention)
+
 #### docs/implemented-plans/deck-theme.md **[ORPHAN]**
 
 Title: "Deck system and card theme" | 186 lines | shipped history | implemented
@@ -6034,6 +6119,13 @@ References:
 - → ../issues/closed/code-quality/2026-11-22-dev-agent-scripts-leave-folders-in-system-tmp.md (frontmatter)
 - → AGENTS.md (mention)
 - → docs/install/developer.md (mention)
+
+#### docs/implemented-plans/dictation-keys.md **[ORPHAN]**
+
+Title: "Dictation keys: Enter, Esc, and stop that keeps the recording" | 386 lines | shipped history | implemented
+
+References:
+- → docs/chat/composer.md (mention)
 
 #### docs/implemented-plans/direct-chat-load.md
 
@@ -6603,13 +6695,13 @@ References:
 Title: "Figure card type" | 435 lines | shipped history | implemented
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-figure.md:31 (mention) — `docs/implemented-plans/figure-card-type.md`. This plan adds a runtime to
-- docs/plans/canvas-loop-scene/host-boundaries.md:33 (mention) — there is no iframe or worker (`docs/implemented-plans/figure-card-type.md:336`).
+- docs/implemented-plans/dapple-figure.md:31 (mention) — `docs/implemented-plans/figure-card-type.md`. This plan adds a runtime to
+- docs/plans/dapple-scene/host-boundaries.md:33 (mention) — there is no iframe or worker (`docs/implemented-plans/figure-card-type.md:336`).
 - docs/user-stories/catalog/2026-06-26.md:4244 (mention) — 7. **Documentation**: Complete plan documented in `beebox/docs/implemented-plans/figure-card-type.md` (marked as impleme
 - ../research/openui/beebox-surfaces.md:38 (mention) — Record: `beebox/docs/implemented-plans/figure-card-type.md`.
 
 References:
-- → docs/implemented-plans/canvas-loop-figure.md (mention)
+- → docs/implemented-plans/dapple-figure.md (mention)
 - → code-style.md (mention)
 - → frontend.md (mention)
 - → docs/testing.md (mention)
@@ -6619,7 +6711,7 @@ References:
 Title: "Figure verification: bbx figure run, the figure log, and teaching" | 319 lines | shipped history | implemented
 
 References:
-- → ../issues/closed/bugs/2026-07-18-canvas-loop-figure-post-merge-followup.md (frontmatter)
+- → ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md (frontmatter)
 - → docs/implemented-plans/agent-changes.md (mention)
 
 #### docs/implemented-plans/file-layout.check.subplan.md **[ORPHAN]**
@@ -6987,6 +7079,12 @@ Title: "An interrupted chat wakes itself to decide about its unfinished work" | 
 References:
 - → docs/implemented-plans/chat-termination-notes.md (mention)
 
+#### docs/implemented-plans/interrupted-send-receipts.md **[ORPHAN]**
+
+Title: "Interrupted chat sends: ask the box before calling them failed" | 210 lines | shipped history | implemented
+
+No references in or out.
+
 #### docs/implemented-plans/ios-audio-retranscription.md
 
 Title: "iOS audio retranscription" | 170 lines | shipped history | implemented
@@ -7203,7 +7301,7 @@ References:
 
 #### docs/implemented-plans/landmark-menu-sort.md
 
-Title: "Place menu: choose the landmark order" | 342 lines | shipped history | implemented
+Title: "Place menu: choose the landmark order" | 351 lines | shipped history | implemented
 
 Referenced by:
 - ../issues/closed/features/2026-08-06-landmark-list-sort-modes-used-name-tree.md:59 (mention) — part of this request. Plan: `beebox/docs/implemented-plans/landmark-menu-sort.md`.
@@ -8112,7 +8210,7 @@ References:
 - → ../.claude/skills/bbx-ios-overlap/SKILL.md (link)
 - → ../personal-vibe-check/AGENTS.md (link)
 - → ../tap-check/README.md (link)
-- → ../canvas-loop/README.md (link)
+- → ../dapple/README.md (link)
 - → ../bin/AGENTS.md (link)
 - → ../research/AGENTS.md (link)
 - → ../.claude/skills/launch-worktree-session/SKILL.md (link)
@@ -10005,7 +10103,7 @@ Title: "Agent documentation" | 586 lines | proposal | active
 Referenced by:
 - ../dev/devprocess-talk/reports/sweep-agent-knowledge.md:201 (mention) — - **Lives in:** `schedules/agent-docs-refresh/{schedule.yaml,prompt.md,run.ts}`; design `beebox/docs/plans/agent-docs.md
 - ../issues/features/2026-09-12-agent-documentation.md:30 (link) — [the plan](../../beebox/docs/plans/agent-docs.md). Shares `site/`'s build
-- ../research/agent-doc-compression/README.md:3 (link) — Snapshot of 2026-11-22. Written to decide how to shrink `canvas-loop/TEA.md` (62 KB, about 15k tokens) and `canvas-loop/
+- ../research/agent-doc-compression/README.md:3 (link) — Snapshot of 2026-11-22. Written to decide how to shrink `dapple/TEA.md` (62 KB, about 15k tokens) and `dapple/BRUSHES.md
 
 References:
 - → ../issues/features/2026-09-12-agent-documentation.md (frontmatter)
@@ -10197,229 +10295,22 @@ References:
 
 #### docs/plans/canvas-brushes.md
 
-Title: "canvas-loop brushes: an iterative drawing space for agents" | 562 lines | proposal | active
+Title: "dapple brushes: an iterative drawing space for agents" | 562 lines | proposal | active
 
 Referenced by:
 - docs/implemented-plans/canvas-brushes-effects.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). The boxholder asked to look
 - docs/implemented-plans/canvas-brushes-paint.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). The effects subplan
-- docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md:11 (link) — A subplan of [canvas-brushes.md](../plans/canvas-brushes.md). On 2026-11-17 a worktree
-- docs/implemented-plans/canvas-loop-scene.md:45 (mention) — candidate, `canvas-brushes.md` Track D).
 - docs/implemented-plans/canvas-sound-library.subplan.md:9 (link) — Subplan of [canvas-brushes.md](../plans/canvas-brushes.md). Figures written by box
-- docs/plans/canvas-loop-examples.subplan.md:10 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). canvas-loop has two
-- docs/plans/canvas-loop-layout-text-hits.subplan.md:9 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). It adds three things to
+- docs/implemented-plans/dapple-harness-and-doc-check.subplan.md:11 (link) — A subplan of [canvas-brushes.md](../plans/canvas-brushes.md). On 2026-11-17 a worktree
+- docs/implemented-plans/dapple-scene.md:45 (mention) — candidate, `canvas-brushes.md` Track D).
+- docs/plans/dapple-examples.subplan.md:10 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). dapple has two
+- docs/plans/dapple-layout-text-hits.subplan.md:9 (link) — A subplan of [canvas-brushes.md](canvas-brushes.md). It adds three things to
 
 References:
 - → docs/plans/README.md (mention)
-- → docs/plans/canvas-loop-layout-text-hits.subplan.md (link)
-- → docs/plans/canvas-loop-examples.subplan.md (link)
-- → docs/implemented-plans/canvas-loop-harness-and-doc-check.subplan.md (link)
-
-#### docs/plans/canvas-loop-box-figures.subplan.md
-
-Title: "canvas-loop scene, subplan (c): box figures" | 1106 lines | proposal | partial
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:28 (mention) — (`canvas-loop-box-figures.subplan.md`) owns; old courseware figures get a
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:1256 (mention) — (`canvas-loop-box-figures.subplan.md`, "What (c) needs from (a), and the
-- docs/implemented-plans/canvas-loop-scene.md:398 (mention) — error on the card, not a blank) (`canvas-loop-box-figures.subplan.md`).
-- docs/implemented-plans/canvas-loop-shader-effect.md:67 (mention) — - **Server runs.** `bbx figure run` renders in a child process killed after a timeout (`beebox/src/cli/commands/figure/r
-- docs/plans/canvas-loop-scene/stage5/checkpoint5-handoff.md:77 (mention) — `canvas-loop-box-figures.subplan.md`, about 835 lines. It moves beebox's
-- docs/plans/canvas-loop-scene/stage5/checkpoint5.md:11 (mention) — | (c) `canvas-loop-box-figures.subplan.md` | beebox's figure card and `bbx figure run`, the server's Vulkan driver, box-
-- docs/plans/canvas-loop-scene/stage5/figures-timing.md:3 (mention) — Notes for C5 of `beebox/docs/plans/canvas-loop-box-figures.subplan.md`. This
-
-References:
-- → ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md (frontmatter)
-- → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
-- → ../issues/closed/bugs/2026-07-18-canvas-loop-figure-post-merge-followup.md (frontmatter)
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
-- → docs/engineering-principles.md (mention)
-- → AGENTS.md (mention)
-- → frontend.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/dawn-linux.md (mention)
-- → docs/server/deploying.md (mention)
-- → deploy/AGENTS.md (mention)
-- → docs/box/agent-changes.md (mention)
-- → docs/agent-guide.md (mention)
-- → docs/client-debug-log.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
-- → docs/implemented-plans/canvas-loop-returned-scene.subplan.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/checkpoint4.md (mention)
-- → docs/server/provisioning.md (mention)
-- → docker/README.md (mention)
-- → docs/security-report.md (mention)
-- → docs/plans/canvas-loop-scene/host-boundaries.md (mention)
-- → docs/plans/canvas-loop-scene/stage5/figures-timing.md (mention)
-- → docs/mobile-contract.md (mention)
-- → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
-
-#### docs/plans/canvas-loop-examples.review.md **[ORPHAN]**
-
-Title: "Plan review — canvas-loop examples" | 40 lines | plan review
-
-References:
-- → docs/plans/canvas-loop-examples.subplan.md (link)
-- → docs/plans/README.md (mention)
-
-#### docs/plans/canvas-loop-examples.subplan.md
-
-Title: "canvas-loop: one set of minimal, instructional examples" | 723 lines | proposal | active
-
-Referenced by:
-- docs/plans/canvas-brushes.md:415 (link) — - [canvas-loop-examples.subplan.md](canvas-loop-examples.subplan.md):
-- docs/plans/canvas-loop-examples.review.md:4 (link) — [canvas-loop-examples.subplan.md](canvas-loop-examples.subplan.md),
-
-References:
-- → ../issues/closed/code-quality/2026-11-16-canvas-loop-gallery-check-has-no-subset.md (frontmatter)
-- → docs/plans/canvas-brushes.md (link)
-- → AGENTS.md (mention)
-- → docs/plans/README.md (mention)
-
-#### docs/plans/canvas-loop-images.md
-
-Title: "canvas-loop image assets" | 124 lines | proposal | draft
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-shader-effect.md:49 (mention) — - **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-as
-- docs/plans/canvas-loop-performance.md:121 (mention) — - Image assets (`canvas-loop-images.md`), being built in parallel.
-- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-lit-group-shades-cached-picture.md) and
-
-References:
-- → docs/plans/canvas-loop-sketch-helpers.md (mention)
-
-#### docs/plans/canvas-loop-layout-text-hits.review.md **[ORPHAN]**
-
-Title: "Cross-model review — canvas-loop layout boxes, text runs and named hits" | 36 lines | plan review
-
-References:
-- → docs/plans/canvas-loop-layout-text-hits.subplan.md (link)
-
-#### docs/plans/canvas-loop-layout-text-hits.subplan.md
-
-Title: "canvas-loop: layout boxes, text runs and named hits" | 1198 lines | proposal | active
-
-Referenced by:
-- docs/plans/canvas-brushes.md:412 (link) — - [canvas-loop-layout-text-hits.subplan.md](canvas-loop-layout-text-hits.subplan.md):
-- docs/plans/canvas-loop-layout-text-hits.review.md:3 (link) — Plan: [canvas-loop-layout-text-hits.subplan.md](canvas-loop-layout-text-hits.subplan.md).
-
-References:
-- → docs/plans/canvas-brushes.md (link)
-- → docs/box-work.md (mention)
-- → AGENTS.md (mention)
-
-#### docs/plans/canvas-loop-memory.md
-
-Title: "canvas-loop memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 256 lines | proposal | partial
-
-Referenced by:
-- docs/plans/figure-run-compare.md:290 (link) — - Memory queuing, `--scale 0.5`, and tiles: owned by [canvas-loop-memory.md](canvas-loop-memory.md) and [canvas-loop-til
-- ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
-- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-canvas-loop-lit-group-shades-cached-picture.md) and
-
-References:
-- → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)
-- → ../issues/code-quality/2026-11-28-canvas-loop-tile-lowering-heap-churn.md (frontmatter)
-- → docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md (mention)
-
-#### docs/plans/canvas-loop-motion.md
-
-Title: "canvas-loop motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
-
-Referenced by:
-- docs/box/agent-changes.md:26 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianbicking/canvas-loop/motion`, `/random`, `/geometry`, `/color`,
-- docs/plans/canvas-loop-sketch-helpers.md:11 (mention) — Four more pure helper modules for canvas-loop sketches, importable as values like `@ianbicking/canvas-loop/motion` (plan
-- ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/canvas-loop-motion.md
-- ../research/canvas-loop-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `canvas-loop-motion.md` (the draft plan). Date
-
-#### docs/plans/canvas-loop-performance.md
-
-Title: "canvas-loop performance: measure, warn, remove foot-guns" | 122 lines | proposal | draft
-
-Referenced by:
-- docs/plans/canvas-loop-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
-
-References:
-- → docs/plans/canvas-loop-picture-turns.md (link)
-- → docs/plans/canvas-loop-images.md (mention)
-
-#### docs/plans/canvas-loop-picture-turns.md
-
-Title: "canvas-loop: reuse a picture's raster while it turns and scales" | 125 lines | proposal | draft
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-zoom-and-tile-cost.md:41 (mention) — - The boxholder, 2026-11-21 (quoted in `canvas-loop-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's
-- docs/plans/canvas-loop-performance.md:27 (link) — **Deferred to its own plan** (done: [canvas-loop-picture-turns](canvas-loop-picture-turns.md)): picture raster reuse und
-
-References:
-- → docs/plans/canvas-loop-performance.md (mention)
-
-#### docs/plans/canvas-loop-sketch-helpers.md
-
-Title: "canvas-loop sketch helpers: random, geometry, color, creature" | 162 lines | proposal | draft
-
-Referenced by:
-- docs/plans/canvas-loop-images.md:31 (mention) — - **One catalogue** (plan `canvas-loop-sketch-helpers.md`): `src/core/helper-modules.ts` stays an exact map of helper pa
-- ../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md:5 (frontmatter) — design: ../../../beebox/docs/plans/canvas-loop-sketch-helpers.md
-
-References:
-- → ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md (frontmatter)
-- → ../issues/closed/features/2026-11-21-box-tsc-resolves-canvas-loop-helpers.md (frontmatter)
-- → docs/plans/canvas-loop-motion.md (mention)
-
-#### docs/plans/canvas-loop-tiles-phase2.subplan.md
-
-Title: "canvas-loop stills Phase 2: tiled levels" | 247 lines | proposal | partial
-
-Referenced by:
-- docs/plans/canvas-loop-tiles.md:12 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
-- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:28 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
-
-References:
-- → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (frontmatter)
-- → docs/plans/canvas-loop-tiles.md (link)
-- → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (link)
-
-#### docs/plans/canvas-loop-tiles.md
-
-Title: "canvas-loop stills: a host-built image under the canvas" | 481 lines | proposal | partial
-
-Referenced by:
-- docs/plans/canvas-loop-tiles-phase2.subplan.md:12 (link) — Phase 1 of [canvas-loop stills](canvas-loop-tiles.md) builds each still as one WebP image and shows it under the canvas.
-- docs/plans/figure-run-compare.md:14 (link) — **Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`,
-- ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md:26 (link) — Phase 1 of the [canvas-loop stills plan](../../beebox/docs/plans/canvas-loop-tiles.md) landed: a sketch declares parts t
-
-References:
-- → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (frontmatter)
-- → docs/plans/canvas-loop-tiles-phase2.subplan.md (link)
-- → ../issues/features/2026-11-29-canvas-loop-rasterize-a-picture-at-runtime.md (link)
-- → ../issues/features/2026-11-27-canvas-loop-large-picture-pan-cost.md (link)
-- → docs/plans/figure-run-compare.md (mention)
-- → docs/box-layout.md (mention)
-- → docs/doc-graph.md (mention)
-- → docs/engineering-principles.md (mention)
-
-#### docs/plans/canvas-loop-wheel-and-pinch.md
-
-Title: "canvas-loop wheel and pinch: declared gestures, engaged wheel" | 1126 lines | proposal | partial
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-html-layer.md:211 (mention) — they should" (`canvas-loop-wheel-and-pinch.md`, "Message categories").
-- docs/plans/canvas-loop-wheel-and-pinch.review.md:3 (mention) — Cross-model plan review of `canvas-loop-wheel-and-pinch.md`.
-- ../issues/closed/features/2026-11-27-canvas-loop-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/canvas-loop-wheel-and-pinch.md`). T
-
-References:
-- → docs/implemented-plans/canvas-loop-figure-keys.md (mention)
-- → docs/plans/canvas-loop-wheel-and-pinch.review.md (mention)
-
-#### docs/plans/canvas-loop-wheel-and-pinch.review.md
-
-Title: "Plan review record — canvas-loop wheel and pinch" | 195 lines | plan review
-
-Referenced by:
-- docs/plans/canvas-loop-wheel-and-pinch.md:1125 (mention) — `canvas-loop-wheel-and-pinch.review.md`.
-
-References:
-- → docs/plans/canvas-loop-wheel-and-pinch.md (mention)
+- → docs/plans/dapple-layout-text-hits.subplan.md (link)
+- → docs/plans/dapple-examples.subplan.md (link)
+- → docs/implemented-plans/dapple-harness-and-doc-check.subplan.md (link)
 
 #### docs/plans/capture-fast-landing.md
 
@@ -10656,7 +10547,7 @@ References:
 Title: "Clerk tab arrangements" | 482 lines | proposal | partial
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-html-layer.md:29 (mention) — surfaces (for example `beebox/docs/plans/clerk-tab-arrangements.md`), none
+- docs/implemented-plans/dapple-html-layer.md:29 (mention) — surfaces (for example `beebox/docs/plans/clerk-tab-arrangements.md`), none
 - ../issues/features/2026-08-04-clerk-tab-arrangement-groups.md:5 (frontmatter) — design: ../../beebox/docs/plans/clerk-tab-arrangements.md
 
 References:
@@ -10787,6 +10678,213 @@ References:
 - → AGENTS.md (mention)
 - → docs/install/docker.md (mention)
 
+#### docs/plans/dapple-box-figures.subplan.md
+
+Title: "dapple scene, subplan (c): box figures" | 1106 lines | proposal | partial
+
+Referenced by:
+- docs/implemented-plans/dapple-returned-scene.subplan.md:28 (mention) — (`dapple-box-figures.subplan.md`) owns; old courseware figures get a
+- docs/implemented-plans/dapple-scene-core.subplan.md:1256 (mention) — (`dapple-box-figures.subplan.md`, "What (c) needs from (a), and the
+- docs/implemented-plans/dapple-scene.md:398 (mention) — error on the card, not a blank) (`dapple-box-figures.subplan.md`).
+- docs/implemented-plans/dapple-shader-effect.md:67 (mention) — - **Server runs.** `bbx figure run` renders in a child process killed after a timeout (`beebox/src/cli/commands/figure/r
+- docs/plans/dapple-scene/stage5/checkpoint5-handoff.md:77 (mention) — `dapple-box-figures.subplan.md`, about 835 lines. It moves beebox's
+- docs/plans/dapple-scene/stage5/checkpoint5.md:11 (mention) — | (c) `dapple-box-figures.subplan.md` | beebox's figure card and `bbx figure run`, the server's Vulkan driver, box-agent
+- docs/plans/dapple-scene/stage5/figures-timing.md:3 (mention) — Notes for C5 of `beebox/docs/plans/dapple-box-figures.subplan.md`. This
+
+References:
+- → ../issues/decisions/2026-11-13-isolate-view-and-figure-code.md (frontmatter)
+- → ../issues/decisions/2026-11-13-view-file-writes-too-broad.md (frontmatter)
+- → ../issues/closed/bugs/2026-07-18-dapple-figure-post-merge-followup.md (frontmatter)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/engineering-principles.md (mention)
+- → AGENTS.md (mention)
+- → frontend.md (mention)
+- → docs/plans/dapple-scene/stage3/dawn-linux.md (mention)
+- → docs/server/deploying.md (mention)
+- → deploy/AGENTS.md (mention)
+- → docs/box/agent-changes.md (mention)
+- → docs/agent-guide.md (mention)
+- → docs/client-debug-log.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-returned-scene.subplan.md (mention)
+- → docs/plans/dapple-scene/stage4/checkpoint4.md (mention)
+- → docs/server/provisioning.md (mention)
+- → docker/README.md (mention)
+- → docs/security-report.md (mention)
+- → docs/plans/dapple-scene/host-boundaries.md (mention)
+- → docs/plans/dapple-scene/stage5/figures-timing.md (mention)
+- → docs/mobile-contract.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
+
+#### docs/plans/dapple-examples.review.md **[ORPHAN]**
+
+Title: "Plan review — dapple examples" | 40 lines | plan review
+
+References:
+- → docs/plans/dapple-examples.subplan.md (link)
+- → docs/plans/README.md (mention)
+
+#### docs/plans/dapple-examples.subplan.md
+
+Title: "dapple: one set of minimal, instructional examples" | 723 lines | proposal | active
+
+Referenced by:
+- docs/plans/canvas-brushes.md:415 (link) — - [dapple-examples.subplan.md](dapple-examples.subplan.md):
+- docs/plans/dapple-examples.review.md:4 (link) — [dapple-examples.subplan.md](dapple-examples.subplan.md),
+
+References:
+- → ../issues/closed/code-quality/2026-11-16-dapple-gallery-check-has-no-subset.md (frontmatter)
+- → docs/plans/canvas-brushes.md (link)
+- → AGENTS.md (mention)
+- → docs/plans/README.md (mention)
+
+#### docs/plans/dapple-images.md
+
+Title: "dapple image assets" | 124 lines | proposal | draft
+
+Referenced by:
+- docs/implemented-plans/dapple-shader-effect.md:49 (mention) — - **Precedent:** the painterly effects (`gpu/painterly.ts`), the most recent effect added the same way, and the image-as
+- docs/plans/dapple-performance.md:121 (mention) — - Image assets (`dapple-images.md`), being built in parallel.
+- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [larg
+
+References:
+- → docs/plans/dapple-sketch-helpers.md (mention)
+
+#### docs/plans/dapple-layout-text-hits.review.md **[ORPHAN]**
+
+Title: "Cross-model review — dapple layout boxes, text runs and named hits" | 36 lines | plan review
+
+References:
+- → docs/plans/dapple-layout-text-hits.subplan.md (link)
+
+#### docs/plans/dapple-layout-text-hits.subplan.md
+
+Title: "dapple: layout boxes, text runs and named hits" | 1198 lines | proposal | active
+
+Referenced by:
+- docs/plans/canvas-brushes.md:412 (link) — - [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md):
+- docs/plans/dapple-layout-text-hits.review.md:3 (link) — Plan: [dapple-layout-text-hits.subplan.md](dapple-layout-text-hits.subplan.md).
+
+References:
+- → docs/plans/canvas-brushes.md (link)
+- → docs/box-work.md (mention)
+- → AGENTS.md (mention)
+
+#### docs/plans/dapple-memory.md
+
+Title: "dapple memory: drop duplicate data, size caches to the view, and guard headless figure runs" | 256 lines | proposal | partial
+
+Referenced by:
+- docs/plans/figure-run-compare.md:290 (link) — - Memory queuing, `--scale 0.5`, and tiles: owned by [dapple-memory.md](dapple-memory.md) and [dapple-tiles.md](dapple-t
+- ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md:15 (link) — `bbx figure run` now caps the child heap, refuses to start when the box's cgroup headroom is below the run's need, and s
+- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:22 (link) — Related: [a placed picture's kept raster and lit groups](2026-11-22-dapple-lit-group-shades-cached-picture.md) and [larg
+
+References:
+- → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (frontmatter)
+- → ../issues/code-quality/2026-11-28-dapple-tile-lowering-heap-churn.md (frontmatter)
+- → docs/implemented-plans/dapple-zoom-and-tile-cost.md (mention)
+
+#### docs/plans/dapple-motion.md
+
+Title: "dapple motion helpers: seconds, spans, waves, walks, springs, easing" | 169 lines | proposal | draft
+
+Referenced by:
+- docs/box/agent-changes.md:28 (mention) — - 2026-11-22 (3b766ea07): Figures import values from `@ianb/dapple/motion`, `/random`, `/geometry`, `/color`, `/creature
+- docs/plans/dapple-sketch-helpers.md:11 (mention) — Four more pure helper modules for dapple sketches, importable as values like `@ianb/dapple/motion` (plan `dapple-motion.
+- ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md:5 (frontmatter) — design: ../../../beebox/docs/plans/dapple-motion.md
+- ../research/dapple-animation/sketch-patterns.md:3 (mention) — Survey of 77 sketch files (54 pieces, 13 examples, 10 site files) against `dapple-motion.md` (the draft plan). Dated 202
+
+#### docs/plans/dapple-performance.md
+
+Title: "dapple performance: measure, warn, remove foot-guns" | 122 lines | proposal | draft
+
+Referenced by:
+- docs/plans/dapple-picture-turns.md:9 (mention) — A picture placed at a new rotation or scale is drawn again from its recording, every frame it changes (`src/gpu/rasters.
+
+References:
+- → docs/plans/dapple-picture-turns.md (link)
+- → docs/plans/dapple-images.md (mention)
+
+#### docs/plans/dapple-picture-turns.md
+
+Title: "dapple: reuse a picture's raster while it turns and scales" | 125 lines | proposal | draft
+
+Referenced by:
+- docs/implemented-plans/dapple-zoom-and-tile-cost.md:41 (mention) — - The boxholder, 2026-11-21 (quoted in `dapple-picture-turns.md`): "we shouldn't have performance foot-guns"; "It's okay
+- docs/plans/dapple-performance.md:27 (link) — **Deferred to its own plan** (done: [dapple-picture-turns](dapple-picture-turns.md)): picture raster reuse under changin
+
+References:
+- → docs/plans/dapple-performance.md (mention)
+
+#### docs/plans/dapple-sketch-helpers.md
+
+Title: "dapple sketch helpers: random, geometry, color, creature" | 162 lines | proposal | draft
+
+Referenced by:
+- docs/plans/dapple-images.md:31 (mention) — - **One catalogue** (plan `dapple-sketch-helpers.md`): `src/core/helper-modules.ts` stays an exact map of helper package
+- ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md:5 (frontmatter) — design: ../../../beebox/docs/plans/dapple-sketch-helpers.md
+
+References:
+- → ../issues/closed/features/2026-11-21-motion-helpers-in-box-figures.md (frontmatter)
+- → ../issues/closed/features/2026-11-21-box-tsc-resolves-dapple-helpers.md (frontmatter)
+- → docs/plans/dapple-motion.md (mention)
+
+#### docs/plans/dapple-tiles-phase2.subplan.md
+
+Title: "dapple stills Phase 2: tiled levels" | 247 lines | proposal | partial
+
+Referenced by:
+- docs/plans/dapple-tiles.md:12 (link) — **Where it stands:** Phase 1 shipped (stills build, `bbx figure stills`, the `_tmp/figure-stills/` cache and sweep, the
+- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:28 (link) — - ~~Browser memory does not fall at scale 4 (the image still costs decoded memory).~~ Addressed 2026-11-30: tiled levels
+
+References:
+- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
+- → docs/plans/dapple-tiles.md (link)
+- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
+
+#### docs/plans/dapple-tiles.md
+
+Title: "dapple stills: a host-built image under the canvas" | 481 lines | proposal | partial
+
+Referenced by:
+- docs/plans/dapple-tiles-phase2.subplan.md:12 (link) — Phase 1 of [dapple stills](dapple-tiles.md) builds each still as one WebP image and shows it under the canvas. This subp
+- docs/plans/figure-run-compare.md:14 (link) — **Issues addressed:** none. Searched `issues/` (open and closed) for `figure run`, `figure-run`, `--every`, `cli diff`,
+- ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md:26 (link) — Phase 1 of the [dapple stills plan](../../beebox/docs/plans/dapple-tiles.md) landed: a sketch declares parts that never
+
+References:
+- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (frontmatter)
+- → docs/plans/dapple-tiles-phase2.subplan.md (link)
+- → ../issues/features/2026-11-29-dapple-rasterize-a-picture-at-runtime.md (link)
+- → ../issues/features/2026-11-27-dapple-large-picture-pan-cost.md (link)
+- → docs/plans/figure-run-compare.md (mention)
+- → docs/box-layout.md (mention)
+- → docs/doc-graph.md (mention)
+- → docs/engineering-principles.md (mention)
+
+#### docs/plans/dapple-wheel-and-pinch.md
+
+Title: "dapple wheel and pinch: declared gestures, engaged wheel" | 1126 lines | proposal | partial
+
+Referenced by:
+- docs/implemented-plans/dapple-html-layer.md:211 (mention) — they should" (`dapple-wheel-and-pinch.md`, "Message categories").
+- docs/plans/dapple-wheel-and-pinch.review.md:3 (mention) — Cross-model plan review of `dapple-wheel-and-pinch.md`.
+- ../issues/closed/features/2026-11-27-dapple-zoom-pan-and-outside-input.md:31 (mention) — Status (2026-11-27): wheel and pinch `Msg` variants are done (see `beebox/docs/plans/dapple-wheel-and-pinch.md`). The pa
+
+References:
+- → docs/implemented-plans/dapple-figure-keys.md (mention)
+- → docs/plans/dapple-wheel-and-pinch.review.md (mention)
+
+#### docs/plans/dapple-wheel-and-pinch.review.md
+
+Title: "Plan review record — dapple wheel and pinch" | 195 lines | plan review
+
+Referenced by:
+- docs/plans/dapple-wheel-and-pinch.md:1125 (mention) — `dapple-wheel-and-pinch.review.md`.
+
+References:
+- → docs/plans/dapple-wheel-and-pinch.md (mention)
+
 #### docs/plans/display-path-guard.subplan.md **[ORPHAN]**
 
 Title: "Display-form path guard" | 118 lines | proposal | draft
@@ -10846,13 +10944,13 @@ References:
 Title: "Figure runs: snapshot-only captures, kept output, and version comparison" | 326 lines | proposal | partial
 
 Referenced by:
-- docs/plans/canvas-loop-tiles.md:18 (mention) — Version comparison: see `figure-run-compare.md` (separate plan).
+- docs/plans/dapple-tiles.md:18 (mention) — Version comparison: see `figure-run-compare.md` (separate plan).
 
 References:
 - → ../issues/bugs/2026-11-28-headless-figure-run-has-no-memory-cap.md (link)
-- → docs/plans/canvas-loop-tiles.md (link)
+- → docs/plans/dapple-tiles.md (link)
 - → ../issues/decisions/2026-08-30-rethink-box-autocommit.md (link)
-- → docs/plans/canvas-loop-memory.md (link)
+- → docs/plans/dapple-memory.md (link)
 
 #### docs/plans/general-browser.md
 
@@ -11575,9 +11673,9 @@ Referenced by:
 - docs/plans/agent-docs.md:52 (mention) — (55 types), the prose docs from `docs/box/`, and a `README.md` index whose
 - docs/plans/asset-annex.md:1082 (mention) — the server. See that directory's `README.md` for the restore
 - docs/plans/canvas-brushes.md:311 (mention) — wire `makeLayer` in each runtime. Document in README.md, TEA.md, a new
-- docs/plans/canvas-loop-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
-- docs/plans/canvas-loop-examples.subplan.md:229 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/plans/container-first.md:324 (mention) — `tailscale.env.example`, `.gitignore`, `README.md`),
+- docs/plans/dapple-examples.review.md:19 (mention) — | 8 | The link-test scope differs between Track F and Failure modes | Accepted. TEA.md, BRUSHES.md and README.md in both
+- docs/plans/dapple-examples.subplan.md:229 (mention) — - **Events file** (existing, README.md "Events file"): the script the
 - docs/plans/public-site.md:325 (mention) — `research/`, root `README.md` — enforced by the generator), `span` (a
 - docs/plans/scan-guide-card.md:94 (mention) — `README.md` install table. Reshaped in place to guide-card form.
 - docs/plans/source-available-release.md:78 (mention) — (`README.md:24`: *"npm publish is planned but not live yet"*). The
@@ -11814,7 +11912,7 @@ References:
 - → docs/implemented-plans/retire-doctest.md (mention)
 - → ../issues/closed/features/2026-09-06-gemini-tts-over-openrouter.md (link)
 - → ../issues/exploration/2026-09-06-openrouter-diarizing-stt-backend.md (link)
-- → ../issues/deferred/2026-09-06-openai-batch-stt-retirement.md (link)
+- → ../issues/code-quality/2026-09-06-openai-batch-stt-retirement.md (link)
 - → docs/engineering-principles.md (mention)
 - → ../issues/closed/features/2026-10-04-gemini-tts-streamed-playback.md (link)
 - → docs/testing.md (mention)
@@ -11870,7 +11968,7 @@ References:
 - → ../issues/features/2026-09-08-landmark-scoped-pinned-card-baseline.md (link)
 - → ../issues/features/2026-09-08-review-queue-hierarchical-progress.md (link)
 - → ../issues/features/2026-09-08-saved-card-sets-cross-landmark.md (link)
-- → ../issues/features/2026-09-08-agent-show-card-action.md (link)
+- → ../issues/closed/features/2026-09-08-agent-show-card-action.md (link)
 - → ../issues/features/2026-09-08-card-links-show-open-state.md (link)
 - → ../issues/decisions/2026-09-08-sidecar-preview-replacement-policy.md (link)
 - → docs/testing.md (mention)
@@ -11925,384 +12023,384 @@ References:
 - → docs/engineering-principles.md (mention)
 - → AGENTS.md (mention)
 
-### docs/plans/canvas-loop-scene/
+### docs/plans/dapple-scene/
 
-#### docs/plans/canvas-loop-scene/api-inventory.md
+#### docs/plans/dapple-scene/api-inventory.md
 
-Title: "canvas-loop API inventory (Stage 0)" | 274 lines | proposal
+Title: "dapple API inventory (Stage 0)" | 274 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/README.md:9 (link) — | [api-inventory.md](api-inventory.md) | Every View call and option with use counts; the 10 `v.ctx` files and their repl
-- docs/plans/canvas-loop-scene/coverage-matrix.md:6 (link) — draw it. Counts of real use are in [api-inventory.md](api-inventory.md).
+- docs/plans/dapple-scene/README.md:9 (link) — | [api-inventory.md](api-inventory.md) | Every View call and option with use counts; the 10 `v.ctx` files and their repl
+- docs/plans/dapple-scene/coverage-matrix.md:6 (link) — draw it. Counts of real use are in [api-inventory.md](api-inventory.md).
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (link)
+- → docs/implemented-plans/dapple-scene.md (link)
 
-#### docs/plans/canvas-loop-scene/browser-profile.md
+#### docs/plans/dapple-scene/browser-profile.md
 
 Title: "Stage 0: where browser time goes, and the targets" | 88 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:40 (mention) — (`canvas-loop-scene/browser-profile.md:76-77`). Target 3 is six animated
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:116 (mention) — (`canvas-loop-scene/browser-profile.md:76-77`). Subplan (b) projects the
-- docs/implemented-plans/canvas-loop-scene.md:82 (mention) — - **Targets accepted** (`canvas-loop-scene/browser-profile.md`). Headless must
-- docs/plans/canvas-loop-scene/README.md:8 (link) — | [browser-profile.md](browser-profile.md) | Browser frame times, a CPU profile of the inked walker sheet, and the propo
-- docs/plans/canvas-loop-scene/stage3-brief.md:8 (mention) — judged), and `browser-profile.md` (where time goes today).
-- docs/plans/canvas-loop-scene/stage3/brushes.md:15 (mention) — from its scratch canvas (`browser-profile.md`). The scope grew during the
-- docs/plans/canvas-loop-scene/stage4-plan.md:183 (mention) — Targets 1 and 3 (`browser-profile.md`), against the walker sheet. Scratch:
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:40 (mention) — (`dapple-scene/browser-profile.md:76-77`). Target 3 is six animated
+- docs/implemented-plans/dapple-scene-core.subplan.md:116 (mention) — (`dapple-scene/browser-profile.md:76-77`). Subplan (b) projects the
+- docs/implemented-plans/dapple-scene.md:82 (mention) — - **Targets accepted** (`dapple-scene/browser-profile.md`). Headless must
+- docs/plans/dapple-scene/README.md:8 (link) — | [browser-profile.md](browser-profile.md) | Browser frame times, a CPU profile of the inked walker sheet, and the propo
+- docs/plans/dapple-scene/stage3-brief.md:8 (mention) — judged), and `browser-profile.md` (where time goes today).
+- docs/plans/dapple-scene/stage3/brushes.md:15 (mention) — from its scratch canvas (`browser-profile.md`). The scope grew during the
+- docs/plans/dapple-scene/stage4-plan.md:183 (mention) — Targets 1 and 3 (`browser-profile.md`), against the walker sheet. Scratch:
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
 
-#### docs/plans/canvas-loop-scene/coverage-matrix.md
+#### docs/plans/dapple-scene/coverage-matrix.md
 
-Title: "canvas-loop coverage matrix (Stage 0, reconciled with Stage 1 draft 2)" | 157 lines | proposal
+Title: "dapple coverage matrix (Stage 0, reconciled with Stage 1 draft 2)" | 157 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:270 (mention) — | `smear` (smudge, wet) | CPU samples; one workgroup per stroke | after the stop point: **samples from the `samples` ent
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:439 (mention) — coverage matrix's open note (`coverage-matrix.md:115` *"A `draw` that
-- docs/plans/canvas-loop-scene/README.md:10 (link) — | [coverage-matrix.md](coverage-matrix.md) | First draft: every brush, effect and compositing operation, today's code, a
-- docs/plans/canvas-loop-scene/scene-api-draft.md:350 (mention) — Every row of `coverage-matrix.md` maps to the draft. Where the matrix's early
-- docs/plans/canvas-loop-scene/stage3-brief.md:7 (mention) — do), `coverage-matrix.md` (your rows), `parity-criteria.md` (how results are
-- docs/plans/canvas-loop-scene/stage3/compositing.md:219 (mention) — - **Drop-shadow blur is σ = blur, not blur / 2.** `coverage-matrix.md`
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:270 (mention) — | `smear` (smudge, wet) | CPU samples; one workgroup per stroke | after the stop point: **samples from the `samples` ent
+- docs/implemented-plans/dapple-returned-scene.subplan.md:439 (mention) — coverage matrix's open note (`coverage-matrix.md:115` *"A `draw` that
+- docs/plans/dapple-scene/README.md:10 (link) — | [coverage-matrix.md](coverage-matrix.md) | First draft: every brush, effect and compositing operation, today's code, a
+- docs/plans/dapple-scene/scene-api-draft.md:350 (mention) — Every row of `coverage-matrix.md` maps to the draft. Where the matrix's early
+- docs/plans/dapple-scene/stage3-brief.md:7 (mention) — do), `coverage-matrix.md` (your rows), `parity-criteria.md` (how results are
+- docs/plans/dapple-scene/stage3/compositing.md:219 (mention) — - **Drop-shadow blur is σ = blur, not blur / 2.** `coverage-matrix.md`
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (link)
-- → docs/plans/canvas-loop-scene/api-inventory.md (link)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-scene.md (link)
+- → docs/plans/dapple-scene/api-inventory.md (link)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
 
-#### docs/plans/canvas-loop-scene/host-boundaries.md
+#### docs/plans/dapple-scene/host-boundaries.md
 
-Title: "Stage 0: how beebox hosts canvas-loop figures" | 89 lines | proposal
+Title: "Stage 0: how beebox hosts dapple figures" | 89 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-box-figures.subplan.md:671 (mention) — - **Why:** box agents learn figures only from these (`host-boundaries.md:46-54`).
-- docs/plans/canvas-loop-scene/README.md:11 (link) — | [host-boundaries.md](host-boundaries.md) | How beebox runs figures in the browser and headless; the content security p
+- docs/plans/dapple-box-figures.subplan.md:671 (mention) — - **Why:** box agents learn figures only from these (`host-boundaries.md:46-54`).
+- docs/plans/dapple-scene/README.md:11 (link) — | [host-boundaries.md](host-boundaries.md) | How beebox runs figures in the browser and headless; the content security p
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
 - → docs/implemented-plans/figure-card-type.md (mention)
 - → docs/content-security-policy.md (mention)
 
-#### docs/plans/canvas-loop-scene/parity-criteria.md
+#### docs/plans/dapple-scene/parity-criteria.md
 
 Title: "Stage 3: parity criteria" | 54 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:129 (mention) — (`parity-criteria.md`, section 1). This plan treats both as requirements
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:844 (mention) — (`canvas-loop-scene/parity-criteria.md` section 2, the functions in
-- docs/plans/canvas-loop-scene/stage3-brief.md:7 (mention) — do), `coverage-matrix.md` (your rows), `parity-criteria.md` (how results are
-- docs/plans/canvas-loop-scene/stage3/brushes.md:5 (mention) — `canvas-loop-scene/parity-criteria.md`. Run 2026-11-15 in the repo's headless
-- docs/plans/canvas-loop-scene/stage3/compositing.md:5 (mention) — `canvas-loop-scene/parity-criteria.md`. Run 2026-11-15 in the repo's headless
-- docs/plans/canvas-loop-scene/stage3/geometry.md:5 (mention) — `canvas-loop-scene/parity-criteria.md`. Run 2026-11-15 in the repo's headless
-- docs/plans/canvas-loop-scene/stage3/light-and-paint.md:5 (mention) — `canvas-loop-scene/parity-criteria.md`. Run 2026-11-15 on an Apple M2 Pro:
-- docs/plans/canvas-loop-scene/stage3/summary.md:65 (mention) — 2. **The parity bar** (`parity-criteria.md`): keep as written. The probes met
-- docs/plans/canvas-loop-scene/stage5/gallery-parity.md:18 (mention) — - **Parity pass, min flat, max edge:** parity-criteria.md section 2, the
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:129 (mention) — (`parity-criteria.md`, section 1). This plan treats both as requirements
+- docs/implemented-plans/dapple-scene-core.subplan.md:844 (mention) — (`dapple-scene/parity-criteria.md` section 2, the functions in
+- docs/plans/dapple-scene/stage3-brief.md:7 (mention) — do), `coverage-matrix.md` (your rows), `parity-criteria.md` (how results are
+- docs/plans/dapple-scene/stage3/brushes.md:5 (mention) — `dapple-scene/parity-criteria.md`. Run 2026-11-15 in the repo's headless
+- docs/plans/dapple-scene/stage3/compositing.md:5 (mention) — `dapple-scene/parity-criteria.md`. Run 2026-11-15 in the repo's headless
+- docs/plans/dapple-scene/stage3/geometry.md:5 (mention) — `dapple-scene/parity-criteria.md`. Run 2026-11-15 in the repo's headless
+- docs/plans/dapple-scene/stage3/light-and-paint.md:5 (mention) — `dapple-scene/parity-criteria.md`. Run 2026-11-15 on an Apple M2 Pro:
+- docs/plans/dapple-scene/stage3/summary.md:65 (mention) — 2. **The parity bar** (`parity-criteria.md`): keep as written. The probes met
+- docs/plans/dapple-scene/stage5/gallery-parity.md:18 (mention) — - **Parity pass, min flat, max edge:** parity-criteria.md section 2, the
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
 
-#### docs/plans/canvas-loop-scene/prior-art.md
+#### docs/plans/dapple-scene/prior-art.md
 
-Title: "canvas-loop scene: prior art" | 471 lines | proposal
+Title: "dapple scene: prior art" | 471 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/README.md:12 (link) — | [prior-art.md](prior-art.md) | View-as-value APIs, record-and-replay, scene graphs, GPU 2D renderers, WebGPU coverage,
+- docs/plans/dapple-scene/README.md:12 (link) — | [prior-art.md](prior-art.md) | View-as-value APIs, record-and-replay, scene graphs, GPU 2D renderers, WebGPU coverage,
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
 
-#### docs/plans/canvas-loop-scene/README.md **[ORPHAN]**
+#### docs/plans/dapple-scene/README.md **[ORPHAN]**
 
-Title: "canvas-loop scene: Stage 0 notes" | 79 lines | proposal
+Title: "dapple scene: Stage 0 notes" | 79 lines | proposal
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (link)
-- → docs/plans/canvas-loop-scene/api-inventory.md (link)
-- → docs/plans/canvas-loop-scene/coverage-matrix.md (link)
-- → docs/plans/canvas-loop-scene/host-boundaries.md (link)
-- → docs/plans/canvas-loop-scene/prior-art.md (link)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (link)
+- → docs/plans/dapple-scene/api-inventory.md (link)
+- → docs/plans/dapple-scene/coverage-matrix.md (link)
+- → docs/plans/dapple-scene/host-boundaries.md (link)
+- → docs/plans/dapple-scene/prior-art.md (link)
 
-#### docs/plans/canvas-loop-scene/scene-api-draft.md
+#### docs/plans/dapple-scene/scene-api-draft.md
 
 Title: "Stage 1: the scene API, draft 2.11" | 692 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:109 (mention) — (`canvas-loop-scene/scene-api-draft.md`), one line in `canvas-loop/BRUSHES.md`,
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:33 (mention) — **The decision.** The draft chose the builder: `scene-api-draft.md:11-24`,
-- docs/implemented-plans/canvas-loop-scene.md:108 (mention) — `canvas-loop-scene/scene-api-draft.md` (draft 2.1), deferring to the planner on
-- docs/plans/canvas-loop-box-figures.subplan.md:326 (mention) — `scene-api-draft.md:27-38`), with `call` and `replacement` fields. The
-- docs/plans/canvas-loop-scene/coverage-matrix.md:9 (mention) — were reconciled with the Stage 1 API draft 2.1 (`scene-api-draft.md`) on
-- docs/plans/canvas-loop-scene/stage2-brief.md:19 (mention) — 1. `beebox/docs/plans/canvas-loop-scene/scene-api-draft.md`: the proposal.
-- docs/plans/canvas-loop-scene/stage3-brief.md:6 (mention) — `scene-api-draft.md` (draft 2.2; its lowering contract is what a renderer must
-- docs/plans/canvas-loop-scene/stage3/compositing.md:13 (mention) — (`scene-api-draft.md` section 3, rules R1 to R7) correctly and cheaply? How
-- docs/plans/canvas-loop-scene/stage3/light-and-paint.md:14 (mention) — Do draft 2.2's lighting (`scene-api-draft.md` R8: material layer composited
-- docs/plans/canvas-loop-scene/stage4/drawing-brief.md:20 (mention) — 1. `beebox/docs/plans/canvas-loop-scene/scene-api-draft.md`: the API. Where it
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:109 (mention) — (`dapple-scene/scene-api-draft.md`), one line in `dapple/BRUSHES.md`,
+- docs/implemented-plans/dapple-returned-scene.subplan.md:33 (mention) — **The decision.** The draft chose the builder: `scene-api-draft.md:11-24`,
+- docs/implemented-plans/dapple-scene.md:108 (mention) — `dapple-scene/scene-api-draft.md` (draft 2.1), deferring to the planner on
+- docs/plans/dapple-box-figures.subplan.md:326 (mention) — `scene-api-draft.md:27-38`), with `call` and `replacement` fields. The
+- docs/plans/dapple-scene/coverage-matrix.md:9 (mention) — were reconciled with the Stage 1 API draft 2.1 (`scene-api-draft.md`) on
+- docs/plans/dapple-scene/stage2-brief.md:19 (mention) — 1. `beebox/docs/plans/dapple-scene/scene-api-draft.md`: the proposal.
+- docs/plans/dapple-scene/stage3-brief.md:6 (mention) — `scene-api-draft.md` (draft 2.2; its lowering contract is what a renderer must
+- docs/plans/dapple-scene/stage3/compositing.md:13 (mention) — (`scene-api-draft.md` section 3, rules R1 to R7) correctly and cheaply? How
+- docs/plans/dapple-scene/stage3/light-and-paint.md:14 (mention) — Do draft 2.2's lighting (`scene-api-draft.md` R8: material layer composited
+- docs/plans/dapple-scene/stage4/drawing-brief.md:20 (mention) — 1. `beebox/docs/plans/dapple-scene/scene-api-draft.md`: the API. Where it
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage2-findings.md (mention)
-- → docs/plans/canvas-loop-scene/coverage-matrix.md (mention)
-- → docs/implemented-plans/canvas-loop-returned-scene.subplan.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage2-findings.md (mention)
+- → docs/plans/dapple-scene/coverage-matrix.md (mention)
+- → docs/implemented-plans/dapple-returned-scene.subplan.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage2-brief.md
+#### docs/plans/dapple-scene/stage2-brief.md
 
 Title: "Stage 2 drawer brief" | 68 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage2-findings.md:5 (mention) — `stage2-brief.md` against draft 2.1, without rendering, and wrote an account.
-- docs/plans/canvas-loop-scene/stage4/drawing-brief.md:5 (mention) — repeats the Stage 2 paper probe (`../stage2-brief.md`) against the running
+- docs/plans/dapple-scene/stage2-findings.md:5 (mention) — `stage2-brief.md` against draft 2.1, without rendering, and wrote an account.
+- docs/plans/dapple-scene/stage4/drawing-brief.md:5 (mention) — repeats the Stage 2 paper probe (`../stage2-brief.md`) against the running
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage2-findings.md
+#### docs/plans/dapple-scene/stage2-findings.md
 
 Title: "Stage 2: what the drawers found" | 46 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/scene-api-draft.md:9 (mention) — Stage 2 drawers asked for (`stage2-findings.md`; section 14).
-- docs/plans/canvas-loop-scene/stage4/drawing-findings.md:78 (mention) — Stage 2's paper probe (`../stage2-findings.md`) predicted the lighting
+- docs/plans/dapple-scene/scene-api-draft.md:9 (mention) — Stage 2 drawers asked for (`stage2-findings.md`; section 14).
+- docs/plans/dapple-scene/stage4/drawing-findings.md:78 (mention) — Stage 2's paper probe (`../stage2-findings.md`) predicted the lighting
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage2-brief.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage2-brief.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3-brief.md
+#### docs/plans/dapple-scene/stage3-brief.md
 
 Title: "Stage 3 probe brief (shared by every probe)" | 51 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage3/brushes.md:4 (mention) — `canvas-loop-scene/stage3-brief.md`. Judged against
-- docs/plans/canvas-loop-scene/stage3/compositing.md:4 (mention) — `canvas-loop-scene/stage3-brief.md`. Judged against
-- docs/plans/canvas-loop-scene/stage3/geometry.md:4 (mention) — `canvas-loop-scene/stage3-brief.md`. Judged against
-- docs/plans/canvas-loop-scene/stage3/light-and-paint.md:4 (mention) — `canvas-loop-scene/stage3-brief.md`. Judged against
+- docs/plans/dapple-scene/stage3/brushes.md:4 (mention) — `dapple-scene/stage3-brief.md`. Judged against
+- docs/plans/dapple-scene/stage3/compositing.md:4 (mention) — `dapple-scene/stage3-brief.md`. Judged against
+- docs/plans/dapple-scene/stage3/geometry.md:4 (mention) — `dapple-scene/stage3-brief.md`. Judged against
+- docs/plans/dapple-scene/stage3/light-and-paint.md:4 (mention) — `dapple-scene/stage3-brief.md`. Judged against
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
-- → docs/plans/canvas-loop-scene/coverage-matrix.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/plans/dapple-scene/coverage-matrix.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage4-plan.md
+#### docs/plans/dapple-scene/stage4-plan.md
 
 Title: "Stage 4: the spike-through, plan" | 358 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:42 (mention) — (`canvas-loop-scene/stage4-plan.md:209`: *"walker sheet 16.8–18.6 → 22.8 fps
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:114 (mention) — (`stage4-plan.md:209` *"walker sheet 16.8–18.6 → 22.8 fps (record 11.4,
-- docs/plans/canvas-loop-box-figures.subplan.md:949 (mention) — figure needed only small changes (`stage4-plan.md:137-139`); that is one
-- docs/plans/canvas-loop-scene/stage4/checkpoint4.md:75 (mention) — helps. The "Walker speed" section of `stage4-plan.md` has the profile.
-- docs/plans/canvas-loop-scene/stage4/dev-loop.md:3 (mention) — Part of `beebox/docs/plans/canvas-loop-scene/stage4-plan.md`, item 7. Written
-- docs/plans/canvas-loop-scene/stage4/drawing-findings.md:62 (mention) — Fixes are described in `../stage4-plan.md`, "Drawing-round fixes", with
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:42 (mention) — (`dapple-scene/stage4-plan.md:209`: *"walker sheet 16.8–18.6 → 22.8 fps
+- docs/implemented-plans/dapple-scene-core.subplan.md:114 (mention) — (`stage4-plan.md:209` *"walker sheet 16.8–18.6 → 22.8 fps (record 11.4,
+- docs/plans/dapple-box-figures.subplan.md:949 (mention) — figure needed only small changes (`stage4-plan.md:137-139`); that is one
+- docs/plans/dapple-scene/stage4/checkpoint4.md:75 (mention) — helps. The "Walker speed" section of `stage4-plan.md` has the profile.
+- docs/plans/dapple-scene/stage4/dev-loop.md:3 (mention) — Part of `beebox/docs/plans/dapple-scene/stage4-plan.md`, item 7. Written
+- docs/plans/dapple-scene/stage4/drawing-findings.md:62 (mention) — Fixes are described in `../stage4-plan.md`, "Drawing-round fixes", with
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/dev-loop.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/drawing-findings.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (mention)
+- → docs/plans/dapple-scene/stage4/dev-loop.md (mention)
+- → docs/plans/dapple-scene/stage4/drawing-findings.md (mention)
 
-### docs/plans/canvas-loop-scene/stage3/
+### docs/plans/dapple-scene/stage3/
 
-#### docs/plans/canvas-loop-scene/stage3/brushes.md
+#### docs/plans/dapple-scene/stage3/brushes.md
 
 Title: "Stage 3 probe: brushes" | 294 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:1360 (mention) — draw-call count dominated cost in Stage 3 (`stage3/brushes.md:226`).
-- docs/plans/canvas-loop-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:1360 (mention) — draw-call count dominated cost in Stage 3 (`stage3/brushes.md:226`).
+- docs/plans/dapple-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage3-brief.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/browser-profile.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage3-brief.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/browser-profile.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3/compositing.md
+#### docs/plans/dapple-scene/stage3/compositing.md
 
 Title: "Stage 3 probe: compositing" | 285 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
+- docs/plans/dapple-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage3-brief.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
-- → docs/plans/canvas-loop-scene/coverage-matrix.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage3-brief.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
+- → docs/plans/dapple-scene/coverage-matrix.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3/dawn-linux.md
+#### docs/plans/dapple-scene/stage3/dawn-linux.md
 
 Title: "Stage 3: Dawn on a GPU-less Linux host" | 62 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:398 (mention) — builds match. Lavapipe differs in the last bits (`stage3/dawn-linux.md`).
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:223 (mention) — recorded in `canvas-loop-scene/stage3/dawn-linux.md` and
-- docs/plans/canvas-loop-box-figures.subplan.md:259 (mention) — CPU count is not recorded in the repo (`dawn-linux.md:59-61`, "Open").
-- docs/plans/canvas-loop-scene/stage3/summary.md:58 (mention) — frame at ratio 1 on 2 CPUs (`dawn-linux.md`). The recommendation holds without
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:398 (mention) — builds match. Lavapipe differs in the last bits (`stage3/dawn-linux.md`).
+- docs/implemented-plans/dapple-scene-core.subplan.md:223 (mention) — recorded in `dapple-scene/stage3/dawn-linux.md` and
+- docs/plans/dapple-box-figures.subplan.md:259 (mention) — CPU count is not recorded in the repo (`dawn-linux.md:59-61`, "Open").
+- docs/plans/dapple-scene/stage3/summary.md:58 (mention) — frame at ratio 1 on 2 CPUs (`dawn-linux.md`). The recommendation holds without
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3/geometry.md
+#### docs/plans/dapple-scene/stage3/geometry.md
 
 Title: "Stage 3 probe: geometry" | 246 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
+- docs/plans/dapple-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage3-brief.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage3-brief.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3/light-and-paint.md
+#### docs/plans/dapple-scene/stage3/light-and-paint.md
 
 Title: "Stage 3 probe: light and paint" | 268 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
+- docs/plans/dapple-scene/stage3/summary.md:7 (mention) — `geometry.md`, `compositing.md`, `brushes.md`, `light-and-paint.md`. Astra
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage3-brief.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage3-brief.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3/scene-cost.md
+#### docs/plans/dapple-scene/stage3/scene-cost.md
 
 Title: "Stage 3 probe: scene cost" | 199 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage3/summary.md:6 (mention) — time with memory bounds. Notes, in this folder: `scene-cost.md`,
+- docs/plans/dapple-scene/stage3/summary.md:6 (mention) — time with memory bounds. Notes, in this folder: `scene-cost.md`,
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage3/summary.md
+#### docs/plans/dapple-scene/stage3/summary.md
 
 Title: "Stage 3 summary and the Checkpoint 3 recommendation" | 80 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-scene.md:113 (mention) — From `canvas-loop-scene/stage3/summary.md`; the boxholder: "Your general
+- docs/implemented-plans/dapple-scene.md:113 (mention) — From `dapple-scene/stage3/summary.md`; the boxholder: "Your general
 - docs/testing/tours.md:43 (mention) — tour and review `summary.md` before calling the work done — the
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/scene-cost.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/geometry.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/compositing.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/brushes.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/light-and-paint.md (mention)
-- → docs/plans/canvas-loop-scene/stage3/dawn-linux.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage3/scene-cost.md (mention)
+- → docs/plans/dapple-scene/stage3/geometry.md (mention)
+- → docs/plans/dapple-scene/stage3/compositing.md (mention)
+- → docs/plans/dapple-scene/stage3/brushes.md (mention)
+- → docs/plans/dapple-scene/stage3/light-and-paint.md (mention)
+- → docs/plans/dapple-scene/stage3/dawn-linux.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
 
-### docs/plans/canvas-loop-scene/stage4/
+### docs/plans/dapple-scene/stage4/
 
-#### docs/plans/canvas-loop-scene/stage4/checkpoint4.md
+#### docs/plans/dapple-scene/stage4/checkpoint4.md
 
 Title: "Checkpoint 4: summary for the boxholder" | 141 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md:15 (mention) — at Checkpoint 4 (`canvas-loop-scene/stage4/checkpoint4.md`, "The boxholder's
-- docs/implemented-plans/canvas-loop-returned-scene.subplan.md:1058 (mention) — (`stage4/checkpoint4.md`, answer 7). The walk adds 0.1 ms; the walker sits
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:97 (mention) — (`beebox/docs/plans/canvas-loop-scene/stage4/checkpoint4.md:131-140`): our
-- docs/implemented-plans/canvas-loop-scene.md:383 (mention) — review. Revised after Checkpoint 4 (`canvas-loop-scene/stage4/checkpoint4.md`):
-- docs/plans/canvas-loop-box-figures.subplan.md:398 (mention) — chose GPU expansion for the missed browser targets (`checkpoint4.md:113-114`),
+- docs/implemented-plans/dapple-gpu-brushes.subplan.md:15 (mention) — at Checkpoint 4 (`dapple-scene/stage4/checkpoint4.md`, "The boxholder's
+- docs/implemented-plans/dapple-returned-scene.subplan.md:1058 (mention) — (`stage4/checkpoint4.md`, answer 7). The walk adds 0.1 ms; the walker sits
+- docs/implemented-plans/dapple-scene-core.subplan.md:97 (mention) — (`beebox/docs/plans/dapple-scene/stage4/checkpoint4.md:131-140`): our
+- docs/implemented-plans/dapple-scene.md:383 (mention) — review. Revised after Checkpoint 4 (`dapple-scene/stage4/checkpoint4.md`):
+- docs/plans/dapple-box-figures.subplan.md:398 (mention) — chose GPU expansion for the missed browser targets (`checkpoint4.md:113-114`),
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/dev-loop.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/drawing-findings.md (mention)
-- → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage4/dev-loop.md (mention)
+- → docs/plans/dapple-scene/stage4/drawing-findings.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage4/dev-loop.md
+#### docs/plans/dapple-scene/stage4/dev-loop.md
 
 Title: "Stage 4, chunk 7: the dev-loop checklist" | 530 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:466 (mention) — `stage4/dev-loop.md`, fold the off-canvas warning under a moving camera,
-- docs/plans/canvas-loop-scene/stage4-plan.md:265 (mention) — - `stage4/dev-loop.md`: 46 deliberately bad sketches
-- docs/plans/canvas-loop-scene/stage4/checkpoint4.md:19 (mention) — - **Chunk 7:** the dev-loop checklist, `dev-loop.md`. It has 46 deliberately
+- docs/implemented-plans/dapple-scene-core.subplan.md:466 (mention) — `stage4/dev-loop.md`, fold the off-canvas warning under a moving camera,
+- docs/plans/dapple-scene/stage4-plan.md:265 (mention) — - `stage4/dev-loop.md`: 46 deliberately bad sketches
+- docs/plans/dapple-scene/stage4/checkpoint4.md:19 (mention) — - **Chunk 7:** the dev-loop checklist, `dev-loop.md`. It has 46 deliberately
 
 References:
-- → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage4/drawing-brief.md
+#### docs/plans/dapple-scene/stage4/drawing-brief.md
 
 Title: "Stage 4 drawer brief" | 88 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:864 (mention) — with `task.md` from `stage4/drawing-brief.md`, the account as
-- docs/plans/canvas-loop-scene/stage4/drawing-findings.md:3 (mention) — Three drawers ran the brief in `drawing-brief.md` on 2026-11-15:
+- docs/implemented-plans/dapple-scene-core.subplan.md:864 (mention) — with `task.md` from `stage4/drawing-brief.md`, the account as
+- docs/plans/dapple-scene/stage4/drawing-findings.md:3 (mention) — Three drawers ran the brief in `drawing-brief.md` on 2026-11-15:
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/plans/canvas-loop-scene/stage2-brief.md (mention)
-- → docs/plans/canvas-loop-scene/scene-api-draft.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/plans/dapple-scene/stage2-brief.md (mention)
+- → docs/plans/dapple-scene/scene-api-draft.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage4/drawing-findings.md
+#### docs/plans/dapple-scene/stage4/drawing-findings.md
 
 Title: "Stage 4 drawing round: findings" | 86 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-scene/stage4-plan.md:287 (mention) — From `stage4/drawing-findings.md`; each has a test in `gpu.test.ts` or a
-- docs/plans/canvas-loop-scene/stage4/checkpoint4.md:23 (mention) — accounts; see `drawing-findings.md`. Fixes followed: dashes, a wash
-- docs/plans/canvas-loop-scene/stage5/gallery-parity.md:69 (mention) — the Stage 4 drawing round, `stage4/drawing-findings.md`, row 9). A sketch
+- docs/plans/dapple-scene/stage4-plan.md:287 (mention) — From `stage4/drawing-findings.md`; each has a test in `gpu.test.ts` or a
+- docs/plans/dapple-scene/stage4/checkpoint4.md:23 (mention) — accounts; see `drawing-findings.md`. Fixes followed: dashes, a wash
+- docs/plans/dapple-scene/stage5/gallery-parity.md:69 (mention) — the Stage 4 drawing round, `stage4/drawing-findings.md`, row 9). A sketch
 
 References:
-- → docs/plans/canvas-loop-scene/stage4/drawing-brief.md (mention)
-- → docs/plans/canvas-loop-scene/stage4-plan.md (mention)
-- → docs/plans/canvas-loop-scene/stage2-findings.md (mention)
+- → docs/plans/dapple-scene/stage4/drawing-brief.md (mention)
+- → docs/plans/dapple-scene/stage4-plan.md (mention)
+- → docs/plans/dapple-scene/stage2-findings.md (mention)
 
-### docs/plans/canvas-loop-scene/stage5/
+### docs/plans/dapple-scene/stage5/
 
-#### docs/plans/canvas-loop-scene/stage5/checkpoint5-handoff.md
+#### docs/plans/dapple-scene/stage5/checkpoint5-handoff.md
 
-Title: "Checkpoint 5 hand-off: the new canvas-loop renderer" | 94 lines | proposal
+Title: "Checkpoint 5 hand-off: the new dapple renderer" | 94 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:1216 (mention) — - **Hand-off:** `canvas-loop-scene/stage5/checkpoint5-handoff.md`.
+- docs/implemented-plans/dapple-scene-core.subplan.md:1216 (mention) — - **Hand-off:** `dapple-scene/stage5/checkpoint5-handoff.md`.
 
 References:
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage5/checkpoint5.md **[ORPHAN]**
+#### docs/plans/dapple-scene/stage5/checkpoint5.md **[ORPHAN]**
 
 Title: "Checkpoint 5: summary for the boxholder" | 40 lines | proposal
 
 References:
-- → docs/implemented-plans/canvas-loop-scene.md (mention)
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
-- → docs/implemented-plans/canvas-loop-gpu-brushes.subplan.md (mention)
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
+- → docs/implemented-plans/dapple-scene.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/implemented-plans/dapple-gpu-brushes.subplan.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage5/figures-timing.md
+#### docs/plans/dapple-scene/stage5/figures-timing.md
 
 Title: "Stage 5 (c): box figures on a VM like the server" | 111 lines | proposal
 
 Referenced by:
-- docs/plans/canvas-loop-box-figures.subplan.md:735 (mention) — - Notes go in `beebox/docs/plans/canvas-loop-scene/stage5/figures-timing.md`.
+- docs/plans/dapple-box-figures.subplan.md:735 (mention) — - Notes go in `beebox/docs/plans/dapple-scene/stage5/figures-timing.md`.
 
 References:
-- → docs/plans/canvas-loop-box-figures.subplan.md (mention)
+- → docs/plans/dapple-box-figures.subplan.md (mention)
 
-#### docs/plans/canvas-loop-scene/stage5/gallery-parity.md
+#### docs/plans/dapple-scene/stage5/gallery-parity.md
 
 Title: "Gallery parity: the scene renderer against the Stage 0 frames" | 181 lines | proposal
 
 Referenced by:
-- docs/implemented-plans/canvas-loop-scene-core.subplan.md:851 (mention) — table goes in `beebox/docs/plans/canvas-loop-scene/stage5/gallery-parity.md`:
+- docs/implemented-plans/dapple-scene-core.subplan.md:851 (mention) — table goes in `beebox/docs/plans/dapple-scene/stage5/gallery-parity.md`:
 
 References:
-- → docs/implemented-plans/canvas-loop-scene-core.subplan.md (mention)
-- → docs/plans/canvas-loop-scene/parity-criteria.md (mention)
-- → docs/plans/canvas-loop-scene/stage4/drawing-findings.md (mention)
+- → docs/implemented-plans/dapple-scene-core.subplan.md (mention)
+- → docs/plans/dapple-scene/parity-criteria.md (mention)
+- → docs/plans/dapple-scene/stage4/drawing-findings.md (mention)
 
 ### docs/prompts/
 
@@ -12689,7 +12787,7 @@ Referenced by:
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
 - docs/implemented-plans/doc-structure-install-server.md:82 (mention) — | `deploy/README.md` deploy.sh; `server-operations.md` Maintenance and replacement, Prod runs the bundle, Rolling back |
 - docs/implemented-plans/retire-type-specific-core-tags.md:86 (mention) — - Migration runner: `src/core/migrations.ts` (append-only `MIGRATIONS`, manifest `_config/migrations.jsonl`), `bbx engin
-- docs/plans/canvas-loop-box-figures.subplan.md:260 (mention) — - **Rollback mechanics.** `docs/server/deploying.md:110-121`: after a failed
+- docs/plans/dapple-box-figures.subplan.md:260 (mention) — - **Rollback mechanics.** `docs/server/deploying.md:110-121`: after a failed
 - docs/server.md:16 (link) — | [Deploying](server/deploying.md) | `deploy.sh`, the maintenance boundary, the deploy page, rollback, what production a
 - docs/server/health-checks.md:11 (link) — **`GET /healthz/canary` — active box check.** Cold-starts one box (a connection to its socket starts the unit), then fet
 - docs/server/provisioning.md:111 (link) — ([releases](deploying.md#releases)), owned by the hub user and read-only to
@@ -12791,7 +12889,7 @@ Referenced by:
 - docs/implemented-plans/atomic-deploy.md:60 (mention) — | Docs (`docs/server/deploying.md`, `deploy/AGENTS.md`, `docs/server/provisioning.md`) | ~80, reported separately |
 - docs/implemented-plans/box-backups.md:83 (mention) — - `beebox/docs/server/provisioning.md:145-147`: *“A Hetzner snapshot of the server does not include a volume”* holding p
 - docs/implemented-plans/doc-structure-install-server.md:80 (mention) — | `deploy/README.md` intro, Prerequisites, Setup, create-server, setup-server, Server layout, Box package installs, Syst
-- docs/plans/canvas-loop-box-figures.subplan.md:443 (mention) — - `docs/server/provisioning.md` and `deploying.md`: one paragraph each.
+- docs/plans/dapple-box-figures.subplan.md:443 (mention) — - `docs/server/provisioning.md` and `deploying.md`: one paragraph each.
 - docs/plans/self-hosted-turn.md:48 (mention) — About 310 source and 150 test lines, plus about 105 doc lines. Not a BIG CHANGE. The fuller design buys a reproducible i
 - docs/plans/shared-browser.md:158 (mention) — - **Why:** the dashboard needs an address the person can reach through beebox's login (`docs/server/provisioning.md:245-
 - docs/server.md:14 (link) — | [Provisioning](server/provisioning.md) | Creating and setting up the host: prerequisites, the provisioners, server lay
@@ -12997,7 +13095,7 @@ Referenced by:
 References:
 - → docs/testing/smoke.md (link)
 - → docs/testing/check.md (link)
-- → docs/plans/canvas-loop-scene/stage3/summary.md (mention)
+- → docs/plans/dapple-scene/stage3/summary.md (mention)
 - → docs/testing/dev-stubs.md (link)
 - → docs/implemented-plans/agent-browsing-owner.md (mention)
 - → frontend.md (link)
@@ -13052,27 +13150,6 @@ References:
 - → ../issues/closed/features/2026-03-21-markdown-cards-replacing-xml.md (link)
 - → docs/cards/format.md (mention)
 
-#### docs/unimplemented-plans/canvas-loop-fullscreen.md
-
-Title: "canvas-loop fullscreen: a figure control and a full-view page mode" | 186 lines | past proposal | superseded
-
-Referenced by:
-- ../issues/features/2026-11-24-box-fullscreen-container.md:22 (mention) — **Prior work.** The superseded plan `beebox/docs/unimplemented-plans/canvas-loop-fullscreen.md` designed fullscreen insi
-
-References:
-- → ../issues/features/2026-11-24-box-fullscreen-container.md (frontmatter)
-
-#### docs/unimplemented-plans/canvas-loop-gpu-medium.md
-
-Title: "canvas-loop: a painted medium on the GPU" | 422 lines | past proposal | superseded
-
-Referenced by:
-- docs/implemented-plans/canvas-loop-scene.md:16 (mention) — It supersedes `beebox/docs/unimplemented-plans/canvas-loop-gpu-medium.md`, which covered one effect where the
-
-References:
-- → docs/implemented-plans/canvas-loop-scene.md (frontmatter)
-- → docs/engineering-principles.md (mention)
-
 #### docs/unimplemented-plans/capture-pipeline-redesign.md
 
 Title: "Capture Pipeline Redesign" | 136 lines | past proposal | parked
@@ -13084,6 +13161,27 @@ Referenced by:
 
 References:
 - → docs/implemented-plans/capture-mode.md (link)
+
+#### docs/unimplemented-plans/dapple-fullscreen.md
+
+Title: "dapple fullscreen: a figure control and a full-view page mode" | 186 lines | past proposal | superseded
+
+Referenced by:
+- ../issues/features/2026-11-24-box-fullscreen-container.md:22 (mention) — **Prior work.** The superseded plan `beebox/docs/unimplemented-plans/dapple-fullscreen.md` designed fullscreen inside da
+
+References:
+- → ../issues/features/2026-11-24-box-fullscreen-container.md (frontmatter)
+
+#### docs/unimplemented-plans/dapple-gpu-medium.md
+
+Title: "dapple: a painted medium on the GPU" | 422 lines | past proposal | superseded
+
+Referenced by:
+- docs/implemented-plans/dapple-scene.md:16 (mention) — It supersedes `beebox/docs/unimplemented-plans/dapple-gpu-medium.md`, which covered one effect where the
+
+References:
+- → docs/implemented-plans/dapple-scene.md (frontmatter)
+- → docs/engineering-principles.md (mention)
 
 #### docs/unimplemented-plans/design-card-views-superseded.md
 
@@ -13545,14 +13643,21 @@ References:
 - → docs/scheduled/csp-violation-review.md (mention)
 - → docs/development/performance.md (mention)
 
-### src/frontend/public/earcons/
+### src/frontend/dist/earcons/
 
-#### src/frontend/public/earcons/SOURCES.md
+#### src/frontend/dist/earcons/SOURCES.md **[ORPHAN]**
 
 Title: "Earcon sources & attribution" | 23 lines
 
-Referenced by:
-- ../research/oil-stroke-rendering/README.md:5 (mention) — All images, scripts and downloads are in `scratch/oil-research/` (gitignored). Each image folder has a `SOURCES.md` with
+No references in or out.
+
+### src/frontend/public/earcons/
+
+#### src/frontend/public/earcons/SOURCES.md **[ORPHAN]**
+
+Title: "Earcon sources & attribution" | 23 lines
+
+No references in or out.
 
 ### src/frontend/src/components/chat/
 
@@ -13718,7 +13823,7 @@ No references in or out.
 
 #### test/fixtures/smoke-figure-helpers/README.md **[ORPHAN]**
 
-Title: "Smoke fixture: a figure using canvas-loop's helper modules and images" | 14 lines
+Title: "Smoke fixture: a figure using dapple's helper modules and images" | 14 lines
 
 No references in or out.
 

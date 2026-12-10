@@ -8,6 +8,7 @@
 
 import { stripChatAppTags } from "../../core/chat/features.js";
 import { decodeXmlAttr } from "../../shared/self-note.js";
+import { unwrapCardMessages } from "../../shared/card-message.js";
 
 /** User messages that are internal Claude Code plumbing, not real user input */
 const plumbingPatterns = [
@@ -69,6 +70,11 @@ export function stripSpeechWrappers(text: string): string {
   // (retro, chat review, --dialogue-only) wants clean human text, not the
   // agent-facing marker.
   out = out.replace(/<\/?unsure\b[^>]*>/g, "");
+  // A card button's press or an opener (plan:card-action-buttons) is the
+  // person's message: keep its words, so a chat an opener started is titled by
+  // the opener. Decoded last, so words such as "<typed>" survive the
+  // tag stripping above.
+  out = unwrapCardMessages(out);
   return out;
 }
 

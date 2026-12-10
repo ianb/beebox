@@ -1,6 +1,6 @@
-# aibrush: ideas for canvas-loop
+# aibrush: ideas for dapple
 
-Dated snapshot, 2026-11-23. A survey of [aibrush](https://github.com/neokrasav4ik/aibrush), an oil-painting engine written for LLMs, for ideas canvas-loop could adopt. Read at commit `e6c998a` (engine version file `ВЕРСИЯ`: `8c5ef60`, 2026-11-23). The public repository has 22 commits since 2026-11-16, 62 stars, no issues and no releases. `ВЕРСИЯ` names a private source repository ("aipainter"), so development happens elsewhere and is published here.
+Dated snapshot, 2026-11-23. A survey of [aibrush](https://github.com/neokrasav4ik/aibrush), an oil-painting engine written for LLMs, for ideas dapple could adopt. Read at commit `e6c998a` (engine version file `ВЕРСИЯ`: `8c5ef60`, 2026-11-23). The public repository has 22 commits since 2026-11-16, 62 stars, no issues and no releases. `ВЕРСИЯ` names a private source repository ("aipainter"), so development happens elsewhere and is published here.
 
 aibrush is Python with NumPy and SciPy, AGPL-3.0. No code from it is in this repository. Everything below is a description in our own words, with short quoted phrases translated from Russian. A reimplementation must start from these descriptions, not from their source.
 
@@ -8,7 +8,7 @@ Short URL: B = `https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96
 
 ## Summary
 
-aibrush and canvas-loop solve different problems. aibrush simulates one oil painting, stroke by stroke, slowly (seconds per stroke for a wide brush) and in great physical detail. canvas-loop renders whole animated sketches on the GPU every frame. Most of aibrush's physics would not fit canvas-loop's frame budget. Its agent tooling transfers better, and that is where most candidates come from.
+aibrush and dapple solve different problems. aibrush simulates one oil painting, stroke by stroke, slowly (seconds per stroke for a wide brush) and in great physical detail. dapple renders whole animated sketches on the GPU every frame. Most of aibrush's physics would not fit dapple's frame budget. Its agent tooling transfers better, and that is where most candidates come from.
 
 Ranked candidates (cost in brackets; details in [Ranked candidates](#ranked-candidates)):
 1. A monotony mirror for brushed marks, computed from the scene tree (M).
@@ -23,8 +23,8 @@ Ranked candidates (cost in brackets; details in [Ranked candidates](#ranked-cand
 
 Surprises:
 - `хватит` ("enough") is not a stopping tool. It answers "how many millimeters of stroke will the paint left on the brush last". Knowing when to stop has no tool; only advice point 7 covers it.
-- The hint system deliberately gives facts and at least two tools, in an order shuffled by seed, and never says what to do. canvas-loop warnings name a fix. Their reason: an agent told what to do stops deciding (the "automaton" trap in their advice).
-- The monotony detector reads only the stroke log, never pixels. canvas-loop has the same inputs in its scene tree.
+- The hint system deliberately gives facts and at least two tools, in an order shuffled by seed, and never says what to do. dapple warnings name a fix. Their reason: an agent told what to do stops deciding (the "automaton" trap in their advice).
+- The monotony detector reads only the stroke log, never pixels. dapple has the same inputs in its scene tree.
 - Their help search can cost more than reading the docs: one common word (`нагрузка`, "load") matches 138 lines of the reference, about 108 KB, because single lines run to 7,000 characters.
 - No example images exist anywhere: not in the repository, README, issues or releases. Examples are scripts and `.jsonl` stroke logs that render locally.
 
@@ -46,11 +46,11 @@ Cyrillic is 2 bytes per character in UTF-8 and tokenizes less efficiently than E
 
 ## Feature table
 
-Status key: has / partial / missing / n/a. A bare doc name (`brush-strokes.md`) is under `canvas-loop/docs/`; a `src/` path is under `canvas-loop/`.
+Status key: has / partial / missing / n/a. A bare doc name (`brush-strokes.md`) is under `dapple/docs/`; a `src/` path is under `dapple/`.
 
 ### Painting model
 
-| # | Feature | aibrush source | What it does | canvas-loop status |
+| # | Feature | aibrush source | What it does | dapple status |
 |---|---|---|---|---|
 | 1 | Bristle structure | [кисть.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/кисть.py), [пряди.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/пряди.py) | Leading hairs, paint-carrying ridges between them, strands of ridges | partial: `bristle` brush, independent bristle strips (`src/gpu/shader-bristle.ts`) |
 | 2 | Living furrows | [борозда.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/борозда.py) | Furrow depth varies with tip paint; hairs skip and clump | missing |
@@ -67,13 +67,13 @@ Status key: has / partial / missing / n/a. A bare doc name (`brush-strokes.md`) 
 | 13 | Palette knife | [нож.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/нож.py), [правка.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/правка.py) | Rigid edge on hard support; scrapes wet paint into a roll; cuts dry ridges | missing |
 | 14 | Masking tape | [скотч.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/скотч.py) | Paint lands on tape; removal leaves a mask edge; fluid paint bleeds under | partial: `v.clip`, `v.mask` give the clean edge without edge physics (`draw-layout.md`) |
 | 15 | Lifting | [снятие.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/снятие.py) | Rag, scraper, brush handle (sgraffito) | missing: group `erase` only (`effects.md`) |
-| 16 | Drying and layers | G §4, R «Понятия» | Paint dries only on an explicit call; mixing only within wet paint of one layer | n/a: canvas-loop has no time-persistent canvas; a frame is redrawn from the model |
+| 16 | Drying and layers | G §4, R «Понятия» | Paint dries only on an explicit call; mixing only within wet paint of one layer | n/a: dapple has no time-persistent canvas; a frame is redrawn from the model |
 
 ### Agent tooling
 
-| # | Feature | aibrush source | What it does | canvas-loop status |
+| # | Feature | aibrush source | What it does | dapple status |
 |---|---|---|---|---|
-| 17 | Work cycle | G §1 | Probe, lay a chunk, crop, measure, mirror, revise | partial: The loop in `canvas-loop/AGENTS.md` (write, run, read transcript, fix) |
+| 17 | Work cycle | G §1 | Probe, lay a chunk, crop, measure, mirror, revise | partial: The loop in `dapple/AGENTS.md` (write, run, read transcript, fix) |
 | 18 | Crop with reference | [глаз.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/глаз.py) `взгляд` | Region at integer zoom, target beside it at the same scale | partial: `run --zoom`, `cli zoom` (`perf.md`); no reference beside |
 | 19 | Views sheet | [глаз.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/глаз.py) `виды` | Nine panels: squint, value masses, tone, chroma, warm/cool, edges, thickness, wetness, stroke directions | missing |
 | 20 | Far view with worst spots | [глаз.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/глаз.py) `обзор` | Whole sheet with 3-5 boxes where it differs most from the target, each at 1:1 | missing; `cli diff` compares two frames |
@@ -86,13 +86,13 @@ Status key: has / partial / missing / n/a. A bare doc name (`brush-strokes.md`) 
 | 27 | Variants of a chunk | [варианты.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/варианты.py) | n attempts of one region in forked processes; pick one by eye into canvas and log | missing |
 | 28 | Parameter sweep | [перебор.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/перебор.py) | Same strokes at several values of one parameter; one "before \| variants" sheet with measures | missing; params are changed one run at a time |
 | 29 | Stroke log and replay | [журнал.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/журнал.py), [повтор.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/повтор.py) | Every call as JSONL; replay with checkpoints, `--stage`, `--object` | has, in another form: the sketch is the record, and a re-run reproduces the pixels (`AGENTS.md`) |
-| 30 | Notes in the log | G §1 (`х.заметка`) | "What I saw, what I change" stored beside the strokes | has: `run --note` with `CANVAS_LOOP_CHECKPOINTS` (`README.md`) |
+| 30 | Notes in the log | G §1 (`х.заметка`) | "What I saw, what I change" stored beside the strokes | has: `run --note` with `DAPPLE_CHECKPOINTS` (`README.md`) |
 | 31 | Retroactive edit | [задним.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/задним.py) | Change log lines by filter (recolor, shift, delete) and rebuild only what they touch | n/a: edit the sketch and re-run |
 | 32 | Help search | [справка.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/справка.py) | Print reference lines holding all words, under their section heading | partial: `Looking for:` rule, index in `start.md`, topic files |
 | 33 | Needs map | G «Карта» | Table: need, the tools for it and how they differ, reference line ranges | has: the Index in `start.md` |
 | 34 | Symptom table | G §5 | About 60 rows: what you see, the cause, the fix | partial: "a table of mistakes and what you see" (`draw-basics.md`) |
 | 35 | Limits list | R «Чего движок пока не умеет» | What the engine cannot do yet | partial: scattered through topic files |
-| 36 | Advice section | README | Seven points against the "compare-to-target automaton" | partial: Audit norms in `canvas-loop/AGENTS.md` |
+| 36 | Advice section | README | Seven points against the "compare-to-target automaton" | partial: Audit norms in `dapple/AGENTS.md` |
 
 ## Brush effects in detail
 
@@ -109,7 +109,7 @@ A stroke is a cross-section profile of paint film, pulled along a path.
 - **Contact.** A ridge touches the canvas when pressure exceeds its strand's threshold. With more pressure the footprint widens and strands spread apart. Thresholds depend mostly on the strand, so a strand lifts off almost at once, and the tail ends in strands, not needles.
 - **Raster.** The profile is sampled every 0.5 px across, written to a grid at twice the canvas resolution with a 3×3 kernel, then folded 2×2. Furrow edges are one pixel sharp without beading on diagonal strokes.
 
-canvas-loop's `bristle` brush (`src/gpu/shader-bristle.ts`) has a simpler version: `bristles` strips at evenly spaced offsets with random `spread`, each with its own strength (0.55-1.0) and thickness, spreading with pressure (`0.35 + 0.65 × pressure` of the half width). Each strip's alpha is quantized into 5 levels and drawn as runs. There are no furrows between strips, no strands, and no lag.
+dapple's `bristle` brush (`src/gpu/shader-bristle.ts`) has a simpler version: `bristles` strips at evenly spaced offsets with random `spread`, each with its own strength (0.55-1.0) and thickness, spreading with pressure (`0.35 + 0.65 × pressure` of the half width). Each strip's alpha is quantized into 5 levels and drawn as runs. There are no furrows between strips, no strands, and no lag.
 
 ### Living furrows
 
@@ -130,7 +130,7 @@ The model has two stores per ridge: a **reservoir** in the hair body and a **dro
 - **End shapes.** Lift-off with pressure leaves a blob at the end. `'подъём'` (lift) ends in a wedge. A short stroke (1.3-3 widths) comes out narrower than the brush, because the brush lands and lifts within it.
 - **Dry-brush release.** A field `reserve` (in brush widths) starts the stroke dense and then breaks it into islands.
 
-canvas-loop: each bristle has a `dryAt` distance derived from `load` × the mark's length plus 8 widths, jittered, shorter for outer bristles. Past 70% of `dryAt` its alpha fades smoothly, and random 2.5 px gaps open as it dries. Load does not depend on pressure or speed and does not carry between marks.
+dapple: each bristle has a `dryAt` distance derived from `load` × the mark's length plus 8 widths, jittered, shorter for outer bristles. Past 70% of `dryAt` its alpha fades smoothly, and random 2.5 px gaps open as it dries. Load does not depend on pressure or speed and does not carry between marks.
 
 ### Wet pickup, mixing and carried dirt
 
@@ -143,7 +143,7 @@ canvas-loop: each bristle has a `dryAt` distance derived from `load` × the mark
 - **Dirt.** Paint picked up stays on the brush and appears in the next 2-3 strokes until `к.вытереть()` (wipe). A hint fires when a dirty brush lays foreign tone far from where it picked it up.
 - **Blending.** A wiped soft brush (load 0) moves only wet paint of its own layer. Over wet paint a soft brush removes as much as it lays, so tone does not build; it builds only over dry paint. Many passes over one wet spot turn it gray.
 
-canvas-loop's `wet` and `smudge` (`src/gpu/shader-smear.ts`) are dab-based: each dab picks up the pixels under it into a carried buffer (`strength` sets how much is kept), optionally mixes in the stroke color (`color`), and lays the buffer down through a hard or soft round tip. The mix is a linear blend of RGBA. There is no film, no layer or wet state, and nothing carries to the next mark.
+dapple's `wet` and `smudge` (`src/gpu/shader-smear.ts`) are dab-based: each dab picks up the pixels under it into a carried buffer (`strength` sets how much is kept), optionally mixes in the stroke color (`color`), and lays the buffer down through a hard or soft round tip. The mix is a linear blend of RGBA. There is no film, no layer or wet state, and nothing carries to the next mark.
 
 ### Pigment mixing (Kubelka-Munk)
 
@@ -163,7 +163,7 @@ Cost: 24 floats per color and a per-band square root. On the GPU this is cheap p
 - **Thinner** (`разбавитель`, 0-1) makes the film thinner, more transparent and level, and makes dry breaks last longer.
 - **Level** (`ровно`) lets opaque fluid paint close its furrows and join neighboring wet strokes without a seam.
 
-canvas-loop approximates glazing with `opacity`, `blend: "multiply"` (the `marker` default) and the `wash` brush and effect. None depends on film thickness.
+dapple approximates glazing with `opacity`, `blend: "multiply"` (the `marker` default) and the `wash` brush and effect. None depends on film thickness.
 
 ### Impasto relief and lighting
 
@@ -177,7 +177,7 @@ canvas-loop approximates glazing with `opacity`, `blend: "multiply"` (the `marke
 - **Overflow.** Light above white in a channel spreads equally to neighbors below white (Gaussian, σ 8 px), instead of clipping. Without it white impasto went gray under light (−6.4 L).
 - **Cast shadow** (off by default): march from each pixel toward the light over the smoothed height field. A pixel darkens when relief stands above the ray. Penumbra widens with distance, approximated by sampling progressively blurred height maps (σ, 2σ, 4σ, 8σ). Far shadows fade toward a step limit.
 
-canvas-loop has lit groups (`light.md`): material layers carry normals, shine and caster height, and `bevel` derives normals from blurred coverage of a shape (`src/gpu/material.ts`, `BevelPlan`). That is a ready lighting pass. What is missing is a height field written by brushed strokes: each bristle strip could add its thickness, and the strip's own ridge-and-furrow profile would give normals. Their matte formula and the subtract-flat-highlight trick map directly onto `shader-light.ts`.
+dapple has lit groups (`light.md`): material layers carry normals, shine and caster height, and `bevel` derives normals from blurred coverage of a shape (`src/gpu/material.ts`, `BevelPlan`). That is a ready lighting pass. What is missing is a height field written by brushed strokes: each bristle strip could add its thickness, and the strip's own ridge-and-furrow profile would give normals. Their matte formula and the subtract-flat-highlight trick map directly onto `shader-light.ts`.
 
 ### Canvas grain
 
@@ -185,13 +185,13 @@ A height field computed from threads, not an image. Warp runs top to bottom, wef
 
 Use: a half-empty brush deposits on the bumps; a hair skips on a thread crest as it does on a paint ridge; the lighting uses grain height.
 
-canvas-loop's paper (`src/gpu/shader-paper.ts`) is two octaves of value noise plus a per-pixel term, read as "valley alpha" lost by grainy brushes. It is isotropic, so it reads as paper, not canvas. A woven option is a small shader change.
+dapple's paper (`src/gpu/shader-paper.ts`) is two octaves of value noise plus a per-pixel term, read as "valley alpha" lost by grainy brushes. It is isotropic, so it reads as paper, not canvas. A woven option is a small shader change.
 
 ### Dry brush
 
 The `сухая` preset is a flat bristle brush, 36 px, two rows, high hair-step jitter, stiffness spread 0.5, reserve 7, viscosity 0.75, pickup 0.25, dryness 0.3, load `'протирка'` (scrub, 0.10). The `'сухая'` load is a half-empty brush loaded at the tip only: the drop never fills from the hair, so the trace breaks wherever the reserve is thin and wherever the surface is low. With grain on, the brush catches thread tops. Field `fibers` adds fiber streaks.
 
-canvas-loop: `bristle` with low `load` dries out along the mark, and `chalk` breaks on the paper grain. Neither breaks on underlying relief, because there is none.
+dapple: `bristle` with low `load` dries out along the mark, and `chalk` breaks on the paper grain. Neither breaks on underlying relief, because there is none.
 
 ### Palette knife
 
@@ -201,7 +201,7 @@ A rigid smooth edge, deterministic (no random numbers).
 - **Dry paint.** `х.прижать` passes a knife flat over dried paint and cuts what stands above the blade plane. `х.размочить` (re-wet) makes the dry top skin workable again, but only to a limited depth.
 - Shape quirks they document: the trace starts with a "nose" (full width only after about 0.9 of the knife width), and lumps form at the sides.
 
-canvas-loop has nothing like it. A visual approximation without a height field: a hard-edged smear (`smudge` with a hard tip, high `strength`) plus a flat highlight band.
+dapple has nothing like it. A visual approximation without a height field: a hard-edged smear (`smudge` with a hard tip, high `strength`) plus a flat highlight band.
 
 ### Masking tape and lifting
 
@@ -210,11 +210,11 @@ canvas-loop has nothing like it. A visual approximation without a height field: 
 - **Scraper.** A rigid edge across the stroke removes wet paint to the ground and pushes it to the ends as rolls.
 - **Handle** (sgraffito). A round rigid end pushes wet paint aside into rolls; from pressure 0.8 it opens the lower layer.
 
-canvas-loop has `v.clip` and `v.mask` for clean edges, and group `erase`. Neither leaves edge physics.
+dapple has `v.clip` and `v.mask` for clean edges, and group `erase`. Neither leaves edge physics.
 
-### What canvas-loop already approximates, and what is new
+### What dapple already approximates, and what is new
 
-| Effect | canvas-loop today | New for canvas-loop |
+| Effect | dapple today | New for dapple |
 |---|---|---|
 | Bristle streaks | Bristle strips with offset, strength, thickness (`shader-bristle.ts`) | Furrows between strips; strands; tip-reserve furrow depth; skips |
 | Paint running out | `dryAt` per bristle from `load`, smooth fade and gaps | Release by pressure and speed; "narrower, not thinner" breakup; paint carried across marks |
@@ -239,7 +239,7 @@ G §1 sets a six-step cycle, one "chunk" at a time (a chunk is what one function
 
 Two rules close it: "One attempt, one run. Do not cycle through prepared answers until a number fits: that is fitting, not looking." And: write what you saw and what you change beside the attempt. The example [примеры/цикл.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/примеры/цикл.py) keeps a list of attempts, each a dict "saw → change", so the script itself is the lab notebook.
 
-canvas-loop's loop (`canvas-loop/AGENTS.md`) is write, run, read the transcript, fix. It has no notion of a chunk, a fragment test, or a mirror step. Its audit norms ("verify by frames", "self-grades drift; ask for independent eyes") match points 4 and 5 of their advice.
+dapple's loop (`dapple/AGENTS.md`) is write, run, read the transcript, fix. It has no notion of a chunk, a fragment test, or a mirror step. Its audit norms ("verify by frames", "self-grades drift; ask for independent eyes") match points 4 and 5 of their advice.
 
 ### Eyes: crops, views, far view
 
@@ -256,7 +256,7 @@ canvas-loop's loop (`canvas-loop/AGENTS.md`) is write, run, read the transcript,
 
 Every lightness number is OKLab L expressed on a 0-255 gray scale (gray (v, v, v) has L = v). Their symptom table lists 5-15 L errors from measuring in sRGB channels.
 
-canvas-loop's tools (`perf.md`): `--zoom` crops beside each frame, `--scene` outline, `--outline` boxes, `cli diff`. None shows value structure. A `--views` sheet (squint, five value masses, hard and soft edges) would help any sketch with a composition, not only painted ones. canvas-loop rarely has a target image, so `обзор` matters less.
+dapple's tools (`perf.md`): `--zoom` crops beside each frame, `--scene` outline, `--outline` boxes, `cli diff`. None shows value structure. A `--views` sheet (squint, five value masses, hard and soft edges) would help any sketch with a composition, not only painted ones. dapple rarely has a target image, so `обзор` matters less.
 
 ### Stroke answers and hints
 
@@ -271,14 +271,14 @@ Hints ([подсказки.py](https://github.com/neokrasav4ik/aibrush/blob/e6c9
 
 Triggers include: 40+ strokes in one object with one brush, one 30° angle sector and one load ("series"); the third start of a stage from the same save; 1,000 strokes since the last look while the whole canvas was output ("eyes"); 10+ empty strokes while fewer than 1% of stroke answers were read; the first stroke of a new layer covering under 0.1; a soft brush over the same wet tile 20+ times; dirt carried; place monotony; dotting; color by formula (most early strokes not from the palette); neighboring strokes' named colors within σ 0.010 in a, b and σ 4 in L ("color spread").
 
-canvas-loop's warnings (`cli run`) are correctness and cost warnings, and each names a fix. That fits them: a fix for a stale model or a faint mark is not a matter of taste. For aesthetic warnings (monotony, dotting) the aibrush rule is worth copying: state the fact and the tools, not a verdict.
+dapple's warnings (`cli run`) are correctness and cost warnings, and each names a fix. That fits them: a fix for a stale model or a faint mark is not a matter of taste. For aesthetic warnings (monotony, dotting) the aibrush rule is worth copying: state the fact and the tools, not a verdict.
 
 ### Fragment tests: variants and sweeps
 
 - `х.варианты(chunk, n, area)`: `chunk(region, i)` paints on a copy of a region; n copies run in forked processes from the canvas as it was. Each returns an image, the function's return value and its monotony mirror. `х.взять(v)` puts the chosen one into the canvas and log as if painted directly. Variants can be written to a folder (with a `рядом.png` sheet) and chosen in a later run.
 - `х.перебор(strokes, load=[…])`: the same strokes at several values of one parameter (a stroke argument or a brush field); identical seeds, so only the parameter differs. Output: one "before | variants" sheet and per-variant measures (mean color, changed area, see-through, stroke answers, difference to a target).
 
-This tooling is how they enforce advice point 6 ("a test is cheap; the sheet is expensive"). canvas-loop can change params, but one value per run. A sweep that renders one frame at several values of one param into one labelled sheet would be the canvas-loop form. The `brushes` example (`src/examples/brushes-tea.ts`) is a hand-made version of such a sheet.
+This tooling is how they enforce advice point 6 ("a test is cheap; the sheet is expensive"). dapple can change params, but one value per run. A sweep that renders one frame at several values of one param into one labelled sheet would be the dapple form. The `brushes` example (`src/examples/brushes-tea.ts`) is a hand-made version of such a sheet.
 
 ### Manner from a sample
 
@@ -291,11 +291,11 @@ This tooling is how they enforce advice point 6 ("a test is cheap; the sheet is 
 - brush-mark width: chords between edges across the local direction, every 2 mm, kept only when edges continue as a band on the next line and the inside has fine texture;
 - the difference: canvas / sample per feature, reported as "narrower" or "wider" from a ratio of 1.5; and 50 mm cells of the canvas that are more uniform or more varied than the sample.
 
-canvas-loop sketches rarely copy a painting, so this is a later idea. The direction and stroke-length measures are also a pixel-only fallback for the monotony experiment below.
+dapple sketches rarely copy a painting, so this is a later idea. The direction and stroke-length measures are also a pixel-only fallback for the monotony experiment below.
 
 ### Docs for an LLM
 
-| | aibrush | canvas-loop |
+| | aibrush | dapple |
 |---|---|---|
 | Entry | README advice, then the guide (53K chars), read whole | `start.md`, at most 15,000 chars, read whole (`facts/PRODUCE.md`) |
 | Reference | One file, 202K chars, never read whole | 23 topic files, 2-9 KB each, opened from the Index |
@@ -304,9 +304,9 @@ canvas-loop sketches rarely copy a painting, so this is a later idea. The direct
 | Pitfalls | Symptom → cause → fix table, about 60 rows | `draw-basics.md` "Mistakes and what you see" table; facts carry `why` and evidence |
 | Source of truth | The docs themselves, edited by hand | `facts/*.yaml`, produced into docs with a fidelity pass |
 
-Token cost. Their search is a grep. Lines are whole paragraphs (median 130 chars, 90th percentile 764, longest 6,979), so a common word returns a large slice: `нагрузка` ("load") matches 138 lines, about 108 KB, and `однообразие` 17 lines, about 37 KB. Line ranges in the map are cheaper, but they go stale with each edit unless generated. canvas-loop's split into topic files under 10 KB, each named in a 15 KB index, keeps each read bounded. Their table of symptoms is the part worth borrowing: it is indexed by what the agent sees, which is how a confused agent searches.
+Token cost. Their search is a grep. Lines are whole paragraphs (median 130 chars, 90th percentile 764, longest 6,979), so a common word returns a large slice: `нагрузка` ("load") matches 138 lines, about 108 KB, and `однообразие` 17 lines, about 37 KB. Line ranges in the map are cheaper, but they go stale with each edit unless generated. dapple's split into topic files under 10 KB, each named in a 15 KB index, keeps each read bounded. Their table of symptoms is the part worth borrowing: it is indexed by what the agent sees, which is how a confused agent searches.
 
-## The monotony detector, for an experiment on canvas-loop frames
+## The monotony detector, for an experiment on dapple frames
 
 Source: [однообразие.py](https://github.com/neokrasav4ik/aibrush/blob/e6c998af7c0c9895c96837e83bb2032844ab2407/движок/кисть/однообразие.py), R «Глаза» and «Проверить себя».
 
@@ -383,9 +383,9 @@ Series (40+ strokes, one brush, one 30° sector, one load), place monotony (30+ 
 - `манера` includes the canvas's log-based stroke stats from `однообразие` beside its pixel measures, and the mirror can take a sample's measure to say how many times more variety the sample has.
 - `хватит` shares nothing with the mirror. It is a simulation bench: it copies the brush, lays straight 40 mm strokes one after another on an in-memory canvas without reloading, over 12 seeds, and reports the path length until coverage falls below half of a fresh brush's first stroke (mean and σ). `край_для` and `смешение_для` use the same bench pattern.
 
-### Mapping to canvas-loop
+### Mapping to dapple
 
-canvas-loop needs no log. The scene tree of a frame (`run --scene`) already holds every brushed mark: its points (after transforms), `weight`, `brush` preset and fields, `gesture.pressure`, color and `seed`. The `name` and group nesting give zones in place of their object labels. So the experiment is:
+dapple needs no log. The scene tree of a frame (`run --scene`) already holds every brushed mark: its points (after transforms), `weight`, `brush` preset and fields, `gesture.pressure`, color and `seed`. The `name` and group nesting give zones in place of their object labels. So the experiment is:
 1. Walk a captured frame's brushed marks; compute length, chord angle, bend, width, pressure profile (five samples of the keyframes), brush identity (preset + fields), color.
 2. Zones: the nearest named ancestor, else the whole frame. Cells: 400 px in place of 50 mm, or scale by canvas size.
 3. Apply the bins, narrowness, score, dotting share and regularity above, unchanged.
@@ -396,23 +396,23 @@ Pixel-only fallback for frames without brushed marks (fills, shaders): the struc
 
 ## The advice section
 
-The seven points, and how they apply to canvas-loop sketch agents:
+The seven points, and how they apply to dapple sketch agents:
 
-| Point | Applies to canvas-loop? |
+| Point | Applies to dapple? |
 |---|---|
 | 1. Look and decide first; write the plan in words: primary and secondary, order, brush and direction per part, thick and thin, hard and soft edges | Yes, for painted or illustrated scenes. Not for simulations, where the closed form decides |
 | 2. A stroke is a decision; strokes shorter than wide, or the smallest brush over the whole sheet, mean painting pixels; compare the stroke count with a person's | Yes. `brush-strokes.md` already says a bristle or chalk mark shorter than a few widths reads as noise |
 | 3. One recipe for the whole sheet means you didn't think; vary brush, direction, thickness and count by area | Yes: a `map` over a grid with one style is the common failure |
 | 4. The number confirms the eye; look at the whole sheet area by area | Yes; matches "verify by frames" in `AGENTS.md` |
 | 5. The first working result is a draft of the method; write an honest list of weak spots | Yes; matches the audit norm on self-grades |
-| 6. Test each decision on a fragment, two or three variants side by side | Yes; canvas-loop lacks the tool (candidate 3) |
+| 6. Test each decision on a fragment, two or three variants side by side | Yes; dapple lacks the tool (candidate 3) |
 | 7. Stop yourself; don't let the client be the first to notice | Yes, as a closing check |
 
-The paint docs should carry a short version: about five lines in `brush-strokes.md`, produced from a new fact in `facts/brush-strokes.yaml`, with a `why` citing this survey. Points 1, 2, 3 and 6 are specific enough to act on. Points 4, 5 and 7 are already in `canvas-loop/AGENTS.md`.
+The paint docs should carry a short version: about five lines in `brush-strokes.md`, produced from a new fact in `facts/brush-strokes.yaml`, with a `why` citing this survey. Points 1, 2, 3 and 6 are specific enough to act on. Points 4, 5 and 7 are already in `dapple/AGENTS.md`.
 
 ## Ranked candidates
 
-| Rank | Candidate | Cost | canvas-loop files | Why |
+| Rank | Candidate | Cost | dapple files | Why |
 |---|---|---|---|---|
 | 1 | Monotony mirror over brushed marks: per zone narrowness, score, regularity, worst cells; fact-only wording | M | new `src/headless/` module reading the scene; transcript writer; `facts/perf.yaml` → `perf.md` | Catches the "loop with jitter" look that a 1:1 crop hides; inputs already exist in the scene |
 | 2 | Dotting warning: share of brushed marks shorter than 1.5 widths, from 30% | S | same walk as 1, or the existing warning pass; `facts/brush-strokes.yaml` | Their most concrete pitfall number; extends the existing short-mark sentence into a check |
@@ -429,12 +429,12 @@ Candidates 1-5 are tooling and docs; 6-9 are renderer work. Candidate 1 can star
 
 ## What not to adopt
 
-- **The full stroke physics** (strands, skips, clumping, cushions, surplus ridges, toothed wet edges). A wide stroke takes seconds on the CPU in aibrush. canvas-loop redraws every frame on the GPU. Take the visible results (candidates 6-8), not the model.
-- **Layers, wetness and drying, live paint across strokes, dirt.** canvas-loop draws a frame from the model; there is no persistent canvas between frames. Carried state would break "`draw` reads only `model` and `p`" (`start.md`).
+- **The full stroke physics** (strands, skips, clumping, cushions, surplus ridges, toothed wet edges). A wide stroke takes seconds on the CPU in aibrush. dapple redraws every frame on the GPU. Take the visible results (candidates 6-8), not the model.
+- **Layers, wetness and drying, live paint across strokes, dirt.** dapple draws a frame from the model; there is no persistent canvas between frames. Carried state would break "`draw` reads only `model` and `p`" (`start.md`).
 - **The stroke log, replay, checkpoints and retroactive edit.** The sketch is already the record, and a re-run reproduces the pixels.
-- **Calibration tables and inverse functions** (`нагрузка_для`, `борозды_для`, `край_для`). They exist because the physics is opaque and slow. canvas-loop's brushes are cheap to try; a sweep (candidate 3) covers the need.
-- **Knife, tape, rag, scraper, handle.** No canvas-loop sketch has asked for them; they need a height field first. Revisit after candidate 7.
+- **Calibration tables and inverse functions** (`нагрузка_для`, `борозды_для`, `край_для`). They exist because the physics is opaque and slow. dapple's brushes are cheap to try; a sweep (candidate 3) covers the need.
+- **Knife, tape, rag, scraper, handle.** No dapple sketch has asked for them; they need a height field first. Revisit after candidate 7.
 - **The help search.** A grep over paragraph-long lines dumps large slices of the reference. The `Looking for:` rule with bounded topic files costs less.
 - **One giant reference with line-range pointers.** Line ranges go stale; our facts base produces bounded files.
-- **`обзор` and difference-to-target measures.** canvas-loop sketches seldom have a target image.
+- **`обзор` and difference-to-target measures.** dapple sketches seldom have a target image.
 - **Manner from a sample**, for now. Useful only when an agent paints "in the manner of" a reference. Keep it as the pixel fallback for candidate 1.

@@ -151,12 +151,12 @@ export default function (d3, { mount, figure }) {
   };
 }
 `,
-  "canvas-loop": `// canvas-loop figure: a TEA sketch (named exports) plus the figure factory
+  "dapple": `// dapple figure: a TEA sketch (named exports) plus the figure factory
 // (default export). Check it with \`bbx figure run <card>\` and an events file
-// beside this one (card-figure.md, "Checking a canvas-loop figure"); the
-// drawing API is in canvas-loop.md. Import canvas-loop TYPES only; the browser API arrives as
+// beside this one (card-figure.md, "Checking a dapple figure"); the
+// drawing API is in dapple.md. Import dapple TYPES only; the browser API arrives as
 // the factory's \`cl\` argument.
-import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianbicking/canvas-loop";
+import type { DeepReadonly, Msg, ParamsDecl, ParamValues, RootDrawing, Util, View } from "@ianb/dapple";
 
 export const params = {
   speed: { type: "number", min: 0, max: 5, default: 1 },

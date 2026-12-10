@@ -48,7 +48,8 @@ What the function receives:
   oldest first; empty on a tick with nothing new. Each line is what the
   view or figure logged: `card`, `kind`, `detail`, and the `activity`
   object (a figure's `activity(model)`, a view's third argument to
-  `reportActivity`). A trigger sees only what the view or figure logged, so
+  `reportActivity`, or a card log button's `{ button, data }` with kind
+  `pressed`, `markdown.md`). A trigger sees only what the view or figure logged, so
   log the state a trigger would need, kept small.
 - `input.history`: every line since arming (the most recent 500), so a
   fresh evaluation on a tick can still tell "stuck" from "done, then quiet".

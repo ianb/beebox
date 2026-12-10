@@ -1,0 +1,16 @@
+[
+  { "frame": 10, "type": "mousedown", "x": 240, "y": 160 },
+  { "frame": 11, "type": "mousepath", "points": [[240, 160], [330, 130]], "frames": 8 },
+  { "frame": 20, "type": "mouseup", "x": 330, "y": 130 },
+  { "frame": 30, "type": "wheel", "x": 240, "y": 160, "dx": 0, "dy": 40 },
+  { "frame": 40, "type": "pinch", "target": "market", "scale": 1.6 },
+  { "frame": 50, "type": "mousedown", "target": "market" },
+  { "frame": 52, "type": "mouseup", "target": "market" },
+  { "frame": 70, "type": "html", "event": "link", "key": "card-market", "msg": "boathouse" },
+  { "frame": 80, "type": "html", "event": "link", "key": "card-boathouse", "msg": "mill" },
+  { "frame": 85, "type": "html", "event": "close", "key": "card-mill" },
+  { "frame": 90, "type": "param", "name": "tiles", "value": true },
+  { "frame": 100, "type": "html", "event": "press", "key": "zoom-out" },
+  { "frame": 105, "type": "html", "event": "press", "key": "zoom-out" },
+  { "frame": 110, "type": "snapshot", "label": "tiles shown, zoomed out to the next level" }
+]

@@ -224,7 +224,7 @@ added no section here.
   (`446e19c88`, 15 files in `beebox/src/cli`).
 - Interactive worktree merges with no walk: 10.
   - `worktree-canvas-brushes` 4 times: `7d0de419d` (255 files, including
-    `canvas-loop/package.json`), `d8e49619a`, `529a87745` (`deploy.sh`,
+    `dapple/package.json`), `d8e49619a`, `529a87745` (`deploy.sh`,
     `server-bin/bbx-box-install`) and `5d9f81568` (503 files). The log has 15
     runs on this branch, all on other commits. This is the same pattern as
     `worktree-theme-polish` in the fourth window.
@@ -270,7 +270,7 @@ a commit with the same tree as the merged tip.
   `379e347d5`, `3b8ee8e8a`, each `beebox/package.json` + `pnpm-lock.yaml`),
   `worktree-knip-sweep` once (`10ab27931`, 9 files, including
   `beebox/src/frontend` components), and `worktree-retrospective` 3 times
-  (`6989c00d1`, `556462803`, `fe1099c54`, each `canvas-loop/AGENTS.md`
+  (`6989c00d1`, `556462803`, `fe1099c54`, each `dapple/AGENTS.md`
   only).
 - Interactive worktree merges with no walk: 10.
   - `worktree-canvas-brushes` 4 times: `3b766ea07` (102 files), `85cd52e92`
@@ -300,3 +300,53 @@ a commit with the same tree as the merged tip.
 
 No bug filed in this window is traced to an unwalked landing. The hourly
 full-suite run caught no regressions on `main`.
+
+## Evidence, eighth window (2026-12-09 review)
+
+Window 2026-12-02T22:18Z to 2026-12-09T22:18Z. The method is the same as the
+seventh window (a run on the same branch in the 3 hours before the merge, or
+on a commit with the same tree as the merged tip).
+
+- 56 landings; 30 code landings; 15 walked; 15 not walked. The walked share
+  is 50%, equal to the seventh window. The eight recorded windows are 72%,
+  73%, 80%, 76%, 73%, 62%, 50%, 50%.
+- The smoke log has 27 runs in the window, on 9 branches. 8 are red: 7
+  `browse-list` on `worktree-mirrors-cleanup` and 1 `place-switch` on
+  `worktree-landmark-sort`. Both causes are fixed (`4fb67533f`,
+  `65f00c65b`).
+- Schedule landings with no walk: `worktree-sdk-update` 5 times
+  (`05ae6d85c`, `bd3424352`, `c3f9eae09`, `9dd9c779e`, `ab30e7345`, each
+  `beebox/package.json` + `pnpm-lock.yaml`), `worktree-knip-sweep` once
+  (`beda54455`, 6 files in `beebox/src/frontend`, chat components),
+  `worktree-supplemental-lint` once (`8606b4f1b`,
+  `beebox/src/frontend/src/lib/trpc/transient.ts`).
+- Interactive merges with no walk: 6.
+  - `worktree-canvas-brushes` twice: `e4b356233` (625 files, including
+    `beebox/deploy/deploy.sh` and `beebox/bin/bbx`) and `1510042b5` (8
+    files). The branch's last run is 2026-12-07T05:39Z; `e4b356233` merged
+    2026-12-09T17:23Z. This is the third window with this pattern on this
+    branch. `e4b356233` is the merge that turned the hourly full suite red
+    (`issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`),
+    but that failure is in `bin/test/doc-lifecycle-check.test.ts`, which a
+    walk cannot see.
+  - `worktree-mirrors-cleanup` second merge (`6b418ddc7`, `lazy-component.tsx`,
+    `page-work.ts`, `trpc/provider.tsx`). This merge carries `4fb67533f`, the
+    page-ready marker fix for the `browse-list` reds. The fix itself landed
+    with no walk. The branch's walks on `e0d853005` ran 2 minutes after
+    that first merge reached `main`, so they were checks after the merge, and
+    2 of the 5 were red. Later walks on other branches were green, so the fix
+    holds.
+  - `fix-heic-tile-limit` (`9ce705e1b`, `beebox/src/lib/heic/convert.ts`).
+    The branch name has no `worktree-` prefix and the log has no run on it.
+  - `worktree-agent-changes` twice (`a2f381363`, `770aca483`,
+    `beebox/docs/box/agent-changes.md` only).
+- Direct commits on `main` with no walk: 2. `f0523bb7e` (schedule fixes,
+  `beebox/src/dev/doc-check/link-repair.ts`) and `bb18ed31d` (MAI-Transcribe
+  over OpenRouter, 4 files in `beebox/src/core/transcription` and
+  `core/secrets`).
+- `worktree-sdk-update` now accounts for 5 of the 15 misses. An SDK bump is one
+  of the three escapes the tier was built for.
+
+No bug filed in this window is traced to an unwalked landing that a walk
+would have seen. The hourly full-suite run caught no regressions on `main`
+that a browser could see.

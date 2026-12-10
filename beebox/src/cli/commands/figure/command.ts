@@ -1,5 +1,5 @@
 /**
- * `bbx figure`: commands for figure cards. `run` renders canvas-loop figures
+ * `bbx figure`: commands for figure cards. `run` renders dapple figures
  * headlessly (see run.ts); `run-one` is its internal child. `stills` builds a
  * figure's still images (stills.ts); `stills-one` is its internal child.
  */
@@ -8,7 +8,7 @@ import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { figureDiff } from "./diff.js";
 import { figureStillsCommand, figureStillsOneCommand } from "./stills.js";
-import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listCanvasLoopFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type FigureSnapshot, type SharedTypeErrors } from "./run.js";
+import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listDappleFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type FigureSnapshot, type SharedTypeErrors } from "./run.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
 
@@ -140,7 +140,7 @@ async function runLibCheck(boxRoot: string, json: boolean): Promise<boolean> {
 }
 
 const figureRunCommand = new Command("run")
-  .description("Render canvas-loop figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot frame (one identical to the capture before it reuses that PNG) under _tmp/figure-run/ (or --out). With no card, every canvas-loop figure in the box; exit non-zero on any error")
+  .description("Render dapple figures headlessly: a transcript (logs, input verdicts, warnings) and an image of each snapshot frame (one identical to the capture before it reuses that PNG) under _tmp/figure-run/ (or --out). With no card, every dapple figure in the box; exit non-zero on any error")
   .argument("[cards...]", "Figure card paths (box-relative)")
   .option("--events <file>", "Events file (attach/… or a box path); default: <entry stem>-events.json beside the entry, if present")
   .option("--frames <n>", "Frames to run (default: last event frame + 60, or 120 with no events)")
@@ -163,7 +163,7 @@ const figureRunCommand = new Command("run")
       }
       if (options.date !== undefined) checkDate(options.date);
       const { scene, cards: named } = sceneOption(options.scene, cards);
-      const targets = named.length > 0 ? named : await listCanvasLoopFigures(boxRoot);
+      const targets = named.length > 0 ? named : await listDappleFigures(boxRoot);
       if (options.events !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--events needs exactly one card" });
       if (options.out !== undefined && targets.length !== 1) throw new FigureRunError({ detail: "--out needs exactly one card" });
       const timeoutMs = Number(options.timeout) > 0 ? Number(options.timeout) : DEFAULT_TIMEOUT_MS;
@@ -243,7 +243,7 @@ const figureDiffCommand = new Command("diff")
   });
 
 export const figureCommand = new Command("figure")
-  .description("Figure cards: render canvas-loop figures headlessly, compare two runs, and build their stills' images")
+  .description("Figure cards: render dapple figures headlessly, compare two runs, and build their stills' images")
   .addCommand(figureRunCommand)
   .addCommand(figureDiffCommand)
   .addCommand(figureStillsCommand)

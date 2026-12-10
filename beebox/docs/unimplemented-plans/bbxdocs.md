@@ -206,7 +206,7 @@ is 56). Authored docs: about 60 lines (`whats-new.md` seed, `about-bee-box.md`,
 - **`BOX_PACKAGE_DOCS`** (existing constant, new value): `_bbxdocs`. Every
   pointer an agent sees is built from it.
 - **Package doc** (existing): one `.md` in the directory. Sources unchanged:
-  `docs/box/*.md`, the static generators, built-in card docs, canvas-loop docs.
+  `docs/box/*.md`, the static generators, built-in card docs, dapple docs.
 - **`whats-new.md`** (new package doc): dated user-visible changes, source
   `docs/box/whats-new.md`. Not `agent-changes.md`, whose bar is agent habits.
 - **Person surface** (new filter in the schedule): a repo path whose change can

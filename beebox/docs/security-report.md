@@ -658,7 +658,7 @@ which shares the two-box fixture). Boxes also share one browser origin
 
 ### 7c. Agent-written view and figure code runs with the person's session
 
-Box agents write views (`src/views/*.tsx`) and figures (canvas-loop and
+Box agents write views (`src/views/*.tsx`) and figures (dapple and
 other figure entries). Both run in the app's own page, same origin, with the
 signed-in person's session cookie. Nothing isolates them: no iframe, no
 separate origin, no capability token.

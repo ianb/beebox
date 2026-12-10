@@ -7,6 +7,7 @@
 import type { SessionEntry, SessionContentBlock } from "../../api";
 import { parseCallouts, stripStructuredOutputTags } from "../../lib/structured-output-parsing";
 import { stripSpeechTags } from "./message-parsing";
+import { parseCardOpenResult } from "@shared/open-card-request";
 
 // A discriminated union on `type`: text/thinking parts carry `text`, a tools
 // part carries `tools`. Each variant holds exactly the field its kind
@@ -16,7 +17,8 @@ type AssistantPart =
   | { type: "text"; text: string }
   | { type: "update"; text: string }
   | { type: "thinking"; text?: string }
-  | { type: "tools"; tools: SessionContentBlock[] };
+  | { type: "tools"; tools: SessionContentBlock[] }
+  | { type: "opened"; target: string; why: string };
 /**
  * Reply text. `proseHidden`: its prose folded into the activity row as a note,
  * and only its callouts render here.
@@ -30,7 +32,19 @@ export type ActivityPart =
   | { type: "tools"; tools: SessionContentBlock[] }
   | { type: "note"; text: string };
 export interface ActivityGroupData { kind: "activity"; parts: ActivityPart[] }
-type AssistantGroup = TextGroup | UpdateGroup | ActivityGroupData;
+/** A card the agent opened on the person's screen (`bbx chat open`), with its reason. */
+export interface OpenedGroup { kind: "opened"; target: string; why: string }
+type AssistantGroup = TextGroup | UpdateGroup | ActivityGroupData | OpenedGroup;
+
+/**
+ * A tool call that opened a card: `bbx chat open` printed its confirmation.
+ * Read from the result, which every engine carries, rather than the command
+ * line, whose shape differs by engine and shell quoting.
+ */
+function cardOpenOf(block: SessionContentBlock): { target: string; why: string } | null {
+  if (block.resultSummary === undefined || !JSON.stringify(block.input ?? {}).includes("chat open")) return null;
+  return parseCardOpenResult(block.resultSummary);
+}
 
 /** Whether text shows anything once tags are stripped: prose or a callout. */
 function hasVisibleText(text: string): boolean {
@@ -55,6 +69,9 @@ function flattenParts(entries: SessionEntry[]): AssistantPart[] {
         } else {
           flat.push({ type: "tools", tools: [block] });
         }
+        // The open shows in the reply where it happened, not folded into the steps.
+        const opened = cardOpenOf(block);
+        if (opened !== null) flat.push({ type: "opened", ...opened });
       }
     }
   }
@@ -98,6 +115,9 @@ export function groupIntoParts(entries: SessionEntry[], opts?: { fold: boolean }
   for (const [i, part] of flat.entries()) {
     if (part.type === "thinking" || part.type === "tools") {
       activityBuf.push(part);
+    } else if (part.type === "opened") {
+      flushActivity();
+      grouped.push({ kind: "opened", target: part.target, why: part.why });
     } else if (fold && i !== keptLine && foldable(part, i)) {
       // Callouts render before the note, so the note stays with its step.
       if (part.type === "text" && parseCallouts(part.text).length > 0) {

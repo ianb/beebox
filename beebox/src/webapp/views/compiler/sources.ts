@@ -2,13 +2,13 @@
  * The bytes a bundle was compiled from, recorded while esbuild loads them:
  * the entry string `bundleView` reads, each other code file through a
  * recording `onLoad` that reads it once and hands those same bytes to
- * esbuild, and each image through canvas-loop's image plugin's `loaded`
+ * esbuild, and each image through dapple's image plugin's `loaded`
  * callback. A file edited during the build is therefore hashed as esbuild
  * got it, never as a stat taken afterwards finds it. Ids are logical and
  * target-independent, so the browser compile (the figure route) and the
  * Node compile (`bbx figure stills`) of one sketch record the same list.
  *
- * Plan: plan:canvas-loop-tiles, Track 3.
+ * Plan: plan:dapple-tiles, Track 3.
  */
 import type * as esbuild from "esbuild";
 import { createHash } from "node:crypto";
@@ -17,7 +17,7 @@ import * as path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { findBoxRoot } from "../../../lib/paths/core.js";
 import { boxRootImportsPlugin } from "./box-imports.js";
-import { canvasLoopHelpersPlugin, canvasLoopRoots } from "./canvas-loop-helpers.js";
+import { dappleHelpersPlugin, dappleRoots } from "./dapple-helpers.js";
 
 /** One file a bundle read: its logical id and the SHA-256 of the bytes esbuild got. */
 export interface BundleSource {
@@ -37,12 +37,12 @@ function loaderFor(file: string): esbuild.Loader | undefined {
   return LOADERS[path.extname(file)];
 }
 
-/** Where ids are taken from: the box (box-relative), canvas-loop's source or shipped helpers (`canvas-loop:`), the engine (`engine:`). */
+/** Where ids are taken from: the box (box-relative), dapple's source or shipped helpers (`dapple:`), the engine (`engine:`). */
 export interface SourceRoots {
   /** The box root, real, or null for a view outside a box. */
   box: string | null;
-  /** canvas-loop's package roots, real. */
-  canvasLoop: readonly string[];
+  /** dapple's package roots, real. */
+  dapple: readonly string[];
   /** The engine package root, real. */
   engine: string;
 }
@@ -52,13 +52,13 @@ const under = (root: string, file: string): string | undefined => {
   return rel === "" || rel.startsWith("..") || path.isAbsolute(rel) ? undefined : rel.split(path.sep).join("/");
 };
 
-/** The logical id of a real file path: box-relative, `canvas-loop:<path>`, `engine:<path>`, or the absolute path. */
+/** The logical id of a real file path: box-relative, `dapple:<path>`, `engine:<path>`, or the absolute path. */
 function sourceId(file: string, roots: SourceRoots): string {
   const inBox = roots.box === null ? undefined : under(roots.box, file);
   if (inBox !== undefined) return inBox;
-  for (const root of roots.canvasLoop) {
+  for (const root of roots.dapple) {
     const rel = under(root, file);
-    if (rel !== undefined) return `canvas-loop:${rel}`;
+    if (rel !== undefined) return `dapple:${rel}`;
   }
   const inEngine = under(roots.engine, file);
   return inEngine === undefined ? file : `engine:${inEngine}`;
@@ -97,7 +97,7 @@ export function sourceRecorder(roots: SourceRoots): SourceRecorder {
 
 /**
  * The plugins box code is bundled with: `@/` imports from the box root,
- * canvas-loop's helper subpaths, and with `images` (a figure, for the route
+ * dapple's helper subpaths, and with `images` (a figure, for the route
  * and `bbx figure run`) image files as their bytes, relative or by `@/`,
  * checked to lie inside the box. Other views get no image loader, so esbuild
  * refuses the import there. Last, the recorder of every file's bytes
@@ -105,8 +105,8 @@ export function sourceRecorder(roots: SourceRoots): SourceRecorder {
  */
 export async function boxPlugins(viewPath: string, images: boolean): Promise<{ plugins: esbuild.Plugin[]; recorder: SourceRecorder }> {
   const boxRoot = await findBoxRoot(path.dirname(viewPath));
-  const { HELPERS, imageBytesPlugin } = await import("@ianbicking/canvas-loop/sketch-check");
-  const recorder = sourceRecorder({ box: boxRoot === null ? null : await fs.realpath(boxRoot), canvasLoop: canvasLoopRoots(), engine: await fs.realpath(PACKAGE_ROOT) });
+  const { HELPERS, imageBytesPlugin } = await import("@ianb/dapple/sketch-check");
+  const recorder = sourceRecorder({ box: boxRoot === null ? null : await fs.realpath(boxRoot), dapple: dappleRoots(), engine: await fs.realpath(PACKAGE_ROOT) });
   const imagePlugin = images && boxRoot !== null ? [imageBytesPlugin(boxRoot, { loaded: ({ path: file, bytes }) => recorder.record(file, bytes) })] : [];
-  return { plugins: [boxRootImportsPlugin(boxRoot), canvasLoopHelpersPlugin(HELPERS), ...imagePlugin, recorder.plugin], recorder };
+  return { plugins: [boxRootImportsPlugin(boxRoot), dappleHelpersPlugin(HELPERS), ...imagePlugin, recorder.plugin], recorder };
 }
