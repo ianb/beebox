@@ -9,14 +9,14 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261210-030912
 ---
 
-A caller that wants frame N of a sketch as one PNG file cannot ask `cli run` for it. `cli run` has no frame or output-file option; `--out` names a directory (`dapple/src/headless/cli/main.ts:185`). The recorder captures the first and last frames, every `--every N`th frame, and frames with a log, an event, or a snapshot (`dapple/src/headless/recorder/frame-recorder.ts:158`). A captured frame whose pixels match the previous capture reuses that capture's PNG. So frame N can have no file of its own.
+A caller that wants frame N of a sketch as one PNG file cannot ask `cli run` for it. `cli run` has no frame or output-file option; `--out` names a directory (`dapple/src/headless/cli/main.ts:185`). The recorder captures the first and last frames, every `--every N`th frame, and frames with a non-quiet log, event, or snapshot (`dapple/src/headless/recorder/frame-recorder.ts:158`). A captured frame whose pixels match the previous capture reuses that capture's PNG. So frame N can have no file of its own.
 
 The gallery site build finds the frame's file by parsing the run transcript. Its first parser assumed bare frame headings; labeled and "(unchanged)" headings broke the first full build.
 
 ## What exists
 
 - `teaRun()` (exported from `dapple/src/exports/headless.ts`) returns structured `captures` with frame numbers and file names, including reused images (`frame-recorder.ts:230`). A TypeScript caller can use it without the transcript.
-- `cli sheet --frames N --out file.png` writes a labeled sheet, not a bare frame.
+- `cli sheet <run-dir> --frames N --out file.png` writes a labeled sheet, not a bare frame.
 
 ## Tension
 

@@ -7,7 +7,7 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261210-030912
 ---
 
-`bin/finish-preflight` merges `main` into the branch and records the paths the merge brought in (`broughtPaths`, `bin/finish-preflight-merge.ts:282`). The text sheet prints only their count (`bin/finish-preflight.ts:265`). It does not say which of those paths the branch also changed. In one finish, main's side of the merge held 1242 paths, and the session checked the overlap by hand.
+`bin/finish-preflight` merges `main` into the branch and records the paths the merge brought in (`broughtPaths`, `bin/finish-preflight-merge.ts:282`). The text sheet prints only their count (`bin/finish-preflight.ts:265`). It does not list the paths that both the branch and `main` changed since their merge base. In one finish, main's side of the merge held 1242 paths, and the session checked the overlap by hand.
 
 The sheet also does not run the dapple pin check after the merge. The pre-commit hook runs it for staged `dapple/` changes (`.husky/pre-commit:120`), and `bin/land` runs it before landing (`bin/land:222`). In one finish, Git rename detection applied two of main's `canvas-loop/` edits onto `dapple/` during the merge. `dapple/` then no longer matched `dapple/UPSTREAM`. The session found this before landing, and the branch landed after an upstream push and a re-pin.
 
