@@ -1,5 +1,5 @@
 ---
-title: "finish-preflight does not report which merged-in main paths overlap the branch, or check the dapple pin after the merge"
+title: "finish-preflight does not report which merged-in main paths the branch also changed, or check the dapple pin after the merge"
 workstream: unattached
 area: bin
 filed-by: agent
@@ -7,23 +7,21 @@ discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261210-030912
 ---
 
-After `bin/finish-preflight` merges `main` into the branch, the sheet does not list which of main's changed paths the branch also changed. A finish session with a large main delta checks the overlap by hand. One session checked 1242 paths this way.
+`bin/finish-preflight` merges `main` into the branch and records the paths the merge brought in (`broughtPaths`, `bin/finish-preflight-merge.ts:282`). The text sheet prints only their count (`bin/finish-preflight.ts:265`). It does not say which of those paths the branch also changed. In one finish, main's side of the merge held 1242 paths, and the session checked the overlap by hand.
 
-The sheet also does not run `bin/dapple-pin-check` after the merge. Only `bin/land` runs it (`bin/land:220`). In one finish, Git rename detection applied two of main's `canvas-loop/` edits onto `dapple/` during the merge. `dapple/` then no longer matched `dapple/UPSTREAM`, and the session found this by hand before `bin/land` refused it.
+The sheet also does not run the dapple pin check after the merge. The pre-commit hook runs it for staged `dapple/` changes (`.husky/pre-commit:120`), and `bin/land` runs it before landing (`bin/land:222`). In one finish, Git rename detection applied two of main's `canvas-loop/` edits onto `dapple/` during the merge. `dapple/` then no longer matched `dapple/UPSTREAM`. The session found this before landing, and the branch landed after an upstream push and a re-pin.
 
 ## Proposal
 
 After the merge, the sheet prints:
 
-- the paths changed on both sides since the merge base, grouped by directory;
-- the `bin/dapple-pin-check --rev HEAD --base main` result when the merge changed any path under `dapple/`.
+- the paths that both the pre-merge branch tip and the merged `main` revision changed since their merge base, grouped by directory. A same-path match does not catch an edit carried across a rename.
+- the result of `node --import tsx bin/dapple-pin-check.ts --rev HEAD --base main` when `broughtPaths` holds a path under `dapple/`.
 
 Both are reports. The finish agent decides what to do with them.
 
 ## Evidence
 
-- canvas-brushes/20261209T171935Z-landed.md
-- canvas-brushes/20261209T172357Z-landed.md
+- canvas-brushes/20261209T171935Z-landed.md and canvas-brushes/20261209T172357Z-landed.md (two checkpoints of one finish)
 - codex-cold-send/20261209T185105Z-landed.md
-- card-focus-space/20261117T141140Z-landed.md
 - user-changelog/20261116T192152Z-landed.md

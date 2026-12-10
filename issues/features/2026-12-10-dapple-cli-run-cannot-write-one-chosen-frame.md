@@ -3,19 +3,24 @@ title: "dapple: cli run cannot write one chosen frame to a chosen file"
 workstream: unattached
 area: dapple
 labels: [dapple]
+needs: [decision]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-retrospective — retrospective 20261210-030912
 ---
 
-A caller that needs one frame of a sketch as a PNG cannot ask `cli run` for it. `cli run` writes the first and last frames, every `--every N`th frame, and frames with a log or an event, and it writes no PNG for a frame whose pixels match the frame before it (`dapple/src/headless/animation/sheet.ts:55`). So frame N may have no file of its own, and a caller must parse the run's transcript to learn which file holds it.
+A caller that wants frame N of a sketch as one PNG file cannot ask `cli run` for it. `cli run` has no frame or output-file option; `--out` names a directory (`dapple/src/headless/cli/main.ts:185`). The recorder captures the first and last frames, every `--every N`th frame, and frames with a log, an event, or a snapshot (`dapple/src/headless/recorder/frame-recorder.ts:158`). A captured frame whose pixels match the previous capture reuses that capture's PNG. So frame N can have no file of its own.
 
-The gallery site build does this. Its transcript parser first assumed bare frame headings; labeled and "(unchanged)" headings broke the first full build.
+The gallery site build finds the frame's file by parsing the run transcript. Its first parser assumed bare frame headings; labeled and "(unchanged)" headings broke the first full build.
+
+## What exists
+
+- `teaRun()` (exported from `dapple/src/exports/headless.ts`) returns structured `captures` with frame numbers and file names, including reused images (`frame-recorder.ts:230`). A TypeScript caller can use it without the transcript.
+- `cli sheet --frames N --out file.png` writes a labeled sheet, not a bare frame.
 
 ## Tension
 
-- An option such as `--frame N --png <file>` writes exactly that frame, unchanged or not, and nothing else. The site build drops its parser.
-- The transcript is Markdown read by agents. A program that parses it couples to its headings, which change for agent readability.
+An export option on `cli run` (for example, frame N to one file) could remove the gallery's transcript parser. The flag names, and whether that mode still writes a transcript, are a decision for the dapple owner. The alternative is to move the gallery build to `teaRun()`.
 
 The change lands upstream in ianb/dapple, then reaches this repo through `bin/dapple-update`.
 
