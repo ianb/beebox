@@ -111,6 +111,40 @@ interface ChatEnumeration {
 }
 
 /**
+ * Whether `listSessionEntries` would include this chat, asked without
+ * enumerating the box when the chat is not a Codex chat.
+ *
+ * A send asks this before its ack. Answering it from the full listing made
+ * every send to an idle chat on a box with Codex enabled wait for the Codex
+ * thread listing and its plugin check, whatever engine the chat used: 100 s on
+ * 2026-12-09. Here every husk for the id is resolved with the enumeration's own
+ * rules (`resolveHusk`), the last husk and last history row deciding the engine
+ * as they do there. A Codex chat still takes the listing: its membership
+ * depends on the box-wide thread list (its cwd filter and index repair), which
+ * one thread read does not reproduce.
+ */
+export async function isListedSession(boxRoot: string, sessionId: string): Promise<boolean> {
+  const husks = (await listChatHusks(boxRoot)).filter((husk) => husk.session === sessionId);
+  const last = husks.at(-1);
+  if (last === undefined) return false;
+  const history = await loadHistoryEntries(boxRoot);
+  const engine = await resolveChatEngine(boxRoot, {
+    sessionId,
+    husk: last,
+    historyEngine: history.findLast((entry) => entry.id === sessionId)?.engine ?? null,
+  });
+  if (engine === "codex") {
+    return (await listSessionEntries(boxRoot)).some((entry) => entry.sessionId === sessionId);
+  }
+  const settled = await Promise.allSettled(husks.map((husk) =>
+    resolveHusk({ boxRoot, husk, engine, codexMetadata: undefined, codexAvailable: true })));
+  for (const outcome of settled) {
+    if (outcome.status === "rejected") console.warn(`[chat] session ${sessionId}: could not resolve a husk:`, outcome.reason);
+  }
+  return settled.some((outcome) => outcome.status === "fulfilled" && outcome.value.kind === "live");
+}
+
+/**
  * Every resumable web chat, most-recently-active first, **without labels**.
  *
  * This is the cheap enumeration: one husk read and one `stat` per chat, no

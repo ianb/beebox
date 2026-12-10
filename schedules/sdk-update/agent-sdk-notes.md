@@ -33,21 +33,21 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.337`, Codex `0.174.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.339`, Codex `0.174.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.340` (SDK), `2.1.340` (Claude Code), `0.175.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.341` (SDK), `2.1.341` (Claude Code), `0.175.0` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
   to `0.3.332` / `0.172.0` on 2026-11-26. Agent SDK to `0.3.333` on 2026-12-02, `0.3.334` on 2026-12-03; both
   families to `0.3.335` / `0.173.0` on 2026-12-04; Agent SDK to `0.3.336` on
   2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Next:
-  `0.3.339` (settles 2026-12-09T19:44Z; **check the Linux start conditions
-  first**, see its entry), Codex `0.175.0` (2026-12-11T01:53Z), `0.3.340`
-  (2026-12-10T20:09Z). Codex memory v2
+  Agent SDK to `0.3.339` on 2026-12-09 after
+  its production start check. Next: `0.3.340` (2026-12-10T20:09Z), Codex
+  `0.175.0` (2026-12-11T01:53Z), `0.3.341` (2026-12-11T18:21Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -83,6 +83,24 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
+### 0.3.341 / Claude Code 2.1.341 — pending (published 2026-12-09T18:21Z)
+
+- **SDK:** one invalid definition in the `agents` option no longer drops every
+  agent (valid ones load, with a warning); `resumeSessionAt` with
+  `forkSession` works for a message from before a compaction;
+  `plugin_errors` now also lists missing managed plugins; new
+  `customHeadersHelper` setting.
+- **RUNTIME:** images no longer dropped from the conversation; compaction no
+  longer fails with many large images ("Autocompact is thrashing"); `-p`
+  resumes no longer miss earlier messages; memory no longer grows by a
+  gigabyte when Claude edits large files many times in one turn in `-p`.
+- **HARNESS:** sessions with top-level `"defaultMode": "default"` no longer
+  start in auto mode; `claude doctor`/`update` no longer hang 10 minutes when
+  npm or git is unresponsive; failed Xcode/Swift/Gradle test runs piped
+  through another command are marked failed.
+- **Action:** Settled path; takeable 2026-12-11T18:21Z.
+- **Sources:** [SDK 0.3.341](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03341), [Claude Code 2.1.341](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21341)
+
 ### Codex 0.175.0 — pending (published 2026-12-09T01:53Z)
 
 `codex exec --cloud` for scripted Cloud tasks; `/diff` covers the whole
@@ -112,7 +130,7 @@ kept when starting local conversations. Nothing beebox must adjust.
   binary as 0.3.339, so the production start check in 0.3.339's entry applies.
 - **Sources:** [SDK 0.3.340](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03340), [Claude Code 2.1.340](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21340)
 
-### 0.3.339 / Claude Code 2.1.339 — pending (published 2026-12-07T19:44Z); check before applying; 0.3.338 never published
+### 0.3.339 / Claude Code 2.1.339 — APPLIED 2026-12-09 (published 2026-12-07T19:44Z); production start check passed; 0.3.338 never published
 
 - **Check before applying (production):** the Claude Code binaries are now
   compiled ahead of time. On Linux they need a stack limit of at least 540 KB
@@ -134,8 +152,21 @@ kept when starting local conversations. Nothing beebox must adjust.
   them, while a workflow runs in them, or when the session launched in them;
   recurring scheduled tasks no longer skip a run after a restart; auto mode's
   built-in check is ending for direct connections (warning shown).
-- **Action:** Settled path after the production check; takeable
-  2026-12-09T19:44Z.
+- **Check result (2026-12-09):** the production host runs
+  `vm.overcommit_memory=0`, x86_64, 3 GB RAM; the box unit
+  (one production `beebox-box@` unit) has `LimitDATA=infinity`,
+  `LimitSTACK=infinity`, `MemoryMax=2560M`. The
+  `@anthropic-ai/claude-agent-sdk-linux-x64@0.3.339` binary, unpacked in a temp
+  directory on the host, printed `2.1.339 (Claude Code)` both plainly and
+  inside a `systemd-run --scope -p MemoryMax=2560M -p MemoryHigh=2G`; the temp
+  directory was removed.
+- **Action:** Applied 2026-12-09. Verified: typecheck (beebox and
+  workstreams-app), steering probe (4/4) on bundled CLI 2.1.339,
+  `pnpm -C beebox test` (16,701 pass, 4 fail, 8 skip with
+  `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; all filed or known:
+  `issues/bugs/2026-12-09-full-suite-red-canvas-brushes-e4b35623.md`,
+  `issues/bugs/2026-12-02-figure-gpu-test-fails-canvas-loop-marked.md`, and the
+  card-shot os error 35).
 - **Sources:** [SDK 0.3.339](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03339), [Claude Code 2.1.339](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21339)
 
 ### Codex 0.174.0 — APPLIED 2026-12-06 (published 2026-12-04T02:05Z)

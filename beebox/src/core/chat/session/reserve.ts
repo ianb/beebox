@@ -175,8 +175,8 @@ export class ChatReservationStore {
 
 /**
  * Whether this id already names a real chat. Deliberately *not*
- * `isResumableSession`: that answers from `loadAllSessions`, which requires a
- * husk card AND a transcript, so it would also report "no" for a chat whose
+ * `isResumableSession`: that answers whether `loadAllSessions` would list the
+ * chat, which requires a husk card AND a transcript, so it would also report "no" for a chat whose
  * first turn is mid-flight — and a coined id must never be handed to a harness
  * that would reject it as already in use.
  */

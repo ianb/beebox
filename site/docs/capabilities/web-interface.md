@@ -107,8 +107,10 @@ Copied once a copy is made. A long
 document, one with four or more headings, gets a
 Contents button that lists them and jumps to one. A code block in a card or
 chat has a Copy button, which is how a message the agent drafted for you gets
-into another app. A search result for a section opens the card at that section. When you have more than twenty landmarks, the landmark menu
-gains a search field.
+into another app. A search result for a section opens the card at that section. When you have more than fifteen landmarks, the landmark menu
+gains a search field and a sort control: by recent chat, recently changed files,
+name, or folder. A card can also carry buttons that answer in the chat beside it
+([chat.md](chat.md)).
 
 **On a phone**
 

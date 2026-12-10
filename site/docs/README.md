@@ -127,8 +127,9 @@ the ones that bear on what the person is asking and open the pages named.
   what runs on a schedule: the agent can build those inside the box, and read
   them to understand how the box works. Recipes and courses are the first
   bundled add-ons a box switches on, but there are only two. The agent can
-  also build interactive figures and small watchers that notice when the
-  person is stuck; that code runs with the person's session and nothing
+  also write cards with buttons that answer in the chat, and build interactive
+  figures and small watchers that notice when the person is stuck; the figure
+  and watcher code runs with the person's session and nothing
   isolates it from the rest of the box yet.
   ([making it yours](13-making-it-yours.md), [views](capabilities/views.md),
   [procedures](capabilities/procedures.md))

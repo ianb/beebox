@@ -17,6 +17,20 @@ import { parseTapFiles, type LedgerRecord } from "../../bin/test-ledger-lib.js";
 import { asciiSlug } from "../../beebox/src/shared/ascii-slug.js";
 
 /** The `--source` value this schedule stamps on every record it produces. */
+/**
+ * The full suite runs overnight only, local time: the developer works on this
+ * machine by day, and a suite started in a brief lull of memory pressure ran
+ * into their work (2026-12-09). The hourly tick still fires; outside the window
+ * it records a skip.
+ */
+export const NIGHT_WINDOW = { startHour: 2, endHour: 6 } as const;
+
+/** Whether `at` (local time) falls in {@link NIGHT_WINDOW}. */
+export function inNightWindow(at: Date): boolean {
+  const hour = at.getHours();
+  return hour >= NIGHT_WINDOW.startHour && hour < NIGHT_WINDOW.endHour;
+}
+
 export const LEDGER_SOURCE = "full-suite";
 
 /**
