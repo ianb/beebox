@@ -16,7 +16,7 @@ import {
 } from "../../lib/file-lock.js";
 import { errnoCode } from "../../shared/error-guards.js";
 import { getBoxDir } from "../../lib/paths/core.js";
-import { DEFER_REASONS, type DeferReason } from "./defer-reason.js";
+import { DEFER_REASONS, foundNothingToDo, type DeferReason } from "./defer-reason.js";
 import { ALERTED_FOR, latchSurvivesRun, TICK_SKIP_REASONS, type AlertedFor, type SkippedEpisode } from "./skip.js";
 
 class ScriptAlreadyRunningError extends Error {
@@ -261,8 +261,13 @@ export function recordOutcome(state: ScriptState, opts: RecordOutcomeOptions): v
     state.consecutiveFailures = 0;
   } else if (result === "failure") {
     state.consecutiveFailures++;
+  } else if (result === "deferred" && foundNothingToDo(state.lastDeferReason)) {
+    // The run looked and found no work left, so nothing from an earlier
+    // failure is outstanding. Without this, health kept saying "failing ×2"
+    // under weeks of healthy "nothing to do" runs.
+    state.consecutiveFailures = 0;
   }
-  // "deferred" and "inconclusive" both freeze the failure counter: neither
+  // Other deferrals and "inconclusive" both freeze the failure counter: neither
   // must accrue (nothing failed — the engine was unavailable, or the checker
   // never decided) and neither must reset it (a genuinely broken task doesn't
   // get its counter laundered by a quota episode or an undecided review).
