@@ -1,5 +1,5 @@
 ---
-title: "Web page data sources: an agent sets up extraction from a page once, then it runs without the agent and other parts of the box consume the results"
+title: "Web data sources: an agent sets up a source once, then it runs without the agent and other parts of the box consume its results"
 workstream: unattached
 area: beebox
 needs: [design]
@@ -9,83 +9,116 @@ discovered-by: Ian
 discovered-in: main-checkout conversation, 2026-12-10
 ---
 
-The boxholder wants a data source built on a web page. An agent sets it up
-once: it opens the page (likely in the shared browser through agent-browser),
-works out how to read the data, and declares a schema for the results. After
-that, the source keeps producing results, updated or streamed, with no agent
-in the loop. Other parts of the box consume those results.
+The boxholder wants data sources built on the web. An agent sets a source up
+once: it finds how to get the data from a site and declares a schema for the
+results. After that, the source keeps producing results, updated or streamed,
+with no agent in the loop. Other parts of the box consume those results.
 
-## Use cases to start from
+## Separate pieces, not one mechanism
 
-The design starts from concrete cases. Candidates, to confirm or replace with
-the boxholder's own:
+The design is a set of layers that combine as each case needs:
 
-1. **A class or event schedule on a site with no feed.** A studio posts its
-   upcoming sessions on a page builder with no RSS, ICS or JSON (Wix and most
-   ticketing platforms, per the look-here issue below). The source gives a
-   list of sessions (title, start, end, price, spots left). A calendar view
-   shows them, and a new session appears there without anyone asking.
-2. **An account page behind a login.** A library account lists checkouts and
-   due dates. The source gives the items and their due dates. A reminder fires
-   three days before a due date.
-3. **Price or stock on a product page.** The source gives price and
-   availability. When the price drops below a threshold or the item comes back
-   in stock, the person gets a notification.
-4. **A tracking or status page.** A package, an order, an application, a
-   permit. The source gives the current status and its history. Each change is
-   an event in a chat or on the related card.
-5. **A usage history on a utility or service account.** The source gives a
-   time series (monthly usage, bills). A chart view reads it.
+- **The data source.** Probably a card: what it reads, its schema, its
+  cadence, its auth needs, its health. The data it produces is not a card and
+  is not committed to git.
+- **Acquisition tools** under a source. A plain fetch when the site has a
+  feed, JSON or an API. The shared browser through agent-browser when the page
+  needs scripts or a login. Extraction code or a small model to read the page.
+  A source uses whichever tool works, and the browser is not required.
+- **Interaction layers** over a source. A view reads current results. A stream
+  of events for new or changed records. Triggers on a condition. Actions that
+  the agent calls on the source.
 
-The cases differ in what consumes the data. In 1 and 5 a view pulls the
-current data when it renders. In 2 and 3 a condition on the data triggers an
-action. In 4 each change is an event.
+The use cases below test that the pieces fit together.
+
+## Use cases
+
+**Streams:** the source keeps producing new items with no end.
+
+1. **News on a topic.** New articles about a subject from a few sites or
+   searches. Items are deduplicated across sites. A digest view or a daily
+   summary consumes them.
+2. **Video subscriptions.** New uploads from the channels the person follows
+   on a video site, read from the subscriptions page behind their login or
+   from per-channel feeds. A watch list view consumes them.
+3. **New posts in a forum or community.** New threads matching a filter.
+   Each new item can be an event, or a daily batch.
+4. **New listings for a saved search.** A marketplace, job board or rental
+   site. New matches trigger a notification. Listings that disappear are
+   marked gone, not deleted.
+5. **A class or event schedule on a site with no feed.** A studio's upcoming
+   sessions. A calendar view shows them, and new sessions appear there.
+
+**Current state:** the source tracks values that change.
+
+6. **An account page behind a login.** Library checkouts and due dates. A
+   reminder fires before a due date.
+7. **Price or stock on a product page.** A notification fires when the price
+   drops below a threshold or the item comes back in stock.
+8. **A usage history** on a utility account. A chart view reads it.
+
+**One-off:** valid, but short-lived.
+
+9. **A tracking or status page** for one package, order or application. Each
+   status change is an event. The source ends when the item is done.
 
 ## What exists
 
 - **Tricks and scheduled scripts** (`beebox/docs/box/tricks.md`, the
   `scheduled-script` card). A box can already run its own fetch script on a
-  cron. An agent writes the script, and nothing marks its output as a source
-  with a schema.
-- **The shared browser** (`bbx browser`). It is driven by the agent, logins
-  persist, and the person can open the same live browser. Nothing runs it on
-  a schedule without an agent.
+  cron. Nothing marks its output as a source with a schema.
+- **The shared browser** (`bbx browser`). The agent drives it, logins persist,
+  and the person can open the same live browser. Nothing runs it on a
+  schedule without an agent.
 - **Connectors** (`beebox/docs/connectors.md`). Built-in services sync into
-  card files on wakeup. A web page source could be a generic connector, or a
-  separate mechanism.
+  card files on wakeup. A web source could be a generic connector, but
+  connectors write cards and this data is not cards.
 - **[Box source lists](2026-10-15-look-here-source-list-structured-feeds.md).**
   For event sources the boxholder decided against a change-detection service:
   each box writes its own scripts, and beebox ships a doc of approaches. A
   helper waits until boxes have written scripts and their repeats show. This
-  issue goes further. It asks for a mechanism with a schema and consumers.
-  The two decisions must be reconciled.
+  issue asks for shared layers. The two decisions must be reconciled.
 - **[Server IP challenges](../exploration/2026-10-29-shared-browser-site-probe.md).**
   A headless browser on the server egresses from a datacenter IP that some
   sites block.
 
+## Auth
+
+- **At setup.** The agent may need the person to log in while it builds the
+  source, in the shared browser where the person can take over.
+- **Over time.** Sessions expire. The source must tell "logged out" apart
+  from "no new data" and from "the page changed". It asks the person to log
+  in again and stops producing results until they do.
+- **Re-auth as a tested path.** Run the source with a fresh or replaced
+  session (a different cookie jar) and confirm the output still matches the
+  schema. That proves the source survives re-auth before the session actually
+  expires.
+
+## Interaction with the agent
+
+How much can the agent use a source imperatively? MCP's shape fits: a source
+exposes named actions with input and output schemas ("refresh now", "search
+the source", "get one item", "list what changed since a time"). MCP itself
+is probably not the transport. The idea is that a source can be called, not
+only read.
+
 ## Tensions
 
-- **Consumption model.** Pull (a view reads the latest results), stream (an
-  event per new or changed record), triggers (a condition on the data wakes
-  an agent or sends a notification). Several cases need more than one. Pull
-  needs stored current state. Stream and triggers need a diff between runs.
-- **Where results live.** Cards are visible, versioned and searchable, but a
-  source that updates often makes many git commits. A data file per source
-  keeps history short but is outside the card model.
-- **The schema.** It is declared when the agent sets the source up. Consumers
-  depend on it, so a change to it is a migration for every consumer.
-- **Breakage.** The page changes and the extraction stops matching. The source
-  must detect this (empty results, schema violations, a sudden drop in record
-  count). Then it wakes an agent to repair the recipe, or tells the person.
-  It must never keep producing wrong data quietly.
-- **What the recipe is.** Recorded browser steps plus extraction code, or a
-  script the agent writes, or a page description that a small model reads on
-  each run. A model on each run costs money, but it survives page changes that
-  break a selector.
-- **The shared browser.** There is one browser per box. A scheduled run uses
-  it while the person might. Logins expire, and only the person can renew
-  some of them.
+- **Pull, stream or trigger.** Most cases need more than one. Pull needs
+  stored current state. Stream and triggers need a diff between runs and an
+  identity for each record.
+- **Where data lives.** Not cards and not git. Then it needs its own store,
+  retention (a news stream grows without end), backup, and a way for search
+  and views to read it.
+- **The schema.** Consumers depend on it, so a change to it is a migration
+  for every consumer.
+- **Breakage.** The page changes and extraction stops matching. The source
+  detects this (empty results, schema violations, a sudden drop in record
+  count). Then it wakes an agent to repair it or tells the person. It never
+  keeps producing wrong data quietly.
+- **Recipe cost.** Fixed extraction code is cheap and breaks when the page
+  changes. A small model on each run costs money and survives more changes.
+- **The shared browser.** There is one per box. A scheduled run competes
+  with the person's use of it.
 - **Cadence and cost.** Per source, with a budget, as scheduled scripts
   already have.
-- **Plain HTTP first.** Many pages have a feed or JSON behind them (see the
-  look-here issue). The setup step finds those before choosing a browser.
