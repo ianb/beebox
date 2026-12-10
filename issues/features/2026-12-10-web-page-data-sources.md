@@ -137,6 +137,30 @@ The feed carries these variants alongside the records:
 Each variant needs a test, as re-auth does: a fixture page or a recorded
 response for each failure, checked against the expected variant.
 
+## History
+
+The data is not in git, so the source keeps its own history. Git gives cards
+this for free: what changed, when, and the state at any past time. A source
+has to provide the same directly.
+
+- **Records over time.** When a record first appeared, when it changed, and
+  when it went away (a listing removed, an item returned). A price history or
+  a usage chart is this history.
+- **Runs over time.** Each run's result variant, warnings, record count and
+  duration. This is the source's health record: "logged out since Tuesday",
+  "count halved on the 3rd".
+- **Past state.** What the source held at a given time, to answer "what did
+  this page say last week" and to compare before and after a change.
+- **Diffs.** Streams and triggers read the change between runs. The same diff,
+  kept, is the record history.
+- **Retention.** Per source. A news stream keeps recent items and drops old
+  ones. A usage history keeps everything. Run history may be shorter than
+  record history.
+- **Backup and moves.** Box backups and moving a box must include this store,
+  and today they cover what is in the box's files and git.
+- **Schema changes.** Old records were written under the old schema. History
+  is migrated with the schema, or kept with a schema version per record.
+
 ## Interaction with the agent
 
 How much can the agent use a source imperatively? MCP's shape fits: a source
@@ -150,9 +174,8 @@ only read.
 - **Pull, stream or trigger.** Most cases need more than one. Pull needs
   stored current state. Stream and triggers need a diff between runs and an
   identity for each record.
-- **Where data lives.** Not cards and not git. Then it needs its own store,
-  retention (a news stream grows without end), backup, and a way for search
-  and views to read it.
+- **Where data lives.** Not cards and not git. Then it needs its own store
+  (see History), and a way for search and views to read it.
 - **The schema.** Consumers depend on it, so a change to it is a migration
   for every consumer.
 - **Warning or failure.** Some page changes still produce records that pass
