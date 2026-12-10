@@ -26,7 +26,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { JSX, RefObject } from "react";
 import type { ControlBox } from "../../../core/tea.js";
-import { ControlOverlay } from "../../../browser/controls.js";
+import { ControlOverlay } from "../../../browser/controls/overlay.js";
 import type { TeaScriptEvent } from "../../../headless/tea-events.js";
 import type { PlaygroundModule } from "../../../browser/sketch-types.js";
 import type { Runtime } from "../../../browser/runtime/engine.js";

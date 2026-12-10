@@ -23,7 +23,7 @@
     | --- | --- | --- |
     | number | `{ type: "number", min, max, default, step?, control? }` | `number` — a slider, or with `control: "field"` a box the person types into (only a valid, in-range value is sent; `step: 1` requires a whole number) |
     | boolean | `{ type: "boolean", default }` | `boolean` |
-    | select | `{ type: "select", options: [...] as const, default }` | union of `options` |
+    | select | `{ type: "select", options: [...] as const, default }` | union of `options` — a row of toggle buttons, one per option |
     | text | `{ type: "text", default, placeholder?, multiline?, maxLength? }` | `string`, empty allowed — a text box (a textarea with `multiline`) for typed answers, formulas, predictions |
     | trigger | `{ type: "trigger" }` | — (arrives only as a `trigger` msg) |
 
@@ -58,8 +58,10 @@
   text: |
     `v.control(name, { x, y, w, h?, size?, align?, bold? })` in `draw` puts the
     param's native input over the canvas at that box (logical pixels) for this
-    frame: a slider or number field, checkbox, select, text box or button. Browser
-    figures place the real `<input>`/`<select>`/`<textarea>` there and take it out
+    frame: a slider or number field, checkbox, text box or button, or for a select a
+    row of toggle buttons that fills the box (each button its text's width plus an
+    equal share of the rest, so size `w` to fit every option). Browser figures place
+    the real `<input>`/`<textarea>`/radio buttons there and take it out
     of the panel; headless renders draw a stand-in showing the current value, so
     frames show the layout. Call it every frame the input should show: an input not
     placed in a frame is hidden (a three-species equation places three boxes).

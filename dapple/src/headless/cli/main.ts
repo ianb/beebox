@@ -13,6 +13,7 @@ import { undeclaredKeyEvents } from "../keys-decl.js";
 import { teaRun } from "../tea-runtime/runner.js";
 import { cropName, encodeZoomPng, parseZoom } from "../recorder/zoom.js";
 import { dateOption, sceneArgs } from "./args.js";
+import { COMMANDS, helpRequest, isCommand } from "../help.js";
 import { reportRun } from "./report.js";
 import { statsLine, writeDiff } from "../diff.js";
 import { CHECKPOINT_ENV, saveCheckpoint } from "../checkpoint/save.js";
@@ -98,7 +99,7 @@ function reportTypeErrors(errors: readonly SketchTypeError[], at: { sketchArg: s
 async function zoomFile(args: readonly string[]): Promise<void> {
   const [file, ...specs] = args;
   if (file === undefined || specs.length === 0) {
-    throw new CliError({ detail: "usage: cli zoom <frame.png> <x,y,w,h[@scale]>..." });
+    throw new CliError({ detail: `usage: ${COMMANDS.zoom.usage}` });
   }
   const image = await loadImage(resolve(file));
   const canvas = new Canvas(image.width, image.height);
@@ -116,7 +117,7 @@ async function zoomFile(args: readonly string[]): Promise<void> {
 /** `cli animate <dir>`: the run's frames as one animated WebP (docs/pixel-art.md). */
 async function animateDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; nearest?: boolean; fps?: string; quality?: string }]): Promise<void> {
   const [dir, values] = args;
-  if (dir === undefined) throw new CliError({ detail: "usage: cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100]" });
+  if (dir === undefined) throw new CliError({ detail: `usage: ${COMMANDS.animate.usage}` });
   const num = (v: string | undefined, name: string): number | undefined => {
     if (v === undefined) return undefined;
     const n = Number(v);
@@ -132,7 +133,7 @@ async function animateDir(...args: [dir: string | undefined, values: { out?: str
 /** `cli sheet <dir>`: chosen frames of the run side by side in one PNG (docs/animation-principles.md). */
 async function sheetDir(...args: [dir: string | undefined, values: { out?: string; scale?: string; frames?: string; count?: string; crop?: string }]): Promise<void> {
   const [dir, values] = args;
-  if (dir === undefined) throw new CliError({ detail: "usage: cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png]" });
+  if (dir === undefined) throw new CliError({ detail: `usage: ${COMMANDS.sheet.usage}` });
   const { borrowedNote, parseCrop, parseFrameList, sheet } = await import("../animation/sheet.js");
   const r = await sheet({
     dir: resolve(dir),
@@ -151,7 +152,7 @@ async function sheetDir(...args: [dir: string | undefined, values: { out?: strin
 async function partmapFiles(...args: [positionals: readonly string[], values: { labels?: string; out?: string; tolerance?: string; "min-area"?: string }]): Promise<void> {
   const [[image, map], values] = [args[0], args[1]];
   if (image === undefined || map === undefined || values.labels === undefined) {
-    throw new CliError({ detail: "usage: cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n]" });
+    throw new CliError({ detail: `usage: ${COMMANDS.partmap.usage}` });
   }
   const { partmap, summary } = await import("../partmap/cut-pieces.js");
   const result = await partmap({
@@ -176,7 +177,19 @@ async function imageCommand(...args: [command: string | undefined, parsed: { pos
   return true;
 }
 
+/** Print the help `argv` asks for and return true; refuse a command the help table does not name. */
+function answeredHelp(argv: readonly string[]): boolean {
+  const help = helpRequest(argv);
+  if (help !== undefined) {
+    console.log(help);
+    return true;
+  }
+  if (!isCommand(argv[0])) throw new CliError({ detail: `unknown command "${argv[0] ?? ""}"; cli --help lists the commands` });
+  return false;
+}
+
 async function main(): Promise<void> {
+  if (answeredHelp(process.argv.slice(2))) return;
   if (process.argv[2] === "perf") {
     const { perfCli } = await import("../perf/args.js");
     await perfCli(process.argv.slice(3));
@@ -208,6 +221,7 @@ async function main(): Promise<void> {
       hits: { type: "boolean" },
       ratio: { type: "string" },
       scene: { type: "string" },
+      "no-scene-lines": { type: "boolean" },
       note: { type: "string" },
       title: { type: "string" },
       name: { type: "string" },
@@ -218,7 +232,7 @@ async function main(): Promise<void> {
   if (command === "examples") {
     const sub = parsed.positionals[1];
     if (sub !== "check") {
-      throw new CliError({ detail: `unknown examples subcommand "${sub ?? ""}"; usage: cli examples check` });
+      throw new CliError({ detail: `unknown examples subcommand "${sub ?? ""}"; usage: ${COMMANDS.examples.usage}` });
     }
     reportExamplesResult(await checkExamples());
     return;
@@ -226,7 +240,7 @@ async function main(): Promise<void> {
   if (command === "diff") {
     const [before, after] = parsed.positionals.slice(1);
     if (before === undefined || after === undefined) {
-      throw new CliError({ detail: "usage: cli diff <before.png> <after.png> [--out dir]" });
+      throw new CliError({ detail: `usage: ${COMMANDS.diff.usage}` });
     }
     const outDir = resolve(parsed.values.out ?? "diff");
     const { stats } = await writeDiff(resolve(before), { after: resolve(after), outDir });
@@ -235,7 +249,7 @@ async function main(): Promise<void> {
   }
   if (command === "checkpoints") {
     const dir = parsed.positionals[1];
-    if (dir === undefined) throw new CliError({ detail: "usage: cli checkpoints <dir> [--out page.html] [--title text]" });
+    if (dir === undefined) throw new CliError({ detail: `usage: ${COMMANDS.checkpoints.usage}` });
     const out = resolve(parsed.values.out ?? join(dir, "index.html"));
     writeFileSync(out, await checkpointPage(resolve(dir), parsed.values.title ?? "How this drawing was made"));
     console.log(out);
@@ -249,13 +263,9 @@ async function main(): Promise<void> {
   }
   if (await imageCommand(command, parsed)) return;
   const sketchArg = parsed.positionals[1];
-  if (command !== "run") {
-    throw new CliError({
-      detail: `unknown command "${command ?? ""}"; usage: cli run <sketch.ts> [--frames N] [--every N] [--seed N] [--date YYYY-MM-DD] [--fps N] [--events file] [--out dir] [--zoom x,y,w,h[@scale]] [--timing] [--tiles] [--outline] [--hits] [--ratio R] [--scene [first]] [--note text] [--no-typecheck] | cli zoom <frame.png> <x,y,w,h[@scale]>... | cli animate <run-out-dir> [--out anim.webp] [--scale N] [--nearest] [--fps N] [--quality 1-100] | cli sheet <run-out-dir> [--frames 0,24,48 | --count N] [--crop x,y,w,h] [--scale S] [--out sheet.png] | cli partmap <image> <map> --labels <labels.json> [--out dir] [--tolerance n] [--min-area n] | cli diff <before.png> <after.png> | cli examples check | cli page <sketch.ts>… [--name n] [--out file.html] | cli perf <sketch.ts> [--script steps.json] [--repeat N] [--trace] [--dev]`,
-    });
-  }
+  if (command !== "run") throw new CliError({ detail: `"${String(command)}" is in the help table but has no handler` });
   if (sketchArg === undefined) {
-    throw new CliError({ detail: "missing <sketch.ts> argument" });
+    throw new CliError({ detail: `missing <sketch.ts>; usage: ${COMMANDS.run.usage}` });
   }
   const values = parsed.values;
   const frames = intOption({ value: values.frames, fallback: 120, name: "frames" });
@@ -266,7 +276,7 @@ async function main(): Promise<void> {
   const outDir = resolve(values.out ?? "out");
   const eventsPath = values.events;
   const zooms = (values.zoom ?? []).map((spec) => parseZoom(spec));
-  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene) };
+  const common = { sketchPath: sketchArg, outDir, frames, seed, fps, every, eventsPath, zooms, timing: values.timing === true, tiles: values.tiles === true, outline: values.outline === true, hits: values.hits === true, ratio: ratioOption(values.ratio), scene: sceneOption(values.scene), sceneLines: values["no-scene-lines"] !== true };
 
   const sketchPath = resolve(sketchArg);
   if (values["no-typecheck"] !== true) {

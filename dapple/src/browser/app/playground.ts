@@ -1,13 +1,12 @@
-// The playground page: a tab bar over the bundled sketches, a live canvas driven
-// by the browser Runtime, an auto-generated param panel, and a record panel that
-// serializes every interaction to the headless events-file format. All wiring
-// goes through the Runtime's input methods, so hand interaction and scripted
-// replay converge on one representation.
+// The examples page: a tab bar over the bundled examples, a live canvas driven
+// by the browser Runtime, what each example shows and its code, an
+// auto-generated param panel, and the run's transcript.
 import { attachSketch } from "../mount.js";
 import { logicalSizeOf, sizeCanvas } from "../canvas-dom.js";
 import type { AttachedSketch } from "../mount.js";
 import type { CanvasSize, ControlBox } from "../../core/tea.js";
-import { buildControls, ControlOverlay } from "../controls.js";
+import { buildControls, ControlOverlay } from "../controls/overlay.js";
+import { exampleSources, meterFps, showAbout } from "./about-example.js";
 import { REGISTRY } from "./registry.js";
 import type { RegistryEntry } from "../sketch-types.js";
 import type { Runtime, RuntimeLog } from "../runtime/engine.js";
@@ -34,8 +33,8 @@ class Playground {
   #seedInput: HTMLInputElement;
   #scaleBtn: HTMLButtonElement;
   #logHost: HTMLElement;
-  #eventsArea: HTMLTextAreaElement;
-  #eventsSummary: HTMLElement;
+  #aboutHost: HTMLElement;
+  readonly #sources = exampleSources();
   #scale = 1;
   #logLines: string[] = [];
   #session: Session | undefined;
@@ -54,8 +53,7 @@ class Playground {
     this.#scaleBtn = button("1x", "ctl-btn");
     this.#seedInput = document.createElement("input");
     this.#logHost = el("pre", "log");
-    this.#eventsArea = document.createElement("textarea");
-    this.#eventsSummary = document.createElement("summary");
+    this.#aboutHost = el("div", "about-host");
     this.#build();
     this.#select(this.#entry);
   }
@@ -64,7 +62,7 @@ class Playground {
   #build(): void {
     const header = el("header", "topbar");
     const title = el("h1", "title");
-    title.textContent = "dapple playground";
+    title.textContent = "Dapple examples";
     for (const entry of REGISTRY) {
       const tab = button(entry.label, "tab");
       tab.dataset["id"] = entry.id;
@@ -77,7 +75,7 @@ class Playground {
     canvasCol.append(this.#canvasWrap, this.#buildToolbar());
 
     const side = el("aside", "side");
-    side.append(this.#buildControlsPanel(), this.#buildRecordPanel(), this.#buildLogPanel());
+    side.append(this.#buildAboutPanel(), this.#buildControlsPanel(), this.#buildLogPanel());
 
     const stage = el("main", "stage");
     stage.append(canvasCol, side);
@@ -97,29 +95,19 @@ class Playground {
     return bar;
   }
 
+  #buildAboutPanel(): HTMLElement {
+    const panel = el("section", "panel");
+    const h = el("h2", "panel-title");
+    h.textContent = "What it shows";
+    panel.append(h, this.#aboutHost);
+    return panel;
+  }
+
   #buildControlsPanel(): HTMLElement {
     const panel = el("section", "panel");
     const h = el("h2", "panel-title");
     h.textContent = "Parameters";
     panel.append(h, this.#controlsHost);
-    return panel;
-  }
-
-  #buildRecordPanel(): HTMLElement {
-    const panel = el("section", "panel");
-    const h = el("h2", "panel-title");
-    h.textContent = "Record";
-    const copy = button("Copy events JSON", "ctl-btn wide");
-    copy.addEventListener("click", () => this.#copyEvents());
-    const details = document.createElement("details");
-    this.#eventsSummary.textContent = "Recorded events (0)";
-    this.#eventsArea.className = "events-area";
-    this.#eventsArea.readOnly = true;
-    this.#eventsArea.rows = 10;
-    this.#eventsArea.addEventListener("focus", () => this.#refreshEvents());
-    details.append(this.#eventsSummary, this.#eventsArea);
-    details.addEventListener("toggle", () => this.#refreshEvents());
-    panel.append(h, copy, details);
     return panel;
   }
 
@@ -179,7 +167,8 @@ class Playground {
       seed: this.#readSeed(),
       paused: false,
       costWarnings: true,
-      onFrame: (frame) => this.#onFrame(frame),
+      onFrame: () => {},
+      inspect: (figure) => meterFps(figure, { readout: this.#frameReadout, live: () => this.#session === session }),
       onLog: (line) => this.#onLog(line),
       onError: (error) => this.#onLog({ frame: 0, message: `error: ${error instanceof Error ? error.message : String(error)}` }),
       onPlace: (placed) => {
@@ -191,8 +180,8 @@ class Playground {
     const session: Session = { attached, canvas, overlay, placed: new Set() };
     this.#session = session;
     this.#pauseBtn.textContent = "Pause";
-    this.#onFrame(0);
-    this.#refreshEvents();
+    this.#frameReadout.textContent = "starting…";
+    showAbout(this.#aboutHost, this.#sources[entry.id]);
     this.#markActiveTab();
     void attached.ready.then((runtime) => {
       if (this.#session !== session) return;
@@ -234,7 +223,6 @@ class Playground {
     this.#logLines = [];
     this.#logHost.textContent = "";
     this.#runtime()?.restart(this.#readSeed());
-    this.#refreshEvents();
   }
 
   #togglePause(): void {
@@ -261,32 +249,8 @@ class Playground {
     return Number.isFinite(value) ? Math.trunc(value) : 42;
   }
 
-  // ── record + transcript ──────────────────────────────────────────
-  #copyEvents(): void {
-    this.#refreshEvents();
-    const text = this.#runtime()?.eventsJSON() ?? "[]";
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- lib.dom types Navigator.clipboard as always present; insecure contexts and older browsers genuinely omit it at runtime.
-    if (typeof navigator !== "undefined" && navigator.clipboard !== undefined) {
-      void navigator.clipboard.writeText(text).catch(() => {
-        // Clipboard may be blocked (permissions/insecure context); the textarea
-        // still shows the JSON, so a copy failure needs no surfacing.
-      });
-    }
-    this.#eventsArea.select();
-  }
+  // ── transcript ──────────────────────────────────────────────────
 
-  #refreshEvents(): void {
-    const runtime = this.#runtime();
-    if (runtime === undefined) return;
-    this.#eventsArea.value = runtime.eventsJSON();
-    this.#eventsSummary.textContent = `Recorded events (${runtime.eventCount()})`;
-  }
-
-  #onFrame(frame: number): void {
-    this.#frameReadout.textContent = `frame ${frame}`;
-    const runtime = this.#runtime();
-    if (runtime !== undefined) this.#eventsSummary.textContent = `Recorded events (${runtime.eventCount()})`;
-  }
 
   #onLog(line: RuntimeLog): void {
     this.#logLines.push(`[frame ${line.frame}] ${line.message}`);

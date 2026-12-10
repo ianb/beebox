@@ -31,7 +31,15 @@ test("mountSketch mounts a canvas + generated panel and runs the loop", async ()
   assert.ok(panel !== null, "params panel renders by default when the module declares params");
   const slider = panel.find((el) => el.type === "range");
   assert.equal(slider?.value, "1", "number control shows the declared default");
-  assert.ok(panel.find((el) => el.tagName === "select") !== null, "select control renders");
+  const choices = panel.find((el) => el.className === "dapple-choices");
+  assert.deepEqual(
+    choices?.children.map((label) => [label.children[0]?.value, label.children[0]?.checked]),
+    [
+      ["sky", true],
+      ["ember", false],
+    ],
+    "a select param is a row of toggle buttons with its default pressed",
+  );
   assert.ok(panel.find((el) => el.className === "dapple-trigger-btn") !== null, "trigger control renders");
   assert.equal(container.find((el) => el.className === "dapple-toolbar"), null, "no transport toolbar by default");
 

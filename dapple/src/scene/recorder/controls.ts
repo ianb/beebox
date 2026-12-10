@@ -3,8 +3,9 @@
 // headless draws a stand-in for each above the scene, in call order (decision
 // 9). A stand-in looks like the browser's bare input: no param label (a sketch
 // labels its own controls), a slider (track, thumb, value) for a `number`
-// param without `control: "field"`, a box with the value for a field or
-// select, a checkbox, and a button with its label.
+// param without `control: "field"`, a box with the value for a field, a row
+// of toggle buttons for a select (as browser/controls/choice-row.ts lays them out), a
+// checkbox, and a button with its label.
 import { controlModels } from "../../browser/controls-model.js";
 import type { ControlModel } from "../../browser/controls-model.js";
 import { SketchUsageError } from "../../core/errors.js";
@@ -85,6 +86,30 @@ function drawSlider(v: View, a: { box: Readonly<ControlBox>; model: Extract<Cont
   ];
 }
 
+const PRESSED: Style = { fill: "#c7d2fe", stroke: "#818cf8", weight: 1 };
+
+/**
+ * A select's toggle buttons filling the box, as figure.css lays them out: gaps
+ * of a quarter em, each button its text plus half an em a side, then an equal
+ * share of what is left. The value's button is pressed.
+ */
+function drawChoices(v: View, a: { box: Readonly<ControlBox>; model: Extract<ControlModel, { kind: "select" }>; h: number; size: number }): Drawing {
+  const { box, model, h, size } = a;
+  const gap = size / 4;
+  const natural = model.options.map((option) => v.textWidth(option, { size }) + size);
+  const spare = Math.max(0, box.w - gap * (natural.length - 1) - natural.reduce((sum, w) => sum + w, 0)) / natural.length;
+  const out: Drawing[] = [];
+  let x = box.x;
+  for (const [i, option] of model.options.entries()) {
+    const w = (natural[i] ?? 0) + spare;
+    const pressed = option === model.value;
+    out.push(v.roundRect(x + 0.5, box.y + 0.5, w - 1, h - 1, 3, pressed ? PRESSED : FIELD));
+    out.push(v.text(option, { x, y: box.y, w, h }, { align: "center", valign: "middle", fit: true, size, style: box.bold === true ? "bold" : "normal", fill: "#111111" }));
+    x += w + gap;
+  }
+  return out;
+}
+
 /** One stand-in: the bare input, as the browser shows it over the canvas. */
 function drawStandIn(v: View, c: ControlPlacement): Drawing {
   const { box, model } = c;
@@ -100,15 +125,12 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
     ];
   }
   if (model.kind === "number" && model.control === "slider") return drawSlider(v, { box, model, h, size });
+  if (model.kind === "select") return drawChoices(v, { box, model, h, size });
   const button = model.kind === "trigger";
   const field = v.roundRect(box.x + 0.5, box.y + 0.5, box.w - 1, h - 1, 3, button ? BUTTON : FIELD);
-  const select = model.kind === "select";
-  const cx = box.x + box.w - 12;
-  const cy = box.y + h / 2;
-  const arrow = select && v.path([["move", cx - 4, cy - 2], ["line", cx, cy + 2], ["line", cx + 4, cy - 2]], MARK);
   // A button shows its label as its text; a field or select shows its value.
   const lines = model.kind === "text" && model.multiline;
-  const end = box.x + box.w - (select ? 22 : 6);
+  const end = box.x + box.w - 6;
   const x = box.x + 6;
   // A text box shows its placeholder in gray while empty; a multi-line one wraps from the top.
   const placeholder = model.kind === "text" && model.value === "";
@@ -121,5 +143,5 @@ function drawStandIn(v: View, c: ControlPlacement): Drawing {
     style: box.bold === true ? "bold" : "normal",
     fill: placeholder ? "#767676" : "#111111",
   });
-  return [field, arrow, label];
+  return [field, label];
 }

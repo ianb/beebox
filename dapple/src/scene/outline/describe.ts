@@ -9,11 +9,10 @@
 // directional light adds the same everywhere: energy × its slope's cosine.
 // With the lit group's ambient, exposure and tone curve, it also gives what a
 // white floor shows there, ambient alone and with this light.
-import type { Paint } from "../core/paint.js";
-import type { ColorParser } from "./colors.js";
-import type { Geom, LightRec, LightingRec, PictureVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "./nodes.js";
-
-const r = (n: number): string => String(Math.round(n * 100) / 100);
+import type { CallSite } from "../call-site.js";
+import type { ColorParser } from "../colors.js";
+import type { LightRec, LightingRec, PictureVersion, PixelsVersion, Scene, SceneNode, ShapeNode } from "../nodes.js";
+import { bytesHash, fieldsText, paperText, geomText, paintText, r, shapesText, siteText, strokeDetail, styleExtra, textDetail } from "./parts.js";
 
 const r2 = (n: number): string => n.toFixed(2);
 const lum = (c: readonly number[]): number => 0.2126 * (c[0] ?? 0) + 0.7152 * (c[1] ?? 0) + 0.0722 * (c[2] ?? 0);
@@ -72,26 +71,6 @@ function peakText(l: LightRec, a: { colors: ColorParser | undefined; lighting: L
   return `${head}, over ambient ${r2(base)} (a white floor there: ${r2(before)} → ${r2(after)})`;
 }
 
-function geomText(g: Geom): string {
-  switch (g.kind) {
-    case "rect":
-      return `(${r(g.x)},${r(g.y)}) ${r(g.w)}×${r(g.h)}`;
-    case "ellipse":
-      return `(${r(g.x)},${r(g.y)}) r ${r(g.rx)}×${r(g.ry)}`;
-    case "arc":
-      return `(${r(g.x)},${r(g.y)}) r ${r(g.r)} ${r(g.start)}..${r(g.end)}`;
-    case "poly":
-      return `${g.points.length} points${g.closed ? "" : " open"}`;
-    case "path":
-      return `${g.commands.length} commands`;
-  }
-}
-
-function paintText(p: Paint | undefined): string {
-  if (p === undefined) return "none";
-  return typeof p === "string" ? p : p.kind;
-}
-
 /** A picture version's name in messages: its key and its deps. */
 export function versionName(v: Pick<PictureVersion | PixelsVersion, "kind" | "key" | "deps">): string {
   return `${v.kind} "${v.key}"${v.deps === undefined ? "" : ` ${JSON.stringify(v.deps)}`}`;
@@ -99,17 +78,14 @@ export function versionName(v: Pick<PictureVersion | PixelsVersion, "kind" | "ke
 
 function shapeLine(n: ShapeNode): string {
   const s = n.style;
-  const brush = s.brush === undefined ? "" : ` brush ${s.brush.brush.kind} blend ${s.brush.blend}`;
-  const material = s.material === undefined ? "" : ` material ${Object.keys(s.material).join(",")}`;
-  const dash = s.dash === undefined ? "" : ` dash ${s.dash.join(",")}`;
-  const extra = [s.blend === "normal" ? "" : ` blend ${s.blend}`, s.erase ? " erase" : "", s.effects === undefined ? "" : ` effects ${Object.keys(s.effects).join(",")}`, brush, material, dash].join("");
-  return `${n.call} ${geomText(n.geom)} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${extra}`;
+  return `${n.call} ${geomText(n.geom)} fill ${paintText(s.fill)} stroke ${paintText(s.stroke)}${strokeDetail(s)}${styleExtra(s)}`;
 }
 
-/** What a light line needs to say how bright the light is: the color parser and the lit group around it, if known. */
+/** What a line needs beyond its node: for a light, the color parser and the lit group around it, if known; for any node, where the sketch made it. */
 interface LightContext {
   readonly colors: ColorParser | undefined;
   readonly lighting: LightingRec | undefined;
+  readonly sites: WeakMap<SceneNode, CallSite> | undefined;
 }
 
 function nodeLine(n: SceneNode, cx: LightContext): string {
@@ -121,25 +97,25 @@ function nodeLine(n: SceneNode, cx: LightContext): string {
     case "at":
       return `at [${n.matrix.map((v) => Math.round(v * 1000) / 1000).join(", ")}]`;
     case "group": {
-      const fx = n.effects === undefined ? "" : ` effects ${Object.keys(n.effects).join(",")}`;
+      const fx = n.effects === undefined ? "" : ` effects ${fieldsText(n.effects)}`;
       const l = n.lighting;
       const lit = l === undefined ? "" : ` lit ambient ${l.ambient} shadows ${l.shadows}${l.exposure === 0 ? "" : ` exposure ${l.exposure}`}${l.toneCurve === 0 ? "" : ` toneCurve ${l.toneCurve}`}`;
-      return `group opacity ${n.opacity} blend ${n.blend}${fx}${lit}${n.clip === undefined ? "" : ` clip ${n.clip.length}`}`;
+      return `group opacity ${n.opacity} blend ${n.blend}${fx}${lit}${n.clip === undefined ? "" : ` clip ${shapesText(n.clip)}`}${paperText(n.paper)}`;
     }
     case "clip":
-      return `clip ${n.shapes.length} shape${n.shapes.length === 1 ? "" : "s"}`;
+      return `clip ${shapesText(n.shapes)}`;
     case "mask":
       return "mask";
     case "text":
-      return `text ${JSON.stringify(n.content)} ${n.size}px ${n.family} fill ${paintText(n.fill)}${n.erase ? " erase" : ""}`;
+      return `text ${JSON.stringify(n.content)} ${textDetail(n)}`;
     case "debug":
       return `debugBox "${n.label}" (${r(n.x)},${r(n.y)}) ${r(n.w)}×${r(n.h)}`;
     case "light": {
       const l = n.light;
-      return `light ${l.kind} at (${r(l.at[0])},${r(l.at[1])}) height ${r(l.height)} ${l.color} energy ${r(l.energy)}${peakText(l, cx)}`;
+      return `light ${l.kind} at (${r(l.at[0])},${r(l.at[1])}) height ${r(l.height)} ${l.color} energy ${r(l.energy)} reach ${r(l.reach)}${l.kind === "point" ? "" : ` direction ${r(l.direction)}`}${l.kind === "spot" ? ` cone ${r(l.cone)}` : ""}${peakText(l, cx)}`;
     }
     case "place":
-      return `place ${versionName(n.picture)} at (${r(n.x)},${r(n.y)}) opacity ${n.opacity} blend ${n.blend}${n.erase ? " erase" : ""}${n.multiply === undefined ? "" : ` multiply ${n.multiply}`}${n.tint === undefined ? "" : ` tint ${n.tint}`}`;
+      return `place ${versionName(n.picture)} at (${r(n.x)},${r(n.y)}) opacity ${n.opacity} blend ${n.blend}${n.erase ? " erase" : ""}${n.multiply === undefined ? "" : ` multiply ${n.multiply}`}${n.tint === undefined ? "" : ` tint ${n.tint}`}${n.material === undefined ? "" : ` material ${fieldsText(n.material)}`}`;
   }
 }
 
@@ -155,7 +131,7 @@ function namedLine(n: SceneNode, cx: LightContext): string {
 function outlineInto(out: string[], args: { nodes: readonly SceneNode[]; depth: number; versions: Set<PictureVersion | PixelsVersion>; cx: LightContext }): void {
   const pad = "  ".repeat(args.depth);
   for (const n of args.nodes) {
-    out.push(pad + namedLine(n, args.cx));
+    out.push(pad + namedLine(n, args.cx) + siteText(n, args.cx.sites));
     if (n.kind === "mask") {
       out.push(`${pad}  mask body:`);
       outlineInto(out, { ...args, nodes: n.mask, depth: args.depth + 2 });
@@ -173,18 +149,21 @@ function outlineInto(out: string[], args: { nodes: readonly SceneNode[]; depth: 
 
 /**
  * The scene as an indented outline, one node per line, then the picture versions it places. With `colors`, each
- * light says how much it adds where it peaks and, inside a lit group, what a white floor there shows.
+ * light says how much it adds where it peaks and, inside a lit group, what a white floor there shows. With `sites`
+ * (a frame's `sites`), each node ends with `  @file:line`, where the sketch made it.
  */
-export function sceneOutline(scene: Scene, colors?: ColorParser): string {
+export function sceneOutline(scene: Scene, a?: { colors?: ColorParser | undefined; sites?: WeakMap<SceneNode, CallSite> | undefined }): string {
+  const colors = a?.colors;
+  const sites = a?.sites;
   const out = [`scene ${scene.width}×${scene.height}`];
   const versions = new Set<PictureVersion | PixelsVersion>();
-  outlineInto(out, { nodes: scene.children, depth: 1, versions, cx: { colors, lighting: undefined } });
+  outlineInto(out, { nodes: scene.children, depth: 1, versions, cx: { colors, lighting: undefined, sites } });
   const done = new Set<PictureVersion | PixelsVersion>();
   for (const v of versions) {
     if (done.has(v)) continue;
     done.add(v);
-    out.push(`${versionName(v)} ${r(v.width)}×${r(v.height)}${v.kind === "picture" && !v.sized ? ` sized to its drawing from (${r(v.x)}, ${r(v.y)})` : ""}`);
-    if (v.kind === "picture") outlineInto(out, { nodes: v.children, depth: 1, versions, cx: { colors, lighting: undefined } });
+    out.push(`${versionName(v)} ${r(v.width)}×${r(v.height)}${v.kind === "picture" && !v.sized ? ` sized to its drawing from (${r(v.x)}, ${r(v.y)})` : ""}${v.kind === "picture" ? paperText(v.paper) : ` #${bytesHash(v.data)}`}`);
+    if (v.kind === "picture") outlineInto(out, { nodes: v.children, depth: 1, versions, cx: { colors, lighting: undefined, sites } });
   }
   return out.join("\n");
 }

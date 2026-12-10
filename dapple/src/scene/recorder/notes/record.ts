@@ -2,17 +2,24 @@
 // kept past `draw` must refuse to record), the frame's identity (a Picture
 // handle from another frame is refused by `place`), and testing-mode warnings,
 // each naming the sketch's line and given once per run, and performance hints.
-import { SketchUsageError } from "../../core/errors.js";
-import { atSketchLine } from "../call-site.js";
-import type { Mat, PictureVersion, SceneNode } from "../nodes.js";
-import type { CallSite } from "../call-site.js";
+import { SketchUsageError } from "../../../core/errors.js";
+import { atSketchLine } from "../../call-site.js";
+import type { Mat, PictureVersion, SceneNode } from "../../nodes.js";
+import type { CallSite } from "../../call-site.js";
 import { PlacementScales } from "./placement-scales.js";
 
 /** Testing mode warns of at most this many drawings made and not returned in one frame. */
 const UNRETURNED_PER_FRAME = 8;
 
 /** Where a recorder gives each log, warning and hint as it happens. */
-export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string }) => void;
+export type NoteSink = (note: { kind: "log" | "warn" | "hint"; message: string; sketch?: SketchWarning }) => void;
+
+/** A warning the sketch raised (`u.warn`, `v.warn`), given to the sink on every call: the sink decides which calls it names and which it only counts. */
+export interface SketchWarning {
+  readonly key: string;
+  /** ` (at file:line:col)`, or "". */
+  readonly at: string;
+}
 
 export class RecorderNotes {
   readonly #sink: NoteSink | undefined;
@@ -58,6 +65,12 @@ export class RecorderNotes {
   /** A warning naming the sketch's line, given once per run for each `once` key and line. */
   warn(once: string, message: string): void {
     this.#note(this.#warnings, { once, message, kind: "warn" });
+  }
+
+  /** A warning the sketch raised (`v.warn`, `u.warn`), given to the sink on every call (`site` is ` (at file:line:col)` when the caller found it, as the runner cannot from where it stands). */
+  sketchWarn(a: { key: string; message: string; site?: string }): void {
+    const at = a.site ?? atSketchLine();
+    this.#sink?.({ kind: "warn", message: `${a.key}: ${a.message}${at}`, sketch: { key: a.key, at } });
   }
 
   /** A warning found after the call that made it (at the frame's end), naming the line `line` that call kept; once per run, as `warn`. Returns whether it was given. */

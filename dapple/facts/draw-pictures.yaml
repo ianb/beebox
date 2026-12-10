@@ -124,7 +124,7 @@
   text: |
     - Inside a sized picture's `body`, `v.width` and `v.height` are the
       picture's size, and `keepInside` text keeps inside its box.
-    - `log`, `snapshot`, `cursor` and `control` are errors inside `body`.
+    - `log`, `warn`, `snapshot`, `cursor` and `control` are errors inside `body`.
     - A placed picture draws as if its drawing were drawn there: brush widths,
       effect lengths and text follow the scale of the scopes around it. Turned,
       or scaled between steps of 2^¼, it is drawn at the step's scale and

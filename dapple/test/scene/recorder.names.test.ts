@@ -11,7 +11,7 @@ import type { Drawing, View } from "../../src/core/tea.js";
 import type { TextMeasurer } from "../../src/core/text/measure.js";
 import { openTextMeasurer } from "../../src/device/open.js";
 import type { SceneNode } from "../../src/scene/nodes.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 
 let text: TextMeasurer | undefined;

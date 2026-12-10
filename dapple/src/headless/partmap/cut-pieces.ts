@@ -12,6 +12,7 @@ import { dataModule } from "./data-module.js";
 import type { PartRecord, RigRecord } from "./data-module.js";
 import { checkPalette, parseLabels, rigOrder } from "./labels.js";
 import type { Label } from "./labels.js";
+import { JOINT_REACH, jointOf } from "./joints.js";
 import { absorbSpecks, classify, components, rgbAt, settleSeams } from "./pixels.js";
 import type { Grid } from "./pixels.js";
 import { imageSilhouette, overlap } from "./silhouette.js";
@@ -53,8 +54,6 @@ const DEFAULT_MIN_AREA = 40;
 const OUTLINE_TOLERANCE = 1.5;
 /** Loops enclosing fewer pixels than this stay as pixel-edge lines: a fit within the tolerance would round them away. */
 const SMALL_LOOP = 16;
-/** A part pixel this close (Manhattan distance) to its parent's pixels is on the joint. */
-const JOINT_REACH = 2;
 
 interface Box {
   readonly x: number;
@@ -194,45 +193,19 @@ function pieceImage(...args: [rgba: Uint8ClampedArray, input: { pixels: readonly
   return canvas.encodeSync("png");
 }
 
-/** Middle of the part's pixels that lie within JOINT_REACH of the parent's pixels, or undefined when none do. */
-function jointPivot(...args: [cls: Int16Array, input: { grid: Grid; parent: number; pixels: readonly number[] }]): Vec2 | undefined {
-  const [cls, { grid, parent, pixels }] = args;
-  let sx = 0, sy = 0, n = 0;
-  for (const i of pixels) {
-    const x = i % grid.w, y = Math.floor(i / grid.w);
-    if (touches(cls, { grid, x, y, parent })) {
-      sx += x + 0.5;
-      sy += y + 0.5;
-      n++;
-    }
-  }
-  return n === 0 ? undefined : [round(sx / n, 1), round(sy / n, 1)];
-}
-
-function touches(...args: [cls: Int16Array, input: { grid: Grid; x: number; y: number; parent: number }]): boolean {
-  const [cls, { grid, x, y, parent }] = args;
-  for (let dy = -JOINT_REACH; dy <= JOINT_REACH; dy++) {
-    for (let dx = Math.abs(dy) - JOINT_REACH; dx <= JOINT_REACH - Math.abs(dy); dx++) {
-      const nx = x + dx, ny = y + dy;
-      if (nx >= 0 && ny >= 0 && nx < grid.w && ny < grid.h && cls[ny * grid.w + nx] === parent) return true;
-    }
-  }
-  return false;
-}
-
-/** Parts' pivots in rig order; the root turns about the middle of its own pixels. */
+/** Parts' pivots and joint widths in rig order; the root turns about the middle of its own pixels (width 0). */
 function buildRig(...args: [order: readonly Label[], input: { labels: readonly Label[]; cls: Int16Array; grid: Grid; pixelsOf: readonly (readonly number[])[] }]): RigRecord[] {
   const [order, { labels, cls, grid, pixelsOf }] = args;
   return order.map((l) => {
     const part = labels.indexOf(l), pixels = pixelsOf[part] ?? [];
     if (l.parent === undefined) {
       const [mx, my] = jointMean(pixels, grid.w);
-      return { id: l.id, parent: null, pivot: [round(mx, 1), round(my, 1)] };
+      return { id: l.id, parent: null, pivot: [round(mx, 1), round(my, 1)], width: 0 };
     }
     const parent = labels.findIndex((p) => p.id === l.parent);
-    const pivot = jointPivot(cls, { grid, parent, pixels });
-    if (pivot === undefined) throw new PartmapError({ detail: `"${l.id}" names "${l.parent}" as its parent but no pixel of "${l.id}" is within ${JOINT_REACH} px of "${l.parent}"; fix the parent or the map` });
-    return { id: l.id, parent: l.parent, pivot };
+    const joint = jointOf(cls, { grid, parent, pixels });
+    if (joint === undefined) throw new PartmapError({ detail: `"${l.id}" names "${l.parent}" as its parent but no pixel of "${l.id}" is within ${JOINT_REACH} px of "${l.parent}"; fix the parent or the map` });
+    return { id: l.id, parent: l.parent, pivot: joint.pivot, width: joint.width };
   });
 }
 

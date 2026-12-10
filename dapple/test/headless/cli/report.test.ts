@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { reportRun } from "../../../src/headless/cli/report.js";
 import type { RunResult } from "../../../src/headless/recorder/frame-recorder.js";
 
-const base: RunResult = { transcriptPath: "out/transcript.md", framesRun: 120, imageCount: 4, errors: [], warnings: [], warnLines: [], errorLines: [], captures: [] };
+const base: RunResult = { transcriptPath: "out/transcript.md", framesRun: 120, imageCount: 4, errors: [], warnings: [], warnLines: [], warnSummary: [], errorLines: [], captures: [] };
 
 function report(result: RunResult): { lines: string[]; code: 0 | 1 } {
   const lines: string[] = [];

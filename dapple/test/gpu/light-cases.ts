@@ -10,7 +10,7 @@ import type { Pixels } from "../../src/gpu/renderer.js";
 import { GpuRenderer } from "../../src/gpu/renderer.js";
 import { SceneRecorder } from "../../src/scene/recorder/view.js";
 import { renderOnce, rgbaAt } from "./render.js";
-import { sceneOutline } from "../../src/scene/outline.js";
+import { sceneOutline } from "../../src/scene/outline/describe.js";
 
 const size = { width: 200, height: 120 };
 const CASTER: Material = { castsShadow: true };
@@ -392,7 +392,7 @@ export async function lightPeaks(handle: GpuHandle, t: TestContext): Promise<voi
       v.rect(0, 0, 200, 120, { fill: "#ffffff" }),
       v.light(c.light),
     ])).scene;
-    const line = sceneOutline(scene, handle.colors).split("\n").find((l) => l.includes(`light ${c.light.kind}`)) ?? "";
+    const line = sceneOutline(scene, { colors: handle.colors }).split("\n").find((l) => l.includes(`light ${c.light.kind}`)) ?? "";
     t.diagnostic(line.trim());
     assert.match(line, c.place);
     const m = /peak \+([\d.]+) .*, over ambient ([\d.]+) \(a white floor there: ([\d.]+) → ([\d.]+)\)$/.exec(line);

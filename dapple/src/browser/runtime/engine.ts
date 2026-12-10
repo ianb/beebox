@@ -16,7 +16,7 @@ import { gestureMsg, keyMsg, pointerMsg } from "../../core/input-msgs.js";
 import { SessionVoices } from "./voices.js";
 import { SoundPlayer } from "./sound-player.js";
 import type { TeaScriptEvent } from "../../headless/tea-events.js";
-import { BrowserUtil } from "./browser-util.js";
+import { BrowserUtil, onceLog } from "./browser-util.js";
 import type { TextMeasure } from "../../core/text/measure.js";
 import { ActivityReporter, streamWithActivity } from "../../core/activity.js";
 import { initialParams, sanitizeParamChange } from "../param-validate.js";
@@ -92,7 +92,7 @@ export class Runtime {
     this.#params = initialParams(this.#decl, this.#overrides);
     this.#onFrame = deps.onFrame;
     this.#player = deps.module.sound === undefined ? undefined : new SoundPlayer((message) => console.info(message));
-    this.#onLog = deps.onLog;
+    this.#onLog = onceLog(deps.onLog);
     this.#onEvent = streamWithActivity({ onEvent: deps.onEvent, reporter: new ActivityReporter(deps.module.activity, (m) => console.warn(m)), model: () => this.#model });
     this.#onError = deps.onError;
     this.#onPlace = deps.onPlace;
@@ -143,7 +143,7 @@ export class Runtime {
 
   #makeUtil(): BrowserUtil<ParamsDecl> {
     const text = (): TextMeasure => this.#surface.textMeasure;
-    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), onHandled: (name) => this.#handledNames.push(name), text });
+    return new BrowserUtil({ random: new SeededRandom(this.#seed), getParams: () => this.#params, today: this.#today, log: (args) => this.#recordLog(args), warn: (...[key, message]) => this.#recordLog([`warning: ${key}: ${message}`], { level: "warn", once: key }), onHandled: (name) => this.#handledNames.push(name), text });
   }
 
   /** A web font finished loading: forget measured text widths, then redraw. */
@@ -400,6 +400,6 @@ export class Runtime {
 
   #recordLog(...[args, at]: [readonly unknown[], LogAt?]): void {
     const message = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a))).join(" ");
-    this.#onLog({ frame: at?.frame ?? this.#frame, message, ...(at?.level === undefined ? {} : { level: at.level }) });
+    this.#onLog({ message, ...at, frame: at?.frame ?? this.#frame });
   }
 }

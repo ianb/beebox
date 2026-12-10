@@ -513,6 +513,13 @@ export const CASES: readonly DevLoopCase[] = [
     draw: (v) => v.line(5, 5, 70, 50, { stroke: "rgba(0,0,0,0.03)", weight: 3, brush: "pencil", gesture: { faint: true } }),
   },
   {
+    id: "corner-miss-brushed",
+    mistake: "none: a brushed mark whose box crosses the canvas corner while the mark itself misses it (no pixel of it is measured, so it is not faint)",
+    channel: "none",
+    names: [],
+    draw: (v) => v.line(-40, 25, 25, -40, { stroke: "#000", weight: 4, brush: "marker" }),
+  },
+  {
     id: "dotting",
     mistake: "a scene painted in dabs shorter than 1.5 of their width, on every frame (the warning comes once per run)",
     channel: "warning",

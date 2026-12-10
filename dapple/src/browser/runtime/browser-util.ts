@@ -3,6 +3,7 @@
 // byte-for-byte headless), a live view of the resolved param values, the
 // figure's date (`u.today`), and `log`.
 // No drawing surface — `update` cannot paint, exactly as in the headless runtime.
+import type { RuntimeLog } from "./engine-types.js";
 import { scaleNote } from "../../core/sound/notes.js";
 import type { ScaleName } from "../../core/sound/notes.js";
 import { recordOf } from "../../core/records.js";
@@ -17,6 +18,7 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
   #random: SeededRandom;
   #getParams: () => ParamValues<D>;
   #log: (args: readonly unknown[]) => void;
+  #warn: (...a: [key: string, message: string]) => void;
   #onHandled: (name: string) => void;
   #text: () => TextMeasure;
   readonly today: string;
@@ -26,6 +28,8 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     getParams: () => ParamValues<D>;
     today: string;
     log: (args: readonly unknown[]) => void;
+    /** Where a warning goes: the host, which gives each key once. */
+    warn: (...a: [key: string, message: string]) => void;
     onHandled: (name: string) => void;
     /** The view's text measuring (the view is made after this Util). */
     text: () => TextMeasure;
@@ -35,6 +39,7 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#log = deps.log;
+    this.#warn = deps.warn;
     this.#onHandled = deps.onHandled;
   }
 
@@ -63,6 +68,10 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
     this.#log(args);
   }
 
+  warn(key: string, message: string): void {
+    this.#warn(key, message);
+  }
+
   record<K extends string, V>(keys: readonly K[], value: (key: K) => V): Record<K, V> {
     return recordOf(keys, value);
   }
@@ -84,4 +93,16 @@ export class BrowserUtil<D extends ParamsDecl> implements Util<D> {
   scaleNote(step: number, options?: { root?: string; scale?: ScaleName }): string {
     return scaleNote(step, options);
   }
+}
+
+/** `sink`, hearing a line that carries a `once` key (a warning raised every frame) the first time only. */
+export function onceLog(sink: (entry: RuntimeLog) => void): (entry: RuntimeLog) => void {
+  const seen = new Set<string>();
+  return (entry) => {
+    if (entry.once !== undefined) {
+      if (seen.has(entry.once)) return;
+      seen.add(entry.once);
+    }
+    sink(entry);
+  };
 }

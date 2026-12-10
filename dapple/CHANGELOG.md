@@ -3,6 +3,44 @@
 `@ianb/dapple` is EXPERIMENTAL: the API moves as agent exercises teach
 us more. Every change lands here — hand-written and terse.
 
+## Unreleased
+
+- **`--scene` outlines are complete, with source lines.** A line now holds
+  stroke weight (and cap, join, miter limit, dash when not the default), a
+  polygon's or path's first points with a hash of all of them, a line's
+  endpoints, gradient stops, a text's box and where its first line starts,
+  and effect and material values, so a change to any of them shows in
+  `diff -u` of two outlines (a stroke weight 5 to 9 used to be invisible).
+  Each node's line ends with `  @file.ts:42`, the sketch line that made it;
+  `--no-scene-lines` leaves those out, so a diff after an edit that shifts
+  lines shows only the drawing. Hashes cover the exact data (a point moved
+  by 0.001 shows), raster content, text line positions, a directional light's
+  direction and a non-default paper are printed. `sceneOutline(scene, { colors, sites })`
+  replaces `sceneOutline(scene, colors)`.
+- **`u.warn` and `v.warn`.** A sketch raises its own warning with
+  `u.warn(key, message)` in `update` or `v.warn(key, message)` in `draw`
+  (`console` is a type error in a sketch, and `u.log`/`v.log` carry no source
+  line and force a frame capture). Headless: one `warn:` line per key and call
+  line with the sketch's `file:line`, counted and failing `examples check`,
+  forcing no capture; the closing summary and the transcript's last lines list
+  each with its frames (`prob-sum: frames 12–40, 29 frames`), and
+  `RunResult.warnSummary` holds them. In a browser: one `console.warn` per key.
+  The docs no longer say `console.warn` reaches a sketch's transcript.
+- **Select params are toggle buttons.** A `select` param is a row of toggle
+  buttons, one per option, with native radios underneath. In the generated
+  panel (DOM and React) the row wraps when long; placed over the canvas with
+  `v.control` it fills the box, and the headless stand-in draws the same
+  buttons. Size such a box to fit every option.
+- **Help everywhere.** `cli --help`, `cli help <command>` and
+  `cli <command> --help` (or `-h`) print each command's usage, what it does
+  and its options, from one table the CLI dispatches through; the build
+  scripts answer `--help` too. A test runs `--help` on every command and
+  every package script.
+- **`cli partmap` rigs record joint widths.** Each `RIG` piece has `width`:
+  the limb's width where it meets its parent (0 for the root), to size a
+  round tab drawn at the pivot. This was the last step of the silhouette
+  puppet prototype (`rig.py`) that `cli partmap` did not cover.
+
 ## 0.2.0
 
 - **American spelling.** Docs, facts, examples and messages say color,

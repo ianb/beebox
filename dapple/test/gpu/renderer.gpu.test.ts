@@ -113,7 +113,7 @@ test("runs a scene-View sketch, renders only captured frames, and repeats exactl
   assert.match(transcript, /^\*\*\[frame 1]\*\* log: t 2$/m);
   assert.match(transcript, /^\*\*\[frame 4]\*\* param: speed → 2$/m);
   assert.match(transcript, /^### frame 4\n!\[frame 4]\(frame-0004\.png\)/m);
-  assert.match(transcript, /group opacity 1 blend normal effects glow\n {4}circle/);
+  assert.match(transcript, /group opacity 1 blend normal effects glow={"blur":4,"color":"#ffd166"} {2}@scene-sketch\.ts:\d+\n {4}circle/);
   // `--timing`: the renderer's counts under each captured frame; the cached brush expansion is reused on frame 1.
   assert.match(transcript, /### frame 0\n.*\n\n\*\*\[frame 0]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 1, cache hits 0\)/);
   assert.match(transcript, /### frame 1\n.*\n\n\*\*\[frame 1]\*\* log: render: passes \d+, .*brushed strokes 1 \(expanded 0, cache hits 1\)/);

@@ -1,4 +1,4 @@
-// A map that pans by the scroll wheel and zooms by a pinch (docs/input-messages.md):
+// A map that pans by dragging or the scroll wheel and zooms by a pinch (docs/input-messages.md):
 //
 //   - `export const gestures` takes the wheel and pinch. In a page the pinch
 //     always reaches the figure; the wheel only after a click on it, so the
@@ -7,8 +7,9 @@
 //     left) and `zoom`. A wheel moves it by `dx`, `dy` canvas pixels; a pinch
 //     scales `zoom` about the pinch's point, keeping the world point under it
 //     still. Both clamp, so the map's edges stay in view.
-//   - a click on the park (named `park`) marks it; a cancelled release does
-//     not count as a click.
+//   - a drag pans: each move shifts the camera by the pointer's movement.
+//   - a click on the park (named `park`) marks it; a press that moved (a drag)
+//     or a cancelled release does not count as a click.
 //
 // The events file pans with `wheel` lines, zooms with a `pinch` aimed at the
 // park by `"target"`, then clicks it.
@@ -16,7 +17,10 @@ import type { DeepReadonly, GesturesDecl, Msg, PointerMsg, RootDrawing, Util, Vi
 
 export const canvas = { width: 480, height: 320 };
 
-export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Scroll to move, pinch to zoom" };
+export const gestures: GesturesDecl = { use: ["wheel", "pinch"], hint: "Drag or scroll to move, pinch to zoom" };
+
+/** A press that moves farther than this, in canvas pixels, is a drag, not a click. */
+const CLICK_SLOP = 4;
 
 /** The map's size in world units. */
 const WORLD = { w: 1200, h: 800 } as const;
@@ -34,6 +38,8 @@ export interface Model {
   picked: boolean;
   /** A press began on the park and has not been released: its release is a click. */
   pressing: boolean;
+  /** A press that has not been released: where the pointer was last, and how far it has moved in all. */
+  drag: { x: number; y: number; moved: number } | null;
 }
 
 /** The camera kept so the canvas never shows past the map's edges (centered when the map is smaller than the view). */
@@ -45,24 +51,41 @@ function clamp(m: Model): Model {
 }
 
 export function init(): Model {
-  return clamp({ x: 300, y: 150, zoom: 1, picked: false, pressing: false });
+  return clamp({ x: 300, y: 150, zoom: 1, picked: false, pressing: false, drag: null });
 }
 
 /**
- * A click on the park marks it: a press that began on the park and is
- * released on it. A release the browser took (`cancelled`) is not a click.
+ * A press starts a drag; each move pans by the pointer's movement. A click on
+ * the park marks it: a press that began on the park and is released on it
+ * without moving. A release the browser took (`cancelled`) is not a click.
  */
 function onPointer(model: DeepReadonly<Model>, msg: PointerMsg, u: Util): Model {
-  if (msg.phase === "down") {
-    const onPark = msg.targets.includes("park");
-    if (onPark) u.handled("press-park");
-    return onPark === model.pressing ? model : { ...model, pressing: onPark };
+  switch (msg.phase) {
+    case "down": {
+      const onPark = msg.targets.includes("park");
+      u.handled(onPark ? "press-park" : "grab");
+      return { ...model, pressing: onPark, drag: { x: msg.x, y: msg.y, moved: 0 } };
+    }
+    case "move": {
+      if (model.drag === null) return model;
+      const dx = msg.x - model.drag.x, dy = msg.y - model.drag.y;
+      u.handled("drag");
+      const drag = { x: msg.x, y: msg.y, moved: model.drag.moved + Math.hypot(dx, dy) };
+      return clamp({ ...model, x: model.x - dx / model.zoom, y: model.y - dy / model.zoom, drag });
+    }
+    case "up": {
+      const clicked = model.pressing && model.drag !== null && model.drag.moved <= CLICK_SLOP && msg.cancelled !== true && msg.targets.includes("park");
+      const released = { ...model, pressing: false, drag: null };
+      if (!clicked) {
+        if (model.drag !== null) u.handled("release");
+        return released;
+      }
+      u.handled("pick-park");
+      return { ...released, picked: !model.picked };
+    }
+    case "leave":
+      return model.drag === null ? model : { ...model, pressing: false, drag: null };
   }
-  if (msg.phase !== "up" || !model.pressing) return model;
-  const released = { ...model, pressing: false };
-  if (msg.cancelled === true || !msg.targets.includes("park")) return released;
-  u.handled("pick-park");
-  return { ...released, picked: !model.picked };
 }
 
 export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
@@ -90,6 +113,7 @@ export function update(model: DeepReadonly<Model>, msg: Msg, u: Util): Model {
 }
 
 export function draw(v: View, model: DeepReadonly<Model>): RootDrawing {
+  v.cursor(model.drag === null ? "grab" : "grabbing");
   // Drawn under the camera each frame, not as one picture: a picture this large, scaled, is drawn again at each zoom step.
   return [
     v.background("#e2e8f0"),

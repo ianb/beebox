@@ -15,12 +15,16 @@ export interface RuntimeLog {
   message: string;
   /** A warning (the default sink writes it with `console.warn`); a plain log line when absent. */
   level?: "warn";
+  /** A key given to a warning raised on every frame: only its first line reaches the sink. */
+  once?: string;
 }
 
 /** Where a surface's log line belongs: the simulation frame it came from (default: the current one), and a warning's level. */
 export interface LogAt {
   readonly frame?: number;
   readonly level?: "warn";
+  /** A key: the runtime gives a line with the same key once. */
+  readonly once?: string;
 }
 
 /** The runtime's frame-tagged log, as a surface writes to it. */

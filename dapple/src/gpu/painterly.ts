@@ -5,6 +5,7 @@
 import type { Effects } from "../core/tea.js";
 import type { ColorParser, Rgba } from "../scene/colors.js";
 import { det } from "../scene/mat.js";
+import { DEFAULT_PAPER } from "../scene/nodes.js";
 import type { Mat, PaperSettings } from "../scene/nodes.js";
 import type { Sigma } from "./effects.js";
 import type { Frame } from "./frame.js";
@@ -45,7 +46,6 @@ const WIDE = 14;
 /** Hatching line spacing when unset, in the group's units. */
 const HATCH_SPACING = 6;
 type Pipe = "wash" | "wideX" | "wideY" | "hatch" | "paperFx";
-const DEFAULT_PAPER: PaperSettings = { scale: 3, contrast: 0.7, seed: 1 };
 const times = (s: Sigma, k: number): Sigma => ({ x: s.x * k, y: s.y * k });
 
 /** The painterly part of `effects`, or undefined when it has none. `scale` is device pixels per local unit along each axis. */

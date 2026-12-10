@@ -283,6 +283,12 @@ export interface Util<D extends ParamsDecl = ParamsDecl> {
   /** Frame-tagged log line into the transcript. */
   log(...args: readonly unknown[]): void;
   /**
+   * Raise a warning: headless, one `warn:` line per `key` and call line with the sketch's `file:line`, counted in the
+   * run's closing summary with the frames it fired on (a frame capture is not forced); in a browser, `console.warn` once.
+   * Call it every frame the condition holds; it never changes the model or the drawing.
+   */
+  warn(key: string, message: string): void;
+  /**
    * Acknowledge that this dispatch engaged with a name — the input's engagement
    * verdict in the transcript. Callable multiple times per dispatch; names
    * accumulate (joined by ", "). Distinct from both "code ran" and "state
@@ -432,11 +438,13 @@ export interface View {
   /** With `run --outline`, a labelled box drawn over the frame (e.g. a hit area); otherwise nothing. */
   debugBox(label: string, x: number, y: number, w: number, h: number): DrawingNode;
   log(...args: readonly unknown[]): void;
+  /** As `u.warn`: a warning with the sketch's line, once per `key` and line, counted with its frames. */
+  warn(key: string, message: string): void;
   snapshot(label?: string): void;
 }
 
 /** What a still's `draw` gets: `View` without the calls a still cannot make (they are refused at run time too). */
-export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "snapshot" | "cursor" | "text" | "textWidth" | "textBounds">;
+export type StillView = Omit<View, "control" | "popup" | "buttons" | "still" | "log" | "warn" | "snapshot" | "cursor" | "text" | "textWidth" | "textBounds">;
 
 /**
  * One still: a part of the scene that depends on nothing. `width` × `height`

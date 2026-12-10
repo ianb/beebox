@@ -24,6 +24,8 @@ export interface RunResult {
   warnLines: string[];
   /** Every `error` log line of the transcript (the sketch's `console.error`), in order, as `frame N: message`. */
   errorLines: string[];
+  /** One line per `u.warn`/`v.warn` warning: its key, the frames it fired on and how many, and its line (also the last lines of the transcript). */
+  warnSummary: string[];
   /** One per captured frame, in order: its snapshot labels and its image file in `outDir`, `unchanged` when it reuses an earlier frame's file. */
   captures: CapturedFrame[];
 }
@@ -81,6 +83,7 @@ export class FrameRecorder implements SketchHost {
   #lastFile: string | undefined;
   #errors: string[] = [];
   #costWarnings: string[] = [];
+  #sketchWarnings = new Map<string, { key: string; at: string; first: number; last: number; count: number }>();
 
   constructor(deps: RecorderDeps) {
     this.#deps = deps;
@@ -91,6 +94,28 @@ export class FrameRecorder implements SketchHost {
   recordLog(entry: { level: LogLevel; message: string; quiet?: boolean }): void {
     this.#entries.push({ kind: "log", frame: this.#currentFrame, level: entry.level, message: entry.message });
     if (entry.quiet !== true) this.#frameHadLog = true;
+  }
+
+  /** A `u.warn`/`v.warn` call: the first one for its key and line (any column) is a `warn:` line that does not make the frame captured; every one counts its frame. */
+  recordSketchWarning(entry: { key: string; at: string; message: string }): void {
+    // One identity, whichever of `u.warn` and `v.warn` raised it: the key and the sketch's file and line (not its column).
+    const id = `${entry.key}${entry.at.replace(/:\d+\)$/u, ")")}`;
+    const seen = this.#sketchWarnings.get(id);
+    if (seen === undefined) {
+      this.recordLog({ level: "warn", message: entry.message, quiet: true });
+      this.#sketchWarnings.set(id, { key: entry.key, at: entry.at, first: this.#currentFrame, last: this.#currentFrame, count: 1 });
+    } else if (seen.last !== this.#currentFrame) {
+      seen.last = this.#currentFrame;
+      seen.count++;
+    }
+  }
+
+  /** The warnings the sketch raised, each with the frames it fired on: `prob-sum: frames 12–40, 29 frames (at sketch.ts:12:5)`. */
+  sketchWarningSummary(): string[] {
+    return [...this.#sketchWarnings.values()].map((w) => {
+      const span = w.first === w.last ? `frame ${w.first}` : `frames ${w.first}–${w.last}`;
+      return `${w.key}: ${span}, ${w.count} ${w.count === 1 ? "frame" : "frames"}${w.at}`;
+    });
   }
 
   requestSnapshot(label: string | undefined): void {
@@ -242,6 +267,7 @@ export class FrameRecorder implements SketchHost {
       errors: [...this.#errors],
       warnings: [...this.#costWarnings],
       warnLines: lines("warn"),
+      warnSummary: this.sketchWarningSummary(),
       errorLines: lines("error"),
       captures: this.#entries.flatMap((e) => (e.kind === "image" ? [{ frame: e.frame, labels: [...e.labels], file: e.file, unchanged: e.unchanged }] : [])),
     };

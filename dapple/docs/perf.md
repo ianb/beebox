@@ -57,7 +57,7 @@ JavaScript time by function (self and total).
 `--date YYYY-MM-DD` sets `u.today` (default `2026-01-01`).
 
 ```
-pnpm --dir dapple run cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
+pnpm cli perf test/gpu/perf-map/sketch-tea.ts --script test/gpu/perf-map/steps.json
 ```
 
 `--script steps.json` is `{ "steps": [...] }`, in canvas pixels, each
@@ -111,7 +111,15 @@ return [
 - `run --scene` writes each captured frame's drawing into the transcript as an
   indented outline, with picture versions and each light's peak;
   `--scene first` writes only the first frame's. Use it to check what `draw`
-  returned: what is inside which group, and in what order.
+  returned: what is inside which group, and in what order. A line holds what
+  changes pixels: stroke weight (and cap, join or dash when not the default),
+  a polygon's or path's first points and a hash of all of them, a line's
+  endpoints, gradient stops, a text's position and where its first line
+  starts, effects and material values. Each line ends with
+  `  @sketch-tea.ts:42`, the sketch line that made it. `diff -u` of two
+  outlines is the code-side complement to `cli diff`'s image: it names the
+  node and the line that changed. A line inserted above shifts every `@` line
+  below it, so for a diff add `--no-scene-lines`, which leaves them out.
 - `run --outline` draws over every captured frame the box of each placed
   picture (magenta, labelled with its key), each clip region (cyan), and each
   `v.debugBox(label, x, y, w, h)` the drawing returns (yellow; e.g. its hit

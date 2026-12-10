@@ -104,6 +104,6 @@ Theme the cards and buttons with CSS variables: `--dapple-card-paper`,
 `--dapple-card-shadow`, `--dapple-card-radius`, `--dapple-card-font`,
 `--dapple-button-paper`, `--dapple-button-ink`, `--dapple-button-pressed`.
 
-Example: [`map-cards`](../src/examples/map-cards-tea.ts) — a pannable
-town whose places open Markdown cards with a link and a `#msg:` link to
-the next place, and zoom buttons with a toggle.
+Example: [`town-map`](../src/examples/town-map-tea.ts) — a town map
+that pans and zooms, whose landmarks open Markdown cards with a link and
+a `#msg:` link to the next landmark, and zoom buttons with a toggle.

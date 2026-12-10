@@ -10,6 +10,7 @@ import { scaleNote } from "../core/sound/notes.js";
 import type { ScaleName } from "../core/sound/notes.js";
 import type { ParamsDecl, ParamValues, Util } from "../core/tea.js";
 import { SketchUsageError } from "./errors.js";
+import { atSketchLine } from "../scene/call-site.js";
 
 /** Text measured as the run's `draw` measures it, for `u.textWidth` and `u.textBounds`. */
 export interface UtilText {
@@ -22,15 +23,17 @@ export class TeaUtil<D extends ParamsDecl> implements Util<D> {
   readonly #getParams: () => ParamValues<D>;
   readonly #onHandled: (name: string) => void;
   readonly #log: (message: readonly unknown[]) => void;
+  readonly #warn: (...a: [key: string, message: string, at: string]) => void;
   readonly #text: UtilText;
   readonly today: string;
 
-  constructor(deps: { random: SeededRandom; getParams: () => ParamValues<D>; today: string; onHandled: (name: string) => void; log: (args: readonly unknown[]) => void; text: UtilText }) {
+  constructor(deps: { random: SeededRandom; getParams: () => ParamValues<D>; today: string; onHandled: (name: string) => void; log: (args: readonly unknown[]) => void; warn: (...a: [key: string, message: string, at: string]) => void; text: UtilText }) {
     this.today = deps.today;
     this.#random = deps.random;
     this.#getParams = deps.getParams;
     this.#onHandled = deps.onHandled;
     this.#log = deps.log;
+    this.#warn = deps.warn;
     this.#text = deps.text;
   }
 
@@ -56,6 +59,10 @@ export class TeaUtil<D extends ParamsDecl> implements Util<D> {
 
   log(...args: readonly unknown[]): void {
     this.#log(args);
+  }
+
+  warn(key: string, message: string): void {
+    this.#warn(key, message, atSketchLine());
   }
 
   record<K extends string, V>(keys: readonly K[], value: (key: K) => V): Record<K, V> {

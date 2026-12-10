@@ -71,7 +71,7 @@ else document.addEventListener("dapple-figure-ready", (e) => use(e.detail), { on
 
 ## Log and layout
 
-A figure's log (`v.log` and warnings) goes to the browser
+A figure's log (`v.log`, `u.warn`/`v.warn` and warnings) goes to the browser
 console as `[dapple] frame N: …`. The figure shrinks to fit a narrow column; the
 canvas keeps its aspect ratio and pointer input stays accurate.
 

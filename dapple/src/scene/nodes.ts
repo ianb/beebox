@@ -25,6 +25,8 @@ export interface PaperSettings {
   readonly contrast: number;
   readonly seed: number;
 }
+/** The paper a scene is on when nothing sets one. */
+export const DEFAULT_PAPER: PaperSettings = { scale: 3, contrast: 0.7, seed: 1 };
 
 /** A brushed stroke: the brush, the gesture, its blends and the paper of its scope (R9). */
 export interface BrushStroke {

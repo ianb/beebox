@@ -16,6 +16,7 @@ import type { ColorParser } from "../../scene/colors.js";
 import { CostWatch, GpuRenderer, TileRetries } from "../../gpu/renderer.js";
 import type { Pixels } from "../../gpu/renderer.js";
 import { SceneRecorder } from "../../scene/recorder/view.js";
+import type { NoteSink } from "../../scene/recorder/notes/record.js";
 import type { Scene } from "../../scene/nodes.js";
 import type { GpuHandle } from "../../device/open.js";
 import type { GpuLease, LeaseGpu } from "./shared-gpu.js";
@@ -147,7 +148,9 @@ export class SceneSurface implements DrawSurface {
     if (ctx === null) throw new SketchMountError({ detail: "the canvas gave no WebGPU context (it may already have another context)" });
     this.#context = ctx;
     OWNERS.set(d.canvas, this);
-    this.#recorder = new SceneRecorder(d.size, { text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }), ...(d.stills === undefined ? {} : { stills: d.stills }), ...(d.stillImages === undefined ? {} : { stillImages: d.stillImages }) });
+    // `v.warn` reaches the console as it is called, once per key (the engine), whichever redraw (hit test, paused) made it.
+    const onNote: NoteSink = (note) => note.sketch !== undefined && this.#log([`warning: ${note.message}`], { level: "warn", once: note.sketch.key });
+    this.#recorder = new SceneRecorder(d.size, { onNote, text: d.text, colors: d.colors, seed: d.seed, params: { decl: d.decl, values: () => this.#params }, ...(d.images === undefined ? {} : { images: d.images }), ...(d.stills === undefined ? {} : { stills: d.stills }), ...(d.stillImages === undefined ? {} : { stillImages: d.stillImages }) });
     this.#under = new UnderScenes({ images: d.stillImages, onUnder: d.onUnder });
     this.textMeasure = {
       width: (content, options) => d.text.width(content, options),
@@ -201,7 +204,7 @@ export class SceneSurface implements DrawSurface {
     this.records++;
     this.#costs.recorded(rec.pictures);
     for (const line of rec.logs) this.#log([line]);
-    for (const w of rec.warnings) this.#log([`warning: ${w}`]);
+    for (const w of rec.warnings) this.#log([`warning: ${w}`], { frame: this.#frameNow(), level: "warn" });
     if (rec.cursor !== undefined && this.#d.canvas.style.cursor !== rec.cursor) this.#d.canvas.style.cursor = rec.cursor;
     this.#kept = rec;
     this.#htmlFor.set(shown, rec.html);

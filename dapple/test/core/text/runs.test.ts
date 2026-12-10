@@ -51,7 +51,7 @@ test("runs that a text cannot draw throw, naming the call", () => {
   const m = measurer();
   const where = { transform: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, pixelRatio: 1, canvas: { width: 100, height: 100 } };
   const bounds: UtilText["bounds"] = (...[content, box, options]) => m.place(content, { box, options: options ?? {}, where }).bounds;
-  const u = new TeaUtil({ random: new SeededRandom(1), getParams: () => ({}), today: "2026-01-01", onHandled: () => {}, log: () => {}, text: { width: m.width.bind(m), bounds } });
+  const u = new TeaUtil({ random: new SeededRandom(1), getParams: () => ({}), today: "2026-01-01", onHandled: () => {}, log: () => {}, warn: () => {}, text: { width: m.width.bind(m), bounds } });
   v.record((view) => {
     assert.throws(() => view.textBounds(["a", "b\nc"], { x: 0, y: 0 }), /v\.textBounds: runs are one line/);
     assert.throws(() => view.textBounds(WATER, { x: 0, y: 0, w: 50 }, { wrap: true }), /v\.textBounds: runs are one line and do not wrap/);

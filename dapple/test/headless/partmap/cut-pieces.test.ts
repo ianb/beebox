@@ -56,7 +56,7 @@ const BODY_ARM: Labels = { body: { color: "#0000ff" }, arm: { color: "#ff0000" }
 
 interface Data {
   PARTS: Record<string, { path: PathCommand[]; color: string; box: { x: number; y: number; w: number; h: number }; area: number }>;
-  RIG?: { id: string; parent: string | null; pivot: [number, number] }[];
+  RIG?: { id: string; parent: string | null; pivot: [number, number]; width: number }[];
 }
 const load = async (m: Made): Promise<Data> => {
   const data: Data = await import(pathToFileURL(join(m.dir, "out", "partmap-data.ts")).href);
@@ -101,6 +101,9 @@ test("a two-part figure: pieces, colors, and a pivot at the joint when the arm n
   const arm = data.RIG?.find((p) => p.id === "arm");
   assert.equal(arm?.parent, "body");
   assert.ok(Math.abs((arm?.pivot[0] ?? 0) - 141) <= 1 && Math.abs((arm?.pivot[1] ?? 0) - 80) <= 1, `pivot ${JSON.stringify(arm?.pivot)}`);
+  // The arm is 20 px tall where it meets the body, so its joint band is 20 px long.
+  assert.ok(Math.abs((arm?.width ?? 0) - 20) <= 1.5, `width ${String(arm?.width)}`);
+  assert.equal(data.RIG?.find((p) => p.id === "body")?.width, 0, "the root has no joint");
   assert.deepEqual(data.RIG?.map((p) => p.id), ["body", "arm"]);
   assert.equal(data.RIG?.[0]?.parent, null);
   const piece = await loadImage(join(m.dir, "out", "piece-arm.png"));

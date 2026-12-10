@@ -28,8 +28,8 @@ export interface MeasuredMark {
   readonly center?: readonly [number, number] | undefined;
 }
 
-/** The center of the box around `geom`'s drawn outline under `matrix` (a path's trailing `move` draws nothing and is left out). */
-export function markCenter(geom: Geom, matrix: Mat): [number, number] {
+/** The box around `geom`'s drawn outline under `matrix` as [x0, y0, x1, y1] (a path's trailing `move` draws nothing and is left out); undefined when it draws no outline. */
+export function markBox(geom: Geom, matrix: Mat): [number, number, number, number] | undefined {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   // Flattened fine enough for the coordinates the warning prints.
   for (const poly of polylines(geom, Math.max(1, maxScale(matrix)))) {
@@ -41,7 +41,13 @@ export function markCenter(geom: Geom, matrix: Mat): [number, number] {
       y1 = Math.max(y1, y);
     }
   }
-  return x0 <= x1 ? [(x0 + x1) / 2, (y0 + y1) / 2] : [Number.NaN, Number.NaN];
+  return x0 <= x1 ? [x0, y0, x1, y1] : undefined;
+}
+
+/** The center of the box around `geom`'s drawn outline under `matrix`. */
+export function markCenter(geom: Geom, matrix: Mat): [number, number] {
+  const b = markBox(geom, matrix);
+  return b === undefined ? [Number.NaN, Number.NaN] : [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 }
 
 /** `line in picture "tuft" [1], centered at (12,30) in the picture's coordinates`: the call, and where its mark is. */

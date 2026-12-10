@@ -9,7 +9,7 @@
 import { SketchUsageError } from "../../core/errors.js";
 import type { Picture, PlaceOptions, StillDecl, StillsDecl, Vec2, View } from "../../core/tea.js";
 import type { PictureVersion, PlaceNode, SceneNode } from "../nodes.js";
-import { DEFAULT_PAPER } from "./brush-style.js";
+import { DEFAULT_PAPER } from "../nodes.js";
 import { recordPicture } from "./picture-calls.js";
 import { holdsUnder } from "../stills/under-shape.js";
 import type { PictureScope } from "./picture-calls.js";

@@ -4,7 +4,7 @@
 // renderer becomes a `GpuRenderError` naming the path (the innermost node,
 // where it was raised), with the original as its cause.
 import type { SceneNode } from "../scene/nodes.js";
-import { nodeName } from "../scene/outline.js";
+import { nodeName } from "../scene/outline/describe.js";
 import { GpuRenderError, UnsupportedCallError } from "../scene/errors.js";
 
 /** `error`, raised while lowering the node at `path`, as a render error naming the path; undefined for an error that is not the renderer's or already names one. */

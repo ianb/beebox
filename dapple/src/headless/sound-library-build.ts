@@ -10,6 +10,9 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { LIBRARY_RATE, SAMPLES } from "../core/sound/library/catalog.js";
 import { encodeMuLaw } from "../core/sound/library/mulaw.js";
+import { exitWithHelp } from "./help.js";
+
+exitWithHelp("usage: pnpm run sounds:build\n\nRebuild src/core/sound/library/bundled.generated.ts from the Kenney sounds in sounds/kenney/. Needs ffmpeg on PATH.");
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const SOURCES = path.join(ROOT, "sounds/kenney");
