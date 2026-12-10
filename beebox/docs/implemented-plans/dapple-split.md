@@ -1,6 +1,6 @@
 ---
 title: "Rename the drawing library to dapple and break it out as its own repo"
-status: active
+status: implemented
 workstream: canvas-brushes
 issues: []
 ---
@@ -225,7 +225,7 @@ authored part is the migration.
   update commits only `dapple/UPSTREAM` (the tree is unchanged), and an
   unpushed commit is refused by name.
 
-### Track 5 — cutover
+### Track 5 — cutover (done)
 
 - **What:**
   1. Done in a scratch directory: `git filter-repo` keeping the library's
@@ -276,7 +276,7 @@ authored part is the migration.
   any script migration: `beebox/package.json` `files` does not ship
   `src/scripts/migrate/`.
 
-### Track 7 — examples and site in the dapple repository
+### Track 7 — examples and site in the dapple repository (done 2026-12-09)
 
 - **What:** the site and gallery plan is
   [dapple-site.subplan.md](dapple-site.subplan.md) (boxholder, 2026-12-09:

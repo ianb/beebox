@@ -37,7 +37,7 @@ const LINK = /]\(([^\s)]+)\)/g;
 const linked = (text: string, pattern: RegExp): string[] => [...text.matchAll(pattern)].map((m) => m[1] ?? "");
 const distinct = (names: readonly string[]): string[] => [...new Set(names)].toSorted();
 const read = (rel: string): string => fs.readFileSync(path.join(DAPPLE, rel), "utf8");
-const EXAMPLES = ["answer-box", "backdrop", "bounce", "brushes", "creature", "effects", "images", "lamps", "looks", "map-cards", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "scale", "shader", "sound"];
+const EXAMPLES = ["answer-box", "backdrop", "bounce", "brushes", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "scale", "shader", "sound", "town-map"];
 const produced = (): string[] => fs.readdirSync(path.join(DAPPLE, "docs")).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -".md".length));
 
 /** The dapple box docs, by box-docs file name. */
@@ -61,7 +61,7 @@ void test("the examples doc has a section for every example, in name order", asy
 // show which examples the docs link.
 void test("every example link in docs/ and README.md names an example that exists", async (t) => {
   const inDocs = distinct(produced().flatMap((n) => linked(read(`docs/${n}.md`), EXAMPLE_LINK)));
-  t.check(inDocs, ["answer-box", "backdrop", "bounce", "brushes", "creature", "effects", "images", "lamps", "looks", "map-cards", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "scale", "shader", "sound"]);
+  t.check(inDocs, ["answer-box", "backdrop", "bounce", "brushes", "creature", "effects", "images", "lamps", "looks", "motion", "night-room", "orbit", "paint", "paint-mixing", "pan-zoom", "pendulum", "scale", "shader", "sound", "town-map"]);
   t.check(distinct(linked(read("README.md"), EXAMPLE_LINK)).filter((n) => !EXAMPLES.includes(n)), []);
 });
 
