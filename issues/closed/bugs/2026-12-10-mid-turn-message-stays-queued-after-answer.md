@@ -6,7 +6,10 @@ labels: [chat, transcript, claude-code-upgrade]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main-checkout conversation, 2026-12-10
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-10):** c0c9e3560: history reads a queued_command attachment with hostsOwnTurn as the user entry at its place, so the echo retires the queued bubble and reloads show the message. Why the box's held queue reached a running turn was not investigated; the agent answers such a message in that turn, so nothing is lost.
 
 The person sends a message while the agent is working. The bubble shows
 "queued — waiting". The agent reads the message and answers it in the same
