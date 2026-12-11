@@ -26,3 +26,12 @@ Repro for both: a procedure with one agent step whose task needs more than
 20 turns, with `maxTurns: 100` beside `prompt`. Run `bbx validate`, then
 `bbx procedure run <name>`; line 8 of the output shows `maxTurns=20`, and
 the run ends with `error_max_turns` followed by "Procedure completed".
+
+## Status (2026-12-10)
+
+Fixed on `worktree-web-data-sources`: an unknown key in an agent entry is a
+validation error with a hint. A cut-off step still completes, by design (the
+procedure guides keep partial work and gate on a validate check); the log,
+the step line and the run card (`run.cut-off-at-turns`) now say so. Left
+open: steps, `run`, precheck and validate objects still drop unknown keys,
+and a Codex cut-off is not detected.

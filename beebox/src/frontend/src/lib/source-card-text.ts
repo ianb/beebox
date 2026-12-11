@@ -32,6 +32,7 @@ export function sourceNameOf(cardPath: string): string | null {
 export function statusLine(summary: Pick<SourceSummaryData, "status" | "statusReason">): string {
   const words = ((): string => {
     switch (summary.status) {
+      case "building": return "Being set up";
       case "active": return "Active";
       case "stopped": return "Stopped";
       case "finished": return "Finished";

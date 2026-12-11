@@ -7,7 +7,7 @@
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
-import { runSourceCreate, runSourceStop, type SourceCreateOptions } from "./create.js";
+import { runSourceCreate, runSourceStart, runSourceStop, type SourceCreateOptions } from "./create.js";
 import { runSourceDue, type SourceDueOptions } from "./due.js";
 import { runSourceMark } from "./mark.js";
 import { runSourceList, runSourceRecords, runSourceStatus, type SourceRecordsOptions } from "./read.js";
@@ -53,6 +53,8 @@ sourceCommand
   .option("--match <text>", "Only record changes whose data contains this text, case ignored; field=text tests one field (repeatable: any of)", collect, [])
   .option("--each", "Run the command once per change, with BBX_CHANGE_* and BBX_RECORD_<FIELD> in its environment")
   .option("--or-skip", "Exit 75 when there is nothing to pass, writing the reason to $BBX_DEFER_FILE when set")
+  .option("--dry-run", "Try the command: bbx notify prints and sends nothing, and the position is not kept. With nothing waiting, the latest matching change (or a stored record) is used")
+  .option("--after <seq>", "With --dry-run: pass the changes after this sequence number")
   .action((...[name, command, options]: [string, string[], SourceWatchOptions]) => finish((boxRoot) => runSourceWatch(boxRoot, { name, command, options, env: process.env })));
 
 sourceCommand
@@ -75,6 +77,11 @@ sourceCommand
   .option("--account <name>", "Whose login the source expects")
   .option("--body <text>", "What the source is for and who asked, in plain words")
   .action((name: string, options: SourceCreateOptions) => finish((boxRoot) => runSourceCreate(boxRoot, { name, options })));
+
+sourceCommand
+  .command("start <name>")
+  .description("Start a source that is building or stopped: failures get a response, watches send for real")
+  .action((name: string) => finish((boxRoot) => runSourceStart(boxRoot, name)));
 
 sourceCommand
   .command("stop <name>")
@@ -123,4 +130,5 @@ sourceCommand
   .option("--within <duration>", "How far ahead to look, such as 2d")
   .option("--max-age <duration>", "Exit 3 (cannot tell) when the source was last read longer ago than this")
   .option("--or-skip", "Exit 75 when nothing was due, writing the reason to $BBX_DEFER_FILE when set")
+  .option("--dry-run", "Try the command: bbx notify prints and sends nothing, and what was delivered is not remembered")
   .action((...[name, command, options]: [string, string[], SourceDueOptions]) => finish((boxRoot) => runSourceDue(boxRoot, { name, command, options, env: process.env })));

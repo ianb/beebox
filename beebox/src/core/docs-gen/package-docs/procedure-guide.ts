@@ -118,7 +118,7 @@ agents:
   \`strongest\`. The box's configured engine maps that tier to its native model
   family. Existing \`haiku\`/\`sonnet\`/\`opus\`/\`fable\` values remain aliases.
   Run agents use the engine's default when omitted.
-- \`max-turns\`: Maximum tool-use rounds. Default: 20.
+- \`max-turns\`: Maximum tool-use rounds. Default: 20. An agent entry takes only \`prompt\`, \`model\`, and \`max-turns\`; any other key (such as \`maxTurns\`) fails validation.
 - The engine injects a context block with the date, run card path, step ID, and procedure source location.
 - Use a YAML block scalar (\`|\`) for the prompt so indentation is preserved.
 
@@ -156,7 +156,7 @@ Applies to both \`shells:\` and \`instructions:\` failures:
 - \`severity="abort"\` — Fail the step (and, for a procedure-kind migration, block the migration). Hard gate, no retry.
 - \`severity="review"\` — Self-heal: re-invoke the run agent with a \`<validation-failure>\` context block (the failure detail + the step's \`whys:\`) and re-validate, up to the engine's retry cap; if it still fails, the step fails. Requires **exactly one** run agent (the session to resume) — a review phase with zero or multiple agents fails terminally instead.
 
-A started agent turn that ends after partial assistant activity is logged without gating by itself. An engine failure with no usable assistant response (for example auth or model rejection) fails the step and is recorded precisely. "The agent must have actually done the work" still has to be proven by a \`shells\` check or an \`instructions\` verdict — never assume the agent finishing means the step succeeded.
+A started agent turn that ends after partial assistant activity is logged without gating by itself. An agent cut off at its \`max-turns\` limit is one such case: the log says so, and the run card records \`run.cut-off-at-turns\`. An engine failure with no usable assistant response (for example auth or model rejection) fails the step and is recorded precisely. "The agent must have actually done the work" still has to be proven by a \`shells\` check or an \`instructions\` verdict — never assume the agent finishing means the step succeeded.
 
 ### Checklists (opt-in thoroughness)
 

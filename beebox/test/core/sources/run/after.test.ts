@@ -11,7 +11,7 @@ import { containing } from "@ianbicking/tap-check/check";
 import { execSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { runSourceCreate } from "../../../../src/cli/commands/source/create.js";
+import { runSourceCreate, runSourceStart } from "../../../../src/cli/commands/source/create.js";
 import type { RunFailure, RunResult } from "../../../../src/core/sources/result.js";
 import { isWaiting, runSource } from "../../../../src/core/sources/run/core.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
@@ -135,6 +135,8 @@ void test("a finished source and a vanished one stop being scheduled, in one com
   try {
     await runSourceCreate(box.root, { name: "parcel", options: { recipe: "jobs", param: [], every: "1h", retainAge: "90d", schema: "posting", returns: "full-set" } });
     await runSourceCreate(box.root, { name: "blog", options: { recipe: "jobs", param: [], every: "1h", retainAge: "90d", schema: "posting", returns: "full-set" } });
+    // The parcel stays as created (building): a source can finish before anyone starts it.
+    await runSourceStart(box.root, "blog");
   } finally {
     console.log = log;
   }
@@ -194,4 +196,15 @@ void test("validators from a rejected page are not remembered", async (t) => {
   // The URL starts serving something the recipe rejects, with a new ETag. Remembering it would let a later 304 pass as "unchanged".
   await runSource(box.root, { name: "jobs", launch: launchWith(CHANGED, "v2"), send: sender.send, now: at(1, 9) });
   t.check(await http(), { "https://jobs.example/list": { etag: "v1" } });
+});
+
+void test("a source still being built answers to its builder: no notice and no repair wake", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: [...BASE, "operating: building"] });
+  // The builder's first tries fail, the way they do while a recipe is being written.
+  t.check(await run(box, { name: "jobs", result: CHANGED, now: at(1, 8), sender }), "ran");
+  t.check(await run(box, { name: "jobs", result: LOGGED_OUT, now: at(1, 9), sender }), "ran");
+  t.check(sender.sent, []);
+  t.check((await fs.readdir(path.join(box.root, "_config", "schedules")).catch(() => [])).filter((file) => file.startsWith("repair-source-")), []);
+  // The store still records what happened, so the builder sees it in status.
+  t.check((await readRuns(sourcePaths(box.root, "jobs").storeDir)).map((r) => r.kind), ["changed", "auth-required"]);
 });

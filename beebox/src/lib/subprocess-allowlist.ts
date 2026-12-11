@@ -110,6 +110,9 @@ const SCRIPT_ENV_PLAIN: readonly string[] = [
   "BBX_STUBS_FILE", // src/cli/lib/fetch.ts -- scenario fixture path.
   "BBX_STRICT_FETCH", // src/cli/entry/bootstrap.ts -- scenario harness: fail on unstubbed fetch.
   "BBX_AUTH_SCRYPT_N", // src/webapp/local-users-scrypt.ts -- test-only work-factor override.
+  "BBX_SOURCE_LATEST", // src/cli/commands/source/trial.ts -- a watch's command is told the source's latest result.
+  "BBX_SOURCE_AS_OF", // and when the source last read successfully.
+  "BBX_NOTIFY_DRY_RUN", // src/cli/commands/notify/command.ts -- `bbx notify` prints and sends nothing: set by a watch being tried (src/cli/commands/source/trial.ts).
   "BBX_NOTIFY_FAKE", // src/core/notification/fake-mode.ts -- every notification channel through its fake.
   "BBX_TRIAGE_RUN_ID", // Triage research CLI calls share the parent run allowance.
   "BBX_TRIAGE_RESEARCH", // Inherited research calls also debit the 12-call sub-limit.

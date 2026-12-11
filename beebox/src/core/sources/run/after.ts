@@ -10,7 +10,7 @@ import { writeFileAtomic } from "../../../lib/atomic-write.js";
 import { stageAndCommitPaths } from "../../../lib/git/core/operations.js";
 import type { DeclaredSource } from "../declare.js";
 import { setSourceStatus } from "../lifecycle.js";
-import { respond, type SendNotice } from "../respond/deliver.js";
+import { respond, type Responded, type SendNotice } from "../respond/deliver.js";
 import { sessionState } from "../respond/session.js";
 import { isFailure, type RunResult } from "../result.js";
 import type { StoreMeta } from "../state.js";
@@ -33,7 +33,8 @@ export interface AfterRun {
 export async function afterRun(boxRoot: string, { source, result, meta, now, send }: AfterRunInput): Promise<AfterRun> {
   const { name } = source;
   const session = await sessionState(boxRoot, { name, session: source.fields.session, now, lastOk: meta.lastOk });
-  const responded = await respond(boxRoot, { source, meta, now, send, sessionNoticed: session.noticed });
+  // A source still being built answers to its builder: no notice, no repair wake. Its episodes stay due for when it starts.
+  const responded: Responded = source.status === "building" ? { meta, written: [], undelivered: [] } : await respond(boxRoot, { source, meta, now, send, sessionNoticed: session.noticed });
   if (responded.meta !== meta) {
     await writeFileAtomic(path.join(source.paths.storeDir, STORE_FILES.state), { content: `${JSON.stringify(responded.meta, null, 2)}\n` });
   }

@@ -174,7 +174,7 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
 /** Run one source. Throws `SourceRunError` when the run could not be carried out. */
 export async function runSource(boxRoot: string, opts: RunSourceOptions): Promise<RunSourceOutcome | RunWaiting> {
   const source = await loadSource(boxRoot, opts.name);
-  if (source.status !== "active") throw new SourceRunError(source.name, { kind: "not-active", status: source.status });
+  if (source.status !== "active" && source.status !== "building") throw new SourceRunError(source.name, { kind: "not-active", status: source.status });
   await ensureStoreDir(source.paths.storeDir);
   try {
     return await withFileLock(

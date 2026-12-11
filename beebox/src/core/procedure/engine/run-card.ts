@@ -38,6 +38,7 @@ interface MutablePhaseRun {
   stdout?: string;
   error?: string;
   "git-ref"?: string;
+  "cut-off-at-turns"?: number;
 }
 interface MutablePhaseValidate {
   status: string;
@@ -202,6 +203,7 @@ function applyStepUpdate(prev: MutableStep, update: StepUpdate): MutableStep {
     if (update.run.stdout) run.stdout = update.run.stdout;
     if (update.run.error) run.error = update.run.error;
     if (update.run.gitRef) run["git-ref"] = update.run.gitRef;
+    if (update.run.cutOffAtTurns !== undefined) run["cut-off-at-turns"] = update.run.cutOffAtTurns;
     step.run = run;
   }
   if (update.validate) {

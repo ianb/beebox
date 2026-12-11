@@ -16,6 +16,7 @@
  * See plan:web-data-sources (Track C, clock watches).
  */
 
+import { isTrial, trialNotice, watchEnv } from "./trial.js";
 import { createHash } from "node:crypto";
 import { boxLocalDay } from "../../../core/box/local-day.js";
 import { MEMORY_ENV } from "../../../core/schedule/memory.js";
@@ -34,6 +35,7 @@ export interface SourceDueOptions {
   within?: string | undefined;
   maxAge?: string | undefined;
   orSkip?: boolean | undefined;
+  dryRun?: boolean | undefined;
 }
 
 export interface SourceDueInput {
@@ -124,6 +126,9 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
       return INCONCLUSIVE_EXIT_CODE;
     }
   }
+  const trial = isTrial(source, options.dryRun);
+  if (trial) console.error(trialNotice(source, options.dryRun));
+  const childEnv = watchEnv(env, { trial, state });
   const marks = await readMarks(source.paths.marks);
   const dismissed = new Set([...marks].filter(([, list]) => list.includes("dismissed")).map(([id]) => id));
   const nowMs = Date.parse(now);
@@ -144,11 +149,11 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
   for (const { record, key } of due) {
     if (delivered.has(key)) continue;
     handed += 1;
-    const code = await handTo(command, { lines: [record], env, extraEnv: { BBX_RECORD_ID: record.id, ...recordEnv(record.data) } });
+    const code = await handTo(command, { lines: [record], env: childEnv, extraEnv: { BBX_RECORD_ID: record.id, ...recordEnv(record.data) } });
     if (code === 0) kept.push(key);
     else failed = code;
   }
-  await saveCarry(env, kept.join("\n"));
+  await saveCarry(childEnv, kept.join("\n"));
   if (failed !== 0) return failed;
   return handed === 0 ? nothingToDo(env, options.orSkip === true) : 0;
 }

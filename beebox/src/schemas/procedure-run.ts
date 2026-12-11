@@ -24,6 +24,12 @@ const RunStepRun = z.object({
   stdout: z.string().optional(),
   error: z.string().optional(),
   "git-ref": z.string().optional(),
+  /**
+   * The turn limit a run agent hit before it finished. The step is not failed
+   * by this alone (a validate check decides whether the work is done), but its
+   * work may be partial.
+   */
+  "cut-off-at-turns": z.number().optional(),
 });
 
 /**
@@ -81,7 +87,7 @@ The root \`outcome\` field says how the run finished: \`completed\`, \`failed\`,
 
 An \`inconclusive\` outcome means every step's work completed but at least one \`validate\` check never reached a verdict (its review ran out of turns, timed out, or returned nothing parseable). The work is unjudged, not wrong — do not redo it on that basis; read the step's \`validate.error\` for the reason.
 
-Step statuses: pending → running → completed/skipped/failed. Look at a step's \`precheck.status\` to see why it was skipped, \`run.error\` for run-agent or shell failures, and \`validate.error\` / \`validate.status\` for validation failures (\`validate.status: inconclusive\` is a non-verdict, not a failure).
+Step statuses: pending → running → completed/skipped/failed. Look at a step's \`precheck.status\` to see why it was skipped, \`run.error\` for run-agent or shell failures, and \`validate.error\` / \`validate.status\` for validation failures (\`validate.status: inconclusive\` is a non-verdict, not a failure). \`run.cut-off-at-turns: N\` means a run agent stopped at its N-turn limit before it finished: its work may be partial even when the step completed.
 
 The \`expires\` field (stamped by the engine at completion) is when \`bbx procedure gc\` may delete this run's directory. Run dirs are a recent cache — git history is the archive. To retain a specific run, set \`expires: never\` or push the date out.
 

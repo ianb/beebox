@@ -36,6 +36,7 @@ export async function runSourceList(boxRoot: string, { json }: { json: boolean }
 function statusLines(s: SourceSummary, now: string): string[] {
   const lines = [oneLine(s, now), `  card: ${s.cardRel}; recipe: ${s.recipe}${s.session === undefined ? "" : `; session: ${s.session}`}${s.onDemand ? "; on demand" : ""}`];
   if (s.statusReason !== undefined) lines.push(`  reason: ${s.statusReason}`);
+  if (s.status === "building") lines.push(`  building: failures alert no one and watches send nothing until bbx source start ${s.name}`);
   if (s.failing !== undefined) lines.push(`  failing: ${s.failing.kind} (${s.failing.detail}) since ${s.failing.since}; ${s.failing.notifiedAt === undefined ? "no response sent yet" : `response sent ${s.failing.notifiedAt}`}`);
   for (const [target, state] of Object.entries(s.targets)) {
     const failing = state.unreportedSince !== undefined

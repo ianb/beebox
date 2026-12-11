@@ -10,8 +10,9 @@ import { any } from "@ianbicking/tap-check/check";
 import { execSync } from "node:child_process";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { runSourceCreate, runSourceStop, type SourceCreateOptions } from "../../../src/cli/commands/source/create.js";
+import { runSourceCreate, runSourceStart, runSourceStop, type SourceCreateOptions } from "../../../src/cli/commands/source/create.js";
 import { everyToCron } from "../../../src/core/sources/lifecycle.js";
+import { checkSources } from "../../../src/core/sources/validate.js";
 import { makeTmpBox, type TmpBox } from "../../helpers/test-helpers.js";
 
 /** Run a command function with console output captured. */
@@ -55,7 +56,7 @@ returns: full-set
 retention:
   records:
     age: 90d
-operating: active
+operating: building
 ---
 Marisol's job search.`);
   t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), `---
@@ -100,7 +101,7 @@ void test("create refuses a missing recipe, a missing cadence and an invalid fie
 void test("an on-demand source has no schedule; stop disables the schedule and keeps the card", async (t) => {
   const onDemand = await boxWithRecipe(t);
   t.check((await create(onDemand, { onDemand: true })).value, 0);
-  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nretention:\n  records:\n    age: 90d\noperating: active\non-demand: true\n---\n");
+  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nretention:\n  records:\n    age: 90d\noperating: building\non-demand: true\n---\n");
   await t.check(fs.access(path.join(onDemand.root, "_config/schedules/source-jobs.scheduled-script.card")).then(() => "exists", () => "absent"), "absent");
 
   const box = await boxWithRecipe(t);
@@ -130,7 +131,7 @@ returns: recent
 retention:
   records:
     count: 100
-operating: active
+operating: building
 on-demand: true
 ---
 `);
@@ -150,4 +151,24 @@ void test("stopping a source also turns off the watches over it, and leaves othe
     { own: await enabled("source-jobs"), watch: await enabled("jobs-watch"), due: await enabled("jobs-due"), other: await enabled("other-watch") },
     { own: false, watch: false, due: false, other: true },
   );
+});
+
+void test("a new source is building until it is started; start also resumes a stopped one", async (t) => {
+  const box = await boxWithRecipe(t);
+  await create(box, { every: "1h" });
+  const card = () => read(box, "_config/sources/jobs.source.card");
+  const lines = async () => (await card()).split("\n").filter((line) => line.startsWith("operating") || line.startsWith("active-since"));
+  t.check(await lines(), ["operating: building"]);
+  // Validate says so, in case the builder forgot.
+  t.check((await checkSources(box.root)).warnings, [any(String).includes("still marked building")]);
+  t.check((await quiet(() => runSourceStart(box.root, "jobs"))).value, 0);
+  t.check(await lines(), ["operating: active", any(String).startsWith("active-since: ")]);
+  t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "Source started: jobs");
+  // Stop disables the schedule; start enables it again and keeps the first start time.
+  const since = (await lines())[1] ?? "";
+  await quiet(() => runSourceStop(box.root, { name: "jobs", reason: undefined }));
+  t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), any(String).includes("enabled: false"));
+  await quiet(() => runSourceStart(box.root, "jobs"));
+  t.check(await lines(), ["operating: active", since]);
+  t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), any(String).includes("enabled: true"));
 });

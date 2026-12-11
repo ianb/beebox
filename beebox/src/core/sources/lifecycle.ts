@@ -114,24 +114,26 @@ export interface StatusChange {
    * `gone`): its watch must still run to deliver the last change.
    */
   watches: boolean;
+  /** Set when a building source is started: its watches pass nothing older. */
+  activeSince?: string;
 }
 
 /**
  * Set a source's status. A source that is no longer active stops being
  * scheduled: its own schedule is disabled. Setting it active again enables
- * its own schedule; a watch is turned back on by whoever wants it. Returns
+ * its own schedule, and with `watches` the watches over it. Returns
  * the box-relative paths changed, for one commit.
  */
-export async function setSourceStatus(boxRoot: string, { name, status, reason, watches }: StatusChange): Promise<string[]> {
+export async function setSourceStatus(boxRoot: string, { name, status, reason, watches, activeSince }: StatusChange): Promise<string[]> {
   const paths = sourcePaths(boxRoot, name);
   const cardSchemas = await createCardSchemaMap(boxRoot);
   const card = await loadCardFile(paths.card, { cardSchemas });
   const { "operating-reason": _old, ...rest } = cardFields(card, SourceSchema);
-  const fields: SourceFields = { ...rest, operating: status, ...(reason === undefined ? {} : { "operating-reason": reason }) };
+  const fields: SourceFields = { ...rest, operating: status, ...(reason === undefined ? {} : { "operating-reason": reason }), ...(activeSince === undefined ? {} : { "active-since": activeSince }) };
   await fs.writeFile(paths.card, serializeCardText({ schema: SourceSchema, fields }));
   const changed = [paths.cardRel];
   const own = sourceScheduleRel(name);
-  const targets = status === "active" || !watches ? [own] : await schedulesFor(boxRoot, name);
+  const targets = watches ? await schedulesFor(boxRoot, name) : [own];
   for (const rel of targets) {
     let schedule;
     try {

@@ -59,7 +59,17 @@ already there on the first read, tell them then.
 ```bash
 bbx source create Garden-notes --recipe feed --param url=https://garden.example/feed.xml --every 1h \
   --retain-age 90d --body "Priya follows this blog."
+bbx source run Garden-notes     # the baseline
+bbx source start Garden-notes   # it works: from now it is live
 ```
+
+A new source is marked `operating: building`. While it is building it runs
+and stores records, but nobody is told anything: a failing run sends no
+notice and starts no repair, and a watch over it runs in dry-run mode.
+That is the state to make mistakes in. `bbx source start <Name>` ends it:
+failures then get their response, watches send for real, and a watch
+passes no change made before the start. A source left building is never
+live; `bbx validate` and `bbx source status` say so.
 
 That is the whole setup. Other `create` flags: `--cron <expr>` in place
 of `--every` (weekdays at 11, daylight hours); `--until <date>` to stop
@@ -231,6 +241,43 @@ run. A short list reported as `ok` marks the rest gone. Follow the site's
 own "next page" or total count; do not fix the number of pages in params.
 An API that caps its answer (1,000 rows) is a short list too.
 
+### Reference: the recipe interface
+
+Everything a recipe touches comes from `beebox/sources`. You do not need to
+read type files.
+
+```ts
+defineSource({
+  schema?: string,                  // record schema name, when the card names none
+  returns?: "recent" | "full-set",  // when the card names none
+  params: ZodSchema,                // checked against the card's params
+  run(ctx): Promise<result>,
+});
+
+// A record the recipe returns
+{ id: string,            // from the site; at most 512 characters
+  data: unknown,         // must match the record schema
+  target?: string,       // the part of the site it came from
+  at?: string,           // the site's own time for it, ISO 8601
+  fingerprint?: string,  // a hash of what the site sent
+  files?: FileRef[] }    // from ctx.saveFile
+// or "seen again, keep what is stored":  ctx.keep(id, target?)
+
+// ctx.fetch(url, { headers?, conditional?, accept?: number[] })
+{ ok: true, status, text, bytes, json(), headers, url, unchanged }
+{ ok: false, failure }   // already a failure kind: return ctx.fail(res.failure)
+// `accept: [404]` returns that status as ok: true in place of a failure.
+
+// ctx.ok(records, { coverage?, cursor?, account?, finished?: { reason } })
+// coverage: "complete" (the default) or { targets: { <name>: "ok" | failure } }
+// account: whose login the page showed, checked against the card's `account`
+
+// Failure kinds
+{ kind: "auth-required", reason: "logged-out" | "wrong-account" | "second-factor", fixableBy: "person" | "credential" }
+{ kind: "blocked" | "changed" | "unreachable" | "gone", detail: string }
+{ kind: "rate-limited", retryAfter?: string }
+```
+
 The record schema is a JSON Schema file,
 `_config/sources/schemas/<name>.schema.json`. Views pick sources by it.
 
@@ -262,6 +309,8 @@ bbx source create jobs --recipe postings --schema posting --returns full-set \
 bbx source test jobs
 bbx source run jobs        # the first run is a baseline: no record is announced as new
 bbx source status jobs
+# write and try the watches (below), then:
+bbx source start jobs
 ```
 
 ## Watches
@@ -332,13 +381,30 @@ cannot say "I could not read the site today": for a roundup that must, add
 `--kind status` to the kinds, or check `bbx source records <Name>
 --max-age <d>` first.
 
-While you build a watch, try its command with `bbx notify --dry-run`. A
-trick does not receive environment variables you set for a test, so a
-"dry run" flag of your own does not reach it: pass the mode as an argument.
-A test notice the person receives ("Canceled: …") is a false alarm.
+Try a watch before the source is started:
+`bbx source watch <Name> … --dry-run -- <command>` (and the same on `due`)
+runs the command for real, with `bbx notify` printing its notice and
+sending nothing, and does not move the watch's position. When no change is
+waiting it uses the latest matching change, or a stored record as a sample
+`added` change. Every watch over a `building` source runs this way without
+the flag. Anything else the command does (writing a card or a calendar
+file) still happens.
+
+A scheduled script that is not `bbx source watch` or `bbx source due` (a
+trick that reads `bbx source records`) is not covered by this. Try it as
+`BBX_NOTIFY_DRY_RUN=1 bbx trick <name>`, and write its schedule card only
+when it works. No other variable you set reaches a trick: pass a test mode
+as an argument. A test notice the person receives ("Canceled: …") is a
+false alarm.
+
+The command also gets `BBX_SOURCE_LATEST` (`ok`, or the failure kind of the
+source's latest run) and `BBX_SOURCE_AS_OF` (its last good read), so a
+roundup can say "I could not read the list today".
 
 To write a card from a watch (a todo, a calendar entry), make the command a
-trick or a `bbx create` call. Use an agent in a watch only when the decision
+trick or a `bbx create` call. A calendar event is an `.ics` file the script
+writes; `box-docs/card-calendar.md`, "Writing an event from a script", says
+where, how to change one and how to remove one. Use an agent in a watch only when the decision
 needs judgment (`bbx judge`), and never for every run.
 
 ## Reading a source yourself
@@ -416,7 +482,8 @@ A source's `responses` field replaces a default, per failure kind, with
 
 ## Ending a source
 
-`bbx source stop <Name>` stops it and keeps its records. It disables the
+`bbx source stop <Name>` stops it and keeps its records;
+`bbx source start <Name>` resumes it. Stop disables the
 source's schedule and the watch schedules whose command names the source
 directly (`bbx source watch <Name>`, `bbx source due <Name>`); disable by
 hand a watch that reaches it through a script. A recipe ends its own source

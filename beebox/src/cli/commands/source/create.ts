@@ -10,6 +10,8 @@ import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { isRecord } from "../../../shared/is-record.js";
 import { SourceSchema, type SourceFields } from "../../../schemas/source/schema.js";
 import { trickEntryPoint } from "../../../core/sources/trick-path.js";
+import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
+import { getBoxTimeISO } from "../../../lib/time.js";
 
 export interface SourceCreateOptions {
   recipe?: string | undefined;
@@ -98,7 +100,7 @@ function newSource(name: string, options: SourceCreateOptions): NewSource | stri
     ...(options.session === undefined ? {} : { session: options.session }),
     ...(options.account === undefined ? {} : { account: options.account }),
     retention,
-    operating: "active",
+    operating: "building",
     ...(schedule === null ? { "on-demand": true } : {}),
     ...(options.body === undefined ? {} : { body: options.body }),
   };
@@ -130,11 +132,39 @@ export async function runSourceCreate(boxRoot: string, { name, options }: { name
   }
   console.log(`Created ${paths.join(" and ")}.`);
   console.log(source.schedule === undefined ? `Run it with: bbx source run ${name}` : `Schedule: ${source.schedule.cron}. The first run is a baseline: it stores what is there and announces nothing.`);
+  console.log(`It is marked building: it runs and stores records, its failures alert no one, and its watches send nothing. When it works, run: bbx source start ${name}`);
   try {
     await stageAndCommitPaths(boxRoot, { paths, message: `Source: ${name}`, trailers: { "Created-By": "bbx source create" } });
   } catch (e) {
     console.error(`The source is in place (${paths.join(", ")}); the commit failed: ${errorMessage(e)}. Do not recreate it.`);
   }
+  return 0;
+}
+
+/** Start a source that is building or stopped: active, its schedule and watches enabled. */
+export async function runSourceStart(boxRoot: string, name: string): Promise<number> {
+  let source;
+  try {
+    source = await loadSource(boxRoot, name);
+  } catch (e) {
+    if (!(e instanceof SourceNotFoundError)) throw e;
+    console.error(`Error: ${e.message}`);
+    return 1;
+  }
+  if (source.status === "active") {
+    console.log(`${name} is already active.`);
+    return 0;
+  }
+  if (source.status === "finished" || source.status === "gone") {
+    console.error(`Error: ${name} has ended (${source.status}); it is not started again. Create a new source, or edit the card if the ending was wrong.`);
+    return 1;
+  }
+  const wasBuilding = source.status === "building";
+  const paths = await setSourceStatus(boxRoot, { name, status: "active", watches: true, ...(wasBuilding ? { activeSince: getBoxTimeISO(boxRoot) } : {}) });
+  console.log(wasBuilding
+    ? `Started ${name}. From now its failures get a response and its watches send for real; a watch passes no change made before now.`
+    : `Started ${name} and enabled ${paths.length - 1} schedule(s) that run or watch it.`);
+  await stageAndCommitPaths(boxRoot, { paths, message: `Source started: ${name}`, trailers: { "Created-By": "bbx source start" } });
   return 0;
 }
 
@@ -147,7 +177,7 @@ export async function runSourceStop(boxRoot: string, { name, reason }: { name: s
     console.error(`Error: no source named "${name}"`);
     return 1;
   }
-  console.log(`Stopped ${name} and disabled ${paths.length - 1} schedule(s) that run or watch it. Its records and history stay; to resume, set operating: active on the card and enable the schedules.`);
+  console.log(`Stopped ${name} and disabled ${paths.length - 1} schedule(s) that run or watch it. Its records and history stay; to resume: bbx source start ${name}`);
   await stageAndCommitPaths(boxRoot, { paths, message: `Source stopped: ${name}`, trailers: { "Created-By": "bbx source stop" } });
   return 0;
 }

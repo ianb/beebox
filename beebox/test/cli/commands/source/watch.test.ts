@@ -142,3 +142,37 @@ void test("a new watch delivers a change that landed after its card was created 
   // First run, no position: p3 is delivered, p2 is not.
   t.check(await watch(box, { carryIn: "", schedule: "jobs-watch" }), { code: 0, carryOut: "3", seen: ["p3"] });
 });
+
+void test("a dry run and a building source: the command runs, notices are in dry-run mode, the position is not kept", async (t) => {
+  const { box, recipe } = await jobsBox(t);
+  recipe.next(okResult([posting("p1", "Designer")]));
+  await run(box, recipe);
+  const dir = path.join(box.root, "_tmp");
+  await fs.mkdir(dir, { recursive: true });
+  const carryOutFile = path.join(dir, "carry-out");
+  const envFile = path.join(dir, "env");
+  const tryWatch = async (options: { dryRun?: boolean }, carryIn?: string) => {
+    await fs.rm(carryOutFile, { force: true });
+    await fs.rm(envFile, { force: true });
+    const script = `echo "$BBX_NOTIFY_DRY_RUN|$BBX_CHANGE_KIND|$BBX_CHANGE_ID|$BBX_SOURCE_LATEST|\${BBX_CARRY_OUT:-none}" >> "${envFile}"`;
+    const env = { PATH: process.env.PATH, BBX_CARRY_IN: carryIn ?? "", BBX_CARRY_OUT: carryOutFile };
+    const result = await captured(() => runSourceWatch(box.root, { name: "jobs", command: ["sh", "-c", script], options: { kind: ["added"], match: [], each: true, ...options }, env }));
+    const read = (file: string) => fs.readFile(file, "utf8").then((text) => text.trim(), () => null);
+    return { code: result.value, err: result.err, ran: await read(envFile), carryOut: await read(carryOutFile) };
+  };
+  // Only a baseline is stored, so nothing is waiting: the dry run tries the command on a stored record.
+  t.check(await tryWatch({ dryRun: true }), {
+    code: 0,
+    err: [any(String).startsWith("dry run: notices are printed, not sent"), 'no change to try: using the stored record p1 as a sample "added" change'],
+    ran: "1|added|p1|ok|none",
+    carryOut: null,
+  });
+  // A real change: a dry run passes it and leaves it for the real run.
+  recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Design lead")]));
+  await run(box, recipe);
+  t.check((await tryWatch({ dryRun: true })).ran, "1|added|p2|ok|none");
+  // A source still marked building is tried the same way without being asked.
+  await writeSourceCard(box.root, { name: "jobs", frontmatter: ["recipe: jobs", "schema: posting", "returns: full-set", "operating: building"] });
+  const building = await tryWatch({}, "1");
+  t.check({ ran: building.ran, carryOut: building.carryOut, err: building.err }, { ran: "1|added|p2|ok|none", carryOut: null, err: [any(String).startsWith("source jobs is still marked building (bbx source start jobs when it works)")] });
+});

@@ -13,7 +13,12 @@ import { FAILURE_KINDS } from "../../core/sources/result.js";
 import { parseDuration } from "../../scheduled-script-duration.js";
 import { SOURCE_INSTRUCTIONS } from "./instructions.js";
 
-export const SOURCE_STATUSES = ["active", "stopped", "finished", "gone"] as const;
+/**
+ * `building`: created and not yet started. It runs and stores records, but
+ * its failures alert no one and its watches send nothing, until
+ * `bbx source start`. The other states are an active source and its three ends.
+ */
+export const SOURCE_STATUSES = ["building", "active", "stopped", "finished", "gone"] as const;
 export type SourceStatus = (typeof SOURCE_STATUSES)[number];
 
 const DurationField = z.string().refine(
@@ -54,6 +59,8 @@ export const SourceSchema = cardSchema("source", {
     // `status` is a reserved field name (`cards/reserved-fields.ts`); `operating` says which state this is.
     operating: z.enum(SOURCE_STATUSES).optional(),
     "operating-reason": z.string().optional(),
+    // Set by `bbx source start` on a source that was building: a watch passes no change made before this time.
+    "active-since": z.string().optional(),
     "on-demand": z.boolean().optional(),
     responses: z.partialRecord(z.enum(FAILURE_KINDS), z.enum(RESPONSES)).optional(),
     body: body(z.string().optional()),

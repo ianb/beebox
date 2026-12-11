@@ -36,7 +36,9 @@ import { MEMORY_ENV } from "../../../core/schedule/memory.js";
 import { BOX_DIRS } from "../../../lib/paths/core.js";
 import { errnoCode } from "../../../shared/error-guards.js";
 import { reportRunSummary } from "../../../core/schedule/summary.js";
-import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
+import { loadSource, SourceNotFoundError, type DeclaredSource } from "../../../core/sources/declare.js";
+import { getBoxTimeISO } from "../../../lib/time.js";
+import { isTrial, somethingToTry, trialNotice, watchEnv } from "./trial.js";
 import type { Change } from "../../../core/sources/state.js";
 import { loadStore, readChanges } from "../../../core/sources/store/core.js";
 import { isRecord } from "../../../shared/is-record.js";
@@ -48,6 +50,8 @@ export interface SourceWatchOptions {
   match: string[];
   each?: boolean | undefined;
   orSkip?: boolean | undefined;
+  dryRun?: boolean | undefined;
+  after?: string | undefined;
 }
 
 export interface SourceWatchInput {
@@ -94,7 +98,7 @@ const savePosition = (env: NodeJS.ProcessEnv, position: number): Promise<void> =
  * time; a card rewritten since (a checkout, a restore) reads as newer, which
  * passes fewer changes, never old ones.
  */
-async function firstPosition(boxRoot: string, { env, storeDir, end }: { env: NodeJS.ProcessEnv; storeDir: string; end: number }): Promise<number> {
+async function firstPosition(boxRoot: string, { env, storeDir, end, activeSince }: { env: NodeJS.ProcessEnv; storeDir: string; end: number; activeSince: string | undefined }): Promise<number> {
   const schedule = env[MEMORY_ENV.scheduleName];
   if (schedule === undefined || schedule === "") return end;
   let created: string;
@@ -106,7 +110,9 @@ async function firstPosition(boxRoot: string, { env, storeDir, end }: { env: Nod
     throw e;
   }
   const { changes } = await readChanges(storeDir, {});
-  const before = changes.filter((change) => change.at <= created);
+  // A source that was built and then started passes nothing from before it started.
+  const from = activeSince !== undefined && activeSince > created ? activeSince : created;
+  const before = changes.filter((change) => change.at <= from);
   return before.at(-1)?.seq ?? (changes[0] === undefined ? end : changes[0].seq - 1);
 }
 
@@ -157,18 +163,28 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
     console.error(`Error: this watch's stored position is not a sequence number ("${carryIn}"); nothing was read`);
     return 1;
   }
-  let storeDir: string;
+  let source: DeclaredSource;
   try {
-    storeDir = (await loadSource(boxRoot, name)).paths.storeDir;
+    source = await loadSource(boxRoot, name);
   } catch (e) {
     if (!(e instanceof SourceNotFoundError)) throw e;
     console.error(`Error: ${e.message}`);
     return 1;
   }
-  const end = (await loadStore(storeDir)).meta.nextSeq - 1;
+  const { storeDir } = source.paths;
+  const state = await loadStore(storeDir);
+  const end = state.meta.nextSeq - 1;
   const orSkip = options.orSkip === true;
-  const first = position === null;
-  const start = position ?? (await firstPosition(boxRoot, { env, storeDir, end }));
+  const trial = isTrial(source, options.dryRun);
+  const after = options.after === undefined ? null : parsePosition(options.after);
+  if (options.after !== undefined && (after === null || options.dryRun !== true)) {
+    console.error("Error: --after <seq> takes a sequence number, with --dry-run");
+    return 2;
+  }
+  if (trial) console.error(trialNotice(source, options.dryRun));
+  const childEnv = watchEnv(env, { trial, state });
+  const first = position === null && after === null;
+  const start = after ?? position ?? (await firstPosition(boxRoot, { env, storeDir, end, activeSince: source.fields["active-since"] }));
   const { changes, oldestSeq } = await readChanges(storeDir, { after: start });
   const firstKept = oldestSeq ?? end + 1;
   if (!first && firstKept > start + 1) {
@@ -176,12 +192,14 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
     console.error(gap);
     await reportRunSummary(env, { headline: gap, priority: "attention" });
   }
-  const lines = changes.filter(filter);
+  const waiting = changes.filter(filter);
   const last = Math.max(start, end, ...changes.map((c) => c.seq));
+  // With nothing waiting, a dry run still has something to try the command on.
+  const lines = waiting.length === 0 && options.dryRun === true ? await somethingToTry(state, { storeDir, filter, now: getBoxTimeISO(boxRoot) }) : waiting;
   if (lines.length === 0) {
-    await savePosition(env, last);
+    await savePosition(childEnv, last);
     return nothingToDo(env, orSkip);
   }
-  const delivery = { command, lines, env, last };
+  const delivery = { command, lines, env: childEnv, last };
   return options.each === true ? deliverEach(delivery) : deliverAll(delivery);
 }

@@ -206,7 +206,8 @@ async function send(boxRoot: string, opts: { route: NotifyRoute; run: NotifyRun 
       return 2;
     }
   }
-  if (run.options.dryRun === true) {
+  // TODO(env-migration): a harness flag read lazily, like BBX_NOTIFY_FAKE. A watch being tried sets it for its command.
+  if (run.options.dryRun === true || process.env.BBX_NOTIFY_DRY_RUN === "1") {
     const configured =
       route.kind === "server" ? (await onServer(() => route.client.notifications.channels.query())).configured : undefined;
     await printDryRun(boxRoot, { request: parsed.value, tag: run.options.tag, services: run.services, configured });

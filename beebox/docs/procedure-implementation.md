@@ -106,7 +106,9 @@ Attributes:
 - `model` — portable `efficient`, `balanced`, `strong`, or `strongest` tier;
   omitted uses the engine default. Legacy `haiku`, `sonnet`, `opus`, and
   `fable` values remain aliases.
-- `max-turns` — maximum agent turns (default: 20)
+- `max-turns` — maximum agent turns (default: 20). An agent entry takes only
+  `prompt`, `model`, and `max-turns`; any other key (such as `maxTurns`) fails
+  validation.
 
 ### Instructions
 
@@ -176,7 +178,8 @@ A step is marked `failed` when a `validate` check fails and `severity` is `abort
 when a `review` failure exhausts its retries, or when an agent engine fails
 without producing a usable assistant response (for example auth or model
 rejection). An inconclusive check is not on that list. A started agent turn that ends after partial assistant activity is
-still logged without gating by itself. If you need "the agent must have actually
+still logged without gating by itself; an agent cut off at its `max-turns` limit
+is one such case, and the log and the run card's `run.cut-off-at-turns` say so. If you need "the agent must have actually
 done the work," prove it with a `shells:` check or an `instructions:` verdict;
 don't assume the agent finishing means the step did.
 

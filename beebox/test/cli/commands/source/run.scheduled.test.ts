@@ -12,7 +12,7 @@ import * as fs from "node:fs/promises";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import * as path from "node:path";
-import { runSourceCreate } from "../../../../src/cli/commands/source/create.js";
+import { runSourceCreate, runSourceStart } from "../../../../src/cli/commands/source/create.js";
 import { runSourceTest } from "../../../../src/cli/commands/source/test.js";
 import { runTick } from "../../../../src/cli/commands/tick.js";
 import { sourcePaths } from "../../../../src/core/sources/paths.js";
@@ -114,6 +114,8 @@ void test("three polls give zero, one and zero notices; a failed watch delivers 
   await fs.writeFile(path.join(trickDir, "index.ts"), RECIPE);
   const paramsJson = JSON.stringify({ base, companies: ["acme", "globex", "initech"] });
   t.check(await runSourceCreate(box.root, { name: "jobs", options: { recipe: "jobs", param: [], paramsJson, every: "1h", retainAge: "90d" } }), 0);
+  // A new source is building, and sends nothing for real until it is started.
+  t.check(await runSourceStart(box.root, "jobs"), 0);
   await fs.writeFile(path.join(box.root, "_config", "schedules", "jobs-design-watch.scheduled-script.card"), WATCH);
   await fs.mkdir(path.join(box.root, "_tmp"), { recursive: true });
 

@@ -93,7 +93,8 @@ export async function checkSources(boxRoot: string): Promise<SourceProblems> {
     }
     known.add(name);
     problems.errors.push(...(await checkDeclaration(boxRoot, source)));
-    if (source.status !== "active") continue;
+    if (source.status === "building") problems.warnings.push(`${source.paths.cardRel}: still marked building, so its failures alert no one and its watches send nothing; when it works run bbx source start ${name}`);
+    if (source.status !== "active" && source.status !== "building") continue;
     active.add(name);
     const scheduled = all.some((schedule) => schedule.enabled && sourcesRun(schedule.runs).includes(name));
     if (!scheduled && source.fields["on-demand"] !== true) {

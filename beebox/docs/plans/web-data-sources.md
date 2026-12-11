@@ -1656,6 +1656,37 @@ Design gaps these requests exposed, none fixed here:
 - The site's own "data through" date is a record field and a warning, not
   something a watch can fire on.
 
+**After the build evals (boxholder, 2026-12-10).**
+
+- **A source is `building` until it is started.** `bbx source create`
+  writes `operating: building`. A building source runs and stores records;
+  a failing run sends no notice and starts no repair, and every
+  `bbx source watch` and `bbx source due` over it runs as a dry run.
+  `bbx source start <Name>` makes it active and writes `active-since`; a
+  watch passes no change made before that time. `start` also resumes a
+  stopped source and its watches. `bbx validate` warns about a source left
+  building. Why: two builds had a first run fail while the recipe was still
+  being written, and each queued a repair agent; one build sent the person
+  a false "Canceled" notice while testing its watch.
+- **`--dry-run` on `watch` and `due`.** The command runs with
+  `BBX_NOTIFY_DRY_RUN=1`, which makes `bbx notify` print and send nothing;
+  the position is not kept. With nothing waiting, the latest matching
+  change or a stored record is used. A scheduled script that is not
+  `watch` or `due` is not covered; the guide says to try it with the
+  variable set by hand.
+- A watch's command gets `BBX_SOURCE_LATEST` and `BBX_SOURCE_AS_OF`.
+- The guide has a reference block for the recipe interface, and
+  `test/core/sources/define/core.guide.test.ts` fails when a member of that
+  interface is missing from the guide.
+- The calendar card instructions say how a script writes, changes and
+  removes an event file.
+- Procedure cards: an unknown key in an agent entry is a validation error
+  that names the right key. A step cut off at its turn limit still
+  completes (the procedure guides rely on partial work being kept), and the
+  log, the step line and the run card now say it was cut off.
+- Filed, not built: per-person marks, images in judgments and notices, a
+  closing message at an end date (`issues/features/2026-12-10-sources-*`).
+
 Accepted, not fixed (rare orderings whose worst outcome is one duplicate or
 one missed notice, per the "stop over-engineering rare failures" rule):
 
