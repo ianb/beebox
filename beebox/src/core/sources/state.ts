@@ -19,6 +19,8 @@ export const StoredRecordSchema = z.object({
   firstSeen: z.string(),
   /** When a run last returned it (a `keep` counts; an `unchanged` run does not). */
   lastSeen: z.string(),
+  /** In a `recent` source: the first read that listed the record's part of the site without it. Cleared when a run returns it. */
+  offSince: z.string().optional(),
   /** Set when the record left the site; the record stays as the card's retention says. */
   gone: z.object({ at: z.string(), kind: z.enum(["gone", "ended"]) }).optional(),
 });

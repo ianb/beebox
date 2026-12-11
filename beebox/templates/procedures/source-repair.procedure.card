@@ -46,8 +46,8 @@ steps:
                for every source that uses the recipe: the result is `ok`;
                the printed changes contain no `gone`, no `ended` and no
                `changed` line (new `added` records are fine); the `targets:`
-               line lists every target `bbx source status` shows, each
-               `ok`; and the `missing from this read` line says `none`. A
+               line says `complete`, or lists every target that
+               `bbx source status` shows as still read, each `ok`; and the `missing from this read` line says `none`. A
                `recent` source never prints `gone`, so for it the missing
                line is the check that matters. If any of these cannot be
                shown (the dry run failed, or answered unchanged), do not

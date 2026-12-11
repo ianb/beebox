@@ -48,14 +48,13 @@ function summaryLine({ source, result, runEntry, changes }: RunSourceOutcome): s
 function dryRunEvidence({ result, state, runEntry }: RunSourceOutcome): string[] {
   if (isFailure(result) || result.unchanged === true) return [];
   const lines: string[] = [];
-  if (result.coverage !== "complete") {
+  if (result.coverage === "complete") lines.push("targets: complete (the read has no separate targets)");
+  else {
     const outcomes = Object.entries(result.coverage.targets).map(([target, outcome]) => `${target}=${outcome === "ok" ? "ok" : outcome.kind}`);
     lines.push(`targets: ${outcomes.join(", ")}`);
   }
-  // Records that were current before this read: still active, or marked gone by this read itself.
-  const earlier = state.records.filter((r) => (r.gone === undefined || r.gone.at === runEntry.at) && r.lastSeen < runEntry.at);
-  const lastRead = earlier.map((r) => r.lastSeen).toSorted().at(-1);
-  const missing = earlier.filter((r) => r.lastSeen === lastRead).map((r) => r.id);
+  // The records this read was the first to drop: marked gone by it, or (in a windowed source) first left off the list by it.
+  const missing = state.records.filter((r) => r.gone?.at === runEntry.at || r.offSince === runEntry.at).map((r) => r.id);
   lines.push(`missing from this read (the last read returned them): ${missing.length === 0 ? "none" : JSON.stringify(missing)}`);
   return lines;
 }

@@ -67,27 +67,19 @@ function cutoff(now: string, ms: number): string {
 export interface PruneInput {
   retention: Retention;
   now: string;
-  returns: "recent" | "full-set";
-  /** True for a record's target when this run listed that part of the site afresh. */
-  enumerated: (target: string | undefined) => boolean;
   /** When the recipe stopped reading a record's target, if it did. */
   retiredAt: (target: string | undefined) => string | undefined;
 }
 
 /**
- * When a record left the site, or undefined while it is (as far as this run
+ * When a record left the site, or undefined while it is (as far as the runs
  * can tell) still there. A gone record left when it was marked. A record of
  * a target the recipe no longer reads left when the target was retired. In a
- * `recent` source nothing is marked gone, so a record left at its last
- * sighting once a run lists its part of the site without it: it scrolled out
- * of the window. A failed run and an `unchanged` answer list nothing, so
- * they say nothing has left.
+ * `recent` source nothing is marked gone: a record left at the first read
+ * that listed its part of the site without it (`offSince`).
  */
-function leftAt(r: StoredRecord, { now, returns, enumerated, retiredAt }: PruneInput): string | undefined {
-  if (r.gone !== undefined) return r.gone.at;
-  const retired = retiredAt(r.target);
-  if (retired !== undefined) return retired;
-  return returns === "recent" && r.lastSeen < now && enumerated(r.target) ? r.lastSeen : undefined;
+function leftAt(r: StoredRecord, { retiredAt }: PruneInput): string | undefined {
+  return r.gone?.at ?? retiredAt(r.target) ?? r.offSince;
 }
 
 /**

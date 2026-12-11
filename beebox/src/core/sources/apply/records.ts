@@ -66,8 +66,9 @@ class Pass {
     if (isKeep(incoming)) {
       invariant(prior !== undefined, `keep for an unknown id reached the record rules: ${incoming.id}`);
       if (prior.gone !== undefined) this.reappear(prior, prior.data);
-      const { gone: _gone, ...rest } = prior;
-      return { ...rest, lastSeen: now };
+      const { gone: _gone, offSince: _offSince, ...rest } = prior;
+      // A `keep` may move the record to another target (the site regrouped it).
+      return { ...rest, ...(incoming.target === undefined ? {} : { target: incoming.target }), lastSeen: now };
     }
     if (prior === undefined) {
       if (!this.input.isBaseline(incoming.target)) {
@@ -89,17 +90,25 @@ class Pass {
     this.changes.push(withTarget({ kind: "returned", id: prior.id, data, before: prior.data }, prior.target));
   }
 
+  /** True when this run read the part of the site the record belongs to. */
+  private reads(prior: StoredRecord): boolean {
+    const { coverage } = this.input.result;
+    if (coverage === "complete") return true;
+    return prior.target !== undefined && coverage.targets[prior.target] === "ok";
+  }
+
+  /** True when a record this run did not return has left: only a `full-set` list says so. */
   covers(prior: StoredRecord): boolean {
-    const { result, decl } = this.input;
-    if (decl.returns === "recent") return false;
-    if (result.coverage === "complete") return true;
-    return prior.target !== undefined && result.coverage.targets[prior.target] === "ok";
+    return this.input.decl.returns !== "recent" && this.reads(prior);
   }
 
   /** A stored record the run did not return. */
   unseen(prior: StoredRecord): StoredRecord {
-    if (prior.gone !== undefined || !this.covers(prior)) return prior;
     const { decl, now } = this.input;
+    if (prior.gone !== undefined) return prior;
+    // A windowed list marks nothing gone; it notes the first read that no longer listed the record, for retention.
+    if (decl.returns === "recent") return prior.offSince === undefined && this.reads(prior) ? { ...prior, offSince: now } : prior;
+    if (!this.covers(prior)) return prior;
     const kind = hasEnded(prior.data, { ends: decl.ends, now }) ? "ended" : "gone";
     this.counts[kind] += 1;
     this.changes.push(withTarget({ kind, id: prior.id, data: prior.data }, prior.target));

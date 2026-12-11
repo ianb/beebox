@@ -54,9 +54,30 @@ void test("a dry run stores nothing and reports the changes", async (t) => {
   } finally {
     console.log = log;
   }
-  t.check(lines.slice(0, 2), ["jobs: ok, 1 read, 1 added, 0 changed, 1 left, 2 change line(s)", 'missing from this read (the last read returned them): ["p1"]']);
+  t.check(lines.slice(0, 3), ["jobs: ok, 1 read, 1 added, 0 changed, 1 left, 2 change line(s)", "targets: complete (the read has no separate targets)", 'missing from this read (the last read returned them): ["p1"]']);
   t.check(recipe.requests[1]?.recipe, "jobs-candidate");
   t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).records.map((r) => r.id), ["p1"]);
+});
+
+void test("a windowed source's dry run names only the records this read was first to drop, before retention", async (t) => {
+  // Room for two records: a real run would prune what the candidate drops, and the evidence must still name it.
+  const box = await boxWith(t, ["recipe: jobs", "schema: posting", "returns: recent", "retention: { records: { count: 2 } }"]);
+  const recipe = fakeRecipe();
+  const at = (n: number) => `2026-03-0${n}T08:00:00.000Z`;
+  recipe.next(okResult([posting("a", "A"), posting("b", "B")]));
+  await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: at(1) });
+  // The list moved on: a scrolled off, c arrived. The store has room for two, so a is forgotten.
+  recipe.next(okResult([posting("b", "B"), posting("c", "C")]));
+  await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: at(2) });
+  t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).records.map((r) => r.id), ["b", "c"]);
+  const missing = async (records: ReturnType<typeof posting>[]): Promise<string[]> => {
+    recipe.next(okResult(records));
+    const dry = ran(await runSource(box.root, { name: "jobs", launch: recipe.launch, send: quietSend, now: at(3), dryRun: true }));
+    return dry.state.records.filter((r) => r.offSince === at(3)).map((r) => r.id);
+  };
+  // A candidate that returns the same list drops nothing; one that returns b and a stranger dropped c.
+  t.check(await missing([posting("b", "B"), posting("c", "C")]), []);
+  t.check(await missing([posting("b", "B"), posting("x", "X")]), ["c"]);
 });
 
 void test("a source that is not active, or declares no schema, does not run", async (t) => {

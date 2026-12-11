@@ -292,3 +292,19 @@ void test("a target the recipe stops listing is marked unreported, keeps its rec
   t.check(back.state.meta.targets, { A: { lastOk: day(4) }, B: { lastOk: day(4) } });
   t.end();
 });
+
+void test("a windowed list notes the first read that left a record off, and a keep can move a record's target", (t) => {
+  const both = { targets: { A: "ok" as const, B: "ok" as const } };
+  const { state } = runs([
+    okRun([inT("A", rec("a1", 1)), inT("B", rec("b1", 1))], { coverage: both }),
+    // a1 is off the list on the 2nd. B is down, so nothing is said about b1.
+    okRun([], { coverage: { targets: { A: "ok", B: DOWN } } }),
+    // Still off on the 3rd: the date stays the first one.
+    okRun([inT("B", rec("b1", 1))], { coverage: both }),
+  ], RECENT);
+  t.check(state.records.map((r) => [r.id, r.offSince ?? null, r.gone ?? null]), [["a1", day(2), null], ["b1", null, null]]);
+  // A record that comes back is on the list again; a `keep` that names another target moves it there.
+  const back = apply(state, { result: okRun([{ id: "a1", keep: true, target: "B" }, inT("B", rec("b1", 1))], { coverage: both }), now: day(4), decl: RECENT });
+  t.check(back.state.records.map((r) => [r.id, r.target, r.offSince ?? null]), [["a1", "B", null], ["b1", "B", null]]);
+  t.end();
+});

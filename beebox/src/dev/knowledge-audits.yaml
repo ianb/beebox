@@ -10192,6 +10192,7 @@ tests:
         schema: announcement
         returns: recent
         session: school-portal
+        retention: { records: { age: 90d } }
         operating: active
         ---
         Announcements from the school portal.
@@ -10212,6 +10213,7 @@ tests:
         recipe: postings
         schema: posting
         returns: full-set
+        retention: { records: { age: 90d } }
         operating: active
         ---
         Marisol's job search: open roles at twenty companies.
@@ -10232,6 +10234,7 @@ tests:
         recipe: library
         schema: loan
         returns: full-set
+        retention: { records: { age: 90d } }
         operating: active
         ---
         Priya's library loans, with their due dates.

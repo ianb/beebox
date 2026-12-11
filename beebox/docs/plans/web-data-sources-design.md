@@ -64,7 +64,8 @@ list in the box, without an inbox filling up.
   (`/releases.atom`, *probed*); new papers for a query (arXiv Atom API,
   *probed*).
 - **Tests:** the whole source is a card with one URL. No schema is written,
-  no code is written, defaults cover identity, cadence and retention.
+  no code is written, defaults cover identity and cadence. (Retention is
+  stated on the card: see the plan's implementation record.)
 
 **2. Weather alerts for the home zone.**
 The Marlowes in Greenhollow want a frost warning before the seedlings stay
@@ -821,8 +822,8 @@ feed: https://blog.example/feed.xml
 ---
 ```
 
-Schema, identity, "missing means nothing", hourly cadence and 90-day
-retention are defaults of the feed recipe. Nothing else is written. An ICS
+Schema, identity, "missing means nothing" and hourly cadence are defaults
+of the feed recipe; retention is stated on the card. Nothing else is written. An ICS
 URL and a page with JSON-LD products are the same size.
 
 The next step up is one function in the box (example 2):

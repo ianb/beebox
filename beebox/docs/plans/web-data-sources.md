@@ -672,7 +672,8 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     warning when a schedule runs a source that does not exist or is not
     `active`.
   - `bbx source create <Name> --recipe <r> [--param k=v]... --every <dur> |
-    --cron <expr> [--until <date>] [--on-demand]` writes the source card
+    --cron <expr> [--until <date>] [--on-demand] --retain-age <dur> |
+    --retain-count <n> | --retain-all` writes the source card
     and the schedule card `source-<name>.scheduled-script.card` with
     `runs: bbx source run <Name>`, and commits both, the way `bbx remind`
     does. `--on-demand` writes no schedule (example 19, which this makes a
@@ -1564,6 +1565,25 @@ fresh.** Fixed from it:
   floor applies when the state file is missing; the dry run's scratch
   directory is removed on failure; notice wording for an outage no longer
   says "for a day"; guide and procedure corrections.
+
+**Review round 3 (same reviewer, over the round-2 fixes and the explicit
+retention change): 9 findings, all fixed.**
+
+- A `recent` record now carries `offSince`: the first read that listed its
+  part of the site without it. Retention counts from that date, so a feed
+  that answered "unchanged" for weeks does not lose an item the day it
+  leaves, and a failed target does not push a healthy target's newer
+  history out of a count.
+- A `keep` that names another target moves the record there.
+- A dry run prunes nothing and names the records this read was the first
+  to drop, so an item that scrolled off earlier does not fail a correct
+  repair and a small count does not hide a broken one. It prints
+  `targets: complete` for a read with no separate targets; the repair
+  procedure accepts that, and compares against the targets still read.
+- `records --at` says the list is not exact when retention has dropped a
+  record since that time.
+- The `bbx source list` hint, the plan synopsis, the design document's two
+  "90-day default" lines and three audit fixtures now state retention.
 
 Accepted, not fixed (rare orderings whose worst outcome is one duplicate or
 one missed notice, per the "stop over-engineering rare failures" rule):
