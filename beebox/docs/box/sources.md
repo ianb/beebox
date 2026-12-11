@@ -34,6 +34,10 @@ Add a view only when the person wants to look at a list.
 | "Follow this blog" (it has a feed) | One source with `--recipe feed`. A view if they want a reading list. No watch |
 | "Tell me when X appears on this page" | One source; one watch on `added` changes that matches X and notifies |
 | "Tell me when any of these N places posts X" | **One** source whose recipe reads all N as *targets*; one watch. Not N sources |
+| "Follow these 40 feeds as one list" | **One** source with a recipe that reads each feed as a target (the built-in `feed` reads one URL). Not 40 sources |
+| "Tell me when A and B are both true" (two free nights in a row) | One source; a scheduled script that reads `bbx source records <Name> --max-age <d>` and tests the condition across the records. A change watch sees one record at a time |
+| "Give me one roundup of what changed" | One source; one watch without `--each`: the command gets every change since its last run as JSON lines on stdin and writes one message. A record with several lines changed several times |
+| "Show me X when I ask" | One source. No watch. Answer from `bbx source records` and say how old the reading is |
 | "Remind me two days before these are due" | One source that returns the items with their dates; one daily `bbx source due` watch |
 | "Tell me when this is back in stock / the price drops" | One source, `returns: full-set`; one watch on `changed`, `added` and `returned` (an item the shop removed and put back has `returned`). For `changed`, the command compares `before` and `after` in the JSON on stdin, so an unrelated edit does not notify again |
 | "Track this parcel" | One source that ends itself (`finished`); one watch on the events they named |
@@ -57,7 +61,11 @@ bbx source create Garden-notes --recipe feed --param url=https://garden.example/
   --retain-age 90d --body "Priya follows this blog."
 ```
 
-That is the whole setup. Every source states its retention: which records
+That is the whole setup. Other `create` flags: `--cron <expr>` in place
+of `--every` (weekdays at 11, daylight hours); `--until <date>` to stop
+running after a date; `--ends <field>`, `--schema`, `--returns` (below; `ends` is set on the
+card, not in the recipe);
+`--on-demand` for a source with no schedule. Every source states its retention: which records
 are kept after they leave the site. There is no default.
 
 | Flag | Card field | Keeps |
@@ -168,9 +176,60 @@ Rules for a recipe:
   reads, return `ctx.unchanged()`. In a recipe with several URLs, read each
   one in full (no `conditional`): an unchanged answer has no body, so the
   recipe could not list that target's records.
+- **A model call belongs to one item.** To call a model, the recipe (or a
+  watch's command) pipes the item to `bbx judge` with a judgment card. Put
+  the call in the recipe when its answer is part of the record (a summary,
+  "accepting patients: yes"); put it in a watch when it only decides
+  whether to notify. Either way it runs for a new or changed item, never
+  for every item on every run.
 - A record of something with a date that passes (a class, an event) goes in
   a source with `ends: <date field>`: when it leaves after its date it has
   `ended`, which a watch for disappearances ignores.
+
+What `ctx` gives a recipe:
+
+| | |
+|---|---|
+| `ctx.params` | The card's `params`, checked against the recipe's schema |
+| `ctx.fetch(url, opts)` | The answer: `ok`, `status`, `text`, `bytes`, `json()`, `headers`, `url` (after redirects), `unchanged`, or `failure` |
+| `ctx.known(id)`, `ctx.keep(id, target?)` | The stored fingerprint; "seen again, keep what is stored" |
+| `ctx.cursor`, `ctx.ok(records, { cursor })` | A short string the recipe hands to its own next run ("filed since 2026-12-01"). Ask for a little more than the cursor says: sites publish late |
+| `ctx.saveFile(res.bytes, name)` | Stores a fetched file (an image, a PDF) under the store's `files/` and returns `{ name, hash }`; put that in the record's `files` list, not in `data` |
+| `ctx.warn(code, message)` | The read worked but something is off (a field is missing, the site's data is old). Shown by `bbx source status`; nobody is notified |
+| `ctx.ok`, `ctx.unchanged`, `ctx.fail` | The result |
+
+A record may carry `at`: the item's own time on the site (published,
+updated, measured). The store separately keeps when the box first and last
+saw it. "The site has published nothing new for two weeks" is a fact about
+`at`, not a failure: warn about it, and to tell the person, use a scheduled
+script that reads the newest `at` from `bbx source records`.
+
+Store what the site has; decide what matters in the watch. A recipe that
+keeps only the detours on the school route records a detour that moved
+away as `gone`, the same as one that was lifted. Keep the record and give
+it a field (`on-route: true`) for the watch to match.
+
+When one item on a page is missing and the rest read correctly (one of two
+gauges, a price with no stock count), return the records that were read and
+`ctx.warn` about the missing one. `changed` is for a page the recipe can no
+longer read; it withholds everything. In a `full-set` source a record you
+leave out is marked gone, so for an item that is expected but unread this
+run, return `ctx.keep(id)`: its stored reading stands, with its old `at`.
+
+A state the page states is a field, not an absence: "closed", "not posted
+yet", "sold out" go in the record (`open: false`), so the answer can tell
+them from a failed read.
+
+When the recipe's own step fails after a good read (`bbx judge` errored),
+return `ctx.keep(id)` for that item and do not use `conditional` on its
+URL: a conditional read that succeeded is not read again until the site
+changes, so the step would not be retried.
+
+A target with several pages is read whole or not at all: when page 2 of 3
+fails, report that target's failure and return none of its records for this
+run. A short list reported as `ok` marks the rest gone. Follow the site's
+own "next page" or total count; do not fix the number of pages in params.
+An API that caps its answer (1,000 rows) is a short list too.
 
 The record schema is a JSON Schema file,
 `_config/sources/schemas/<name>.schema.json`. Views pick sources by it.
@@ -245,6 +304,23 @@ again on the next run while the date is still inside the window. Always give
 `--max-age`: when the source has not been read for that long, the watch
 says it cannot tell, in place of staying silent.
 
+`--match` tests the record as it is now (`after`, for a change). A record
+that stops matching is not passed; to act on that, match more widely and
+compare `before` and `after` in the command. For a test `--match` cannot express (Thursday evening, under
+1,500), have the recipe put the answer in a field (`weekday`, `evening`)
+and match that, or test in the command. A watch passes a change when it
+runs, which can be long after the site changed (an outage, a late run).
+When only a still-true fact is worth a notice, the command checks first:
+`bbx source records <Name> --id "$BBX_CHANGE_ID" --max-age 15m` exits 3
+when the last read is older than that.
+
+`bbx notify --target` says where a tap lands in the box (`chat:new`,
+`card:<path>`); it does not take a web address. Put an outside link in
+`--body`. A watch that runs only when there are changes (`--or-skip`)
+cannot say "I could not read the site today": for a roundup that must, add
+`--kind status` to the kinds, or check `bbx source records <Name>
+--max-age <d>` first.
+
 To write a card from a watch (a todo, a calendar entry), make the command a
 trick or a `bbx create` call. Use an agent in a watch only when the decision
 needs judgment (`bbx judge`), and never for every run.
@@ -254,7 +330,7 @@ needs judgment (`bbx judge`), and never for every run.
 ```bash
 bbx source list                         # every source and its state
 bbx source status jobs                  # what is failing and since when, each target, the last runs
-bbx source records jobs                 # the records, after a header line with asOf
+bbx source records jobs                 # a header line with asOf, then one JSON line per record: id, data, at, firstSeen, lastSeen, files. Gone records need --include-gone; warnings are in status
 bbx source records jobs --at 2026-03-01 # a best-effort view of an earlier time; it says when the change log does not reach back
 bbx source changes jobs --after 0       # the change log
 bbx source mark jobs acme:1 dismissed   # the person's mark: seen, dismissed or starred
@@ -262,7 +338,9 @@ bbx source mark jobs acme:1 dismissed   # the person's mark: seen, dismissed or 
 
 In a view, match `_config/sources/*.source.card` and call
 `readSourceRecords(card, readFile)` from `beebox/view-widgets`. Hide
-`dismissed` records unless the view is about them. Show `asOf` when the
+`dismissed` records unless the view is about them. Marks belong to the
+record, not to a person: two people who tick separately need a mark name
+each, and there are three names. Show `asOf` when the
 source is failing, so old records are not read as current; for a source with
 targets, `targets` gives each target's own `asOf` and failure.
 
@@ -273,7 +351,7 @@ last records.
 
 | Failure | Meaning | What happens | What you do |
 |---|---|---|---|
-| `auth-required` | The site wants a login | The person gets one notice | Nothing to the recipe. The person logs in; the next run resumes |
+| `auth-required` | The site wants a login, or refused the token the recipe sent | The person gets one notice | Nothing to the recipe. The person renews the token the recipe uses; the next run resumes. Logging in to the box browser does not help yet (see Limits) |
 | `changed` | The page no longer has what the recipe expects | The `source-repair` procedure runs once; another repair needed for the same source within a day sends a notice instead | If asked: repair as that procedure says, as a candidate, with `--dry-run` |
 | `blocked` | The site refuses the box | One notice | Tell the person. Do not work around a block |
 | `gone` | The page no longer exists | Whole source: one notice, and the source is marked gone. One target: the repair procedure looks for its new address | Ask whether there is a new address |
@@ -299,7 +377,19 @@ A source's `responses` field replaces a default, per failure kind, with
   offer what works: a feed or data URL that needs no login, a token the
   site issues (a trick secret the recipe sends as a header), an email the
   site sends, or you reading the page in the box browser when asked.
-- One source has one recipe and one record schema. To show records of
+- **No page scripts.** A recipe gets what the URL returns. For a page that
+  fills in its content with scripts, find the data URL the page itself
+  requests; if there is none, a source cannot read it.
+- One source has one recipe, one record schema and one `returns`. Sites
+  whose lists mean different things are separate sources.
+- **Pictures.** `ctx.saveFile` keeps a fetched image with its record.
+  `bbx judge` reads text, not images, and a notice carries text and a
+  link, not a file: a watch can link to the record's file, and "tell me
+  when the picture shows X" needs you to look at the file yourself.
+- `--until` stops the runs and says nothing. For "tell me if it never
+  happened", add a one-time schedule at the end date that reads the
+  records and the source's status and sends the closing message.
+- To show records of
   different shapes together, use a view over several sources.
 - A record the card's `retention` drops is forgotten: if the site lists it
   again, it is announced as new.

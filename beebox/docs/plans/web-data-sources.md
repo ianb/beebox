@@ -1585,6 +1585,40 @@ retention change): 9 findings, all fixed.**
 - The `bbx source list` hint, the plan synopsis, the design document's two
   "90-day default" lines and three audit fixtures now state retention.
 
+**Withheld and fresh examples (2026-12-10).** Seven withheld examples and
+four requests the reviewer wrote from the issue alone ran as explain-only
+audits (`sources-held`, `sources-fresh`), each answer then read against the
+real interfaces.
+
+- First run, guide as shipped: 1 of 7 withheld passed the patterns. Read by
+  hand, the designs were mostly right and the agent had dug the missing
+  parts out of type files: the guide did not document `ctx.cursor`,
+  `ctx.warn`, `ctx.saveFile`, the record's `at`, how a recipe calls a
+  model, `--cron`, `--until`, `--ends`, a multi-feed source, a roundup
+  watch or a cross-record condition. It also told a person to log in for
+  `auth-required` while saying sources cannot use a login.
+- The guide gained those. Final run: 11 of 11 on the patterns. By reading:
+  4 designs work as written, 6 need one fix, 1 could not work.
+- Engine change needed: one. `ctx.fetch` returned text only, so
+  `ctx.saveFile` could not be given a fetched image. It now returns
+  `bytes`.
+- Not rerun after the last guide edits. No build eval was run for these;
+  the calendar build eval (example 10) is still owed.
+
+Design gaps these requests exposed, none fixed here:
+
+- Marks have three names and no person: two people cannot tick one list
+  separately (video subscriptions).
+- No image judgment and no picture in a notice (camera).
+- `--until` ends the runs with no closing message (camera, campsite).
+- A watch has no freshness guard and matches only the record as it is now:
+  a record that stops matching is not passed (class schedule, roadwork).
+- A recipe cannot say "the site was read; my own step failed; retry"
+  (clinic page).
+- A watch's carried state is 4 KB (campsite pairs).
+- The site's own "data through" date is a record field and a warning, not
+  something a watch can fire on.
+
 Accepted, not fixed (rare orderings whose worst outcome is one duplicate or
 one missed notice, per the "stop over-engineering rare failures" rule):
 

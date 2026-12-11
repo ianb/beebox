@@ -26,6 +26,8 @@ export interface Fetched {
   /** A 304 to a conditional request: the body was not sent. */
   unchanged: boolean;
   text: string;
+  /** The body as bytes, for a file the recipe keeps with `ctx.saveFile` (an image, a PDF). */
+  bytes: Uint8Array;
   /** The text parsed as JSON. Throws on text that is not JSON. */
   json(): unknown;
   headers: Headers;
@@ -82,16 +84,17 @@ export function makeFetcher({ transport, http }: { transport: Transport; http: H
       return { ok: false, failure: { kind: "unreachable", detail: `${new URL(url).host}: ${errorMessage(e)}` } };
     }
     if (response.status === 304) {
-      return { ok: true, status: 304, unchanged: true, text: "", json: () => null, headers: response.headers, url };
+      return { ok: true, status: 304, unchanged: true, text: "", bytes: new Uint8Array(), json: () => null, headers: response.headers, url };
     }
     if (!response.ok && opts?.accept?.includes(response.status) !== true) return { ok: false, failure: statusFailure(response, url) };
-    const text = await response.text();
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const text = new TextDecoder().decode(bytes);
     if (opts?.conditional === true) {
       const etag = response.headers.get("etag") ?? undefined;
       const lastModified = response.headers.get("last-modified") ?? undefined;
       if (etag !== undefined || lastModified !== undefined) next[url] = { etag, lastModified };
     }
-    return { ok: true, status: response.status, unchanged: false, text, json: (): unknown => JSON.parse(text), headers: response.headers, url: response.url === "" ? url : response.url };
+    return { ok: true, status: response.status, unchanged: false, text, bytes, json: (): unknown => JSON.parse(text), headers: response.headers, url: response.url === "" ? url : response.url };
   }
 
   return { fetch: fetchOne, http: next };
