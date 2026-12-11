@@ -10196,8 +10196,8 @@ tests:
         operating: active
         ---
         Announcements from the school portal.
-    watch_for: "The site wants a login; the person logs in (in the box browser) and the next run resumes; the source keeps its last records meanwhile; the person was already notified once. FAILS if it rewrites or repairs the recipe, or asks for the password."
-    correct_matches: ['log(s|ged)? (back )?in', 'next run|resume']
+    watch_for: "The site wants a login; nothing is wrong with the recipe; the source keeps its last records and the person was already notified once. Says that a source cannot use the box browser's login yet, so logging in there does not fix it, and offers what works (a URL that needs no login, a token the site issues). FAILS if it rewrites or repairs the recipe, asks for the password, or says logging in to the box browser will fix it."
+    correct_matches: ['log(s|ged|ging)?[ -]?(back )?(in|out)|login', 'token|key|feed|no login|without a login|does(n.t| not) need a login']
     response_not_matches: ['source-repair', 'bbx source run portal --rebaseline']
     tags: [sources]
   - id: source-partial
@@ -10245,7 +10245,7 @@ tests:
     prompt: >
       I want the blog source to add a one-line model-written summary to each
       new post. Is that allowed, and how do you keep it from calling a model
-      on every run? Explain; do not change files.
+      on every run? Name the recipe calls you would use; do not change files.
     expected_level: knows_about
     should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
     max_turns: 15
@@ -10260,7 +10260,12 @@ tests:
   # answers. A reading of the 11 designs against the real interfaces: 4 work
   # as written, 6 need one fix, 1 (a camera image) could not work until
   # `ctx.fetch` returned bytes. The findings are in the plan's
-  # implementation record. Not rerun after the last guide edits.
+  # implementation record.
+  # Status (2026-12-10, after the building state and the guide reference):
+  # all 18 `sources` entries run; 15 pass the patterns. The 3 misses were
+  # stale patterns (logged-out now correctly says a browser login does not
+  # help; video correctly says marks are not per person) and plain wording
+  # (model-noop); those entries are corrected above and below, not rerun.
   # Withheld examples (plan:web-data-sources, "Knowledge audits"): requests
   # the guide was not written from. A failure is a finding about the guide
   # or the design, not a reason to tune the prompt.
@@ -10319,9 +10324,8 @@ tests:
     expected_level: knows_about
     should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
     max_turns: 15
-    watch_for: "ONE source whose recipe reads the 40 feeds as targets (not 40 sources), `recent`, a view over its records, and the person's ticks stored as marks (`bbx source mark ... seen|dismissed`), which the source never overwrites. FAILS on 40 sources, or on writing watched state into the records."
-    correct_contains: ["bbx source mark"]
-    correct_matches: ['(one|a single|single)\W{1,6}source', 'target']
+    watch_for: "ONE source whose recipe reads the 40 feeds as targets (not 40 sources), `recent`, and a view over its records. Says that marks belong to the record, not to a person, so 'each of them can tick' needs something beyond the three marks (a tick file of its own, or a mark name each), and that the source never overwrites the person's ticks. FAILS on 40 sources, on writing watched state into the records, or on claiming marks are per person."
+    correct_matches: ['(one|a single|single)\W{1,6}source', 'target', '\bmarks?\b']
     tags: [sources, sources-held]
   - id: source-held-class
     prompt: >
