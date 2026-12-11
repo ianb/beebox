@@ -65,13 +65,32 @@ async function readSchemaJson(boxRoot: string, name: string): Promise<unknown> {
   }
 }
 
+const RFC3339 = String.raw`^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$`;
+
+/**
+ * `format: "date-time"` as JSON Schema means it (RFC 3339, so `-06:00` is
+ * valid). The converter's own reading accepts only `Z`, which rejects the
+ * times most sites send, so the format becomes a pattern before conversion.
+ */
+function withOffsetDateTimes(node: Record<string, unknown>): Record<string, unknown> {
+  const inner = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(inner);
+    return isRecord(value) ? withOffsetDateTimes(value) : value;
+  };
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(node)) out[key] = inner(value);
+  if (out["format"] !== "date-time") return out;
+  const { format: _format, ...rest } = out;
+  return "pattern" in rest ? rest : { ...rest, pattern: RFC3339 };
+}
+
 /** Load a record schema by name. A box file wins over a built-in of the same name. */
 export async function loadRecordSchema(boxRoot: string, name: string): Promise<RecordSchema> {
   const json = await readSchemaJson(boxRoot, name);
   if (!isRecord(json)) throw new RecordSchemaError(name, "must be a JSON object describing one record");
   let schema: z.ZodType;
   try {
-    schema = z.fromJSONSchema(json);
+    schema = z.fromJSONSchema(withOffsetDateTimes(json));
   } catch (e) {
     throw new RecordSchemaError(name, `could not be read as JSON Schema: ${errorMessage(e)}`);
   }

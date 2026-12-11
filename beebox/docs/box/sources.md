@@ -246,7 +246,12 @@ src/tricks/scripts/postings/fixtures/first-read/expect.json      { "kind": "ok",
 params (a built-in recipe has no box fixtures). Each
 `ctx.fetch` is answered from `responses.json`, and a URL the case does not
 list fails; a request the recipe makes any other way is not intercepted, so
-fetch only through `ctx.fetch`. Keep a case for "an item left the list" and
+fetch only through `ctx.fetch`. A recorded response is `{ status?, headers?,
+body }` or `{ file: "page.html" }` (a file in the case directory).
+`expect.json` is `{ kind, ids?, known?, cursor? }`: the result kind, the
+record ids in the order returned, and, for a case about a later run, what
+the recipe is given as its stored ids (`known`: id to fingerprint) and its
+`cursor`. Keep a case for "an item left the list" and
 one for "the page changed".
 
 Create the source, test, and run it once:
@@ -283,8 +288,13 @@ or `--match field=text` keeps record changes that contain the text.
 `--each` runs the command once per change, with the change as JSON on stdin
 and its parts in the environment: `BBX_CHANGE_KIND`; `BBX_CHANGE_ID` (record
 changes); `BBX_CHANGE_TARGET` (when the change names a target); and
-`BBX_RECORD_<FIELD>` for each top-level text or number field of the record.
-Read a true/false or nested field from the JSON on stdin. A command that fails sees the same change on the
+`BBX_RECORD_<FIELD>` for each top-level text or number field of the record
+(the field name in capitals, other characters as `_`: `filed_date` is
+`BBX_RECORD_FILED_DATE`).
+Read a true/false or nested field from the JSON on stdin. Each line there
+is one change: `{ seq, at, kind, id, target? }` plus `data` (for `added`,
+`gone`, `ended`), `before` and `after` (for `changed`), `data` and `before`
+(for `returned`), or `status` and `detail` (for `status`). A command that fails sees the same change on the
 next run, so a missed notice is sent later. The command must exit 0 when it
 looked and found nothing to do.
 
@@ -312,7 +322,8 @@ and match that, or test in the command. A watch passes a change when it
 runs, which can be long after the site changed (an outage, a late run).
 When only a still-true fact is worth a notice, the command checks first:
 `bbx source records <Name> --id "$BBX_CHANGE_ID" --max-age 15m` exits 3
-when the last read is older than that.
+when the last read is older than that, with the reason on stderr and
+nothing on stdout.
 
 `bbx notify --target` says where a tap lands in the box (`chat:new`,
 `card:<path>`); it does not take a web address. Put an outside link in
@@ -320,6 +331,11 @@ when the last read is older than that.
 cannot say "I could not read the site today": for a roundup that must, add
 `--kind status` to the kinds, or check `bbx source records <Name>
 --max-age <d>` first.
+
+While you build a watch, try its command with `bbx notify --dry-run`. A
+trick does not receive environment variables you set for a test, so a
+"dry run" flag of your own does not reach it: pass the mode as an argument.
+A test notice the person receives ("Canceled: …") is a false alarm.
 
 To write a card from a watch (a todo, a calendar entry), make the command a
 trick or a `bbx create` call. Use an agent in a watch only when the decision

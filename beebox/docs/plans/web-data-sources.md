@@ -1602,8 +1602,45 @@ real interfaces.
 - Engine change needed: one. `ctx.fetch` returned text only, so
   `ctx.saveFile` could not be given a fetched image. It now returns
   `bytes`.
-- Not rerun after the last guide edits. No build eval was run for these;
-  the calendar build eval (example 10) is still owed.
+- The explain-only audits were not rerun after the last guide edits.
+
+**Build evals (2026-12-10).** Six of these requests were then built for
+real. For each, a box agent in a copy of the test box got the person's
+request and nothing else, built and committed, and a harness ran the
+result through `bbx tick` against a local fixture site with notices faked.
+
+| Request | Result as built | Notes |
+|---|---|---|
+| Campsite, two nights in a row | every check passed | script over stored records; outage handled; ends after July |
+| Roadwork evening roundup | works | a failed dinner read is not reported that evening |
+| Permits on one street | works | cursor with a 180-day overlap; staleness kept apart from failure |
+| Class schedule to calendar | works | calendar entries added, moved and removed with no agent; the build sent two test notices by mistake |
+| Clinic page, then stop | works | text match, no model; a redesign sends a quiet "can't tell" notice |
+| Pool meter, answer on request | reads and stores correctly; answers right in 4 of 4 asks | a missing area stored as gone; "closed" taken from the clock |
+
+Found and fixed from these runs:
+
+- A record schema's `format: "date-time"` refused a time with a UTC offset,
+  so a new source's first run failed as `changed` and queued a repair. It
+  now accepts RFC 3339.
+- The guide did not give the shape of a watch's input lines, the fixture
+  file format, or the record environment names; three builders read engine
+  source for them. After the guide gained the input shape, the next
+  builder did not.
+- The guide now says how to try a notice without sending one.
+
+Found and not fixed:
+
+- A procedure card's misspelled `maxTurns` is ignored and a step cut off at
+  its turn limit is marked completed
+  (`issues/bugs/2026-12-10-procedure-agent-unknown-key-and-max-turns-completion.md`).
+  The first builds here were cut off at 20 turns by this; the results above
+  are from runs with `max-turns: 100` (30 to 44 turns used) or builds that
+  finished inside 20.
+- Writing a calendar entry by hand is not covered by the calendar card
+  doc; the builder read the connector's source.
+- Builders still read the recipe type definitions. The guide has no full
+  reference of a record's fields.
 
 Design gaps these requests exposed, none fixed here:
 
