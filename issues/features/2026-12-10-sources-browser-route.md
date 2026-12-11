@@ -37,6 +37,15 @@ The source side is done and tested with fake recipes: the `session` label,
 one notice per login, peers waiting while one source is logged out, the
 `account` check, and the `auth-required` failure kind with its reasons.
 
+## What changed on 2026-12-11
+
+Public pages built by scripts no longer wait on this issue: `ctx.render`
+reads them in the page reader, a second browser session with its own profile
+and socket directory (`beebox/src/core/browser/reader.ts`). The reader holds
+no logins, so this issue is now only about sites behind a login. One route to
+consider: give the reader a login of its own (the person logs in to the
+reader's profile once), which needs no tab-scoped commands.
+
 ## What this needs
 
 - Browser commands that name the tab they act on, or a separate browser

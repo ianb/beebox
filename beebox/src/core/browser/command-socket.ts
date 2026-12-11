@@ -12,6 +12,7 @@
 
 import net from "node:net";
 import { z } from "zod";
+import type { ReadRequest } from "./reader.js";
 
 /** How long the host lets one agent-browser command run before killing it. */
 export const COMMAND_TIMEOUT_MS = 120_000;
@@ -44,7 +45,12 @@ export function sendFullOutputCommand(socketPath: string, args: readonly string[
   return sendRequest(socketPath, { args, fullOutput: true });
 }
 
-function sendRequest(socketPath: string, request: { args: readonly string[]; fullOutput?: true }): Promise<ExecReply> {
+/** Ask the host's page reader for one page; the reply's stdout is a `READ_RESULT` as JSON. */
+export function sendReadRequest(socketPath: string, read: ReadRequest): Promise<ExecReply> {
+  return sendRequest(socketPath, { read });
+}
+
+function sendRequest(socketPath: string, request: { args: readonly string[]; fullOutput?: true } | { read: ReadRequest }): Promise<ExecReply> {
   return new Promise((resolve, reject) => {
     const fail = (detail: string): void => {
       socket.destroy();

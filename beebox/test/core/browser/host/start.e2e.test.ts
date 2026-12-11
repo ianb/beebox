@@ -29,7 +29,8 @@ import { consoleLines } from "../../../helpers/console-lines.js";
 import { PACKAGE_ROOT } from "../../../../src/lib/package-root.js";
 import { ensureBrowserHost, stopBrowserHosts, type BrowserHostHandle } from "../../../../src/core/browser/host/start.js";
 import { pidsNaming, processTable } from "../../../../src/core/browser/host-process/run.js";
-import { sendBrowserCommand } from "../../../../src/core/browser/command-socket.js";
+import { sendBrowserCommand, sendReadRequest } from "../../../../src/core/browser/command-socket.js";
+import { READ_RESULT } from "../../../../src/core/browser/reader.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -134,7 +135,9 @@ void test("A real browser host starts, serves the dashboard through the relay, a
     const cookie = req.headers.cookie ?? "none";
     if (req.url === "/login") res.setHeader("set-cookie", "login=priya; Max-Age=86400; Path=/");
     res.setHeader("content-type", "text/html");
-    res.end(`<title>${req.url === "/login" ? "logged in" : cookie}</title>`);
+    // `/built` fills its body from a script, as a page a source must render does.
+    const built = req.url === "/built" ? "<body><script>document.body.append(Object.assign(document.createElement('p'),{className:'made',textContent:'made by script'}))</script></body>" : "";
+    res.end(`<title>${req.url === "/login" ? "logged in" : cookie}</title>${built}`);
   });
   await new Promise<void>((resolve) => site.listen(0, "127.0.0.1", resolve));
   const address = site.address();
@@ -174,6 +177,16 @@ void test("A real browser host starts, serves the dashboard through the relay, a
   });
   await run(first, ["open", `${siteUrl}/login`]);
   t.check(await title(first), "logged in");
+  // The page reader (plan:web-data-sources, Track F) reads a script-built page in a browser of its own:
+  // it does not hold the login made above, and the box browser's page stays where it was.
+  const read = await sendReadRequest(first.paths.cliSocket, { url: `${siteUrl}/built`, waitFor: ".made" });
+  t.check({ ...read, stdout: READ_RESULT.parse(JSON.parse(read.stdout)) }, {
+    exitCode: 0,
+    stdout: { ok: true, url: `${siteUrl}/built`, status: 200, html: '<!DOCTYPE html><html><head><title>none</title></head><body><p class="made">made by script</p></body></html>' },
+    stderr: "",
+  });
+  t.check(await title(first), "logged in");
+  t.check(pidsNaming(await processTable(), first.paths.readerProfile), []);
   const firstPids = await recordPids(first);
   await stopBrowserHosts();
   t.check(await eventually(() => survivors(firstPids).length === 0 && "gone", { label: "first run's processes exit", timeoutMs: 10_000 }), "gone");

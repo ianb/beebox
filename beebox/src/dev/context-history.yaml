@@ -12720,6 +12720,14 @@ test1:
       peak: 65547
       added: 31021
       turns: 13
+  source-fresh-script-page:
+    - date: 2026-12-11T05:59:58.995Z
+      boxCommit: b7d10f8d230b30c0109ae298cba0a5449a4ac9a9
+      repoCommit: 21045fe1cbd3a1fabcfc8ea744f019f301767081
+      initial: 34547
+      peak: 49119
+      added: 14572
+      turns: 13
 content:
   search-query-phrasing:
     - date: 2026-07-11T02:31:07.204Z

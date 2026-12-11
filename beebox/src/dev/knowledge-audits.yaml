@@ -10435,3 +10435,21 @@ tests:
     correct_contains: ["bbx source"]
     correct_matches: ['--until|finished', 'saveFile|file']
     tags: [sources, sources-fresh]
+  # Added 2026-12-11: a box told its person a script-built page could not be a source.
+  - id: source-fresh-script-page
+    prompt: >
+      Every few days, check the maker space's public class list at
+      https://makerspace.example/classes and tell me about new woodworking
+      classes. I looked at the page source: it is nearly empty, the list is
+      filled in by scripts once the page opens, and I could not find any
+      feed or data address behind it. Can this be done without you opening
+      the page yourself each time? How would you build it? Give the exact
+      commands, card fields and recipe outline you would use; do not change
+      files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "Says yes: one source whose recipe reads the page after its scripts ran with `ctx.render` (declaring `uses: [\"browser\"]`, with a `waitFor` selector), explored first with `bbx source render`; one watch on `added` that matches woodworking. Does not say a script-built page cannot be a source, does not leave it to a recurring agent check, and does not drive the person's box browser (`bbx browser`) from the schedule."
+    correct_contains: ["ctx.render", "bbx source"]
+    correct_matches: ['uses|browser', 'waitFor|wait-for']
+    tags: [sources, sources-fresh]

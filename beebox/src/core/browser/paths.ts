@@ -28,6 +28,9 @@ import * as path from "node:path";
 /** The agent-browser session name every box browser uses: one session per box. */
 export const BOX_BROWSER_SESSION = "box";
 
+/** The session name of the page reader: a second browser, apart from the box browser, that only reads public pages. */
+export const READER_SESSION = "read";
+
 /** The longest socket path accepted, under both platforms' limits with room to spare. */
 const MAX_SOCKET_PATH_BYTES = 100;
 
@@ -48,6 +51,10 @@ export interface BrowserPaths {
   readonly log: string;
   /** The explicit agent-browser config file, so no other config is discovered. */
   readonly config: string;
+  /** The page reader's own socket directory: the dashboard lists only `socketDir`, so the person never sees the reader. */
+  readonly readerSocketDir: string;
+  /** The page reader's own Chromium profile: it never holds the box browser's logins or pass. */
+  readonly readerProfile: string;
 }
 
 export class BrowserPathTooLongError extends Error {
@@ -77,7 +84,8 @@ export function browserPaths({ boxRoot, stateDir }: BrowserBox): BrowserPaths {
   const socketDir = path.join(root, "sock");
   const relaySocket = path.join(root, "dashboard.sock");
   const cliSocket = path.join(root, "cli.sock");
-  for (const socketPath of [path.join(socketDir, `${BOX_BROWSER_SESSION}.sock`), relaySocket, cliSocket]) {
+  const readerSocketDir = path.join(root, "rs");
+  for (const socketPath of [path.join(socketDir, `${BOX_BROWSER_SESSION}.sock`), path.join(readerSocketDir, `${READER_SESSION}.sock`), relaySocket, cliSocket]) {
     if (Buffer.byteLength(socketPath) > MAX_SOCKET_PATH_BYTES) throw new BrowserPathTooLongError(socketPath);
   }
   return {
@@ -89,5 +97,7 @@ export function browserPaths({ boxRoot, stateDir }: BrowserBox): BrowserPaths {
     downloads: path.join(root, "downloads"),
     log: path.join(root, "host.log"),
     config: path.join(root, "agent-browser.json"),
+    readerSocketDir,
+    readerProfile: path.join(root, "reader-profile"),
   };
 }

@@ -33,6 +33,7 @@ Add a view only when the person wants to look at a list.
 |---|---|
 | "Follow this blog" (it has a feed) | One source with `--recipe feed`. A view if they want a reading list. No watch |
 | "Tell me when X appears on this page" | One source; one watch on `added` changes that matches X and notifies |
+| "Tell me when X appears on this page", and the page is built by scripts in the browser | The same pieces. The recipe reads the page with `ctx.render` in place of `ctx.fetch` (see "A page built by scripts") |
 | "Tell me when any of these N places posts X" | **One** source whose recipe reads all N as *targets*; one watch. Not N sources |
 | "Follow these 40 feeds as one list" | **One** source with a recipe that reads each feed as a target (the built-in `feed` reads one URL). Not 40 sources |
 | "Tell me when A and B are both true" (two free nights in a row) | One source; a scheduled script that reads `bbx source records <Name> --max-age <d>` and tests the condition across the records. A change watch sees one record at a time |
@@ -104,6 +105,55 @@ once, by hand, and put the URL you found in the source's `params`:
 - A published Google Sheet: its CSV export URL.
 - A page with JSON-LD: a `<script type="application/ld+json">` block.
 - A job board or shop: the JSON request the page itself makes.
+
+### A page built by scripts
+
+Some pages arrive almost empty and fill in their content with scripts: the
+`ctx.fetch` text has no items, and the page in a browser does. A source reads
+these too. Do not leave such a page to a weekly agent check. In this order:
+
+1. Look for the data URL the page's scripts request (the list above). When
+   you find one, `ctx.fetch` it: it is faster and breaks less often.
+2. Otherwise read the page after its scripts ran, with `ctx.render`. See what
+   it returns first:
+
+   ```bash
+   bbx source render https://shop.example/classes --wait-for ".class-card"
+   ```
+
+   This saves the page's HTML under `_tmp/sources/` and prints the path, the
+   HTTP status and the final URL. Read the file, choose the selectors, and
+   write the recipe.
+
+In the recipe, declare the browser and call `ctx.render`:
+
+```ts
+defineSource({
+  returns: "full-set",
+  uses: ["browser"],
+  params: z.object({ url: z.string() }),
+  async run(ctx) {
+    const res = await ctx.render(ctx.params.url, { waitFor: ".class-card" });
+    if (!res.ok) return ctx.fail(res.failure);
+    // res.text is the page's HTML after its scripts ran; parse it as you would a fetched page.
+  },
+});
+```
+
+- `waitFor` is a CSS selector of one item. The read waits up to 20 seconds
+  for it; when it never appears the run fails as `changed`. For a list that
+  can be empty, wait for the list's container, not for an item.
+- The HTML has the page's scripts removed. JSON data blocks
+  (`application/json`, `application/ld+json`) are kept; a framework's page
+  data in one of them is often easier to read than the markup.
+- `ctx.render` runs in the box's *page reader*: a second browser, apart from
+  the box browser. It has none of the person's logins, the person
+  does not see it, and it does not touch the page they have open. It reads
+  and does nothing else: no clicks, no typing, no scrolling. A list that
+  loads more on scroll or on a button needs its data URL (step 1).
+- It needs the box's server to be running, as scheduled runs have. One read
+  takes several seconds and reads run one at a time across the box. Render
+  one page per target, and schedule such a source hourly at most.
 
 ## Writing a recipe
 
@@ -204,6 +254,7 @@ What `ctx` gives a recipe:
 | `ctx.fetch(url, opts)` | The answer: `ok`, `status`, `text`, `bytes`, `json()`, `headers`, `url` (after redirects), `unchanged`, or `failure` |
 | `ctx.known(id)`, `ctx.keep(id, target?)` | The stored fingerprint; "seen again, keep what is stored" |
 | `ctx.cursor`, `ctx.ok(records, { cursor })` | A short string the recipe hands to its own next run ("filed since 2026-12-01"). Ask for a little more than the cursor says: sites publish late |
+| `ctx.render(url, { waitFor?, accept? })` | The page after its scripts ran, in the same shape as a `ctx.fetch` answer (`text` is the HTML). Needs `uses: ["browser"]`. For a page whose content `ctx.fetch` does not return |
 | `ctx.saveFile(res.bytes, name)` | Stores a fetched file (an image, a PDF) under the store's `files/` and returns `{ name, hash }`; put that in the record's `files` list, not in `data` |
 | `ctx.warn(code, message)` | The read worked but something is off (a field is missing, the site's data is old). Shown by `bbx source status`; nobody is notified |
 | `ctx.ok`, `ctx.unchanged`, `ctx.fail` | The result |
@@ -264,6 +315,7 @@ defineSource({
 // or "seen again, keep what is stored":  ctx.keep(id, target?)
 
 // ctx.fetch(url, { headers?, conditional?, accept?: number[] })
+// ctx.render(url, { waitFor?: string, accept?: number[] })   // needs uses: ["browser"] in defineSource
 { ok: true, status, text, bytes, json(), headers, url, unchanged }
 { ok: false, failure }   // already a failure kind: return ctx.fail(res.failure)
 // `accept: [404]` returns that status as ok: true in place of a failure.
@@ -291,7 +343,8 @@ src/tricks/scripts/postings/fixtures/first-read/expect.json      { "kind": "ok",
 
 `bbx source test <Name>` runs every case of a trick recipe with the source's
 params (a built-in recipe has no box fixtures). Each
-`ctx.fetch` is answered from `responses.json`, and a URL the case does not
+`ctx.fetch` and each `ctx.render` is answered from `responses.json` (for a
+rendered page, record the HTML that `bbx source render` saved, with `file`), and a URL the case does not
 list fails; a request the recipe makes any other way is not intercepted, so
 fetch only through `ctx.fetch`. A recorded response is `{ status?, headers?,
 body }` or `{ file: "page.html" }` (a file in the case directory).
@@ -459,9 +512,10 @@ A source's `responses` field replaces a default, per failure kind, with
   offer what works: a feed or data URL that needs no login, a token the
   site issues (a trick secret the recipe sends as a header), an email the
   site sends, or you reading the page in the box browser when asked.
-- **No page scripts.** A recipe gets what the URL returns. For a page that
-  fills in its content with scripts, find the data URL the page itself
-  requests; if there is none, a source cannot read it.
+- **A rendered read only reads.** `ctx.render` returns a public page after
+  its scripts ran ("A page built by scripts"). It cannot log in, click,
+  type or scroll. A page that shows its items only after one of those needs
+  its data URL; if there is none, a source cannot read it.
 - One source has one recipe, one record schema and one `returns`. Sites
   whose lists mean different things are separate sources.
 - **Pictures.** `ctx.saveFile` keeps a fetched image with its record.

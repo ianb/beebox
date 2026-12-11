@@ -14,6 +14,7 @@ import type { z } from "zod";
 import type { RecipeRequest, RecipeRun } from "../recipe.js";
 import type { Coverage, FileRef, KeepRecord, RunFailure, RunOk, RunResult, SourceRecord, Warning } from "../result.js";
 import { makeFetcher, type FetchOptions, type FetchOutcome, type Transport } from "./fetch.js";
+import { makeRender, type Renderer, type RenderOptions } from "./render.js";
 
 export interface OkOptions {
   coverage?: Coverage;
@@ -27,6 +28,12 @@ export interface SourceContext<P> {
   /** What the previous successful run returned as its cursor. */
   cursor: string | undefined;
   fetch(url: string, opts?: FetchOptions): Promise<FetchOutcome>;
+  /**
+   * The page after its scripts ran, read in the box's page reader (a browser
+   * with no logins). Slower than `fetch`: use it only for a page whose
+   * content `fetch` does not return. The recipe declares `uses: ["browser"]`.
+   */
+  render(url: string, opts?: RenderOptions): Promise<FetchOutcome>;
   /** The stored fingerprint for an id: `undefined` when the store does not hold the id, `null` when it holds it with no fingerprint. */
   known(id: string): string | null | undefined;
   /** "Seen again, not re-read": the stored data stands. Use it to skip work on an unchanged item. */
@@ -44,7 +51,8 @@ export interface SourceDefinition<P> {
   /** The record schema name, when the source card names none. */
   schema?: string;
   returns?: "recent" | "full-set";
-  uses?: string[];
+  /** `["browser"]` for a recipe that calls `ctx.render`. */
+  uses?: "browser"[];
   params: z.ZodType<P>;
   run(ctx: SourceContext<P>): Promise<RunResult>;
 }
@@ -56,13 +64,24 @@ export class RecipeParamsError extends Error {
   }
 }
 
-function contextFor<P>(request: RecipeRequest, { params, fetch }: { params: P; fetch: SourceContext<P>["fetch"] }): { ctx: SourceContext<P>; warnings: Warning[] } {
+/** A recipe called `ctx.render` without declaring it. */
+export class RenderNotDeclaredError extends Error {
+  constructor() {
+    super('ctx.render needs uses: ["browser"] in the defineSource call, beside params and run');
+    this.name = "RenderNotDeclaredError";
+  }
+}
+
+const noRenderer: Renderer = () => Promise.reject(new RenderNotDeclaredError());
+
+function contextFor<P>(request: RecipeRequest, { params, fetch, render }: { params: P } & Pick<SourceContext<P>, "fetch" | "render">): { ctx: SourceContext<P>; warnings: Warning[] } {
   const warnings: Warning[] = [];
   const withWarnings = (result: RunOk): RunOk => ({ ...result, warnings: [...result.warnings, ...warnings] });
   const ctx: SourceContext<P> = {
     params,
     cursor: request.cursor,
     fetch,
+    render,
     known: (id) => (Object.hasOwn(request.known, id) ? request.known[id] : undefined),
     keep: (id, target) => (target === undefined ? { id, keep: true } : { id, keep: true, target }),
     saveFile: async (bytes, name) => {
@@ -86,11 +105,17 @@ function withoutCoverage(opts: OkOptions | undefined): Omit<OkOptions, "coverage
 }
 
 /** Run a definition for one request. The result is not yet validated; the runner does that. */
-export async function runDefinition<P>(definition: SourceDefinition<P>, { request, transport }: { request: RecipeRequest; transport: Transport }): Promise<RecipeRun> {
+export async function runDefinition<P>(definition: SourceDefinition<P>, { request, transport, renderer }: { request: RecipeRequest; transport: Transport; renderer?: Renderer }): Promise<RecipeRun> {
   const params = definition.params.safeParse(request.params);
   if (!params.success) throw new RecipeParamsError(request.source, params.error.message);
   const fetcher = makeFetcher({ transport, http: request.http });
-  const { ctx } = contextFor(request, { params: params.data, fetch: fetcher.fetch });
+  // A built-in recipe is given no renderer: none of them reads a page that needs one.
+  const rendered = makeRender(renderer ?? noRenderer);
+  const render: SourceContext<P>["render"] = (url, opts) => {
+    if (definition.uses?.includes("browser") !== true) throw new RenderNotDeclaredError();
+    return rendered(url, opts);
+  };
+  const { ctx } = contextFor(request, { params: params.data, fetch: fetcher.fetch, render });
   const result = await definition.run(ctx);
   return {
     defaults: {

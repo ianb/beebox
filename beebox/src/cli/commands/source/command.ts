@@ -14,6 +14,7 @@ import { runSourceList, runSourceRecords, runSourceStatus, type SourceRecordsOpt
 import { launchRecipe } from "./recipe-launch.js";
 import { runSourceChanges, type SourceChangesOptions } from "./changes.js";
 import { runSourceRun, type SourceRunOptions } from "./run.js";
+import { runSourceRender } from "./render-page.js";
 import { runSourceTest } from "./test.js";
 import { runSourceWatch, type SourceWatchOptions } from "./watch.js";
 
@@ -94,6 +95,12 @@ sourceCommand
   .description("Run the source's recipe against its recorded responses (fixtures/<case>/); stores nothing")
   .option("--recipe <recipe>", "Test this recipe (a repair candidate) with the source's params, in place of the card's")
   .action((name: string, options: { recipe?: string }) => finish((boxRoot) => runSourceTest(boxRoot, { name, recipe: options.recipe })));
+
+sourceCommand
+  .command("render <url>")
+  .description("Read a page after its scripts ran (in the page reader, not the box browser) and save the HTML to _tmp/sources/ to study")
+  .option("--wait-for <selector>", "Wait for this CSS selector before reading")
+  .action((url: string, options: { waitFor?: string }) => finish((boxRoot) => runSourceRender(boxRoot, { url, waitFor: options.waitFor })));
 
 sourceCommand
   .command("list")
