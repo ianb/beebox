@@ -132,6 +132,24 @@ export interface BuildEntryOptions {
 }
 
 /**
+ * A message the person sent while a turn was running, as a `user` line.
+ *
+ * Claude Code delivers such a message inside the running turn and records it
+ * only as a `queued_command` attachment (`hostsOwnTurn: true`), with no `user`
+ * line of its own. Read as anything else, the message is missing from history
+ * and its "queued" bubble never retires. Attachments without `hostsOwnTurn`
+ * are followed by a `user` line carrying the same text, so they stay skipped.
+ */
+function midTurnMessageAsUserLine(raw: Record<string, unknown>): Record<string, unknown> | null {
+  if (raw.type !== "attachment" || !isRecord(raw["attachment"])) return null;
+  const attachment = raw["attachment"];
+  if (attachment["type"] !== "queued_command" || attachment["commandMode"] !== "prompt" || attachment["hostsOwnTurn"] !== true) return null;
+  const prompt = attachment["prompt"];
+  if (typeof prompt !== "string" && !Array.isArray(prompt)) return null;
+  return { ...raw, type: "user", message: { role: "user", content: prompt } };
+}
+
+/**
  * Decide what (if anything) a single raw entry contributes to the scan.
  * Returns a SessionEntry to record, or null to skip.
  */
@@ -140,6 +158,8 @@ export function buildEntry(
   options: BuildEntryOptions
 ): SessionEntry | null {
   const { recent, mediaSessionId } = options;
+  const midTurn = midTurnMessageAsUserLine(raw);
+  if (midTurn !== null) return buildEntry(midTurn, options);
   // Skip compact_boundary system messages — the compaction summary user
   // message that follows is the one we display.
   if (raw.type === "system" && raw.subtype === "compact_boundary") return null;

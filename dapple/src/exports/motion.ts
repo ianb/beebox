@@ -12,3 +12,4 @@ export { arrival, walk, walkAt, type Stop, type Walk, type WalkPose } from "../c
 export { spring, springSettle, springStep, type SpringConfig, type SpringState } from "../core/motion/spring.js";
 export { ease, tween, tweenPoint, type EaseName, type Keyframe } from "../core/ease.js";
 export { emit, type Emitter, type Particle } from "../core/motion/emit.js";
+export { mixPose, poseAt, poseTo, poseTrack, type PoseEase, type PoseMove, type PoseState } from "../core/motion/pose.js";
