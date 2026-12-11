@@ -1684,6 +1684,12 @@ Design gaps these requests exposed, none fixed here:
   that names the right key. A step cut off at its turn limit still
   completes (the procedure guides rely on partial work being kept), and the
   log, the step line and the run card now say it was cut off.
+- **Build evals are a dev tool** (`pnpm build-eval`,
+  `docs/testing/build-evals.md`): scenarios for the campsite, the clinic
+  page and the permits feed, each a request, a fixture site and checked
+  scheduler steps. The first full run against the building state (campsite)
+  passed all 10 steps in 24 turns; the builder started its source and read
+  no engine file. Roadwork, class and pool are not ported.
 - Filed, not built: per-person marks, images in judgments and notices, a
   closing message at an end date (`issues/features/2026-12-10-sources-*`).
 
