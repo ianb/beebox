@@ -14,7 +14,7 @@ import type { SourceDecl } from "../../../../src/core/sources/apply/precheck.js"
 import type { RunResult } from "../../../../src/core/sources/result.js";
 import { emptyState, type Change, type StoreState } from "../../../../src/core/sources/state.js";
 import { loadStore, readChanges, readRuns, saveStore } from "../../../../src/core/sources/store/core.js";
-import { pruneLogs, pruneRecords, recordsAt } from "../../../../src/core/sources/store/history.js";
+import { pruneLogs, pruneRecords, recordsAt, type RecordRetention } from "../../../../src/core/sources/store/history.js";
 
 const DECL: SourceDecl = { returns: "full-set", schemaHash: "h", validate: () => [] };
 const day = (n: number) => `2026-03-${String(n).padStart(2, "0")}T08:00:00.000Z`;
@@ -68,17 +68,35 @@ void test("recordsAt replays the change log backwards", async (t) => {
 void test("retention drops gone records and old log lines, and sequence numbers continue", async (t) => {
   const dir = await tmpStore(t);
   const { state } = await history(dir, RUNS.slice(0, 3));
-  const retention = { records: 86_400_000, changes: 86_400_000, runs: 86_400_000 };
+  const retention = { records: { ageMs: 86_400_000 }, changes: 86_400_000, runs: 86_400_000 };
+  const prune = (input: { now: string; returns: "recent" | "full-set"; enumerated?: boolean; records?: RecordRetention; retiredAt?: string }): string[] =>
+    pruneRecords(state.records, {
+      retention: { ...retention, records: input.records ?? retention.records },
+      now: input.now,
+      returns: input.returns,
+      enumerated: () => input.enumerated ?? true,
+      retiredAt: () => input.retiredAt,
+    }).map((r) => r.id);
   // b left on the 3rd: kept on the 4th, pruned by the 5th.
-  t.check(pruneRecords(state.records, { retention, now: day(4), returns: "full-set", enumerated: () => true }).map((r) => r.id), ["a", "b", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "full-set", enumerated: () => true }).map((r) => r.id), ["a", "c"]);
+  t.check(prune({ now: day(4), returns: "full-set" }), ["a", "b", "c"]);
+  t.check(prune({ now: "2026-03-05T09:00:00.000Z", returns: "full-set" }), ["a", "c"]);
   // A record still on a full-set site is never pruned, however old. In a windowed source, a record no run has
   // returned for the retention period has scrolled out of the window and goes (a and c were last returned on the 3rd).
-  t.check(pruneRecords(state.records, { retention, now: "2026-06-01T09:00:00.000Z", returns: "full-set", enumerated: () => true }).map((r) => r.id), ["a", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-04T07:00:00.000Z", returns: "recent", enumerated: () => true }).map((r) => r.id), ["a", "b", "c"]);
-  t.check(pruneRecords(state.records, { retention, now: "2026-03-05T09:00:00.000Z", returns: "recent", enumerated: () => true }).map((r) => r.id), []);
+  t.check(prune({ now: "2026-06-01T09:00:00.000Z", returns: "full-set" }), ["a", "c"]);
+  t.check(prune({ now: "2026-03-04T07:00:00.000Z", returns: "recent" }), ["a", "b", "c"]);
+  t.check(prune({ now: "2026-03-05T09:00:00.000Z", returns: "recent" }), []);
   // A failed run or an `unchanged` answer listed nothing, so it forgets nothing: a feed that answers 304 for months keeps its items.
-  t.check(pruneRecords(state.records, { retention, now: "2026-06-01T09:00:00.000Z", returns: "recent", enumerated: () => false }).map((r) => r.id), ["a", "c"]);
+  t.check(prune({ now: "2026-06-01T09:00:00.000Z", returns: "recent", enumerated: false }), ["a", "c"]);
+  // A count keeps the records still on the site first, then the ones that left most recently: with room for two, b (gone) has none.
+  t.check(prune({ now: day(4), returns: "full-set", records: { count: 2 } }), ["a", "c"]);
+  t.check(prune({ now: day(4), returns: "full-set", records: { count: 3 } }), ["a", "b", "c"]);
+  // With an age and a count, whichever keeps fewer applies.
+  t.check(prune({ now: "2026-03-05T09:00:00.000Z", returns: "full-set", records: { ageMs: 86_400_000, count: 3 } }), ["a", "c"]);
+  // `all` keeps everything, however long ago it left.
+  t.check(prune({ now: "2026-06-01T09:00:00.000Z", returns: "recent", records: "all" }), ["a", "b", "c"]);
+  // Records of a target the recipe stopped reading left when it was retired.
+  t.check(prune({ now: "2026-06-01T09:00:00.000Z", returns: "full-set", retiredAt: day(3) }), []);
+  t.check(prune({ now: day(4), returns: "full-set", retiredAt: day(3) }), ["a", "b", "c"]);
   await pruneLogs(dir, { retention, now: "2026-03-03T09:00:00.000Z" });
   const kept = await readChanges(dir, {});
   t.check({ seqs: kept.changes.map((c) => c.seq), oldestSeq: kept.oldestSeq }, { seqs: [4], oldestSeq: 4 });

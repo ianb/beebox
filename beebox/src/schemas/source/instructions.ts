@@ -11,14 +11,14 @@ A source card declares a website the box reads on a schedule. It holds no record
 - **ends**: a date field of the record. A record that leaves after that date has ended, not gone.
 - **session**: a label for the login the source needs. Sources with the same label wait together when it is logged out, and the person hears once. The label does not give a recipe a login: a recipe cannot read behind the box browser's login yet.
 - **account**: whose login the source expects; a run that finds another account fails with \`auth-required\`.
-- **retention**: \`{records, changes, runs}\` durations (defaults 90d, 90d, 30d). Records still on the site are never pruned.
+- **retention**: required. \`records\` says which records are kept after they leave the site (gone, off a \`recent\` list, or of a target no longer read): \`{age: 90d}\`, \`{count: 100}\`, both (whichever keeps fewer), or \`all\`. A record still on the site is never dropped. A dropped record that comes back is announced as new. Optional \`changes\` and \`runs\` durations bound the logs (90d, 30d).
 - **operating**: \`active\`, \`stopped\`, \`finished\` or \`gone\`. Only an active source runs. **operating-reason** says why.
 - **on-demand**: true for a source with no schedule, run only by \`bbx source run\`.
 - **responses**: per failure kind, \`default\`, \`notify\` or \`none\`: what the box does when the source starts failing that way.
 - The body says what the source is for and who asked.
 
 ## Commands
-- \`bbx source create <Name> --recipe <r> --every <duration>\` writes this card and the schedule card that runs it. Do not write the pair by hand.
+- \`bbx source create <Name> --recipe <r> --every <duration> --retain-age <duration>\` writes this card and the schedule card that runs it. Do not write the pair by hand.
 - \`bbx source status <Name>\` says what is failing and since when. \`bbx source records <Name>\` prints the records.
 - \`bbx source stop <Name>\` stops it and keeps its records.
 

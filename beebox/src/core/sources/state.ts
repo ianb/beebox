@@ -19,7 +19,7 @@ export const StoredRecordSchema = z.object({
   firstSeen: z.string(),
   /** When a run last returned it (a `keep` counts; an `unchanged` run does not). */
   lastSeen: z.string(),
-  /** Set when the record left the site; the record stays until retention prunes it. */
+  /** Set when the record left the site; the record stays as the card's retention says. */
   gone: z.object({ at: z.string(), kind: z.enum(["gone", "ended"]) }).optional(),
 });
 export type StoredRecord = z.infer<typeof StoredRecordSchema>;

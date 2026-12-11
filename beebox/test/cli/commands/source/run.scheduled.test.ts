@@ -113,7 +113,7 @@ void test("three polls give zero, one and zero notices; a failed watch delivers 
   await fs.mkdir(trickDir, { recursive: true });
   await fs.writeFile(path.join(trickDir, "index.ts"), RECIPE);
   const paramsJson = JSON.stringify({ base, companies: ["acme", "globex", "initech"] });
-  t.check(await runSourceCreate(box.root, { name: "jobs", options: { recipe: "jobs", param: [], paramsJson, every: "1h" } }), 0);
+  t.check(await runSourceCreate(box.root, { name: "jobs", options: { recipe: "jobs", param: [], paramsJson, every: "1h", retainAge: "90d" } }), 0);
   await fs.writeFile(path.join(box.root, "_config", "schedules", "jobs-design-watch.scheduled-script.card"), WATCH);
   await fs.mkdir(path.join(box.root, "_tmp"), { recursive: true });
 

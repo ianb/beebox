@@ -646,7 +646,10 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     ends: start                  # optional: a date field of the record
     session: school-portal       # optional
     account: "Priya Marlowe"     # optional
-    retention: { records: 90d, changes: 90d, runs: 30d }   # each optional
+    retention:                   # required; `records` has no default
+      records: { age: 90d, count: 100 }   # age, count, both (whichever keeps fewer), or `all`
+      changes: 90d               # optional (90d)
+      runs: 30d                  # optional (30d)
     status: active               # active | stopped | finished | gone
     status-reason: "delivered"   # set with finished, stopped, gone
     body: what this source is for and who asked, in plain words
@@ -1131,7 +1134,7 @@ browser runs need their own browser context, that becomes a subplan.
 | A logged-out source shows as a failing schedule | planned: runner exit test | exit 0 for a handled site failure | clear: source health row, not schedule health |
 | Repair is needed again every day | no | none in this plan | clear but costly: each wake is a model session. A cap is an open question |
 | A finished source's schedule keeps running | planned: runner test | `finished` disables the schedule in the same commit | clear |
-| Store grows without bound | planned: prune test | `retention` defaults | clear |
+| Store grows without bound | prune test | the card's required `retention.records`; `all` is an explicit choice | clear |
 | Two runs of one source at once (manual plus scheduled) | no | the schedule lock covers scheduled runs; a manual run takes the same lock file | clear: second run refuses |
 | A recipe writes to the site | no | none; convention | silent by decision (boxholder, 2026-12-10) |
 
@@ -1213,7 +1216,8 @@ Edge cases:
     again.
   - A one-time repair schedule card: `once: true` deletes it after the
     run that got through.
-  - Gone records: kept until `retention.records`, then pruned.
+  - Records that left (gone, off a `recent` list, or of a retired
+    target): kept as `retention.records` says, then pruned.
   - Marks: never cleared by the system; a mark for a pruned record stays
     in git as history.
 
@@ -1522,13 +1526,20 @@ findings; each checked against the source, all 14 real):**
   target's freshness and failure (9).
 - `due` treats a date with no time as its whole day in any zone, and
   refuses more than 300 due records, which the carry cannot hold (10, 11).
-- **Decision taken, for the boxholder to confirm:** a target a by-target
-  run no longer lists is marked `unreportedSince`; its records stay, and it
-  stops counting toward freshness and responses (12). The alternative is to
-  mark its records gone.
-- **Decision taken, for the boxholder to confirm:** a `recent` source drops
-  a record no run has returned for the retention period (13). The cost: an
-  item that reappears after that long is announced as new.
+- A target a by-target run no longer lists is marked `unreportedSince`; its
+  records stay, and it stops counting toward freshness and responses (12).
+  Confirmed by the boxholder (2026-12-10): the target keeps an explicit
+  "no longer read since" state; its records are not marked gone. The
+  card's retention applies to those records from that day.
+- A `recent` source drops a record that scrolled off the list, by the
+  card's retention (13). The cost: an item that reappears after that is
+  announced as new.
+- **Retention is explicit (boxholder, 2026-12-10).** `retention.records` is
+  a required card field with no default: `{age}`, `{count}`, both
+  (whichever keeps fewer), or `all`. A record still on the site is never
+  dropped and counts toward `count` first. `bbx source create` refuses
+  without `--retain-age`, `--retain-count` or `--retain-all`. The log
+  durations (`changes`, `runs`) keep their defaults.
 - `bbx source create` writes a built-in recipe's schema and list meaning on
   the card; `bbx source stop` (and `finished`, `gone`) also disables the
   watches over the source; `bbx source test` takes `--recipe`; the guidance

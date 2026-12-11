@@ -38,7 +38,7 @@ async function boxWithRecipe(t: Test): Promise<TmpBox> {
 }
 
 const create = (box: TmpBox, options: Partial<SourceCreateOptions>) =>
-  quiet(() => runSourceCreate(box.root, { name: "jobs", options: { recipe: "jobs", param: [], ...options } }));
+  quiet(() => runSourceCreate(box.root, { name: "jobs", options: { recipe: "jobs", param: [], ...("retainAll" in options ? {} : { retainAge: "90d" }), ...options } }));
 const read = (box: TmpBox, rel: string) => fs.readFile(path.join(box.root, rel), "utf8");
 
 void test("create writes and commits the source card and its schedule", async (t) => {
@@ -52,6 +52,9 @@ params:
   base: https://example.com
 schema: posting
 returns: full-set
+retention:
+  records:
+    age: 90d
 operating: active
 ---
 Marisol's job search.`);
@@ -87,18 +90,23 @@ void test("create refuses a missing recipe, a missing cadence and an invalid fie
     err: ["Error: --every 7m is not a cadence cron can express; use a divisor of an hour or a day (15m, 1h, 6h, 1d) or --cron"],
   });
   t.check((await create(box, { every: "1h", returns: "everything" })).value, 2);
+  // Retention has no default: create refuses without it, and with `--retain-all` beside a bound.
+  const RETAIN = "Error: say how long a record is kept after it leaves the site: --retain-age <duration> (90d), --retain-count <n>, both (whichever keeps fewer), or --retain-all";
+  t.check(await create(box, { every: "1h", retainAll: false }), { value: 2, err: [RETAIN] });
+  t.check(await create(box, { every: "1h", retainAll: true, retainCount: "5" }), { value: 2, err: [RETAIN] });
+  t.check((await create(box, { every: "1h", retainAll: false, retainCount: "many" })).value, 2);
 });
 
 void test("an on-demand source has no schedule; stop disables the schedule and keeps the card", async (t) => {
   const onDemand = await boxWithRecipe(t);
   t.check((await create(onDemand, { onDemand: true })).value, 0);
-  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\noperating: active\non-demand: true\n---\n");
+  t.check(await read(onDemand, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nretention:\n  records:\n    age: 90d\noperating: active\non-demand: true\n---\n");
   await t.check(fs.access(path.join(onDemand.root, "_config/schedules/source-jobs.scheduled-script.card")).then(() => "exists", () => "absent"), "absent");
 
   const box = await boxWithRecipe(t);
   await create(box, { every: "1h" });
   t.check(await quiet(() => runSourceStop(box.root, { name: "jobs", reason: "Marisol took a job" })), { value: 0, err: [] });
-  t.check(await read(box, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\noperating: stopped\noperating-reason: Marisol took a job\n---\n");
+  t.check(await read(box, "_config/sources/jobs.source.card"), "---\nrecipe: jobs\nretention:\n  records:\n    age: 90d\noperating: stopped\noperating-reason: Marisol took a job\n---\n");
   t.check(await read(box, "_config/schedules/source-jobs.scheduled-script.card"), any(String).includes("enabled: false"));
   // Both changes are committed together.
   t.check(execSync("git status --porcelain -- _config/sources/jobs.source.card _config/schedules/source-jobs.scheduled-script.card", { cwd: box.root }).toString(), "");
@@ -111,7 +119,7 @@ void test("everyToCron spreads sources across the hour and refuses what cron can
 
 void test("a built-in recipe's schema and list meaning are written on the card", async (t) => {
   const box = await boxWithRecipe(t);
-  t.check((await quiet(() => runSourceCreate(box.root, { name: "garden", options: { recipe: "feed", param: ["url=https://garden.example/feed.xml"], onDemand: true } }))).value, 0);
+  t.check((await quiet(() => runSourceCreate(box.root, { name: "garden", options: { recipe: "feed", param: ["url=https://garden.example/feed.xml"], onDemand: true, retainCount: "100" } }))).value, 0);
   // A view picks sources by `schema`, so the card must say it.
   t.check(await read(box, "_config/sources/garden.source.card"), `---
 recipe: feed
@@ -119,6 +127,9 @@ params:
   url: https://garden.example/feed.xml
 schema: feed-item
 returns: recent
+retention:
+  records:
+    count: 100
 operating: active
 on-demand: true
 ---

@@ -43,7 +43,7 @@ function statusLines(s: SourceSummary, now: string): string[] {
       : state.failing === undefined ? "ok" : `${state.failing.kind} (${state.failing.detail}) since ${state.failing.since}`;
     lines.push(`  target ${target}: ${failing}; last read ${ago(state.lastOk, now)}`);
   }
-  if (s.counts.gone > 0) lines.push(`  ${s.counts.gone} record(s) no longer on the site are kept until retention prunes them`);
+  if (s.counts.gone > 0) lines.push(`  ${s.counts.gone} record(s) no longer on the site are kept as the card's retention says`);
   for (const run of s.runs) {
     const counts = run.counts === undefined ? "" : ` ${run.counts.returned} read, ${run.counts.added} added, ${run.counts.changed} changed, ${run.counts.gone + run.counts.ended} left`;
     const flags = [run.baseline === true ? "baseline" : "", run.unchanged === true ? "unchanged" : "", run.detail ?? ""].filter((flag) => flag !== "").join(", ");

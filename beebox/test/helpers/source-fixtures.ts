@@ -24,11 +24,12 @@ export async function writeRecordSchema(boxRoot: string, { name, schema }: { nam
   await fs.writeFile(file, JSON.stringify(schema, null, 2));
 }
 
-/** Write `<name>.source.card` with the given frontmatter lines. */
+/** Write `<name>.source.card` with the given frontmatter lines. A card that names no retention gets 90 days. */
 export async function writeSourceCard(boxRoot: string, { name, frontmatter }: { name: string; frontmatter: string[] }): Promise<void> {
   const { card } = sourcePaths(boxRoot, name);
   await fs.mkdir(path.dirname(card), { recursive: true });
-  await fs.writeFile(card, `---\n${frontmatter.join("\n")}\n---\n`);
+  const lines = frontmatter.some((line) => line.startsWith("retention:")) ? frontmatter : [...frontmatter, "retention: { records: { age: 90d } }"];
+  await fs.writeFile(card, `---\n${lines.join("\n")}\n---\n`);
 }
 
 export const posting = (id: string, title: string): SourceRecord => ({ id, data: { title } });

@@ -54,10 +54,24 @@ already there on the first read, tell them then.
 
 ```bash
 bbx source create Garden-notes --recipe feed --param url=https://garden.example/feed.xml --every 1h \
-  --body "Priya follows this blog."
+  --retain-age 90d --body "Priya follows this blog."
 ```
 
-That is the whole setup. Check a site for a feed (`<link rel="alternate">` in
+That is the whole setup. Every source states its retention: which records
+are kept after they leave the site. There is no default.
+
+| Flag | Card field | Keeps |
+|---|---|---|
+| `--retain-age 90d` | `retention: { records: { age: 90d } }` | A record for 90 days after it left |
+| `--retain-count 100` | `retention: { records: { count: 100 } }` | At most 100 records; those still on the site come first |
+| both | `{ age: 90d, count: 100 }` | Whichever keeps fewer |
+| `--retain-all` | `retention: { records: all }` | Every record |
+
+A record "left" when it was marked gone, when it scrolled off a `recent`
+list, or when its target was taken out of the params. A record still on the
+site is never dropped. Pick from what the person will ask later: "what did
+that blog post last month say" needs the record kept; a busy feed nobody
+looks back on can keep a small count. Check a site for a feed (`<link rel="alternate">` in
 the page head, `/feed`, `/rss`, `/atom.xml`) before you write a recipe.
 
 ## Before you write a recipe: find the data URL
@@ -180,7 +194,7 @@ Create the source, test, and run it once:
 
 ```bash
 bbx source create jobs --recipe postings --schema posting --returns full-set \
-  --params-json '{"companies":[…]}' --every 6h --body "Marisol's job search."
+  --params-json '{"companies":[…]}' --every 6h --retain-age 90d --body "Marisol's job search."
 bbx source test jobs
 bbx source run jobs        # the first run is a baseline: no record is announced as new
 bbx source status jobs
@@ -271,7 +285,8 @@ failed target gets its own response from the table above.
 
 A target you take out of the params stops being read. Its records are kept
 but no longer count as current (views and `due` leave them out);
-`bbx source status` says the recipe no longer reads it.
+`bbx source status` says the recipe no longer reads it and since when. The
+card's retention then applies to them from that day.
 
 A source's `responses` field replaces a default, per failure kind, with
 `notify` (a notice at once) or `none`.
@@ -286,8 +301,8 @@ A source's `responses` field replaces a default, per failure kind, with
   site sends, or you reading the page in the box browser when asked.
 - One source has one recipe and one record schema. To show records of
   different shapes together, use a view over several sources.
-- A `recent` source forgets a record that has been off the list for the
-  retention period (90 days unless the card says otherwise).
+- A record the card's `retention` drops is forgotten: if the site lists it
+  again, it is announced as new.
 - A watch does not write to a site either. Renewing, booking and buying are
   done in the box browser with the person.
 - Records are not cards and are not in search. To keep one, write a card

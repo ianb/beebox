@@ -18,6 +18,9 @@ export interface SourceCreateOptions {
   every?: string | undefined;
   cron?: string | undefined;
   until?: string | undefined;
+  retainAge?: string | undefined;
+  retainCount?: string | undefined;
+  retainAll?: boolean | undefined;
   onDemand?: boolean | undefined;
   schema?: string | undefined;
   returns?: string | undefined;
@@ -61,6 +64,17 @@ function scheduleOf(name: string, options: SourceCreateOptions): NewSource["sche
   return { cron, ...(options.until === undefined ? {} : { until: options.until }) };
 }
 
+const RETAIN_USAGE = "say how long a record is kept after it leaves the site: --retain-age <duration> (90d), --retain-count <n>, both (whichever keeps fewer), or --retain-all";
+
+/** The card's record retention from the `--retain-*` flags, or a usage message. There is no default. */
+function retentionOf(options: SourceCreateOptions): SourceFields["retention"] | string {
+  const bounded = options.retainAge !== undefined || options.retainCount !== undefined;
+  if (bounded === (options.retainAll === true)) return RETAIN_USAGE;
+  if (!bounded) return { records: "all" };
+  const count = options.retainCount === undefined ? undefined : Number(options.retainCount);
+  return { records: { ...(options.retainAge === undefined ? {} : { age: options.retainAge }), ...(count === undefined ? {} : { count }) } };
+}
+
 /** The new source, or a usage message. */
 function newSource(name: string, options: SourceCreateOptions): NewSource | string {
   if (!isSourceName(name)) return `a source name is letters, digits, "-" and "_" (got "${name}")`;
@@ -69,6 +83,8 @@ function newSource(name: string, options: SourceCreateOptions): NewSource | stri
   if (typeof params === "string") return params;
   const schedule = scheduleOf(name, options);
   if (typeof schedule === "string") return schedule;
+  const retention = retentionOf(options);
+  if (typeof retention === "string") return retention;
   // A built-in's schema and list meaning go on the card, so a view can pick sources by `schema`.
   const defaults = builtinRecipe(options.recipe)?.defaults ?? {};
   const schema = options.schema ?? defaults.schema;
@@ -81,6 +97,7 @@ function newSource(name: string, options: SourceCreateOptions): NewSource | stri
     ...(options.ends === undefined ? {} : { ends: options.ends }),
     ...(options.session === undefined ? {} : { session: options.session }),
     ...(options.account === undefined ? {} : { account: options.account }),
+    retention,
     operating: "active",
     ...(schedule === null ? { "on-demand": true } : {}),
     ...(options.body === undefined ? {} : { body: options.body }),

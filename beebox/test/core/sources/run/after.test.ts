@@ -133,8 +133,8 @@ void test("a finished source and a vanished one stop being scheduled, in one com
   const { log } = console;
   console.log = () => { /* the create confirmation */ };
   try {
-    await runSourceCreate(box.root, { name: "parcel", options: { recipe: "jobs", param: [], every: "1h", schema: "posting", returns: "full-set" } });
-    await runSourceCreate(box.root, { name: "blog", options: { recipe: "jobs", param: [], every: "1h", schema: "posting", returns: "full-set" } });
+    await runSourceCreate(box.root, { name: "parcel", options: { recipe: "jobs", param: [], every: "1h", retainAge: "90d", schema: "posting", returns: "full-set" } });
+    await runSourceCreate(box.root, { name: "blog", options: { recipe: "jobs", param: [], every: "1h", retainAge: "90d", schema: "posting", returns: "full-set" } });
   } finally {
     console.log = log;
   }
@@ -144,7 +144,7 @@ void test("a finished source and a vanished one stop being scheduled, in one com
   await fs.writeFile(path.join(box.root, watchCard), '---\ncron: "5 * * * *"\nruns: bbx source watch parcel --each -- true\n---\n');
   await run(box, { name: "parcel", result: okResult([posting("p", "Delivered")], { finished: { reason: "delivered" } }), now: at(1, 8), sender });
   t.check(await read(box, watchCard), '---\ncron: "5 * * * *"\nruns: bbx source watch parcel --each -- true\n---\n');
-  t.check(await read(box, "_config/sources/parcel.source.card"), "---\nrecipe: jobs\nschema: posting\nreturns: full-set\noperating: finished\noperating-reason: delivered\n---\n");
+  t.check(await read(box, "_config/sources/parcel.source.card"), "---\nrecipe: jobs\nschema: posting\nreturns: full-set\nretention:\n  records:\n    age: 90d\noperating: finished\noperating-reason: delivered\n---\n");
   t.check((await read(box, "_config/schedules/source-parcel.scheduled-script.card")).split("\n"), containing(["enabled: false"]));
   t.check(execSync("git log -1 --format=%s", { cwd: box.root }).toString().trim(), "Source parcel: finished");
   // A finished source does not run again.

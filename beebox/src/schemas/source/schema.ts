@@ -27,6 +27,12 @@ const DurationField = z.string().refine(
   { message: "a duration such as 30d or 12h" },
 );
 
+/** `all`, or an age, a count or both; with both, whichever keeps fewer records. */
+const RecordRetentionField = z.union([
+  z.literal("all"),
+  z.strictObject({ age: DurationField.optional(), count: z.number().int().positive().optional() }).refine((rule) => rule.age !== undefined || rule.count !== undefined, { message: "give age, count or both" }),
+]);
+
 const RESPONSES = ["default", "notify", "none"] as const;
 export type SourceResponse = (typeof RESPONSES)[number];
 
@@ -43,7 +49,8 @@ export const SourceSchema = cardSchema("source", {
     ends: z.string().min(1).optional(),
     session: z.string().min(1).optional(),
     account: z.string().min(1).optional(),
-    retention: z.strictObject({ records: DurationField.optional(), changes: DurationField.optional(), runs: DurationField.optional() }).optional(),
+    // Required: how long a record that left the site is kept is stated on the card, never implied.
+    retention: z.strictObject({ records: RecordRetentionField, changes: DurationField.optional(), runs: DurationField.optional() }),
     // `status` is a reserved field name (`cards/reserved-fields.ts`); `operating` says which state this is.
     operating: z.enum(SOURCE_STATUSES).optional(),
     "operating-reason": z.string().optional(),

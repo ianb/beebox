@@ -172,7 +172,12 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   const next: StoreState = {
     // Validators are remembered only when the run accepted everything it read: a rejected page, or a failed target's, must be read again.
     meta: { ...applied.value.state.meta, ...(run.http === undefined || isFailure(result) || runEntry.failedTargets !== undefined ? {} : { http: run.http }) },
-    records: pruneRecords(applied.value.state.records, { ...retention, returns: decl.returns, enumerated: enumeratedBy(result) }),
+    records: pruneRecords(applied.value.state.records, {
+      ...retention,
+      returns: decl.returns,
+      enumerated: enumeratedBy(result),
+      retiredAt: (target) => (target === undefined ? undefined : applied.value.state.meta.targets[target]?.unreportedSince),
+    }),
   };
   if (opts.dryRun === true) return { source, result, changes, runEntry, state: next };
   await saveStore(storeDir, { state: next, changes, runEntry });
