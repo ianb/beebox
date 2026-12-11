@@ -12,6 +12,7 @@
 
 import net from "node:net";
 import { z } from "zod";
+import type { ReadRequest } from "./reader.js";
 
 /** How long the host lets one agent-browser command run before killing it. */
 export const COMMAND_TIMEOUT_MS = 120_000;
@@ -21,6 +22,11 @@ export const TIMED_OUT_EXIT_CODE = 124;
 
 /** The client waits a little past the host's own timeout, so the host's answer arrives first. */
 const CLIENT_TIMEOUT_MS = COMMAND_TIMEOUT_MS + 10_000;
+
+/** How long a page read may wait behind other reads before the host drops it. */
+export const READ_QUEUE_LIMIT_MS = 110_000;
+/** A page read is several commands and may wait its turn: the host's own limits (`reader.ts`, the queue limit) end it first. */
+const READ_CLIENT_TIMEOUT_MS = 240_000;
 
 /** The host's answer: the CLI's exit code and its text output. */
 export const EXEC_REPLY = z.object({ exitCode: z.number().int(), stdout: z.string(), stderr: z.string() }).strict();
@@ -44,7 +50,13 @@ export function sendFullOutputCommand(socketPath: string, args: readonly string[
   return sendRequest(socketPath, { args, fullOutput: true });
 }
 
-function sendRequest(socketPath: string, request: { args: readonly string[]; fullOutput?: true }): Promise<ExecReply> {
+/** Ask the host's page reader for one page; the reply's stdout is a `READ_RESULT` as JSON. */
+export function sendReadRequest(socketPath: string, read: ReadRequest): Promise<ExecReply> {
+  return sendRequest(socketPath, { read });
+}
+
+function sendRequest(socketPath: string, request: { args: readonly string[]; fullOutput?: true } | { read: ReadRequest }): Promise<ExecReply> {
+  const wait = "read" in request ? READ_CLIENT_TIMEOUT_MS : CLIENT_TIMEOUT_MS;
   return new Promise((resolve, reject) => {
     const fail = (detail: string): void => {
       socket.destroy();
@@ -52,7 +64,7 @@ function sendRequest(socketPath: string, request: { args: readonly string[]; ful
     };
     const socket = net.connect(socketPath);
     socket.setEncoding("utf8");
-    socket.setTimeout(CLIENT_TIMEOUT_MS, () => fail(`no reply within ${String(CLIENT_TIMEOUT_MS / 1000)} s`));
+    socket.setTimeout(wait, () => fail(`no reply within ${String(wait / 1000)} s`));
     let text = "";
     socket.on("data", (chunk: string) => (text += chunk));
     socket.on("error", (e) => fail(e.message));

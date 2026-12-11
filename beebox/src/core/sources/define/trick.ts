@@ -16,6 +16,7 @@ import type { RecipeRequest } from "../recipe.js";
 import { runDefinition, type SourceDefinition } from "./core.js";
 import { networkTransport } from "./fetch.js";
 import { fixtureTransport } from "./fixtures.js";
+import { boxRenderer, fixtureRenderer } from "./render.js";
 
 export const SOURCE_ENV = { input: "BBX_SOURCE_INPUT", result: "BBX_SOURCE_RESULT" } as const;
 
@@ -53,7 +54,8 @@ async function main<P>(definition: SourceDefinition<P>): Promise<void> {
   const { fixtureDir, cursor, ...rest } = input;
   const request: RecipeRequest = { ...rest, ...(cursor === undefined ? {} : { cursor }) };
   const transport = fixtureDir === undefined ? networkTransport : await fixtureTransport(fixtureDir);
-  const run = await runDefinition(definition, { request, transport });
+  const renderer = fixtureDir === undefined ? boxRenderer : fixtureRenderer(transport);
+  const run = await runDefinition(definition, { request, transport, renderer });
   if (resultFile === undefined) console.log(JSON.stringify(run.result, null, 2));
   else await fs.writeFile(resultFile, JSON.stringify(run));
 }

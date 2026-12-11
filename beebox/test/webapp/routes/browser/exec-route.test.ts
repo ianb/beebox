@@ -212,3 +212,26 @@ void test("A box path is opened as this box's page; --card refuses other screens
     body: { exitCode: 1, stdout: "", stderr: "bbx browser: --card takes no other screenshot arguments; it captures the open card to _tmp/browser/ and prints the path\n" },
   });
 });
+
+// plan:web-data-sources, Track F: a source recipe's `ctx.render`.
+void test("The read route passes one page read to the host and returns the page", async (t) => {
+  const { ctx, socket, agent } = await setup(t);
+  const read = (payload: Record<string, string>, headers: Record<string, string>) => ctx.request({ method: "POST", url: "/api/browser/read", payload, headers });
+  const page = { ok: true, url: "https://shop.example/classes", status: 200, html: "<html></html>" };
+  socket.reply = { exitCode: 0, stdout: JSON.stringify(page), stderr: "" };
+  t.check(await read({ url: "https://shop.example/classes", waitFor: ".class" }, agent), { statusCode: 200, body: page });
+  t.check(socket.requests, [{ read: { url: "https://shop.example/classes", waitFor: ".class" } }]);
+
+  const cookie = `bbx_session=${signSession({ email: "owner@example.com", name: "Owner" })}`;
+  t.check(await read({ url: "https://shop.example/classes" }, { cookie }), {
+    statusCode: 403, body: { error: "The browser read route is for the box's agent (bbx source render, ctx.render)" },
+  });
+  t.check((await read({ url: "file:///etc/passwd" }, agent)).statusCode, 400);
+  // Neither refusal reached the host.
+  t.check(socket.requests, [{ read: { url: "https://shop.example/classes", waitFor: ".class" } }]);
+
+  socket.reply = { exitCode: 1, stdout: "", stderr: "page read: agent-browser has no binary for this platform\n" };
+  t.check(await read({ url: "https://shop.example/classes" }, agent), {
+    statusCode: 502, body: { error: "Could not read the page: page read: agent-browser has no binary for this platform" },
+  });
+});

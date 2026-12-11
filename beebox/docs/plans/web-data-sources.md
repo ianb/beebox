@@ -967,6 +967,39 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   Worked examples 6 and 11 cannot be built by a box until the follow-up
   lands: `issues/features/2026-12-10-sources-browser-route.md`. The
   guidance says so in plain words.
+- **Addition (2026-12-11): a rendered read for public pages.** The no-go
+  above concerns the box browser, which holds the person's logins and
+  tabs. A public page built by scripts needs neither. A box agent told its
+  person that such a page "won't be covered" by a source (boxholder report,
+  2026-12-11), which the boxholder called a common, expected case. Built:
+  - *page reader* (new term): a second agent-browser session, `read`, run
+    by the box's browser host with its own socket directory
+    (`<browser root>/rs`) and profile (`<browser root>/reader-profile`).
+    The dashboard lists only the box browser's socket directory, so the
+    person never sees the reader. `src/core/browser/reader.ts`.
+  - One read is `open`, `wait --load networkidle`, an optional
+    `wait <selector>`, one `eval` that returns URL, HTTP status and HTML
+    (scripts removed, JSON data blocks kept), and `close`. The host runs
+    reads one at a time and closes the reader's browser after each.
+  - `POST /<slug>/api/browser/read` (agent bearer only), `ctx.render(url,
+    { waitFor, accept })` for a recipe that declares `uses: ["browser"]`,
+    and `bbx source render <url>` for the agent to study a page before it
+    writes the recipe. Under `bbx source test` a render is answered from
+    the case's recorded responses.
+  - Evidence: on the worktree's test box, with two tabs open in the box
+    browser, a read of a script-built page returned the built content,
+    and `bbx browser tab list` and `session list` were the same before,
+    during (six samples) and after. `test/core/browser/host/start.e2e.test.ts`
+    reads a script-built page from a real host: the reader does not send
+    the cookie the box browser holds, and the box browser's page is
+    unchanged.
+  - Not built: `lock-group: browser` and the one-hour cadence floor. The
+    host's queue already runs reads one at a time; the guide tells the
+    agent to schedule such a source hourly at most, and nothing enforces
+    it. The reader does not click, type or scroll.
+  - UNVERIFIED: that the reader starts on the production server (a second
+    Chrome inside the box's sandbox and network namespace).
+  Sites behind a login remain the follow-up issue.
 
 ### Track G. Guidance, knowledge audits, and a build eval
 

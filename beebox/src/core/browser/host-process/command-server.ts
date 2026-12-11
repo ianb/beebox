@@ -22,8 +22,10 @@ import * as fs from "node:fs/promises";
 import net from "node:net";
 import { z } from "zod";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
-import { COMMAND_TIMEOUT_MS, TIMED_OUT_EXIT_CODE, type ExecReply } from "../command-socket.js";
+import { COMMAND_TIMEOUT_MS, READ_QUEUE_LIMIT_MS, TIMED_OUT_EXIT_CODE, type ExecReply } from "../command-socket.js";
 import { checkExecArgs, EXEC_BODY, execSubcommand } from "../exec-args.js";
+import type { BrowserPaths } from "../paths.js";
+import { READ_REQUEST, readerEnv, readPage, type ReadRequest } from "../reader.js";
 import { ensureBoxSession, SESSION_PROBLEM_PREFIX } from "../session.js";
 import { agentBrowserBinary } from "./agent-browser.js";
 
@@ -48,6 +50,8 @@ export interface CommandServerInput {
   readonly env: Record<string, string>;
   /** The browser root, agent-browser's working directory. */
   readonly cwd: string;
+  /** For the page reader's own session (`../reader.ts`). */
+  readonly paths: BrowserPaths;
 }
 
 /** Collects one output stream up to the cap and remembers whether it dropped any. */
@@ -77,13 +81,21 @@ function refused(stderr: string): ExecReply {
   return { exitCode: REFUSED_EXIT_CODE, stdout: "", stderr: `${stderr}\n` };
 }
 
-/** The request's arguments, or the reply that refuses it. */
-function parseRequest(text: string): { ok: true; args: string[]; fullOutput: boolean } | { ok: false; reply: ExecReply } {
+const READ_BODY = z.strictObject({ read: READ_REQUEST });
+
+type Request = { ok: true; read?: undefined; args: string[]; fullOutput: boolean } | { ok: true; read: ReadRequest } | { ok: false; reply: ExecReply };
+
+/** The request's arguments or page read, or the reply that refuses it. */
+function parseRequest(text: string): Request {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch (_e) {
     return { ok: false, reply: refused("bbx browser: the command socket's request is not JSON") };
+  }
+  if (typeof json === "object" && json !== null && "read" in json) {
+    const read = READ_BODY.safeParse(json);
+    return read.success ? { ok: true, read: read.data.read } : { ok: false, reply: refused(`page read: ${z.prettifyError(read.error)}`) };
   }
   const body = EXEC_BODY.safeParse(json);
   if (!body.success) return { ok: false, reply: refused(`bbx browser: ${z.prettifyError(body.error)}`) };
@@ -93,7 +105,7 @@ function parseRequest(text: string): { ok: true; args: string[]; fullOutput: boo
 }
 
 /** Run agent-browser once; `onSpawn` receives the child so a dropped connection can kill it. */
-function runCommand(input: CommandServerInput & { readonly args: readonly string[]; readonly fullOutput?: boolean }, onSpawn: (kill: () => void) => void): Promise<ExecReply> {
+function runCommand(input: Pick<CommandServerInput, "env" | "cwd"> & { readonly args: readonly string[]; readonly fullOutput?: boolean | undefined; readonly timeoutMs?: number }, onSpawn: (kill: () => void) => void): Promise<ExecReply> {
   return new Promise((resolve) => {
     let binary: string;
     try {
@@ -111,10 +123,11 @@ function runCommand(input: CommandServerInput & { readonly args: readonly string
     child.stdout.on("data", (chunk: Buffer) => stdout.add(chunk));
     child.stderr.on("data", (chunk: Buffer) => stderr.add(chunk));
     let timedOut = false;
+    const timeoutMs = input.timeoutMs ?? COMMAND_TIMEOUT_MS;
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
-    }, COMMAND_TIMEOUT_MS);
+    }, timeoutMs);
     onSpawn(() => child.kill("SIGKILL"));
     child.once("error", (e) => {
       clearTimeout(timer);
@@ -123,7 +136,7 @@ function runCommand(input: CommandServerInput & { readonly args: readonly string
     child.once("close", (code) => {
       clearTimeout(timer);
       if (timedOut) {
-        const note = `bbx browser: agent-browser did not finish within ${String(COMMAND_TIMEOUT_MS / 1000)} s and was stopped\n`;
+        const note = `bbx browser: agent-browser did not finish within ${String(timeoutMs / 1000)} s and was stopped\n`;
         resolve({ exitCode: TIMED_OUT_EXIT_CODE, stdout: stdout.text("stdout"), stderr: `${stderr.text("stderr")}${note}` });
         return;
       }
@@ -148,8 +161,33 @@ function sessionStarter(input: CommandServerInput): (args: readonly string[]) =>
   };
 }
 
-function handleConnection(input: CommandServerInput, open: Set<net.Socket>): (conn: net.Socket) => void {
+/**
+ * Runs page reads one at a time, each to its end: a read is several commands
+ * on the reader's one page, and a caller that gave up must not leave the
+ * reader's browser open.
+ */
+function pageReader(input: CommandServerInput, stopped: () => boolean): (request: ReadRequest) => Promise<ExecReply> {
+  const env = readerEnv(input.env, input.paths);
+  let previous: Promise<unknown> = Promise.resolve();
+  return (request) => {
+    const asked = Date.now();
+    const result = previous.then(async () => {
+      // The host is stopping, or the caller has already given up: do not launch the reader for it.
+      if (stopped()) return refused("page read: the browser host is stopping");
+      if (Date.now() - asked > READ_QUEUE_LIMIT_MS) return refused("page read: other reads were ahead of this one for too long; run it again");
+      const page = await readPage((args, opts) => runCommand({ env, cwd: input.cwd, args, ...opts }, () => {
+        // Not killed with the connection: see above.
+      }), request);
+      return { exitCode: 0, stdout: JSON.stringify(page), stderr: "" };
+    });
+    previous = result.catch(() => null);
+    return result;
+  };
+}
+
+function handleConnection(input: CommandServerInput, { open, stopped }: { open: Set<net.Socket>; stopped: () => boolean }): (conn: net.Socket) => void {
   const startSession = sessionStarter(input);
+  const read = pageReader(input, stopped);
   return (conn) => {
     open.add(conn);
     let kill: (() => void) | undefined;
@@ -177,6 +215,14 @@ function handleConnection(input: CommandServerInput, open: Set<net.Socket>): (co
       const request = parseRequest(Buffer.concat(chunks).toString("utf8"));
       if (!request.ok) {
         answer(request.reply);
+        return;
+      }
+      if (request.read !== undefined) {
+        void read(request.read).then((reply) => {
+          if (!gone) answer(reply);
+        }, (e: unknown) => {
+          if (!gone) answer({ exitCode: 1, stdout: "", stderr: `page read: ${errorMessage(e)}\n` });
+        });
         return;
       }
       void startSession(request.args).then(async (problem) => {
@@ -207,7 +253,8 @@ export async function startCommandServer(input: CommandServerInput): Promise<Com
   await fs.rm(input.socketPath, { force: true });
   const open = new Set<net.Socket>();
   // Half-open: the client ends its side to mark the request complete, then reads the reply.
-  const server = net.createServer({ allowHalfOpen: true }, handleConnection(input, open));
+  let stopping = false;
+  const server = net.createServer({ allowHalfOpen: true }, handleConnection(input, { open, stopped: () => stopping }));
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(input.socketPath, () => {
@@ -219,6 +266,7 @@ export async function startCommandServer(input: CommandServerInput): Promise<Com
   server.on("error", (e) => console.error("Command socket error:", e));
   return {
     close: async () => {
+      stopping = true;
       const closed = new Promise<void>((resolve) => {
         server.close(() => resolve());
       });

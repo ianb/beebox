@@ -25,6 +25,8 @@ void test("Each box gets its own directory under the state directory", (t) => {
     downloads: `${STATE}/browser/${key}/downloads`,
     log: `${STATE}/browser/${key}/host.log`,
     config: `${STATE}/browser/${key}/agent-browser.json`,
+    readerSocketDir: `${STATE}/browser/${key}/rs`,
+    readerProfile: `${STATE}/browser/${key}/reader-profile`,
   });
   t.end();
 });

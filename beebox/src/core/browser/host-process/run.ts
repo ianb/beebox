@@ -27,7 +27,8 @@ import { onUnitHost } from "../../../lib/unit-host.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { dashboardEnv, runAgentBrowser } from "./agent-browser.js";
 import { resolveBrowserExecutable } from "../install.js";
-import { BOX_BROWSER_SESSION, browserPaths, type BrowserBox, type BrowserPaths } from "../paths.js";
+import { BOX_BROWSER_SESSION, browserPaths, READER_SESSION, type BrowserBox, type BrowserPaths } from "../paths.js";
+import { readerEnv } from "../reader.js";
 import { boxBrowserUserAgent } from "./user-agent.js";
 import { startCommandServer, type CommandServer } from "./command-server.js";
 import { startRelay, type Relay } from "./relay.js";
@@ -55,7 +56,7 @@ function log(line: string): void {
 }
 
 async function prepareDirectories(paths: BrowserPaths, boxRoot: string): Promise<void> {
-  for (const dir of [paths.root, paths.profile, paths.socketDir, paths.downloads]) {
+  for (const dir of [paths.root, paths.profile, paths.socketDir, paths.downloads, paths.readerSocketDir, paths.readerProfile]) {
     await fs.mkdir(dir, { recursive: true, mode: 0o700 });
     await fs.chmod(dir, 0o700);
   }
@@ -145,6 +146,18 @@ async function stopBrowser(paths: BrowserPaths, env: Record<string, string>): Pr
   }
 }
 
+/**
+ * Stop the page reader's daemon and any Chrome holding its profile. `close`
+ * runs only when the pid file exists, because `close` with no daemon starts one.
+ */
+async function stopReader(paths: BrowserPaths, env: Record<string, string>): Promise<void> {
+  if (await exists(path.join(paths.readerSocketDir, `${READER_SESSION}.pid`))) {
+    const result = await runAgentBrowser(["close"], { env: readerEnv(env, paths), cwd: paths.root });
+    log(`reader: agent-browser close -> ${String(result.code)} ${result.output}`);
+  }
+  signalPids(pidsNaming(await processTable(), paths.readerProfile), "SIGKILL");
+}
+
 /** What a host start has brought up so far; null for a part not yet started. */
 interface Started {
   readonly commands: CommandServer | null;
@@ -163,6 +176,7 @@ async function stopStarted(paths: BrowserPaths, { env, started }: { env: Record<
   if (started.commands !== null) await started.commands.close();
   try {
     await stopBrowser(paths, env);
+    await stopReader(paths, env);
   } catch (e) {
     log(`stop failed: ${errorMessage(e)}`);
   }
@@ -217,6 +231,7 @@ export async function runBrowserHost(box: BrowserBox, { enginePid }: { enginePid
     userAgent: await boxBrowserUserAgent(executable.executablePath),
   });
   await clearStale(paths, env);
+  await stopReader(paths, env);
 
   const port = onUnitHost() ? NAMESPACE_DASHBOARD_PORT : await freePort();
   const dashboard = await runAgentBrowser(["dashboard", "start", "--port", String(port)], { env, cwd: paths.root });
@@ -228,7 +243,7 @@ export async function runBrowserHost(box: BrowserBox, { enginePid }: { enginePid
       throw new BrowserHostStartError({ step: "dashboard-port", detail: `nothing listens on 127.0.0.1:${String(port)}` });
     }
     // Before the relay: the engine takes a connectable relay to mean the host is ready.
-    started = { ...started, commands: await startCommandServer({ socketPath: paths.cliSocket, env, cwd: paths.root }) };
+    started = { ...started, commands: await startCommandServer({ socketPath: paths.cliSocket, env, cwd: paths.root, paths }) };
     log(`command socket ${paths.cliSocket}`);
     started = { ...started, relay: await startRelay({ socketPath: paths.relaySocket, port }) };
     log(`relay ${paths.relaySocket} -> 127.0.0.1:${String(port)}`);

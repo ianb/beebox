@@ -20,12 +20,13 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { verifyAgentBearer } from "../../../core/agent/token.js";
-import { sendBrowserCommand, sendFullOutputCommand, BrowserCommandSocketError } from "../../../core/browser/command-socket.js";
+import { sendBrowserCommand, sendFullOutputCommand, sendReadRequest, BrowserCommandSocketError } from "../../../core/browser/command-socket.js";
 import { runAgentCommand } from "../../../core/browser/agent-command/run.js";
 import { checkExecArgs, EXEC_BODY } from "../../../core/browser/exec-args.js";
 import { BrowserHostFailedError, BrowserNotInstalledError, ensureBrowserHost } from "../../../core/browser/host/start.js";
 import { BrowserPathTooLongError } from "../../../core/browser/paths.js";
 import { PAGE_READ_ARGS, parsePageRead } from "../../../core/browser/page-read.js";
+import { READ_REQUEST, READ_RESULT } from "../../../core/browser/reader.js";
 import { ASK_BODY, askBrowserQuestion } from "../../../core/browser/question.js";
 import type { Services } from "../../../services/container.js";
 
@@ -92,6 +93,25 @@ export function registerBrowserExecRoute(ctx: BrowserExecRouteContext): void {
       const page = parsePageRead(read.stdout);
       if (page === null) return reply.status(502).send({ error: "Could not read the browser's page: it is over the 20 MB limit, or the browser's answer was not readable" });
       return reply.status(200).send(page);
+    } catch (e) {
+      const failure = hostFailure(e);
+      if (failure === null) throw e;
+      return reply.status(failure.status).send({ error: failure.error });
+    }
+  });
+
+  // `ctx.render` in a source recipe, and `bbx source render`: one public page, after its scripts ran, from the page reader.
+  server.post<{ Body: unknown }>("/api/browser/read", async (request, reply) => {
+    if (!verifyAgentBearer(boxRoot, request.headers["authorization"])) {
+      return reply.status(403).send({ error: "The browser read route is for the box's agent (bbx source render, ctx.render)" });
+    }
+    const body = READ_REQUEST.safeParse(request.body);
+    if (!body.success) return reply.status(400).send({ error: `page read: ${z.prettifyError(body.error)}` });
+    try {
+      const host = await ensureHost({ boxRoot });
+      const answer = await sendReadRequest(host.paths.cliSocket, body.data);
+      if (answer.exitCode !== 0) return reply.status(502).send({ error: `Could not read the page: ${answer.stderr.trim() || `exit code ${String(answer.exitCode)}`}` });
+      return reply.status(200).send(READ_RESULT.parse(JSON.parse(answer.stdout)));
     } catch (e) {
       const failure = hostFailure(e);
       if (failure === null) throw e;
