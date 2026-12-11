@@ -193,8 +193,8 @@ function formatContextLine(context: Behavior["context"], priorInitial: number | 
 function formatResponse(behavior: Behavior): string[] {
   const lines: string[] = [];
   lines.push("**Response:**");
-  const truncated = behavior.responseText.length > 2000
-    ? behavior.responseText.substring(0, 2000) + "..."
+  const truncated = behavior.responseText.length > 8000
+    ? behavior.responseText.substring(0, 8000) + "..."
     : behavior.responseText;
   for (const line of truncated.split("\n")) {
     lines.push(`> ${line}`);

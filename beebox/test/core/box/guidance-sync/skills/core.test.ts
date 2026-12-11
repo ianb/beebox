@@ -6,7 +6,7 @@
 
 import { test } from "tap";
 import "@ianbicking/tap-check/tap";
-import { any, not } from "@ianbicking/tap-check/check";
+import { any } from "@ianbicking/tap-check/check";
 import { makeTmpBox, type TmpBox } from "../../../../helpers/test-helpers.js";
 import { generateSkills, skillConflicts } from "../../../../../src/core/box/guidance-sync/skills/core.js";
 import { readFile, readdir } from "node:fs/promises";
@@ -24,7 +24,6 @@ void test("It installs the managed skills and returns their names.", async (t) =
   t.check(written, [
     "beebox-system-feedback",
     "browser",
-    "browser-task",
     "calendar",
     "drive",
     "email",
@@ -61,18 +60,6 @@ void test("The guide-section extractions — email, location, schedules, tricks,
   }
 });
 
-// The `browser-task` skill is the executor procedure for a `browser-task` card. It
-// ships with the box so a boxholder's Claude Code session in the box directory can
-// run a task; it carries no reference to the development checkout:
-void test("The browser-task skill is the executor procedure for a browser-task card.", async (t) => {
-  const box = await makeTmpBox();
-  await generateSkills(box.root);
-  const bt = await readFile(skillFile(box, "browser-task/SKILL.md"), "utf8");
-  t.check(bt, any(String).startsWith("---\nname: browser-task\n").includes("description:"));
-
-  t.check(bt, not(any(String).matches(/monorepo|beebox\/src|\bbin\/|worktree|localhost:3210|dev router/i)));
-});
-
 // ## An active plugin's skill is mirrored under the plugin's name
 //
 // Listing a plugin in `_config/box.json` `plugins` adds its skill, with the
@@ -87,7 +74,6 @@ void test("Listing a plugin in config/box.json plugins adds its skill, with the 
     written: [
     "beebox-system-feedback",
     "browser",
-    "browser-task",
     "calendar",
     "drive",
     "email",
@@ -118,7 +104,6 @@ void test("Listing a plugin in config/box.json plugins adds its skill, with the 
   t.check(await readdir(skillFile(box, "")), [
     "beebox-system-feedback",
     "browser",
-    "browser-task",
     "calendar",
     "drive",
     "email",
@@ -154,7 +139,6 @@ void test("A SKILL.md without the marker is the box's own.", async (t) => {
     written: [
     "beebox-system-feedback",
     "browser",
-    "browser-task",
     "calendar",
     "drive",
     "email",

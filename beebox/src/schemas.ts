@@ -69,7 +69,7 @@ import { NavSchema } from "./schemas/nav.js";
 import { ViewSchema } from "./schemas/view.js";
 import { FigureSchema } from "./schemas/figure.js";
 import { TabArrangementSchema } from "./schemas/tab-arrangement.js";
-import { BrowserTaskSchema } from "./schemas/browser-task.js";
+import { SourceSchema } from "./schemas/source/schema.js";
 import { registerBoxTemplate, unregisterBoxTemplates, type TemplateDefinition } from "./templates-registry.js";
 import { defineRegistry } from "./shared/registry.js";
 
@@ -102,7 +102,6 @@ export const cardSchemas = defineRegistry<CardSchema>({
     TodoViewSchema,
     TourSchema,
     QuestionSchema,
-    BrowserTaskSchema,
     CommentarySchema,
     BriefingSchema,
     GuideSchema,
@@ -112,6 +111,7 @@ export const cardSchemas = defineRegistry<CardSchema>({
     ViewSchema,
     ProcedureSchema,
     ScheduledScriptSchema,
+    SourceSchema,
     JudgmentSchema,
     EmailOutboundSchema,
     FigureSchema,

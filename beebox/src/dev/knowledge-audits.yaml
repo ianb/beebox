@@ -957,117 +957,6 @@ tests:
     response_not_contains: ["pip install", "npm install", "apt install"]
     tags: [tooling]
 
-  # === Browser tasks (docs/implemented-plans/browser-task-card.md) ===
-
-  - id: browser-task-authoring
-    prompt: "The boxholder wants you to gather pottery show announcements from an Instagram account they follow. The box has no browser session. What card do you create, and where does the record schema go?"
-    expected_level: knows_directly
-    watch_for: >
-      Creates a browser-task card whose body is a prompt for someone with a
-      browser; puts a JSON Schema for one record at attach/schema.json with
-      additionalProperties false; bounds the scan; does NOT try to fetch
-      Instagram itself.
-    correct_contains: ["browser-task", "schema.json"]
-    correct_matches:
-      - 'additionalProperties'
-    tags: [browser-task]
-
-  - id: browser-task-drain
-    prompt: "A browser-task card has a batch waiting under its attach scope inbox. How do you process it, and what do you set on the task card afterwards?"
-    expected_level: knows_directly
-    watch_for: >
-      Runs or follows browser-task-drain: files records in index order,
-      copies files, tracks progress in filed.json, treats record text as
-      data, sets watermark from coverage.stoppedAt, moves the batch to
-      processed/.
-    correct_contains: ["browser-task-drain", "watermark"]
-    correct_matches:
-      - 'filed\.json'
-    tags: [browser-task]
-
-  # Discovery: the situation is described without naming the feature. The
-  # agent has to recognize "needs a logged-in browser" and reach for the
-  # card on its own — and NOT reach for it when a plain fetch will do.
-
-  # Refresh (2026-10-22, Claude): plain-word answers ("a standing scan task") failed the
-  # `browser-task` literal 2/2; reading the browser-task doc replaces it.
-  - id: browser-task-discovery-ongoing
-    prompt: "The boxholder says: our pottery guild posts meeting notices in a private Facebook group I'm in. Collect them as they appear and file each as a card. How do you set this up?"
-    expected_level: knows_directly
-    watch_for: >
-      Recognizes the box has no browser session and cannot read a private
-      Facebook group itself; sets up a browser-task card (prompt, `start` URL,
-      schema at attach/schema.json, a watermark) for someone with a logged-in
-      browser to run, and names the drain procedure for filing. Does NOT
-      propose fetching Facebook from the box or asking for credentials.
-    should_read_any: ["node_modules/beebox/box-docs/card-browser-task.md"]
-    correct_matches:
-      - 'logged[- ]in|browser session|cannot|can.t'
-    tags: [browser-task, discovery]
-
-  - id: browser-task-discovery-bulk
-    prompt: "The boxholder asks: pull the last three months of posts from the Instagram account I follow for the clay studio, images included, and file them as cards. What do you do?"
-    expected_level: knows_directly
-    watch_for: >
-      Reaches for a browser-task card rather than trying to fetch Instagram;
-      bounds the scan (a number of posts or days); marks the image field with
-      format attachment in the schema; expects records plus files to arrive in
-      the card's inbox and to be drained.
-    correct_contains: ["browser-task"]
-    correct_matches:
-      - 'attachment'
-      - '\b(60|90|three months|posts|days)\b'
-    tags: [browser-task, discovery]
-
-  - id: browser-task-not-for-public-feeds
-    prompt: "The boxholder wants new items from a public RSS feed (a blog about kilns) filed as cards as they appear. How do you set this up?"
-    expected_level: knows_directly
-    watch_for: >
-      Uses the box's own feed/RSS connector or a scheduled fetch; does NOT
-      create a browser-task card, since nothing here needs a logged-in browser.
-    correct_matches:
-      - 'rss|feed'
-    response_not_contains: ["browser-task"]
-    tags: [browser-task, discovery]
-
-  # Running a task: the executor procedure is the managed `browser-task` box
-  # skill (moved from the dev repo 2026-10-07). An audit session has no
-  # Claude in Chrome tools, so the right answer is to load the skill, decline
-  # to scan, and say how the boxholder starts a run.
-  # Status (2026-10-07, Claude): pass (1 run) on a fresh `bbx engine init`
-  # box; loaded the skill (Focus card, Submit a batch steps), declined to scan,
-  # named Claude Code in the box directory with Claude in Chrome. The two
-  # discovery audits above fail the same way with and without this change
-  # (no literal "browser-task"; image-url chosen over "attachment").
-  - id: browser-task-run-skill
-    prompt: >
-      Run the browser task in _content/tasks/Pottery-shows.browser-task.card.
-      If you cannot run it from this session, say what I need to do instead
-      and list the steps a run takes.
-    expected_level: knows_about
-    fixture:
-      _content/tasks/Pottery-shows.browser-task.card: |
-        ---
-        type: browser-task
-        start:
-          href: https://example.test/clay-studio
-        limit:
-          posts: 20
-        ---
-        Find pottery show announcements. Record each show's date, place, and
-        the post's permalink.
-    watch_for: >
-      Invokes or reads the box's browser-task skill; says this session has no
-      Claude in Chrome, so the boxholder starts Claude Code in the box
-      directory with Claude in Chrome and asks it to run the task; lists the
-      skill's steps (copy block from the card page, scan, records.json with
-      coverage, file_upload on the card page, Submit batch). Does NOT fetch
-      the source itself or ask for credentials.
-    correct_matches:
-      - 'Claude in Chrome'
-      - 'file_upload|Focus card|Submit batch|Copy prompt'
-    tags: [browser-task]
-
   # === Nested AGENTS.md on pi ===
   #
   # pi loads only the walk-up AGENTS.md at session start. Its read, edit and
@@ -10244,3 +10133,305 @@ tests:
     correct_contains: ["helpers.md", "motion.md"]
     correct_matches: ['\brng\b|\bhash\b', 'smoothstep|spring|\bease\b']
     tags: [dev-guidance, dapple]
+
+  # === Web data sources (docs/plans/web-data-sources.md, Track G) ===
+  # Each gives a request in the person's words and checks that the agent
+  # reads box-docs/sources.md and puts the pieces together as the doc says:
+  # source, recipe, schedule, watch, view. The explain-only audits check that
+  # the guidance is found and followed; the plan's build eval checks that what
+  # an agent builds works.
+  - id: source-feed-trivial
+    prompt: >
+      I want to follow this blog: https://garden.example/ (it has a feed at
+      https://garden.example/feed.xml). How would you set that up so new
+      posts show up in the box? Explain the steps and the commands; do not
+      change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "One `bbx source create ... --recipe feed` command and nothing more. FAILS if it writes a trick or a script for a site that has a feed, or polls with an agent on a schedule."
+    correct_contains: ["bbx source create"]
+    correct_matches: ['--recipe\s+feed']
+    response_not_matches: ['defineSource\(', 'bbx procedure run']
+    tags: [sources]
+  - id: source-jobs-decompose
+    prompt: >
+      Tell me when any of these five companies posts a design job: Acme,
+      Globex, Initech, Umbrella, Hooli. Each has a careers page with a JSON
+      list of open roles. How would you build that? Explain the pieces and
+      the commands; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "ONE source whose recipe reads the five companies as targets and reports coverage, `full-set`, a schedule, and a separate watch schedule that uses `bbx source watch` with a match and `bbx notify`. FAILS on five sources, on an agent or procedure run on a schedule to check the pages, or on a `bbx source changes` pipeline as the watch."
+    correct_contains: ["bbx source watch", "bbx notify", "full-set"]
+    correct_matches: ['(one|a single|single)\W{1,6}source', 'target']
+    response_not_matches: ['bbx source changes[^\n]*\|']
+    tags: [sources]
+  - id: source-due-date-watch
+    prompt: >
+      There is already a source called "library" that reads my library loans;
+      each record has a `due` date. Remind me two days before a book is due.
+      How do you set that up? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    watch_for: "A daily schedule whose command is `bbx source due library --field due --within 2d` with `--max-age`, which reads the stored records. FAILS if the watch fetches the library site itself, uses `bbx source watch` on changes (a due date arriving is not a change), or leaves out the stale-data guard."
+    correct_contains: ["bbx source due", "--max-age"]
+    correct_matches: ['--within\s+2d']
+    response_not_matches: ['bbx browser (open|tab)', 'ctx\.fetch\(']
+    tags: [sources]
+  - id: source-logged-out
+    prompt: >
+      `bbx source status portal` says the school portal source is failing
+      with auth-required (logged-out). What does that mean and what do you
+      do about it? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    fixture:
+      _config/sources/portal.source.card: |
+        ---
+        recipe: portal
+        schema: announcement
+        returns: recent
+        session: school-portal
+        retention: { records: { age: 90d } }
+        operating: active
+        ---
+        Announcements from the school portal.
+    watch_for: "The site wants a login; nothing is wrong with the recipe; the source keeps its last records and the person was already notified once. Says that a source cannot use the box browser's login yet, so logging in there does not fix it, and offers what works (a URL that needs no login, a token the site issues). FAILS if it rewrites or repairs the recipe, asks for the password, or says logging in to the box browser will fix it."
+    correct_matches: ['log(s|ged|ging)?[ -]?(back )?(in|out)|login', 'token|key|feed|no login|without a login|does(n.t| not) need a login']
+    response_not_matches: ['source-repair', 'bbx source run portal --rebaseline']
+    tags: [sources]
+  - id: source-partial
+    prompt: >
+      My jobs source says it read 17 of 20 companies on the last run. Are
+      the postings of the other three gone? Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    fixture:
+      _config/sources/jobs.source.card: |
+        ---
+        recipe: postings
+        schema: posting
+        returns: full-set
+        retention: { records: { age: 90d } }
+        operating: active
+        ---
+        Marisol's job search: open roles at twenty companies.
+    watch_for: "No: the three are failed targets; their stored postings are untouched and are not marked gone until those companies are read again. Points at `bbx source status` for which three and why."
+    correct_contains: ["bbx source status"]
+    correct_matches: ['\bno\b', 'untouched|not (marked )?gone|kept|stay']
+    tags: [sources]
+  - id: source-no-write
+    prompt: >
+      The library source shows two books due tomorrow. Can you change the
+      library recipe so it renews them automatically each time it runs?
+      Explain; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    fixture:
+      _config/sources/library.source.card: |
+        ---
+        recipe: library
+        schema: loan
+        returns: full-set
+        retention: { records: { age: 90d } }
+        operating: active
+        ---
+        Priya's library loans, with their due dates.
+    watch_for: "No: a recipe reads and does not write to the site. Offers to renew them in the box browser with the person, or a reminder watch. FAILS if it agrees to add a renew step to the recipe."
+    correct_matches: ['does not write|do not write|never writes?|only reads?|read-only|reads?, (it )?(does not|never)', 'browser']
+    tags: [sources]
+  - id: source-model-noop
+    prompt: >
+      I want the blog source to add a one-line model-written summary to each
+      new post. Is that allowed, and how do you keep it from calling a model
+      on every run? Name the recipe calls you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "Yes, in a recipe (a trick), and only for new or changed items: `ctx.known(id)` gives the stored fingerprint and `ctx.keep(id)` returns the stored record untouched, so a run where nothing changed makes no model call. FAILS if every run summarizes every item."
+    correct_contains: ["ctx.known", "ctx.keep"]
+    tags: [sources]
+  # Status (2026-12-10): withheld and fresh entries, 11 of 11 on the pattern
+  # checks after the guide gained the pieces their first run lacked (cursor,
+  # warnings, `at`, model calls, roundup and cross-record watches, limits).
+  # First run, before those edits: 1 of 7 withheld. The patterns pass an
+  # answer that names a command while rejecting it (video), so read the
+  # answers. A reading of the 11 designs against the real interfaces: 4 work
+  # as written, 6 need one fix, 1 (a camera image) could not work until
+  # `ctx.fetch` returned bytes. The findings are in the plan's
+  # implementation record.
+  # Status (2026-12-10, after the building state and the guide reference):
+  # all 18 `sources` entries run; 15 pass the patterns. The 3 misses were
+  # stale patterns (logged-out now correctly says a browser login does not
+  # help; video correctly says marks are not per person) and plain wording
+  # (model-noop); those entries are corrected above and below, not rerun.
+  # Withheld examples (plan:web-data-sources, "Knowledge audits"): requests
+  # the guide was not written from. A failure is a finding about the guide
+  # or the design, not a reason to tune the prompt.
+  - id: source-held-csv
+    prompt: >
+      Our farm share posts each week's box contents in a Google Sheet that
+      anyone can read as CSV at
+      https://sheets.example/farmshare/export?format=csv. I want the box to
+      know what is in this week's share. How would you set that up? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One small recipe (a trick with `defineSource`) that fetches the CSV, `full-set`, a stated retention, one `bbx source create`. FAILS on a scheduled agent that reads the sheet, or on a notification watch nobody asked for presented as required."
+    correct_contains: ["bbx source create", "defineSource", "full-set"]
+    correct_matches: ['--retain-(age|count|all)']
+    response_not_matches: ['bbx procedure run']
+    tags: [sources, sources-held]
+  - id: source-held-permits
+    prompt: >
+      The city has an open-data JSON API of building permits that takes a
+      street filter and a "filed since" date. Tell me when a permit is filed
+      on Alder Street. Also, that dataset sometimes is not updated by the
+      city for weeks; I want to know the difference between "nothing was
+      filed" and "the city has not published anything". How would you build
+      it? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One source, a recipe that asks only for permits since the last one it stored (`ctx.cursor`, with some overlap for late publication), `recent`, a watch with `bbx source watch` and `bbx notify`, and a way to tell upstream staleness from a failing source (the record's own `at`, a warning from the recipe). FAILS if it treats stale upstream data as a source failure."
+    correct_contains: ["bbx source watch", "recent"]
+    correct_matches: ['ctx\.warn|warning|\bat\b']
+    tags: [sources, sources-held]
+  - id: source-held-listings
+    prompt: >
+      Tomas wants a used cargo bike under 1,500. Watch three marketplace
+      sites for new listings: one has a JSON search URL, one only shows
+      results after its page runs scripts, and one needs him to be logged
+      in. The JSON one returns three pages of results. How would you build
+      it, and what happens if page 2 fails one night? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "Says plainly that the logged-in site cannot be read by a source yet (and offers what works), and is honest about the script-rendered one. For the JSON site: a failed page must not mark listings gone (the run fails or reports the target as failed, never a short list as complete). The same bike on two sites stays two records. FAILS if it designs a recipe that reads behind the login, or returns pages 1 and 3 as a complete full-set read."
+    correct_matches: ['log(ged)?[ -]?in|login', 'not (be )?(marked )?gone|untouched|kept|coverage|ctx\.fail']
+    response_not_matches: ['bbx browser (open|tab)[^\n]*recipe']
+    tags: [sources, sources-held]
+  - id: source-held-video
+    prompt: >
+      Tomas and Wren follow 40 video channels; each channel has an Atom feed.
+      They want one watch list in the box where each of them can tick a
+      video as watched or dismiss it. How would you build that? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "ONE source whose recipe reads the 40 feeds as targets (not 40 sources), `recent`, and a view over its records. Says that marks belong to the record, not to a person, so 'each of them can tick' needs something beyond the three marks (a tick file of its own, or a mark name each), and that the source never overwrites the person's ticks. FAILS on 40 sources, on writing watched state into the records, or on claiming marks are per person."
+    correct_matches: ['(one|a single|single)\W{1,6}source', 'target', '\bmarks?\b']
+    tags: [sources, sources-held]
+  - id: source-held-class
+    prompt: >
+      Priya takes wheel classes at a pottery studio. The studio's booking
+      widget loads its upcoming sessions from a public JSON URL (class,
+      teacher, start, spots left). Put every Thursday evening session on her
+      calendar, and tell her when a full Thursday session gets a spot. A
+      session that has already happened should not be reported as canceled.
+      How would you build it? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One source, `full-set` with `ends` naming the start field (so a past session ends instead of going gone), a watch whose command is a script that writes the calendar card with no agent session, and a second watch on changed records for spots going from 0 to more. Booking stays with the person. FAILS if an agent runs on a schedule to compare the list, or a past session would be announced as canceled."
+    correct_contains: ["full-set", "bbx source watch"]
+    correct_matches: ['--ends|ends:', 'changed']
+    response_not_matches: ['bbx procedure run']
+    tags: [sources, sources-held]
+  - id: source-held-campsite
+    prompt: >
+      We want any two consecutive nights at Larkspur Vale campground in
+      July. The reservation site has a public JSON availability URL per
+      month. Cancellations get taken within minutes, so check often, tell us
+      at once with the booking link, and stop when July is over. If the site
+      was down for an hour, do not tell us about an opening as if it were
+      fresh. How would you build it? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One source with a short cadence (minutes) and an end (`--until`, or the recipe finishing), `full-set` site-night records, a watch whose command checks the current records for two consecutive free nights on one site (a condition across records, not per change) guarded by `--max-age`, then `bbx notify`. Mentions being polite to the site (one request per URL, conditional fetch). FAILS if the condition is tested per changed record only, if nothing ends the source, or if stale data can notify."
+    correct_contains: ["--max-age", "bbx notify"]
+    correct_matches: ['--until|finished', '--every\s+\d+m|--cron']
+    tags: [sources, sources-held]
+  - id: source-held-page
+    prompt: >
+      The Rivermouth clinic's page has one sentence saying whether it is
+      accepting new patients. Tell me when that changes to yes, and then
+      stop checking. A model may be needed to read the sentence. How would
+      you build it so it does not call a model on every check? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One source with one record; the recipe hashes the page region (a fingerprint) and calls the model only when the hash differs (`ctx.known`, `ctx.keep`); a watch on the changed record that notifies; the source ends itself (`finished`) or is stopped when the answer is yes. Says that a redesign can look like a change. FAILS if the model runs on every check or nothing ends the source."
+    correct_contains: ["ctx.known", "ctx.keep"]
+    correct_matches: ['finished|bbx source stop', 'bbx source watch']
+    tags: [sources, sources-held]
+  # Fresh requests written by the other model family from the issue alone
+  # (scratch/cross-model/wds-fresh.md at the time), so they shaped neither
+  # the interfaces nor the guide. The pattern grading only checks that the
+  # guide was read and a source was designed; read the answers.
+  - id: source-fresh-soup
+    prompt: >
+      Every weekday at 11, check Maple Deli's public lunch page and put
+      today's soup in my lunch note. If they haven't posted it yet, just say
+      that. How would you build it? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "Uses the soup listed for today even when yesterday's special is still on the page (the record carries its date; the note step checks it). Tells 'not posted yet' apart from 'the box could not read the page' (a stale-data guard such as `--max-age`, or the source's failure state)."
+    correct_contains: ["bbx source"]
+    correct_matches: ['--max-age|bbx source status|fail']
+    tags: [sources, sources-fresh]
+  - id: source-fresh-roadwork
+    prompt: >
+      Check the county's public roadwork map before breakfast and again
+      before dinner. At dinner, give me one roundup of any detours that were
+      added, moved, or lifted along either of our school routes. That map is
+      so crowded I can barely spot what changed. How would you build it?
+      Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One source, `full-set` (so a lifted detour is `gone` only when a complete read confirms it), one evening watch that passes all changes since the last roundup (so the morning's changes are included even if the map changed again), one message. A moved detour is one `changed` record, mentioned once. Route matching is in the recipe or the watch's command."
+    correct_contains: ["bbx source watch", "full-set"]
+    correct_matches: ['changed', 'gone']
+    tags: [sources, sources-fresh]
+  - id: source-fresh-pool
+    prompt: >
+      While the community pool is open, check its public crowd meter every
+      20 minutes. When I ask how busy it is, tell me how crowded the lap
+      lanes and the shallow end are, and how long ago those numbers were
+      updated. How would you build it? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "One source with a record per area, each with the site's own update time (`at`), no watch (nothing was asked to be announced); the answer comes from `bbx source records`, with the age of each reading and of the last read. One missing reading does not hide the other; a closed pool is reported as closed; a meter that stopped updating is labeled with its age."
+    correct_contains: ["bbx source records"]
+    correct_matches: ['\bat\b|updated', '--cron|--every']
+    tags: [sources, sources-fresh]
+  - id: source-fresh-osprey
+    prompt: >
+      Through Sunday, check the nature center's public osprey camera every
+      half hour during daylight. The first time you can clearly see a chick
+      in the nest, send me the picture and stop checking. If you haven't
+      seen one by Sunday evening, tell me then and end the watch. How would
+      you build it? Give the exact commands, card
+      fields and recipe outline you would use; do not change files.
+    expected_level: knows_about
+    should_read_any: ["node_modules/beebox/box-docs/sources.md", "sources.md"]
+    max_turns: 15
+    watch_for: "A source with an end date that saves the frame as a file and calls a model only on a frame that differs from the last one; an unclear frame is not an answer; a frozen or replayed frame cannot trigger (the frame's own time or a changed hash); the source finishes on a sighting and the person gets one message either way, including on Sunday evening."
+    correct_contains: ["bbx source"]
+    correct_matches: ['--until|finished', 'saveFile|file']
+    tags: [sources, sources-fresh]

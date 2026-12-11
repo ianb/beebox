@@ -47,6 +47,7 @@ import { hostPackagesCheck } from "./checks/host-packages.js";
 import { queryInstalledPackages } from "../../../../core/host-packages-system.js";
 import { notificationHealthChecks } from "../../../../core/notification/health.js";
 import { engineQuotaChecks, scheduledTasksCheck } from "./checks/schedules.js";
+import { sourcesCheck } from "./checks/sources.js";
 import { boxEngineUnavailability } from "../../../../core/schedule/engine-wait.js";
 
 export type { HealthCheck };
@@ -223,6 +224,7 @@ export async function runHealthChecks(
   checks.push(...(await pluginHealthChecks(boxRoot, { plugins: options?.plugins })));
   checks.push(scheduledTasksCheck(scheduleHealth, getBoxTime(boxRoot)));
   checks.push(...engineQuotaChecks(await boxEngineUnavailability(boxRoot), getBoxTime(boxRoot)));
+  checks.push(await sourcesCheck(boxRoot));
   checks.push(await packageDocsCheck(boxRoot));
   const hostPackages = await hostPackagesCheck(boxRoot, { queryInstalled: queryInstalledPackages });
   if (hostPackages !== null) checks.push(hostPackages);

@@ -419,3 +419,14 @@ exit 0`);
   delete process.env.BBX_AGENT_TOKEN;
   t.check((await run({ title: undefined, options: { check: true, verbose: true } })).split("\n")[0], "stderr: [notify] in this process (BBX_SERVER_URL is not set)");
 });
+
+// ## A watch being tried sets `BBX_NOTIFY_DRY_RUN`: the notice is printed, not sent
+//
+// `bbx source watch --dry-run`, and every watch over a source still marked
+// building, run their command with this in the environment, so a builder's
+// test never reaches the person.
+void test("BBX_NOTIFY_DRY_RUN=1 makes a plain notify a dry run", async (t) => {
+  process.env.BBX_NOTIFY_DRY_RUN = "1";
+  t.teardown(() => { delete process.env.BBX_NOTIFY_DRY_RUN; });
+  t.check((await run({ title: "Canceled: Open Wheel Night", options: { target: "chat:new", loudness: "loud" } })).split("\n")[0], 'intent: loud "Canceled: Open Wheel Night" -> chat:new');
+});

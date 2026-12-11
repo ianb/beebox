@@ -55,6 +55,14 @@ Use `node:fs/promises` and `node:path` for files. For card operations, run
 internals. The subprocess cwd is `src/tricks/`, so package resolution and
 relative imports of `lib/` work without configuration. There is no build step.
 
+## A trick that is a source recipe
+
+A trick that calls `defineSource` from `beebox/sources` is the recipe of a
+web data source: `bbx source run` starts it, gives it the source's params,
+and stores the records it returns. It still declares `description` and
+`usage`. Run by hand (`bbx trick <name> '<params json>'`) it prints its
+result and stores nothing. `sources.md` has the rules for a recipe.
+
 ## Running
 
 - `bbx trick`: list every trick with its description and usage.

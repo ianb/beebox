@@ -16,6 +16,9 @@ import {
 /** Hard cost ceiling (USD) per review-retry agent invocation. */
 const REVIEW_RETRY_BUDGET_USD = 2;
 
+/** Turn limit for an agent entry with no `max-turns`. */
+const DEFAULT_MAX_TURNS = 20;
+
 /** A non-zero exit from a run-phase shell — gates the step like an abort. */
 export interface RunShellFailure {
   exitCode: number;
@@ -32,18 +35,47 @@ export interface RunAgentOutcome {
   sessionId: string | undefined;
   engineUnavailable?: string;
   invocationFailure?: string;
+  /** The turn limit a run agent stopped at before it finished. */
+  cutOffAtTurns?: number;
 }
 
+type FailedAgentResult = Extract<Awaited<ReturnType<ReturnType<typeof realCreateAgent>["invoke"]>>, { success: false }>;
+
+/**
+ * Whether a failed run ended at its turn limit. The Claude harness reports the
+ * SDK subtype `error_max_turns`; pi reports "reached its turn limit". Codex
+ * aborts without a distinct error, so a Codex cut-off is not recognized here.
+ */
+function endedAtTurnLimit(result: FailedAgentResult): boolean {
+  return /error_max_turns|reached its turn limit/.test(result.error);
+}
+
+/**
+ * The outcome of a failed run agent. A run cut off at its turn limit started
+ * and did partial work, so it does not gate the step (the procedure guide's
+ * checklist pattern depends on that: a validate check decides whether the
+ * work is done). It is logged and recorded on the run card instead.
+ */
 function failedAgentOutcome(
-  sessionId: string | undefined,
-  result: Extract<Awaited<ReturnType<ReturnType<typeof realCreateAgent>["invoke"]>>, { success: false }>,
+  ctx: RunPhaseParams["ctx"],
+  { sessionId, result, maxTurns }: { sessionId: string | undefined; result: FailedAgentResult; maxTurns: number },
 ): RunAgentOutcome {
   if (result.unavailability !== undefined) {
+    ctx.writeLine(`✗ Agent failed: ${result.error}`);
     return { sessionId, engineUnavailable: result.error };
   }
   if (result.invocationFailure === true) {
+    ctx.writeLine(`✗ Agent failed: ${result.error}`);
     return { sessionId, invocationFailure: result.error };
   }
+  if (endedAtTurnLimit(result)) {
+    ctx.writeLine(
+      `⚠ Agent cut off at ${String(maxTurns)} turns before it finished; its work may be partial. ` +
+        "Raise `max-turns` on the agent entry to allow more turns.",
+    );
+    return { sessionId, cutOffAtTurns: maxTurns };
+  }
+  ctx.writeLine(`✗ Agent failed: ${result.error}`);
   return { sessionId };
 }
 
@@ -86,6 +118,7 @@ async function retryRunAgent(params: RunPhaseParams): Promise<RunAgentOutcome> {
   // Same model rule as the main pass: the retry resumes the same step.
   const modelId = await stepModel(boxRoot, agentDef.model);
   const agentFactory = params.createAgent ?? realCreateAgent;
+  const maxTurns = agentDef.maxTurns ?? DEFAULT_MAX_TURNS;
   ctx.writeLine("  Re-running agent with validation feedback...");
   const agent = agentFactory({
     name: `procedure-${procedure.name}-${step.id}`,
@@ -98,15 +131,14 @@ async function retryRunAgent(params: RunPhaseParams): Promise<RunAgentOutcome> {
     // Resent on the resumed session, the same prompt the first pass ran with.
     systemPrompt: await runAgentSystemPrompt(params, agentDef.prompt),
     prompt: params.retry.failureContext,
-    maxTurns: agentDef.maxTurns ?? 20,
+    maxTurns,
     maxBudgetUsd: REVIEW_RETRY_BUDGET_USD,
     ...(modelId !== undefined && { model: modelId }),
   };
   const result = await agent.invoke(invokeOpts);
   const sessionId = agent.sessionId ?? params.retry.sessionId;
   if (result.success) return { sessionId };
-  ctx.writeLine(`✗ Agent failed: ${result.error}`);
-  return failedAgentOutcome(sessionId, result);
+  return failedAgentOutcome(ctx, { sessionId, result, maxTurns });
 }
 
 /** Run all initial agents, stopping only on engine-level failure. */
@@ -116,8 +148,10 @@ export async function runRunAgents(params: RunPhaseParams): Promise<RunAgentOutc
   invariant(step.run, "runRunAgents requires a run phase");
   const agentFactory = params.createAgent ?? realCreateAgent;
   let sessionId: string | undefined;
+  let cutOffAtTurns: number | undefined;
 
   for (const agentDef of step.run.agents) {
+    const maxTurns = agentDef.maxTurns ?? DEFAULT_MAX_TURNS;
     const modelId = await stepModel(boxRoot, agentDef.model);
     ctx.writeLine(
       `  Running agent${modelId === undefined ? "" : ` (${agentDef.model ?? "box default"} → ${modelId})`}...`,
@@ -130,19 +164,19 @@ export async function runRunAgents(params: RunPhaseParams): Promise<RunAgentOutc
       boxRoot,
       systemPrompt: await runAgentSystemPrompt(params, agentDef.prompt),
       prompt: `Execute the ${step.id} step of the ${procedure.name} procedure. Follow the instructions in your system prompt.`,
-      maxTurns: agentDef.maxTurns ?? 20,
+      maxTurns,
       ...(modelId !== undefined && { model: modelId }),
     });
     sessionId = agent.sessionId ?? undefined;
     if (!result.success) {
-      ctx.writeLine(`✗ Agent failed: ${result.error}`);
-      const failure = failedAgentOutcome(sessionId, result);
+      const failure = failedAgentOutcome(ctx, { sessionId, result, maxTurns });
       if (failure.engineUnavailable !== undefined || failure.invocationFailure !== undefined) {
         return failure;
       }
+      cutOffAtTurns ??= failure.cutOffAtTurns;
     }
   }
-  return { sessionId };
+  return { sessionId, ...(cutOffAtTurns !== undefined && { cutOffAtTurns }) };
 }
 
 /** Run declared shells exactly once; they may be cleanup/finalizers. */

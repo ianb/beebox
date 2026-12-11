@@ -52,3 +52,5 @@ person could notice.
 Re-reviewed 2026-10-30: capture count summaries, image extensions, and unencoded browse links are merged; the five groups in the header note remain.
 
 Out of date in the body above: Remove or mark done the bullets for capture count summaries, image extensions (CommitDetail-tabs getFileExt now only serves audio), and browse links without encoding; keep upload XHR, media-query hooks, visible-tab intervals, retry backoff, external links.
+
+browser-task was retired by plan web-data-sources, 2026-12.

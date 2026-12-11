@@ -1,7 +1,7 @@
 /**
- * Types for the box directory layout spec. Split out of `box-layout-spec.ts`
+ * Types for the box directory layout spec. Split out of `box-layout-spec/core.ts`
  * (which holds the `BOX_LAYOUT` data) purely to keep that file under the
- * 300-line limit — see `box-layout-spec.ts` for what this all is for.
+ * 300-line limit — see `box-layout-spec/core.ts` for what this all is for.
  */
 
 /** Which section of `docs/box-layout.md` (and, for a subset, the agent guide) an entry belongs under. */
@@ -14,7 +14,7 @@ export interface BoxLayoutEntry {
    * Key this entry is exposed as on `BOX_DIRS`, for directories canonical
    * code resolves via `getBoxDir()`/`BOX_DIRS.<key>`. Omitted for directories
    * that are documented but not (or not yet) wired into `BOX_DIRS` — see the
-   * `"legacy"` area entries in `box-layout-spec.ts`.
+   * `"legacy"` area entries in `box-layout-spec/core.ts`.
    */
   boxDirsKey?: string;
   /** Section this entry renders under. */

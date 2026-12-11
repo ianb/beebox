@@ -105,7 +105,7 @@ void test("Direct accounting sees each physical file.", async (t) => {
         checkoutDiskBytes: any(Number).between(inventory.totals.bytes, Infinity),
         gitDiskBytes: any(Number).positive(),
         annexed: false,
-        allRegularFiles: 66,
+        allRegularFiles: 67,
         linkedRegularFiles: 7,
         unlinkedRegularFiles: 1,
       },

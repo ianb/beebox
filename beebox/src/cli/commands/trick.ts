@@ -12,25 +12,15 @@
 
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { spawn } from "node:child_process";
-import { createRequire } from "node:module";
 import { Command } from "commander";
 import { requireBoxRoot } from "../../lib/paths/core.js";
 import { stageAndCommitPaths } from "../../lib/git/core/operations.js";
 import { changedDirtyPaths, snapshotDirtyPaths, type DirtySnapshot } from "../../lib/git/dirty-snapshot.js";
-import { buildScriptEnv } from "../../core/script-env/core.js";
 import { boxCodePaths, boxCodePathsRelativeToBoxRoot, getBoxShape } from "../../lib/box-shape.js";
-import { readTrickSecrets, resolveTrickSecret } from "../lib/trick-secrets.js";
+import { readTrickSecrets } from "../lib/trick-secrets.js";
+import { runTrick } from "../lib/trick-launch.js";
 import { discoverTricks, formatTrickHelp, isHelpArg, readTrickInfo } from "../lib/trick-info.js";
 import { BOX_PACKAGE_DOCS } from "../../core/docs-gen/shared.js";
-
-const require = createRequire(import.meta.url);
-
-/** Resolve the tsx CLI binary from bbx's own dependencies. */
-function resolveTsx(): string {
-  // tsx/cli is the entry point for the tsx binary
-  return require.resolve("tsx/cli");
-}
 
 /**
  * Commit the paths the trick changed: those dirty now that were clean before
@@ -49,51 +39,6 @@ async function commitTrickChanges(
     trailers: { "Run-By": `trick/${trickName}` },
   });
   if (committed !== null) console.log(`Committed ${String(paths.length)} path(s) changed by trick "${trickName}".`);
-}
-
-interface RunTrickOptions {
-  boxRoot: string;
-  tricksDir: string;
-  name: string;
-  entryPoint: string;
-  args: string[];
-}
-
-/**
- * Run a trick as a subprocess via tsx. The subprocess cwd is `tricksDir`
- * (`boxRoot/src/tricks`, the box's one root) so relative imports and the
- * trick's own `package.json` resolve correctly.
- * Returns the exit code.
- */
-async function runTrick(opts: RunTrickOptions): Promise<number> {
-  const env = await buildScriptEnv(opts.boxRoot, {
-    BBX_BOX_ROOT: opts.boxRoot,
-    BBX_TRICK_NAME: opts.name,
-  });
-  const declarations = await readTrickSecrets(path.dirname(opts.entryPoint));
-  for (const declaration of declarations) {
-    const resolved = await resolveTrickSecret({ env, declaration });
-    if (resolved.suspect) {
-      console.warn(`Secret "${declaration.name}" is marked suspect; the trick may receive an authentication failure.`);
-    }
-    env[declaration.env] = resolved.value;
-  }
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, [resolveTsx(), opts.entryPoint, ...opts.args], {
-      cwd: opts.tricksDir,
-      env,
-      stdio: "inherit",
-    });
-
-    child.on("error", (err) => {
-      console.error(`Failed to start trick: ${err.message}`);
-      resolve(1);
-    });
-
-    child.on("close", (code) => {
-      resolve(code ?? 1);
-    });
-  });
 }
 
 export const trickCommand = new Command("trick")

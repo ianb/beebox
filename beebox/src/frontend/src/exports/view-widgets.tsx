@@ -28,6 +28,7 @@ import { ViewMarkdown } from "../components/view-widgets/ViewMarkdown";
 import { Text } from "../components/ui/Text";
 
 export { CardLink, CardRef, ViewMarkdown as Markdown };
+export { readSourceRecords } from "../../../shared/source-records";
 
 /** Filename-derived title; a `?query` suffix on the ref is ignored. */
 function filenameTitle(ref: string): string {

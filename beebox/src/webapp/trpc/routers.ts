@@ -41,7 +41,6 @@ import { locationRouter } from "./routers/location.js";
 import { pushRouter } from "./routers/push.js";
 import { viewsRouter } from "./routers/views.js";
 import { clerkRouter } from "./routers/clerk.js";
-import { browserTaskRouter } from "./routers/browser-task.js";
 import { pairingRouter } from "./routers/pairing.js";
 import { captureRouter } from "./routers/capture.js";
 import { scanTokensRouter } from "./routers/scan-tokens.js";
@@ -63,6 +62,7 @@ import { notificationsRouter } from "./routers/notifications.js";
 import { activityRouter } from "./routers/activity.js";
 import { triggersRouter } from "./routers/triggers.js";
 import { buildRouter } from "./routers/build.js";
+import { sourceRouter } from "./routers/source.js";
 
 const routerMembers = {
   quickChat: quickChatRouter,
@@ -93,7 +93,6 @@ const routerMembers = {
   push: pushRouter,
   views: viewsRouter,
   clerk: clerkRouter,
-  browserTask: browserTaskRouter,
   pairing: pairingRouter,
   capture: captureRouter,
   scanTokens: scanTokensRouter,
@@ -114,6 +113,7 @@ const routerMembers = {
   notifications: notificationsRouter,
   activity: activityRouter,
   triggers: triggersRouter,
+  source: sourceRouter,
 };
 
 export const routers = defineRegistry<AnyRouter>({

@@ -1,7 +1,6 @@
 /**
  * ISO-8601 durations (`P30D`, `PT12H`, `P2W`): the one grammar and the one
- * millisecond conversion, shared by the backend (question aging, task
- * cadence) and the browser (the browser-task view computes "due" itself).
+ * millisecond conversion, shared by the backend (question aging).
  *
  * Pure and bundler-safe. Moved here from `schemas/question.ts`, which
  * re-exports for its existing importers.

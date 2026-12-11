@@ -47,6 +47,7 @@ reason with its tests.
 | [The tap runner](testing/tap-tests.md) | How is the test runner set up, and why does it fail the way it does? | merge (selected) | seconds |
 | [Real model calls](testing/real-models.md) | How does the real model or API behave, beyond what a fake shows? Experiments and calibration, not committed tests. | no | usually cents |
 | [Knowledge audits](testing/knowledge-audits.md) | Does the box agent know X, from what it is given? | no | model turns |
+| [Build evals](testing/build-evals.md) | Does what a box agent builds from a plain request work when the scheduler runs it? | no | model turns, then minutes of ticks |
 | [Session critiques](testing/session-critiques.md) | Did the CLI tools help or hinder the agent in a real session? | no | model turns |
 | [Dev stubs](testing/dev-stubs.md) | Does the streaming UI behave, and is every state of a component reachable? Checked by hand in a browser. | no | minutes |
 | [Smoke](testing/smoke.md) | Does the app boot and walk at all? | merge, for deployed paths | about 30 s |

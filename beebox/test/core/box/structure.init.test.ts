@@ -96,11 +96,11 @@ void test("Procedures and guides are also committed", async (t) => {
   const tmp = await makeTmpDir();
   const { boxRoot } = await fullInit(tmp);
 
-  await t.checkText(await listFiles(boxRoot, "_config/procedures"), `browser-task-drain.procedure.card
-process-retrospective.procedure.card
+  await t.checkText(await listFiles(boxRoot, "_config/procedures"), `process-retrospective.procedure.card
 question-review.procedure.card
 refresh-intentions.procedure.card
 refresh-maps.procedure.card
+source-repair.procedure.card
 todo-review.procedure.card`);
 
   // The stock agent-backed procedures use portable tiers, so a fresh box never
@@ -108,10 +108,6 @@ todo-review.procedure.card`);
 
   const refreshMaps = await fs.readFile(
     path.join(boxRoot, "_config/procedures/refresh-maps.procedure.card"),
-    "utf8",
-  );
-  const browserTaskDrain = await fs.readFile(
-    path.join(boxRoot, "_config/procedures/browser-task-drain.procedure.card"),
     "utf8",
   );
   const procedureDir = path.join(boxRoot, "_config/procedures");
@@ -122,7 +118,6 @@ todo-review.procedure.card`);
   );
   // Whole procedure files are large generated text; the narrow checks look for one line.
   t.check(refreshMaps, any(String).includes("model: balanced"));
-  t.check(browserTaskDrain, any(String).includes("model: balanced"));
   t.check(stockProcedures.join("\n"), not(any(String).matches(/model: (?:haiku|sonnet|opus|fable)/)));
 
   await t.checkText(await listFiles(boxRoot, "_config"), `calendar.guide.card
@@ -135,6 +130,7 @@ migrations.jsonl
 procedures
 schedules
 schemas
+sources
 template-versions.json
 transcription.json`);
 

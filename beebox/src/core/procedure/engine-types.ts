@@ -148,7 +148,7 @@ export interface StepUpdate {
   startedAt?: string;
   completedAt?: string;
   precheck?: { status: PrecheckStatus; stdout?: string };
-  run?: { sessionId?: string; stdout?: string; error?: string; gitRef?: string };
+  run?: { sessionId?: string; stdout?: string; error?: string; gitRef?: string; cutOffAtTurns?: number };
   validate?: {
     status: ValidateStatus;
     stdout?: string;

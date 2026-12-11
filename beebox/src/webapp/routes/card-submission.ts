@@ -1,8 +1,8 @@
 /**
  * `POST /api/cards/submit` — multipart submission intake for any card type
  * whose schema declares `submissions` (see `CardSubmissions`,
- * `src/cards/schema.ts`). Generic over the schema hook: `browser-task` is
- * the first user, but a second card type needs no second route.
+ * `src/cards/schema.ts`). Generic over the schema hook: any loaded schema,
+ * a box-local one included, needs no second route.
  *
  * Multipart layout: a `card` field naming the box-relative target card, a
  * `records` part holding the JSON manifest, and zero or more file parts. This

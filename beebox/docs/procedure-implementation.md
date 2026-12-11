@@ -15,12 +15,12 @@ Run directories are a **recent cache, not an archive** — git history retains e
 ```
 _config/
   procedures/
-    browser-task-drain.procedure.card
+    todo-review.procedure.card
 
 _bookkeeping/
   procedure/
     runs/
-      browser-task-drain_2026-02-06T2000/
+      todo-review_2026-02-06T2000/
         run.procedure-run.card
 ```
 
@@ -45,8 +45,7 @@ scripts read naturally inline.
 
 ## Step Structure
 
-Condensed from a real definition
-(`templates/procedures/browser-task-drain.procedure.card`):
+An illustrative definition (the shipped ones are in `templates/procedures/`):
 
 ```yaml
 steps:
@@ -57,9 +56,9 @@ steps:
         - |-
           count=$(find _content -path '*.attach/inbox/*' -name records.json 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then exit $CHECK_SKIP; fi
-          echo "Found $count batch(es) waiting in browser-task inboxes"
+          echo "Found $count batch(es) waiting in inboxes"
       whys:
-        - No browser-task batch is waiting
+        - No batch is waiting
     run:
       agents:
         - prompt: |-
@@ -107,7 +106,9 @@ Attributes:
 - `model` — portable `efficient`, `balanced`, `strong`, or `strongest` tier;
   omitted uses the engine default. Legacy `haiku`, `sonnet`, `opus`, and
   `fable` values remain aliases.
-- `max-turns` — maximum agent turns (default: 20)
+- `max-turns` — maximum agent turns (default: 20). An agent entry takes only
+  `prompt`, `model`, and `max-turns`; any other key (such as `maxTurns`) fails
+  validation.
 
 ### Instructions
 
@@ -177,7 +178,8 @@ A step is marked `failed` when a `validate` check fails and `severity` is `abort
 when a `review` failure exhausts its retries, or when an agent engine fails
 without producing a usable assistant response (for example auth or model
 rejection). An inconclusive check is not on that list. A started agent turn that ends after partial assistant activity is
-still logged without gating by itself. If you need "the agent must have actually
+still logged without gating by itself; an agent cut off at its `max-turns` limit
+is one such case, and the log and the run card's `run.cut-off-at-turns` say so. If you need "the agent must have actually
 done the work," prove it with a `shells:` check or an `instructions:` verdict;
 don't assume the agent finishing means the step did.
 

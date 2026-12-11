@@ -20,6 +20,10 @@
       "types": "./dist/exports/triggers.d.ts",
       "default": "./dist/exports/triggers.js"
     },
+    "./sources": {
+      "types": "./dist/exports/sources.d.ts",
+      "default": "./dist/exports/sources.js"
+    },
     "./view-widgets": {
       "types": "./dist/view-widgets/index.d.ts",
       "default": "./dist/view-widgets/index.js"
@@ -90,6 +94,7 @@
     "test:changed": "node --import tsx ../bin/test-select.ts --run",
     "test:manual": "BBX_TEST_REAL_HOME=1 tap -j1 --timeout=1200 'test/manual/chat-queue-real.test.ts' 'test/manual/box-growth-partial-timeout.test.ts' 'test/manual/field-test-inject-email.test.ts'",
     "knowledge-audit": "tsx src/dev/knowledge-audit.ts",
+    "build-eval": "tsx src/dev/build-eval/cli/main.ts",
     "template-stock:update": "tsx src/scripts/update-template-stock-hashes.ts",
     "perf:hub": "tsx src/dev/perf/hub/cli.ts",
     "perf:load": "tsx src/dev/perf/load/cli.ts",

@@ -198,6 +198,17 @@ export const MIGRATIONS: ReadonlyArray<Migration> = [
   // `@ianbicking/canvas-loop` imports become `@ianb/dapple`. Prose keeps the
   // old name. No legacy code reads the old shape. Plan: plan:dapple-split.
   { name: "dapple-rename-2026-12", script: "src/scripts/migrate/dapple-rename/run.ts" },
+  // The browser-task card type is gone (a recurring read of a site is a source
+  // card). Each `*.browser-task.card` becomes a `*.doc.card` with the same stem:
+  // the prompt stays the body, every field goes into a closing YAML section, the
+  // `<stem>.attach/` folder (schema, inbox batches) stays beside it, and mentions
+  // of the card file follow the rename. Removes the stock
+  // `_config/procedures/browser-task-drain.procedure.card`; an edited copy is
+  // kept and reported (exit 2). Fails closed (exit 1, nothing written) on a
+  // field it does not map. Legacy support to remove:
+  // issues/deferred/2026-12-10-retire-browser-task-legacy-hint.md.
+  // Plan: plan:web-data-sources, Track H.
+  { name: "retire-browser-task-2026-12", script: "src/scripts/migrate/retire-browser-task/run.ts" },
 ];
 
 export const MANIFEST_PATH = "_config/migrations.jsonl";

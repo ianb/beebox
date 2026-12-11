@@ -103,6 +103,7 @@ export async function executeStep(
     runFailure,
     engineUnavailable,
     invocationFailure,
+    cutOffAtTurns,
   } =
     await runAndValidate({
       ...params,
@@ -120,6 +121,7 @@ export async function executeStep(
     runFailure,
     engineUnavailable,
     invocationFailure,
+    cutOffAtTurns,
   });
 }
 
@@ -231,6 +233,8 @@ interface RecordStepResultsParams {
   engineUnavailable: string | undefined;
   /** Native harness failed without a usable assistant response. */
   invocationFailure: string | undefined;
+  /** A run agent stopped at this turn limit before it finished; does not gate. */
+  cutOffAtTurns: number | undefined;
 }
 
 function buildRunUpdate(args: RecordStepResultsParams): NonNullable<StepUpdate["run"]> {
@@ -242,8 +246,10 @@ function buildRunUpdate(args: RecordStepResultsParams): NonNullable<StepUpdate["
     engineUnavailable,
     invocationFailure,
     validateResult,
+    cutOffAtTurns,
   } = args;
   const runResult: NonNullable<StepUpdate["run"]> = { gitRef };
+  if (cutOffAtTurns !== undefined) runResult.cutOffAtTurns = cutOffAtTurns;
   if (sessionId) runResult.sessionId = sessionId;
   if (runStdout) runResult.stdout = runStdout;
   if (runFailure !== undefined) {
@@ -323,6 +329,7 @@ async function recordStepResults(
     runFailure,
     engineUnavailable,
     invocationFailure,
+    cutOffAtTurns,
   } = args;
   const { ctx, boxRoot, step, procedure, runCardPath } = params;
 
@@ -370,10 +377,11 @@ async function recordStepResults(
     });
   });
 
+  const cutOffNote = cutOffAtTurns === undefined ? "" : ` (agent cut off at ${String(cutOffAtTurns)} turns)`;
   if (succeeded) {
-    ctx.writeLine(`✓ Step completed: ${step.id}`);
+    ctx.writeLine(`✓ Step completed: ${step.id}${cutOffNote}`);
   } else {
-    ctx.writeLine(`✗ Step failed: ${step.id}`);
+    ctx.writeLine(`✗ Step failed: ${step.id}${cutOffNote}`);
   }
   ctx.writeLine("");
 

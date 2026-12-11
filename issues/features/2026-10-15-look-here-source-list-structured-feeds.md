@@ -46,3 +46,5 @@ A helper waits (boxholder, 2026-10-15: "maybe there should be a helper, but
 I'm unclear we know what it should do now"). Ship the doc first; once boxes
 have written source scripts from it, look at what those scripts repeat and
 extract that.
+
+browser-task was retired by plan web-data-sources, 2026-12.

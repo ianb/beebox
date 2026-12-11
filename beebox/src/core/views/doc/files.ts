@@ -210,6 +210,10 @@ The reference attribute is \`cardRef\`, **not** \`ref\` (React reserves \`ref\` 
 
 A card body shown with \`<Markdown>\` embeds the cards it names with \`![caption](…)\` too, as on the card's page. Write a view's own embeds as \`<CardRef … embed />\`: a path inside a string in view code is not tracked, so a move would break it.
 
+## Source records
+
+To show what a web data source has read, match its card (\`_config/sources/*.source.card\`) and call \`readSourceRecords(card, readFile)\` from \`beebox/view-widgets\`. It returns the current records with the person's marks and how fresh they are. Do not read the store's files by name. See \`sources.md\`.
+
 ## Shared code and data
 
 Code or data that more than one view or figure uses goes in \`src/lib/\`. Import it from the box root with \`@/\`, which means the same file from any view or figure, however deep, and keeps working when a card moves:

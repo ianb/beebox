@@ -189,7 +189,8 @@ const viewWidgetsExternalPlugin: esbuild.Plugin = {
       contents: `const W = window.__bbxViewWidgets;
 export const CardLink = W.CardLink;
 export const CardRef = W.CardRef;
-export const Markdown = W.Markdown;`,
+export const Markdown = W.Markdown;
+export const readSourceRecords = W.readSourceRecords;`,
       loader: "js",
     }));
   },

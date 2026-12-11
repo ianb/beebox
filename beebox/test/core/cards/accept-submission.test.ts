@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { makeTmpBox } from "../../helpers/test-helpers.js";
 import { createEventBus, type EventBus } from "../../../src/core/event-bus/core.js";
-import { createBrowserTaskTemplate } from "../../../src/schemas/browser-task.js";
+import { INBOX_SCHEMA_PATH, INBOX_SCHEMA_SOURCE, inboxCardText } from "../../helpers/inbox-schema-fixture.js";
 import { acceptSubmission } from "../../../src/core/cards/accept-submission.js";
 
 // A well-formed 1x1 transparent PNG — real magic bytes so file-type sniffing
@@ -25,33 +25,15 @@ const PNG_BYTES = Buffer.from(
   "base64"
 );
 
-const RECORD_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    permalink: { type: "string" },
-    text: { type: "string" },
-    photo: { type: "string", format: "attachment" },
-  },
-  required: ["permalink", "text"],
-};
-
 async function makeTempDir(): Promise<string> {
   return mkdtemp(join(tmpdir(), "submit-"));
 }
 
-const box = await makeTmpBox({ git: true });
+const box = await makeTmpBox({ git: true, deps: true });
 const eventBus: EventBus = createEventBus(box.root);
 
-await box.write(
-  "_content/tasks/Task.browser-task.card",
-  createBrowserTaskTemplate({
-    title: "Pottery Scan",
-    start: "https://example.com/feed",
-    prompt: "Scan the feed for show announcements.",
-  })
-);
-await box.write("_content/tasks/Task.attach/schema.json", JSON.stringify(RECORD_SCHEMA, null, 2));
+await box.write(INBOX_SCHEMA_PATH, INBOX_SCHEMA_SOURCE);
+await box.write("_content/tasks/Task.test-inbox.card", inboxCardText({ title: "Pottery Scan" }));
 box.commitAll("seed task");
 
 const firstBatch = capture(str`20260912-100000-${any(String)}`);
@@ -76,7 +58,7 @@ void test("A well-formed batch is accepted, filed, and committed", async (t) => 
 
   const accepted = await acceptSubmission({
     boxRoot: box.root,
-    cardRel: "_content/tasks/Task.browser-task.card",
+    cardRel: "_content/tasks/Task.test-inbox.card",
     tempDir: validTemp,
     fileNames: ["photo.png"],
     manifest: validManifest,
@@ -110,18 +92,15 @@ void test("A well-formed batch is accepted, filed, and committed", async (t) => 
   // The card's `last-upload` is set, and the commit carries both paths under
   // the `card-submission` trailer:
 
-  const cardText = await box.read("_content/tasks/Task.browser-task.card");
+  const cardText = await box.read("_content/tasks/Task.test-inbox.card");
   t.checkText(cardText, `---
-type: browser-task
 title: Pottery Scan
-start:
-  href: https://example.com/feed
 last-upload: 2026-09-12T10:00:00.000Z
 ---
 Scan the feed for show announcements.`);
 
   const commitBody = execSync("git log -1 --format=%B", { cwd: box.root }).toString();
-  t.checkText(commitBody, `Accept submission ${firstBatch.value} for _content/tasks/Task.browser-task.card
+  t.checkText(commitBody, `Accept submission ${firstBatch.value} for _content/tasks/Task.test-inbox.card
 
 Created-By: card-submission`);
 
@@ -135,7 +114,7 @@ Created-By: card-submission`);
 
   const invalid = await acceptSubmission({
     boxRoot: box.root,
-    cardRel: "_content/tasks/Task.browser-task.card",
+    cardRel: "_content/tasks/Task.test-inbox.card",
     tempDir: invalidTemp,
     fileNames: [],
     manifest: invalidManifest,
@@ -166,7 +145,7 @@ Created-By: card-submission`);
 
   const stray = await acceptSubmission({
     boxRoot: box.root,
-    cardRel: "_content/tasks/Task.browser-task.card",
+    cardRel: "_content/tasks/Task.test-inbox.card",
     tempDir: strayTemp,
     fileNames: ["stray.png"],
     manifest: strayManifest,
@@ -208,14 +187,14 @@ Created-By: card-submission`);
   const escapeTemp = await makeTempDir();
   const escaped = await acceptSubmission({
     boxRoot: box.root,
-    cardRel: "../../etc/passwd.browser-task.card",
+    cardRel: "../../etc/passwd.test-inbox.card",
     tempDir: escapeTemp,
     fileNames: [],
     manifest: {},
     eventBus,
     now: () => new Date("2026-09-12T10:00:00Z"),
   });
-  t.check(escaped, { ok: false, status: 404, message: "card not found: ../../etc/passwd.browser-task.card" });
+  t.check(escaped, { ok: false, status: 404, message: "card not found: ../../etc/passwd.test-inbox.card" });
   t.check(await readdir(escapeTemp).catch((e) => e.code), "ENOENT");
 
   // A missing card is also a 404:
@@ -223,14 +202,14 @@ Created-By: card-submission`);
   const missingTemp = await makeTempDir();
   const missing = await acceptSubmission({
     boxRoot: box.root,
-    cardRel: "_content/tasks/Nope.browser-task.card",
+    cardRel: "_content/tasks/Nope.test-inbox.card",
     tempDir: missingTemp,
     fileNames: [],
     manifest: {},
     eventBus,
     now: () => new Date("2026-09-12T10:21:00.000Z"),
   });
-  t.check(missing, { ok: false, status: 404, message: "card not found: _content/tasks/Nope.browser-task.card" });
+  t.check(missing, { ok: false, status: 404, message: "card not found: _content/tasks/Nope.test-inbox.card" });
 
   await concurrentSubmissionsLand(t);
 });
@@ -238,15 +217,15 @@ Created-By: card-submission`);
 // ## A closed task refuses with 409, before any validation runs
 async function closedTaskRefused(t: TestBase) {
   await box.write(
-    "_content/tasks/Closed.browser-task.card",
-    "---\ntype: browser-task\ntitle: Closed Task\nclosed: true\nstart:\n  href: https://example.com/closed\n---\nDone scanning.\n"
+    "_content/tasks/Closed.test-inbox.card",
+    inboxCardText({ title: "Closed Task", closed: true })
   );
   box.commitAll("seed closed task");
 
   const closedTemp = await makeTempDir();
   const closed = await acceptSubmission({
     boxRoot: box.root,
-    cardRel: "_content/tasks/Closed.browser-task.card",
+    cardRel: "_content/tasks/Closed.test-inbox.card",
     tempDir: closedTemp,
     fileNames: [],
     manifest: { coverage: { scanned: 0, stoppedAt: "n/a", reason: "end-of-feed" }, records: [] },
@@ -271,7 +250,7 @@ async function concurrentSubmissionsLand(t: TestBase) {
   const [resultA, resultB] = await Promise.all([
     acceptSubmission({
       boxRoot: box.root,
-      cardRel: "_content/tasks/Task.browser-task.card",
+      cardRel: "_content/tasks/Task.test-inbox.card",
       tempDir: tempA,
       fileNames: [],
       manifest: concurrentManifest("https://example.com/feed/post-a"),
@@ -280,7 +259,7 @@ async function concurrentSubmissionsLand(t: TestBase) {
     }),
     acceptSubmission({
       boxRoot: box.root,
-      cardRel: "_content/tasks/Task.browser-task.card",
+      cardRel: "_content/tasks/Task.test-inbox.card",
       tempDir: tempB,
       fileNames: [],
       manifest: concurrentManifest("https://example.com/feed/post-b"),

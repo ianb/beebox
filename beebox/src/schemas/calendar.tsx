@@ -63,6 +63,40 @@ changes. A \`reader\` calendar is read-only in Google: do not edit its files.
 Do not move event files between calendar folders; it is not how an event
 changes calendar, and the moved file is read as a new event.
 
+## Writing an event from a script
+
+No \`bbx\` command writes events. A script writes the \`.ics\` file itself,
+with no agent. This all-day event needs no \`VTIMEZONE\`; a timed event does
+(\`bbx calendar vtimezone\` prints it).
+
+\`\`\`
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Bee Box//EN
+BEGIN:VEVENT
+UID:any-value
+SUMMARY:Pool filter check
+DESCRIPTION:ref=pool-filter-2026-07
+DTSTART;VALUE=DATE:20260701
+DTEND;VALUE=DATE:20260702
+END:VEVENT
+END:VCALENDAR
+\`\`\`
+
+- The sync gives the event a new Google id and rewrites the file with
+  Google's UID and the standard file name. A script cannot track the event by
+  UID or file name.
+- \`X-BBX-REF\` and \`X-BBX-REASON\` are removed from the file after the push.
+  They are not a lasting marker.
+- \`DESCRIPTION\` goes to Google and comes back. To find its own events, a
+  script can put an id in \`DESCRIPTION\` and search the folder for it. The
+  code does not promise this; test it on a copy first.
+- To change an event, edit its file. To delete one, add
+  \`X-BBX-DELETE:<reason>\`. Both take effect on the next calendar sync, at
+  most 3 deletes per sync.
+- Until a sync runs, the file stays local. A file that fails to push is kept
+  and reported.
+
 ## Frontmatter
 
 Connector-managed; do not hand-edit. \`title\` is the calendar's name in Google

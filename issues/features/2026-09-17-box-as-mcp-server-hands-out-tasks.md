@@ -127,3 +127,5 @@ never forwarded, non-JSON responses refused so a login page never enters the
 model context, the token redacted from every response, and every tool
 annotated with read-only, destructive and idempotent hints. See
 [the review](../../research/lifeos-review.md).
+
+browser-task was retired by plan web-data-sources, 2026-12.

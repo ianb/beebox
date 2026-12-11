@@ -12,6 +12,8 @@ import { splitCardContent, cardSchema, type CardSchema } from "../exports/cards.
 import { parseYaml } from "../lib/read-yaml.js";
 import { z } from "zod";
 import { PROCEDURE_MODEL_NAMES } from "../shared/agent-models.js";
+import { errorMessage } from "../shared/error-guards.js";
+import { err, ok, type Result } from "../shared/result.js";
 
 /** Run-expiry value: a duration like "30d"/"12w", or "never". */
 const RunExpiryValue = z.union([
@@ -19,12 +21,35 @@ const RunExpiryValue = z.union([
   z.string().regex(/^\d+\.?\d*\s*[dhmsw]$/, 'duration like "30d", or "never"'),
 ]);
 
-/** Agent invocation through the box's configured harness, with optional tier/turn cap. */
-const ProcedureAgent = z.object({
-  prompt: z.string(),
-  model: z.enum(PROCEDURE_MODEL_NAMES).optional(),
-  "max-turns": z.number().optional(),
-});
+const AGENT_KEYS = ["prompt", "model", "max-turns"] as const;
+
+/** Fold case, hyphens, and underscores, so `maxTurns` and `max_turns` meet `max-turns`. */
+const foldKey = (key: string): string => key.toLowerCase().replace(/[_-]/g, "");
+
+/** "unknown key `maxTurns` (did you mean `max-turns`?)" for each key the entry does not know. */
+function unknownAgentKeysMessage(keys: readonly string[]): string {
+  return keys
+    .map((key) => {
+      const known = AGENT_KEYS.find((k) => foldKey(k) === foldKey(key));
+      const hint = known === undefined ? `; an agent entry takes ${AGENT_KEYS.join(", ")}` : ` (did you mean \`${known}\`?)`;
+      return `unknown key \`${key}\` in agent entry${hint}`;
+    })
+    .join("; ");
+}
+
+/**
+ * Agent invocation through the box's configured harness, with optional
+ * tier/turn cap. Strict: a misspelled key (`maxTurns`) would otherwise be
+ * dropped and the run would use the default silently.
+ */
+const ProcedureAgent = z.strictObject(
+  {
+    prompt: z.string(),
+    model: z.enum(PROCEDURE_MODEL_NAMES).optional(),
+    "max-turns": z.number().optional(),
+  },
+  { error: (iss) => (iss.code === "unrecognized_keys" ? unknownAgentKeysMessage(iss.keys) : undefined) },
+);
 
 const phaseFields = {
   shells: z.array(z.string()).optional(),
@@ -83,7 +108,7 @@ Each entry in \`steps\` has optional phases: \`precheck\` (should this step run?
 
 - \`shells:\` — a list of bash commands run in the box root. Gates a \`validate\`
   on a non-zero exit (objective check).
-- \`agents:\` — a list of \`{ prompt, model?, max-turns? }\` invocations through the box's configured agent engine.
+- \`agents:\` — a list of \`{ prompt, model?, max-turns? }\` invocations through the box's configured agent engine. Any other key in an entry is a validation error.
 - \`instructions:\` — a list of natural-language success criteria, **model-judged**
   in a \`validate\` phase against the step's git diff. A failing verdict gates by
   the phase \`severity\` exactly like a failing \`shells:\` check. Put objective,
@@ -103,20 +128,29 @@ export type ProcedureStepDef = z.infer<typeof ProcedureStep>;
 export type Procedure = ProcedureFields;
 
 /**
- * Parse a procedure card's raw text into typed fields, or null if it has
- * no frontmatter or fails validation. Used by the engine to load a
- * definition without going through the full card loader.
+ * Parse a procedure card's raw text into typed fields, or say why it is not a
+ * valid definition (no frontmatter, bad YAML, or each schema issue with its
+ * path). Used by the engine to load a definition without going through the
+ * full card loader.
  */
-export function parseProcedureDefinition(content: string): ProcedureFields | null {
+export function parseProcedureDefinitionResult(content: string): Result<ProcedureFields> {
   const split = splitCardContent(content);
-  if (!split.hasFrontmatter) return null;
+  if (!split.hasFrontmatter) return err("no frontmatter");
   let fm: unknown;
   try {
     fm = parseYaml(split.frontmatterText);
-  } catch (_e) {
-    return null;
+  } catch (e) {
+    return err(`frontmatter is not valid YAML: ${errorMessage(e)}`);
   }
   const parsed = ProcedureObject.safeParse(fm ?? {});
-  if (!parsed.success) return null;
-  return parsed.data;
+  if (!parsed.success) {
+    return err(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("\n"));
+  }
+  return ok(parsed.data);
+}
+
+/** {@link parseProcedureDefinitionResult} without the reason: null when invalid. */
+export function parseProcedureDefinition(content: string): ProcedureFields | null {
+  const parsed = parseProcedureDefinitionResult(content);
+  return parsed.ok ? parsed.value : null;
 }

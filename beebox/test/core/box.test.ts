@@ -70,6 +70,7 @@ _config/interface
 _config/procedures
 _config/schedules
 _config/schemas
+_config/sources
 _content
 _content/calendar
 _content/chat

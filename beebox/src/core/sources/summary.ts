@@ -1,0 +1,92 @@
+/**
+ * A source at a glance: its declaration and the state of its store, for
+ * `bbx source list` and `status`, the dashboard's health row and the card
+ * page. See plan:web-data-sources (Tracks C and E).
+ */
+
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { errnoCode } from "../../shared/error-guards.js";
+import type { SourceStatus } from "../../schemas/source/schema.js";
+import { loadSource } from "./declare.js";
+import { SOURCE_CARD_SUFFIX, SOURCES_DIR } from "./paths.js";
+import { failureDetail, type FailureKind } from "./result.js";
+import type { Episode, RunEntry } from "./state.js";
+import { loadStore, readRuns } from "./store/core.js";
+
+export interface Failing {
+  kind: FailureKind;
+  detail: string;
+  since: string;
+  notifiedAt?: string;
+}
+
+export interface SourceSummary {
+  name: string;
+  cardRel: string;
+  status: SourceStatus;
+  statusReason?: string;
+  recipe: string;
+  session?: string;
+  onDemand: boolean;
+  /** The latest run's result kind; absent before the first run. */
+  latest?: "ok" | FailureKind;
+  lastOk?: string;
+  lastAttempt?: string;
+  /** The open episode: the source as a whole is failing. */
+  failing?: Failing;
+  /** Per target. `unreportedSince`: the recipe stopped reading it then; its records are kept. */
+  targets: Record<string, { lastOk?: string; failing?: Failing; unreportedSince?: string }>;
+  counts: { active: number; gone: number };
+  /** The latest runs, newest first. */
+  runs: RunEntry[];
+}
+
+const RUNS_SHOWN = 10;
+
+function failingOf(episode: Episode | undefined): { failing?: Failing } {
+  if (episode === undefined) return {};
+  const failing: Failing = { kind: episode.failure.kind, detail: failureDetail(episode.failure), since: episode.since };
+  if (episode.notifiedAt !== undefined) failing.notifiedAt = episode.notifiedAt;
+  return { failing };
+}
+
+export async function summarizeSource(boxRoot: string, name: string): Promise<SourceSummary> {
+  const source = await loadSource(boxRoot, name);
+  const { meta, records } = await loadStore(source.paths.storeDir);
+  const targets: SourceSummary["targets"] = {};
+  for (const [target, state] of Object.entries(meta.targets)) {
+    targets[target] = state.unreportedSince === undefined
+      ? { ...(state.lastOk === undefined ? {} : { lastOk: state.lastOk }), ...failingOf(state.episode) }
+      : { ...(state.lastOk === undefined ? {} : { lastOk: state.lastOk }), unreportedSince: state.unreportedSince };
+  }
+  const gone = records.filter((r) => r.gone !== undefined).length;
+  const { fields } = source;
+  return {
+    name,
+    cardRel: source.paths.cardRel,
+    status: source.status,
+    ...(fields["operating-reason"] === undefined ? {} : { statusReason: fields["operating-reason"] }),
+    recipe: fields.recipe,
+    ...(fields.session === undefined ? {} : { session: fields.session }),
+    onDemand: fields["on-demand"] === true,
+    ...(meta.latest === undefined ? {} : { latest: meta.latest.kind }),
+    ...(meta.lastOk === undefined ? {} : { lastOk: meta.lastOk }),
+    ...(meta.lastAttempt === undefined ? {} : { lastAttempt: meta.lastAttempt }),
+    ...failingOf(meta.episode),
+    targets,
+    counts: { active: records.length - gone, gone },
+    runs: (await readRuns(source.paths.storeDir)).slice(-RUNS_SHOWN).toReversed(),
+  };
+}
+
+/** The names of the box's sources, sorted. */
+export async function listSourceNames(boxRoot: string): Promise<string[]> {
+  try {
+    const entries = await fs.readdir(path.join(boxRoot, SOURCES_DIR));
+    return entries.filter((entry) => entry.endsWith(SOURCE_CARD_SUFFIX)).map((entry) => entry.slice(0, -SOURCE_CARD_SUFFIX.length)).toSorted();
+  } catch (e) {
+    if (errnoCode(e) === "ENOENT") return [];
+    throw e;
+  }
+}

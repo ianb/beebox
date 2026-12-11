@@ -89,3 +89,5 @@ Points 1 to 4 are already in the code (commit 67a0a383e). `prompt` is optional a
 Re-reviewed 2026-10-30: points 1-4 are shipped; only point 5 (a named location for task cards) remains.
 
 Out of date in the body above: Retitle and rewrite the body to point 5 only: no named convention for where browser-task cards live; drop the shipped points 1-4 to a short history line.
+
+browser-task was retired by plan web-data-sources, 2026-12.

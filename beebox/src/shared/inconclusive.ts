@@ -114,7 +114,20 @@ export function formatHandleInconclusiveLine(params: {
 }
 
 /**
- * The exact shape of a line this module produces — both variants above.
+ * The same line for a source read (`bbx source records --max-age`, `bbx
+ * source due`): the source's data is older than the caller allows, so a
+ * watch over it cannot tell. Its closing clause differs because no work was
+ * done: nothing was decided.
+ */
+export function formatSourceInconclusiveLine(params: {
+  source: string;
+  detail: string;
+}): string {
+  return `${INCONCLUSIVE_PREFIX} source ${params.source} — ${params.detail}; nothing decided`;
+}
+
+/**
+ * The exact shape of a line this module produces — every variant above.
  *
  * The prefix alone is not enough to classify by: a command's *stdout* may
  * quote the word (a test fixture, an agent echoing its own diagnosis), and
@@ -122,7 +135,7 @@ export function formatHandleInconclusiveLine(params: {
  * into a non-answer. Matchers require the whole line, not the opening word.
  */
 const INCONCLUSIVE_LINE_RE =
-  /^Inconclusive: (?:procedure \S+ — review of step \S+ .*|handle \S+ — .*); work completed$/;
+  /^Inconclusive: (?:(?:procedure \S+ — review of step \S+ .*|handle \S+ — .*); work completed|source \S+ — .*; nothing decided)$/;
 
 /** Whether `line` is exactly one of this module's inconclusive lines. */
 function isInconclusiveLine(line: string): boolean {

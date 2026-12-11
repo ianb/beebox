@@ -1,0 +1,74 @@
+---
+name: source-repair
+description: |-
+  Repair the recipe of a web data source after the site it reads changed.
+  `bbx source run` schedules this once when a source starts failing with
+  `changed` (or one of its targets fails with `changed` or `gone`). The
+  directive names the source card. The agent keeps a repair without asking
+  only when the repaired recipe returns every stored record as it was;
+  otherwise it leaves a candidate and tells the person what would change.
+steps:
+  - id: repair
+    description: Find what changed on the site, repair the recipe, and keep the repair only if no stored record changes
+    run:
+      agents:
+        - prompt: |-
+            The directive above names a source card, and sometimes one target
+            of it. That source's recipe stopped working because the site
+            changed. Read `box-docs/sources.md` first.
+
+            1. Run `bbx source status <Name>` (the name is the card's file
+               stem). It says what is failing, since when, and what the last
+               runs returned. Read the source card and the recipe at
+               `src/tricks/scripts/<recipe>/index.ts`.
+            2. Find what changed. Fetch the page or data URL the recipe reads
+               and compare it with what the recipe expects. For a target that
+               is `gone`, look for its new address.
+            3. If the recipe is built in (`feed`), there is no code to
+               change. The fix is usually a new address: check whether the
+               feed moved. Tell the person either way (step 7): the new
+               address and the `params` change you propose, or that you
+               found none. Stop here.
+            4. Write the repair as a candidate, not over the live recipe: copy
+               the recipe's directory to `src/tricks/scripts/<recipe>-candidate/`
+               and change the copy. Add a fixture case for the new page shape
+               (`fixtures/<case>/responses.json` and `expect.json`), and run
+               `bbx source test <Name> --recipe <recipe>-candidate`.
+            5. Run `bbx source run <Name> --dry-run --recipe <recipe>-candidate`.
+               It reads the site, stores nothing, and prints: a summary
+               line; each target's outcome (`targets: A=ok, B=ok`); the
+               stored records the last good read returned that this read
+               did not (`missing from this read: ...`); and then the changes
+               the result would make. Run `bbx source list --json` too: if
+               another source has the same `recipe`, dry-run the candidate
+               for that source as well.
+            6. Keep the repair without asking ONLY when all of these hold,
+               for every source that uses the recipe: the result is `ok`;
+               the printed changes contain no `gone`, no `ended` and no
+               `changed` line (new `added` records are fine); the `targets:`
+               line says `complete`, or lists every target that
+               `bbx source status` shows as still read, each `ok`; and the `missing from this read` line says `none`. A
+               `recent` source never prints `gone`, so for it the missing
+               line is the check that matters. If any of these cannot be
+               shown (the dry run failed, or answered unchanged), do not
+               keep the repair. One familiar record
+               coming back is not enough: a recipe that reads the first
+               page of a long list passes that check and loses the rest.
+               To keep it: replace the live recipe's files with the
+               candidate's, remove the candidate directory, run
+               `bbx source test <Name>`, then `bbx source run <Name>`, and
+               commit the recipe with a message that says what changed on
+               the site.
+            7. Otherwise leave the candidate directory in place, change
+               nothing else, and tell the person with `bbx notify`, target
+               `card:<source card path>`: what changed on the site, and what
+               the candidate would change in their records (how many would
+               be marked gone or changed, or how many fewer it reads). The
+               scheduled run keeps using the old recipe until they decide.
+               If you cannot find a repair, tell the person the same way:
+               the source name, what it last returned and when, and what you
+               found. Do not stop the source.
+
+            A recipe never writes to the site and never invents a record id:
+            ids come from the site.
+---

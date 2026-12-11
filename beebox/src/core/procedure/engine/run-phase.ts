@@ -55,6 +55,8 @@ export interface RunAndValidateResult {
    * run shells still execute (some are intentional finalizers), then the step
    * gates before downstream validation can replace the root cause. */
   invocationFailure?: string;
+  /** The turn limit the latest run-agent pass stopped at before it finished. */
+  cutOffAtTurns?: number;
 }
 
 /**
@@ -87,13 +89,27 @@ Address the failure above, redo the work so validation passes, and commit your c
 export async function runAndValidate(
   params: ExecuteStepParams & { precheckOutput: string | undefined }
 ): Promise<RunAndValidateResult> {
-  const { ctx, boxRoot, step, procedure } = params;
+  const cutOff: CutOffTracker = { turns: undefined };
+  const result = await runAndValidatePasses({ ...params, cutOff });
+  return { ...result, ...(cutOff.turns !== undefined && { cutOffAtTurns: cutOff.turns }) };
+}
+
+/** Set by each run-agent pass: the latest pass's cut-off, if it had one. */
+interface CutOffTracker {
+  turns: number | undefined;
+}
+
+async function runAndValidatePasses(
+  params: ExecuteStepParams & { precheckOutput: string | undefined; cutOff: CutOffTracker }
+): Promise<RunAndValidateResult> {
+  const { ctx, boxRoot, step, procedure, cutOff } = params;
 
   // Baseline ref before the run phase — start of the step's diff range, so
   // instruction validation judges the whole step (all commits), not just the last.
   const baseline = await getHead(boxRoot);
 
   const firstRun = await runRunAgents({ ...params });
+  cutOff.turns = firstRun.cutOffAtTurns;
   let { sessionId } = firstRun;
   if (firstRun.engineUnavailable !== undefined) {
     // Deferred-recoverable engine failure: fail the step immediately. Run
@@ -205,6 +221,7 @@ export async function runAndValidate(
     ctx.writeLine(`  Validation failed (review) — retry ${attempt}/${MAX_REVIEW_RETRIES}`);
     const failureContext = buildFailureContext({ step, validateResult });
     const retried = await runRunAgents({ ...params, retry: { sessionId, failureContext } });
+    cutOff.turns = retried.cutOffAtTurns;
     if (retried.sessionId !== undefined) {
       sessionId = retried.sessionId;
     }

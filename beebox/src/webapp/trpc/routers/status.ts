@@ -15,7 +15,7 @@ import { isInBoxNamespace } from "../../../shared/ref-path/box-namespace.js";
 import { verifyBoxNamespaceOnDisk } from "../../../lib/box-namespace-resolve.js";
 import { detectDisplayFormPath, displayFormPathMessage } from "../../../shared/display-path.js";
 import { BOX_ROOT_VOCABULARY } from "../../../shared/box-root-vocabulary.js";
-import { BOX_LAYOUT } from "../../../lib/paths/box-layout-spec.js";
+import { BOX_LAYOUT } from "../../../lib/paths/box-layout-spec/core.js";
 import { cardFields, parseCardText } from "../../../core/card-io.js";
 import { createCardSchemaMap } from "../../../schemas.js";
 import { QuestionSchema, type QuestionFields } from "../../../schemas/question.js";
@@ -72,7 +72,7 @@ export interface BrowseDir {
 
 /**
  * The `_content` template folders a new box is seeded with: every
- * `box-layout-spec.ts` path under `_content/`, plus the intermediate folders
+ * `box-layout-spec/core.ts` path under `_content/`, plus the intermediate folders
  * creating it makes (`_content/reviews` for `_content/reviews/retro`).
  */
 const SEEDED_CONTENT_PATHS: ReadonlySet<string> = new Set(

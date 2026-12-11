@@ -5,7 +5,7 @@
 
 import * as fs from "node:fs/promises";
 import {
-  parseProcedureDefinition,
+  parseProcedureDefinitionResult,
   type ProcedureStepDef,
 } from "../../../schemas/procedure.js";
 import { validateRunExpiry } from "../run-expiry.js";
@@ -13,8 +13,8 @@ import type { ParsedPhase, ParsedStep, ParsedProcedure } from "../engine-types.j
 
 /** Raised when a procedure card can't be parsed as a valid definition. */
 class ProcedureParseError extends Error {
-  constructor(cardPath: string) {
-    super(`Invalid procedure definition: ${cardPath}`);
+  constructor(cardPath: string, reason: string) {
+    super(`Invalid procedure definition: ${cardPath}\n${reason}`);
     this.name = "ProcedureParseError";
   }
 }
@@ -26,8 +26,9 @@ export async function loadProcedureDefinition(
   cardPath: string
 ): Promise<ParsedProcedure> {
   const content = await fs.readFile(cardPath, "utf-8");
-  const def = parseProcedureDefinition(content);
-  if (def === null) throw new ProcedureParseError(cardPath);
+  const parsed = parseProcedureDefinitionResult(content);
+  if (!parsed.ok) throw new ProcedureParseError(cardPath, parsed.error);
+  const def = parsed.value;
 
   const result: ParsedProcedure = {
     name: def.name,
