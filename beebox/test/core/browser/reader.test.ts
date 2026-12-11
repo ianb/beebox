@@ -85,5 +85,7 @@ void test("A read asks for an http or https page", (t) => {
   t.check(READ_REQUEST.safeParse({ url: "https://shop.example/classes", waitFor: ".class" }).success, true);
   t.check(READ_REQUEST.safeParse({ url: "file:///etc/passwd" }).success, false);
   t.check(READ_REQUEST.safeParse({ url: "https://shop.example/", profile: "/x" }).success, false);
+  // A selector is passed to agent-browser as an argument: one that reads as a flag could pick the box browser's profile.
+  t.check(READ_REQUEST.safeParse({ url: "https://shop.example/", waitFor: "--profile=/box/profile" }).success, false);
   t.end();
 });

@@ -22,7 +22,8 @@ import { READER_SESSION, type BrowserPaths } from "./paths.js";
 export const READ_REQUEST = z.strictObject({
   url: z.url({ protocol: /^https?$/ }).max(8192),
   /** A CSS selector that must be on the page before it is read. */
-  waitFor: z.string().min(1).max(1024).optional(),
+  // Not a flag: agent-browser reads `--profile=...` anywhere in its arguments, and that would leave the reader's profile.
+  waitFor: z.string().min(1).max(1024).regex(/^[^-]/, "a CSS selector cannot start with -").optional(),
 });
 export type ReadRequest = z.infer<typeof READ_REQUEST>;
 
