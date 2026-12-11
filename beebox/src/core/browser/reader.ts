@@ -14,6 +14,7 @@
  * and one `eval` that returns the URL, the HTTP status and the HTML together.
  */
 
+import * as path from "node:path";
 import { z } from "zod";
 import { TIMED_OUT_EXIT_CODE, type ExecReply } from "./command-socket.js";
 import { READER_SESSION, type BrowserPaths } from "./paths.js";
@@ -23,7 +24,7 @@ export const READ_REQUEST = z.strictObject({
   url: z.url({ protocol: /^https?$/ }).max(8192),
   /** A CSS selector that must be on the page before it is read. */
   // Not a flag: agent-browser reads `--profile=...` anywhere in its arguments, and that would leave the reader's profile.
-  waitFor: z.string().min(1).max(1024).regex(/^[^-]/, "a CSS selector cannot start with -").optional(),
+  waitFor: z.string().min(1).max(1024).regex(/^[^-]/, "a CSS selector cannot start with -").regex(/\D/, "a CSS selector, not a number (agent-browser reads a number as a delay)").optional(),
 });
 export type ReadRequest = z.infer<typeof READ_REQUEST>;
 
@@ -71,6 +72,8 @@ export function readerEnv(env: Record<string, string>, paths: BrowserPaths): Rec
     AGENT_BROWSER_SOCKET_DIR: paths.readerSocketDir,
     AGENT_BROWSER_SESSION: READER_SESSION,
     AGENT_BROWSER_PROFILE: paths.readerProfile,
+    // Not the box browser's downloads: a URL that serves a file must not leave it among the person's.
+    AGENT_BROWSER_DOWNLOAD_PATH: path.join(paths.readerProfile, "downloads"),
     // The reader's daemon has nothing to keep between reads.
     AGENT_BROWSER_IDLE_TIMEOUT_MS: "60000",
   };
@@ -93,23 +96,43 @@ export function parseReaderPage(stdout: string): z.infer<typeof PAGE> | null {
   }
 }
 
-async function readOpenPage(run: ReaderRun, request: ReadRequest): Promise<ReadResult> {
-  const opened = await run(["open", request.url], { timeoutMs: OPEN_TIMEOUT_MS });
-  if (opened.exitCode !== 0) return { ok: false, step: "open", detail: said(opened) };
-  // A page that polls never goes idle; it is read as it stands.
-  await run(["wait", "--load", "networkidle"], { timeoutMs: IDLE_TIMEOUT_MS });
-  if (request.waitFor !== undefined) {
-    const waited = await run(["wait", request.waitFor], { timeoutMs: WAIT_FOR_TIMEOUT_MS });
-    if (waited.exitCode !== 0) {
-      const why = waited.exitCode === TIMED_OUT_EXIT_CODE ? `within ${String(WAIT_FOR_TIMEOUT_MS / 1000)} s` : `: ${said(waited)}`;
-      return { ok: false, step: "wait-for", detail: `"${request.waitFor}" did not appear ${why}`.replace(" :", ":") };
-    }
+const LOOPBACK = /^(localhost|127(\.\d+){3}|\[::1])$/;
+
+function isLoopback(url: string): boolean {
+  try {
+    return LOOPBACK.test(new URL(url).hostname);
+  } catch (_e) {
+    return false;
   }
+}
+
+async function evalPage(run: ReaderRun): Promise<ReadResult> {
   const read = await run(["eval", READ_SCRIPT], { timeoutMs: EVAL_TIMEOUT_MS, fullOutput: true });
   if (read.exitCode !== 0) return { ok: false, step: "read", detail: said(read) };
   const page = parseReaderPage(read.stdout);
   if (page === null) return { ok: false, step: "read", detail: "the page is over the 20 MB limit, or the browser's answer was not readable" };
   return { ok: true, ...page };
+}
+
+async function readOpenPage(run: ReaderRun, request: ReadRequest): Promise<ReadResult> {
+  const opened = await run(["open", request.url], { timeoutMs: OPEN_TIMEOUT_MS });
+  if (opened.exitCode !== 0) return { ok: false, step: "open", detail: said(opened) };
+  // A page that polls never goes idle; it is read as it stands.
+  await run(["wait", "--load", "networkidle"], { timeoutMs: IDLE_TIMEOUT_MS });
+  let missing: ReadResult | null = null;
+  if (request.waitFor !== undefined) {
+    const waited = await run(["wait", request.waitFor], { timeoutMs: WAIT_FOR_TIMEOUT_MS });
+    if (waited.exitCode !== 0) {
+      const why = waited.exitCode === TIMED_OUT_EXIT_CODE ? ` within ${String(WAIT_FOR_TIMEOUT_MS / 1000)} s` : `: ${said(waited)}`;
+      missing = { ok: false, step: "wait-for", detail: `"${request.waitFor}" did not appear${why}` };
+    }
+  }
+  const page = await evalPage(run);
+  // A public page that sends the reader to this machine (the browser dashboard listens here) is not read.
+  if (page.ok && isLoopback(page.url) && !isLoopback(request.url)) return { ok: false, step: "open", detail: `the page redirected to a local address (${page.url})` };
+  if (missing === null) return page;
+  // An error page has no item to wait for: its status says more than the missing selector does.
+  return page.ok && page.status >= 400 ? page : missing;
 }
 
 /** Read one page, then close the reader's browser whatever happened. */

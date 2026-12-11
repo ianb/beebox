@@ -140,8 +140,11 @@ defineSource({
 });
 ```
 
-- `waitFor` is a CSS selector of one item. The read waits up to 20 seconds
-  for it; when it never appears the run fails as `changed`. For a list that
+- Always pass `waitFor`: without it the read can come back before the
+  page's scripts have filled the list in. It is a CSS selector of one item.
+  The read waits up to 20 seconds
+  for it; when it never appears the run fails as `changed`. A recorded
+  response in a fixture case is not checked against it. For a list that
   can be empty, wait for the list's container, not for an item.
 - The HTML has the page's scripts removed. JSON data blocks
   (`application/json`, `application/ld+json`) are kept; a framework's page
@@ -151,7 +154,8 @@ defineSource({
   does not see it, and it does not touch the page they have open. It reads
   and does nothing else: no clicks, no typing, no scrolling. A list that
   loads more on scroll or on a button needs its data URL (step 1).
-- It needs the box's server to be running, as scheduled runs have. One read
+- It needs the box's server to be reachable. When it is not, the run fails
+  (exit 1, no site blamed) and the next scheduled run tries again. One read
   takes several seconds and reads run one at a time across the box. Render
   one page per target, and schedule such a source hourly at most.
 

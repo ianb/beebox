@@ -22,7 +22,7 @@ import * as fs from "node:fs/promises";
 import net from "node:net";
 import { z } from "zod";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
-import { COMMAND_TIMEOUT_MS, TIMED_OUT_EXIT_CODE, type ExecReply } from "../command-socket.js";
+import { COMMAND_TIMEOUT_MS, READ_QUEUE_LIMIT_MS, TIMED_OUT_EXIT_CODE, type ExecReply } from "../command-socket.js";
 import { checkExecArgs, EXEC_BODY, execSubcommand } from "../exec-args.js";
 import type { BrowserPaths } from "../paths.js";
 import { READ_REQUEST, readerEnv, readPage, type ReadRequest } from "../reader.js";
@@ -166,11 +166,15 @@ function sessionStarter(input: CommandServerInput): (args: readonly string[]) =>
  * on the reader's one page, and a caller that gave up must not leave the
  * reader's browser open.
  */
-function pageReader(input: CommandServerInput): (request: ReadRequest) => Promise<ExecReply> {
+function pageReader(input: CommandServerInput, stopped: () => boolean): (request: ReadRequest) => Promise<ExecReply> {
   const env = readerEnv(input.env, input.paths);
   let previous: Promise<unknown> = Promise.resolve();
   return (request) => {
+    const asked = Date.now();
     const result = previous.then(async () => {
+      // The host is stopping, or the caller has already given up: do not launch the reader for it.
+      if (stopped()) return refused("page read: the browser host is stopping");
+      if (Date.now() - asked > READ_QUEUE_LIMIT_MS) return refused("page read: other reads were ahead of this one for too long; run it again");
       const page = await readPage((args, opts) => runCommand({ env, cwd: input.cwd, args, ...opts }, () => {
         // Not killed with the connection: see above.
       }), request);
@@ -181,9 +185,9 @@ function pageReader(input: CommandServerInput): (request: ReadRequest) => Promis
   };
 }
 
-function handleConnection(input: CommandServerInput, open: Set<net.Socket>): (conn: net.Socket) => void {
+function handleConnection(input: CommandServerInput, { open, stopped }: { open: Set<net.Socket>; stopped: () => boolean }): (conn: net.Socket) => void {
   const startSession = sessionStarter(input);
-  const read = pageReader(input);
+  const read = pageReader(input, stopped);
   return (conn) => {
     open.add(conn);
     let kill: (() => void) | undefined;
@@ -249,7 +253,8 @@ export async function startCommandServer(input: CommandServerInput): Promise<Com
   await fs.rm(input.socketPath, { force: true });
   const open = new Set<net.Socket>();
   // Half-open: the client ends its side to mark the request complete, then reads the reply.
-  const server = net.createServer({ allowHalfOpen: true }, handleConnection(input, open));
+  let stopping = false;
+  const server = net.createServer({ allowHalfOpen: true }, handleConnection(input, { open, stopped: () => stopping }));
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(input.socketPath, () => {
@@ -261,6 +266,7 @@ export async function startCommandServer(input: CommandServerInput): Promise<Com
   server.on("error", (e) => console.error("Command socket error:", e));
   return {
     close: async () => {
+      stopping = true;
       const closed = new Promise<void>((resolve) => {
         server.close(() => resolve());
       });
