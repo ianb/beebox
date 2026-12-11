@@ -7,7 +7,10 @@ labels: [data-sources, shared-browser, connectors]
 filed-by: agent
 discovered-by: Ian
 discovered-in: main-checkout conversation, 2026-12-10
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-10):** Built on this branch (3eb50c339 and earlier): source card, run contract, record store, feed recipe, bbx source, status/health, guidance, build evals, browser-task removal. Divergence: reading sites behind a login (Track F) not built; filed as 2026-12-10-sources-browser-route.
 
 The boxholder wants data sources built on the web. An agent sets a source up
 once: it finds how to get the data from a site and declares a schema for the
@@ -73,12 +76,12 @@ The use cases below test that the pieces fit together.
 - **Connectors** (`beebox/docs/connectors.md`). Built-in services sync into
   card files on wakeup. A web source could be a generic connector, but
   connectors write cards and this data is not cards.
-- **[Box source lists](2026-10-15-look-here-source-list-structured-feeds.md).**
+- **[Box source lists](../../features/2026-10-15-look-here-source-list-structured-feeds.md).**
   For event sources the boxholder decided against a change-detection service:
   each box writes its own scripts, and beebox ships a doc of approaches. A
   helper waits until boxes have written scripts and their repeats show. This
   issue asks for shared layers. The two decisions must be reconciled.
-- **[Server IP challenges](../exploration/2026-10-29-shared-browser-site-probe.md).**
+- **[Server IP challenges](../../exploration/2026-10-29-shared-browser-site-probe.md).**
   A headless browser on the server egresses from a datacenter IP that some
   sites block.
 
@@ -192,7 +195,7 @@ only read.
 
 ## Design notes
 
-[Examples and layer walk-through](../../beebox/docs/plans/web-data-sources-design.md)
+[Examples and layer walk-through](../../../beebox/docs/plans/web-data-sources-design.md)
 (2026-12-10, draft): twenty examples, six walks across the layers, the
 places the examples strain this model, what the box already has, and the
 open questions. Three findings change statements above:

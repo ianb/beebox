@@ -3,7 +3,7 @@ title: "Web data sources: examples and layer walk-through"
 status: draft
 workstream: web-data-sources
 issues:
-  - ../../../issues/features/2026-12-10-web-page-data-sources.md
+  - ../../../issues/closed/features/2026-12-10-web-page-data-sources.md
 ---
 # Web data sources: examples and layer walk-through
 

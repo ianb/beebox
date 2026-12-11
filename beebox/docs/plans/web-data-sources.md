@@ -1,9 +1,9 @@
 ---
 title: "Web data sources: a source card, a run contract, and a record store"
-status: active
+status: partial
 workstream: web-data-sources
 issues:
-  - ../../../issues/features/2026-12-10-web-page-data-sources.md
+  - ../../../issues/closed/features/2026-12-10-web-page-data-sources.md
 ---
 # Web data sources: a source card, a run contract, and a record store
 
@@ -18,7 +18,7 @@ card. The examples, the layer walk and the boxholder's decisions are in
 example numbers.
 
 **Issues addressed:**
-`issues/features/2026-12-10-web-page-data-sources.md` (the anchor).
+`issues/closed/features/2026-12-10-web-page-data-sources.md` (the anchor).
 Related, not resolved here:
 `issues/features/2026-10-15-look-here-source-list-structured-feeds.md` (its
 "doc of approaches" is written by Track G; its "helper" is this plan's

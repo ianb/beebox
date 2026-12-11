@@ -40,7 +40,7 @@ The boxholder wants one function that every writer and every comparison uses.
 
 - Writers: webpage capture, Clerk, PDF save, and links the agent stores.
 - Comparisons: duplicate detection for captures, and the planned
-  [web data sources](../features/2026-12-10-web-page-data-sources.md), where news
+  [web data sources](../closed/features/2026-12-10-web-page-data-sources.md), where news
   items from several sites are deduplicated by URL.
 - The link checker's `normalizeUrl` becomes a caller.
 
