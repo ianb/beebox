@@ -44,20 +44,16 @@ export function ChatStatusBanners(props: {
   const { error, warning, onDismissError, activeSchedules, onCancelSchedule } = props;
   const message = error || warning;
   const tone = error
-    ? { bar: "bg-danger-50 border-danger-light text-danger-dark", button: "danger" as const }
+    ? { bar: "bg-danger-50 border-danger-light text-danger-dark" }
     // warm-800 text: warning-dark on warning-50 is 3.3:1, under AA for text-sm.
-    : { bar: "bg-warning-50 border-warning-light text-warm-800", button: "subtle" as const };
+    : { bar: "bg-warning-50 border-warning-light text-warm-800" };
   return (
     <>
       {/* Error or warning display */}
       {message ? (
-        <div className={`px-4 py-2 border-t text-sm ${tone.bar}`}>
-          {/* Real space text node (not just margin) so a copy of the banner
-              keeps the message and "dismiss" separated. */}
-          {message}{"  "}
-          <InlineAction material={false} id="bbx-chat-error-dismiss" intent={tone.button} onClick={onDismissError}>
-            dismiss
-          </InlineAction>
+        <div className={`flex items-center gap-2 pl-4 pr-1 py-1 border-t text-sm ${tone.bar}`}>
+          <span className="flex-1 min-w-0">{message}</span>
+          <CloseButton id="bbx-chat-error-dismiss" size="sm" ink label={error ? "Dismiss error" : "Dismiss warning"} className="shrink-0" onClick={onDismissError} />
         </div>
       ) : null}
 
