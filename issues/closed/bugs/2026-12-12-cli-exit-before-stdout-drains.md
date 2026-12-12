@@ -1,12 +1,15 @@
 ---
 title: "bbx commands that call process.exit after printing can cut piped output short"
-workstream: unattached
+workstream: web-data-sources
 area: beebox
 labels: [cli]
 filed-by: agent
 discovered-by: agent
 discovered-in: worktree-web-data-sources
+resolution: implemented
 ---
+
+**Closed (implemented, 2026-12-12):** Resolved in e4256b9f6: run.ts calls blockingOutput() once at entry, so every command's piped stdout/stderr is written whole before exit.
 
 `bbx source changes <Name> | wc -c` delivered fewer bytes than the same
 command into a file: `process.exit` drops what a pipe has not yet taken.
