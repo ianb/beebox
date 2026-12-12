@@ -33,12 +33,12 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.340`, Codex `0.175.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.341`, Codex `0.175.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.345` (SDK), `2.1.345` (Claude Code), `0.177.0` (Codex)
+- **Latest reviewed upstream version:** `0.3.346` (SDK), `2.1.346` (Claude Code), `0.177.3` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -47,7 +47,7 @@ Codex entries here are labeled as such; they carry their own pin.
   2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Next:
   Agent SDK to `0.3.339` on 2026-12-09 after
   its production start check; both families to `0.3.340` / `0.175.0` on
-  2026-12-10. Next: `0.3.341` (2026-12-11T18:21Z), Codex `0.176.0`
+  2026-12-10; Agent SDK to `0.3.341` on 2026-12-11. Next: Codex `0.176.0`
   (2026-12-12T19:52Z), `0.3.345` (2026-12-12T19:03Z), Codex `0.177.0`
   (2026-12-13T00:32Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
@@ -84,6 +84,33 @@ inheriting the binary's default. `0.153.4` is not held back: take it when it
 settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.md`).
 
 ## Release ledger
+
+### Codex 0.177.1 / 0.177.3 — pending (published 2026-12-11T05:52Z and 23:26Z)
+
+0.177.1 has no release notes. 0.177.3 makes GPT-6.3 Astra the bundled default
+(also on Bedrock and Vertex). beebox's `astra` alias pins `gpt-6.2-astra`;
+filed: `issues/code-quality/2026-12-11-astra-alias-still-pins-gpt-6-2.md`.
+- **Action:** Settled path; takeable 2026-12-13T05:52Z and 2026-12-13T23:26Z.
+- **Sources:** [rust-v0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
+
+### 0.3.346 / Claude Code 2.1.346 — pending (published 2026-12-11T18:48Z); check when taken
+
+- **SDK, check when taken:** prompt streams and `Query.streamInput()` now refuse
+  control messages with a `TypeError` that ends the `query()`. beebox chat
+  streams user input (steering); the steering probe and suite must pass on
+  this version. Also: shell commands with a long `timeout` are no longer
+  stopped early after moving to the background; MCP tool lists update without
+  `tools.listChanged`; `sessionStore` resume works after login expiry.
+- **RUNTIME:** "Prompt is too long" after a large `CLAUDE.md` changes, and
+  summaries cut off at the output limit, fixed; commands with a timeout over 10
+  minutes no longer stopped early in the SDK; Claude no longer undoes the
+  person's edits to a file it wrote; Grep finds matches at the end of CRLF
+  lines.
+- **HARNESS:** deleting a background session in `claude agents` no longer
+  deletes a worktree another session uses, with its uncommitted changes;
+  `/cd` loads the folder's `AGENTS.md`.
+- **Action:** Settled path; takeable 2026-12-13T18:48Z.
+- **Sources:** [SDK 0.3.346](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03346), [Claude Code 2.1.346](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21346)
 
 ### Codex 0.176.0 / 0.177.0 — pending (published 2026-12-10T19:52Z and 2026-12-11T00:32Z)
 
@@ -122,7 +149,7 @@ kept on resume.
 - **Action:** Settled path; takeable 2026-12-12T19:03Z.
 - **Sources:** [SDK 0.3.345](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03345), [Claude Code 2.1.345](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21345)
 
-### 0.3.341 / Claude Code 2.1.341 — pending (published 2026-12-09T18:21Z)
+### 0.3.341 / Claude Code 2.1.341 — APPLIED 2026-12-11 (published 2026-12-09T18:21Z)
 
 - **SDK:** one invalid definition in the `agents` option no longer drops every
   agent (valid ones load, with a warning); `resumeSessionAt` with
@@ -137,7 +164,7 @@ kept on resume.
   start in auto mode; `claude doctor`/`update` no longer hang 10 minutes when
   npm or git is unresponsive; failed Xcode/Swift/Gradle test runs piped
   through another command are marked failed.
-- **Action:** Settled path; takeable 2026-12-11T18:21Z.
+- **Action:** Applied 2026-12-11. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.341, `pnpm -C beebox test` (17,048 pass, 2 fail, 8 skip with `BBX_TEST_IGNORE_LOAD=1` under memory-pressure level 2; the filed `doc-lifecycle-check` failure and the card-shot os error 35).
 - **Sources:** [SDK 0.3.341](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03341), [Claude Code 2.1.341](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21341)
 
 ### Codex 0.175.0 — APPLIED 2026-12-10 (published 2026-12-09T01:53Z)
