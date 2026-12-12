@@ -1,6 +1,6 @@
 ---
 title: "Gemini Transcribe 1 as an HQ transcription option"
-status: draft
+status: implemented
 workstream: gemini-transcribe
 issues: []
 ---

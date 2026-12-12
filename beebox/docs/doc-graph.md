@@ -1,7 +1,7 @@
 # Documentation Graph Report
 
-Generated: 2026-12-11T04:02:38Z
-Total documents: 778
+Generated: 2026-12-12T19:55:30Z
+Total documents: 779
 
 ## Issues
 
@@ -1403,7 +1403,7 @@ Referenced by:
 - docs/plans/agent-docs.md:50 (mention) — `bbx-commands.md`, `connectors.md`, `procedures.md`, `triage.md`,
 - docs/plans/email-tracking.md:292 (mention) — - Update `docs/connectors.md` and `docs/connectors/gmail.md` to describe current code after implementation.
 - docs/plans/web-data-sources-design.md:102 (link) — [connectors.md](../connectors.md#freshness-metadata) (`last_sync`,
-- docs/plans/web-data-sources.md:1389 (link) — ([connectors.md](../connectors.md#service-injection)). No new test tier
+- docs/plans/web-data-sources.md:1422 (link) — ([connectors.md](../connectors.md#service-injection)). No new test tier
 - docs/prompts/lenses.md:66 (link) — convention: [freshness metadata](../connectors.md#freshness-metadata).
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:146 (mention) — - **Expected level: Discoverable** — the agent would need to look at `_config/connectors/` and/or `node_modules/beebox/b
 - docs/server/health-checks.md:204 (link) — The connector activity record (see [connectors.md](../connectors.md#activity-record))
@@ -2139,7 +2139,7 @@ Referenced by:
 - docs/implemented-plans/notifications.md:20 (mention) — > walk"](../notifications.md#verification-walk) — has not run; it is gated
 - docs/implemented-plans/remove-telegram.md:38 (mention) — so I am told. The channel rule (`docs/notifications.md`, *Channels*) has
 - docs/implemented-plans/retire-type-specific-core-tags.md:148 (mention) — The sentences at `briefing.tsx:95-97` ("write their answer into `{% purpose %}`") and `:129-130` change to match. `docs/
-- docs/plans/web-data-sources.md:1359 (mention) — (`docs/notifications.md:173`) records notices instead of sending them.
+- docs/plans/web-data-sources.md:1392 (mention) — (`docs/notifications.md:173`) records notices instead of sending them.
 - docs/questions.md:166 (link) — the next finalize ([notifications](notifications.md#sources)).
 - docs/server/configuration.md:71 (link) — [notifications](../notifications.md).
 - docs/testing/knowledge-audits.md:106 (link) — `BBX_NOTIFY_FAKE=1` ([notifications](../notifications.md)).
@@ -2208,7 +2208,7 @@ Referenced by:
 - docs/implemented-plans/todos-ui.md:204 (mention) — `docs/procedure-implementation.md:110`), prechecks, and validate phases.
 - docs/plans/agent-docs.md:370 (mention) — `triage.md`, `questions.md`, `landmarks.md`, `procedure-implementation.md`,
 - docs/plans/email-tracking.md:65 (mention) — - `docs/procedure-implementation.md` remains the reference for shell prechecks,
-- docs/plans/web-data-sources.md:1057 (mention) — - Docs: `docs/procedure-implementation.md` (5 lines) and the open issues
+- docs/plans/web-data-sources.md:1090 (mention) — - Docs: `docs/procedure-implementation.md` (5 lines) and the open issues
 - docs/scheduler.md:51 (mention) — review runs out of turns — see `docs/procedure-implementation.md`; `bbx handle`
 - docs/server/health-checks.md:40 (mention) — cases — see `docs/procedure-implementation.md` → Instructions.
 - docs/user-stories/catalog/2026-06-26.md:5746 (mention) — **Verifier (flagged):** The code implements multi-phase procedure definitions and execution with progress tracking, but
@@ -2413,6 +2413,7 @@ Referenced by:
 - docs/implemented-plans/doc-structure-connectors.md:86 (mention) — `secrets.md` (the store is its own subject), `src/connectors/AGENTS.md`,
 - docs/implemented-plans/doc-structure-development.md:137 (mention) — | 4 | over budget | 19 | secrets.md#Secret names, a second statement of the OpenRouter-only backend in the store's vocab
 - docs/implemented-plans/doc-structure-install-server.md:67 (mention) — | Connector credentials on the server | `deploy/README.md` "Adding connector secrets": write `config/connectors/*.secret
+- docs/implemented-plans/gemini-transcribe-hq.md:252 (mention) — - Docs: `docs/secrets.md:81` `gemini` row ("audio questions, scan-import
 - docs/implemented-plans/remove-telegram.md:159 (mention) — `docs/security-report.md`, `docs/secrets.md`, `docs/chat*.md`,
 - docs/implemented-plans/secret-custody.md:751 (mention) — names per `docs/secrets.md`'s table, dedupes shared values into one entry with
 - docs/implemented-plans/secret-entry-guidance.md:85 (mention) — - **Access default.** `docs/secrets.md:52`: *"`server` (default, and all
@@ -3112,11 +3113,11 @@ Referenced by:
 
 #### docs/box/sources.md
 
-Title: "Sources: reading a website on a schedule" | 494 lines | current reference
+Title: "Sources: reading a website on a schedule" | 552 lines | current reference
 
 Referenced by:
 - docs/box/tricks.md:64 (mention) — result and stores nothing. `sources.md` has the rules for a recipe.
-- docs/plans/web-data-sources.md:981 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
+- docs/plans/web-data-sources.md:1014 (mention) — - `docs/box/sources.md` (a box doc with `read-when:`), in this order:
 
 #### docs/box/speaking-to-the-person.md
 
@@ -3228,7 +3229,7 @@ References:
 
 #### docs/box/whats-new.md
 
-Title: "What's new in Bee Box" | 59 lines | current reference
+Title: "What's new in Bee Box" | 61 lines | current reference
 
 Referenced by:
 - docs/implemented-plans/whats-new.md:110 (mention) — `docs/box/whats-new.md` is in every install.
@@ -6927,6 +6928,16 @@ Referenced by:
 
 References:
 - → ../issues/closed/bugs/2026-11-26-google-docs-tabs-lost-on-push.md (frontmatter)
+
+#### docs/implemented-plans/gemini-transcribe-hq.md
+
+Title: "Gemini Transcribe 1 as an HQ transcription option" | 424 lines | shipped history | implemented
+
+Referenced by:
+- ../issues/features/2026-12-06-simplify-transcription-choices-around-mai.md:84 (mention) — `beebox/docs/implemented-plans/gemini-transcribe-hq.md`.
+
+References:
+- → docs/secrets.md (mention)
 
 #### docs/implemented-plans/global-point-selection.md
 
@@ -11983,7 +11994,7 @@ References:
 
 #### docs/plans/web-data-sources.md
 
-Title: "Web data sources: a source card, a run contract, and a record store" | 1794 lines | proposal | partial
+Title: "Web data sources: a source card, a run contract, and a record store" | 1827 lines | proposal | partial
 
 Referenced by:
 - ../issues/features/2026-12-10-sources-browser-route.md:14 (mention) — `beebox/docs/plans/web-data-sources.md` gated that route (Track F) on a
@@ -12991,7 +13002,7 @@ References:
 Title: "Build evals" | 72 lines | current reference
 
 Referenced by:
-- docs/plans/web-data-sources.md:1688 (mention) — `docs/testing/build-evals.md`): scenarios for the campsite, the clinic
+- docs/plans/web-data-sources.md:1721 (mention) — `docs/testing/build-evals.md`): scenarios for the campsite, the clinic
 - docs/testing.md:50 (link) — | [Build evals](testing/build-evals.md) | Does what a box agent builds from a plain request work when the scheduler runs
 - src/dev/AGENTS.md:8 (mention) — | `build-eval/` | Has a box agent build from a person's request against a local fixture site, then runs what it built th
 
@@ -13070,7 +13081,7 @@ Referenced by:
 - docs/plans/document-comments.md:841 (mention) — by prompting a real box agent (`beebox/docs/knowledge-audits.md`). Every
 - docs/plans/general-browser.md:592 (mention) — what it recalls (`beebox/docs/knowledge-audits.md`). This browser is dev-repo
 - docs/plans/public-site-story-extraction.subplan.md:185 (mention) — `beebox/docs/knowledge-audits.md` (distinctive-practice doc),
-- docs/plans/web-data-sources.md:1298 (mention) — substring and regex (`docs/testing/knowledge-audits.md:170-178`), so an
+- docs/plans/web-data-sources.md:1331 (mention) — substring and regex (`docs/testing/knowledge-audits.md:170-178`), so an
 - docs/reports/knowledge-audit-rerun-2026-10-22.md:43 (link) — [knowledge audits](../testing/knowledge-audits.md#running-it).
 - docs/reports/knowledge-taxonomy-catalog-2026-02-23.md:9 (link) — [knowledge audits](../testing/knowledge-audits.md). What remains here is the
 - docs/testing.md:49 (link) — | [Knowledge audits](testing/knowledge-audits.md) | Does the box agent know X, from what it is given? | no | model turns

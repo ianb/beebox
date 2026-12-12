@@ -81,4 +81,4 @@ documented 20 MB request cap was not enforced up to 80.5 MB. Pieces are 30-minut
 Ogg Opus. About $0.22 per audio hour measured with word timing. Diarization
 (`diarization_mode: "speaker"`) worked on a two-voice clip but is not wired.
 The live model is not added: its sessions end at 10 minutes. Details:
-`beebox/docs/plans/gemini-transcribe-hq.md`.
+`beebox/docs/implemented-plans/gemini-transcribe-hq.md`.
