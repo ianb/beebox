@@ -23,20 +23,64 @@ import type { RendererProps } from "../../file-type-registry";
 
 type Navigate = RendererProps["onNavigate"];
 
+/** How far a step's point reaches into the next step, in px; the strip is {@link STEP_HEIGHT} tall. */
+const POINT = 8;
+const STEP_HEIGHT = 24;
+
+/**
+ * One end of a step: the notch it takes on the left, or the point it makes on
+ * the right. Fill and 1 px edge are drawn in SVG so the angled edges match the
+ * straight ones; the viewBox is in pixels, so a half-pixel offset lands the
+ * edge on the same row as the middle's `border-y`.
+ */
+function StepEnd({ side, fill, stroke }: { side: "notch" | "point"; fill: string; stroke: string }) {
+  const mid = STEP_HEIGHT / 2;
+  const bottom = STEP_HEIGHT - 0.5;
+  const shape = side === "notch"
+    ? { area: `0,0 ${POINT},0 ${POINT},${STEP_HEIGHT} 0,${STEP_HEIGHT} ${POINT},${mid}`, edge: `${POINT},0.5 0,0.5 ${POINT},${mid} 0,${bottom} ${POINT},${bottom}` }
+    : { area: `0,0 ${POINT},${mid} 0,${STEP_HEIGHT}`, edge: `0,0.5 ${POINT},${mid} 0,${bottom}` };
+  return (
+    <svg width={POINT} height={STEP_HEIGHT} viewBox={`0 0 ${POINT} ${STEP_HEIGHT}`} overflow="visible" aria-hidden="true" className="shrink-0">
+      <polygon points={shape.area} className={fill} />
+      <polyline points={shape.edge} fill="none" strokeWidth={1} strokeLinejoin="miter" className={stroke} />
+    </svg>
+  );
+}
+
+/**
+ * The steps as one chevron strip: each step's right edge is a point and the
+ * next step's left edge is a matching notch, flush against it. The first
+ * step's left edge is square. Ends are shapes, not characters, so the titles
+ * read and copy as plain text.
+ */
 function BeatTitles({ beats, currentIndex, selected, onPick }: {
   beats: readonly TourBeat[]; currentIndex: number | null; selected: number | null; onPick: (title: string) => void;
 }) {
   return (
     <List ordered direction="wrap" gap="xs" aria-label="Steps">
-      {beats.map((beat, index) => (
-        <li key={beat.title}>
-          <button type="button" aria-current={index === currentIndex ? "step" : undefined} aria-pressed={index === selected}
-            onClick={() => onPick(beat.title)}
-            className={`rounded px-2 py-0.5 text-xs border ${index === currentIndex ? "border-primary font-semibold text-primary-dark" : "border-warm-200 text-warm-700"} ${index === selected ? "bg-primary-50" : "bg-white hover:bg-warm-100"}`}>
-            {beat.title}
-          </button>
-        </li>
-      ))}
+      {beats.map((beat, index) => {
+        const current = index === currentIndex;
+        const picked = index === selected;
+        const fill = picked ? "fill-primary-50" : "fill-white group-hover:fill-warm-100";
+        const bg = picked ? "bg-primary-50" : "bg-white group-hover:bg-warm-100";
+        const stroke = current ? "stroke-primary" : "stroke-warm-300";
+        const border = current ? "border-primary" : "border-warm-300";
+        return (
+          // The negative right margin (the point's depth plus the List's gap) seats the next step's notch flush on this point.
+          // The current step sits above its neighbors so its colored edge is not drawn over.
+          <li key={beat.title} className={`-mr-[12px] last:mr-0 ${current ? "relative z-10" : ""}`}>
+            <button type="button" aria-current={current ? "step" : undefined} aria-pressed={picked}
+              onClick={() => onPick(beat.title)}
+              className={`group flex h-6 items-stretch text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${current ? "font-semibold text-primary-dark" : "text-warm-700"}`}>
+              {index === 0
+                ? <span className={`w-2 shrink-0 rounded-l border-y border-l ${bg} ${border}`} />
+                : <StepEnd side="notch" fill={fill} stroke={stroke} />}
+              <span className={`flex items-center whitespace-nowrap border-y px-1 ${bg} ${border}`}>{beat.title}</span>
+              <StepEnd side="point" fill={fill} stroke={stroke} />
+            </button>
+          </li>
+        );
+      })}
     </List>
   );
 }
