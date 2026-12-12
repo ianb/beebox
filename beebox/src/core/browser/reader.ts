@@ -28,8 +28,12 @@ export const READ_REQUEST = z.strictObject({
 });
 export type ReadRequest = z.infer<typeof READ_REQUEST>;
 
-/** Which step of a read failed. `wait-for`: the selector never appeared. */
-export const READ_FAILURE_STEPS = ["open", "wait-for", "read"] as const;
+/**
+ * Which step of a read failed. `open`: the site did not load. `wait-for`: the
+ * selector never appeared. `read`: the loaded page could not be returned.
+ * `reader`: the reader's own browser failed; it says nothing about the site.
+ */
+export const READ_FAILURE_STEPS = ["open", "wait-for", "read", "reader"] as const;
 
 export const READ_RESULT = z.discriminatedUnion("ok", [
   z.strictObject({
@@ -106,9 +110,20 @@ function isLoopback(url: string): boolean {
   }
 }
 
+/**
+ * True when `open` failed because of the site: Chrome's own network error
+ * (`net::ERR_NAME_NOT_RESOLVED`, `net::ERR_CONNECTION_REFUSED`) or a page
+ * that did not load in time. Any other failure is the reader's: a browser
+ * that did not start, a daemon that did not answer.
+ */
+function isSiteFailure(opened: ExecReply): boolean {
+  return opened.exitCode === TIMED_OUT_EXIT_CODE || /\bnet::ERR_/.test(`${opened.stderr}${opened.stdout}`);
+}
+
 async function evalPage(run: ReaderRun): Promise<ReadResult> {
   const read = await run(["eval", READ_SCRIPT], { timeoutMs: EVAL_TIMEOUT_MS, fullOutput: true });
-  if (read.exitCode !== 0) return { ok: false, step: "read", detail: said(read) };
+  // The page was open and the browser did not answer for it: the reader's failure, not the site's.
+  if (read.exitCode !== 0) return { ok: false, step: "reader", detail: said(read) };
   const page = parseReaderPage(read.stdout);
   if (page === null) return { ok: false, step: "read", detail: "the page is over the 20 MB limit, or the browser's answer was not readable" };
   return { ok: true, ...page };
@@ -116,7 +131,7 @@ async function evalPage(run: ReaderRun): Promise<ReadResult> {
 
 async function readOpenPage(run: ReaderRun, request: ReadRequest): Promise<ReadResult> {
   const opened = await run(["open", request.url], { timeoutMs: OPEN_TIMEOUT_MS });
-  if (opened.exitCode !== 0) return { ok: false, step: "open", detail: said(opened) };
+  if (opened.exitCode !== 0) return { ok: false, step: isSiteFailure(opened) ? "open" : "reader", detail: said(opened) };
   // A page that polls never goes idle; it is read as it stands.
   await run(["wait", "--load", "networkidle"], { timeoutMs: IDLE_TIMEOUT_MS });
   let missing: ReadResult | null = null;
@@ -130,7 +145,8 @@ async function readOpenPage(run: ReaderRun, request: ReadRequest): Promise<ReadR
   const page = await evalPage(run);
   // A public page that sends the reader to this machine (the browser dashboard listens here) is not read.
   if (page.ok && isLoopback(page.url) && !isLoopback(request.url)) return { ok: false, step: "open", detail: `the page redirected to a local address (${page.url})` };
-  if (missing === null) return page;
+  // The browser failed after the page opened: that, not the selector, is what went wrong.
+  if (missing === null || (!page.ok && page.step === "reader")) return page;
   // An error page has no item to wait for: its status says more than the missing selector does.
   return page.ok && page.status >= 400 ? page : missing;
 }

@@ -5,6 +5,7 @@ see or use), **Changed** (something that works differently), or **Agent**
 (something you see only through what the box's agent does). The list started
 on 2026-11-16, with the week before it filled in. Ask the box about any of
 them.
+- 2026-12-12 **Agent**: When a website watch reads something that looks wrong, such as a list that suddenly shrank, it asks the agent to look instead of recording it.
 - 2026-12-12 **New**: Google's Gemini Transcribe is now a choice for the after-recording transcript, in the voice settings menu. It needs a Gemini key granted to the box.
 - 2026-12-11 **Agent**: Website watching now covers pages that fill in their content with scripts. The agent reads them in a separate browser that never touches your own browser tab.
 - 2026-12-10 **New**: Ask the agent to watch a website. The box reads it on a schedule and tells you when something appears or changes. Sites that need a login are not supported.

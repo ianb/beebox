@@ -186,6 +186,15 @@ void test("A real browser host starts, serves the dashboard through the relay, a
     stderr: "",
   });
   t.check(await title(first), "logged in");
+  // A source with several rendered targets reads one page straight after another. `close` answers before the
+  // browser has exited, and the second read used to meet the closing browser.
+  for (const _again of [2, 3]) {
+    const next = READ_RESULT.parse(JSON.parse((await sendReadRequest(first.paths.cliSocket, { url: `${siteUrl}/built`, waitFor: ".made" })).stdout));
+    t.check(next.ok ? { url: next.url, status: next.status } : next, { url: `${siteUrl}/built`, status: 200 });
+  }
+  // A site that cannot be reached is the site's failure (`open`); the reader's own trouble is `reader`.
+  const down = await sendReadRequest(first.paths.cliSocket, { url: "http://nohost.invalid/" });
+  t.check(READ_RESULT.parse(JSON.parse(down.stdout)), { ok: false, step: "open", detail: "✗ Navigation failed: net::ERR_NAME_NOT_RESOLVED" });
   t.check(pidsNaming(await processTable(), first.paths.readerProfile), []);
   const firstPids = await recordPids(first);
   await stopBrowserHosts();

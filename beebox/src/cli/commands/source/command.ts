@@ -6,7 +6,7 @@
 
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
-import { errorMessage } from "../../../shared/error-guards.js";
+import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { runSourceCreate, runSourceStart, runSourceStop, type SourceCreateOptions } from "./create.js";
 import { runSourceDue, type SourceDueOptions } from "./due.js";
 import { runSourceMark } from "./mark.js";
@@ -20,14 +20,37 @@ import { runSourceWatch, type SourceWatchOptions } from "./watch.js";
 
 const collect = (value: string, previous: string[]): string[] => [...previous, value];
 
-/** Run a subcommand against the current box and exit with its code. */
+/**
+ * Resolves once everything written to the stream so far has left the process.
+ * It polls the stream's own count of bytes not yet written: a write callback
+ * on an empty write answers at once, and `drain` fires only after a write
+ * that was refused.
+ */
+async function drained(stream: NodeJS.WriteStream): Promise<void> {
+  while (stream.writableLength > 0 && !stream.destroyed) await new Promise((resolve) => setTimeout(resolve, 5));
+}
+
+/**
+ * Run a subcommand against the current box and exit with its code. The exit
+ * waits for stdout and stderr: `process.exit` drops what a pipe has not yet
+ * taken, which cut a long `bbx source changes | ...` short in the middle of
+ * a line.
+ */
 async function finish(run: (boxRoot: string) => Promise<number>): Promise<never> {
+  // The reader of a pipe left early (`| head -1`): there is nobody to write to. The command still finishes its work and keeps its exit code.
+  process.stdout.on("error", (e: Error) => {
+    if (errnoCode(e) !== "EPIPE") throw e;
+  });
+  let code: number;
   try {
-    process.exit(await run(await requireBoxRoot()));
+    code = await run(await requireBoxRoot());
   } catch (e) {
     console.error(`Error: ${errorMessage(e)}`);
-    process.exit(1);
+    code = 1;
   }
+  await drained(process.stdout);
+  await drained(process.stderr);
+  process.exit(code);
 }
 
 export const sourceCommand = new Command("source").description("Run and read web data sources (cards in _config/sources/)");

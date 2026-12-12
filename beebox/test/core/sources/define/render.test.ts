@@ -38,6 +38,12 @@ void test("Reader failures and HTTP statuses become the run failure kinds", asyn
   t.check(await render({ ok: false, step: "open", detail: "net::ERR_NAME_NOT_RESOLVED" }), {
     ok: false, failure: { kind: "unreachable", detail: "shop.example: net::ERR_NAME_NOT_RESOLVED" },
   });
+  // The reader's own browser failed. It is not recorded as the site being unreachable.
+  // No failure kind names a site for it: the trick fails, and the next scheduled run tries again.
+  await t.checkThrows(
+    () => render({ ok: false, step: "reader", detail: "Chrome exited early" }),
+    "RenderUnavailableError: ctx.render could not use the box's page reader: the reader's browser failed before it reached the site: Chrome exited early",
+  );
   t.check(await render({ ok: true, url: "https://shop.example/classes", status: 404, html: HTML }), {
     ok: false, failure: { kind: "gone", detail: "HTTP 404 from shop.example" },
   });

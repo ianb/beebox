@@ -57,7 +57,7 @@ void test("A page that did not load, a missing selector and no reader each say s
   const failed = await capture(t, (boxRoot) => runSourceRender(boxRoot, {
     url: "https://shop.example/classes", renderer: () => Promise.resolve({ ok: false, step: "open", detail: "net::ERR_NAME_NOT_RESOLVED" }),
   }));
-  t.check({ code: failed.code, err: failed.err }, { code: 1, err: ["The page did not load (open): net::ERR_NAME_NOT_RESOLVED"] });
+  t.check({ code: failed.code, err: failed.err }, { code: 1, err: ["The page did not load: net::ERR_NAME_NOT_RESOLVED"] });
 
   const missing = await capture(t, (boxRoot) => runSourceRender(boxRoot, {
     url: "https://shop.example/classes", renderer: () => Promise.resolve({ ok: false, step: "wait-for", detail: '".class" did not appear within 20 s' }),

@@ -17,11 +17,9 @@
  * profile directory.
  */
 
-import { execFile } from "node:child_process";
 import * as fs from "node:fs/promises";
 import net from "node:net";
 import * as path from "node:path";
-import { promisify } from "node:util";
 import { freePort } from "../../../lib/free-port.js";
 import { onUnitHost } from "../../../lib/unit-host.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
@@ -32,11 +30,13 @@ import { readerEnv } from "../reader.js";
 import { boxBrowserUserAgent } from "./user-agent.js";
 import { startCommandServer, type CommandServer } from "./command-server.js";
 import { startRelay, type Relay } from "./relay.js";
+import { pidsNaming, processTable, signalPids } from "./processes.js";
+import { settleReader } from "./reader-settle.js";
+
+export { pidsNaming, processTable } from "./processes.js";
 
 /** The deploy's sandbox check (`../host/sandbox-check.ts`) runs the same binary. */
 export { agentBrowserBinary } from "./agent-browser.js";
-
-const execFileAsync = promisify(execFile);
 
 /** The dashboard's port inside a private namespace, where nothing else listens. */
 const NAMESPACE_DASHBOARD_PORT = 4848;
@@ -62,30 +62,6 @@ async function prepareDirectories(paths: BrowserPaths, boxRoot: string): Promise
   }
   await fs.mkdir(path.join(boxRoot, "_tmp", "browser"), { recursive: true });
   await fs.writeFile(paths.config, "{}\n", { mode: 0o600 });
-}
-
-export async function processTable(): Promise<{ pid: number; command: string }[]> {
-  const { stdout } = await execFileAsync("ps", ["-axww", "-o", "pid=,command="], { maxBuffer: 16 * 1024 * 1024 });
-  return stdout.split("\n").flatMap((line) => {
-    const match = /^\s*(\d+)\s+(.*)$/.exec(line);
-    return match?.[1] === undefined || match[2] === undefined ? [] : [{ pid: Number(match[1]), command: match[2] }];
-  });
-}
-
-/** Pids whose command line names `dir` as a whole path (followed by `/`, a space, or the end). */
-export function pidsNaming(rows: readonly { pid: number; command: string }[], dir: string): number[] {
-  return rows.filter((row) => row.command.split(dir).slice(1).some((after) => after === "" || /^[\s/]/.test(after))).map((row) => row.pid);
-}
-
-function signalPids(pids: readonly number[], sig: NodeJS.Signals): void {
-  for (const pid of pids) {
-    try {
-      process.kill(pid, sig);
-    } catch (e) {
-      // ESRCH: it exited between the process table and here, which is the goal.
-      if (errnoCode(e) !== "ESRCH") throw e;
-    }
-  }
 }
 
 async function exists(file: string): Promise<boolean> {
@@ -155,7 +131,7 @@ async function stopReader(paths: BrowserPaths, env: Record<string, string>): Pro
     const result = await runAgentBrowser(["close"], { env: readerEnv(env, paths), cwd: paths.root });
     log(`reader: agent-browser close -> ${String(result.code)} ${result.output}`);
   }
-  signalPids(pidsNaming(await processTable(), paths.readerProfile), "SIGKILL");
+  await settleReader(paths);
 }
 
 /** What a host start has brought up so far; null for a part not yet started. */

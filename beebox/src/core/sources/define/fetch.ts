@@ -40,6 +40,13 @@ export type FetchOutcome = Fetched | { ok: false; failure: RunFailure };
 const TIMEOUT_MS = 30_000;
 /** The least time between two requests to one host. */
 const HOST_DELAY_MS = 500;
+/**
+ * What `ctx.fetch` says it is, unless the recipe sends its own `user-agent`:
+ * an ordinary desktop browser. Many sites refuse a request that names no
+ * browser, or answer it with a different page.
+ */
+export const DEFAULT_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36";
+
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function statusFailure(response: Response, url: string): RunFailure {
@@ -73,6 +80,7 @@ export function makeFetcher({ transport, http }: { transport: Transport; http: H
 
   async function fetchOne(url: string, opts?: FetchOptions): Promise<FetchOutcome> {
     const headers: Record<string, string> = { ...opts?.headers };
+    if (!Object.keys(headers).some((name) => name.toLowerCase() === "user-agent")) headers["user-agent"] = DEFAULT_USER_AGENT;
     const remembered = opts?.conditional === true ? http[url] : undefined;
     if (remembered?.etag !== undefined) headers["if-none-match"] = remembered.etag;
     if (remembered?.lastModified !== undefined) headers["if-modified-since"] = remembered.lastModified;

@@ -1,13 +1,13 @@
 /**
  * The run result: the one typed value a source recipe returns for one run.
  * `ok` carries records and says which part of the site the run read; each
- * failure kind says why the run read nothing. Every consumer branches on the
+ * failure kind says why the run stored nothing. Every consumer branches on the
  * kind, so it is a discriminated union. See plan:web-data-sources (Track A).
  */
 
 import { z } from "zod";
 
-export const FAILURE_KINDS = ["auth-required", "blocked", "changed", "rate-limited", "unreachable", "gone"] as const;
+export const FAILURE_KINDS = ["auth-required", "blocked", "changed", "rate-limited", "unreachable", "gone", "needs-review"] as const;
 export type FailureKind = (typeof FAILURE_KINDS)[number];
 
 export const RunFailureSchema = z.discriminatedUnion("kind", [
@@ -21,6 +21,8 @@ export const RunFailureSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("rate-limited"), retryAfter: z.string().optional() }),
   z.strictObject({ kind: z.literal("unreachable"), detail: z.string() }),
   z.strictObject({ kind: z.literal("gone"), detail: z.string() }),
+  /** The recipe read the site and cannot trust what it read (a count fell by half, two pages disagree): an agent must look. */
+  z.strictObject({ kind: z.literal("needs-review"), detail: z.string() }),
 ]);
 export type RunFailure = z.infer<typeof RunFailureSchema>;
 
@@ -94,6 +96,7 @@ export function failureDetail(failure: RunFailure): string {
     case "changed":
     case "unreachable":
     case "gone":
+    case "needs-review":
       return failure.detail;
   }
 }

@@ -38,3 +38,25 @@ void test("a recipe saves a fetched image and lists it on the record", async (t)
   t.check(ref?.name, "nest.jpg");
   t.check([...(await fs.readFile(path.join(filesDir, `${ref?.hash ?? ""}.jpg`)))], [...image]);
 });
+
+// Many sites refuse a request that names no browser, so `ctx.fetch` sends an ordinary browser's user agent.
+// A recipe that needs another one sends its own.
+void test("ctx.fetch names an ordinary browser unless the recipe sends its own user agent", async (t) => {
+  const sent: (string | undefined)[] = [];
+  const transport: Transport = (_url, init) => {
+    sent.push(init.headers["user-agent"] ?? init.headers["User-Agent"]);
+    return Promise.resolve(new Response("ok"));
+  };
+  await runDefinition(
+    {
+      params: z.object({}),
+      async run(ctx) {
+        await ctx.fetch("https://one.example/");
+        await ctx.fetch("https://two.example/", { headers: { "User-Agent": "garden-reader/1.0" } });
+        return ctx.ok([]);
+      },
+    },
+    { request: { boxRoot: "/nowhere", source: "Any", recipe: "any", params: {}, known: {}, http: {}, filesDir: "/nowhere/files" }, transport },
+  );
+  t.check(sent, ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36", "garden-reader/1.0"]);
+});

@@ -105,6 +105,7 @@ function outcomeWords(run: RunData): string {
     case "changed":
     case "rate-limited":
     case "unreachable":
+    case "needs-review":
     case "gone": return capitalize(failureWords(run.kind));
   }
 }

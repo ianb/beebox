@@ -22,7 +22,7 @@ export interface RenderOptions {
 /** Reads one page in the page reader. Throws when the reader could not be asked at all. */
 export type Renderer = (url: string, opts: { waitFor?: string }) => Promise<ReadResult>;
 
-type Unavailable = { kind: "no-server" } | { kind: "no-answer"; detail: string } | { kind: "refused"; status: number; body: string };
+type Unavailable = { kind: "no-server" } | { kind: "no-answer"; detail: string } | { kind: "refused"; status: number; body: string } | { kind: "reader"; detail: string };
 
 function unavailableText(what: Unavailable): string {
   switch (what.kind) {
@@ -30,12 +30,14 @@ function unavailableText(what: Unavailable): string {
       return "the box's server is not running (BBX_SERVER_URL and BBX_BOX_NAME are not set)";
     case "no-answer":
       return `the box's server did not answer: ${what.detail}`;
+    case "reader":
+      return `the reader's browser failed before it reached the site: ${what.detail}`;
     case "refused":
       return `${what.body.slice(0, 500)} (HTTP ${String(what.status)})`;
   }
 }
 
-/** The reader could not be reached: no server, no browser, or a refusal. Not the site's fault. */
+/** The reader could not do the read: no server, a refusal, or its browser failed. Not the site's fault. */
 export class RenderUnavailableError extends Error {
   constructor(readonly what: Unavailable) {
     super(`ctx.render could not use the box's page reader: ${unavailableText(what)}`);
@@ -70,6 +72,8 @@ export function makeRender(renderer: Renderer): (url: string, opts?: RenderOptio
   return async (url, opts) => {
     const host = new URL(url).host;
     const page = await renderer(url, opts?.waitFor === undefined ? {} : { waitFor: opts.waitFor });
+    // The reader's own failure is not a fact about the site: no failure kind, so nobody is told the site is down.
+    if (!page.ok && page.step === "reader") throw new RenderUnavailableError({ kind: "reader", detail: page.detail });
     if (!page.ok) {
       // The selector the recipe reads from is missing: the page changed. Anything else: the page did not load.
       return { ok: false, failure: page.step === "wait-for" ? { kind: "changed", detail: `${host}: ${page.detail}` } : { kind: "unreachable", detail: `${host}: ${page.detail}` } };
