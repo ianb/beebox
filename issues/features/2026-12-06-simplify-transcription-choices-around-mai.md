@@ -1,6 +1,6 @@
 ---
 title: "Simplify transcription choices: one cloud model for the after-the-fact pass, and only the choices that matter"
-workstream: unattached
+workstream: gemini-transcribe
 area: beebox
 labels: [voice, transcription, settings]
 filed-by: agent
