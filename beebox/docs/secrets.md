@@ -78,7 +78,7 @@ one in this table; see "Google client credentials" below.
 | `cloudflare-turn` | `core/cloudflare-turn-key.ts` (`{keyId, apiToken}`; relay credentials for calls, `trpc/routers/chat-call.ts`) | — | — (store-only) |
 | `openai` | `core/search/embeddings-key.ts`, `/api/adapters/openai` | `openai.secret.json` | `BBX_OPENAI_API_KEY` |
 | `openai-thinking` | chat TTS, Whisper, the realtime mint | — | `THINKING_OPENAI_API_KEY` |
-| `gemini` | `core/gemini-key.ts` (audio questions, scan-import vision) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
+| `gemini` | `core/gemini-key.ts` (audio questions, scan-import vision, Gemini TTS, the `gemini` HQ transcription service) | — | `GEMINI_KEY`, then `SKE_GEMINI_API_KEY` |
 | `google-oauth-client-id` / `google-oauth-client-secret` | `connectors/google-auth.ts` `getBoxGoogleClientCreds` | — | — |
 | `anthropic`, `replicate` | `/api/adapters/<name>` | `<name>.secret.json` | — |
 | `claude-oauth-token` | `core/claude-oauth-token.ts` (the Claude agent's sign-in on first-party runs, and the `claude auth status` probes; from `claude setup-token`) | — | `CLAUDE_CODE_OAUTH_TOKEN`, set by the server in the agent's env, never inherited |

@@ -92,6 +92,19 @@ const MISTRAL_UPLOAD: HqLengthLimit = {
   source: "https://docs.mistral.ai/resources/known-limitations — \"Maximum file size: 500 MB\".",
 };
 
+const GEMINI_DIRECT_OPUS: HqLengthLimit = {
+  kind: "seconds",
+  maxSeconds: 1_800,
+  route: "Gemini API direct (Interactions endpoint), Ogg Opus 24 kbit/s inline in a JSON body",
+  source:
+    "https://aistudio.google.com/docs/audio (read 2026-12-12): \"Maximum request size is 20 MB total\"; "
+    + "https://aistudio.google.com/docs/models/gemini-transcribe-1: up to 8 hours per request with word timestamps. "
+    + "Measured 2026-12-12 with gemini-transcribe-1 on synthetic speech (plan:gemini-transcribe-hq): WAV bodies of "
+    + "17.9-80.5 MB JSON (7-31 min) all answered 200, so the 20 MB figure was not enforced; Opus 30 min (7.4 MB JSON) "
+    + "answered in 17.6 s and 60 min (14.8 MB) in 34.6 s, both word-timed to the end. 1800 s keeps a piece well under "
+    + "the documented 20 MB and matches MAI's policy.",
+};
+
 /**
  * The narration-mode HQ checkpoint pass — non-streaming services only.
  *
@@ -106,6 +119,9 @@ const MISTRAL_UPLOAD: HqLengthLimit = {
  * - `mai`: Microsoft's MAI-Transcribe 2.5, over OpenRouter only.
  * - `mai-diarized`: the same model with speaker labels, in the same
  *   speaker-prefixed shape `voxtral-diarized` produces.
+ * - `gemini`: Google's Gemini Transcribe 1 (`gemini-transcribe-1`), direct
+ *   with the box's `gemini` key, verbatim, word timings when asked. Not the
+ *   TTS backend of the same name (`shared/tts-backends.ts`).
  *
  * `lengthLimits` lists the limits on every route the service can take. The
  * Whisper family goes direct or through OpenRouter, chosen per call by which
@@ -119,6 +135,7 @@ const HQ_SERVICE_DEFINITIONS = [
   { id: "voxtral-diarized", lengthLimits: [MISTRAL_DURATION, MISTRAL_UPLOAD] },
   { id: "mai", lengthLimits: [MAI_OPENROUTER_OPUS] },
   { id: "mai-diarized", lengthLimits: [MAI_OPENROUTER_OPUS] },
+  { id: "gemini", lengthLimits: [GEMINI_DIRECT_OPUS] },
 ] as const satisfies readonly { id: string; lengthLimits: readonly [HqLengthLimit, ...HqLengthLimit[]] }[];
 
 export type HqTranscriptionService = (typeof HQ_SERVICE_DEFINITIONS)[number]["id"];

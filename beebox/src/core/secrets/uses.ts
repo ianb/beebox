@@ -66,6 +66,7 @@ const builtinUses: Record<string, string[]> = {
     "answering questions about a voice recording (`bbx chat ask-about-audio`)",
     "describing scanned images, when scan import is set to the Gemini vision backend",
     "speech generation for chat, when the box's TTS backend is set to Gemini",
+    "the Gemini Transcribe high-quality transcription pass, when the box's HQ service is set to it",
   ],
   deepgram: [
     "audio transcription of recordings",

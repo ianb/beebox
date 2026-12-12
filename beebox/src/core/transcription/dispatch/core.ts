@@ -23,6 +23,8 @@ import {
 import { transcribeAudioWhisper, type WhisperVariant } from "./whisper.js";
 import { getOpenRouterKey, routeVia } from "../../openrouter.js";
 import { transcribeAudioOpenRouter } from "./openrouter.js";
+import { transcribeAudioGemini } from "./gemini.js";
+import { getGeminiApiKey } from "../../gemini-key.js";
 
 
 /**
@@ -40,6 +42,23 @@ class MissingOpenRouterKeyError extends Error implements TranscriptionError {
         + "Grant the \"openrouter\" secret to this box, or pick a different hqService.",
     );
     this.name = "MissingOpenRouterKeyError";
+  }
+}
+
+/**
+ * The box is configured for the Gemini HQ pass but holds no `gemini` key.
+ * Gemini Transcribe has no other route here, so no fallback applies.
+ * Permanent: no retry produces a credential.
+ */
+class MissingGeminiKeyError extends Error implements TranscriptionError {
+  readonly permanent = true;
+  readonly code = "missing_gemini_key";
+  constructor() {
+    super(
+      'HQ transcription service "gemini" needs a Gemini key. Grant the "gemini" secret to this box, '
+        + "or pick a different hqService.",
+    );
+    this.name = "MissingGeminiKeyError";
   }
 }
 
@@ -278,6 +297,9 @@ export async function transcribeAudioHq(
  * with no Mistral key therefore gets the direct arm's "not configured" error,
  * which is the honest answer.
  *
+ * **Gemini cannot either**: `gemini-transcribe-1` is called directly with the
+ * box's `gemini` key, and a box without one gets `missing_gemini_key`.
+ *
  * Only the HQ pass gets the fallback at all. `transcribeAudio` can carry a
  * context-biasing prompt that OpenRouter's transcription request cannot
  * express, so it stays on the direct arms.
@@ -285,7 +307,7 @@ export async function transcribeAudioHq(
 export function hqRoutesThroughOpenRouter(
   service: HqTranscriptionService,
 ): service is WhisperVariant | MaiHqService {
-  return service !== "voxtral" && service !== "voxtral-diarized";
+  return service !== "voxtral" && service !== "voxtral-diarized" && service !== "gemini";
 }
 
 async function dispatchHqTranscription(
@@ -297,6 +319,11 @@ async function dispatchHqTranscription(
   }
   if (service === "voxtral-diarized") {
     return transcribeAudioVoxtral(params, { diarization: true });
+  }
+  if (service === "gemini") {
+    const key = await getGeminiApiKey(params.boxRoot, { purpose: "transcription", observe: true });
+    if (key === null) throw new MissingGeminiKeyError();
+    return transcribeAudioGemini(key, params);
   }
   if (isMaiHqService(service)) {
     // No fallback to weigh: MAI has no direct arm at all, so this is the one

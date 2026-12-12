@@ -24,7 +24,8 @@ import { classifyHqError } from "../../../../src/core/voice-recording/classify.j
 
 // ## Which HQ services route here at all
 //
-// Voxtral stays on Mistral; everything else reaches OpenRouter one way or another.
+// Voxtral stays on Mistral and Gemini on its own key; everything else reaches
+// OpenRouter one way or another.
 void test("Voxtral stays on Mistral; everything else reaches OpenRouter one way or another.", async (t) => {
   const routable = HQ_TRANSCRIPTION_SERVICES.filter(hqRoutesThroughOpenRouter);
   t.check(routable.join(","), "whisper,whisper-llm,whisper-llm-mini,mai,mai-diarized");
