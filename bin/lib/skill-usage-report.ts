@@ -3,7 +3,7 @@
  * `bin/skill-usage.ts`. Only names, labels, dates, and counts are emitted.
  */
 
-import { categoryOf, type MentionForm, type SkillCatalog } from "./skill-usage-catalog.ts";
+import { categoryOf, MENTION_FORMS, type SkillCatalog } from "./skill-usage-catalog.ts";
 import {
   EVENT_KINDS, SOURCES, type BriefingVia, type Counter, type EventKind, type SkillStats, type Source, type UsageStats,
 } from "./skill-usage-stats.ts";
@@ -91,7 +91,7 @@ export function renderMarkdown(stats: UsageStats, opts: { catalog: SkillCatalog;
       const x = stats.skill(n, "codex");
       return [n, c.kinds.load.events, c.shortAfterLoad, c.repeatLoad, c.attributedTurns, x.kinds.load.events, x.shortAfterLoad, x.repeatLoad];
     })));
-  const forms: MentionForm[] = ["bare", "slash", "dollar", "path"];
+  const forms = MENTION_FORMS;
   out.push("", "## Briefing mention forms (briefings mentioning the skill in each form, both sources)", "");
   const vias: BriefingVia[] = ["launch", "human-first", "agent-prompt"];
   const both = (n: string, pick: (s: SkillStats) => number): number => pick(stats.skill(n, "claude")) + pick(stats.skill(n, "codex"));
