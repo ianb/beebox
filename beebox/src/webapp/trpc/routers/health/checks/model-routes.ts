@@ -89,10 +89,11 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
 export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
   const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
   if (!direct && (await loadTranscriptionConfig(boxRoot)).hqService === "gemini") {
+    const speechToo = (await loadTtsConfig(boxRoot)).backend === "gemini" ? " (chat speech is set to Gemini too, and fails the same way)" : "";
     return {
       name: "gemini-api-key",
       ok: false,
-      message: 'HQ transcription service "gemini" but no Gemini key — every HQ pass will fail. Grant the "gemini" '
+      message: `HQ transcription service "gemini" but no Gemini key — every HQ pass will fail${speechToo}. Grant the "gemini" `
         + "secret to this box, or choose a different HQ service; an OpenRouter key does not stand in",
       severity: "warning",
     };

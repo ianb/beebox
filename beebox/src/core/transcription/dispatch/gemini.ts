@@ -124,7 +124,7 @@ export function geminiAudioMimeType(audio: Buffer, filename: string): string {
   if (startsWith(audio, "RIFF")) return "audio/wav";
   const dot = filename.lastIndexOf(".");
   const ext = dot === -1 ? "" : filename.slice(dot + 1).toLowerCase();
-  return EXTENSION_MIME[ext] ?? "audio/webm";
+  return Object.hasOwn(EXTENSION_MIME, ext) ? EXTENSION_MIME[ext] ?? "audio/webm" : "audio/webm";
 }
 
 /** The request body, exported for tests. */
@@ -266,7 +266,9 @@ function dominantLanguage(annotations: Record<string, unknown>[]): string {
 function parseOffset(value: unknown): number | null {
   if (typeof value !== "string") return null;
   const match = /^(\d+(?:\.\d+)?)s$/.exec(value);
-  return match?.[1] === undefined ? null : Number(match[1]);
+  const seconds = match?.[1] === undefined ? NaN : Number(match[1]);
+  // A finite number only: an Infinity would serialize as null in the staging manifest.
+  return Number.isFinite(seconds) ? seconds : null;
 }
 
 /**

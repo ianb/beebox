@@ -94,8 +94,9 @@ void test("Word timing, when asked, comes back parsed", async (t) => {
 //
 // The call transcript rebuilds a recording's speech from its words whenever it
 // has them, so a list that leaves a word out would drop that word. A missing
-// word, an unparseable offset, or offsets that run backwards each drop the
-// timing and keep the whole text.
+// word, an unparseable or non-finite offset, or offsets that run backwards
+// each drop the timing and keep the whole text. (An Infinity would also be
+// written as null into the staging manifest, which then fails to load.)
 void test("Word timing is all or nothing", async (t) => {
   const withoutWords = (annotations: unknown[]) => {
     const result = shapeOrError(answer(annotations), true);
@@ -106,12 +107,14 @@ void test("Word timing is all or nothing", async (t) => {
       missingWord: withoutWords(TIMED.filter((w) => w.text !== "is")),
       badOffset: withoutWords([...TIMED.slice(0, 4), word(["test.", "1.2", "2s"])]),
       backwards: withoutWords([...TIMED.slice(0, 4), word(["test.", "0.5s", "2s"])]),
+      infinite: withoutWords([...TIMED.slice(0, 4), word(["test.", "1.2s", `${"9".repeat(400)}s`])]),
       noAnnotations: withoutWords([]),
     },
     {
       missingWord: `false ${TEXT}`,
       badOffset: `false ${TEXT}`,
       backwards: `false ${TEXT}`,
+      infinite: `false ${TEXT}`,
       noAnnotations: `false ${TEXT}`,
     },
   );
@@ -177,6 +180,7 @@ void test("The MIME type comes from the first bytes, then the name", async (t) =
       m4a: geminiAudioMimeType(bytes, "memo.M4A"),
       mp3: geminiAudioMimeType(bytes, "memo.mp3"),
       unknown: geminiAudioMimeType(bytes, "memo.xyz"),
+      inheritedName: geminiAudioMimeType(bytes, "memo.constructor"),
     },
     {
       oggNamedWav: "audio/ogg",
@@ -185,6 +189,7 @@ void test("The MIME type comes from the first bytes, then the name", async (t) =
       m4a: "audio/m4a",
       mp3: "audio/mpeg",
       unknown: "audio/webm",
+      inheritedName: "audio/webm",
     },
   );
 });
