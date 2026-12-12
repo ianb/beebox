@@ -1,10 +1,11 @@
 ---
 name: source-repair
 description: |-
-  Repair the recipe of a web data source after the site it reads changed.
+  Repair the recipe of a web data source after the site it reads changed,
+  or look at a read the recipe itself could not trust.
   `bbx source run` schedules this once when a source starts failing with
-  `changed` (or one of its targets fails with `changed` or `gone`). The
-  directive names the source card. The agent keeps a repair without asking
+  `changed` or `needs-review` (or one of its targets fails with `changed`,
+  `needs-review` or `gone`). The directive names the source card. The agent keeps a repair without asking
   only when the repaired recipe returns every stored record as it was;
   otherwise it leaves a candidate and tells the person what would change.
 steps:
@@ -15,15 +16,28 @@ steps:
         - prompt: |-
             The directive above names a source card, and sometimes one target
             of it. That source's recipe stopped working because the site
-            changed. Read `box-docs/sources.md` first.
+            changed, or the recipe reported `needs-review`: it read the
+            site and could not trust what it read. Read
+            `box-docs/sources.md` first.
 
             1. Run `bbx source status <Name>` (the name is the card's file
                stem). It says what is failing, since when, and what the last
-               runs returned. Read the source card and the recipe at
+               runs returned. If the source, or the target the directive
+               names, is no longer failing (a later run read it), stop
+               here and change nothing. Read the source card and the recipe at
                `src/tricks/scripts/<recipe>/index.ts`.
             2. Find what changed. Fetch the page or data URL the recipe reads
                and compare it with what the recipe expects. For a target that
-               is `gone`, look for its new address.
+               is `gone`, look for its new address. For `needs-review`, the
+               failure's detail says what the recipe expected and what it
+               got: look at the site yourself and decide which is true.
+               When the site is right (the list really has 3 items now),
+               the recipe's own check is what to change, and step 6 will
+               not let you keep that without asking, because records go
+               `gone`: tell the person (step 7). When the recipe read the
+               site wrongly, repair it as below. When the site was wrong
+               for a moment and reads correctly now, run
+               `bbx source run <Name>` and stop.
             3. If the recipe is built in (`feed`), there is no code to
                change. The fix is usually a new address: check whether the
                feed moved. Tell the person either way (step 7): the new

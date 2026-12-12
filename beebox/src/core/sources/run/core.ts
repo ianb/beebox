@@ -99,9 +99,10 @@ interface RequestInput {
   recipe: string;
   /** A dry run: no remembered validators (so the recipe reads the page), and saved files go to a scratch directory. */
   scratchDir?: string;
+  now: string;
 }
 
-function requestFor(boxRoot: string, { source, state, recipe, scratchDir }: RequestInput): RecipeRequest {
+function requestFor(boxRoot: string, { source, state, recipe, scratchDir, now }: RequestInput): RecipeRequest {
   const known: Record<string, string | null> = {};
   for (const record of state.records) known[record.id] = record.fingerprint ?? null;
   return {
@@ -113,6 +114,7 @@ function requestFor(boxRoot: string, { source, state, recipe, scratchDir }: Requ
     known,
     http: scratchDir === undefined ? (state.meta.http ?? {}) : {},
     filesDir: scratchDir ?? path.join(source.paths.storeDir, STORE_FILES.files),
+    now,
   };
 }
 
@@ -137,7 +139,7 @@ async function runLocked(boxRoot: string, { source, opts }: { source: DeclaredSo
   const scratchDir = opts.dryRun === true ? await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-dry-")) : undefined;
   let run;
   try {
-    run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe, ...(scratchDir === undefined ? {} : { scratchDir }) }));
+    run = await opts.launch(requestFor(boxRoot, { source, state, recipe: opts.recipe ?? source.fields.recipe, now: opts.now, ...(scratchDir === undefined ? {} : { scratchDir }) }));
   } finally {
     if (scratchDir !== undefined) await fs.rm(scratchDir, { recursive: true, force: true });
   }

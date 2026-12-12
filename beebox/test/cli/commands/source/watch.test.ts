@@ -143,7 +143,7 @@ void test("a new watch delivers a change that landed after its card was created 
   t.check(await watch(box, { carryIn: "", schedule: "jobs-watch" }), { code: 0, carryOut: "3", seen: ["p3"] });
 });
 
-void test("a dry run and a building source: the command runs, notices are in dry-run mode, the position is not kept", async (t) => {
+void test("a dry run runs the command with notices printed; a scheduled watch over a building source does not run it", async (t) => {
   const { box, recipe } = await jobsBox(t);
   recipe.next(okResult([posting("p1", "Designer")]));
   await run(box, recipe);
@@ -171,8 +171,16 @@ void test("a dry run and a building source: the command runs, notices are in dry
   recipe.next(okResult([posting("p1", "Designer"), posting("p2", "Design lead")]));
   await run(box, recipe);
   t.check((await tryWatch({ dryRun: true })).ran, "1|added|p2|ok|none");
-  // A source still marked building is tried the same way without being asked.
+  // A source still marked building, with no --dry-run (its schedule): the command can write a card or start an
+  // agent, so it is not run. The watch says what it would have passed, and keeps no position.
   await writeSourceCard(box.root, { name: "jobs", frontmatter: ["recipe: jobs", "schema: posting", "returns: full-set", "operating: building"] });
   const building = await tryWatch({}, "1");
-  t.check({ ran: building.ran, carryOut: building.carryOut, err: building.err }, { ran: "1|added|p2|ok|none", carryOut: null, err: [any(String).startsWith("source jobs is still marked building (bbx source start jobs when it works)")] });
+  t.check({ code: building.code, ran: building.ran, carryOut: building.carryOut, err: building.err }, {
+    code: 0,
+    ran: null,
+    carryOut: null,
+    err: ["source jobs is still marked building: the command was not run and this watch's position is not kept. It would have received 1 line. Try the command with --dry-run; bbx source start jobs when it works."],
+  });
+  // Asked for, the command does run over a building source.
+  t.check((await tryWatch({ dryRun: true }, "1")).ran, "1|added|p2|ok|none");
 });

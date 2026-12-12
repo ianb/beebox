@@ -1,7 +1,8 @@
 /**
  * Recorded responses for `bbx source test`. A fixture case is a directory
  * with `responses.json` (URL to a recorded response) and `expect.json` (the
- * result kind and record ids the recipe must produce from them). A URL the
+ * result kind and record ids the recipe must produce from them, and what the
+ * recipe is given: stored ids, cursor, the time). A URL the
  * case does not list is a network error, so a test never reaches the site.
  * See plan:web-data-sources (Track C).
  */
@@ -27,6 +28,14 @@ export const ExpectSchema = z.strictObject({
   /** Passed to the recipe as the stored ids (id to fingerprint or null), for a case about a later run. */
   known: z.record(z.string(), z.string().nullable()).optional(),
   cursor: z.string().optional(),
+  /** The time the recipe is given as `ctx.now`, ISO 8601. Without it the case sees the real time. */
+  now: z.iso.datetime().optional(),
+  /**
+   * Another case of this recipe: every record id both cases return has the
+   * same fingerprint in both. For "this noise (a counter, a rotating credit)
+   * does not change the page's fingerprint".
+   */
+  sameFingerprintsAs: z.string().regex(/^[\w.-]+$/).optional(),
 });
 export type FixtureExpect = z.infer<typeof ExpectSchema>;
 

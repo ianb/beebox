@@ -66,7 +66,7 @@ bbx source start Garden-notes   # it works: from now it is live
 
 A new source is marked `operating: building`. While it is building it runs
 and stores records, but nobody is told anything: a failing run sends no
-notice and starts no repair, and a watch over it runs in dry-run mode.
+notice and starts no repair, and a watch over it does not run its command.
 That is the state to make mistakes in. `bbx source start <Name>` ends it:
 failures then get their response, watches send for real, and a watch
 passes no change made before the start. A source left building is never
@@ -99,7 +99,11 @@ Most sites publish their data in a form that needs no page scraping. Look
 once, by hand, and put the URL you found in the source's `params`:
 
 - A feed (RSS or Atom): use `--recipe feed`.
-- WordPress events: `/wp-json/tribe/events/v1/events`.
+- WordPress events: `/wp-json/tribe/events/v1/events`. It returns at most
+  50 events a page, and events that start at the same time can change places
+  between pages: read every page, and compare the number of distinct event
+  ids you got with the answer's `total`. Its `start_date` and `end_date` keep only events
+  that lie wholly inside the window, so do not split a read into windows.
 - Squarespace: add `?format=json` to a collection URL.
 - A calendar: an `.ics` link.
 - A published Google Sheet: its CSV export URL.
@@ -110,7 +114,7 @@ once, by hand, and put the URL you found in the source's `params`:
 
 Some pages arrive almost empty and fill in their content with scripts: the
 `ctx.fetch` text has no items, and the page in a browser does. A source reads
-these too. Do not leave such a page to a weekly agent check. In this order:
+such a page in a browser of its own. In this order:
 
 1. Look for the data URL the page's scripts request (the list above). When
    you find one, `ctx.fetch` it: it is faster and breaks less often.
@@ -154,10 +158,15 @@ defineSource({
   does not see it, and it does not touch the page they have open. It reads
   and does nothing else: no clicks, no typing, no scrolling. A list that
   loads more on scroll or on a button needs its data URL (step 1).
-- It needs the box's server to be reachable. When it is not, the run fails
-  (exit 1, no site blamed) and the next scheduled run tries again. One read
-  takes several seconds and reads run one at a time across the box. Render
-  one page per target, and schedule such a source hourly at most.
+- It needs the box's server and the reader's browser. When the server is
+  not reachable or the reader's browser fails, the trick exits 1 with a
+  message that names the reader. No failure kind is recorded, so no site is
+  blamed, and the next scheduled run tries again. A failure kind from
+  `ctx.render` (`unreachable`, `changed`, `gone`, `blocked`) is always about
+  the site.
+- One read takes several seconds, and reads run one at a time across the
+  box. A recipe may render several targets in one run, one page per target.
+  Schedule such a source hourly at most.
 
 ## Writing a recipe
 
@@ -234,12 +243,29 @@ Rules for a recipe:
 - **Do not write to the site.** A recipe reads. If the person wants
   something done on a site (renew a book, book a slot), do it yourself in
   the box browser, with them.
+- **Ask for a review when the read cannot be trusted.** A recipe can often
+  see that something is wrong and cannot tell what: the list has 3 items
+  and the last read had 40, the pages of a list do not add up to the site's
+  own total, a field every item had is empty everywhere. Do not return
+  those records, and do not return an empty list. Return
+  `{ kind: "needs-review", detail: "…" }` for the source, or for that target
+  in `coverage`. The stored records stand and nothing is marked gone. For a
+  source that is started, an agent is woken to look, unless the card's
+  `responses` says otherwise (see "When a source fails"). Write the `detail`
+  for that agent: what you expected and what you got. Compare against a
+  count the site states, or against the last read's count, which the recipe
+  keeps for itself in its `cursor`.
 - **Be polite.** One request per URL per run. `ctx.fetch(url, { conditional: true })`
   sends the validators the site gave last time (when it gave any). When the
   answer has `unchanged: true` and that one URL is everything the source
   reads, return `ctx.unchanged()`. In a recipe with several URLs, read each
   one in full (no `conditional`): an unchanged answer has no body, so the
   recipe could not list that target's records.
+- **`ctx.fetch` names an ordinary browser.** It sends the `User-Agent` of a
+  desktop Chrome, which most sites expect. A few hosts refuse a browser's
+  name from a program (the connection is reset, or the answer is 403) and
+  accept a plain one: for those, pass
+  `{ headers: { "User-Agent": "garden-reader/1.0" } }`.
 - **A model call belongs to one item.** To call a model, the recipe (or a
   watch's command) pipes the item to `bbx judge` with a judgment card. Put
   the call in the recipe when its answer is part of the record (a summary,
@@ -257,6 +283,7 @@ What `ctx` gives a recipe:
 | `ctx.params` | The card's `params`, checked against the recipe's schema |
 | `ctx.fetch(url, opts)` | The answer: `ok`, `status`, `text`, `bytes`, `json()`, `headers`, `url` (after redirects), `unchanged`, or `failure` |
 | `ctx.known(id)`, `ctx.keep(id, target?)` | The stored fingerprint; "seen again, keep what is stored" |
+| `ctx.now` | The time of this run, ISO 8601. Use it for "today" (a URL that asks for events after today, an age in days), not `new Date()`: a fixture case states it |
 | `ctx.cursor`, `ctx.ok(records, { cursor })` | A short string the recipe hands to its own next run ("filed since 2026-12-01"). Ask for a little more than the cursor says: sites publish late |
 | `ctx.render(url, { waitFor?, accept? })` | The page after its scripts ran, in the same shape as a `ctx.fetch` answer (`text` is the HTML). Needs `uses: ["browser"]`. For a page whose content `ctx.fetch` does not return |
 | `ctx.saveFile(res.bytes, name)` | Stores a fetched file (an image, a PDF) under the store's `files/` and returns `{ name, hash }`; put that in the record's `files` list, not in `data` |
@@ -306,7 +333,7 @@ defineSource({
   schema?: string,                  // record schema name, when the card names none
   returns?: "recent" | "full-set",  // when the card names none
   params: ZodSchema,                // checked against the card's params
-  run(ctx): Promise<result>,
+  run(ctx): Promise<result>,   // ctx.params, ctx.now, ctx.cursor, ctx.fetch, ctx.render, ctx.known, ctx.keep, ctx.saveFile, ctx.warn
 });
 
 // A record the recipe returns
@@ -330,7 +357,7 @@ defineSource({
 
 // Failure kinds
 { kind: "auth-required", reason: "logged-out" | "wrong-account" | "second-factor", fixableBy: "person" | "credential" }
-{ kind: "blocked" | "changed" | "unreachable" | "gone", detail: string }
+{ kind: "blocked" | "changed" | "unreachable" | "gone" | "needs-review", detail: string }
 { kind: "rate-limited", retryAfter?: string }
 ```
 
@@ -352,11 +379,29 @@ rendered page, record the HTML that `bbx source render` saved, with `file`), and
 list fails; a request the recipe makes any other way is not intercepted, so
 fetch only through `ctx.fetch`. A recorded response is `{ status?, headers?,
 body }` or `{ file: "page.html" }` (a file in the case directory).
-`expect.json` is `{ kind, ids?, known?, cursor? }`: the result kind, the
-record ids in the order returned, and, for a case about a later run, what
-the recipe is given as its stored ids (`known`: id to fingerprint) and its
-`cursor`. Keep a case for "an item left the list" and
-one for "the page changed".
+`expect.json` is `{ kind, ids?, known?, cursor?, now?, sameFingerprintsAs? }`:
+the result kind, the record ids in the order returned, and what the recipe
+is given: its stored ids (`known`: id to fingerprint) and its `cursor`, for
+a case about a later run, and `now`, the time it sees as `ctx.now`
+(`"2026-03-01T08:00:00Z"`; without it, the box's clock). A recipe that puts today's date in a URL needs
+`now`, or its recorded URL matches on one day only. Keep a case for "an
+item left the list" and one for "the page changed".
+
+A fingerprint that moves when nothing real changed sends a false change to
+every watch. Find what moves on the page (a view counter, a rotating photo
+credit, "3 months ago", a copyright year) and leave it out of the
+fingerprint. Then prove it with two cases: record the page twice, some
+time apart, and give the second case `"sameFingerprintsAs": "<first
+case>"`. It fails when a record both cases return has a different
+fingerprint. To check against the live site, run `bbx source run <Name>
+--dry-run` some hours after a real run: it reads the site afresh (it sends
+no remembered validators, so the site does not answer "unchanged"),
+compares what it read with the stored records, saves nothing, and prints
+each difference as a change, with `before` and `after` for a `changed`
+record. Do both before `bbx source start`.
+
+To typecheck a recipe, run `pnpm exec tsc --noEmit` in the box:
+`beebox/sources` and `beebox/schema` carry their types.
 
 Create the source, test, and run it once:
 
@@ -443,9 +488,17 @@ Try a watch before the source is started:
 runs the command for real, with `bbx notify` printing its notice and
 sending nothing, and does not move the watch's position. When no change is
 waiting it uses the latest matching change, or a stored record as a sample
-`added` change. Every watch over a `building` source runs this way without
-the flag. Anything else the command does (writing a card or a calendar
-file) still happens.
+`added` change.
+
+With `--dry-run`, anything else the command does (writing a card or a
+calendar file, starting an agent) still happens. The command's environment
+has `BBX_NOTIFY_DRY_RUN=1` for a command that wants to hold those back.
+
+A scheduled watch over a `building` source does not run its command. It
+prints the changes (or due records) the command would have received, and
+keeps no position, so a source can stay `building` for days while its
+schedules run. `--dry-run` is the only way a command runs before
+`bbx source start`.
 
 A scheduled script that is not `bbx source watch` or `bbx source due` (a
 trick that reads `bbx source records`) is not covered by this. Try it as
@@ -493,6 +546,7 @@ last records.
 | `auth-required` | The site wants a login, or refused the token the recipe sent | The person gets one notice | Nothing to the recipe. The person renews the token the recipe uses; the next run resumes. Logging in to the box browser does not help yet (see Limits) |
 | `changed` | The page no longer has what the recipe expects | The `source-repair` procedure runs once; another repair needed for the same source within a day sends a notice instead | If asked: repair as that procedure says, as a candidate, with `--dry-run` |
 | `blocked` | The site refuses the box | One notice | Tell the person. Do not work around a block |
+| `needs-review` | The recipe read the site and could not trust what it read | The `source-repair` procedure runs once (`bbx source status` shows the recipe's `detail`); another within a day sends a notice instead | If asked: look at the site and at what the recipe returned, as that procedure says |
 | `gone` | The page no longer exists | Whole source: one notice, and the source is marked gone. One target: the repair procedure looks for its new address | Ask whether there is a new address |
 | `unreachable`, `rate-limited` | The site is down or slowing us | Nothing for a day, then one notice | Usually nothing. For `rate-limited`, lower the cadence |
 

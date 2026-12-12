@@ -5,7 +5,7 @@
  */
 
 /** The reasons a read can fail (`core/sources/result.ts` `FailureKind`). */
-export type SourceFailureKind = "auth-required" | "blocked" | "changed" | "rate-limited" | "unreachable" | "gone";
+export type SourceFailureKind = "auth-required" | "blocked" | "changed" | "rate-limited" | "unreachable" | "gone" | "needs-review";
 
 /** The part of a source's summary the trouble wording reads. */
 export interface SourceTrouble {
@@ -23,6 +23,7 @@ const FAILURE_WORDS: Record<SourceFailureKind, string> = {
   "rate-limited": "rate limited",
   unreachable: "could not be reached",
   gone: "no longer exists",
+  "needs-review": "read something it could not trust",
 };
 
 /** The failure in plain words: "logged out", "blocked by the site". */
@@ -37,6 +38,7 @@ export function needsAttention(kind: SourceFailureKind): boolean {
     case "blocked":
     case "changed":
     case "gone":
+    case "needs-review":
       return true;
     case "unreachable":
     case "rate-limited":

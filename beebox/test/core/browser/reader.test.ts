@@ -48,6 +48,12 @@ void test("Each failure names its step, and the browser is closed after every on
   const open = fakeRun({ open: failed });
   t.check(await readPage(open.run, { url: "https://gone.example/" }), { ok: false, step: "open", detail: "✗ Navigation failed: net::ERR_NAME_NOT_RESOLVED" });
   t.check(open.calls, ["open https://gone.example/", "close"]);
+  // The site was never reached: the daemon did not answer, or Chrome did not start. That is the reader's failure, not the site's.
+  const daemon = fakeRun({ open: { exitCode: 1, stdout: "", stderr: "✗ Invalid response: EOF while parsing a value at line 1 column 0\n" } });
+  t.check(await readPage(daemon.run, { url: "https://shop.example/" }), { ok: false, step: "reader", detail: "✗ Invalid response: EOF while parsing a value at line 1 column 0" });
+  // A page that does not load in time is the site's.
+  const slow = fakeRun({ open: { exitCode: 124, stdout: "", stderr: "stopped\n" } });
+  t.check(await readPage(slow.run, { url: "https://shop.example/" }), { ok: false, step: "open", detail: "stopped" });
 
   const wait = fakeRun({
     wait: { exitCode: 124, stdout: "", stderr: "stopped\n" },

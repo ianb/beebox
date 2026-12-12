@@ -1,7 +1,8 @@
 /**
  * What the box does when a source starts failing. One response per episode,
  * never one per run. A failure the person can fix (a login) is a notice; a
- * failure an agent might fix (the site changed) wakes an agent; a failure
+ * failure an agent might fix (the site changed, or the recipe asked for a
+ * review) wakes an agent; a failure
  * that may pass by itself (the site is down) gets nothing for a day. A source
  * replaces a default with its `responses` field.
  *
@@ -83,6 +84,8 @@ function plainNotice(subject: Subject, failure: RunFailure): Notice {
       return { tag, title: `${what} stopped working: the site changed`, body: `${detail}. It keeps its last records until the recipe is repaired.` };
     case "gone":
       return { tag, title: `${what}: what it reads no longer exists`, body: `${detail}. Its records are kept.` };
+    case "needs-review":
+      return { tag, title: `${what} read something it could not trust`, body: `${detail}. It keeps its last records until someone has looked.` };
     case "rate-limited":
     case "unreachable":
       return { tag, title: `${what} cannot be read`, body: `${detail}. It keeps its last records.` };
@@ -102,7 +105,9 @@ function actionFor(subject: Subject, { episode, now }: { episode: Episode; now: 
     case "auth-required":
     case "blocked":
       return { kind: "notify", notice };
+    // `needs-review`: the recipe asked for an agent. The same wake as a changed site, and the same once-a-day limit.
     case "changed":
+    case "needs-review":
       return { kind: "repair", fallback: notice };
     case "gone":
       // One company's page vanishing is something to repair (find its new address).

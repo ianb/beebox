@@ -105,6 +105,33 @@ reason:
   t.check((await loadStore(sourcePaths(box.root, "jobs").storeDir)).meta.lastRepairAt, at(1, 9));
 });
 
+// A recipe that can see its read is wrong and cannot fix it asks for an agent (a paged list that
+// comes back short must not be stored as "the rest are gone"). Same wake as a changed site, same once-a-day limit.
+void test("a recipe that cannot trust its read wakes the agent for that target, and its records stand", async (t) => {
+  const { box, sender } = await boxWith(t, { jobs: BASE });
+  const step = (result: RunResult, now: string) => run(box, { name: "jobs", result, now, sender });
+  const acme = { ...posting("a", "Designer"), target: "acme" };
+  await step(okResult([acme], { coverage: { targets: { acme: "ok" } } }), at(1, 8));
+  const SHORT: RunFailure = { kind: "needs-review", detail: "acme: 3 postings where the last read had 40" };
+  await step(okResult([], { coverage: { targets: { acme: SHORT } } }), at(1, 9));
+  t.check(await read(box, "_config/schedules/repair-source-jobs-20260301T0900.scheduled-script.card"), `---
+at: 2026-03-01T09:00:00.000Z
+once: true
+description: Repairs the recipe of the source jobs
+runs: bbx procedure run source-repair --directive
+  "_config/sources/jobs.source.card target acme"
+reason:
+  ref: /_config/sources/jobs.source.card
+---
+`);
+  const store = await loadStore(sourcePaths(box.root, "jobs").storeDir);
+  t.check(store.records.map((r) => [r.id, r.gone]), [["a", undefined]]);
+  // Still wrong after the day's one wake: the person is told.
+  await step(okResult([acme], { coverage: { targets: { acme: "ok" } } }), at(1, 10));
+  await step(okResult([], { coverage: { targets: { acme: SHORT } } }), at(1, 11));
+  t.check(sender.sent, ["jobs (acme) read something it could not trust"]);
+});
+
 void test("an outage is quiet for a day, then one notice; responses: none silences a kind", async (t) => {
   const { box, sender } = await boxWith(t, { jobs: BASE, quiet: [...BASE, "responses:", "  auth-required: none"] });
   const step = (result: RunResult, now: string) => run(box, { name: "jobs", result, now, sender });

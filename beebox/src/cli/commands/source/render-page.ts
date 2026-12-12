@@ -40,7 +40,8 @@ export async function runSourceRender(boxRoot: string, { url, waitFor, renderer 
     return 1;
   }
   if (!page.ok) {
-    console.error(page.step === "wait-for" ? `The page loaded, and ${page.detail}` : `The page did not load (${page.step}): ${page.detail}`);
+    const what = { "wait-for": "The page loaded, and", reader: "The page reader's own browser failed, before it reached the site:", open: "The page did not load:", read: "The page loaded and could not be returned:" }[page.step];
+    console.error(`${what} ${page.detail}`);
     return 1;
   }
   const dir = path.join(boxRoot, "_tmp", "sources");

@@ -7,6 +7,7 @@
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { exitAfterOutput, tolerateClosedOutput } from "../../lib/exit-after-output.js";
 import { runSourceCreate, runSourceStart, runSourceStop, type SourceCreateOptions } from "./create.js";
 import { runSourceDue, type SourceDueOptions } from "./due.js";
 import { runSourceMark } from "./mark.js";
@@ -20,14 +21,17 @@ import { runSourceWatch, type SourceWatchOptions } from "./watch.js";
 
 const collect = (value: string, previous: string[]): string[] => [...previous, value];
 
-/** Run a subcommand against the current box and exit with its code. */
+/** Run a subcommand against the current box and exit with its code, once its output has left the process. */
 async function finish(run: (boxRoot: string) => Promise<number>): Promise<never> {
+  tolerateClosedOutput();
+  let code: number;
   try {
-    process.exit(await run(await requireBoxRoot()));
+    code = await run(await requireBoxRoot());
   } catch (e) {
     console.error(`Error: ${errorMessage(e)}`);
-    process.exit(1);
+    code = 1;
   }
+  return exitAfterOutput(code);
 }
 
 export const sourceCommand = new Command("source").description("Run and read web data sources (cards in _config/sources/)");

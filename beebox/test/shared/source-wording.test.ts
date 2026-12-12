@@ -7,7 +7,7 @@ import { test } from "tap";
 import "@ianbicking/tap-check/tap";
 import { dayWords, failureWords, needsAttention, troubleLine, troubleNeedsAttention, type SourceFailureKind } from "../../src/shared/source-wording.js";
 
-const KINDS: SourceFailureKind[] = ["auth-required", "blocked", "changed", "rate-limited", "unreachable", "gone"];
+const KINDS: SourceFailureKind[] = ["auth-required", "blocked", "changed", "rate-limited", "unreachable", "gone", "needs-review"];
 
 void test("each failure kind has plain words and a level", async (t) => {
   t.check(KINDS.map((kind) => [failureWords(kind), needsAttention(kind)]), [
@@ -17,6 +17,7 @@ void test("each failure kind has plain words and a level", async (t) => {
     ["rate limited", false],
     ["could not be reached", false],
     ["no longer exists", true],
+    ["read something it could not trust", true],
   ]);
 });
 

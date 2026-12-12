@@ -1000,6 +1000,51 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   - UNVERIFIED: that the reader starts on the production server (a second
     Chrome inside the box's sandbox and network namespace).
   Sites behind a login remain the follow-up issue.
+- **Addition (2026-12-12): from the first box that built sources.** A box
+  built three sources on the production server on 2026-12-11 and left
+  feedback cards. Built from them:
+  - *Consecutive reads.* The reader started on the server (this settles the
+    UNVERIFIED above), and the second read of every run failed.
+    `agent-browser close` answers before its daemon and Chrome have exited,
+    so the next `open` reached the closing daemon, and the read after that
+    found Chrome holding the profile lock. The host now waits for both to
+    exit after each read, kills what is left, and removes the lock files
+    (`src/core/browser/host-process/reader-settle.ts`). Reproduced and
+    fixed on macOS in `start.e2e.test.ts` (three reads in a row).
+    UNVERIFIED on the server.
+  - *The reader's own failure names no site.* A read failure has a fourth
+    step, `reader`: `open` failed with neither a Chrome network error
+    (`net::ERR_`) nor a timeout. `ctx.render` throws `RenderUnavailableError`
+    for it, so the trick exits 1 and no failure kind is recorded.
+  - *`needs-review`* (new failure kind): a recipe that read the site and
+    cannot trust the read returns it for the source or for one target. It
+    gets the response of `changed`: the `source-repair` procedure once a
+    day, a notice after that. Stored records stand. The boxholder
+    (2026-12-12): "Certain failures might be detectable, but not fixable
+    without agent intervention."
+  - `ctx.fetch` sends a desktop Chrome `User-Agent` unless the recipe sends
+    its own (boxholder decision, 2026-12-12). The box reported hosts that
+    refuse a browser's name from a program; the guide tells a recipe to
+    send a plain one for those.
+  - `bbx source` commands wait for stdout to empty before they exit: a long
+    `bbx source changes` into a pipe was cut in the middle of a line.
+  - Guide: the Events Calendar API's paging.
+  - *The time of the run.* A recipe reads `ctx.now`; a fixture case states
+    it (`now` in `expect.json`), so a recipe that puts today's date in a
+    URL has a case that passes on any day.
+  - *Noise.* `sameFingerprintsAs: "<case>"` in `expect.json` fails when a
+    record both cases return has a different fingerprint. The compare-only
+    run already existed as `bbx source run <Name> --dry-run`, which prints
+    the changes a real run would record; the guide now names it for this.
+  - *Types for recipes.* The exports map named `dist/exports/*.d.ts`, and
+    the deploy never built them, so on the server every `beebox/...` import
+    in box code was untyped. `deploy/deploy.sh` now runs
+    `build:declarations`. UNVERIFIED on the server.
+  - *A watch over a `building` source does not run its command* unless
+    asked with `--dry-run`; it prints what the command would have received.
+    Before, the command ran on every scheduled run with only its notices
+    muted. The boxholder (2026-12-12): "running and being muted but doing
+    other things seems... peculiar. So yes, I'd change".
 
 ### Track G. Guidance, knowledge audits, and a build eval
 

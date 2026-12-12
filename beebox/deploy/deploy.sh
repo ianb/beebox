@@ -471,6 +471,13 @@ step "Building frontend..."
 # load. Building here keeps dist/ in lockstep with the source we rsync.
 step "Building CLI bundle (dist/cli.mjs + dist/cards)..."
 (cd "$CHECKOUT/beebox" && node src/scripts/build-cli/build/bundle.ts >/dev/null)
+# The type declarations the exports map names (dist/exports/*.d.ts and what
+# they import). Nothing at run time reads them; a box's own `tsc` does, to
+# check a schema, a trick or a source recipe against `beebox/cards`,
+# `beebox/schema` and `beebox/sources`. Without them every such import is
+# untyped on the server.
+step "Building type declarations for box code (dist/**/*.d.ts)..."
+(cd "$CHECKOUT/beebox" && pnpm --silent build:declarations)
 # box-docs/ (the engine's reference docs, gitignored) rides along in the rsync
 # the same way dist/ does. Any bbx engine activity on the server would rewrite it,
 # the per-box docs refresh below runs once per box, so build it once here

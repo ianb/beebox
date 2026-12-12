@@ -28,6 +28,7 @@ import type { BrowserPaths } from "../paths.js";
 import { READ_REQUEST, readerEnv, readPage, type ReadRequest } from "../reader.js";
 import { ensureBoxSession, SESSION_PROBLEM_PREFIX } from "../session.js";
 import { agentBrowserBinary } from "./agent-browser.js";
+import { settleReader } from "./reader-settle.js";
 
 /** Each of stdout and stderr is kept up to this many bytes. */
 const OUTPUT_CAP_BYTES = 2 * 1024 * 1024;
@@ -175,9 +176,17 @@ function pageReader(input: CommandServerInput, stopped: () => boolean): (request
       // The host is stopping, or the caller has already given up: do not launch the reader for it.
       if (stopped()) return refused("page read: the browser host is stopping");
       if (Date.now() - asked > READ_QUEUE_LIMIT_MS) return refused("page read: other reads were ahead of this one for too long; run it again");
-      const page = await readPage((args, opts) => runCommand({ env, cwd: input.cwd, args, ...opts }, () => {
-        // Not killed with the connection: see above.
-      }), request);
+      // A reader the last read could not stop is tried again here; while it runs, no read starts.
+      await settleReader(input.paths);
+      let page;
+      try {
+        page = await readPage((args, opts) => runCommand({ env, cwd: input.cwd, args, ...opts }, () => {
+          // Not killed with the connection: see above.
+        }), request);
+      } finally {
+        // `close` answers before the browser has exited; the next read must not meet it.
+        await settleReader(input.paths);
+      }
       return { exitCode: 0, stdout: JSON.stringify(page), stderr: "" };
     });
     previous = result.catch(() => null);

@@ -42,6 +42,7 @@ import { typecheckViews } from "./typecheck.js";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
 import { buildScriptEnv } from "../../../core/script-env/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
+import { exitAfterOutput } from "../../lib/exit-after-output.js";
 import { mergeAdvice, type ViewAdvice } from "../../../core/views/advice/core.js";
 import { spawnAdvise, viewAdviseCommand, type AdviceOutcome, type AdviseRunner } from "./advise.js";
 
@@ -371,9 +372,7 @@ const viewRenderOneCommand = new Command("render-one")
         await (await import("esbuild")).stop();
         // A view can leave a timer running after unmount; exit rather than
         // wait for it, once both streams have flushed.
-        await new Promise<void>((resolve) => { process.stdout.write("", () => { resolve(); }); });
-        await new Promise<void>((resolve) => { process.stderr.write("", () => { resolve(); }); });
-        process.exit();
+        await exitAfterOutput();
       }
     }
   );

@@ -11,6 +11,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { z } from "zod";
+import { getBoxTimeISO } from "../../../lib/time.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import type { RecipeRequest } from "../recipe.js";
 import { runDefinition, type SourceDefinition } from "./core.js";
@@ -30,20 +31,23 @@ export const TrickInputSchema = z.object({
   known: z.record(z.string(), z.string().nullable()),
   http: z.record(z.string(), z.object({ etag: z.string().optional(), lastModified: z.string().optional() })),
   filesDir: z.string(),
+  now: z.string(),
   fixtureDir: z.string().optional(),
 });
 export type TrickInput = z.infer<typeof TrickInputSchema>;
 
 async function byHandInput(argv: readonly string[]): Promise<TrickInput> {
   const params: unknown = argv[2] === undefined ? {} : JSON.parse(argv[2]);
+  const boxRoot = process.env["BBX_BOX_ROOT"] ?? process.cwd();
   return TrickInputSchema.parse({
-    boxRoot: process.env["BBX_BOX_ROOT"] ?? process.cwd(),
+    boxRoot,
     source: "(by hand)",
     recipe: process.env["BBX_TRICK_NAME"] ?? "(trick)",
     params,
     known: {},
     http: {},
     filesDir: await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-files-")),
+    now: getBoxTimeISO(boxRoot),
   });
 }
 
