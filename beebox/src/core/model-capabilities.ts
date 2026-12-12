@@ -17,7 +17,7 @@
  *   `voxtral-diarized` never route through OpenRouter
  *   (`hqRoutesThroughOpenRouter`) and need `mistral` alone. `mai` /
  *   `mai-diarized` (`isMaiHqService`) have no direct arm at all and need
- *   `openrouter` alone.
+ *   `openrouter` alone. `gemini` goes direct only and needs `gemini` alone.
  * - `tts/resolve.ts`'s `resolveTtsService`: `openai` needs `openai-thinking`
  *   alone (no OpenRouter fallback — no OpenAI speech model exists there);
  *   `gemini` needs `gemini` alone (OpenRouter serves the model but cannot
@@ -79,6 +79,7 @@ export async function serviceCapabilities(boxRoot: string): Promise<ServiceCapab
     "voxtral-diarized": voxtralFamily,
     mai: maiFamily,
     "mai-diarized": maiFamily,
+    gemini: capability(hasGemini, ["gemini"]),
   };
   // `Record<HqTranscriptionService, ServiceCapability>` above already forces
   // every member of HQ_TRANSCRIPTION_SERVICES to have an entry at compile

@@ -210,7 +210,7 @@ export const retranscribeCommand = new Command("retranscribe")
   .option("--file <path>", "Transcribe this audio file instead of fetching a voice message")
   .option("--message <id>", "The message-id (read off message-id=\"…\" on the <speech> wrapper of the message you mean) to fetch the recording for — required unless --file is given")
   .option("--timeout <seconds>", "How long to wait for a browser tab to answer (default 10)")
-  .option("--timestamps", "Request word-level timing and write it to a `<audio>.words.json` sidecar (voxtral/whisper/deepgram only)")
+  .option("--timestamps", "Request word-level timing and write it to a `<audio>.words.json` sidecar (voxtral/whisper/deepgram/mai/gemini only)")
   .action(async (options: RetranscribeOptions) => {
     const label = "bbx chat retranscribe";
     let service: HqTranscriptionService | undefined;

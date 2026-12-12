@@ -41,10 +41,12 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
     ["audio questions", hasGemini],
   ];
   const lines: string[] = [];
-  // Three different truths about HQ transcription, and conflating them would
-  // mislead: MAI runs ONLY on OpenRouter, Voxtral runs only on Mistral, and the
-  // Whisper family genuinely falls back.
-  if (isMaiHqService(hqService)) {
+  // Four different truths about HQ transcription, and conflating them would
+  // mislead: MAI runs ONLY on OpenRouter, Voxtral only on Mistral, Gemini only
+  // on its own key, and the Whisper family genuinely falls back.
+  if (hqService === "gemini") {
+    lines.push(`HQ transcription (${hqService}) → Gemini only; OpenRouter does not stand in`);
+  } else if (isMaiHqService(hqService)) {
     lines.push(`HQ transcription (${hqService}) → OpenRouter only; MAI is reachable no other way`);
   } else if (hqRoutesThroughOpenRouter(hqService)) {
     routes.push([`HQ transcription (${hqService})`, await hasServerKey(boxRoot, OPENAI_THINKING_SECRET_NAME)]);
@@ -86,6 +88,16 @@ export async function modelRoutesCheck(boxRoot: string): Promise<HealthCheck[]> 
  */
 export async function geminiKeyCheck(boxRoot: string): Promise<HealthCheck> {
   const direct = await hasServerKey(boxRoot, GEMINI_SECRET_NAME);
+  if (!direct && (await loadTranscriptionConfig(boxRoot)).hqService === "gemini") {
+    const speechToo = (await loadTtsConfig(boxRoot)).backend === "gemini" ? " (chat speech is set to Gemini too, and fails the same way)" : "";
+    return {
+      name: "gemini-api-key",
+      ok: false,
+      message: `HQ transcription service "gemini" but no Gemini key — every HQ pass will fail${speechToo}. Grant the "gemini" `
+        + "secret to this box, or choose a different HQ service; an OpenRouter key does not stand in",
+      severity: "warning",
+    };
+  }
   if (!direct && (await loadTtsConfig(boxRoot)).backend === "gemini") {
     return {
       name: "gemini-api-key",

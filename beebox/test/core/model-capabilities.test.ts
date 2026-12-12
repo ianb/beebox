@@ -125,6 +125,9 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
   const caps = await serviceCapabilities(box.root);
   t.check(caps.hq.mai.usable, true);
 
+  // OpenRouter does not stand in for Gemini transcription.
+  t.check(caps.hq.gemini.usable, false);
+
   t.check(caps.hq.whisper.usable, true);
 
   t.check(caps.tts.gemini.usable, false);
@@ -153,8 +156,8 @@ void test("MAI has no direct arm, and the Whisper family falls back to OpenRoute
 
 // ## A `gemini` grant is what reaches Gemini speech
 //
-// The Google AI Studio key alone makes Gemini speech usable. MAI stays unusable:
-// it runs only on OpenRouter.
+// The Google AI Studio key alone makes Gemini speech and Gemini transcription
+// usable. MAI stays unusable: it runs only on OpenRouter.
 void test("The Google AI Studio key alone makes Gemini speech usable.", async (t) => {
   t.teardown(async () => {
     try {
@@ -169,5 +172,8 @@ void test("The Google AI Studio key alone makes Gemini speech usable.", async (t
   await grantSecret({ slug: await boxSlug(box.root), name: "gemini", access: "server" });
 
   const caps = await serviceCapabilities(box.root);
-  t.check(`${String(caps.tts.gemini.usable)} ${String(caps.hq.mai.usable)}`, "true false");
+  t.check(
+    { ttsGemini: caps.tts.gemini.usable, hqGemini: caps.hq.gemini, mai: caps.hq.mai.usable },
+    { ttsGemini: true, hqGemini: { usable: true, needs: ["gemini"] }, mai: false },
+  );
 });

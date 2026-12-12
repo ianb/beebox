@@ -1,6 +1,6 @@
 ---
 title: "Simplify transcription choices: one cloud model for the after-the-fact pass, and only the choices that matter"
-workstream: unattached
+workstream: gemini-transcribe
 area: beebox
 labels: [voice, transcription, settings]
 filed-by: agent
@@ -72,3 +72,13 @@ announcement, the Vertex model page, and the Gemini API pricing page:
 
 Bears on two choices here: the HQ model (WebM accepted, no OpenRouter
 dependency, roughly twice the price) and the one cloud live-text service.
+
+**2026-12-12, landed in worktree `gemini-transcribe` (not yet merged):** the
+`gemini` HQ service, `gemini-transcribe-1` direct with the box's `gemini` key,
+added as one more option; defaults unchanged. Measured: WebM, Ogg, WAV, MP3, and
+M4A accepted as-is; 30 min of Opus answers in about 18 s, 60 min in 35 s; the
+documented 20 MB request cap was not enforced up to 80.5 MB. Pieces are 30-minute
+Ogg Opus. About $0.22 per audio hour measured with word timing. Diarization
+(`diarization_mode: "speaker"`) worked on a two-voice clip but is not wired.
+The live model is not added: its sessions end at 10 minutes. Details:
+`beebox/docs/implemented-plans/gemini-transcribe-hq.md`.
