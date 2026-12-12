@@ -282,6 +282,7 @@ What `ctx` gives a recipe:
 | `ctx.params` | The card's `params`, checked against the recipe's schema |
 | `ctx.fetch(url, opts)` | The answer: `ok`, `status`, `text`, `bytes`, `json()`, `headers`, `url` (after redirects), `unchanged`, or `failure` |
 | `ctx.known(id)`, `ctx.keep(id, target?)` | The stored fingerprint; "seen again, keep what is stored" |
+| `ctx.now` | The time of this run, ISO 8601. Use it for "today" (a URL that asks for events after today, an age in days), not `new Date()`: a fixture case states it |
 | `ctx.cursor`, `ctx.ok(records, { cursor })` | A short string the recipe hands to its own next run ("filed since 2026-12-01"). Ask for a little more than the cursor says: sites publish late |
 | `ctx.render(url, { waitFor?, accept? })` | The page after its scripts ran, in the same shape as a `ctx.fetch` answer (`text` is the HTML). Needs `uses: ["browser"]`. For a page whose content `ctx.fetch` does not return |
 | `ctx.saveFile(res.bytes, name)` | Stores a fetched file (an image, a PDF) under the store's `files/` and returns `{ name, hash }`; put that in the record's `files` list, not in `data` |
@@ -331,7 +332,7 @@ defineSource({
   schema?: string,                  // record schema name, when the card names none
   returns?: "recent" | "full-set",  // when the card names none
   params: ZodSchema,                // checked against the card's params
-  run(ctx): Promise<result>,
+  run(ctx): Promise<result>,   // ctx.params, ctx.now, ctx.cursor, ctx.fetch, ctx.render, ctx.known, ctx.keep, ctx.saveFile, ctx.warn
 });
 
 // A record the recipe returns
@@ -377,11 +378,27 @@ rendered page, record the HTML that `bbx source render` saved, with `file`), and
 list fails; a request the recipe makes any other way is not intercepted, so
 fetch only through `ctx.fetch`. A recorded response is `{ status?, headers?,
 body }` or `{ file: "page.html" }` (a file in the case directory).
-`expect.json` is `{ kind, ids?, known?, cursor? }`: the result kind, the
-record ids in the order returned, and, for a case about a later run, what
-the recipe is given as its stored ids (`known`: id to fingerprint) and its
-`cursor`. Keep a case for "an item left the list" and
-one for "the page changed".
+`expect.json` is `{ kind, ids?, known?, cursor?, now?, sameFingerprintsAs? }`:
+the result kind, the record ids in the order returned, and what the recipe
+is given: its stored ids (`known`: id to fingerprint) and its `cursor`, for
+a case about a later run, and `now`, the time it sees as `ctx.now`
+(`"2026-03-01T08:00:00Z"`). A recipe that puts today's date in a URL needs
+`now`, or its recorded URL matches on one day only. Keep a case for "an
+item left the list" and one for "the page changed".
+
+A fingerprint that moves when nothing real changed sends a false change to
+every watch. Find what moves on the page (a view counter, a rotating photo
+credit, "3 months ago", a copyright year) and leave it out of the
+fingerprint. Then prove it with two cases: record the page twice, some
+time apart, and give the second case `"sameFingerprintsAs": "<first
+case>"`. It fails when a record both cases return has a different
+fingerprint. To check against the live site, run `bbx source run <Name>
+--dry-run` some hours after a real run: it reads the site, stores nothing,
+and prints each change a real run would record, with `before` and `after`
+for a `changed` record. Do both before `bbx source start`.
+
+To typecheck a recipe, run `pnpm exec tsc --noEmit` in the box:
+`beebox/sources` and `beebox/schema` carry their types.
 
 Create the source, test, and run it once:
 

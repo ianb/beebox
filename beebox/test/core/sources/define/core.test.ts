@@ -30,7 +30,7 @@ void test("a recipe saves a fetched image and lists it on the record", async (t)
         return ctx.ok([{ id: "frame", data: { seen: true }, files: [file] }]);
       },
     },
-    { request: { boxRoot: "/nowhere", source: "Nest", recipe: "nest", params: { url: "https://camera.example/nest.jpg" }, known: {}, http: {}, filesDir }, transport },
+    { request: { boxRoot: "/nowhere", source: "Nest", recipe: "nest", params: { url: "https://camera.example/nest.jpg" }, known: {}, http: {}, now: "2026-03-01T08:00:00.000Z", filesDir }, transport },
   );
   const result = RunResultSchema.parse(run.result);
   const record = result.kind === "ok" ? result.records[0] : undefined;
@@ -56,7 +56,7 @@ void test("ctx.fetch names an ordinary browser unless the recipe sends its own u
         return ctx.ok([]);
       },
     },
-    { request: { boxRoot: "/nowhere", source: "Any", recipe: "any", params: {}, known: {}, http: {}, filesDir: "/nowhere/files" }, transport },
+    { request: { boxRoot: "/nowhere", source: "Any", recipe: "any", params: {}, known: {}, http: {}, now: "2026-03-01T08:00:00.000Z", filesDir: "/nowhere/files" }, transport },
   );
   t.check(sent, ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36", "garden-reader/1.0"]);
 });

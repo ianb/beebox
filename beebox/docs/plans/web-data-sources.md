@@ -1031,9 +1031,19 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
   - Guide: the Events Calendar API's paging, the trial rules for a
     scheduled watch over a `building` source, and `BBX_NOTIFY_DRY_RUN` as
     the test a command uses to skip its side effects.
-  - Not built, filed as issues: a compare-only run and fingerprint
-    assertions in fixtures, a fixed clock for fixture cases, and type
-    declarations for recipes.
+  - *The time of the run.* A recipe reads `ctx.now`; a fixture case states
+    it (`now` in `expect.json`), so a recipe that puts today's date in a
+    URL has a case that passes on any day.
+  - *Noise.* `sameFingerprintsAs: "<case>"` in `expect.json` fails when a
+    record both cases return has a different fingerprint. The compare-only
+    run already existed as `bbx source run <Name> --dry-run`, which prints
+    the changes a real run would record; the guide now names it for this.
+  - *Types for recipes.* The exports map named `dist/exports/*.d.ts`, and
+    the deploy never built them, so on the server every `beebox/...` import
+    in box code was untyped. `deploy/deploy.sh` now runs
+    `build:declarations`. UNVERIFIED on the server.
+  - Not built, filed as an issue: not running a watch's command in a
+    scheduled trial.
 
 ### Track G. Guidance, knowledge audits, and a build eval
 

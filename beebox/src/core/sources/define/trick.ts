@@ -30,6 +30,7 @@ export const TrickInputSchema = z.object({
   known: z.record(z.string(), z.string().nullable()),
   http: z.record(z.string(), z.object({ etag: z.string().optional(), lastModified: z.string().optional() })),
   filesDir: z.string(),
+  now: z.string(),
   fixtureDir: z.string().optional(),
 });
 export type TrickInput = z.infer<typeof TrickInputSchema>;
@@ -44,6 +45,7 @@ async function byHandInput(argv: readonly string[]): Promise<TrickInput> {
     known: {},
     http: {},
     filesDir: await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-files-")),
+    now: new Date().toISOString(),
   });
 }
 

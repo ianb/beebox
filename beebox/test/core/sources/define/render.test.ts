@@ -59,7 +59,7 @@ void test("Reader failures and HTTP statuses become the run failure kinds", asyn
   });
 });
 
-const request = { boxRoot: "/nowhere", source: "Classes", recipe: "classes", params: {}, known: {}, http: {}, filesDir: "/nowhere/files" };
+const request = { boxRoot: "/nowhere", source: "Classes", recipe: "classes", params: {}, known: {}, http: {}, now: "2026-03-01T08:00:00.000Z", filesDir: "/nowhere/files" };
 const noNetwork: Transport = () => Promise.reject(new Error("no network in this test"));
 
 void test("A recipe that declares the browser reads a rendered page", async (t) => {

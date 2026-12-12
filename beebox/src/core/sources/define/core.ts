@@ -27,6 +27,12 @@ export interface SourceContext<P> {
   params: P;
   /** What the previous successful run returned as its cursor. */
   cursor: string | undefined;
+  /**
+   * The time of this run, ISO 8601. Use it for "today" (a URL that asks for
+   * events after today, an age in days), not `new Date()`: a fixture case
+   * states this time, so the case asks for the same URL every day.
+   */
+  now: string;
   fetch(url: string, opts?: FetchOptions): Promise<FetchOutcome>;
   /**
    * The page after its scripts ran, read in the box's page reader (a browser
@@ -80,6 +86,7 @@ function contextFor<P>(request: RecipeRequest, { params, fetch, render }: { para
   const ctx: SourceContext<P> = {
     params,
     cursor: request.cursor,
+    now: request.now,
     fetch,
     render,
     known: (id) => (Object.hasOwn(request.known, id) ? request.known[id] : undefined),

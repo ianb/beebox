@@ -4,7 +4,8 @@
  * A trick recipe keeps fixture cases in `fixtures/<case>/` beside its
  * `index.ts`: `responses.json` maps each URL the recipe fetches to a recorded
  * response, and `expect.json` gives the result kind and record ids the recipe
- * must produce. Nothing is stored and the site is never reached: a URL the
+ * must produce, what the recipe is given (stored ids, cursor, the time), and
+ * optionally another case whose fingerprints it must match. Nothing is stored and the site is never reached: a URL the
  * case does not list fails the fetch. See plan:web-data-sources (Track C).
  */
 
@@ -14,7 +15,7 @@ import * as path from "node:path";
 import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.js";
 import { ExpectSchema, type FixtureExpect } from "../../../core/sources/define/fixtures.js";
 import { builtinRecipe } from "../../../core/sources/recipes.js";
-import { RunResultSchema } from "../../../core/sources/result.js";
+import { isKeep, RunResultSchema, type RunResult } from "../../../core/sources/result.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { trickEntryPoint } from "../../../core/sources/trick-path.js";
 import { launchTrick } from "./recipe-launch.js";
@@ -27,28 +28,72 @@ interface CaseInput {
   caseDir: string;
 }
 
-/** Null when the case passes; else what differed. */
-async function runCase({ boxRoot, source, recipe, params, caseDir }: CaseInput): Promise<string | null> {
-  let expect: FixtureExpect;
-  try {
-    expect = ExpectSchema.parse(JSON.parse(await fs.readFile(path.join(caseDir, "expect.json"), "utf8")));
-  } catch (e) {
-    return `expect.json is missing or invalid: ${errorMessage(e)}`;
+/** A fixture case that cannot be judged: its `expect.json` or the recipe's result is not readable. */
+class CaseError extends Error {
+  constructor(readonly problem: { in: "expect" | "result"; detail: string }) {
+    super(problem.in === "expect" ? `expect.json is missing or invalid: ${problem.detail}` : `the result is invalid: ${problem.detail}`);
+    this.name = "CaseError";
   }
+}
+
+async function readExpect(caseDir: string): Promise<FixtureExpect> {
+  try {
+    return ExpectSchema.parse(JSON.parse(await fs.readFile(path.join(caseDir, "expect.json"), "utf8")));
+  } catch (e) {
+    throw new CaseError({ in: "expect", detail: errorMessage(e) });
+  }
+}
+
+/** Run the recipe for one case with what its `expect.json` gives it. */
+async function caseResult({ boxRoot, source, recipe, params, caseDir }: CaseInput, expect: FixtureExpect): Promise<RunResult> {
   const filesDir = await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-test-"));
   try {
-    const request = { boxRoot, source, recipe, params, known: expect.known ?? {}, http: {}, filesDir, ...(expect.cursor === undefined ? {} : { cursor: expect.cursor }) };
+    const request = { boxRoot, source, recipe, params, known: expect.known ?? {}, http: {}, filesDir, now: expect.now ?? new Date().toISOString(), ...(expect.cursor === undefined ? {} : { cursor: expect.cursor }) };
     const run = await launchTrick(request, caseDir);
     const result = RunResultSchema.safeParse(run.result);
-    if (!result.success) return `the result is invalid: ${result.error.message}`;
-    if (result.data.kind !== expect.kind) return `kind is ${result.data.kind}, expected ${expect.kind}`;
-    if (result.data.kind !== "ok" || expect.ids === undefined) return null;
-    const ids = result.data.records.map((record) => record.id);
-    return JSON.stringify(ids) === JSON.stringify(expect.ids) ? null : `ids are ${JSON.stringify(ids)}, expected ${JSON.stringify(expect.ids)}`;
-  } catch (e) {
-    return errorMessage(e);
+    if (!result.success) throw new CaseError({ in: "result", detail: result.error.message });
+    return result.data;
   } finally {
     await fs.rm(filesDir, { recursive: true, force: true });
+  }
+}
+
+/** Each returned record's fingerprint by id; a `keep` has the fingerprint the case gave as stored. */
+function fingerprints(result: RunResult, expect: FixtureExpect): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  if (result.kind !== "ok") return out;
+  for (const record of result.records) out.set(record.id, isKeep(record) ? (expect.known?.[record.id] ?? null) : (record.fingerprint ?? null));
+  return out;
+}
+
+/** Null when the two cases agree on every id both return; else the first difference. */
+async function fingerprintProblem(input: CaseInput, { result, expect, other }: { result: RunResult; expect: FixtureExpect; other: string }): Promise<string | null> {
+  const otherDir = path.join(path.dirname(input.caseDir), other);
+  const otherExpect = await readExpect(otherDir);
+  const theirs = fingerprints(await caseResult({ ...input, caseDir: otherDir }, otherExpect), otherExpect);
+  const ours = fingerprints(result, expect);
+  const shared = [...ours.keys()].filter((id) => theirs.has(id));
+  if (shared.length === 0) return `no record id is in both this case and "${other}", so no fingerprint was compared`;
+  for (const id of shared) {
+    const [mine, their] = [ours.get(id), theirs.get(id)];
+    if (mine === null || their === null) return `record ${id} has no fingerprint to compare with "${other}"`;
+    if (mine !== their) return `record ${id} has fingerprint ${String(mine)}, and ${String(their)} in "${other}"`;
+  }
+  return null;
+}
+
+/** Null when the case passes; else what differed. */
+async function runCase(input: CaseInput): Promise<string | null> {
+  try {
+    const expect = await readExpect(input.caseDir);
+    const result = await caseResult(input, expect);
+    if (result.kind !== expect.kind) return `kind is ${result.kind}, expected ${expect.kind}`;
+    if (result.kind !== "ok") return null;
+    const ids = result.records.map((record) => record.id);
+    if (expect.ids !== undefined && JSON.stringify(ids) !== JSON.stringify(expect.ids)) return `ids are ${JSON.stringify(ids)}, expected ${JSON.stringify(expect.ids)}`;
+    return expect.sameFingerprintsAs === undefined ? null : await fingerprintProblem(input, { result, expect, other: expect.sameFingerprintsAs });
+  } catch (e) {
+    return errorMessage(e);
   }
 }
 

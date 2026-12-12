@@ -18,7 +18,7 @@ import { RunResultSchema } from "../../../../src/core/sources/result.js";
 const fixture = (name: string) => fs.readFile(new URL(`../../../fixtures/sources/feed/${name}`, import.meta.url), "utf8");
 const URL_ = "https://garden.example/feed.xml";
 
-const request = (http: RecipeRequest["http"]): RecipeRequest => ({ boxRoot: "/nowhere", source: "Garden", recipe: "feed", params: { url: URL_ }, known: {}, http, filesDir: "/nowhere/files" });
+const request = (http: RecipeRequest["http"]): RecipeRequest => ({ boxRoot: "/nowhere", source: "Garden", recipe: "feed", params: { url: URL_ }, known: {}, http, now: "2026-03-01T08:00:00.000Z", filesDir: "/nowhere/files" });
 
 /** Run the feed recipe against one canned response. */
 async function run(response: () => Response, http?: RecipeRequest["http"]) {

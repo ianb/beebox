@@ -10,16 +10,16 @@ discovered-in: worktree-web-data-sources
 
 `bbx source changes <Name> | wc -c` delivered fewer bytes than the same
 command into a file: `process.exit` drops what a pipe has not yet taken.
-`beebox/src/cli/commands/source/command.ts` now waits for
-`stream.writableLength` to reach 0 before it exits
-(`beebox/test/cli/commands/source/changes.pipe.e2e.test.ts`).
 
-Other commands exit the same way and were not changed. One of them,
-`beebox/src/cli/commands/view/command.ts`, waits with
-`process.stdout.write("", callback)`. In the source command that form did
-not wait: the test above failed with it.
+`beebox/src/cli/lib/exit-after-output.ts` waits for each stream's
+`writableLength` to reach 0 before it exits. `bbx source` and `bbx view`
+use it (`beebox/test/cli/commands/source/changes.pipe.e2e.test.ts`). A
+write callback on an empty write does not wait: the test failed with that
+form.
 
-## What to do
+## What is left
 
-Put the wait in one helper that every command's exit uses, and replace the
-empty-write form.
+About 70 other files under `beebox/src/cli/` call `process.exit` after
+printing. A command whose output can pass a pipe's buffer (64 KB) can be
+cut the same way: `bbx query`, `bbx search`, `bbx show` and other commands
+that print many cards are the ones to check first.

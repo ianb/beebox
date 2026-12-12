@@ -26,6 +26,8 @@ export interface RecipeRequest {
   http: HttpCache;
   /** Where `saveFile` writes fetched files, by content hash. */
   filesDir: string;
+  /** The time of the run, ISO 8601: the box's clock, or the time a fixture case states. */
+  now: string;
 }
 
 export interface RecipeRun {
