@@ -66,7 +66,7 @@ bbx source start Garden-notes   # it works: from now it is live
 
 A new source is marked `operating: building`. While it is building it runs
 and stores records, but nobody is told anything: a failing run sends no
-notice and starts no repair, and a watch over it runs in dry-run mode.
+notice and starts no repair, and a watch over it does not run its command.
 That is the state to make mistakes in. `bbx source start <Name>` ends it:
 failures then get their response, watches send for real, and a watch
 passes no change made before the start. A source left building is never
@@ -490,14 +490,15 @@ sending nothing, and does not move the watch's position. When no change is
 waiting it uses the latest matching change, or a stored record as a sample
 `added` change.
 
-A scheduled watch over a `building` source is a trial too, without the
-flag and without the sample: it passes the changes that are waiting,
-`bbx notify` prints, and the position is not kept, so the next run passes
-the same changes again. Anything else the command does (writing a card or a
-calendar file, starting an agent) happens on every run. In a trial the
-command's environment has `BBX_NOTIFY_DRY_RUN=1`: a command that writes a
-card or starts an agent tests it and prints what it would do. Then the
-source can stay `building` for days while its schedule runs.
+With `--dry-run`, anything else the command does (writing a card or a
+calendar file, starting an agent) still happens. The command's environment
+has `BBX_NOTIFY_DRY_RUN=1` for a command that wants to hold those back.
+
+A scheduled watch over a `building` source does not run its command. It
+prints the changes (or due records) the command would have received, and
+keeps no position, so a source can stay `building` for days while its
+schedules run. `--dry-run` is the only way a command runs before
+`bbx source start`.
 
 A scheduled script that is not `bbx source watch` or `bbx source due` (a
 trick that reads `bbx source records`) is not covered by this. Try it as

@@ -16,7 +16,7 @@
  * See plan:web-data-sources (Track C, clock watches).
  */
 
-import { isTrial, trialNotice, watchEnv } from "./trial.js";
+import { isHeld, isTrial, reportHeld, TRIAL_NOTICE, watchEnv } from "./trial.js";
 import { createHash } from "node:crypto";
 import { boxLocalDay } from "../../../core/box/local-day.js";
 import { MEMORY_ENV } from "../../../core/schedule/memory.js";
@@ -126,8 +126,8 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
       return INCONCLUSIVE_EXIT_CODE;
     }
   }
-  const trial = isTrial(source, options.dryRun);
-  if (trial) console.error(trialNotice(source, options.dryRun));
+  const trial = isTrial(options.dryRun);
+  if (trial) console.error(TRIAL_NOTICE);
   const childEnv = watchEnv(env, { trial, state });
   const marks = await readMarks(source.paths.marks);
   const dismissed = new Set([...marks].filter(([, list]) => list.includes("dismissed")).map(([id]) => id));
@@ -144,6 +144,10 @@ export async function runSourceDue(boxRoot: string, { name, command, options, en
   const delivered = new Set((env[MEMORY_ENV.carryIn] ?? "").split("\n").filter((key) => key !== ""));
   // Keep only pairs still in the window, so the carry does not grow.
   const kept = due.filter((d) => delivered.has(d.key)).map((d) => d.key);
+  if (isHeld(source, options.dryRun)) {
+    reportHeld(source, due.filter((d) => !delivered.has(d.key)).map((d) => d.record));
+    return nothingToDo(env, options.orSkip === true);
+  }
   let failed = 0;
   let handed = 0;
   for (const { record, key } of due) {

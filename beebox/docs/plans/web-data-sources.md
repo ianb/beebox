@@ -1028,9 +1028,7 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     send a plain one for those.
   - `bbx source` commands wait for stdout to empty before they exit: a long
     `bbx source changes` into a pipe was cut in the middle of a line.
-  - Guide: the Events Calendar API's paging, the trial rules for a
-    scheduled watch over a `building` source, and `BBX_NOTIFY_DRY_RUN` as
-    the test a command uses to skip its side effects.
+  - Guide: the Events Calendar API's paging.
   - *The time of the run.* A recipe reads `ctx.now`; a fixture case states
     it (`now` in `expect.json`), so a recipe that puts today's date in a
     URL has a case that passes on any day.
@@ -1042,8 +1040,11 @@ disabled, store kept); a partial run (result `ok`, coverage per target).
     the deploy never built them, so on the server every `beebox/...` import
     in box code was untyped. `deploy/deploy.sh` now runs
     `build:declarations`. UNVERIFIED on the server.
-  - Not built, filed as an issue: not running a watch's command in a
-    scheduled trial.
+  - *A watch over a `building` source does not run its command* unless
+    asked with `--dry-run`; it prints what the command would have received.
+    Before, the command ran on every scheduled run with only its notices
+    muted. The boxholder (2026-12-12): "running and being muted but doing
+    other things seems... peculiar. So yes, I'd change".
 
 ### Track G. Guidance, knowledge audits, and a build eval
 

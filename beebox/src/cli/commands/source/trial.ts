@@ -1,8 +1,12 @@
 /**
- * Trying a watch without telling anyone: `--dry-run`, and every watch over a
- * source that is still marked `building`. The command runs for real, with
- * `BBX_NOTIFY_DRY_RUN=1` so `bbx notify` prints its notice and sends
- * nothing, and the watch's position is not kept. See plan:web-data-sources.
+ * Trying a watch without telling anyone: `--dry-run`. The command runs for
+ * real, with `BBX_NOTIFY_DRY_RUN=1` so `bbx notify` prints its notice and
+ * sends nothing, and the watch's position is not kept.
+ *
+ * A watch over a source still marked `building`, run without the flag (its
+ * schedule), is held: the command is not run at all, and the watch prints
+ * what it would have passed. A command can write a card or start an agent,
+ * and a trial that nobody asked for must do neither. See plan:web-data-sources.
  */
 
 import { MEMORY_ENV } from "../../../core/schedule/memory.js";
@@ -12,14 +16,22 @@ import { readChanges } from "../../../core/sources/store/core.js";
 
 export const NOTIFY_DRY_RUN_ENV = "BBX_NOTIFY_DRY_RUN";
 
-/** True when this watch run must reach no one: asked for, or the source is still being built. */
-export function isTrial(source: DeclaredSource, dryRun: boolean | undefined): boolean {
-  return dryRun === true || source.status === "building";
+/** True when the command runs with notices printed and no position kept: `--dry-run`. */
+export function isTrial(dryRun: boolean | undefined): boolean {
+  return dryRun === true;
 }
 
-export function trialNotice(source: DeclaredSource, dryRun: boolean | undefined): string {
-  const why = dryRun === true ? "dry run" : `source ${source.name} is still marked building (bbx source start ${source.name} when it works)`;
-  return `${why}: notices are printed, not sent, and this watch's position is not kept; anything else the command does still happens`;
+export const TRIAL_NOTICE = "dry run: notices are printed, not sent, and this watch's position is not kept; anything else the command does still happens";
+
+/** True when the command must not run: the source is still being built and nobody asked for a try. */
+export function isHeld(source: DeclaredSource, dryRun: boolean | undefined): boolean {
+  return dryRun !== true && source.status === "building";
+}
+
+/** Say what a held watch would have passed. The lines go to stdout, as the command would have received them. */
+export function reportHeld(source: DeclaredSource, lines: readonly unknown[]): void {
+  console.error(`source ${source.name} is still marked building: the command was not run and this watch's position is not kept. It would have received ${String(lines.length)} ${lines.length === 1 ? "line" : "lines"}. Try the command with --dry-run; bbx source start ${source.name} when it works.`);
+  for (const line of lines) console.log(JSON.stringify(line));
 }
 
 /** What the command may know about the source: its latest result and when it last read. */

@@ -38,7 +38,7 @@ import { errnoCode } from "../../../shared/error-guards.js";
 import { reportRunSummary } from "../../../core/schedule/summary.js";
 import { loadSource, SourceNotFoundError, type DeclaredSource } from "../../../core/sources/declare.js";
 import { getBoxTimeISO } from "../../../lib/time.js";
-import { isTrial, somethingToTry, trialNotice, watchEnv } from "./trial.js";
+import { isHeld, isTrial, reportHeld, somethingToTry, TRIAL_NOTICE, watchEnv } from "./trial.js";
 import type { Change } from "../../../core/sources/state.js";
 import { loadStore, readChanges } from "../../../core/sources/store/core.js";
 import { isRecord } from "../../../shared/is-record.js";
@@ -151,6 +151,29 @@ function filterOf(options: SourceWatchOptions): ((change: Change) => boolean) | 
   return (change) => (kinds.length === 0 || kinds.includes(change.kind)) && (matchers.length === 0 || matchers.some((matches) => matches(change)));
 }
 
+interface Undelivered {
+  /** The source is still being built and nobody asked for a try. */
+  held: boolean;
+  source: DeclaredSource;
+  lines: Change[];
+  env: NodeJS.ProcessEnv;
+  childEnv: NodeJS.ProcessEnv;
+  last: number;
+  orSkip: boolean;
+}
+
+/**
+ * The exit code when the command is not to be run, else null. Held: the
+ * lines are printed and the position stays. Nothing waiting: the position
+ * moves to the end.
+ */
+async function undelivered({ held, source, lines, env, childEnv, last, orSkip }: Undelivered): Promise<number | null> {
+  if (!held && lines.length > 0) return null;
+  if (held) reportHeld(source, lines);
+  else await savePosition(childEnv, last);
+  return nothingToDo(env, orSkip);
+}
+
 export async function runSourceWatch(boxRoot: string, { name, command, options, env }: SourceWatchInput): Promise<number> {
   const filter = filterOf(options);
   if (typeof filter === "string" || command.length === 0) {
@@ -175,13 +198,13 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
   const state = await loadStore(storeDir);
   const end = state.meta.nextSeq - 1;
   const orSkip = options.orSkip === true;
-  const trial = isTrial(source, options.dryRun);
+  const trial = isTrial(options.dryRun);
   const after = options.after === undefined ? null : parsePosition(options.after);
   if (options.after !== undefined && (after === null || options.dryRun !== true)) {
     console.error("Error: --after <seq> takes a sequence number, with --dry-run");
     return 2;
   }
-  if (trial) console.error(trialNotice(source, options.dryRun));
+  if (trial) console.error(TRIAL_NOTICE);
   const childEnv = watchEnv(env, { trial, state });
   const first = position === null && after === null;
   const start = after ?? position ?? (await firstPosition(boxRoot, { env, storeDir, end, activeSince: source.fields["active-since"] }));
@@ -196,10 +219,8 @@ export async function runSourceWatch(boxRoot: string, { name, command, options, 
   const last = Math.max(start, end, ...changes.map((c) => c.seq));
   // With nothing waiting, a dry run still has something to try the command on.
   const lines = waiting.length === 0 && options.dryRun === true ? await somethingToTry(state, { storeDir, filter, now: getBoxTimeISO(boxRoot) }) : waiting;
-  if (lines.length === 0) {
-    await savePosition(childEnv, last);
-    return nothingToDo(env, orSkip);
-  }
+  const notRun = await undelivered({ held: isHeld(source, options.dryRun), source, lines, env, childEnv, last, orSkip });
+  if (notRun !== null) return notRun;
   const delivery = { command, lines, env: childEnv, last };
   return options.each === true ? deliverEach(delivery) : deliverAll(delivery);
 }
