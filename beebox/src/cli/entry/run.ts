@@ -12,6 +12,7 @@
 import "./bootstrap.js";
 
 import { installBoxAdmission } from "../lib/box-admission.js";
+import { blockingOutput } from "../lib/exit-after-output.js";
 import { BoxMaintenanceError } from "../../lib/box-maintenance-error.js";
 import { loadEnv, cliEnvSchema } from "../../lib/env.js";
 import { migrateUserState } from "../../lib/state-migration.js";
@@ -21,6 +22,9 @@ import { rewriteLegacyHandoff, legacyHandoffNotice } from "./legacy-argv.js";
 import { loadCommands } from "./load-commands.js";
 import { selectVerb, surfaceKeys } from "./select-verb.js";
 import { SURFACE } from "./surface-data.js";
+
+// Before any command prints: a command that exits straight after printing loses nothing in a pipe.
+blockingOutput();
 
 // Validate the environment before any command runs (Track D.8). The CLI
 // schema is permissive (every field optional) — this only rejects a genuinely

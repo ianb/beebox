@@ -8,6 +8,22 @@
  */
 
 import { errnoCode } from "../../shared/error-guards.js";
+import { isRecord } from "../../shared/is-record.js";
+
+/**
+ * Make writes to stdout and stderr finish before they return, for every
+ * command: called once at the CLI's entry. Most commands end with
+ * `process.exit` straight after printing, and with ordinary (queued) writes
+ * to a pipe that dropped everything past the pipe's 64 KB buffer. Node has
+ * no public switch for this; the stream's handle has `setBlocking`.
+ */
+export function blockingOutput(): void {
+  for (const stream of [process.stdout, process.stderr]) {
+    const handle: unknown = Reflect.get(stream, "_handle");
+    const setBlocking: unknown = isRecord(handle) ? handle["setBlocking"] : undefined;
+    if (typeof setBlocking === "function") Reflect.apply(setBlocking, handle, [true]);
+  }
+}
 
 const pending = (stream: NodeJS.WriteStream): boolean => stream.writableLength > 0 && !stream.destroyed;
 
