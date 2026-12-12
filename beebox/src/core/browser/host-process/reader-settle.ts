@@ -13,7 +13,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { errnoCode } from "../../../shared/error-guards.js";
-import { READER_SESSION, type BrowserPaths } from "../paths.js";
+import { BOX_BROWSER_SESSION, READER_SESSION, type BrowserPaths } from "../paths.js";
 import { pidsNaming, processTable, signalPids } from "./processes.js";
 
 /** How long a closing daemon and its Chrome get to exit by themselves. */
@@ -44,7 +44,7 @@ export class ReaderStuckError extends Error {
  * no running agent-browser. The command is checked because a pid file left
  * by a crash can name a pid the system has since given to another process.
  */
-async function daemonPid(pidFile: string): Promise<number | null> {
+async function daemonPid(pidFile: string, notPid: number | null): Promise<number | null> {
   let text: string;
   try {
     text = await fs.readFile(pidFile, "utf8");
@@ -53,7 +53,7 @@ async function daemonPid(pidFile: string): Promise<number | null> {
     throw e;
   }
   const pid = Number(text.trim());
-  if (!Number.isInteger(pid) || pid <= 1 || !isAlive(pid)) return null;
+  if (!Number.isInteger(pid) || pid <= 1 || pid === notPid || !isAlive(pid)) return null;
   return (await processTable()).some((row) => row.pid === pid && row.command.includes("agent-browser")) ? pid : null;
 }
 
@@ -69,10 +69,12 @@ async function waitUntil(done: () => Promise<boolean>, timeoutMs: number): Promi
 /** Resolves once no reader daemon and no reader Chrome is running and the profile is unlocked. Throws `ReaderStuckError` when one outlives a kill. */
 export async function settleReader(paths: BrowserPaths): Promise<void> {
   const pidFile = path.join(paths.readerSocketDir, `${READER_SESSION}.pid`);
+  // Never the box browser's own daemon, whatever a stale reader pid file says.
+  const boxDaemon = await daemonPid(path.join(paths.socketDir, `${BOX_BROWSER_SESSION}.pid`), null);
   const holders = async (): Promise<number[]> => pidsNaming(await processTable(), paths.readerProfile);
-  const exited = await waitUntil(async () => (await daemonPid(pidFile)) === null && (await holders()).length === 0, EXIT_GRACE_MS);
+  const exited = await waitUntil(async () => (await daemonPid(pidFile, boxDaemon)) === null && (await holders()).length === 0, EXIT_GRACE_MS);
   const running = async (): Promise<number[]> => {
-    const daemon = await daemonPid(pidFile);
+    const daemon = await daemonPid(pidFile, boxDaemon);
     return [...(daemon === null ? [] : [daemon]), ...(await holders())];
   };
   if (!exited) {

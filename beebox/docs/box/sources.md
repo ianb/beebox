@@ -249,8 +249,9 @@ Rules for a recipe:
   own total, a field every item had is empty everywhere. Do not return
   those records, and do not return an empty list. Return
   `{ kind: "needs-review", detail: "…" }` for the source, or for that target
-  in `coverage`. The stored records stand, nothing is marked gone, and an
-  agent is woken to look (see "When a source fails"). Write the `detail`
+  in `coverage`. The stored records stand and nothing is marked gone. For a
+  source that is started, an agent is woken to look, unless the card's
+  `responses` says otherwise (see "When a source fails"). Write the `detail`
   for that agent: what you expected and what you got. Compare against a
   count the site states, or against the last read's count, which the recipe
   keeps for itself in its `cursor`.
@@ -382,7 +383,7 @@ body }` or `{ file: "page.html" }` (a file in the case directory).
 the result kind, the record ids in the order returned, and what the recipe
 is given: its stored ids (`known`: id to fingerprint) and its `cursor`, for
 a case about a later run, and `now`, the time it sees as `ctx.now`
-(`"2026-03-01T08:00:00Z"`). A recipe that puts today's date in a URL needs
+(`"2026-03-01T08:00:00Z"`; without it, the box's clock). A recipe that puts today's date in a URL needs
 `now`, or its recorded URL matches on one day only. Keep a case for "an
 item left the list" and one for "the page changed".
 
@@ -393,9 +394,11 @@ fingerprint. Then prove it with two cases: record the page twice, some
 time apart, and give the second case `"sameFingerprintsAs": "<first
 case>"`. It fails when a record both cases return has a different
 fingerprint. To check against the live site, run `bbx source run <Name>
---dry-run` some hours after a real run: it reads the site, stores nothing,
-and prints each change a real run would record, with `before` and `after`
-for a `changed` record. Do both before `bbx source start`.
+--dry-run` some hours after a real run: it reads the site afresh (it sends
+no remembered validators, so the site does not answer "unchanged"),
+compares what it read with the stored records, saves nothing, and prints
+each difference as a change, with `before` and `after` for a `changed`
+record. Do both before `bbx source start`.
 
 To typecheck a recipe, run `pnpm exec tsc --noEmit` in the box:
 `beebox/sources` and `beebox/schema` carry their types.

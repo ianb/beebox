@@ -176,6 +176,8 @@ function pageReader(input: CommandServerInput, stopped: () => boolean): (request
       // The host is stopping, or the caller has already given up: do not launch the reader for it.
       if (stopped()) return refused("page read: the browser host is stopping");
       if (Date.now() - asked > READ_QUEUE_LIMIT_MS) return refused("page read: other reads were ahead of this one for too long; run it again");
+      // A reader the last read could not stop is tried again here; while it runs, no read starts.
+      await settleReader(input.paths);
       let page;
       try {
         page = await readPage((args, opts) => runCommand({ env, cwd: input.cwd, args, ...opts }, () => {

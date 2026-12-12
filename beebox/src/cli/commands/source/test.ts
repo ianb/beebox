@@ -16,6 +16,7 @@ import { loadSource, SourceNotFoundError } from "../../../core/sources/declare.j
 import { ExpectSchema, type FixtureExpect } from "../../../core/sources/define/fixtures.js";
 import { builtinRecipe } from "../../../core/sources/recipes.js";
 import { isKeep, RunResultSchema, type RunResult } from "../../../core/sources/result.js";
+import { getBoxTimeISO } from "../../../lib/time.js";
 import { errnoCode, errorMessage } from "../../../shared/error-guards.js";
 import { trickEntryPoint } from "../../../core/sources/trick-path.js";
 import { launchTrick } from "./recipe-launch.js";
@@ -48,7 +49,7 @@ async function readExpect(caseDir: string): Promise<FixtureExpect> {
 async function caseResult({ boxRoot, source, recipe, params, caseDir }: CaseInput, expect: FixtureExpect): Promise<RunResult> {
   const filesDir = await fs.mkdtemp(path.join(os.tmpdir(), "bbx-source-test-"));
   try {
-    const request = { boxRoot, source, recipe, params, known: expect.known ?? {}, http: {}, filesDir, now: expect.now ?? new Date().toISOString(), ...(expect.cursor === undefined ? {} : { cursor: expect.cursor }) };
+    const request = { boxRoot, source, recipe, params, known: expect.known ?? {}, http: {}, filesDir, now: expect.now ?? getBoxTimeISO(boxRoot), ...(expect.cursor === undefined ? {} : { cursor: expect.cursor }) };
     const run = await launchTrick(request, caseDir);
     const result = RunResultSchema.safeParse(run.result);
     if (!result.success) throw new CaseError({ in: "result", detail: result.error.message });
@@ -66,11 +67,26 @@ function fingerprints(result: RunResult, expect: FixtureExpect): Map<string, str
   return out;
 }
 
+/** An id a result returns twice, or null. A map of fingerprints would hide the first one. */
+function repeatedId(result: RunResult): string | null {
+  if (result.kind !== "ok") return null;
+  const seen = new Set<string>();
+  for (const { id } of result.records) {
+    if (seen.has(id)) return id;
+    seen.add(id);
+  }
+  return null;
+}
+
 /** Null when the two cases agree on every id both return; else the first difference. */
 async function fingerprintProblem(input: CaseInput, { result, expect, other }: { result: RunResult; expect: FixtureExpect; other: string }): Promise<string | null> {
   const otherDir = path.join(path.dirname(input.caseDir), other);
+  if (otherDir === input.caseDir) return "sameFingerprintsAs names this case itself";
   const otherExpect = await readExpect(otherDir);
-  const theirs = fingerprints(await caseResult({ ...input, caseDir: otherDir }, otherExpect), otherExpect);
+  const otherResult = await caseResult({ ...input, caseDir: otherDir }, otherExpect);
+  const repeated = repeatedId(result) ?? repeatedId(otherResult);
+  if (repeated !== null) return `record id ${repeated} is returned twice, so its fingerprint cannot be compared`;
+  const theirs = fingerprints(otherResult, otherExpect);
   const ours = fingerprints(result, expect);
   const shared = [...ours.keys()].filter((id) => theirs.has(id));
   if (shared.length === 0) return `no record id is in both this case and "${other}", so no fingerprint was compared`;
@@ -88,7 +104,7 @@ async function runCase(input: CaseInput): Promise<string | null> {
     const expect = await readExpect(input.caseDir);
     const result = await caseResult(input, expect);
     if (result.kind !== expect.kind) return `kind is ${result.kind}, expected ${expect.kind}`;
-    if (result.kind !== "ok") return null;
+    if (result.kind !== "ok") return expect.sameFingerprintsAs === undefined ? null : "sameFingerprintsAs needs kind ok: a failure returns no records to compare";
     const ids = result.records.map((record) => record.id);
     if (expect.ids !== undefined && JSON.stringify(ids) !== JSON.stringify(expect.ids)) return `ids are ${JSON.stringify(ids)}, expected ${JSON.stringify(expect.ids)}`;
     return expect.sameFingerprintsAs === undefined ? null : await fingerprintProblem(input, { result, expect, other: expect.sameFingerprintsAs });

@@ -9,8 +9,11 @@
 
 import { errnoCode } from "../../shared/error-guards.js";
 
-async function drained(stream: NodeJS.WriteStream): Promise<void> {
-  while (stream.writableLength > 0 && !stream.destroyed) await new Promise((resolve) => setTimeout(resolve, 5));
+const pending = (stream: NodeJS.WriteStream): boolean => stream.writableLength > 0 && !stream.destroyed;
+
+/** Both streams are checked in one test: a timer may write to one while the other empties. */
+async function drained(): Promise<void> {
+  while (pending(process.stdout) || pending(process.stderr)) await new Promise((resolve) => setTimeout(resolve, 5));
 }
 
 /**
@@ -26,8 +29,7 @@ export function tolerateClosedOutput(): void {
 
 /** Exit with `code`, or with `process.exitCode` when none is given. */
 export async function exitAfterOutput(code?: number): Promise<never> {
-  await drained(process.stdout);
-  await drained(process.stderr);
+  await drained();
   if (code === undefined) process.exit();
   process.exit(code);
 }

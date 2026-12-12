@@ -22,8 +22,9 @@ steps:
 
             1. Run `bbx source status <Name>` (the name is the card's file
                stem). It says what is failing, since when, and what the last
-               runs returned. If nothing is failing any more (a later run
-               read the site), stop here and change nothing. Read the source card and the recipe at
+               runs returned. If the source, or the target the directive
+               names, is no longer failing (a later run read it), stop
+               here and change nothing. Read the source card and the recipe at
                `src/tricks/scripts/<recipe>/index.ts`.
             2. Find what changed. Fetch the page or data URL the recipe reads
                and compare it with what the recipe expects. For a target that

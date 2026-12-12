@@ -63,6 +63,9 @@ void test("a case states the recipe's time, and can require another case's finge
   // No id in common: nothing was compared, which is not a pass.
   await writeCase("d-other-class", { classes: [{ id: "glaze", title: "Glazing", views: 1 }], expect: { sameFingerprintsAs: "a-first-read" } });
 
+  // A case cannot vouch for itself, and a failure has no records to compare: neither passes silently.
+  await writeCase("e-names-itself", { classes: [{ id: "wheel", title: "Wheel throwing", views: 10 }], expect: { sameFingerprintsAs: "e-names-itself" } });
+
   const lines: string[] = [];
   const { log } = console;
   console.log = (...args) => { lines.push(args.join(" ")); };
@@ -76,5 +79,6 @@ void test("a case states the recipe's time, and can require another case's finge
     "pass b-counter-moved",
     'FAIL c-title-changed: record wheel has fingerprint 48040bd7, and 5c8d805f in "a-first-read"',
     'FAIL d-other-class: no record id is in both this case and "a-first-read", so no fingerprint was compared',
+    "FAIL e-names-itself: sameFingerprintsAs names this case itself",
   ]);
 });
