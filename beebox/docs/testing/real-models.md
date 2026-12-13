@@ -30,12 +30,18 @@ There are two routes, and they are separate.
   `~/.config/beebox/secrets.json`, and only for a box that has been granted
   the secret ([secrets](../secrets.md)). Grants are keyed by box slug, so a
   worktree's test box has the grants of `test1`. Check them with
-  `bbx secrets status ~/src/box-worktrees/<name>/test1/`. It shows names and grants, never
-  values.
+  `npx bbx secrets status .` run from inside `~/src/box-worktrees/<name>/test1/`; in an
+  agent session it refuses a box other than the one it runs in. It shows names and
+  grants, never values.
 - **Dev scripts and experiments** outside a box can use the provider keys in
   the worktree's `beebox/.env`, which every worktree copies from main. Load
   them into the script's own environment. Read the names you need; never print
-  or copy a value into a file, commit, log, or message.
+  or copy a value into a file, commit, log, or message. A `beebox/.env` key can
+  be dead (a provider answers 402 or 401). Then probe with the test box's grant
+  instead: a tsx script that calls the provider's resolver in `src/core/`
+  (such as `getGeminiApiKey` in `gemini-key.ts`) with the test box root, a
+  purpose such as `dev-probe`, and `observe: false`, which keeps the grant's
+  use stamps still; the access log records the read either way.
 
 If the key a test box needs is not granted, do not grant it and do not change
 the secret store. A missing grant is a question for the boxholder; say which
