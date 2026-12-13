@@ -68,7 +68,7 @@ correctly it must put new top-level cards in `created`, and set `error` when
 part of the sync failed even if the rest succeeded (Gmail does this for a draft
 that fails to upload).
 
-`connector-activity/verdict.ts` reads the record and decides whether a
+`connector-activity/verdict.ts` evaluates the activity record and decides whether a
 connector has gone quiet or keeps failing; the scheduler records each episode
 once, notifies the boxholder once for a failing one, and the dashboard shows a
 warning. See
