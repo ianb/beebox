@@ -30,12 +30,13 @@ There are two routes, and they are separate.
   `~/.config/beebox/secrets.json`, and only for a box that has been granted
   the secret ([secrets](../secrets.md)). Grants are keyed by box slug, and a
   worktree's test box has the slug `test1`. Under the dev router a worktree box
-  reads its own store, `~/.cache/beebox/secrets/<worktree>.json`, which starts
-  empty ([secrets](../secrets.md#worktree-boxes-have-their-own-store)); a command
-  in a plain shell reads the default store unless `BBX_SECRETS_FILE` names that
-  file. Check grants with `npx bbx secrets status .` run from inside
-  `~/src/box-worktrees/<name>/test1/`; in an agent session it refuses a box
-  other than the one it runs in. It shows names and grants, never values.
+  reads its own store (by default `~/.cache/beebox/secrets/<worktree>.json`),
+  which starts empty ([secrets](../secrets.md#worktree-boxes-have-their-own-store));
+  a command in a plain shell reads the default store unless `BBX_SECRETS_FILE`
+  names that file. Check what the routed box sees with
+  `BBX_SECRETS_FILE=~/.cache/beebox/secrets/<worktree>.json npx bbx secrets status .`
+  run from inside `~/src/box-worktrees/<worktree>/test1/`; in an agent session it
+  refuses a box other than the one it runs in. It shows names and grants, never values.
 - **Dev scripts and experiments** outside a box can use the provider keys in
   the worktree's `beebox/.env`, which every worktree copies from main. Load
   them into the script's own environment. Read the names you need; never print

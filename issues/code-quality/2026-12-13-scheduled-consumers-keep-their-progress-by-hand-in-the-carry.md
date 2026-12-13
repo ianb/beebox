@@ -18,8 +18,8 @@ So each consumer keeps its own progress in `BBX_CARRY_OUT`, with its own rules:
 
 - `src/cli/commands/source/watch.ts` saves a change sequence number; with
   `--each` it moves past each handled line and stops before the first failure.
-- `src/cli/commands/source/due.ts` saves the keys of delivered records, pruned
-  to the window so they fit the 4 KB carry.
+- `src/cli/commands/source/due.ts` saves the keys of delivered records; the
+  keys it writes are pruned to the window so they fit the 4 KB carry.
 
 The scheduler keeps a non-empty carry even when the run fails, and
 `src/schemas/scheduled-script/instructions.ts` does not say so. A plan review
