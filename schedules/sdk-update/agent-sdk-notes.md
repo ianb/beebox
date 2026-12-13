@@ -33,12 +33,12 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.341`, Codex `0.175.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.345`, Codex `0.177.0` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
   `issues/closed/code-quality/2026-09-01-agent-sdk-split-pin-root-copy.md`).
-- **Latest reviewed upstream version:** `0.3.346` (SDK), `2.1.346` (Claude Code), `0.177.3` (Codex)
+- **Latest reviewed upstream version:** `0.3.346` (SDK), `2.1.346` (Claude Code), `0.177.4` (Codex)
 - **Ledger floor:** `0.3.220` (earlier releases are out of scope)
 - **Current recommendation:** Both families moved on 2026-11-22 — Agent SDK
   to `0.3.330`, Codex to `0.171.0`; Agent SDK to `0.3.331` on 2026-11-25; both
@@ -47,9 +47,10 @@ Codex entries here are labeled as such; they carry their own pin.
   2026-12-05; both families to `0.3.337` / `0.174.0` on 2026-12-06. Next:
   Agent SDK to `0.3.339` on 2026-12-09 after
   its production start check; both families to `0.3.340` / `0.175.0` on
-  2026-12-10; Agent SDK to `0.3.341` on 2026-12-11. Next: Codex `0.176.0`
-  (2026-12-12T19:52Z), `0.3.345` (2026-12-12T19:03Z), Codex `0.177.0`
-  (2026-12-13T00:32Z). Codex memory v2
+  2026-12-10; Agent SDK to `0.3.341` on 2026-12-11; both to `0.3.345` /
+  `0.177.0` on 2026-12-12. Next: Codex `0.177.1` / `0.177.3`
+  (2026-12-13T05:52Z / 23:26Z), `0.3.346` (2026-12-13T18:48Z), Codex
+  `0.177.4` (2026-12-14T21:59Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -85,6 +86,11 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 
 ## Release ledger
 
+### Codex 0.177.4 — pending, nothing relevant (published 2026-12-12T21:59Z)
+
+No release notes; its one commit stops composer predictions inheriting the
+source turn's access program. Settled path; takeable 2026-12-14T21:59Z.
+
 ### Codex 0.177.1 / 0.177.3 — pending (published 2026-12-11T05:52Z and 23:26Z)
 
 0.177.1 has no release notes. 0.177.3 makes GPT-6.3 Astra the bundled default
@@ -112,7 +118,7 @@ filed: `issues/code-quality/2026-12-11-astra-alias-still-pins-gpt-6-2.md`.
 - **Action:** Settled path; takeable 2026-12-13T18:48Z.
 - **Sources:** [SDK 0.3.346](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03346), [Claude Code 2.1.346](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21346)
 
-### Codex 0.176.0 / 0.177.0 — pending (published 2026-12-10T19:52Z and 2026-12-11T00:32Z)
+### Codex 0.176.0 / 0.177.0 — APPLIED 2026-12-12 (published 2026-12-10T19:52Z and 2026-12-11T00:32Z)
 
 0.176.0: approval requests go to the person by default (beebox runs
 `approvalPolicy: "never"`); switching threads no longer drops streaming reply
@@ -123,10 +129,10 @@ messages sent during automatic compaction reach the next request; five minutes
 for loading project instructions; hook-controlled shell and patch arguments no
 longer leak into model metadata; sandbox protections for workspace metadata
 kept on resume.
-- **Action:** Settled path; takeable 2026-12-12T19:52Z and 2026-12-13T00:32Z.
+- **Action:** Applied 2026-12-12; the deploy gate passed on `codex-cli 0.177.0`.
 - **Sources:** [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0), [rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0)
 
-### 0.3.345 / Claude Code 2.1.345 — pending (published 2026-12-10T19:03Z); 0.3.342–0.3.344 never published
+### 0.3.345 / Claude Code 2.1.345 — APPLIED 2026-12-12 (published 2026-12-10T19:03Z); 0.3.342–0.3.344 never published
 
 - **SDK deprecations, checked clear:** leaving `settingsDelivery` unset is
   deprecated (a future release defaults to `'initialize'`); beebox passes no
@@ -146,7 +152,7 @@ kept on resume.
   `source`; parallel subagents' Bash no longer waits minutes on a slow
   `git status`; subagents' worktrees no longer stay locked or get deleted
   early; scheduled-task subagents no longer get the whole task.
-- **Action:** Settled path; takeable 2026-12-12T19:03Z.
+- **Action:** Applied 2026-12-12. Verified: typecheck (beebox and workstreams-app), steering probe (4/4) on bundled CLI 2.1.345, `pnpm -C beebox test` (17,073 pass, 2 fail, 8 skip on a quiet host; the filed `doc-lifecycle-check` failure and the card-shot os error 35).
 - **Sources:** [SDK 0.3.345](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03345), [Claude Code 2.1.345](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21345)
 
 ### 0.3.341 / Claude Code 2.1.341 — APPLIED 2026-12-11 (published 2026-12-09T18:21Z)
