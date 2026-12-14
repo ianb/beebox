@@ -11,6 +11,7 @@ Newest first. Each line says what changed; the doc it names has the details.
 If an entry and a note of yours disagree, check the current docs or command,
 then fix what is out of date.
 
+- 2026-12-12 (b181086a2): New: `bbx source create` sets up a scheduled, agent-free website watch that notifies on changes, for "tell me when…". It stays silent until `bbx source start`. See `sources.md`.
 - 2026-12-09 (e4b356233): canvas-loop is now dapple: write `runtime: dapple`, import `@ianb/dapple`, theme with `--dapple-*` variables. The old names no longer work. See `dapple.md`.
 - 2026-12-07 (d624c6d51): New: `{% button %}` in a card body sends its words to the chat as the person's message; `action="log"` records a `pressed` activity instead. See `markdown.md`.
 - 2026-12-06 (bfd1661a5): New: `bbx chat open <card> --why "<reason>"` shows a card beside the chat; `#heading` and `?viewState=` work. Anything but `shown`: link it instead.
@@ -50,4 +51,3 @@ then fix what is out of date.
 - 2026-10-11 (1db131732): Telegram is gone: `bbx notify --channel telegram` is invalid. Channels are apns and web-push. See **REACHING_THE_BOXHOLDER**.
 - 2026-10-10 (d117d8c79): `{% purpose %}`, `{% correction %}`, `{% image %}`, and `{% silence %}` are gone. Purpose is the briefing's `purpose:` field; captures link image cards.
 - 2026-10-10 (d2ea7a94c): `recipe`, `course`, `lesson-plan`, `progress`, `concept-map`, and `exposition-plan` are plugin types. `bbx plugins list` shows state. See `schemas.md`.
-- 2026-10-09 (55d385e3a): Box instruction files are `AGENTS.md`. `bbx validate` reports a `CLAUDE.md` in a converted box as an error.
