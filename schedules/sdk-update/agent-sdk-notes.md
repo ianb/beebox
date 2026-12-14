@@ -33,7 +33,7 @@ updates Codex on the server, so a model upstream adds is invisible to boxes
 until the pin moves. Its releases are read from `openai/codex` on GitHub.
 Codex entries here are labeled as such; they carry their own pin.
 
-- **Current pins:** Agent SDK `0.3.345`, Codex `0.177.0` (both `@openai/codex`
+- **Current pins:** Agent SDK `0.3.346`, Codex `0.177.3` (both `@openai/codex`
   and `@openai/codex-sdk`), all in `beebox/package.json`.
   `workstreams-app/package.json` pins the same Agent SDK version, and the
   updater moves both. The root's unmanaged pin is gone (2026-10-27,
@@ -48,9 +48,8 @@ Codex entries here are labeled as such; they carry their own pin.
   Agent SDK to `0.3.339` on 2026-12-09 after
   its production start check; both families to `0.3.340` / `0.175.0` on
   2026-12-10; Agent SDK to `0.3.341` on 2026-12-11; both to `0.3.345` /
-  `0.177.0` on 2026-12-12. Next: Codex `0.177.1` / `0.177.3`
-  (2026-12-13T05:52Z / 23:26Z), `0.3.346` (2026-12-13T18:48Z), Codex
-  `0.177.4` (2026-12-14T21:59Z). Codex memory v2
+  `0.177.0` on 2026-12-12; both to `0.3.346` / `0.177.3` on 2026-12-13. Next:
+  Codex `0.177.4` (2026-12-14T21:59Z). Codex memory v2
   is on for box chats; whether to turn it off is open in
   `issues/decisions/2026-10-28-codex-memory-v2-default-for-box-chats.md`. Before that, it moved to `0.3.325` on 2026-11-14 on
   the **act-now** path (taking 0.3.323 and 0.3.324): 2.1.325 fixes a security
@@ -91,15 +90,15 @@ settles (`issues/closed/decisions/2026-09-04-codex-default-model-becomes-astra.m
 No release notes; its one commit stops composer predictions inheriting the
 source turn's access program. Settled path; takeable 2026-12-14T21:59Z.
 
-### Codex 0.177.1 / 0.177.3 — pending (published 2026-12-11T05:52Z and 23:26Z)
+### Codex 0.177.1 / 0.177.3 — APPLIED 2026-12-13 (published 2026-12-11T05:52Z and 23:26Z)
 
 0.177.1 has no release notes. 0.177.3 makes GPT-6.3 Astra the bundled default
 (also on Bedrock and Vertex). beebox's `astra` alias pins `gpt-6.2-astra`;
 filed: `issues/code-quality/2026-12-11-astra-alias-still-pins-gpt-6-2.md`.
-- **Action:** Settled path; takeable 2026-12-13T05:52Z and 2026-12-13T23:26Z.
+- **Action:** Applied 2026-12-13; the deploy gate passed on `codex-cli 0.177.3`. The bundled catalog names the new model `gpt-6.3-astra` (noted in the alias issue).
 - **Sources:** [rust-v0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
 
-### 0.3.346 / Claude Code 2.1.346 — pending (published 2026-12-11T18:48Z); check when taken
+### 0.3.346 / Claude Code 2.1.346 — APPLIED 2026-12-13 (published 2026-12-11T18:48Z); control-message check passed
 
 - **SDK, check when taken:** prompt streams and `Query.streamInput()` now refuse
   control messages with a `TypeError` that ends the `query()`. beebox chat
@@ -115,7 +114,7 @@ filed: `issues/code-quality/2026-12-11-astra-alias-still-pins-gpt-6-2.md`.
 - **HARNESS:** deleting a background session in `claude agents` no longer
   deletes a worktree another session uses, with its uncommitted changes;
   `/cd` loads the folder's `AGENTS.md`.
-- **Action:** Settled path; takeable 2026-12-13T18:48Z.
+- **Action:** Applied 2026-12-13. The steering probe (4/4: steer, boundary race, priority now, priority later) passed on bundled CLI 2.1.346, so the prompt-stream control-message refusal does not touch beebox's steering. Also verified: typecheck (beebox and workstreams-app), `pnpm -C beebox test` (17,074 pass, 1 fail, 8 skip on a quiet host; the filed `doc-lifecycle-check` failure).
 - **Sources:** [SDK 0.3.346](https://github.com/anthropics/claude-agent-sdk-typescript/blob/main/CHANGELOG.md#03346), [Claude Code 2.1.346](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21346)
 
 ### Codex 0.176.0 / 0.177.0 — APPLIED 2026-12-12 (published 2026-12-10T19:52Z and 2026-12-11T00:32Z)
