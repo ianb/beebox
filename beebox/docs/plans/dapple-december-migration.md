@@ -27,10 +27,11 @@ Searched `issues/` for `dapple`, `stills`, `tile`, `figure`.
 ## Design
 
 No design section: a figure a person opens looks and behaves as before. Two
-visible effects follow from upstream and are recorded here, not designed
-here. A figure that declares no time draws with SVG in the browser, so it
-also works on a device without WebGPU. Figures that use the `bristle` brush
-look different, because upstream redrew that brush.
+things are recorded here, not designed here. Figures that use the `bristle`
+brush look different, because upstream redrew that brush. Upstream would
+draw a figure that declares no time with SVG in the browser; this plan keeps
+every box figure on the GPU renderer (Track 2), so that does not reach a
+reader yet.
 
 ## Smallest fix and budget
 
@@ -46,7 +47,7 @@ manifest in the host, (4) box guidance and docs, (5) local box figures,
 - Source and tests in `beebox/`, `bin/`, `site/`: about 3,000. Stills
   removal is about 1,300 of it (the six stills files alone are 818 lines).
   Renames in the runner, mount wrapper and tests are about 900. The
-  manifest command is about 350. The docs generator is about 400.
+  manifest work is about 250. The docs generator is about 400.
 - Authored documentation: about 600 (schema instructions, box docs,
   `docs/box-layout.md`, audits, retired plans moved).
 - Generated output: the `dapple/` copy (1,100 files changed upstream),
@@ -76,14 +77,16 @@ Runtime-only breaks (option names, file names, regexes) are listed in Track 2.
   where upstream says `figure`) change in the same pass.
 - The boxholder, 14 December, on file names: "Full dapple directory". A box
   figure becomes `figure.ts`, `inputs.json` and `dapple.json`. This costs a
-  manifest command and a stale-manifest state (Track 3). The cheaper options
+  manifest writer and a stale-manifest state (Track 3). The cheaper options
   (keep names; rename without a manifest) were offered and not chosen.
 - The boxholder, 14 December, on production: "I migrate them by hand". No
   registered migration is written. This trades away automatic handling of a
   box that this plan does not know about; the "being updated" notice and
   `bbx figure run` cover such a box.
 - The boxholder, 14 December: the local Powderhorn box is the source for its
-  two figures; the server's copies are replaced.
+  two figures. Asked how that box reaches the server: "you can just do it
+  locally, the box can handle the update." This plan writes nothing to the
+  server's Powderhorn box.
 - Root `AGENTS.md`: dapple changes go upstream, then `bin/dapple-update`.
 - Engineering principle 6 (no handling for unreachable failures): no
   reader for old `events.json` names after the boxes are migrated.
@@ -107,10 +110,11 @@ Runtime-only breaks (option names, file names, regexes) are listed in Track 2.
   options.
 - `bbx figure diff <before> <after>` compares two run directories by
   snapshot label. Reuse for the before/after comparison in Tracks 5 and 6.
-- Box compiler with `@/` imports: `src/webapp/views/compiler/`. The manifest
-  command must bundle through it, not through dapple's `bundleEntry`, which
-  does not resolve `@/` (`dapple/src/browser/bundle.ts` plugins:
-  `sketchImports, tsResolve, imageBytesPlugin`).
+- Box compiler with `@/` imports: `src/webapp/views/compiler/`, and the
+  guarded child that imports its output (`run-one.ts`). Manifest facts come
+  from that import. Dapple's own `figureManifest` does not fit: its
+  `bundleEntry` does not resolve `@/` (`dapple/src/browser/bundle.ts`
+  plugins: `sketchImports, tsResolve, imageBytesPlugin`).
 - Docs generator: `src/core/docs-gen/package-docs/dapple-doc.ts` copies
   `docs/start.md` and a fixed topic list (`:27`, which names `draw-pictures`
   and `stills`, both gone). Rebuild the list from upstream's 32 files.
@@ -138,15 +142,16 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
 - **Entry**: `attach/figure.ts` for a dapple figure. Other runtimes keep any
   name.
 - **Inputs file** (was "events file"): `inputs.json` beside the entry; a
-  scripted sequence or timeline. Other `*.json` scripts are named by a
-  manifest moment or by `--inputs`.
+  scripted sequence or timeline. Other `*.json` scripts are named by
+  `--inputs`.
 - **Manifest**: `dapple.json`. Authored fields (`title`, `description`,
   `moments`, `preview`, `renderers`, `presentation`) and generated fields
-  (`inputVersion`, `accepts`, `size`, `images`, `sound`, `summary`,
-  `digest`). Not the card: the card keeps `runtime`, `entry`, `data` and
+  (`inputVersion`, `accepts`, `size`, `images`, `sound`, `summary`; a box
+  manifest has no `digest`). Not the card: the card keeps `runtime`, `entry`, `data` and
   embed `params`.
 - **Moment** (upstream): a named point in a manifest: an inputs file, an
-  optional tick, seed, clock, params.
+  optional tick, seed, clock, params. Bee Box validates moments and does
+  not run them.
 - **Tick, snapshot, button, summary, size, accepts**: upstream's words,
   replacing frame, captured frame, trigger, activity, canvas, and the
   separate `params`/`keys`/`gestures` exports. The host uses these words in
@@ -165,17 +170,21 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
      `exactOptionalPropertyTypes` errors under the Bee Box frontend
      configuration. Fix the code; add that option to dapple's own
      `tsconfig.json` if it is absent, so upstream catches the next one.
-  2. `figureManifest` takes an optional bundler, so a host with its own
-     import resolution can produce the same generated fields and digest:
-     `figureManifest(entry, { out?, check?, bundle? })`, where `bundle` has
-     `bundleEntry`'s signature. Default unchanged.
+  2. Export the derivation of a manifest's generated facts from an already
+     loaded module: `manifestFacts(module: LoadedTeaModule)` returning
+     `{ inputVersion, accepts, size, images, sound, summary }`, used by
+     `figureManifest` itself. A host that loads figures its own way then
+     writes the same fields. `figureManifest` is otherwise unchanged; Bee
+     Box does not call it, because it bundles CommonJS with dapple's own
+     resolver and executes outside Bee Box's guarded child.
   3. `src/headless/input-gate.ts:124` hardcodes `figure.ts`. With the "full
      directory" decision this is now correct for boxes; no change.
-  4. `bin/dapple-update.ts` `updateToCheckout`: copy a symlink as a symlink.
+  4. `bin/dapple-update.ts` `updateToCheckout`: copy a symlink as a symlink
+     (the commit form uses `git archive` and is unaffected).
   5. `UPSTREAM_ONLY` stays as it is. Nothing in the copied tree imports
      `gallery/` or `site/` (UNVERIFIED by me; agent search). `history/`,
      `for-agents/` and `.claude-plugin/` are copied.
-- **Vocabulary lock-ins.** `bundle` option name upstream.
+- **Vocabulary lock-ins.** `manifestFacts` upstream.
 - **Depends on.** The trial errors above (run by me, output in the session
   scratch). Whether commit guards accept `history/` (68 files),
   `for-agents/` and the symlink: not yet run; the first chunk runs
@@ -210,9 +219,14 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
     `wrapDappleLib` stops injecting `keys`, `gestures`, `stills`
     (`figure-dapple.ts:187-193`): the loader now throws on those keys.
     `paramMismatches` reads `module.accepts.params`. The wrapper passes the
-    figure's manifest as `manifest` (Track 3).
+    figure's manifest as `manifest` (Track 3). The wrapper supplies the
+    entry's named exports as `module`, whatever the factory passes: the
+    headless run loads named exports (`run-one.ts:89`), and a factory
+    literal that omits `wake`, `images`, `sound` or `summary` would pass the
+    run and fail or differ in the browser.
   - *Factory*: the default export becomes
-    `(dapple, { mount, figure }) => dapple.mountFigure(mount, { module: { accepts, size, init, update, draw }, initialParams: figure.params })`.
+    `(dapple, { mount, figure }) => dapple.mountFigure(mount, { initialParams: figure.params })`,
+    with no `module` key.
     A factory that still calls `mountSketch` passes the type check (implicit
     `any`) and fails only in the browser. The type check gains one line that
     refuses `mountSketch(` in an entry with upstream-style wording, so the
@@ -223,16 +237,24 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
     horizon in `run-one.ts:111-112` is deleted: `ticks` is passed only when
     the caller gives it, because an untimed figure rejects it
     (`run-options.ts:83`) and upstream has per-mode defaults. The sibling
-    script is `inputs.json` (`run.ts:214`). `run-job.ts:24` matches
-    `[tick N]` and `[input N]`. Run records and `bbx figure diff` read
-    `captures.json` in place of parsing file names.
-  - *Notice*: `REMOVED_LINE` also matches `was renamed to` and
-    `move the "…" export into accepts`.
-  - *Renderer*: the host passes no `renderer`; upstream's default stands
-    (SVG for an untimed figure, GPU retry on unsupported features). The
-    `svg:not([viewBox])` patch and `[&_svg]:!h-auto` (`FigureMount.tsx:169-173,208`)
-    apply to d3 figures; scope them so they skip `.dapple-figure` if the
-    browser check in the first chunk shows distortion.
+    script is `inputs.json` (`run.ts:214`). Warnings and errors come from
+    `RunResult`'s structured fields, not from the transcript regex at
+    `run-job.ts:24`. The host's run record (`run-record.ts`, format 1) stays
+    the comparison format and is filled from `RunResult.captures`, so
+    `bbx figure diff` can pair an old-engine run with a new one. The child
+    passes `clock` and `reducedMotion` from `parseTeaScript` through to
+    `teaRun`, and reports `inputsRun` for an untimed run. Bee Box's private
+    staging directory stays, because `teaRun` now empties its `outDir`.
+  - *Notice*: `REMOVED_LINE` is rebuilt from the diagnostics the new
+    checker really prints for the old smoke fixture, which include
+    `the canvas export (renamed to size) does not fit the figure contract`,
+    `… was renamed to …` and `move the "…" export into accepts`. The test
+    runs the checker on a kept copy of the old fixture.
+  - *Renderer*: the wrapper passes `renderer: "gpu"` unless the manifest
+    names `renderers.preferred`. The acceptance rule compares GPU frames
+    only, upstream's SVG omits some effects and brushwork, and the choice
+    between them is made on the first drawing alone. Moving untimed figures
+    to SVG is a separate decision (issue to file).
   - *Small*: `tsconfig.base.json` and `tsconfig.declarations.dapple.json`
     gain the `regions` helper path; `figure-controls.css` class renames
     (`.dapple-frame` → `.dapple-ticks`, `.dapple-trigger-btn` →
@@ -257,34 +279,44 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
 ### Track 3: the manifest in the host
 
 - **What.** Each dapple figure has a `dapple.json`. The host writes its
-  generated fields and reads it at mount.
+  generated fields on request, checks them on every run, and reads the file
+  at mount.
 - **Why.** The boxholder chose the full directory. It gives each figure a
-  description (`aria-description`), a renderer preference, and named moments.
+  description (`aria-description`) and a renderer preference, and it lets a
+  reader of the box see what a figure accepts without running it.
 - **Direction.**
-  - `bbx figure run <card>` refreshes the generated fields of
-    `attach/dapple.json` on a clean type check, through
-    `figureManifest(entry, { bundle: <box compiler> })`, before it renders.
-    A separate `bbx figure manifest` command is not added: one command
-    keeps the manifest current, and a figure that was run is never stale.
-  - `bbx figure run <card> --moment <name>` runs a manifest moment
-    (`momentRun`); with no script argument and no `inputs.json`, the
-    `preview` moment runs when the manifest names one.
-  - The whole-box form (`bbx figure run` with no card) does not write; it
-    reports `stale dapple.json` as a warning per figure.
-  - The figure route serves the manifest with the module; the mount wrapper
-    passes it. A missing or unparsable manifest mounts without it and logs
-    one console warning. A stale digest is not checked in the browser.
-  - `bbx figure new` (the starter) writes `figure.ts`, `inputs.json` and a
-    `dapple.json` with `title` and an empty `description`.
-- **Vocabulary lock-ins.** `--moment`; `dapple.json` in box layout docs.
-- **Depends on.** `figureManifest` body: `dapple/src/headless/manifest.ts:22-60`,
-  read by me; it uses `bundleEntry` and so needs Track 1 item 2. Whether the
-  box compiler can return the dependency list the digest needs: the source
-  recorder in `compiler/sources.ts` does this today (UNVERIFIED; read it in
-  the chunk, and keep it instead of deleting it in Track 2 if so).
-- **First chunk.** `figureManifest` call with the box bundler behind
-  `bbx figure run <card>`, with a test on the smoke fixture: run writes the
-  generated fields, a second run writes nothing, an edit changes the digest.
+  - Generated fields are `manifestFacts(module)` from the guarded child's
+    one import of the entry (`run-one.ts`). A box manifest carries no
+    `digest`: upstream's digest hashes dapple's own bundle inputs, which the
+    box compiler does not reproduce, and the facts already come from the
+    loaded module. Upstream's `validateManifest` treats every field as
+    optional.
+  - `bbx figure run <card> --manifest` writes: the parent reads the current
+    `dapple.json` (or `{}`), validates it, replaces the generated fields
+    with the child's facts, and writes through a temporary file and rename.
+    It writes only when the content changes.
+  - Every other run compares the manifest's generated fields with the facts
+    and prints `stale dapple.json: run bbx figure run <card> --manifest` as
+    a warning, or `no dapple.json` for a figure without one.
+  - The figure route resolves `dapple.json` beside the entry under the same
+    box and card constraints as the source, validates it with upstream's
+    `validateManifest`, and sends `description`, `presentation` and
+    `renderers.preferred` with the module. An invalid manifest is a route
+    error with upstream's message, not a mount failure. The live reload
+    that watches the entry also watches the manifest.
+  - The dapple starter (`bbx create <name>.figure.card runtime=dapple`,
+    `templates.ts`, `starters.ts`) writes `figure.ts`, `inputs.json` and a
+    `dapple.json` with `title` and generated fields, and no `description`
+    (upstream rejects an empty one). `inputs.json` is optional for a figure
+    that takes no input.
+- **Vocabulary lock-ins.** `--manifest`; `dapple.json` in box layout docs.
+- **Depends on.** `figureManifest` body and the facts it derives:
+  `dapple/src/headless/manifest.ts:22-60`, read by me. The child imports the
+  entry once: `run-one.ts:82-89` (reviewer's citation; read in the chunk).
+  All manifest fields optional: `moments.ts:22-39`, read by me.
+- **First chunk.** `--manifest` on the smoke fixture, tested: it writes the
+  generated fields; a second run writes nothing; a changed `accepts` makes
+  an ordinary run warn; authored fields survive.
 
 ### Track 4: guidance and docs
 
@@ -296,7 +328,11 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
   schema text points there and keeps only what is Bee Box's (factory,
   `@/` imports, embed params, checking). Budget: the dapple section shrinks
   from about 190 lines to at most 110. Rebuild `dapple-doc.ts` on upstream's
-  current file list (drop `draw-pictures`, `stills`; add `draw-symbols`,
+  current file list, its example directories (`figure.ts` and
+  `inputs.json` per example, where `dapple-doc.ts:102-136` reads flat
+  `*-tea.ts` files) and the moved message-migration guide
+  (`core.ts:166` reads `migrations/msg-categories.md`, now
+  `history/2026-11-27-migration-msg-categories.md`) (drop `draw-pictures`, `stills`; add `draw-symbols`,
   `regions`, `callouts`; decide per file whether `svg`, `embed-html`,
   `perf`, `print-styles` are box-relevant, default: copy all, since a wrong
   omission leaves a dead link) and its changed `start.md` index format;
@@ -318,10 +354,17 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
 - **Why.** Every one uses `canvas`, separate input exports and `frame`
   type-check on the current pin.
 - **Direction.**
-  1. *Before frames, first, on the old pin.* For each figure,
-     `bbx figure run <card> --out <scratch>/before/<figure>` with main's
-     engine, each scripted file in turn. Six figures cannot run; they get no
-     "before" and go on the eye-check list.
+  0. *Rehearsal on the smoke fixture.* Before any private figure: run the
+     old fixture on the old engine, migrate it to the three files, write its
+     manifest, and compare every snapshot across the two engines with
+     `bbx figure diff`. The loop is not used on boxes until this passes.
+  1. *Before frames, first, on the old pin.* For each figure, from the box
+     directory, main's `beebox/bin/bbx figure run <card> --input-frames
+     --out _tmp/dapple-migration/before/<figure>[--<script>]`, once per
+     script file with an explicit `--events`. (`--out` must be a new folder
+     under the box's `_tmp/`.) Each baseline's `run.json` records script,
+     params, date and horizon; the engine revision is `70ccbb87`. Figures
+     that fail to run get no "before" and go on the eye-check list.
   2. *Work on copies.* The local boxes are served by main's engine, which
      stays old until landing. Copy each box to the session scratch
      (`rsync`, excluding `node_modules`, `_tmp`), link the copy to this
@@ -336,20 +379,24 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
      phases handled; `seed`, `clock`, `motion` as used); convert radians to
      degrees (33 `rotate`, 1 `skew`, 30 `arc` uses, mostly Powderhorn);
      `group` gains `isolate: true` where it was a `group`, `at` becomes
-     `group`; write `description` and one `preview` moment in `dapple.json`;
+     `group`; write `title` and `description` in `dapple.json` and its
+     generated fields with `--manifest`;
      run; `bbx figure diff` against "before".
-  4. *Acceptance per figure*: type check clean, run clean (no error, no
-     `(unhandled)` scripted input), and every labeled snapshot identical to
-     "before", except documented differences: miter corners, self-crossing
-     fills, and the three figures that use `bristle`. A timed figure moved
-     to `request` time is compared at the same ticks with `--ticks`.
+  4. *Acceptance per figure*: type check clean; run clean; every capture
+     of "before" has a pair in "after" at the same tick with identical
+     pixels, with none missing, except documented differences (miter
+     scripted input's verdict in the transcript (`handled` names, model
+     changed or not) equals its verdict in "before". The comparison runs
+     with an explicit `--ticks` equal to the baseline's horizon. A figure
+     whose script exercises no interaction it handles gets one added, with
+     the resulting state checked by eye.
   5. *Eye-check list for the boxholder* (local exhibit, not committed):
      figure with an accepted difference, each with before and after images.
   6. *Powderhorn.* The picture book tiles itself with `picture`/`place`
-     grids. Follow upstream's migrated gallery version: subjects become
-     regions with `cullBox` and detail by zoom. This is a rewrite of its
-     layering, not a rename, so pixels will differ; it goes on the eye-check
-     list with the same journey script. Its site builder
+     grids. Keep that structure: the grids become `symbol`/`use`, so the
+     same journey scripts must give the same pixels. Regions (as in
+     upstream's gallery version) are a redesign with different zoom limits
+     and detail; they are not part of this migration. Its site builder
      (`src/tricks/lib/site/` in that box) depends on dapple class names and
      host options (`engage`, `onEvent`, `inspect`, `setParam`) and resolves
      dapple through the engine link; migrate and run its build. The atlas
@@ -375,22 +422,26 @@ and `export const inputs` (now `accepts`). `picture`/`place` are now
 
 ### Track 6: production figures
 
-- **What.** Five figures in three production boxes: two are Powderhorn's
-  (replaced by the local migrated files), three are in two other boxes.
+- **What.** Three figures in two production boxes. The server's Powderhorn
+  box also holds two dapple figures; they are migrated in the local box
+  (Track 5) and the box's own update carries them to the server, so this
+  track does not write them. They show the notice until that update.
 - **Direction.** Before landing: copy the three figures' attach directories
   and cards to the session scratch over `deploy/prod-ssh` (read only), make
   "before" frames with main's engine in a throwaway box, migrate as in
-  Track 5. After the deploy reports healthy: write the files back as each
-  box's user, `bbx figure run <card>` there, commit in the box, and open
-  each figure through `deploy/prod-browse` headless. For Powderhorn, write
-  the local box's `_content/map/` figure files and whatever they import;
-  list the file set and show it to the boxholder before writing, because the
-  server copy is two days older and the write replaces it. Remove
+  Track 5, and record a checksum of each server file as copied. After the
+  deploy reports healthy, per box: upload the new files to a staging
+  directory owned by the box's user; confirm the live files still match the
+  recorded checksums (stop and ask if not); in one command, move the staged
+  files into place, remove the old entry and script, and commit in the box.
+  The box's git history is the way back: `git revert` of that commit
+  restores the old files. Then `bbx figure run <card>` there and open each
+  figure through `deploy/prod-browse` headless. The three figures import
+  nothing outside their attach directories (checked by me). Remove
   `_tmp/figure-stills/` where present.
-- **Depends on.** The five figures and their entries: listed by me over
+- **Depends on.** The figures and their entries: listed by me over
   `deploy/prod-ssh` on 14 December. The boxholder's permission to write:
-  given 14 December for this action. How the Powderhorn box normally moves
-  between this machine and the server: unknown; see Open design questions.
+  given 14 December for this action.
 - **First chunk.** Read-only copy and "before" frames.
 
 ### Track 7: retirement
@@ -412,10 +463,9 @@ have, which is the ambiguity the boxholder asked to purge. Upstream will
 delete the migration hints once the boxes are done, so on-demand migration
 later has no hints. And the boxholder chose the full directory.
 
-What could still shrink: the manifest could be written only by upstream's
-generator with no `--moment` in the host. `--moment` stays because a
-manifest whose moments nothing in a box can run is dead data; it is one
-option on an existing command.
+Cut after review (codex gpt-6.2-sol, 14 December): automatic manifest
+writes on every run, the digest, `--moment`, the Powderhorn region rewrite,
+and the SVG default.
 
 ## Subplans
 
@@ -432,26 +482,29 @@ first attempt shows it needs its own design, it becomes
 | `accepts` omits something the figure uses (time, a pointer kind) | per figure: run fails on an undeclared scripted input; an unscripted input is not caught | none beyond the script | **silent for unscripted inputs** |
 | Radian value left unconverted | pixel comparison | none | clear when a snapshot shows the rotated part; silent otherwise |
 | `group` without `isolate` changes blending | pixel comparison | none | same as above |
-| Manifest missing or unparsable at mount | frontend test | mount without it, console warning | clear to a developer, invisible to a reader (figure still works) |
-| Manifest stale | run rewrites it; whole-box run warns | none in browser | stale `description` or renderer preference only |
+| Manifest missing | run test | run warns; mount proceeds without it | clear to the agent |
+| Manifest invalid | route test | route error with upstream's message | clear |
+| Manifest generated fields stale | run test | run warns | clear to the agent; the browser uses the module's real `accepts` |
+| Factory literal differs from named exports | wrapper test | wrapper uses named exports | cannot diverge |
 | Production write lands partial (SSH drops) | none | box git: `git status` shows it; rewrite | clear |
 | Scratch copy lost on reboot | none | bare repository checkpoints | clear |
 | Commit guard refuses the copied tree | hook output | fix upstream or ask | clear |
 
 > **Critical gap:** an input a figure uses but does not declare, on a path no
-> script exercises. The figure runs clean and ignores the input in the
-> browser. Reduce it in the plan: each migrated figure's `inputs.json` must
-> exercise every pointer kind, key and button its `update` handles (the
-> acceptance rule gains "no handled message kind without a scripted input"),
-> and the eye-check exhibit opens each interactive figure live once.
+> script exercises, or a param that changes without `notify` and so sends
+> no message. The figure runs clean and ignores the input in the browser.
+> Reduced by Track 5's acceptance rule (verdict equality per scripted input,
+> a script for each handled interaction) and by opening each interactive
+> figure live once for the eye-check exhibit.
 
 ## Agent-flow / user-flow edge cases
 
 Walk 1, a reader opens a migrated figure: card route
 (`src/webapp/routes/figure.ts`) compiles `attach/figure.ts` → type check
-(`figure-sketch-check.ts`) finds no retired name → module and manifest go to
-the browser → `FigureMount.tsx` imports `@ianb/dapple/browser`, the wrapper
-calls `mountFigure` with `manifest` → SVG or GPU by declaration. Way out:
+(`figure-sketch-check.ts`) finds no retired name → module and validated
+manifest fields go to the browser → `FigureMount.tsx` imports
+`@ianb/dapple/browser`, the wrapper calls `mountFigure` with the entry's
+exports, `manifest` and the GPU renderer. Way out:
 unmount calls `dispose` on the `MountHandle` (same call as today).
 
 Walk 2, a reader opens an unmigrated figure after the deploy: type check
@@ -460,8 +513,9 @@ matches → the notice shows. Way out: the figure's source is rewritten; the
 next compile is clean; nothing is stored, so nothing needs clearing.
 
 Walk 3, a box agent edits a figure: edits `figure.ts` → `bbx figure run
-<card>` → type check, manifest refresh, run with `inputs.json` → reads
-`transcript.md` and snapshots. Way out: none needed; `_tmp/figure-run/` is
+<card>` → type check, run with `inputs.json`, stale-manifest warning if
+`accepts` changed → `--manifest` to rewrite → reads `transcript.md` and
+snapshots. Way out: none needed; `_tmp/figure-run/` is
 swept by existing housekeeping.
 
 Each walk is re-run against the real code in the track that builds its hops;
@@ -481,8 +535,8 @@ the file:line for the new hops is recorded then.
 - Partial migration: Walk 2. Local boxes are never half-migrated in place:
   work happens on copies and is copied back whole after landing.
 - Stored state that never clears: `_tmp/figure-stills/` loses its sweep;
-  removed by hand in Tracks 5 and 6. `dapple.json` `digest` is rewritten by
-  each run.
+  removed by hand in Tracks 5 and 6. A manifest's generated fields go
+  stale when `accepts` changes; every run warns until `--manifest` is run.
 
 ## NOT in scope
 
@@ -490,6 +544,11 @@ the file:line for the new hops is recorded then.
   when the boxes are done.
 - A registered or agent-applied migration for unknown boxes: the boxholder
   chose hand migration.
+- Running manifest moments from `bbx figure run` (`--moment`, a default
+  `preview`): `inputs.json` is the standing script; moments in a box
+  manifest are optional authored data until something reads them.
+- Powderhorn regions, and SVG as the renderer for untimed box figures: both
+  change what a reader sees; each needs its own decision.
 - Rendering preview images from moments in the app (card thumbnails): the
   manifest makes it possible; nobody asked.
 - `<DappleFigure>` in views: the host does not import `@ianb/dapple/react`.
@@ -500,16 +559,8 @@ the file:line for the new hops is recorded then.
 
 ## Open design questions
 
-1. Should `bbx figure run <card>` write `dapple.json`, as planned, or
-   should a check command never write into `_content`? Lean: write. The
-   alternative is a second command and a stale state between them.
-2. How does the Powderhorn box normally move between this machine and the
-   server (its GitHub remote, or by hand)? The Track 6 write follows that
-   path if one exists. Not inside a first chunk; asked of the boxholder
-   before Track 6's write.
-3. Whether the courseware box's 28 live figures all need a `preview`
-   moment and `description`, or only `title`. Lean: `description` for all
-   (it is the accessible description), `preview` only where a script exists.
+None open. Settled by the agent after review: every migrated figure gets a
+`title` and a `description` (it is the accessible description); no moments.
 
 ## Knowledge audits
 
@@ -518,7 +569,8 @@ before landing: `figure-dapple-runtime`, `figure-dapple-import-rule`,
 `figure-dapple-examples`, `figure-dapple-check`, `figure-dapple-api-docs`,
 `figure-dapple-docs-start`. New concept, one new entry:
 `figure-dapple-directory` (a dapple figure is `figure.ts`, `inputs.json`,
-`dapple.json`; `bbx figure run` keeps the manifest current). Removed:
+`dapple.json`; `bbx figure run <card> --manifest` rewrites the manifest's
+generated fields). Removed:
 `figure-dapple-stills`.
 
 ## What will hold this after it ships
@@ -543,7 +595,8 @@ before landing: `figure-dapple-runtime`, `figure-dapple-import-rule`,
 4. Track 3.
 5. Track 4, Track 7. `pnpm doc-check`, `pnpm lint:guide`, layout check with
    the new and deleted paths.
-6. Track 5 steps 2 to 7: one figure, then the rest, Powderhorn last.
+6. Track 5 step 0 (the rehearsal), then steps 2 to 7: one figure, then the
+   rest, Powderhorn last.
 7. Cross-model review of the branch; eye-check exhibit to the boxholder.
 8. Landing (the boxholder's ask): merge, deploy, Track 5 step 8, Track 6
    write, then tell the boxholder the boxes are done so the hint purge can
