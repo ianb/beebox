@@ -305,6 +305,8 @@ export function scanTrackedTree(repoRoot: string): Finding[] {
     } catch (error) {
       if (exitStatusOf(error) === 1) continue;
       if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") continue;
+      // A tracked symlink to a directory (dapple/for-agents/skills/dapple): its target's files are scanned under their own paths.
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "EISDIR") continue;
       throw error;
     }
     if (content.includes(0)) continue;

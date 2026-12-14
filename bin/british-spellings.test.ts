@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decodeGitPath, newAgainstEveryParent, parseAddedLines } from "./lib/added-lines.js";
-import { americanize, BRITISH_TO_AMERICAN, findBritish } from "./lib/british-spellings.js";
+import { americanize, BRITISH_TO_AMERICAN, findBritish, isExemptPath } from "./lib/british-spellings.js";
 
 const rewrite = (line: string): string => americanize(line).text;
 
@@ -103,4 +103,10 @@ test("in a merge, only lines new against every parent count", () => {
   const theirs = [{ path: "a.md", line: 2, text: "resolution colour" }];
   assert.deepEqual(newAgainstEveryParent(head, [theirs]), [{ path: "a.md", line: 2, text: "resolution colour" }]);
   assert.deepEqual(newAgainstEveryParent(head, []), head);
+});
+
+test("exempt paths: upstream's dated record is left as written; the rest of the copy is checked", () => {
+  assert.equal(isExemptPath("dapple/history/2026-12-13-vocabulary/answers/H-haiku.jsonl"), true);
+  assert.equal(isExemptPath("dapple/docs/regions.md"), false);
+  assert.equal(isExemptPath("beebox/docs/history/x.md"), false);
 });
