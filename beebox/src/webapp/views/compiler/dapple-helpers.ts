@@ -9,7 +9,7 @@
  * the same package, so the two cannot disagree.
  */
 import type * as esbuild from "esbuild";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { PACKAGE_ROOT } from "../../../lib/package-root.js";
@@ -25,25 +25,6 @@ function helperFile(name: string): string | undefined {
     const shipped = path.join(SHIPPED_HELPERS, `${name}.js`);
     return existsSync(shipped) ? shipped : undefined;
   }
-}
-
-/**
- * The directories dapple code is loaded from here, real: the workspace
- * package's root (its helpers' source imports more of it) and the shipped
- * helpers' parent. A recorded source under one is named `dapple:<path>`
- * (sources.ts).
- */
-export function dappleRoots(): string[] {
-  const roots: string[] = [];
-  try {
-    // `src/exports/core.ts` under the package root.
-    roots.push(realpathSync(path.join(path.dirname(createRequire(path.join(PACKAGE_ROOT, "package.json")).resolve("@ianb/dapple")), "..", "..")));
-  } catch (_e) {
-    // A packed install: no workspace package, only the shipped copy below.
-  }
-  const shipped = path.dirname(SHIPPED_HELPERS);
-  if (existsSync(shipped)) roots.push(realpathSync(shipped));
-  return roots;
 }
 
 /** The esbuild plugin: each helper name to its file, as a real path so the cache sees it as an input. */

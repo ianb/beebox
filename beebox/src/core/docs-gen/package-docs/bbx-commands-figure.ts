@@ -1,12 +1,12 @@
 /**
  * The `bbx figure` sections of the bbx command reference (bbx-commands.md):
- * `figure run` and `figure stills`. Split out of bbx-commands.ts to keep
+ * `figure run` and `figure diff`. Split out of bbx-commands.ts to keep
  * each function under the line limit.
  */
 
 import { BOX_PACKAGE_DOCS } from "../shared.js";
 
-/** The `bbx figure run` and `bbx figure stills` sections. */
+/** The `bbx figure run` and `bbx figure diff` sections. */
 export function bbxCommandsFigure(): string[] {
   return [
     "## bbx figure run",
@@ -31,22 +31,6 @@ export function bbxCommandsFigure(): string[] {
     "`bbx figure diff <before> <after>` compares two `--out` folders snapshot by snapshot, matched by label from each run's `run.json`.",
     "Each pair prints `pixel-identical` or its changed pixels and a folder of views under `_tmp/figure-diff/` (side by side, a highlight of what got darker or lighter, a crop of each change), replaced by the next diff.",
     "A label only one run took, or one on two images in a run, is listed as not compared. It refuses a failed run and exits non-zero when no label matches.",
-    "",
-    "## bbx figure stills",
-    "",
-    "Build the images of a dapple figure's stills: the parts its `stills` export declares as never moving.",
-    "",
-    "```",
-    "bbx figure stills <card> [--check] [--timeout <ms>]",
-    "```",
-    "",
-    "Type-checks and compiles the entry as `bbx figure run` does, draws each declared still and writes its WebP tiles, level by level, under `_tmp/figure-stills/<fingerprint>/<still>/`; the browser then shows the tiles in view under the canvas.",
-    "It prints one line per still (texels, levels, tiles, bytes, time; or `live only` with the reason, for a still that leaves a pixel transparent) and the build's time and peak memory. With no edit since the last build it prints `already built` and builds nothing.",
-    "The fingerprint is of the exact bytes of the entry and every file it imports: after any edit the figure draws its stills live until this command runs again. `bbx figure run` always draws them live.",
-    "`--check` builds nothing: it prints the fingerprint and, per still, `built`, `live only` or `not built`, and exits non-zero unless the set is built and whole. `--timeout <ms>` stops a build (default 1800000, 30 minutes).",
-    "A large still takes minutes on the server (a map's four seasons, about 25): start it in the background and check its output, rather than wait on it.",
-    "`_tmp/figure-stills/` is a cache: housekeeping removes a set a week after its build or last use, and the figure then draws live until the next build. See",
-    `\`${BOX_PACKAGE_DOCS}/dapple-stills.md\`.`,
     "",
   ];
 }

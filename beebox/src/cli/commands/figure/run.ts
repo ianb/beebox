@@ -98,7 +98,7 @@ function insideBox(boxRoot: string, abs: string): boolean {
 }
 
 /** A box path to `card`, checked: inside the box, a dapple figure card. */
-export async function readFigureCard(boxRoot: string, card: string): Promise<{ rel: string; frontmatter: Record<string, unknown> }> {
+async function readFigureCard(boxRoot: string, card: string): Promise<{ rel: string; frontmatter: Record<string, unknown> }> {
   const abs = path.resolve(boxRoot, card);
   const rel = path.relative(boxRoot, abs);
   if (rel.startsWith("..") || path.isAbsolute(rel)) throw new FigureRunError({ detail: `${card}: not inside this box` });
@@ -115,7 +115,7 @@ export async function readFigureCard(boxRoot: string, card: string): Promise<{ r
 
 
 /** Resolve an `attach/…` ref against the card, or a box path; must exist. */
-export function boxFile(args: { boxRoot: string; cardRel: string; ref: string; what: string }): string {
+function boxFile(args: { boxRoot: string; cardRel: string; ref: string; what: string }): string {
   const { boxRoot, cardRel, ref, what } = args;
   const rel = resolveAttachRef(cardRel.split(path.sep).join("/"), ref) ?? ref;
   const abs = path.resolve(boxRoot, rel);
@@ -143,7 +143,7 @@ function cardDefaults(frontmatter: Record<string, unknown>): Record<string, stri
 }
 
 /** Type-check the entry against the sketch contract (`core/figure-sketch-check.ts`); a failure stops the run. */
-export async function checkEntryTypes(boxRoot: string, entry: string): Promise<void> {
+async function checkEntryTypes(boxRoot: string, entry: string): Promise<void> {
   let check: FigureSketchCheck;
   try {
     check = await checkFigureSketch(boxRoot, entry);

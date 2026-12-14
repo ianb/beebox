@@ -1,13 +1,11 @@
 /**
  * `bbx figure`: commands for figure cards. `run` renders dapple figures
- * headlessly (see run.ts); `run-one` is its internal child. `stills` builds a
- * figure's still images (stills.ts); `stills-one` is its internal child.
+ * headlessly (see run.ts); `run-one` is its internal child.
  */
 import { Command } from "commander";
 import { requireBoxRoot } from "../../../lib/paths/core.js";
 import { errorMessage } from "../../../shared/error-guards.js";
 import { figureDiff } from "./diff.js";
-import { figureStillsCommand, figureStillsOneCommand } from "./stills.js";
 import { admissionRefusal, checkDate, checkSharedCode, FigureRunError, listDappleFigures, prepareFigureJob, runFigureJob, type FigureRunResult, type FigureSnapshot, type SharedTypeErrors } from "./run.js";
 
 const DEFAULT_TIMEOUT_MS = 60_000;
@@ -243,9 +241,7 @@ const figureDiffCommand = new Command("diff")
   });
 
 export const figureCommand = new Command("figure")
-  .description("Figure cards: render dapple figures headlessly, compare two runs, and build their stills' images")
+  .description("Figure cards: render dapple figures headlessly, and compare two runs")
   .addCommand(figureRunCommand)
   .addCommand(figureDiffCommand)
-  .addCommand(figureStillsCommand)
-  .addCommand(figureRunOneCommand, { hidden: true })
-  .addCommand(figureStillsOneCommand, { hidden: true });
+  .addCommand(figureRunOneCommand, { hidden: true });

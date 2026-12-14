@@ -22,19 +22,12 @@
  *   that disagrees is an error), and drops `engage`: a card figure never
  *   takes keys or the wheel on load (plan:dapple-figure-keys,
  *   plan:dapple-wheel-and-pinch). Wheel and pinch inputs are not
- *   activity: a pan or zoom is a coordinate, one per wheel event;
- * - sets the module's `stills` from the sketch's `stills` export and passes
- *   `stillImages`, the tile directories the box built for this module's
- *   exact code (plan:dapple-tiles, Track 4; plan:dapple-tiles-phase2.subplan). A module that declares stills and
- *   carries no images warns once, naming the command that builds them. A
- *   sketch's own `stillImages` option is dropped: the host owns the images.
+ *   activity: a pan or zoom is a coordinate, one per wheel event.
  */
 
 import type * as DappleBrowser from "@ianb/dapple/browser";
 import type { EmittedEvent } from "@ianb/dapple/browser";
 import type { ReportActivity } from "@core/chat/card-activity.js";
-import { FIGURE_STILLS_EXPORT, readFigureStillPaths } from "@shared/figure-stills";
-import { apiRawFileUrl } from "../api-core";
 import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
 import type { FigureParamDecl, FigureParamType } from "./figure-params";
@@ -86,22 +79,7 @@ function paramMismatches(declared: readonly FigureParamDecl[], module: unknown):
 type MountSketch = DappleLib["mountSketch"];
 
 /** The declarations the wrapper sets on the module from the sketch's named exports. */
-type DeclName = "keys" | "gestures" | "stills";
-
-/** A dapple module's stills: its `stills` export, the tile directory URLs (ending in `/`) built for its code (none: not built), and the card, for the warning. */
-export interface FigureStills {
-  decl: unknown;
-  images: Readonly<Record<string, { tiles: string }>> | undefined;
-  card: string;
-}
-
-/** A dapple module's stills with the file URLs of the tile directories built for its code (`"bbx:stills"`), or undefined when it declares none. */
-export function moduleStills(imported: { stills?: unknown; [FIGURE_STILLS_EXPORT]?: unknown }, a: { apiBase: string; card: string }): FigureStills | undefined {
-  if (imported.stills === undefined) return undefined;
-  const paths = readFigureStillPaths(imported[FIGURE_STILLS_EXPORT]);
-  const images = paths === undefined ? undefined : Object.fromEntries(Object.entries(paths).map(([name, path]) => [name, { tiles: apiRawFileUrl(a.apiBase, path) }]));
-  return { decl: imported.stills, images, card: a.card };
-}
+type DeclName = "keys" | "gestures";
 
 /** A factory's module literal carries `keys` or `gestures` the sketch's named export does not: `bbx figure run` would not see them. */
 class FigureKeysMismatchError extends Error {
@@ -129,9 +107,7 @@ function withDecl(module: unknown, a: { name: DeclName; exported: unknown }): un
   const { name, exported } = a;
   if (module[name] !== undefined && exported === undefined) throw new FigureKeysMismatchError({ exported: false, name });
   if (exported === undefined) return module;
-  // Stills hold draw functions: only the export itself agrees with it.
-  const differs = name === "stills" ? module[name] !== exported : declIdentity(module[name], name) !== declIdentity(exported, name);
-  if (module[name] !== undefined && differs) throw new FigureKeysMismatchError({ exported: true, name });
+  if (module[name] !== undefined && declIdentity(module[name], name) !== declIdentity(exported, name)) throw new FigureKeysMismatchError({ exported: true, name });
   return { ...module, [name]: exported };
 }
 
@@ -148,8 +124,6 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountSketch">>(lib: L, 
   moduleKeys?: unknown;
   /** The sketch module's named `gestures` export, if any. */
   moduleGestures?: unknown;
-  /** The sketch module's `stills` export and the images built for it, if it has one. */
-  moduleStills?: FigureStills;
 }): L {
   const warned = new Set<string>();
   const { report } = harness;
@@ -180,18 +154,11 @@ export function wrapDappleLib<L extends Pick<DappleLib, "mountSketch">>(lib: L, 
       if (detail === null) return;
       report("explored", detail, event.activity);
     };
-    const stills = harness.moduleStills;
-    const unbuilt = stills === undefined || stills.images !== undefined ? undefined : `figure ${stills.card}: stills not built for this code: run bbx figure stills ${stills.card}`;
-    if (unbuilt !== undefined && !warned.has(unbuilt)) {
-      warned.add(unbuilt);
-      console.warn(unbuilt);
-    }
-    const { inspect: _inspect, gpu: _gpu, engage: _engage, stillImages: _stillImages, ...sketchOpts } = opts;
+    const { inspect: _inspect, gpu: _gpu, engage: _engage, ...sketchOpts } = opts;
     const declared = withDecl(withDecl(opts.module, { name: "keys", exported: harness.moduleKeys }), { name: "gestures", exported: harness.moduleGestures });
     return inner(mount, {
       ...sketchOpts,
-      module: withDecl(declared, { name: "stills", exported: stills?.decl }),
-      ...(stills?.images === undefined ? {} : { stillImages: stills.images }),
+      module: declared,
       ...(onEvent !== undefined ? { onEvent } : {}),
       ...(harness.costWarnings === true ? { costWarnings: true } : {}),
       onError: onErrorFor(opts.onError),

@@ -17,13 +17,12 @@ import { errorMessage } from "@shared/error-guards";
 import { isRecord } from "@shared/is-record";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getApiBase } from "../../api";
-import type { FIGURE_STILLS_EXPORT } from "@shared/figure-stills";
 import { resolveRelativePath } from "../../lib/view-url";
 import { useViewFileHelpers } from "../../hooks/useViewFileHelpers";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 import { fileChangeAt } from "../../lib/live-refresh";
 import { coerceFigureParams, parseDeclaredParams } from "../../lib/figure-params";
-import { figureNotice, moduleStills, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
+import { figureNotice, type FigureNotice as NoticeInfo } from "../../lib/figure-dapple";
 import { LatestLoad } from "../../lib/latest-load";
 import { ViewErrorBoundary } from "../ViewErrorBoundary";
 import { Markdown } from "../Markdown/body";
@@ -47,10 +46,6 @@ interface FigureModule {
   keys?: unknown;
   /** A dapple sketch's `gestures` export, likewise. */
   gestures?: unknown;
-  /** A dapple sketch's `stills` export (plan:dapple-tiles). */
-  stills?: unknown;
-  /** Still name → box path of the tile directory built for this compile's exact code; absent when none were built. */
-  [FIGURE_STILLS_EXPORT]?: unknown;
 }
 
 function parseRuntime(value: unknown): FigureRuntime | null {
@@ -150,7 +145,7 @@ export function FigureView({ data, onNavigate, params, mode, caption }: Renderer
     slot = (
       <ViewErrorBoundary onRetry={() => void loadModule()}>
         <FigureMount key={paramsKey} runtime={runtime} sketch={sketch} figure={figure} onError={onFigureError} declaredParams={declared}
-          report={report} moduleKeys={mod.keys} moduleGestures={mod.gestures} moduleStills={moduleStills(mod, { apiBase, card: data.path })} />
+          report={report} moduleKeys={mod.keys} moduleGestures={mod.gestures} />
       </ViewErrorBoundary>
     );
   }
